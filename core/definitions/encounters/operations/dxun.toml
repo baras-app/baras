@@ -673,6 +673,7 @@ victory_conditions = [
 # the source-less Critical Injury removal is no longer a kill signal (it also fires
 # on player deaths/wipe cleanup) and her logged death is the only victory. The
 # reset on her death reopens the gate for that entity_death branch.
+
 [[boss.counter]]
 id = "shelleigh_engaged"
 name = "Shelleigh Engaged"
@@ -682,13 +683,14 @@ increment_on = { type = "effect_applied", effects = [
 reset_on = { type = "entity_death", selector = ["Shelleigh"] }
 
 [[boss.counter]]
+id = "shelleigh_appeared"
+name = "Shelleigh Appears"
+increment_on = { type = "npc_appears", selector = ["Shelleigh"] }
+
+[[boss.counter]]
 id = "huntmaster_adrenaline_rush"
 name = "Huntmaster Adrenaline Rush Proc"
-increment_on = { type = "effect_applied", effects = [
-  4281979314896896,
-], target = { selector = [
-  "Huntmaster",
-] } }
+increment_on = { type = "boss_hp_below", hp_percent = 35.1, selector = ["Huntmaster"] }
 
 [[boss.entities]]
 name = "Huntmaster"
@@ -698,18 +700,13 @@ is_kill_target = false
 
 [[boss.entities.hp_markers]]
 hp_percent = 35.0
-label = "Shelleigh appears"
+label = "Shelleigh"
 
 [[boss.entities]]
 name = "Shelleigh"
 ids = [4281661487316992, 4330237567434752]
 is_boss = true
 is_kill_target = false
-
-[[boss.counter]]
-id = "shelleigh_appeared"
-name = "Shelleigh Appears"
-increment_on = { type = "npc_appears", selector = ["Shelleigh"] }
 
 [[boss.phases]]
 id = "huntmaster"
