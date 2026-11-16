@@ -746,18 +746,78 @@ name = "Shelleigh"
 start_trigger = { type = "npc_appears", selector = ["Shelleigh"] }
 
 [[boss.timer]]
+id = "huntmaster_powershot_volley_1st"
+name = "1st Powershot Volley"
+display_text = "Powershot Volley"
+trigger = { type = "combat_start" }
+duration_secs = 8.0
+color = [0, 75, 150, 255]
+icon_ability_id = 4269773017841664
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "huntmaster_firestorm_grenade_1st"
+name = "1st Firestorm Grenade"
+display_text = "Firestorm Grenade"
+trigger = { type = "combat_start" }
+duration_secs = 16.0
+color = [255, 150, 0, 255]
+icon_ability_id = 4271559724236800
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "huntmaster_penetrating_shot_1st"
+name = "1st Penetrating Shot"
+display_text = "Penetrating Shot"
+trigger = { type = "combat_start" }
+duration_secs = 20.0
+color = [255, 100, 100, 255]
+icon_ability_id = 4269777312808960
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "huntmaster_scatterblast_1st"
+name = "1st Scatterblast"
+display_text = "Scatterblast"
+trigger = { type = "combat_start" }
+duration_secs = 24.0
+color = [201, 197, 45, 255]
+icon_ability_id = 4335125240217600
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "huntmaster_egg_snipe_1st"
+name = "1st Egg Snipe"
+display_text = "Egg Snipe"
+trigger = { type = "combat_start" }
+duration_secs = 36.0
+color = [255, 50, 255, 255]
+icon_ability_id = 4385986242936832
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "huntmaster_shotroll_cs"
+name = "1st Shotroll"
+display_text = "Shotroll"
+trigger = { type = "combat_start" }
+duration_secs = 54.0
+color = [18, 116, 26, 255]
+icon_ability_id = 4336065838055424
+difficulties = ["master"]
+
+[[boss.timer]]
 id = "huntmaster_shotroll_cs_vm"
-name = "Shotroll CS"
+name = "1st Shotroll VM"
 display_text = "Shotroll"
 trigger = { type = "combat_start" }
 duration_secs = 48.0
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
-difficulties = ["veteran"]
+difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "huntmaster_primal_fear_cs"
-name = "Primal Fear CS"
+name = "1st Primal Fear"
 display_text = "Primal Fear"
 trigger = { type = "combat_start" }
 duration_secs = 42.0
@@ -767,23 +827,13 @@ difficulties = ["master"]
 
 [[boss.timer]]
 id = "huntmaster_primal_fear_1st_vm"
-name = "Primal Fear CS VM"
+name = "1st Primal Fear VM"
 display_text = "Primal Fear"
 trigger = { type = "combat_start" }
 duration_secs = 36.0
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_shotroll_cs"
-name = "Shotroll CS"
-display_text = "Shotroll"
-trigger = { type = "combat_start" }
-duration_secs = 54.0
-color = [18, 116, 26, 255]
-icon_ability_id = 4336065838055424
-difficulties = ["master"]
+difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "huntmaster_penetratign_shot_p3_vm"
@@ -826,16 +876,6 @@ icon_ability_id = 4271559724236800
 difficulties = ["master"]
 
 [[boss.timer]]
-id = "huntmaster_firestorm_grenade_1st"
-name = "Firestorm Grenade 1st"
-display_text = "Firestorm Grenade"
-trigger = { type = "combat_start" }
-duration_secs = 16.0
-color = [255, 150, 0, 255]
-icon_ability_id = 4271559724236800
-difficulties = ["veteran", "master"]
-
-[[boss.timer]]
 id = "huntmaster_firestorm_grenade"
 name = "Firestorm Grenade"
 trigger = { type = "ability_cast", abilities = [4271559724236800] }
@@ -869,16 +909,6 @@ display_text = "PV OR Scatter OR Pen"
 trigger = { type = "ability_cast", abilities = [4387871733579776] }
 duration_secs = 25.0
 color = [175, 0, 0, 255]
-difficulties = ["veteran", "master"]
-
-[[boss.timer]]
-id = "huntmaster_powershot_volley_1st"
-name = "Powershot Volley 1st"
-display_text = "Powershot Volley"
-trigger = { type = "combat_start" }
-duration_secs = 8.0
-color = [0, 75, 150, 255]
-icon_ability_id = 4269773017841664
 difficulties = ["veteran", "master"]
 
 [[boss.timer]]
@@ -930,42 +960,12 @@ icon_ability_id = 4335425887928320
 difficulties = ["veteran", "master"]
 
 [[boss.timer]]
-id = "huntmaster_egg_snipe_1st"
-name = "Egg Snipe 1st"
-display_text = "Egg Snipe"
-trigger = { type = "combat_start" }
-duration_secs = 36.0
-color = [255, 50, 255, 255]
-icon_ability_id = 4385986242936832
-difficulties = ["master"]
-
-[[boss.timer]]
-id = "huntmaster_scatterblast_1st"
-name = "Scatterblast 1st"
-display_text = "Scatterblast"
-trigger = { type = "combat_start" }
-duration_secs = 24.0
-color = [201, 197, 45, 255]
-icon_ability_id = 4335125240217600
-difficulties = ["veteran", "master"]
-
-[[boss.timer]]
 id = "huntmaster_scatterblast"
 name = "Scatterblast"
 trigger = { type = "ability_cast", abilities = [4335125240217600] }
 duration_secs = 53.0
 color = [205, 200, 43, 255]
 icon_ability_id = 4335125240217600
-difficulties = ["veteran", "master"]
-
-[[boss.timer]]
-id = "huntmaster_penetrating_shot_1st"
-name = "Penetrating Shot 1st"
-display_text = "Penetrating Shot"
-trigger = { type = "combat_start" }
-duration_secs = 20.0
-color = [255, 100, 100, 255]
-icon_ability_id = 4269777312808960
 difficulties = ["veteran", "master"]
 
 [[boss.timer]]
