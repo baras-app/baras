@@ -682,7 +682,11 @@ increment_on = { type = "npc_appears", selector = ["Shelleigh"] }
 [[boss.counter]]
 id = "huntmaster_adrenaline_rush"
 name = "Huntmaster Adrenaline Rush Proc"
-increment_on = { type = "boss_hp_below", hp_percent = 35.1, selector = ["Huntmaster"] }
+increment_on = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 35.1, selector = ["Huntmaster"] },
+  { type = "effect_applied", effects = [
+    4281979314896896], target = { selector = ["Huntmaster"] } }
+] }
 
 [[boss.entities]]
 name = "Huntmaster"
@@ -705,20 +709,35 @@ id = "huntmaster"
 name = "Huntmaster"
 start_trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
-  { type = "phase_ended", phase_id = "huntmaster_holdout" },
+  { type = "effect_removed", effects = [4277787426816333, 4277787426816271] },
+  { type = "damage_taken", abilities = [
+    4335125240217600, 4269777312808960, 4269773017841664] },
+  { type = "damage_taken", abilities = [
+    4335125240217600, 4269777312808960, 4269773017841664], mitigation = [
+    "immune", "resist", "shield", "absorbed", "reflected"] },
 ] }
-conditions = [
-  { type = "counter_compare", counter_id = "shelleigh_appeared", operator = "eq", value = 0 },
-]
+
+[[boss.phases.conditions]]
+type = "counter_compare"
+counter_id = "shelleigh_appeared"
+operator = "eq"
+value = 0
+
+[[boss.phases.conditions]]
+type = "not"
+
+[boss.phases.conditions.condition]
+type = "phase_active"
+phase_ids = ["huntmaster_flying_fortress", "huntmaster_fortress"]
 
 [[boss.phases]]
 id = "huntmaster_fortress"
 name = "Fortress"
-start_trigger = { type = "ability_cast", abilities = [
-  4271405105414144,
-  4387871733579776,
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4271405105414144] },
+  { type = "npc_appears", selector = [4271624148746240] },
+  { type = "damage_taken", abilities = [4271564019204096] },
 ] }
-end_trigger = { type = "ability_cast", abilities = [4277521138843648] }
 conditions = [
   { type = "counter_compare", counter_id = "shelleigh_appeared", operator = "eq", value = 0 },
 ]
@@ -726,8 +745,33 @@ conditions = [
 [[boss.phases]]
 id = "huntmaster_holdout"
 name = "Holdout"
-start_trigger = { type = "phase_ended", phase_id = "huntmaster_fortress" }
-end_trigger = { type = "effect_removed", effects = [4277787426816333] }
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4277521138843648] },
+  { type = "effect_applied", effects = [4271559724236800] },
+  { type = "damage_taken", abilities = [4277787426816333] },
+] }
+conditions = [
+  { type = "counter_compare", counter_id = "shelleigh_appeared", operator = "eq", value = 0 },
+  { type = "phase_active", phase_ids = ["huntmaster_fortress", "huntmaster_flying_fortress"] },
+]
+
+[[boss.phases]]
+id = "huntmaster_flying_fortress"
+name = "Flying Fortress"
+difficulties = ["master"]
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4387871733579776] },
+  { type = "damage_taken", abilities = [4387871733579776] },
+] }
+conditions = [
+  { type = "counter_compare", counter_id = "shelleigh_appeared", operator = "eq", value = 0 },
+  { type = "phase_active", phase_ids = ["huntmaster"] },
+]
+
+[[boss.phases]]
+id = "huntmaster_shelleigh_transition"
+name = "Transition"
+start_trigger = { type = "counter_reaches", counter_id = "huntmaster_adrenaline_rush", value = 1 }
 conditions = [
   { type = "counter_compare", counter_id = "shelleigh_appeared", operator = "eq", value = 0 },
 ]
