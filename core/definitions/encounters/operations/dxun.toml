@@ -824,32 +824,12 @@ difficulties = ["story", "veteran", "master"]
 [[boss.timer]]
 id = "huntmaster_egg_snipe_1st"
 name = "1st Egg Snipe"
-display_text = "Egg Snipe"
+display_text = "Egg Snipes"
 trigger = { type = "combat_start" }
 duration_secs = 36.0
 color = [255, 50, 255, 255]
 icon_ability_id = 4385986242936832
 difficulties = ["master"]
-
-[[boss.timer]]
-id = "huntmaster_shotroll_cs"
-name = "1st Shotroll"
-display_text = "Shotroll"
-trigger = { type = "combat_start" }
-duration_secs = 54.0
-color = [18, 116, 26, 255]
-icon_ability_id = 4336065838055424
-difficulties = ["master"]
-
-[[boss.timer]]
-id = "huntmaster_shotroll_cs_vm"
-name = "1st Shotroll VM"
-display_text = "Shotroll"
-trigger = { type = "combat_start" }
-duration_secs = 48.0
-color = [18, 116, 26, 255]
-icon_ability_id = 4336065838055424
-difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "huntmaster_primal_fear_cs"
@@ -872,7 +852,27 @@ icon_ability_id = 4335425887928320
 difficulties = ["story", "veteran"]
 
 [[boss.timer]]
-id = "huntmaster_fortress"
+id = "huntmaster_shotroll_cs"
+name = "1st Shotroll"
+display_text = "Powershot OR Scatter"
+trigger = { type = "combat_start" }
+duration_secs = 54.0
+color = [18, 116, 26, 255]
+icon_ability_id = 4336065838055424
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "huntmaster_shotroll_cs_vm"
+name = "1st Shotroll VM"
+display_text = "Powershot OR Scatter"
+trigger = { type = "combat_start" }
+duration_secs = 48.0
+color = [18, 116, 26, 255]
+icon_ability_id = 4336065838055424
+difficulties = ["story", "veteran"]
+
+[[boss.timer]]
+id = "huntmaster_fortress_1st"
 name = "1st Fortress"
 trigger = { type = "combat_start" }
 duration_secs = 75.0
@@ -880,6 +880,7 @@ color = [106, 62, 5, 255]
 icon_ability_id = 4271405105414144
 difficulties = ["story", "veteran", "master"]
 
+#needs fixing
 [[boss.timer]]
 id = "huntmaster_powershot_volley"
 name = "Powershot Volley"
@@ -892,7 +893,7 @@ difficulties = ["story", "veteran", "master"]
 [[boss.timer]]
 id = "huntmaster_firestorm_grenade"
 name = "Firestorm Grenade"
-trigger = { type = "ability_cast", abilities = [4271559724236800] }
+trigger = { type = "effect_applied", effects = [4271559724236800] }
 duration_secs = 32.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
@@ -901,8 +902,12 @@ difficulties = ["story", "veteran", "master"]
 [[boss.timer]]
 id = "huntmaster_penetrating_shot"
 name = "Penetrating Shot"
-trigger = { type = "ability_cast", abilities = [4269777312808960] }
-duration_secs = 37.0
+trigger = { type = "any_of", conditions = [
+  { type = "damage_taken", abilities = [4269777312808960] },
+  { type = "damage_taken", abilities = [4269777312808960], mitigation = [
+    "immune", "resist", "shield", "absorbed"] },
+] }
+duration_secs = 32.0
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
 difficulties = ["story", "veteran", "master"]
@@ -910,8 +915,12 @@ difficulties = ["story", "veteran", "master"]
 [[boss.timer]]
 id = "huntmaster_scatterblast"
 name = "Scatterblast"
-trigger = { type = "ability_cast", abilities = [4335125240217600] }
-duration_secs = 53.0
+trigger = { type = "any_of", conditions = [
+  { type = "damage_taken", abilities = [4335125240217600] },
+  { type = "damage_taken", abilities = [4335125240217600], mitigation = [
+    "immune", "resist", "shield", "absorbed"] },
+] }
+duration_secs = 48.0
 color = [205, 200, 43, 255]
 icon_ability_id = 4335125240217600
 difficulties = ["story", "veteran", "master"]
@@ -919,8 +928,8 @@ difficulties = ["story", "veteran", "master"]
 [[boss.timer]]
 id = "huntmaster_primal_fear"
 name = "Primal Fear"
-trigger = { type = "ability_cast", abilities = [4335425887928320] }
-duration_secs = 31.0
+trigger = { type = "effect_applied", effects = [4335425887928320] }
+duration_secs = 28.5
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["master"]
@@ -929,21 +938,31 @@ difficulties = ["master"]
 id = "huntmaster_primal_fear_vm"
 name = "Primal Fear VM"
 display_text = "Primal Fear"
-trigger = { type = "ability_cast", abilities = [4335425887928320] }
-duration_secs = 34.0
+trigger = { type = "effect_applied", effects = [4335425887928320] }
+duration_secs = 30.0
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "huntmaster_p3_jump"
-name = "P3 jump"
+name = "Holotraverse After Holdout"
 display_text = "Holdout Ends"
 trigger = { type = "ability_cast", abilities = [4277787426816000] }
 duration_secs = 43.0
 color = [100, 149, 237, 255]
 icon_ability_id = 4271065802997760
 difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "huntmaster_penetratign_shot_p3"
+name = "Penetrating Shot P3"
+display_text = "Penetrating Shot"
+trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+duration_secs = 6.0
+color = [255, 100, 100, 255]
+icon_ability_id = 4269777312808960
+difficulties = ["master"]
 
 [[boss.timer]]
 id = "huntmaster_penetratign_shot_p3_vm"
@@ -953,17 +972,7 @@ trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
 duration_secs = 12.0
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_firestorm_grenade_p3_vm"
-name = "Firestorm Grenade P3 VM"
-display_text = "Firestorm Grenade"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 16.0
-color = [255, 150, 0, 255]
-icon_ability_id = 4271559724236800
-difficulties = ["veteran"]
+difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "huntmaster_firestorm_grenade_p3"
@@ -974,6 +983,54 @@ duration_secs = 12.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["master"]
+
+[[boss.timer]]
+id = "huntmaster_firestorm_grenade_p3_vm"
+name = "Firestorm Grenade P3 VM"
+display_text = "Firestorm Grenade"
+trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+duration_secs = 16.0
+color = [255, 150, 0, 255]
+icon_ability_id = 4271559724236800
+difficulties = ["story", "veteran"]
+
+[[boss.timer]]
+id = "huntmaster_egg_snipe_p3"
+name = "Egg Snipe P3"
+display_text = "Egg Snipes"
+trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+duration_secs = 28.0
+color = [255, 50, 255, 255]
+icon_ability_id = 4385986242936832
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "huntmaster_primal_fear_p3"
+name = "Primal Fear P3"
+display_text = "Primal Fear"
+trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+duration_secs = 34.0
+color = [150, 0, 255, 255]
+icon_ability_id = 4335425887928320
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "huntmaster_flying_fortress"
+name = "Flying Fortress"
+trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+duration_secs = 75.0
+color = [106, 62, 5, 255]
+icon_ability_id = 4387871733579776
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "huntmaster_fortress"
+name = "Fortress"
+trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+duration_secs = 75.0
+color = [106, 62, 5, 255]
+icon_ability_id = 4271405105414144
+difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "huntmaster_scat_pv_pen"
@@ -994,36 +1051,6 @@ color = [175, 0, 0, 255]
 difficulties = ["veteran"]
 
 [[boss.timer]]
-id = "huntmaster_egg_snipe_p3"
-name = "Egg Snipe P3"
-display_text = "Egg Snipe"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 28.0
-color = [255, 50, 255, 255]
-icon_ability_id = 4385986242936832
-difficulties = ["master"]
-
-[[boss.timer]]
-id = "huntmaster_penetratign_shot_p3"
-name = "Penetrating Shot P3"
-display_text = "Penetrating Shot"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 6.0
-color = [255, 100, 100, 255]
-icon_ability_id = 4269777312808960
-difficulties = ["master"]
-
-[[boss.timer]]
-id = "huntmaster_primal_fear_p3"
-name = "Primal Fear P3"
-display_text = "Primal Fear"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 34.0
-color = [150, 0, 255, 255]
-icon_ability_id = 4335425887928320
-difficulties = ["veteran", "master"]
-
-[[boss.timer]]
 id = "huntmaster_power_scater"
 name = "Power/Scatter"
 display_text = "P.Volley OR Scatter"
@@ -1031,15 +1058,6 @@ trigger = { type = "ability_cast", abilities = [4336065838055424] }
 duration_secs = 16.0
 color = [175, 0, 0, 255]
 difficulties = ["veteran", "master"]
-
-[[boss.timer]]
-id = "huntmaster_flying_fortress"
-name = "Flying Fortress"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 75.0
-color = [106, 62, 5, 255]
-icon_ability_id = 4271405105414144
-difficulties = ["master"]
 
 [[boss.timer]]
 id = "huntmaster_grenade"
