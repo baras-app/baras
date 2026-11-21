@@ -688,6 +688,16 @@ increment_on = { type = "any_of", conditions = [
     4281979314896896], target = { selector = ["Huntmaster"] } }
 ] }
 
+[[boss.counter]]
+id = "huntmaster_powershot_hit_counter"
+name = "Powershot Hits"
+increment_on = { type = "any_of", conditions = [
+  { type = "damage_taken", abilities = [4269773017841664] },
+  { type = "damage_taken", abilities = [4269773017841664], mitigation = [
+    "immune", "resist", "shield", "absorbed", "reflected"] },
+] }
+reset_on = { type = "timer_expires", timer_id = "huntmaster_powershot_reset" }
+
 [[boss.entities]]
 name = "Huntmaster"
 ids = [4265104388390912]
@@ -835,6 +845,7 @@ duration_secs = 36.0
 color = [255, 50, 255, 255]
 icon_ability_id = 4385986242936832
 difficulties = ["master"]
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_primal_fear_cs"
@@ -846,6 +857,7 @@ duration_secs = 42.0
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["master"]
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_primal_fear_1st_vm"
@@ -857,6 +869,7 @@ duration_secs = 36.0
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["story", "veteran"]
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_shotroll_cs"
@@ -868,6 +881,7 @@ duration_secs = 54.0
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
 difficulties = ["master"]
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_shotroll_cs_vm"
@@ -879,6 +893,7 @@ duration_secs = 48.0
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
 difficulties = ["story", "veteran"]
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_fortress_1st"
@@ -889,12 +904,13 @@ duration_secs = 75.0
 color = [106, 62, 5, 255]
 icon_ability_id = 4271405105414144
 difficulties = ["story", "veteran", "master"]
+show_at_secs = 60.0
 
-#needs fixing
 [[boss.timer]]
-id = "huntmaster_powershot_volley"
-name = "Powershot Volley"
-trigger = { type = "ability_cast", abilities = [4269773017841664] }
+id = "huntmaster_powershot_volley_sm"
+name = "Powershot Volley SM"
+display_text = "Powershot Volley"
+trigger = { type = "counter_reaches", counter_id = "huntmaster_powershot_hit_counter", value = 3 }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [4336065838055424] },
   { type = "effect_removed", effects = [4271405105414144] },
@@ -904,10 +920,73 @@ cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
   { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
 ] }
-duration_secs = 53.1
+duration_secs = 48.0
 color = [26, 95, 180, 255]
 icon_ability_id = 4269773017841664
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story"]
+show_at_secs = 30.0
+
+[[boss.timer]]
+id = "huntmaster_powershot_volley_vm"
+name = "Powershot Volley VM"
+display_text = "Powershot Volley"
+trigger = { type = "counter_reaches", counter_id = "huntmaster_powershot_hit_counter", value = 5 }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4336065838055424] },
+  { type = "effect_removed", effects = [4271405105414144] },
+  { type = "damage_taken", abilities = [
+    4274896913825792, 4274914093694976, 4270159564898304] },
+  { type = "phase_entered", phase_id = "huntmaster_holdout" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
+duration_secs = 48.0
+color = [26, 95, 180, 255]
+icon_ability_id = 4269773017841664
+difficulties = ["veteran"]
+show_at_secs = 30.0
+
+[[boss.timer]]
+id = "huntmaster_powershot_volley_nim"
+name = "Powershot Volley Nim"
+display_text = "Powershot Volley"
+trigger = { type = "counter_reaches", counter_id = "huntmaster_powershot_hit_counter", value = 8 }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4336065838055424] },
+  { type = "effect_removed", effects = [4271405105414144] },
+  { type = "damage_taken", abilities = [
+    4274896913825792, 4274914093694976, 4270159564898304] },
+  { type = "phase_entered", phase_id = "huntmaster_holdout" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
+duration_secs = 48.0
+color = [26, 95, 180, 255]
+icon_ability_id = 4269773017841664
+difficulties = ["master"]
+group_size = 8
+show_at_secs = 30.0
+
+[[boss.timer]]
+id = "huntmaster_powershot_volley_16_nim"
+name = "Powershot Volley 16 Nim"
+display_text = "Powershot Volley"
+trigger = { type = "counter_reaches", counter_id = "huntmaster_powershot_hit_counter", value = 12 }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4336065838055424] },
+  { type = "effect_removed", effects = [4271405105414144] },
+  { type = "damage_taken", abilities = [
+    4274896913825792, 4274914093694976, 4270159564898304] },
+  { type = "phase_entered", phase_id = "huntmaster_holdout" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
+duration_secs = 48.0
+color = [26, 95, 180, 255]
+icon_ability_id = 4269773017841664
+difficulties = ["master"]
+group_size = 16
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_firestorm_grenade"
@@ -922,6 +1001,7 @@ duration_secs = 32.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["story", "veteran", "master"]
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_penetrating_shot"
@@ -943,6 +1023,7 @@ duration_secs = 32.0
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
 difficulties = ["story", "veteran", "master"]
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_scatterblast"
@@ -962,6 +1043,7 @@ duration_secs = 48.0
 color = [205, 200, 43, 255]
 icon_ability_id = 4335125240217600
 difficulties = ["story", "veteran", "master"]
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_primal_fear"
@@ -1006,9 +1088,10 @@ duration_secs = 32.0
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
 difficulties = ["story", "veteran", "master"]
+show_at_secs = 30.0
 
 [[boss.timer]]
-id = "huntmaster_shotroll_second_part"
+id = "huntmaster_shotroll_second_shot"
 name = "Shotroll"
 display_text = "Scatter OR Powershot"
 trigger = { type = "timer_started", timer_id = "huntmaster_shotroll" }
@@ -1098,6 +1181,7 @@ duration_secs = 34.0
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["story", "veteran", "master"]
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_shotroll_after_holdout"
@@ -1109,6 +1193,7 @@ duration_secs = 43.0
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
 difficulties = ["story", "veteran", "master"]
+show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_fortress"
@@ -1119,6 +1204,7 @@ duration_secs = 75.0
 color = [106, 62, 5, 255]
 icon_ability_id = 4271405105414144
 difficulties = ["story", "veteran"]
+show_at_secs = 60.0
 
 [[boss.timer]]
 id = "huntmaster_flying_fortress"
@@ -1129,6 +1215,7 @@ duration_secs = 75.0
 color = [106, 62, 5, 255]
 icon_ability_id = 4387871733579776
 difficulties = ["master"]
+show_at_secs = 60.0
 
 [[boss.timer]]
 id = "huntmaster_flying_fortress_shots"
@@ -1157,6 +1244,20 @@ type = "effect_applied"
 effects = [4271559724236800]
 source = "any"
 target = "local_player"
+
+[[boss.timer]]
+id = "huntmaster_powershot_reset"
+name = "Powershot GCD Rest"
+trigger = { type = "any_of", conditions = [
+  { type = "damage_taken", abilities = [4269773017841664] },
+  { type = "damage_taken", abilities = [4269773017841664], mitigation = [
+    "immune", "resist", "shield", "absorbed", "reflected"] },
+] }
+duration_secs = 2.1
+color = [255, 255, 255, 255]
+difficulties = ["story", "veteran", "master"]
+display_target = "none"
+can_be_refreshed = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 6: Apex Vanguard
