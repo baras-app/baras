@@ -786,6 +786,7 @@ id = "huntmaster_powershot_volley_1st"
 name = "1st Powershot Volley"
 display_text = "Powershot Volley"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 8.0
 color = [0, 75, 150, 255]
 icon_ability_id = 4269773017841664
@@ -796,6 +797,7 @@ id = "huntmaster_firestorm_grenade_1st"
 name = "1st Firestorm Grenade"
 display_text = "Firestorm Grenade"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 16.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
@@ -806,6 +808,7 @@ id = "huntmaster_penetrating_shot_1st"
 name = "1st Penetrating Shot"
 display_text = "Penetrating Shot"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 20.0
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
@@ -816,6 +819,7 @@ id = "huntmaster_scatterblast_1st"
 name = "1st Scatterblast"
 display_text = "Scatterblast"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 24.0
 color = [201, 197, 45, 255]
 icon_ability_id = 4335125240217600
@@ -826,6 +830,7 @@ id = "huntmaster_egg_snipe_1st"
 name = "1st Egg Snipe"
 display_text = "Egg Snipes"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 36.0
 color = [255, 50, 255, 255]
 icon_ability_id = 4385986242936832
@@ -836,6 +841,7 @@ id = "huntmaster_primal_fear_cs"
 name = "1st Primal Fear"
 display_text = "Primal Fear"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 42.0
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
@@ -846,6 +852,7 @@ id = "huntmaster_primal_fear_1st_vm"
 name = "1st Primal Fear VM"
 display_text = "Primal Fear"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 36.0
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
@@ -856,6 +863,7 @@ id = "huntmaster_shotroll_cs"
 name = "1st Shotroll"
 display_text = "Powershot OR Scatter"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 54.0
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
@@ -866,6 +874,7 @@ id = "huntmaster_shotroll_cs_vm"
 name = "1st Shotroll VM"
 display_text = "Powershot OR Scatter"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 48.0
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
@@ -875,6 +884,7 @@ difficulties = ["story", "veteran"]
 id = "huntmaster_fortress_1st"
 name = "1st Fortress"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 75.0
 color = [106, 62, 5, 255]
 icon_ability_id = 4271405105414144
@@ -885,6 +895,15 @@ difficulties = ["story", "veteran", "master"]
 id = "huntmaster_powershot_volley"
 name = "Powershot Volley"
 trigger = { type = "ability_cast", abilities = [4269773017841664] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4336065838055424] },
+  { type = "effect_removed", effects = [4271405105414144] },
+  { type = "damage_taken", abilities = [
+    4274896913825792, 4274914093694976, 4270159564898304] },
+  { type = "phase_entered", phase_id = "huntmaster_holdout" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
 duration_secs = 53.1
 color = [26, 95, 180, 255]
 icon_ability_id = 4269773017841664
@@ -894,6 +913,11 @@ difficulties = ["story", "veteran", "master"]
 id = "huntmaster_firestorm_grenade"
 name = "Firestorm Grenade"
 trigger = { type = "effect_applied", effects = [4271559724236800] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "huntmaster_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
 duration_secs = 32.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
@@ -906,6 +930,14 @@ trigger = { type = "any_of", conditions = [
   { type = "damage_taken", abilities = [4269777312808960] },
   { type = "damage_taken", abilities = [4269777312808960], mitigation = [
     "immune", "resist", "shield", "absorbed"] },
+] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "effect_removed", effects = [4271405105414144] },
+  { type = "damage_taken", abilities = [
+    4274896913825792, 4274914093694976, 4270159564898304] },
+  { type = "phase_entered", phase_id = "huntmaster_holdout" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
 ] }
 duration_secs = 32.0
 color = [255, 100, 100, 255]
@@ -920,6 +952,12 @@ trigger = { type = "any_of", conditions = [
   { type = "damage_taken", abilities = [4335125240217600], mitigation = [
     "immune", "resist", "shield", "absorbed"] },
 ] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4336065838055424] },
+  { type = "phase_entered", phase_id = "huntmaster_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
 duration_secs = 48.0
 color = [205, 200, 43, 255]
 icon_ability_id = 4335125240217600
@@ -929,6 +967,11 @@ difficulties = ["story", "veteran", "master"]
 id = "huntmaster_primal_fear"
 name = "Primal Fear"
 trigger = { type = "effect_applied", effects = [4335425887928320] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "huntmaster_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
 duration_secs = 28.5
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
@@ -939,16 +982,52 @@ id = "huntmaster_primal_fear_vm"
 name = "Primal Fear VM"
 display_text = "Primal Fear"
 trigger = { type = "effect_applied", effects = [4335425887928320] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "huntmaster_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
 duration_secs = 30.0
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["story", "veteran"]
 
 [[boss.timer]]
+id = "huntmaster_shotroll"
+name = "Shotroll"
+display_text = "Powershot OR Scatter"
+trigger = { type = "ability_cast", abilities = [4336065838055424] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "huntmaster_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
+duration_secs = 32.0
+color = [18, 116, 26, 255]
+icon_ability_id = 4336065838055424
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "huntmaster_shotroll_second_part"
+name = "Shotroll"
+display_text = "Scatter OR Powershot"
+trigger = { type = "timer_started", timer_id = "huntmaster_shotroll" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "huntmaster_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
+duration_secs = 16.0
+color = [18, 116, 26, 255]
+icon_ability_id = 4336065838055424
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
 id = "huntmaster_p3_jump"
 name = "Holotraverse After Holdout"
 display_text = "Holdout Ends"
 trigger = { type = "ability_cast", abilities = [4277787426816000] }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 43.0
 color = [100, 149, 237, 255]
 icon_ability_id = 4271065802997760
@@ -956,9 +1035,10 @@ difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
 id = "huntmaster_penetratign_shot_p3"
-name = "Penetrating Shot P3"
+name = "Penetrating Shot After Holdout"
 display_text = "Penetrating Shot"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 6.0
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
@@ -966,9 +1046,10 @@ difficulties = ["master"]
 
 [[boss.timer]]
 id = "huntmaster_penetratign_shot_p3_vm"
-name = "Penetrating Shot P3 VM"
+name = "Penetrating Shot After Holdout VM"
 display_text = "Penetrating Shot"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 12.0
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
@@ -976,9 +1057,10 @@ difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "huntmaster_firestorm_grenade_p3"
-name = "Firestorm Grenade P3"
+name = "Firestorm Grenade After Holdout"
 display_text = "Firestorm Grenade"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 12.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
@@ -986,9 +1068,10 @@ difficulties = ["master"]
 
 [[boss.timer]]
 id = "huntmaster_firestorm_grenade_p3_vm"
-name = "Firestorm Grenade P3 VM"
+name = "Firestorm Grenade After Holdout VM"
 display_text = "Firestorm Grenade"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 16.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
@@ -996,9 +1079,10 @@ difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "huntmaster_egg_snipe_p3"
-name = "Egg Snipe P3"
+name = "Egg Snipe After Holdout"
 display_text = "Egg Snipes"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 28.0
 color = [255, 50, 255, 255]
 icon_ability_id = 4385986242936832
@@ -1006,68 +1090,67 @@ difficulties = ["master"]
 
 [[boss.timer]]
 id = "huntmaster_primal_fear_p3"
-name = "Primal Fear P3"
+name = "Primal Fear After Holdout"
 display_text = "Primal Fear"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 34.0
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
-id = "huntmaster_flying_fortress"
-name = "Flying Fortress"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 75.0
-color = [106, 62, 5, 255]
-icon_ability_id = 4387871733579776
-difficulties = ["master"]
+id = "huntmaster_shotroll_after_holdout"
+name = "Shotroll After Holdout"
+display_text = "Powershot OR Scatter"
+trigger = { type = "timer_started", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
+duration_secs = 43.0
+color = [18, 116, 26, 255]
+icon_ability_id = 4336065838055424
+difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
 id = "huntmaster_fortress"
-name = "Fortress"
+name = "Fortress After Holdout"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 75.0
 color = [106, 62, 5, 255]
 icon_ability_id = 4271405105414144
 difficulties = ["story", "veteran"]
 
 [[boss.timer]]
-id = "huntmaster_scat_pv_pen"
-name = "Scat/PV/Pen"
-display_text = "PV OR Scatter OR Pen"
+id = "huntmaster_flying_fortress"
+name = "Flying Fortress"
+trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
+duration_secs = 75.0
+color = [106, 62, 5, 255]
+icon_ability_id = 4387871733579776
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "huntmaster_flying_fortress_shots"
+name = "Powershot Into Penetratingshot"
+display_text = "Powershot Into PenShot"
 trigger = { type = "ability_cast", abilities = [4387871733579776] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "huntmaster_fortress" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
 duration_secs = 25.0
 color = [175, 0, 0, 255]
-difficulties = ["veteran", "master"]
-
-[[boss.timer]]
-id = "huntmaster_powershot_scatter_p3_vm"
-name = "Powershot/Scatter P3 VM"
-display_text = "P.Volley OR Scatter"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 48.0
-color = [175, 0, 0, 255]
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_power_scater"
-name = "Power/Scatter"
-display_text = "P.Volley OR Scatter"
-trigger = { type = "ability_cast", abilities = [4336065838055424] }
-duration_secs = 16.0
-color = [175, 0, 0, 255]
-difficulties = ["veteran", "master"]
+difficulties = ["master"]
 
 [[boss.timer]]
 id = "huntmaster_grenade"
-name = "Grenade"
-alert_text = "Grenade on You!"
+name = "Firestorm Grenade Alert"
+alert_text = "Firestorm Grenade Received"
 is_alert = true
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["story", "veteran", "master"]
-enabled = true
 
 [boss.timer.trigger]
 type = "effect_applied"
