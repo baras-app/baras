@@ -72,11 +72,7 @@ impl AudioService {
             // Read settings and extract what we need, then drop the guard
             let (enabled, tts_enabled, volume) = {
                 let config = self.shared.config.read().await;
-                (
-                    config.audio.enabled,
-                    config.audio.tts_enabled,
-                    config.audio.volume,
-                )
+                (config.audio.enabled, config.audio.tts_enabled, config.audio.volume)
             };
 
             // Master audio toggle
@@ -148,11 +144,7 @@ impl AudioService {
     fn play_countdown_voice(&self, voice: &str, seconds: u8, volume: u8) -> bool {
         let filename = format!("{}.mp3", seconds);
         let user_path = self.user_sounds_dir.join(voice).join(&filename);
-        let bundled_path = self
-            .bundled_definitions_dir
-            .join("sounds")
-            .join(voice)
-            .join(&filename);
+        let bundled_path = self.bundled_definitions_dir.join("sounds").join(voice).join(&filename);
 
         let path = if user_path.exists() {
             user_path
@@ -162,62 +154,19 @@ impl AudioService {
             return false;
         };
 
-        let vol = volume;
-        std::thread::spawn(move || {
-            use rodio::{Decoder, OutputStream, Sink};
-            use std::fs::File;
-            use std::io::BufReader;
-
-            let Ok((_stream, stream_handle)) = OutputStream::try_default() else {
-                return;
-            };
-            let Ok(file) = File::open(&path) else { return };
-            let Ok(source) = Decoder::new(BufReader::new(file)) else {
-                return;
-            };
-            let Ok(sink) = Sink::try_new(&stream_handle) else {
-                return;
-            };
-
-            sink.set_volume(vol as f32 / 100.0);
-            sink.append(source);
-            sink.sleep_until_end();
-        });
+        super::play_file(path, volume);
         true
     }
 
     /// Play a custom sound file. Accepts folder-relative refs, legacy bare
     /// filenames, or absolute paths — see [`super::resolve_sound_path`].
     fn play_custom_sound(&self, filename: &str, volume: u8) {
-        let Some(path) = super::resolve_sound_path(
-            filename,
-            &self.user_sounds_dir,
-            &self.bundled_definitions_dir,
-        ) else {
+        let Some(path) = super::resolve_sound_path(filename, &self.user_sounds_dir, &self.bundled_definitions_dir)
+        else {
             return;
         };
 
-        let vol = volume;
-        std::thread::spawn(move || {
-            use rodio::{Decoder, OutputStream, Sink};
-            use std::fs::File;
-            use std::io::BufReader;
-
-            let Ok((_stream, stream_handle)) = OutputStream::try_default() else {
-                return;
-            };
-            let Ok(file) = File::open(&path) else { return };
-            let Ok(source) = Decoder::new(BufReader::new(file)) else {
-                return;
-            };
-            let Ok(sink) = Sink::try_new(&stream_handle) else {
-                return;
-            };
-
-            sink.set_volume(vol as f32 / 100.0);
-            sink.append(source);
-            sink.sleep_until_end();
-        });
+        super::play_file(path, volume);
     }
 }
 

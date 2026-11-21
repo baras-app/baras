@@ -9,18 +9,13 @@ path = "src/main.rs"
 
 [dependencies]
 baras-core = { path = "../core" }
+hashbrown = "0.17"
 clap = { version = "4", features = ["derive"] }
 chrono = "0.4"
-toml = "0.8"
-atty = "0.2"
+toml = "1"
 serde = { version = "1.0", features = ["derive"] }
 encoding_rs = "0.8"
-dirs = "6.0.0"
+dirs = "7"
 
-[features]
-default = []
-visual = ["baras-overlay"]
-
-[dependencies.baras-overlay]
-path = "../overlay"
-optional = true
+[lints]
+workspace = true

@@ -1,7 +1,7 @@
 //! Overlay frame abstraction
 //!
 //! `OverlayFrame` encapsulates the common chrome shared by all overlay types:
-//! - Rounded background with configurable alpha
+//! - Background and border drawn from the overlay's `FrameStyle`
 //! - Interactive border when in move mode
 //! - Resize indicator in the corner
 //! - Scaling calculations based on window dimensions
@@ -12,12 +12,15 @@
 use crate::manager::OverlayWindow;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::widgets::colors;
+use baras_types::frame_style::{FrameStyle, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
 use tiny_skia::Color;
 
 /// A frame wrapper around an overlay window that handles common rendering
 pub struct OverlayFrame {
     window: OverlayWindow,
-    background_alpha: u8,
+    /// Replaces the style's opacity (overlays that draw their own background)
+    alpha_override: Option<u8>,
+    style: FrameStyle,
     base_width: f32,
     base_height: f32,
     /// Optional label shown in move mode to identify the overlay
@@ -31,30 +34,27 @@ impl OverlayFrame {
     /// * `config` - Window configuration
     /// * `base_width` - Reference width for scaling calculations
     /// * `base_height` - Reference height for scaling calculations
-    pub fn new(
-        config: OverlayConfig,
-        base_width: f32,
-        base_height: f32,
-    ) -> Result<Self, PlatformError> {
+    pub fn new(config: OverlayConfig, base_width: f32, base_height: f32) -> Result<Self, PlatformError> {
         let window = OverlayWindow::new(config)?;
 
         Ok(Self {
             window,
-            background_alpha: 180,
+            alpha_override: None,
+            style: FrameStyle::default(),
             base_width,
             base_height,
             label: None,
         })
     }
 
-    /// Set the background alpha (0-255)
+    /// Force the background alpha (0-255), ignoring the style's opacity
     pub fn set_background_alpha(&mut self, alpha: u8) {
-        self.background_alpha = alpha;
+        self.alpha_override = Some(alpha);
     }
 
-    /// Get the background alpha
-    pub fn background_alpha(&self) -> u8 {
-        self.background_alpha
+    /// Set the background colour, border and corner radius
+    pub fn set_style(&mut self, style: FrameStyle) {
+        self.style = style;
     }
 
     /// Set the overlay label (shown in move mode)
@@ -127,7 +127,8 @@ impl OverlayFrame {
     pub fn begin_frame_with_content_rect(&mut self, content_y: f32, content_height: f32) {
         let width = self.window.width() as f32;
         let height = self.window.height() as f32;
-        let corner_radius = self.scaled(6.0);
+        let style = self.style;
+        let corner_radius = self.scaled(style.corner_radius.clamp(0.0, MAX_CORNER_RADIUS));
         let in_move_mode = self.window.is_interactive() && self.window.is_drag_enabled();
 
         // Clear with transparent
@@ -135,24 +136,42 @@ impl OverlayFrame {
 
         // Calculate background alpha
         // In move mode: use 20% of normal alpha, but always at least 20% visible for draggability
+        let alpha = self.alpha_override.unwrap_or(style.opacity);
         let alpha = if in_move_mode {
-            (self.background_alpha as f32 * 0.20).round().max(51.0) as u8
+            (alpha as f32 * 0.20).round().max(51.0) as u8
         } else {
-            self.background_alpha
+            alpha
         };
 
         // Draw background if there's any alpha to show
         // In move mode: always fill the full window so the user can see the bounds
         // In normal mode: only fill to the content height at the content position
+        let (bg_y, bg_height) = if in_move_mode {
+            (0.0, height)
+        } else {
+            (content_y, content_height.min(height - content_y))
+        };
         if alpha > 0 {
-            let bg_color = Color::from_rgba8(30, 30, 30, alpha);
-            let (bg_y, bg_height) = if in_move_mode {
-                (0.0, height)
-            } else {
-                (content_y, content_height.min(height - content_y))
-            };
+            let [r, g, b, _] = style.background_color;
+            let bg_color = Color::from_rgba8(r, g, b, alpha);
             self.window
                 .fill_rounded_rect(0.0, bg_y, width, bg_height, corner_radius, bg_color);
+        }
+
+        // User border follows the background rect; move mode draws its own below
+        let border = style.border_width.clamp(0.0, MAX_BORDER_WIDTH);
+        if !in_move_mode && border > 0.0 && bg_height > border * 2.0 {
+            let [r, g, b, a] = style.border_color;
+            let inset = border / 2.0;
+            self.window.stroke_rounded_rect(
+                inset,
+                bg_y + inset,
+                width - border,
+                bg_height - border,
+                (corner_radius - inset).max(0.0),
+                border,
+                Color::from_rgba8(r, g, b, a),
+            );
         }
 
         // Draw border only in move mode (interactive AND drag enabled)
@@ -163,7 +182,7 @@ impl OverlayFrame {
                 1.0,
                 width - 2.0,
                 height - 2.0,
-                corner_radius - 1.0,
+                (corner_radius - 1.0).max(0.0),
                 2.0,
                 colors::frame_border(),
             );
@@ -235,8 +254,7 @@ impl OverlayFrame {
         bold: bool,
         italic: bool,
     ) {
-        self.window
-            .draw_text_styled(text, x, y, font_size, color, bold, italic);
+        self.window.draw_text_styled(text, x, y, font_size, color, bold, italic);
     }
 
     /// Draw styled text with a full surrounding dark glow for readability.
@@ -279,27 +297,14 @@ impl OverlayFrame {
     }
 
     /// Measure text dimensions with style options
-    pub fn measure_text_styled(
-        &mut self,
-        text: &str,
-        font_size: f32,
-        bold: bool,
-        italic: bool,
-    ) -> (f32, f32) {
-        self.window
-            .measure_text_styled(text, font_size, bold, italic)
+    pub fn measure_text_styled(&mut self, text: &str, font_size: f32, bold: bool, italic: bool) -> (f32, f32) {
+        self.window.measure_text_styled(text, font_size, bold, italic)
     }
 
     /// Truncate `text` with "…" so it fits `max_width`, measured in the same
     /// weight it will be drawn with. Returns an empty string if not even the
     /// ellipsis fits.
-    pub fn truncate_to_width(
-        &mut self,
-        text: &str,
-        max_width: f32,
-        font_size: f32,
-        bold: bool,
-    ) -> String {
+    pub fn truncate_to_width(&mut self, text: &str, max_width: f32, font_size: f32, bold: bool) -> String {
         if self.measure_text_styled(text, font_size, bold, false).0 <= max_width {
             return text.to_string();
         }
@@ -355,23 +360,14 @@ impl OverlayFrame {
     /// then the original image on top — similar to SWTOR's icon shadow style.
     pub fn draw_image_with_shadow(
         &mut self,
-        image_data: &[u8],
-        image_width: u32,
-        image_height: u32,
+        icon: &'static crate::class_icons::ClassIcon,
         dest_x: f32,
         dest_y: f32,
         dest_width: f32,
         dest_height: f32,
     ) {
-        // Build shadow version: black with reduced alpha
-        let mut shadow = image_data.to_vec();
-        for chunk in shadow.chunks_exact_mut(4) {
-            let alpha = chunk[3] as u16;
-            chunk[0] = 0;
-            chunk[1] = 0;
-            chunk[2] = 0;
-            chunk[3] = (alpha * 180 / 255) as u8;
-        }
+        let (image_data, image_width, image_height) = (&icon.rgba, icon.width, icon.height);
+        let shadow = &crate::class_icons::shadow_of(icon).rgba;
 
         // Draw shadow at all 8 surrounding offsets for a full 1px outline
         let d = 1.0_f32;
@@ -386,7 +382,7 @@ impl OverlayFrame {
             (d, d),
         ] {
             self.draw_image(
-                &shadow,
+                shadow,
                 image_width,
                 image_height,
                 dest_x + dx,
@@ -468,23 +464,12 @@ impl OverlayFrame {
         stroke_width: f32,
         color: Color,
     ) {
-        self.window
-            .stroke_rounded_rect(x, y, w, h, radius, stroke_width, color);
+        self.window.stroke_rounded_rect(x, y, w, h, radius, stroke_width, color);
     }
 
     /// Stroke an open folder-tab outline (rounded top + sides, open bottom)
-    pub fn stroke_tab_outline(
-        &mut self,
-        x: f32,
-        y: f32,
-        w: f32,
-        h: f32,
-        radius: f32,
-        stroke_width: f32,
-        color: Color,
-    ) {
-        self.window
-            .stroke_tab_outline(x, y, w, h, radius, stroke_width, color);
+    pub fn stroke_tab_outline(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, stroke_width: f32, color: Color) {
+        self.window.stroke_tab_outline(x, y, w, h, radius, stroke_width, color);
     }
 
     /// Draw a dashed rounded rectangle outline (useful for alignment guides)
@@ -500,17 +485,8 @@ impl OverlayFrame {
         dash_length: f32,
         gap_length: f32,
     ) {
-        self.window.stroke_rounded_rect_dashed(
-            x,
-            y,
-            w,
-            h,
-            radius,
-            stroke_width,
-            color,
-            dash_length,
-            gap_length,
-        );
+        self.window
+            .stroke_rounded_rect_dashed(x, y, w, h, radius, stroke_width, color, dash_length, gap_length);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

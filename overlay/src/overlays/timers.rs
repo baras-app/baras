@@ -10,7 +10,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{colors, IconBarRow, ProgressBar, RowIcon};
+use crate::widgets::{IconBarRow, ProgressBar, RowIcon, colors};
 
 /// A single timer entry for display
 #[derive(Debug, Clone)]
@@ -121,14 +121,8 @@ pub struct TimerOverlay {
 
 impl TimerOverlay {
     /// Create a new timer overlay
-    pub fn new(
-        window_config: OverlayConfig,
-        config: TimerOverlayConfig,
-        background_alpha: u8,
-        label: &str,
-    ) -> Result<Self, PlatformError> {
+    pub fn new(window_config: OverlayConfig, config: TimerOverlayConfig, label: &str) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
-        frame.set_background_alpha(background_alpha);
         frame.set_label(label);
 
         Ok(Self {
@@ -142,11 +136,6 @@ impl TimerOverlay {
     /// Update the config
     pub fn set_config(&mut self, config: TimerOverlayConfig) {
         self.config = config;
-    }
-
-    /// Update background alpha
-    pub fn set_background_alpha(&mut self, alpha: u8) {
-        self.frame.set_background_alpha(alpha);
     }
 
     /// Update the data and pre-cache icons at current display size
@@ -180,7 +169,10 @@ impl TimerOverlay {
 
         let scale = self.frame.scale_factor();
         let row = IconBarRow::new(padding, width - padding * 2.0, bar_height, 2.0 * scale, scale);
-        let border = self.config.show_border.then(|| color_from_rgba(self.config.border_color));
+        let border = self
+            .config
+            .show_border
+            .then(|| color_from_rgba(self.config.border_color));
 
         let previews = [
             ("Mechanic A", "12.3", 0.75_f32),
@@ -246,7 +238,7 @@ impl TimerOverlay {
         let max_display = self.config.max_display as usize;
         let num_entries = self.data.entries.iter().take(max_display).count();
         let total_bars_height = if num_entries > 0 {
-            num_entries as f32 * bar_height + (num_entries - 1).max(0) as f32 * entry_spacing
+            num_entries as f32 * bar_height + (num_entries - 1) as f32 * entry_spacing
         } else {
             0.0
         };
@@ -269,8 +261,7 @@ impl TimerOverlay {
         if self.config.dynamic_background {
             if self.config.stack_from_bottom {
                 let content_y = (bars_start_y - padding).max(0.0);
-                self.frame
-                    .begin_frame_with_content_rect(content_y, content_height);
+                self.frame.begin_frame_with_content_rect(content_y, content_height);
             } else {
                 self.frame.begin_frame_with_content_height(content_height);
             }
@@ -286,7 +277,10 @@ impl TimerOverlay {
 
         let scale = self.frame.scale_factor();
         let row = IconBarRow::new(padding, width - padding * 2.0, bar_height, 2.0 * scale, scale);
-        let border = self.config.show_border.then(|| color_from_rgba(self.config.border_color));
+        let border = self
+            .config
+            .show_border
+            .then(|| color_from_rgba(self.config.border_color));
 
         let mut y = bars_start_y;
 
@@ -348,23 +342,17 @@ impl Overlay for TimerOverlay {
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
         // Handle both TimersA and TimersB config (same config structure)
-        let (timer_config, alpha, european) = match config {
-            OverlayConfigUpdate::TimersA(c, a, eu) | OverlayConfigUpdate::TimersB(c, a, eu) => {
-                (c, a, eu)
-            }
-            _ => return,
+        let (OverlayConfigUpdate::TimersA(timer_config, european)
+        | OverlayConfigUpdate::TimersB(timer_config, european)) = config
+        else {
+            return;
         };
         self.set_config(timer_config);
-        self.set_background_alpha(alpha);
         self.european_number_format = european;
     }
 
     fn render(&mut self) {
         TimerOverlay::render(self);
-    }
-
-    fn poll_events(&mut self) -> bool {
-        self.frame.poll_events()
     }
 
     fn frame(&self) -> &OverlayFrame {

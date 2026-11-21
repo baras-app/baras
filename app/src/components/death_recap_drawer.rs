@@ -3,7 +3,8 @@
 //! Slides in from the right when a death is picked in the Overview tab's
 //! tracker; the page beside it stays usable, so another death can be picked. Loads lazily via
 //! `query_death_recap` and renders a header verdict, HP sparkline, damage
-//! taken / healing received tables, and a condensed event ledger.
+//! taken / healing received tables, the effects on the player, and a
+//! condensed event ledger.
 
 use baras_types::{DeathRecapDamageSource, DeathRecapEvent, DeathRecapHealSource, formatting};
 use dioxus::prelude::*;
@@ -11,8 +12,8 @@ use dioxus::prelude::*;
 use crate::api::{self, DeathRecap, DeathRecapEventKind, PlayerDeath, RaidOverviewRow};
 use crate::components::ability_icon::use_icon_url;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
-use crate::components::mirror_names::display_id;
 use crate::components::editor_drawer::{ResizeHandle, window_width};
+use crate::components::mirror_names::display_id;
 
 /// Width (px) the user dragged the drawer to; None = the CSS default. Kept
 /// for the session so each recap opens at the same size.
@@ -71,9 +72,21 @@ pub fn DeathRecapDrawer(props: DeathRecapDrawerProps) -> Element {
         .and_then(|o| o.as_ref())
         .and_then(|r| r.phase_name.clone());
     let window_start = state.as_ref().and_then(|o| o.as_ref()).map(|r| r.window_start_secs);
-    let role_icon = props.player.as_ref().and_then(|p| p.role_icon.as_deref()).and_then(get_role_icon);
-    let class_icon = props.player.as_ref().and_then(|p| p.class_icon.as_deref()).and_then(get_class_icon);
-    let discipline = props.player.as_ref().and_then(|p| p.discipline_name.clone()).unwrap_or_default();
+    let role_icon = props
+        .player
+        .as_ref()
+        .and_then(|p| p.role_icon.as_deref())
+        .and_then(get_role_icon);
+    let class_icon = props
+        .player
+        .as_ref()
+        .and_then(|p| p.class_icon.as_deref())
+        .and_then(get_class_icon);
+    let discipline = props
+        .player
+        .as_ref()
+        .and_then(|p| p.discipline_name.clone())
+        .unwrap_or_default();
 
     rsx! {
         aside {
@@ -96,12 +109,25 @@ pub fn DeathRecapDrawer(props: DeathRecapDrawerProps) -> Element {
                         span { class: "recap-phase-chip", "{phase}" }
                     }
                 }
-                button {
-                    class: "btn btn-xs btn-ghost",
-                    title: "Close (Esc)",
-                    "data-esc-close": true,
-                    onclick: move |_| props.on_close.call(()),
-                    i { class: "fa-solid fa-xmark" }
+                // Wraps under the name as one group when the drawer is narrow
+                div { class: "recap-header-actions",
+                    {recap_nav(&props.deaths, &props.player_name, props.death_time_secs, props.on_select)}
+                    if let Some(start) = window_start {
+                        button {
+                            class: "btn btn-sm",
+                            title: "Open these seconds in the Combat Log",
+                            onclick: move |_| props.on_open_combat_log.call(start),
+                            i { class: "fa-solid fa-list" }
+                            " Log"
+                        }
+                    }
+                    button {
+                        class: "btn btn-xs btn-ghost",
+                        title: "Close (Esc)",
+                        "data-esc-close": true,
+                        onclick: move |_| props.on_close.call(()),
+                        i { class: "fa-solid fa-xmark" }
+                    }
                 }
             }
             div { class: "death-recap-body",
@@ -120,18 +146,6 @@ pub fn DeathRecapDrawer(props: DeathRecapDrawerProps) -> Element {
                                 european: eu,
                             }
                         },
-                    }
-                }
-            }
-            // Pinned below the body so the controls don't move between deaths
-            div { class: "recap-footer",
-                {recap_nav(&props.deaths, &props.player_name, props.death_time_secs, props.on_select)}
-                if let Some(start) = window_start {
-                    button {
-                        class: "btn",
-                        onclick: move |_| props.on_open_combat_log.call(start),
-                        i { class: "fa-solid fa-list" }
-                        " Open in Combat Log"
                     }
                 }
             }
@@ -206,6 +220,14 @@ fn RecapBody(recap: DeathRecap, european: bool) -> Element {
                 HealingReceivedTable { rows: r.healing_rows.clone(), european: eu }
             }
 
+            // Effects on the player, on the sparkline's time axis
+            super::death_recap_effects::RecapEffects {
+                effects: r.effects.clone(),
+                window_start: r.window_start_secs,
+                death_time: r.death_time_secs,
+                european: eu,
+            }
+
             // Event ledger — final events with running HP%
             div { class: "recap-ledger-wrap",
                 div { class: "recap-ledger-head",
@@ -246,11 +268,11 @@ fn DamageTakenTable(rows: Vec<DeathRecapDamageSource>, european: bool) -> Elemen
                     thead {
                         tr {
                             th { class: "col-left", "Source" }
-                            th { "Hits" }
-                            th { "Total" }
-                            th { "Max" }
-                            th { "Absorbed" }
-                            th { class: "col-left", "Type" }
+                            th { class: "col-count", "Hits" }
+                            th { class: "col-val", "Total" }
+                            th { class: "col-val", "Max" }
+                            th { class: "col-wide", "Absorbed" }
+                            th { class: "col-left col-type", "Type" }
                         }
                     }
                     tbody {
@@ -313,8 +335,8 @@ fn HealingReceivedTable(rows: Vec<DeathRecapHealSource>, european: bool) -> Elem
                     thead {
                         tr {
                             th { class: "col-left", "Source" }
-                            th { "Ticks" }
-                            th { "Effective" }
+                            th { class: "col-count", "Ticks" }
+                            th { class: "col-wide", "Effective" }
                         }
                     }
                     tbody {
@@ -383,19 +405,22 @@ fn hp_sparkline(r: &DeathRecap) -> Element {
     );
     let death_x = x(r.death_time_secs);
     // Death marker only spans the final HP drop, not the full chart height
-    let death_top = y(r
-        .hp_timeline
-        .iter()
-        .rev()
-        .nth(1)
-        .map(|p| p.hp_pct)
-        .unwrap_or(0.0));
+    let death_top = y(r.hp_timeline.iter().rev().nth(1).map(|p| p.hp_pct).unwrap_or(0.0));
     let window_label = format!("{}s", (r.death_time_secs - t0).round() as i64);
     // Ticks every TICK_SECS counting back from the death: (x in viewBox, label)
     let ticks: Vec<(f32, String)> = (0..)
         .map(|k| (k, r.death_time_secs - k as f32 * TICK_SECS))
         .take_while(|&(_, t)| t >= t0 - 0.01)
-        .map(|(k, t)| (x(t), if k == 0 { "death".to_string() } else { format!("-{}s", k * TICK_SECS as i32) }))
+        .map(|(k, t)| {
+            (
+                x(t),
+                if k == 0 {
+                    "death".to_string()
+                } else {
+                    format!("-{}s", k * TICK_SECS as i32)
+                },
+            )
+        })
         .collect();
 
     rsx! {
@@ -502,7 +527,7 @@ fn event_row(ev: &DeathRecapEvent, death_time: f32, european: bool) -> Element {
                 }
             }
             span { class: "{detail_class}",
-                if !ev.damage_type.is_empty() && !(ev.avoided && ev.value == 0) {
+                if !ev.damage_type.is_empty() && (!ev.avoided || ev.value != 0) {
                     span { class: "recap-dmg-type", "{ev.damage_type}" }
                 }
                 "{detail}"
@@ -520,7 +545,7 @@ fn event_row(ev: &DeathRecapEvent, death_time: f32, european: bool) -> Element {
     }
 }
 
-/// Footer navigation: `‹ 2/3 ›` steps through this player's deaths (hidden
+/// Header navigation: `‹ 2/3 ›` steps through this player's deaths (hidden
 /// for a single death); the outer buttons jump to the previous/next player by
 /// first death, so next walks a wipe in the order it happened
 fn recap_nav(deaths: &[PlayerDeath], name: &str, time: f32, on_select: EventHandler<PlayerDeath>) -> Element {
@@ -543,7 +568,7 @@ fn recap_nav(deaths: &[PlayerDeath], name: &str, time: f32, on_select: EventHand
         let target = target.cloned();
         rsx! {
             button {
-                class: "btn",
+                class: "btn btn-sm",
                 title: "{title}",
                 disabled: target.is_none(),
                 onclick: move |_| if let Some(d) = target.clone() { on_select.call(d) },
@@ -556,7 +581,11 @@ fn recap_nav(deaths: &[PlayerDeath], name: &str, time: f32, on_select: EventHand
     let player_btn = |i: Option<usize>, back: bool| {
         let d = i.and_then(|i| firsts.get(i)).copied();
         let label = d.map_or(String::new(), |d| d.name.clone());
-        let (icon, title) = if back { ("fa-backward-step", "Previous player to die") } else { ("fa-forward-step", "Next player to die") };
+        let (icon, title) = if back {
+            ("fa-backward-step", "Previous player to die")
+        } else {
+            ("fa-forward-step", "Next player to die")
+        };
         btn(d, icon, label, title, back)
     };
     rsx! {
@@ -578,7 +607,7 @@ fn recap_nav(deaths: &[PlayerDeath], name: &str, time: f32, on_select: EventHand
 
 /// The ability's icon, or the event-kind glyph while loading / when it has none
 #[component]
-fn LedgerIcon(ability_id: i64, icon: &'static str, icon_class: &'static str) -> Element {
+pub(super) fn LedgerIcon(ability_id: i64, icon: &'static str, icon_class: &'static str) -> Element {
     let (url, _) = use_icon_url((ability_id != 0).then(|| display_id(ability_id) as u64));
     rsx! {
         if let Some(url) = url() {
