@@ -1247,7 +1247,7 @@ target = "local_player"
 
 [[boss.timer]]
 id = "huntmaster_powershot_reset"
-name = "Powershot GCD Rest"
+name = "Powershot GCD Reset"
 trigger = { type = "any_of", conditions = [
   { type = "damage_taken", abilities = [4269773017841664] },
   { type = "damage_taken", abilities = [4269773017841664], mitigation = [
