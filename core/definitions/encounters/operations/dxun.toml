@@ -1246,6 +1246,45 @@ source = "any"
 target = "local_player"
 
 [[boss.timer]]
+id = "huntmaster_shelleigh_pulverize"
+name = "Pulverize"
+trigger = { type = "effect_applied", effects = [4281717321892101] }
+duration_secs = 12.0
+color = [255, 90, 90, 255]
+icon_ability_id = 4281717321891840
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "huntmaster_shelleigh_nom_local"
+name = "Nom Local"
+alert_text = "Nom Debuff Received"
+is_alert = true
+color = [150, 150, 150, 255]
+icon_ability_id = 4281717321892101
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4281717321892101]
+source = "any"
+target = "local_player"
+
+[[boss.timer]]
+id = "huntmaster_shelleigh_nom"
+name = "Nom"
+alert_text = "Nom Debuff Applied"
+is_alert = true
+color = [150, 150, 150, 255]
+icon_ability_id = 4281717321892101
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4281717321892101]
+source = "any"
+target = "other_players"
+
+[[boss.timer]]
 id = "huntmaster_powershot_reset"
 name = "Powershot GCD Reset"
 trigger = { type = "any_of", conditions = [
