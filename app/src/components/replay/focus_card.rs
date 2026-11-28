@@ -24,14 +24,9 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
             let id = if on_left { picks.left } else { picks.right }?;
             let index = state.loaded.data.entities.iter().position(|e| e.id == id)?;
             let entity = &state.loaded.data.entities[index];
-            let view = state.loaded.card(
-                entity,
-                time(),
-                picks,
-                &maps.read(),
-                (state.shown_map)(),
-                &state.phases,
-            );
+            let view = state
+                .loaded
+                .card(entity, time(), picks, &maps.read(), (state.shown_map)(), &state.phases);
             Some((index, view))
         }
     });
