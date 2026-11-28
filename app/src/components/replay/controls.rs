@@ -8,6 +8,8 @@ use super::meter::Metric;
 use super::timeline::Timeline;
 
 const SPEEDS: [f64; 5] = [0.25, 0.5, 1.0, 2.0, 4.0];
+/// Sizes offered for what is on the map
+const UI_SCALES: [f64; 4] = [1.0, 1.25, 1.5, 2.0];
 /// Seconds the step buttons and arrow keys move
 const STEP_SECS: f32 = 5.0;
 
@@ -40,6 +42,7 @@ pub(super) fn Controls() -> Element {
     let mut scale = state.scale;
     let mut compact_cards = state.compact;
     let mut show_unnamed = state.show_unnamed;
+    let mut ui_scale = state.ui_scale;
     let mut show_rings = state.show_rings;
     let mut show_cones = state.show_cones;
     let mut meters = state.meters;
@@ -95,6 +98,20 @@ pub(super) fn Controls() -> Element {
                     },
                     for s in SPEEDS {
                         option { value: "{s}", selected: speed() == s, "{s}×" }
+                    }
+                }
+                label { class: "replay-option", title: "Size of the dots, names and boxes on the map",
+                    i { class: "fa-solid fa-text-height" }
+                    select {
+                        class: "replay-speed",
+                        onchange: move |e| {
+                            if let Ok(v) = e.value().parse::<f64>() {
+                                ui_scale.set(v);
+                            }
+                        },
+                        for s in UI_SCALES {
+                            option { value: "{s}", selected: ui_scale() == s, "{s}×" }
+                        }
                     }
                 }
                 label { class: "replay-option", title: "Zoom (or use the mouse wheel over the map)",

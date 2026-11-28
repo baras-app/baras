@@ -14,6 +14,8 @@ pub(super) struct Prefs {
     /// Meters show the last seconds instead of the whole fight so far
     pub recent: bool,
     pub speed: f64,
+    /// Size of everything on the map (dots, names, boxes), as a multiple of the default
+    pub ui_scale: f64,
     /// Name of the entity highlighted in each column of cards: ids change
     /// from pull to pull, names do not
     pub pick_left: Option<String>,
@@ -28,6 +30,7 @@ pub(super) static PREFS: GlobalSignal<Prefs> = Signal::global(|| Prefs {
     meters: [false; 4],
     recent: false,
     speed: 1.0,
+    ui_scale: 1.0,
     pick_left: None,
     pick_right: None,
 });

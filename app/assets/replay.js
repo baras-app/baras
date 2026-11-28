@@ -213,6 +213,8 @@ window.BarasReplay = (() => {
     // Range rings round the selected entities, and a cone in front of bosses
     let showRings = false;
     let showCones = false;
+    // Size of everything drawn on the map, as a multiple of the default: for small screens and tired eyes
+    let ui = 1;
     let destroyed = false;
     let colors = {};
     // Maps: entries, their images, phase spans, the pinned entry (null = follow the raid)
@@ -414,7 +416,7 @@ window.BarasReplay = (() => {
       ctx.save();
       ctx.globalAlpha = 0.6;
       ctx.strokeStyle = color;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.5 * ui;
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.moveTo(v.sx(from.x), v.sy(from.y));
@@ -440,9 +442,9 @@ window.BarasReplay = (() => {
       const y = v.sy(s.y);
       ctx.save();
       ctx.strokeStyle = ctx.fillStyle = pickColor(e.id);
-      ctx.lineWidth = 1;
+      ctx.lineWidth = ui;
       ctx.setLineDash([5, 5]);
-      ctx.font = "10px sans-serif";
+      ctx.font = `${Math.round(10 * ui)}px sans-serif`;
       ctx.textAlign = "center";
       for (const metres of RING_METRES) {
         const r = ((e.kind === "Npc" ? e.radius : 0) + metres) * v.k;
@@ -491,13 +493,13 @@ window.BarasReplay = (() => {
       ctx.lineTo(x1, y1);
       ctx.stroke();
       ctx.globalAlpha = 1;
-      ctx.font = "bold 11px sans-serif";
+      ctx.font = `bold ${Math.round(11 * ui)}px sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const width = ctx.measureText(label).width + 8;
+      const width = ctx.measureText(label).width + 8 * ui;
       const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
       ctx.fillStyle = colors.bg;
-      ctx.fillRect(mx - width / 2, my - 8, width, 16);
+      ctx.fillRect(mx - width / 2, my - 8 * ui, width, 16 * ui);
       ctx.fillStyle = colors.text;
       ctx.fillText(label, mx, my);
       ctx.restore();
@@ -506,7 +508,7 @@ window.BarasReplay = (() => {
     function drawTrail(e, v, onShown, shown) {
       ctx.save();
       ctx.strokeStyle = pickColor(e.id);
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.5 * ui;
       ctx.lineCap = "round";
       let prev = null;
       // Points sit at fixed moments of the fight, so the line stays put as time
@@ -535,7 +537,7 @@ window.BarasReplay = (() => {
       const y = v.sy(s.y);
       const npc = e.kind === "Npc";
       // Dots grow as the map is zoomed in, but far slower than the map does
-      const zoom = Math.max(DOT_MIN_ZOOM, Math.min(DOT_MAX_ZOOM, Math.pow(scale, DOT_ZOOM_POWER)));
+      const zoom = ui * Math.max(DOT_MIN_ZOOM, Math.min(DOT_MAX_ZOOM, Math.pow(scale, DOT_ZOOM_POWER)));
       const r = (npc ? (e.is_boss ? 13 : 8) : 12) * zoom * (selected ? SELECTED_GROW : 1);
       // With someone selected, everyone else steps back
       const alpha = (s.dead ? 0.35 : 1) * (highlights.length && !selected ? UNSELECTED_ALPHA : 1);
@@ -636,9 +638,9 @@ window.BarasReplay = (() => {
       }
       if (selected || e.is_boss) {
         ctx.fillStyle = colors.text;
-        ctx.font = "11px sans-serif";
+        ctx.font = `${Math.round(11 * ui)}px sans-serif`;
         ctx.textAlign = "center";
-        ctx.fillText(e.name, x, y + r + 5 * zoom + 12);
+        ctx.fillText(e.name, x, y + r + 5 * zoom + 12 * ui);
       }
       ctx.globalAlpha = 1;
       drawn.push({ id: e.id, x, y, r, reach });
@@ -872,6 +874,10 @@ window.BarasReplay = (() => {
       },
       setShowUnnamed(on) {
         showUnnamed = on;
+        requestDraw();
+      },
+      setUiScale(x) {
+        ui = x;
         requestDraw();
       },
       setRings(on) {

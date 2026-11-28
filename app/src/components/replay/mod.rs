@@ -67,6 +67,8 @@ struct ReplayState {
     scale: Signal<f64>,
     /// Playback speed, as a multiple of real time
     speed: Signal<f64>,
+    /// Size of everything on the map (dots, names, boxes), as a multiple of the default
+    ui_scale: Signal<f64>,
     /// Cards show only health, target and cast, except the highlighted one
     compact: Signal<Option<bool>>,
     /// A column of cards is too short for full cards (what compact follows until the user chooses)
@@ -223,6 +225,7 @@ fn ReplayStage(
             pinned_map: Signal::new(None),
             scale: Signal::new(1.0),
             speed: Signal::new(prefs.speed),
+            ui_scale: Signal::new(prefs.ui_scale),
             compact: Signal::new(prefs.compact),
             crowded: Signal::new(false),
             show_unnamed: Signal::new(prefs.show_unnamed),
@@ -342,6 +345,14 @@ fn ReplayStage(
         let mut prefs = PREFS.write();
         (prefs.show_rings, prefs.show_cones) = (rings, cones);
     });
+    let ui_scale = state.ui_scale;
+    use_effect(move || {
+        let scale = ui_scale();
+        if let Some(player) = player.read().as_ref() {
+            player.set_ui_scale(scale);
+        }
+        PREFS.write().ui_scale = scale;
+    });
     let speed = state.speed;
     use_effect(move || {
         let speed = speed();
@@ -453,6 +464,8 @@ fn ReplayStage(
                 div {
                     id: WRAP_ID,
                     class: "replay-canvas-wrap",
+                    // The boxes over the map follow the size chosen for it
+                    style: "--replay-ui: {ui_scale}",
                     // A box over the map being dragged follows the pointer
                     onmousemove: move |e| {
                         let at = e.client_coordinates();
