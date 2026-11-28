@@ -19,7 +19,7 @@ pub struct SettingsDraft {
 }
 
 pub fn use_settings_draft(settings: Signal<OverlaySettings>) -> SettingsDraft {
-    let mut pending_step = use_context::<Signal<Option<OverlayStepPatch>>>();
+    let mut pending_steps = use_context::<Signal<Vec<OverlayStepPatch>>>();
     let draft = SettingsDraft {
         #[allow(clippy::redundant_closure)]
         settings: use_signal(|| settings()),
@@ -28,18 +28,25 @@ pub fn use_settings_draft(settings: Signal<OverlaySettings>) -> SettingsDraft {
         preview_request_id: use_signal(|| 0),
     };
     // Follow the persisted settings one way: any save, profile load (header,
-    // panel or role auto-switch) or late config load resets the draft. An overlay
-    // step button patches it instead, keeping unsaved edits. The first run only
-    // drops a patch left from before the page opened: `settings` already has it
-    let mut mounted = false;
+    // panel or role auto-switch) or late config load resets the draft. Overlay
+    // step buttons patch it instead, keeping unsaved edits. The first run only
+    // drops patches left from before the page opened: `settings` already has them.
+    // Hook state, not a local: `use_effect` swaps in a fresh closure every render
+    let mut mounted = use_hook(|| CopyValue::new(false));
     use_effect(move || {
         let latest = settings();
-        let step = pending_step.write().take();
-        match step {
-            Some(patch) if mounted => draft.patch(&patch),
-            _ => draft.replace(latest),
+        let has_steps = !pending_steps.peek().is_empty();
+        if has_steps && *mounted.peek() {
+            for patch in pending_steps.write().drain(..) {
+                draft.patch(&patch);
+            }
+        } else {
+            if has_steps {
+                pending_steps.write().clear();
+            }
+            draft.replace(latest);
         }
-        mounted = true;
+        mounted.set(true);
     });
     draft
 }
@@ -66,7 +73,7 @@ impl SettingsDraft {
     pub fn update(&self, new_settings: OverlaySettings) {
         let (mut settings, mut has_changes, mut request_id) =
             (self.settings, self.has_changes, self.preview_request_id);
-        settings.set(new_settings.clone());
+        settings.set(new_settings);
         has_changes.set(true);
         self.set_status("");
 
@@ -75,7 +82,9 @@ impl SettingsDraft {
         spawn(async move {
             TimeoutFuture::new(300).await;
             if request_id() == id {
-                api::preview_overlay_settings(&new_settings).await;
+                // Read at fire time: a step patch may have landed since the edit
+                let latest = settings.peek().clone();
+                api::preview_overlay_settings(&latest).await;
             }
         });
     }
