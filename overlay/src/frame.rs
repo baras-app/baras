@@ -275,13 +275,16 @@ impl OverlayFrame {
             return;
         }
         let steppers = std::mem::take(&mut self.steppers);
-        let layout = self
-            .stepper_layout
-            .take()
-            .unwrap_or_else(|| self.measure_stepper_layout(&steppers));
-        let b = layout.bounds;
         let edge = RESIZE_EDGE_SIZE as f32;
-        if b.x + b.w <= self.width() as f32 - edge && b.y + b.h <= self.height() as f32 - edge {
+        // Sit just above the bottom resize band
+        let bottom = self.height() as f32 - edge;
+        let layout = match self.stepper_layout.take() {
+            Some(l) if l.bottom == bottom => l,
+            Some(l) => StepperLayout::new(&l.label_widths, bottom),
+            None => self.measure_stepper_layout(&steppers, bottom),
+        };
+        let b = layout.bounds;
+        if layout.fits(self.width() as f32 - edge) {
             self.draw_steppers(&steppers, &layout);
             self.set_interactive_region(Some((b.x as i32, b.y as i32, b.w.ceil() as u32, b.h.ceil() as u32)));
             self.stepper_region = true;
