@@ -7,6 +7,7 @@
 mod effects_timeline;
 mod map_pages;
 mod output;
+mod page_alpha;
 mod replay;
 mod verification;
 

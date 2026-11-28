@@ -222,7 +222,6 @@ parsely_slug = "gate-commander-draxus"
 name = "Gate Commander Draxus"
 difficulties = ["story", "veteran", "master"]
 map_pages = [
-    "the_dread_fortress__map_gatekeeper_antichamber.webp",
     "the_dread_fortress__map_gatekeeper.webp",
 ]
 
@@ -450,7 +449,6 @@ parsely_slug = "grobthok"
 name = "Grob'thok, Who Feeds The Forge"
 difficulties = ["story", "veteran", "master"]
 map_pages = [
-    "the_dread_fortress__map_silo_approach.webp",
     "the_dread_fortress__map_grobthok.webp",
 ]
 
