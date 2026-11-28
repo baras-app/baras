@@ -207,6 +207,30 @@
   background: var(--color-success);
 }
 
+/* On a card the bar is tall enough to carry the percentage */
+.replay-card .replay-hp {
+  position: relative;
+  height: 16px;
+}
+
+.replay-hp-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* White with a dark edge in both themes: it sits on the green fill and the empty track */
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.75em;
+  font-weight: 600;
+  text-shadow:
+    0 0 2px #000,
+    0 0 2px #000,
+    0 1px 1px #000;
+  white-space: nowrap;
+}
+
 .replay-card-line {
   color: var(--text-secondary);
   font-size: 0.8em;
@@ -218,17 +242,25 @@
   font-family: var(--font-mono);
 }
 
+/* A fixed row each for buffs and debuffs, so cards keep their height; the
+   selected card has room for two */
 .replay-effects {
   display: flex;
-  align-items: center;
   gap: 6px;
-  min-height: 20px;
+  height: 20px;
+  overflow: hidden;
+}
+
+.replay-card.selected .replay-effects {
+  height: 40px;
 }
 
 .replay-effects-title {
+  flex-shrink: 0;
   width: 52px;
   color: var(--text-muted);
   font-size: 0.7em;
+  line-height: 19px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -236,6 +268,7 @@
 .replay-effects-icons {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
   gap: 2px;
 }
@@ -258,6 +291,8 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--swtor-blue-dim);
+  /* Cards hear the time every 100 ms: glide between those steps */
+  transition: width 100ms linear;
 }
 
 .replay-cast.interrupted .replay-cast-fill {
@@ -332,12 +367,15 @@
   flex-shrink: 0;
 }
 
-/* Target line: label, the target's icon, its name */
+/* Under the name, always one line: the target's icon, its name and the distance to it */
 .replay-card-target {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
+  height: 18px;
+  color: var(--text-secondary);
+  font-size: 0.8em;
 }
 
 .replay-card-target .class-icon {
@@ -361,15 +399,6 @@
 .replay-effect.from-highlight {
   outline: 2px solid var(--swtor-gold);
   outline-offset: -1px;
-}
-
-/* Compact card: the cast is named on a plain line, no bar */
-.replay-cast.compact {
-  background: none;
-}
-
-.replay-cast.compact.interrupted .replay-cast-name {
-  color: var(--color-error);
 }
 
 .replay-cast-last {
