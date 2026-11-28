@@ -446,6 +446,11 @@
   border-radius: 3px;
 }
 
+/* Hovering anywhere on it shows the effect's own tooltip, not the icon's */
+.replay-effect > * {
+  pointer-events: none;
+}
+
 .replay-effect.from-highlight {
   outline: 2px solid var(--swtor-gold);
   outline-offset: -1px;

@@ -319,10 +319,21 @@ impl Loaded {
                 .stacks
                 .get(effect.stacks.partition_point(|(at, _)| *at <= t).wrapping_sub(1))
                 .map_or(1, |(_, n)| *n);
+            // Whoever applied it, when they are in the fight
+            let source = self
+                .index_of
+                .get(&effect.source_id)
+                .map(|i| self.data.entities[*i].name.as_str())
+                .filter(|name| !name.is_empty());
             // One icon per effect, whoever applied it
             if let Some(icon) = row.iter_mut().find(|icon| icon.effect_id == effect.effect_id) {
                 icon.from_highlight |= from_highlight;
                 icon.stacks = icon.stacks.max(stacks);
+                if let Some(source) = source
+                    && !icon.sources.iter().any(|s| s == source)
+                {
+                    icon.sources.push(source.to_string());
+                }
                 continue;
             }
             if row.len() == MAX_ICONS {
@@ -333,6 +344,7 @@ impl Loaded {
                 effect_id: effect.effect_id,
                 ability_id: effect.ability_id,
                 name: effect.name.clone(),
+                sources: source.map(str::to_string).into_iter().collect(),
                 from_highlight,
                 stacks,
             });
