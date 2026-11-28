@@ -39,6 +39,16 @@ const CANVAS_ID: &str = "replay-canvas";
 const LOAD_DEBOUNCE_MS: u32 = 150;
 /// A jump to a death lands this long before it
 const DEATH_LEAD_SECS: f32 = 5.0;
+/// Heights a column of cards is judged by (they follow `replay.css`): its
+/// title, a full card with the gap under it, and what the selected card adds
+const CARDS_TITLE_PX: f64 = 22.0;
+const FULL_CARD_PX: f64 = 152.0;
+const SELECTED_EXTRA_PX: f64 = 62.0;
+
+/// Whether a column this tall shows that many full cards without scrolling
+fn fits(cards: usize, column_px: f64) -> bool {
+    column_px <= 0.0 || CARDS_TITLE_PX + cards as f64 * FULL_CARD_PX + SELECTED_EXTRA_PX <= column_px
+}
 
 /// Shared by the canvas, the controls and the cards of one mounted replay
 #[derive(Clone)]
@@ -393,15 +403,29 @@ fn ReplayStage(
         .partition(|(_, e)| e.faction == Some(PvpFaction::Enemy));
     players.sort_by_key(|(_, e)| is_pvp && e.faction.is_none());
     let players_title = if is_pvp { "Friends" } else { "Players" };
+    // Height of each column of cards: one too short for its cards shows them compact
+    let mut column_px = use_signal(|| (0.0f64, 0.0f64));
+    let (left_px, right_px) = column_px();
+    let present = present();
+    let crowded_left = !fits(players.len(), left_px);
+    let crowded_right = !fits(enemy_players.len() + present.len(), right_px);
 
     rsx! {
         // Shown instead of the stage when the tab is too narrow for it (CSS)
         div { class: "replay-too-narrow uptime-empty", "Widen the window to watch the replay" }
         div { class: "replay-layout fade-in",
-            div { class: "replay-cards",
+            div {
+                class: "replay-cards",
+                onresize: move |e| {
+                    if let Ok(size) = e.get_border_box_size()
+                        && size.height != column_px.peek().0
+                    {
+                        column_px.write().0 = size.height;
+                    }
+                },
                 div { class: "replay-cards-title", "{players_title}" }
                 for (index, entity) in players {
-                    EntityCard { key: "{entity.id}", index }
+                    EntityCard { key: "{entity.id}", index, crowded: crowded_left }
                 }
             }
             div { class: "replay-stage",
@@ -428,13 +452,21 @@ fn ReplayStage(
                 }
                 Controls {}
             }
-            div { class: "replay-cards",
+            div {
+                class: "replay-cards",
+                onresize: move |e| {
+                    if let Ok(size) = e.get_border_box_size()
+                        && size.height != column_px.peek().1
+                    {
+                        column_px.write().1 = size.height;
+                    }
+                },
                 div { class: "replay-cards-title", "Enemies" }
                 for (index, entity) in enemy_players {
-                    EntityCard { key: "{entity.id}", index }
+                    EntityCard { key: "{entity.id}", index, crowded: crowded_right }
                 }
-                for index in present() {
-                    EntityCard { key: "{data.entities[index].id}", index }
+                for index in present {
+                    EntityCard { key: "{data.entities[index].id}", index, crowded: crowded_right }
                 }
             }
         }
