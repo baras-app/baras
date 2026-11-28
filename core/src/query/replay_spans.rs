@@ -16,6 +16,9 @@ use crate::game_data::{cast_secs, channel_secs, correct_apply_charges, effect_id
 const MIN_EFFECT_SECS: f32 = 0.1;
 /// A cancel with more than this share of the cast left counts as an interruption
 const CANCEL_SLACK: f32 = 0.2;
+/// An ability used at most this long before the pull opens the fight: it is
+/// the last one used at 0:00
+const PRECAST_SECS: f32 = 1.5;
 
 /// Records a stack count on an effect window when it differs from the last one
 fn set_stacks(effect: &mut ReplayEffect, t: f32, stacks: u8) {
@@ -43,7 +46,7 @@ impl EncounterQuery<'_> {
         let batches = self
             .sql(&format!(
                 "SELECT combat_time_secs, effect_type_id, effect_id, effect_name, ability_id, ability_name,
-                        source_id, source_entity_type, target_id, target_entity_type, charges
+                        source_id, source_entity_type, target_id, target_entity_type, charges, timestamp
                  FROM events
                  WHERE effect_id IN ({activate}, {interrupt}, {cancel})
                     OR (effect_type_id IN ({APPLY_EFFECT}, {REMOVE_EFFECT}, {modify_charges})
@@ -60,6 +63,12 @@ impl EncounterQuery<'_> {
         // (effect, target, source) → its open window
         let mut open: HashMap<(i64, i64, i64), usize> = HashMap::new();
         let mut started = false;
+        // Abilities used before the pull are the first activations and casts
+        // pushed: per activation its timestamp and cast length, per cast its
+        // timestamp. Placed in time once the pull's own timestamp is known.
+        let mut early_uses: Vec<(i64, f32)> = Vec::new();
+        let mut early_casts: Vec<i64> = Vec::new();
+        let mut pull_ms: Option<i64> = None;
         for batch in &batches {
             let times = col_opt_f32(batch, 0)?;
             let (kinds, ids, effect_names) = (col_i64(batch, 1)?, col_i64(batch, 2)?, col_strings(batch, 3)?);
@@ -67,8 +76,9 @@ impl EncounterQuery<'_> {
             let (sources, source_types) = (col_i64(batch, 6)?, col_strings(batch, 7)?);
             let (targets, target_types) = (col_i64(batch, 8)?, col_strings(batch, 9)?);
             let charges = col_i32(batch, 10)?;
+            let stamps = col_timestamp_ms(batch, 11)?;
             for i in 0..batch.num_rows() {
-                // Before the pull only effects count: they are still up when it starts
+                // Before the pull everything happens at 0:00 for now
                 let (t, before) = match times[i] {
                     Some(t) => {
                         started |= t > 0.0;
@@ -77,10 +87,10 @@ impl EncounterQuery<'_> {
                     None if !started => (0.0, true),
                     None => continue,
                 };
-                let (id, source, target) = (ids[i], sources[i], targets[i]);
-                if before && (id == activate || id == interrupt || id == cancel) {
-                    continue;
+                if !before && pull_ms.is_none() {
+                    pull_ms = Some(stamps[i] - (t * 1000.0) as i64);
                 }
+                let (id, source, target) = (ids[i], sources[i], targets[i]);
 
                 // ─── Casts ───────────────────────────────────────────────────
                 if id == activate {
@@ -93,6 +103,12 @@ impl EncounterQuery<'_> {
                     let cast = cast_secs(abilities[i]).filter(|s| *s > 0.0);
                     let channel = channel_secs(abilities[i]).filter(|s| *s > 0.0);
                     let timed = cast.or(channel);
+                    if before {
+                        early_uses.push((stamps[i], timed.unwrap_or(0.0)));
+                        if timed.is_some() {
+                            early_casts.push(stamps[i]);
+                        }
+                    }
                     // A player's next on-GCD ability ends their cast; an NPC's
                     // instant abilities fire alongside its casts
                     let ends_previous = if is_group(&source_types[i]) {
@@ -212,6 +228,28 @@ impl EncounterQuery<'_> {
                 }
             }
         }
+        // Abilities from before the pull get their real time, at or before 0:00.
+        // Kept: a cast still running at the pull, and whatever was used just before it.
+        let before_pull = |stamp: i64| pull_ms.map(|pull| ((stamp - pull) as f32 / 1000.0).min(0.0));
+        for (use_, (stamp, secs)) in activations.iter_mut().zip(&early_uses) {
+            use_.t = before_pull(*stamp)
+                .filter(|at| at + secs > -PRECAST_SECS)
+                .unwrap_or(f32::NEG_INFINITY);
+        }
+        for (cast, stamp) in casts.iter_mut().zip(&early_casts) {
+            // Pushed at 0:00, so its nominal end is its length
+            let secs = cast.nominal_end;
+            match before_pull(*stamp).filter(|at| at + secs > 0.0) {
+                Some(at) => {
+                    cast.start = at;
+                    cast.nominal_end = at + secs;
+                    // Still cut short where an interrupt or the next ability cut it
+                    cast.end = cast.end.min(cast.nominal_end);
+                }
+                None => cast.end = cast.start,
+            }
+        }
+        activations.retain(|a| a.t.is_finite());
         casts.retain(|c| c.end > c.start);
         // Stances and passives (self-applied, up from pull to end) say nothing on a card
         effects.retain(|e| {
