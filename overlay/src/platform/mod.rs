@@ -11,6 +11,13 @@ pub const RESIZE_CORNER_SIZE: i32 = 20;
 pub const RESIZE_EDGE_SIZE: i32 = 8;
 pub const SNAP_GRID_SIZE: i32 = 10;
 
+/// Whether a window-local point (top-left origin) lies in the half-open interactive region
+pub fn region_contains(region: Option<(i32, i32, u32, u32)>, x: f64, y: f64) -> bool {
+    region.is_some_and(|(rx, ry, rw, rh)| {
+        x >= rx as f64 && x < rx as f64 + rw as f64 && y >= ry as f64 && y < ry as f64 + rh as f64
+    })
+}
+
 /// The edges a press grabs to resize. The bottom-right corner grabs both; the
 /// band along the right or bottom edge grabs that axis alone. Only these two
 /// edges resize, so the window's top-left never moves mid-resize.
