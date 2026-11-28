@@ -142,40 +142,48 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
             None => return,
         };
 
+        // The listeners are called by the browser, not by Dioxus: they run in this
+        // component's scope, where the signals they touch live
+        let runtime = dioxus::core::Runtime::current();
+        let scope = dioxus::core::current_scope_id();
+
         // Mousemove handler
+        let runtime_mv = runtime.clone();
         let drag_start_mv = drag_start;
         let mut committed_range_mv = committed_range;
         let dur_mv = current_duration;
         let on_mousemove = Closure::<dyn FnMut(web_sys::MouseEvent)>::new(move |e: web_sys::MouseEvent| {
-            let Ok(drag_guard) = drag_start_mv.try_read() else {
-                return;
-            };
-            let Some(start_time) = *drag_guard else {
-                return;
-            };
-            let duration = *dur_mv.peek();
-            let Some(el) = web_sys::window()
-                .and_then(|w| w.document())
-                .and_then(|d| d.get_element_by_id("phase-timeline-track"))
-            else {
-                return;
-            };
-
-            let rect = el.get_bounding_client_rect();
-            let x = e.client_x() as f64 - rect.left();
-            let width = rect.width();
-            if width > 0.0 && duration > 0.0 {
-                let pct = (x / width).clamp(0.0, 1.0);
-                let current_time = (pct as f32) * duration;
-                let (start, end) = if current_time < start_time {
-                    (current_time, start_time)
-                } else {
-                    (start_time, current_time)
+            runtime_mv.in_scope(scope, || {
+                let Ok(drag_guard) = drag_start_mv.try_read() else {
+                    return;
                 };
-                let _ = committed_range_mv
-                    .try_write()
-                    .map(|mut w| *w = Some(TimeRange::new(start, end)));
-            }
+                let Some(start_time) = *drag_guard else {
+                    return;
+                };
+                let duration = *dur_mv.peek();
+                let Some(el) = web_sys::window()
+                    .and_then(|w| w.document())
+                    .and_then(|d| d.get_element_by_id("phase-timeline-track"))
+                else {
+                    return;
+                };
+
+                let rect = el.get_bounding_client_rect();
+                let x = e.client_x() as f64 - rect.left();
+                let width = rect.width();
+                if width > 0.0 && duration > 0.0 {
+                    let pct = (x / width).clamp(0.0, 1.0);
+                    let current_time = (pct as f32) * duration;
+                    let (start, end) = if current_time < start_time {
+                        (current_time, start_time)
+                    } else {
+                        (start_time, current_time)
+                    };
+                    let _ = committed_range_mv
+                        .try_write()
+                        .map(|mut w| *w = Some(TimeRange::new(start, end)));
+                }
+            })
         });
 
         // Mouseup handler
@@ -185,54 +193,56 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
         let dur_up = current_duration;
         let on_range_change = props.on_range_change;
         let on_mouseup = Closure::<dyn FnMut(web_sys::MouseEvent)>::new(move |e: web_sys::MouseEvent| {
-            let Ok(drag_guard) = drag_start_up.try_read() else {
-                return;
-            };
-            let Some(start_time) = *drag_guard else {
-                return;
-            };
-            drop(drag_guard); // Release read lock before writing
+            runtime.in_scope(scope, || {
+                let Ok(drag_guard) = drag_start_up.try_read() else {
+                    return;
+                };
+                let Some(start_time) = *drag_guard else {
+                    return;
+                };
+                drop(drag_guard); // Release read lock before writing
 
-            let duration = *dur_up.peek();
-            let Some(el) = web_sys::window()
-                .and_then(|w| w.document())
-                .and_then(|d| d.get_element_by_id("phase-timeline-track"))
-            else {
+                let duration = *dur_up.peek();
+                let Some(el) = web_sys::window()
+                    .and_then(|w| w.document())
+                    .and_then(|d| d.get_element_by_id("phase-timeline-track"))
+                else {
+                    let _ = drag_start_up.try_write().map(|mut w| {
+                        *w = None;
+                    });
+                    return;
+                };
+
+                let rect = el.get_bounding_client_rect();
+                let x = e.client_x() as f64 - rect.left();
+                let width = rect.width();
+                if width > 0.0 && duration > 0.0 {
+                    let pct = (x / width).clamp(0.0, 1.0);
+                    let end_time = (pct as f32) * duration;
+
+                    let (start, end) = if end_time < start_time {
+                        (end_time, start_time)
+                    } else {
+                        (start_time, end_time)
+                    };
+
+                    // Only commit real drags here. Plain clicks are handled by the
+                    // click handlers (phase segment selects itself, bare track resets),
+                    // avoiding a redundant range change that races the segment onclick.
+                    if (end - start).abs() >= 1.0 {
+                        // Mark as dragged so phase/track onclick doesn't clobber
+                        let _ = was_dragged_up.try_write().map(|mut w| *w = true);
+                        let final_range = TimeRange::new(start, end);
+                        let _ = committed_range_up.try_write().map(|mut w| *w = Some(final_range));
+                        on_range_change.call(final_range);
+                    } else {
+                        let _ = committed_range_up.try_write().map(|mut w| *w = None);
+                    }
+                }
                 let _ = drag_start_up.try_write().map(|mut w| {
                     *w = None;
                 });
-                return;
-            };
-
-            let rect = el.get_bounding_client_rect();
-            let x = e.client_x() as f64 - rect.left();
-            let width = rect.width();
-            if width > 0.0 && duration > 0.0 {
-                let pct = (x / width).clamp(0.0, 1.0);
-                let end_time = (pct as f32) * duration;
-
-                let (start, end) = if end_time < start_time {
-                    (end_time, start_time)
-                } else {
-                    (start_time, end_time)
-                };
-
-                // Only commit real drags here. Plain clicks are handled by the
-                // click handlers (phase segment selects itself, bare track resets),
-                // avoiding a redundant range change that races the segment onclick.
-                if (end - start).abs() >= 1.0 {
-                    // Mark as dragged so phase/track onclick doesn't clobber
-                    let _ = was_dragged_up.try_write().map(|mut w| *w = true);
-                    let final_range = TimeRange::new(start, end);
-                    let _ = committed_range_up.try_write().map(|mut w| *w = Some(final_range));
-                    on_range_change.call(final_range);
-                } else {
-                    let _ = committed_range_up.try_write().map(|mut w| *w = None);
-                }
-            }
-            let _ = drag_start_up.try_write().map(|mut w| {
-                *w = None;
-            });
+            })
         });
 
         // Register listeners and store function refs for cleanup
