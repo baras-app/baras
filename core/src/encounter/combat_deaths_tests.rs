@@ -1,0 +1,60 @@
+//! Pull deaths are only the deaths inside combat: a player who jumps off to
+//! reset at the checkpoint between pulls is not a death in the next pull.
+
+use chrono::NaiveDateTime;
+
+use super::EncounterState;
+use super::combat::{CombatEncounter, ProcessingMode};
+use super::entity_info::PlayerInfo;
+use crate::combat_log::EntityType;
+
+fn t(s: &str) -> NaiveDateTime {
+    NaiveDateTime::parse_from_str(&format!("2026-11-27T{s}"), "%Y-%m-%dT%H:%M:%S").unwrap()
+}
+
+fn encounter() -> CombatEncounter {
+    let mut enc = CombatEncounter::with_player(
+        1,
+        ProcessingMode::Historical,
+        PlayerInfo {
+            id: 7,
+            ..Default::default()
+        },
+    );
+    enc.players.insert(
+        8,
+        PlayerInfo {
+            id: 8,
+            ..Default::default()
+        },
+    );
+    enc
+}
+
+#[test]
+fn death_before_combat_is_not_a_pull_death() {
+    let mut enc = encounter();
+    // Waiting for the pull: someone jumps off to reset at the checkpoint
+    enc.set_entity_death(8, &EntityType::Player, t("20:00:00"), 0);
+    enc.state = EncounterState::InCombat;
+    enc.enter_combat_time = Some(t("20:00:30"));
+    enc.set_entity_death(7, &EntityType::Player, t("20:01:00"), 0);
+    let ids: Vec<i64> = enc.deaths.iter().map(|d| d.0).collect();
+    assert_eq!(ids, vec![7]);
+}
+
+#[test]
+fn death_after_combat_exit_is_not_a_pull_death() {
+    let mut enc = encounter();
+    enc.state = EncounterState::InCombat;
+    enc.enter_combat_time = Some(t("20:00:00"));
+    enc.set_entity_death(7, &EntityType::Player, t("20:01:00"), 0);
+    // Grace window after the exit: a trailing death is out of combat
+    enc.exit_combat_time = Some(t("20:02:00"));
+    enc.state = EncounterState::PostCombat {
+        exit_time: t("20:02:00"),
+    };
+    enc.set_entity_death(8, &EntityType::Player, t("20:02:02"), 0);
+    let ids: Vec<i64> = enc.deaths.iter().map(|d| d.0).collect();
+    assert_eq!(ids, vec![7]);
+}
