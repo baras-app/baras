@@ -78,10 +78,17 @@ ui-record-setup:
   rm "$config.rest"
   echo "✓ ui-record will parse $(basename "$log") ($(du -h "$log" | cut -f1)) from {{ui_record_dir}}/logs"
 
-# Run the dev app on that config, so it starts on a known log with data: record ui-check's fixture from it (scripts/ui-check/README.md)
+# Record ui-check's fixture: run the dev app on that config, where it parses the log, walks every page by itself and saves scripts/ui-check/fixtures/raid.json. Stop `just dev` first; don't click while it runs.
 ui-record: ui-record-setup
-  cargo build -p baras-parse-worker && \
-  cd app && BARAS_CONFIG_DIR="{{ui_record_dir}}/config" BARAS_MAPS_DIR="{{maps_repo}}" DEBUG_LOGGING=1 {{tauri_dev}} 2>&1 | tee /tmp/baras.log
+  #!/usr/bin/env bash
+  set -euo pipefail
+  cargo build -p baras-parse-worker
+  node scripts/ui-check/record-server.mjs "{{ui_record_dir}}/inject.js" &
+  server=$!
+  trap 'kill $server 2>/dev/null || true' EXIT
+  cd app
+  BARAS_CONFIG_DIR="{{ui_record_dir}}/config" BARAS_MAPS_DIR="{{maps_repo}}" BARAS_UI_RECORD_SCRIPT="{{ui_record_dir}}/inject.js" \
+    BARAS_SKIP_WINDOW_STATE=1 DEBUG_LOGGING=1 {{tauri_dev}} 2>&1 | tee /tmp/baras.log
 
 # Everything the Check workflow gates on: formatting, clippy with warnings as errors, and tests
 lint: css-check

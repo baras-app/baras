@@ -146,10 +146,26 @@ async fn try_invoke(cmd: &str, args: JsValue) -> Result<JsValue, String> {
     let promise: Promise = promise.dyn_into().map_err(|_| "not a promise")?;
 
     // Await the promise, catching rejections
-    JsFuture::from(promise).await.map_err(|e| {
+    let result = JsFuture::from(promise).await.map_err(|e| {
         // Extract error message from JsValue
         e.as_string().unwrap_or_else(|| format!("{:?}", e))
-    })
+    });
+    #[cfg(debug_assertions)]
+    if let Ok(value) = &result {
+        report_answer(&window, cmd, &args, value);
+    }
+    result
+}
+
+/// `just ui-record` sets `window.__uiRecordAnswer` to capture the backend's
+/// answers for ui-check's fixture (Tauri's own invoke cannot be wrapped from a script)
+#[cfg(debug_assertions)]
+fn report_answer(window: &web_sys::Window, cmd: &str, args: &JsValue, value: &JsValue) {
+    if let Ok(hook) = js_sys::Reflect::get(window, &JsValue::from_str("__uiRecordAnswer"))
+        && let Ok(hook) = hook.dyn_into::<js_sys::Function>()
+    {
+        let _ = hook.call3(&JsValue::NULL, &JsValue::from_str(cmd), args, value);
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
