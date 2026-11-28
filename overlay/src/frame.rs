@@ -10,7 +10,8 @@
 
 #![allow(clippy::too_many_arguments)]
 use crate::manager::OverlayWindow;
-use crate::platform::{OverlayConfig, PlatformError};
+use crate::platform::{OverlayConfig, PlatformError, RESIZE_EDGE_SIZE};
+use crate::stepper::{StepRequest, Stepper, StepperId, StepperLayout};
 use crate::widgets::colors;
 use baras_types::frame_style::{FrameStyle, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
 use tiny_skia::Color;
@@ -32,6 +33,10 @@ pub struct OverlayFrame {
     fit: f32,
     /// Optional label shown in move mode to identify the overlay
     label: Option<String>,
+    steppers: Vec<Stepper>,
+    /// Layout of the steppers as last drawn; clicks are matched against it
+    stepper_layout: Option<StepperLayout>,
+    pending_steps: Vec<StepRequest>,
 }
 
 impl OverlayFrame {
@@ -53,6 +58,9 @@ impl OverlayFrame {
             fixed_scale: None,
             fit: 1.0,
             label: None,
+            steppers: Vec::new(),
+            stepper_layout: None,
+            pending_steps: Vec::new(),
         })
     }
 
@@ -93,6 +101,22 @@ impl OverlayFrame {
     /// Pin the scale factor (`None` = follow the window size)
     pub fn set_fixed_scale(&mut self, scale: Option<f32>) {
         self.fixed_scale = scale;
+        if let Some(s) = scale {
+            self.set_steppers(vec![Stepper {
+                id: StepperId::Scale,
+                label: format!("{:.0}%", s * 100.0),
+            }]);
+        }
+    }
+
+    /// Replace the move-mode steppers
+    pub fn set_steppers(&mut self, steppers: Vec<Stepper>) {
+        self.steppers = steppers;
+    }
+
+    /// Stepper clicks since the last call
+    pub fn take_pending_steps(&mut self) -> Vec<StepRequest> {
+        std::mem::take(&mut self.pending_steps)
     }
 
     /// Shrink every scaled value by `fit` (1.0 = none) until set again
@@ -234,8 +258,29 @@ impl OverlayFrame {
     ///
     /// Call this after drawing your content.
     pub fn end_frame(&mut self) {
+        self.draw_move_mode_steppers();
         self.draw_resize_indicator();
         self.window.commit();
+    }
+
+    /// Draw the steppers and make their area clickable, if they fit in the window
+    fn draw_move_mode_steppers(&mut self) {
+        if !self.is_in_move_mode() || self.steppers.is_empty() {
+            return;
+        }
+        let steppers = std::mem::take(&mut self.steppers);
+        let layout = self.measure_stepper_layout(&steppers);
+        let b = layout.bounds;
+        let edge = RESIZE_EDGE_SIZE as f32;
+        if b.x + b.w <= self.width() as f32 - edge && b.y + b.h <= self.height() as f32 - edge {
+            self.draw_steppers(&steppers, &layout);
+            self.set_interactive_region(Some((b.x as i32, b.y as i32, b.w.ceil() as u32, b.h.ceil() as u32)));
+            self.stepper_layout = Some(layout);
+        } else {
+            self.set_interactive_region(None);
+            self.stepper_layout = None;
+        }
+        self.steppers = steppers;
     }
 
     /// Draw the resize grip indicator in the bottom-right corner
@@ -556,7 +601,16 @@ impl OverlayFrame {
 
     /// Poll for events (non-blocking), returns false if should close
     pub fn poll_events(&mut self) -> bool {
-        self.window.poll_events()
+        let open = self.window.poll_events();
+        if self.is_in_move_mode()
+            && !self.steppers.is_empty()
+            && let Some((x, y)) = self.take_pending_click()
+            && let Some(layout) = &self.stepper_layout
+            && let Some(step) = layout.hit(&self.steppers, x, y)
+        {
+            self.pending_steps.push(step);
+        }
+        open
     }
 
     /// Check if position/size changed since last check
