@@ -40,6 +40,7 @@ fn icon_row(title: &'static str, icons: &[IconView], more: usize, target: &str) 
                         key: "{icon.effect_id}",
                         class: "replay-effect",
                         class: if icon.from_highlight { "from-highlight" },
+                        class: if icon.from_right { "from-right" },
                         title: effect_tooltip(icon, target),
                         AbilityIcon {
                             ability_id: icon.effect_id,
