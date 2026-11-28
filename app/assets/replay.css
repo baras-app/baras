@@ -16,6 +16,8 @@
 }
 
 .replay-layout {
+  /* Size of what is on the map, set on the map by the toolbar's size choice */
+  --replay-ui: 1;
   /* Marks the selection of the right column; the left column's is gold */
   --replay-pick-right: #f0306a;
   display: grid;
@@ -674,11 +676,8 @@
 .replay-float {
   position: absolute;
   top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   box-sizing: border-box;
-  width: var(--float-w);
+  width: calc(var(--float-w) * var(--replay-ui));
   max-width: calc(100% - 16px);
   max-height: calc(100% - 16px);
   overflow: hidden;
@@ -686,9 +685,16 @@
   border: 1px solid var(--border-medium);
   border-radius: 4px;
   background: color-mix(in srgb, var(--bg-dark) 88%, transparent);
-  font-size: 0.85em;
   cursor: grab;
   user-select: none;
+}
+
+.replay-float-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85em;
+  zoom: var(--replay-ui);
 }
 
 .replay-float.dragging {
@@ -715,8 +721,11 @@
   --float-w: 190px;
   top: auto;
   bottom: 8px;
-  gap: 2px;
   padding: 6px;
+}
+
+.replay-meter .replay-float-body {
+  gap: 2px;
 }
 
 .replay-meter.dps {
@@ -724,11 +733,11 @@
 }
 
 .replay-meter.hps {
-  left: 206px;
+  left: calc(16px + var(--float-w) * var(--replay-ui));
 }
 
 .replay-meter.dtps {
-  right: 206px;
+  right: calc(16px + var(--float-w) * var(--replay-ui));
 }
 
 .replay-meter.htps {

@@ -87,7 +87,7 @@ pub(super) fn Floating(which: FloatBox, class: String, children: Element) -> Ele
     let style = at()
         .map(|(x, y)| {
             format!(
-                "left: clamp(0px, {x:.0}px, calc(100% - var(--float-w))); \
+                "left: clamp(0px, {x:.0}px, calc(100% - var(--float-w) * var(--replay-ui))); \
                  top: clamp(0px, {y:.0}px, calc(100% - 60px)); right: auto; bottom: auto;"
             )
         })
@@ -107,7 +107,8 @@ pub(super) fn Floating(which: FloatBox, class: String, children: Element) -> Ele
                     *DRAG.write() = Some((which, at.x - rect.left(), at.y - rect.top()));
                 }
             },
-            {children}
+            // Scaled as a whole with the size chosen for the map
+            div { class: "replay-float-body", {children} }
         }
     }
 }

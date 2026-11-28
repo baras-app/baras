@@ -34,6 +34,8 @@ extern "C" {
     fn set_scale(this: &Handle, scale: f64);
     #[wasm_bindgen(method, js_name = setShowUnnamed)]
     fn set_show_unnamed(this: &Handle, on: bool);
+    #[wasm_bindgen(method, js_name = setUiScale)]
+    fn set_ui_scale(this: &Handle, scale: f64);
     #[wasm_bindgen(method, js_name = setRings)]
     fn set_rings(this: &Handle, on: bool);
     #[wasm_bindgen(method, js_name = setCones)]
@@ -167,6 +169,11 @@ impl Player {
     /// Whether NPCs with no name are drawn
     pub fn set_show_unnamed(&self, on: bool) {
         self.handle.set_show_unnamed(on);
+    }
+
+    /// Size of everything drawn on the map, as a multiple of the default
+    pub fn set_ui_scale(&self, scale: f64) {
+        self.handle.set_ui_scale(scale);
     }
 
     /// Range rings round the highlighted entities
