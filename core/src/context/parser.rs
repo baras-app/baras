@@ -199,6 +199,12 @@ impl ParsingSession {
         self.definition_loader = Some(loader);
     }
 
+    /// An area's boss definitions as `AreaEntered` loads them, for an encounter
+    /// of an area other than the current one
+    pub fn load_area_definitions(&self, area_id: i64) -> Option<Vec<BossEncounterDefinition>> {
+        self.definition_loader.as_ref().and_then(|loader| loader(area_id))
+    }
+
     /// Register a signal handler to receive game signals
     pub fn add_signal_handler(&mut self, handler: Box<dyn SignalHandler + Send + Sync>) {
         self.signal_handlers.push(handler);
