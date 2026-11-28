@@ -73,7 +73,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
         timeline_state,
         mut shown_mode,
         timeline,
-        player_deaths,
+        mut player_deaths,
         mut death_target_filter,
         mut recap_death,
         overview_table_data,
@@ -221,14 +221,24 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                                 .filter(|t| !time_range().is_full(t.duration_secs))
                                 .map(|_| (time_range().start, time_range().end)),
                             on_recap: move |(name, at): (String, f32)| {
-                                // The death in the explorer's list closest to that moment
-                                let death = player_deaths
-                                    .read()
-                                    .iter()
-                                    .filter(|d| d.name == name)
-                                    .min_by(|a, b| (a.death_time_secs - at).abs().total_cmp(&(b.death_time_secs - at).abs()))
-                                    .cloned();
-                                recap_death.set(death);
+                                let encounter = shown_encounter();
+                                spawn(async move {
+                                    // The explorer's list is the Overview tab's: it is not this
+                                    // encounter's when the replay was opened without passing by it
+                                    if let Some(deaths) = crate::api::query_player_deaths(encounter).await {
+                                        player_deaths.set(deaths);
+                                    }
+                                    // The death closest to that moment
+                                    let death = player_deaths
+                                        .read()
+                                        .iter()
+                                        .filter(|d| d.name == name)
+                                        .min_by(|a, b| {
+                                            (a.death_time_secs - at).abs().total_cmp(&(b.death_time_secs - at).abs())
+                                        })
+                                        .cloned();
+                                    recap_death.set(death);
+                                });
                             },
                         }
                     }

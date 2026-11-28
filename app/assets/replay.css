@@ -211,7 +211,9 @@
   opacity: 0.55;
 }
 
-.replay-card.dead {
+/* Everything on a dead entity's card steps back except its recap button */
+.replay-card.dead > :not(.replay-card-target),
+.replay-card.dead .replay-card-target > :not(.btn) {
   opacity: 0.35;
   filter: grayscale(1);
 }
