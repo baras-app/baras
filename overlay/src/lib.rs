@@ -46,7 +46,6 @@ pub use class_icons::{
 };
 pub use frame::OverlayFrame;
 pub use manager::OverlayWindow;
-pub use stepper::{StepRequest, Stepper, StepperId};
 pub use overlays::{
     // Ability cast overlay
     AbilityCastConfig,
@@ -136,6 +135,7 @@ pub use platform::{
     clamp_to_virtual_screen, find_monitor_at, find_monitor_by_id, get_all_monitors, resolve_absolute_position,
 };
 pub use renderer::{DEFAULT_FONT_FAMILY, Renderer, available_font_families};
+pub use stepper::{StepRequest, Stepper, StepperId};
 pub use utils::{color_from_rgba, format_number, format_time};
 pub use widgets::{Footer, Header, LabeledValue, ProgressBar, colors};
 

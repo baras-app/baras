@@ -30,7 +30,7 @@ pub struct Stepper {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct Rect {
+pub(crate) struct Rect {
     pub x: f32,
     pub y: f32,
     pub w: f32,
@@ -44,7 +44,7 @@ impl Rect {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct StepperRow {
+pub(crate) struct StepperRow {
     pub minus: Rect,
     pub plus: Rect,
     pub label_x: f32,
@@ -52,7 +52,7 @@ pub struct StepperRow {
 }
 
 #[derive(Debug, Clone)]
-pub struct StepperLayout {
+pub(crate) struct StepperLayout {
     pub rows: Vec<StepperRow>,
     pub bounds: Rect,
 }
@@ -66,15 +66,33 @@ impl StepperLayout {
             .map(|i| {
                 let y = INSET + i as f32 * (BUTTON + ROW_GAP);
                 StepperRow {
-                    minus: Rect { x: INSET, y, w: BUTTON, h: BUTTON },
-                    plus: Rect { x: INSET + BUTTON + GAP * 2.0 + label_width, y, w: BUTTON, h: BUTTON },
+                    minus: Rect {
+                        x: INSET,
+                        y,
+                        w: BUTTON,
+                        h: BUTTON,
+                    },
+                    plus: Rect {
+                        x: INSET + BUTTON + GAP * 2.0 + label_width,
+                        y,
+                        w: BUTTON,
+                        h: BUTTON,
+                    },
                     label_x: INSET + BUTTON + GAP,
                     label_width,
                 }
             })
             .collect();
         let height = label_widths.len() as f32 * (BUTTON + ROW_GAP) - ROW_GAP;
-        Self { rows, bounds: Rect { x: INSET, y: INSET, w: width, h: height } }
+        Self {
+            rows,
+            bounds: Rect {
+                x: INSET,
+                y: INSET,
+                w: width,
+                h: height,
+            },
+        }
     }
 
     /// The request for a click at (x, y), if it lands on a − or + button

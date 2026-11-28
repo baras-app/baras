@@ -266,6 +266,10 @@ impl OverlayFrame {
     /// Draw the steppers and make their area clickable, if they fit in the window
     fn draw_move_mode_steppers(&mut self) {
         if !self.is_in_move_mode() || self.steppers.is_empty() {
+            // A stored layout means this frame set the region, so only then clear it
+            if self.stepper_layout.take().is_some() {
+                self.set_interactive_region(None);
+            }
             return;
         }
         let steppers = std::mem::take(&mut self.steppers);
