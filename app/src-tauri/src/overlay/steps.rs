@@ -1,0 +1,75 @@
+//! Move-mode stepper clicks: forwarded from overlay threads to one handler that edits the saved config
+
+use std::sync::OnceLock;
+
+use baras_overlay::{StepRequest, StepperId};
+use baras_types::{MAX_LIST_SCALE, MIN_LIST_SCALE, OverlayStepPatch};
+use tauri::Emitter;
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+
+use super::{OverlayCommand, OverlayType, SharedOverlayState};
+use crate::service::ServiceHandle;
+use crate::state::MutexExt;
+
+const SCALE_STEP: f32 = 0.05;
+
+static STEP_TX: OnceLock<UnboundedSender<(OverlayType, StepRequest)>> = OnceLock::new();
+
+pub fn send(kind: OverlayType, step: StepRequest) {
+    if let Some(tx) = STEP_TX.get() {
+        let _ = tx.send((kind, step));
+    }
+}
+
+pub fn spawn_handler(overlay_state: SharedOverlayState, service: ServiceHandle) {
+    let (tx, mut rx) = unbounded_channel();
+    if STEP_TX.set(tx).is_err() {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        while let Some((kind, step)) = rx.recv().await {
+            if step.id == StepperId::Scale {
+                step_scale(kind, step.delta, &overlay_state, &service).await;
+            }
+        }
+    });
+}
+
+async fn step_scale(kind: OverlayType, delta: i8, overlay_state: &SharedOverlayState, service: &ServiceHandle) {
+    let key = kind.config_key();
+    let mut config = service.config().await;
+
+    let current = {
+        let state = overlay_state.locked();
+        state.preview.as_ref().and_then(|p| p.list_scale(key))
+    }
+    .or_else(|| config.overlay_settings.list_scale(key));
+    let Some(current) = current else { return };
+
+    let next =
+        (((current + f32::from(delta) * SCALE_STEP) * 20.0).round() / 20.0).clamp(MIN_LIST_SCALE, MAX_LIST_SCALE);
+    if (next - current).abs() < f32::EPSILON {
+        return;
+    }
+
+    let patch = OverlayStepPatch::Scale {
+        key: key.to_string(),
+        scale: next,
+    };
+    patch.apply(&mut config.overlay_settings);
+    if service.update_config(config).await.is_err() {
+        return;
+    }
+
+    let tx = {
+        let mut state = overlay_state.locked();
+        if let Some(preview) = state.preview.as_mut() {
+            patch.apply(preview);
+        }
+        state.get_tx(kind).cloned()
+    };
+    if let Some(tx) = tx {
+        let _ = tx.send(OverlayCommand::SetScale(Some(next))).await;
+    }
+    let _ = service.app_handle.emit("overlay-step", patch);
+}

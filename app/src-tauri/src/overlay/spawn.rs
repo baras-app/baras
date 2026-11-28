@@ -234,6 +234,10 @@ where
                 }
             }
 
+            for step in overlay.take_pending_steps() {
+                super::steps::send(kind, step);
+            }
+
             // Check if overlay's internal state requires a render (e.g., click handling)
             if overlay.needs_render() {
                 needs_render = true;
@@ -467,6 +471,14 @@ where
                 for action in actions {
                     let _ = tx.send(action);
                 }
+            }
+
+            let steps = dispatch::Queue::main().exec_sync(move || {
+                let overlay = unsafe { &mut *overlay_ptr.get() };
+                overlay.take_pending_steps()
+            });
+            for step in steps {
+                super::steps::send(kind, step);
             }
 
             // Check if overlay's internal state requires a render
