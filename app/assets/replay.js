@@ -474,6 +474,31 @@ window.BarasReplay = (() => {
       ctx.arc(x, y, r + 5 * zoom, dir - Math.PI / 4, dir + Math.PI / 4);
       ctx.stroke();
 
+      // An NPC's real size, once it outgrows its dot: ranges are measured to this edge
+      const reach = npc ? e.radius * v.k : 0;
+      if (reach > r) {
+        ctx.fillStyle = colors.npc;
+        ctx.globalAlpha = alpha * 0.3;
+        ctx.beginPath();
+        ctx.arc(x, y, reach, 0, TAU);
+        ctx.fill();
+        if (selected) {
+          // The selection ring moves out to the real edge
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = colors.bg;
+          ctx.stroke();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = colors.gold;
+        } else {
+          ctx.globalAlpha = alpha * 0.9;
+          ctx.lineWidth = 2;
+        }
+        ctx.stroke();
+        ctx.globalAlpha = alpha;
+      }
+      const ringed = selected && reach <= r;
+
       const img = icons.get(e.id);
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
@@ -493,7 +518,7 @@ window.BarasReplay = (() => {
         ctx.fillStyle = colors.player;
         ctx.fill();
       }
-      if (selected) {
+      if (ringed) {
         // Dark edge under the gold ring keeps it clear of the map's own lines
         ctx.lineWidth = 7;
         ctx.strokeStyle = colors.bg;
@@ -501,8 +526,8 @@ window.BarasReplay = (() => {
         ctx.arc(x, y, r, 0, TAU);
         ctx.stroke();
       }
-      ctx.lineWidth = selected ? 4 : 2;
-      ctx.strokeStyle = selected ? colors.gold : tint;
+      ctx.lineWidth = ringed ? 4 : 2;
+      ctx.strokeStyle = ringed ? colors.gold : tint;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
       ctx.stroke();
@@ -527,7 +552,7 @@ window.BarasReplay = (() => {
         ctx.fillText(e.name, x, y + r + 5 * zoom + 12);
       }
       ctx.globalAlpha = 1;
-      drawn.push({ id: e.id, x, y, r });
+      drawn.push({ id: e.id, x, y, r, reach });
     }
 
     function draw() {
@@ -639,12 +664,32 @@ window.BarasReplay = (() => {
       drag = { x: ev.clientX, y: ev.clientY, pan: { ...pan }, moved: false };
       canvas.setPointerCapture(ev.pointerId);
     }
+    // What a click at this canvas point selects: the nearest dot under it, else
+    // the smallest NPC circle around it, so a boss's area never hides who stands in it
+    function pickAt(x, y) {
+      let dot = null;
+      let area = null;
+      // Last drawn is on top
+      for (let i = drawn.length - 1; i >= 0; i--) {
+        const p = drawn[i];
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (d <= Math.max(PICK_PX, p.r) && (!dot || d < dot.d)) dot = { id: p.id, d };
+        if (d <= p.reach && (!area || p.reach < area.reach)) area = p;
+      }
+      return dot ? dot.id : area ? area.id : null;
+    }
     function onMove(ev) {
-      if (!drag) return;
+      if (!drag) {
+        const rect = canvas.getBoundingClientRect();
+        const over = pickAt(ev.clientX - rect.left, ev.clientY - rect.top) != null;
+        canvas.style.cursor = over ? "pointer" : "";
+        return;
+      }
       const dx = ev.clientX - drag.x;
       const dy = ev.clientY - drag.y;
       if (Math.hypot(dx, dy) > 4) drag.moved = true;
       if (drag.moved) {
+        canvas.style.cursor = "grabbing";
         pan = { x: drag.pan.x + dx, y: drag.pan.y + dy };
         requestDraw();
       }
@@ -652,17 +697,10 @@ window.BarasReplay = (() => {
     function onUp(ev) {
       const wasDrag = drag && drag.moved;
       drag = null;
+      canvas.style.cursor = "";
       if (wasDrag || !pickCb) return;
       const rect = canvas.getBoundingClientRect();
-      const x = ev.clientX - rect.left;
-      const y = ev.clientY - rect.top;
-      let best = null;
-      // Last drawn is on top
-      for (let i = drawn.length - 1; i >= 0; i--) {
-        const d = Math.hypot(drawn[i].x - x, drawn[i].y - y);
-        if (d <= Math.max(PICK_PX, drawn[i].r) && (!best || d < best.d)) best = { id: drawn[i].id, d };
-      }
-      pickCb(best ? best.id : null);
+      pickCb(pickAt(ev.clientX - rect.left, ev.clientY - rect.top));
     }
     // Zoom keeping one screen point fixed: the cursor, or the centre
     function zoomTo(next, at) {
