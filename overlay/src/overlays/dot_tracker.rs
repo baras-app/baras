@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -131,6 +132,30 @@ const NAME_WRAP_CHARS: usize = 16;
 /// Bar mode font size (sized for the 20px default icon / 24px bar)
 const BASE_BAR_FONT_SIZE: f32 = 17.0;
 
+fn sample_targets(targets: usize, dots: usize) -> Vec<DotTarget> {
+    const REMAINING: [f32; 4] = [12.3, 8.5, 45.0, 2.4];
+    (0..targets)
+        .map(|t| DotTarget {
+            entity_id: -(t as i64) - 1,
+            name: format!("Target {}", t + 1),
+            dots: (0..dots)
+                .map(|d| DotEntry {
+                    effect_id: SAMPLE_ICON_ID - (t * dots + d) as u64,
+                    icon_ability_id: SAMPLE_ICON_ID,
+                    name: format!("DOT {}", d + 1),
+                    remaining_secs: REMAINING[(t + d) % REMAINING.len()],
+                    total_secs: 60.0,
+                    color: [90, 140, 200, 255],
+                    source_name: "Source".into(),
+                    target_name: format!("Target {}", t + 1),
+                    icon: Some(sample_icon()),
+                    show_icon: true,
+                })
+                .collect(),
+        })
+        .collect()
+}
+
 /// DOT tracker overlay - rows of targets with DOT icons
 pub struct DotTrackerOverlay {
     frame: OverlayFrame,
@@ -198,24 +223,69 @@ impl DotTrackerOverlay {
 
     /// Render the overlay
     pub fn render(&mut self) {
-        // In move mode, always render preview (bypass dirty check).
-        // Clear dirty-check state so the first locked render repaints over the preview.
+        // In move mode, always repaint (bypass dirty check), and clear the
+        // dirty-check state afterwards so the first locked render repaints.
+        // With nothing live to show, normal rendering runs on sample targets.
         if self.frame.is_in_move_mode() {
             self.last_rendered.clear();
             self.last_rendered_bar.clear();
-            if self.config.layout_bar {
-                self.render_preview_bar();
-            } else {
-                self.render_preview();
+            let live = self.data.targets.is_empty().then(|| {
+                let targets = self.sample_targets();
+                std::mem::replace(&mut self.data.targets, targets)
+            });
+            self.render_layout();
+            if let Some(live) = live {
+                self.data.targets = live;
             }
+            self.last_rendered.clear();
+            self.last_rendered_bar.clear();
             return;
         }
 
+        self.render_layout();
+    }
+
+    fn render_layout(&mut self) {
         if self.config.layout_bar {
             self.render_bar_mode();
         } else {
             self.render_icon_mode();
         }
+    }
+
+    /// Sample targets that fill the window at the current scale, using the live layout's sizes
+    fn sample_targets(&self) -> Vec<DotTarget> {
+        const BAR_DOTS: usize = 2;
+        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
+        let scale = self.frame.scale_factor();
+        let padding = self.frame.edge_margin();
+        let icon_size = self.frame.scaled(self.config.icon_size as f32);
+        let max_targets = self.config.max_targets as usize;
+        let (w, h) = (self.frame.width() as f32, self.frame.height() as f32);
+
+        let (targets, dots) = if self.config.layout_bar {
+            let bar_height = icon_size.round() + 4.0 * scale;
+            let font_size = self.frame.scaled(BASE_BAR_FONT_SIZE * font_scale);
+            let header_space = Header::space(self.config.show_header, font_size * 1.4, BASE_ROW_SPACING, scale);
+            let name_line = font_size * 0.85 + BASE_ROW_SPACING;
+            let group = name_line + BAR_DOTS as f32 * bar_height + (BAR_DOTS - 1) as f32 * BASE_ROW_SPACING;
+            let available = h - padding * 2.0 - header_space;
+            (
+                rows_that_fit(available, group, BASE_ROW_SPACING * 2.0, max_targets),
+                BAR_DOTS,
+            )
+        } else {
+            let font_size = self.frame.scaled(BASE_FONT_SIZE * font_scale);
+            let header_space = Header::space(self.config.show_header, font_size * 1.4, BASE_ROW_SPACING, scale);
+            let name_width = self.frame.scaled(BASE_NAME_WIDTH * font_scale);
+            let available_h = h - padding * 2.0 - header_space;
+            let available_w = w - padding * 2.0 - name_width;
+            (
+                rows_that_fit(available_h, icon_size + BASE_ROW_SPACING, 0.0, max_targets),
+                rows_that_fit(available_w, icon_size, BASE_ICON_SPACING, usize::MAX),
+            )
+        };
+        sample_targets(targets, dots)
     }
 
     /// Starting x for a row's icon run. Left-aligned runs begin at the end of
@@ -642,215 +712,6 @@ impl DotTrackerOverlay {
 
             // Swap the trailing bar spacing for the larger group gap
             y += group_spacing - entry_spacing;
-        }
-
-        self.frame.end_frame();
-    }
-
-    /// Render bar mode preview (grouped bars with placeholder targets)
-    fn render_preview_bar(&mut self) {
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        let scale = self.frame.scale_factor();
-        let icon_size = self.frame.scaled(self.config.icon_size as f32).round();
-        let bar_height = icon_size + 4.0 * scale;
-        let font_size = self.frame.scaled(BASE_BAR_FONT_SIZE * font_scale);
-        let name_font_size = font_size * 0.85;
-        let entry_spacing = BASE_ROW_SPACING;
-        let padding = self.frame.edge_margin();
-        let bar_radius = self.frame.element_radius() * scale;
-        let content_width = self.frame.width() as f32 - 2.0 * padding;
-        let header_font_size = font_size * 1.4;
-
-        let header_space = Header::space(self.config.show_header, header_font_size, entry_spacing, scale);
-
-        let name_line_height = name_font_size + entry_spacing;
-        let group_spacing = entry_spacing * 2.0;
-
-        self.frame.begin_frame();
-
-        // Sample preview data: 2 targets with 2 DOTs each
-        let label = if self.config.show_effect_names { "DOT Name" } else { "" };
-        let targets = [
-            ("Target 1", [(label, "12.3", 0.75_f32), (label, "8.5", 0.40)]),
-            ("Target 2", [(label, "5.2", 0.55), (label, "3.1", 0.10)]),
-        ];
-
-        let window_height = self.frame.height() as f32;
-        let n_groups = targets.len();
-        let bars_per_group = 2usize;
-        let group_height =
-            name_line_height + bars_per_group as f32 * bar_height + (bars_per_group - 1) as f32 * entry_spacing;
-        let total_groups_height = n_groups as f32 * group_height + (n_groups - 1) as f32 * group_spacing;
-
-        let groups_start_y = if self.config.stack_from_bottom {
-            (window_height - padding - total_groups_height).max(padding + header_space)
-        } else {
-            padding + header_space
-        };
-        let header_y = if self.config.stack_from_bottom {
-            (groups_start_y - header_space).max(padding)
-        } else {
-            padding
-        };
-
-        if self.config.show_header {
-            Header::new("DOT Tracker").with_color(colors::white()).render(
-                &mut self.frame,
-                padding,
-                header_y,
-                content_width,
-                header_font_size,
-                entry_spacing,
-            );
-        }
-
-        let row = IconBarRow::new(padding, content_width, bar_height, bar_radius, scale);
-        let border = self
-            .config
-            .show_border
-            .then(|| color_from_rgba(self.config.border_color));
-        let mut y = groups_start_y;
-
-        for (target_name, dots) in &targets {
-            self.frame.draw_text_glowed(
-                target_name,
-                padding,
-                y + name_font_size,
-                name_font_size,
-                colors::white(),
-            );
-            y += name_line_height;
-
-            for (name, time_text, progress) in dots {
-                let accent = colors::effect_icon_bg();
-                let mut bar = ProgressBar::new(*name, *progress)
-                    .with_fill_color(accent)
-                    .with_bg_color(colors::dps_bar_bg())
-                    .with_text_color(colors::white())
-                    .with_bold_text()
-                    .with_text_glow();
-                if self.config.show_countdown {
-                    bar = bar.with_right_text(*time_text);
-                }
-                row.render(&mut self.frame, y, RowIcon::None, accent, &bar, font_size);
-                if let Some(c) = border {
-                    row.outline(&mut self.frame, y, 0.8 * scale, c);
-                }
-
-                y += bar_height + entry_spacing;
-            }
-
-            y += group_spacing - entry_spacing;
-        }
-
-        self.frame.end_frame();
-    }
-
-    /// Render preview placeholders in move mode
-    fn render_preview(&mut self) {
-        let padding = self.frame.edge_margin();
-        let row_spacing = BASE_ROW_SPACING;
-        let icon_spacing = BASE_ICON_SPACING;
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        let font_size = self.frame.scaled(BASE_FONT_SIZE * font_scale);
-        let icon_size = self.frame.scaled(self.config.icon_size as f32);
-        let name_width = self.frame.scaled(BASE_NAME_WIDTH * font_scale);
-        let row_height = icon_size + row_spacing;
-        let scale = self.frame.scale_factor();
-        let header_font_size = font_size * 1.4;
-
-        // Calculate header space if enabled
-        let header_space = Header::space(self.config.show_header, header_font_size, row_spacing, scale);
-
-        self.frame.begin_frame();
-
-        // Sample preview data: 2 targets with 3 DOTs each
-        let targets = [("Target 1", ["12.3", "8.5", "45"]), ("Target 2", ["5.2", "18", "3.1"])];
-
-        let window_height = self.frame.height() as f32;
-        let n = targets.len() as f32;
-        let total_rows_height = n * row_height;
-        let rows_start_y = if self.config.stack_from_bottom {
-            (window_height - padding - total_rows_height + row_spacing).max(padding + header_space)
-        } else {
-            padding + header_space
-        };
-        let header_y = if self.config.stack_from_bottom {
-            (rows_start_y - header_space).max(padding)
-        } else {
-            padding
-        };
-
-        // Render header if enabled
-        if self.config.show_header {
-            let content_width = self.frame.width() as f32 - 2.0 * padding;
-            Header::new("DOT Tracker").with_color(colors::white()).render(
-                &mut self.frame,
-                padding,
-                header_y,
-                content_width,
-                header_font_size,
-                row_spacing,
-            );
-        }
-
-        let mut y = rows_start_y;
-
-        for (target_name, dots) in &targets {
-            let x = padding;
-
-            // Wrap target name into lines
-            let name_lines = wrap_name(target_name, NAME_WRAP_CHARS);
-            let line_height = font_size + 2.0;
-            let total_text_height = name_lines.len() as f32 * line_height;
-
-            // Center the text block vertically relative to icon
-            let text_start_y = y + (icon_size - total_text_height) / 2.0 + font_size;
-
-            for (i, line) in name_lines.iter().enumerate() {
-                self.frame.draw_text_glowed(
-                    line,
-                    x,
-                    text_start_y + i as f32 * line_height,
-                    font_size,
-                    colors::white(),
-                );
-            }
-
-            // DOT icons after name (or flushed right)
-            let mut icon_x = self.icon_run_start_x(dots.len(), icon_size, icon_spacing, x + name_width, padding);
-
-            for time_text in dots {
-                // Placeholder icon background
-                self.frame
-                    .fill_rounded_rect(icon_x, y, icon_size, icon_size, 2.0, colors::effect_icon_bg());
-
-                // Dashed border to indicate preview
-                self.frame.stroke_rounded_rect_dashed(
-                    icon_x,
-                    y,
-                    icon_size,
-                    icon_size,
-                    2.0,
-                    1.0,
-                    colors::preview_border(),
-                    3.0,
-                    2.0,
-                );
-
-                // Countdown text centered
-                let time_font_size = font_size * 0.95;
-                let text_width = self.frame.measure_text(time_text, time_font_size).0;
-                let text_x = icon_x + (icon_size - text_width) / 2.0;
-                let text_y = y + icon_size / 2.0 + time_font_size * 0.4;
-
-                self.frame
-                    .draw_text_glowed(time_text, text_x, text_y, time_font_size, colors::white());
-
-                icon_x += icon_size + icon_spacing;
-            }
-
-            y += row_height;
         }
 
         self.frame.end_frame();
