@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use baras_core::context::TimerOverlayConfig;
 
+use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -110,6 +111,20 @@ const BASE_BAR_HEIGHT: f32 = 18.0;
 const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
 
+fn sample_timers(n: usize) -> Vec<TimerEntry> {
+    const REMAINING: [f32; 3] = [45.0, 24.0, 6.0];
+    (0..n)
+        .map(|i| TimerEntry {
+            name: format!("Timer {}", i + 1),
+            remaining_secs: REMAINING[i % REMAINING.len()],
+            total_secs: 60.0,
+            color: [90, 140, 200, 255],
+            icon_ability_id: None,
+            icon: None,
+        })
+        .collect()
+}
+
 /// Timer bar overlay
 pub struct TimerOverlay {
     frame: OverlayFrame,
@@ -153,69 +168,8 @@ impl TimerOverlay {
         self.data = data;
     }
 
-    /// Render a skeleton preview when in move mode
-    fn render_preview(&mut self) {
-        let width = self.frame.width() as f32;
-
-        let padding = self.frame.edge_margin();
-        let bar_height = self.frame.scaled(BASE_BAR_HEIGHT);
-        let entry_spacing = BASE_ENTRY_SPACING;
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        let font_size = self.frame.scaled(BASE_FONT_SIZE * font_scale);
-        let font_color = color_from_rgba(self.config.font_color);
-
-        self.frame.begin_frame();
-
-        let scale = self.frame.scale_factor();
-        let radius = self.frame.element_radius() * scale;
-        let row = IconBarRow::new(padding, width - padding * 2.0, bar_height, radius, scale);
-        let border = self
-            .config
-            .show_border
-            .then(|| color_from_rgba(self.config.border_color));
-
-        let previews = [
-            ("Mechanic A", "12.3", 0.75_f32),
-            ("Mechanic B", "45.0", 0.40_f32),
-            ("Mechanic C", "1:30", 0.10_f32),
-        ];
-
-        let n = previews.len() as f32;
-        let total_bars_height = n * bar_height + (n - 1.0) * entry_spacing;
-        let window_height = self.frame.height() as f32;
-        let mut y = if self.config.stack_from_bottom {
-            (window_height - padding - total_bars_height).max(padding)
-        } else {
-            padding
-        };
-
-        for (name, time_text, progress) in &previews {
-            let accent = colors::effect_icon_bg();
-            let bar = ProgressBar::new(*name, *progress)
-                .with_fill_color(accent)
-                .with_bg_color(colors::dps_bar_bg())
-                .with_text_color(font_color)
-                .with_right_text(*time_text)
-                .with_bold_text()
-                .with_text_glow();
-            row.render(&mut self.frame, y, RowIcon::None, accent, &bar, font_size);
-            if let Some(c) = border {
-                row.outline(&mut self.frame, y, 0.8 * scale, c);
-            }
-
-            y += bar_height + entry_spacing;
-        }
-
-        self.frame.end_frame();
-    }
-
     /// Render the overlay
     pub fn render(&mut self) {
-        if self.frame.is_in_move_mode() {
-            self.render_preview();
-            return;
-        }
-
         let width = self.frame.width() as f32;
 
         let padding = self.frame.edge_margin();
@@ -236,7 +190,15 @@ impl TimerOverlay {
 
         // Compute content height for dynamic background
         let max_display = self.config.max_display as usize;
-        let num_entries = self.data.entries.iter().take(max_display).count();
+        let samples;
+        let entries: &[TimerEntry] = if self.frame.is_in_move_mode() && self.data.entries.is_empty() {
+            let available = self.frame.height() as f32 - padding * 2.0;
+            samples = sample_timers(rows_that_fit(available, bar_height, entry_spacing, max_display));
+            &samples
+        } else {
+            &self.data.entries
+        };
+        let num_entries = entries.len().min(max_display);
         let total_bars_height = if num_entries > 0 {
             num_entries as f32 * bar_height + (num_entries - 1) as f32 * entry_spacing
         } else {
@@ -270,7 +232,7 @@ impl TimerOverlay {
         }
 
         // Nothing to render if no timers
-        if self.data.entries.is_empty() {
+        if entries.is_empty() {
             self.frame.end_frame();
             return;
         }
@@ -288,9 +250,9 @@ impl TimerOverlay {
         // When stacking from bottom, render the visible window in reverse so
         // the soonest-to-expire entry sits at the bottom (closest to the eye).
         let visible: Vec<&TimerEntry> = if self.config.stack_from_bottom {
-            self.data.entries.iter().take(max_display).rev().collect()
+            entries.iter().take(max_display).rev().collect()
         } else {
-            self.data.entries.iter().take(max_display).collect()
+            entries.iter().take(max_display).collect()
         };
 
         for entry in visible {

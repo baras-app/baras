@@ -26,6 +26,7 @@ mod operation_timer;
 mod personal;
 mod raid;
 mod raid_grid;
+mod samples;
 mod timers;
 
 pub use ability_cast::{AbilityCastConfig, AbilityCastData, AbilityCastEntry, AbilityCastOverlay};

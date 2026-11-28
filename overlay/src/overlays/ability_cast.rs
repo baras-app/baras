@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::Instant;
 
+use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -77,6 +78,17 @@ const BASE_HEIGHT: f32 = 240.0;
 const BASE_ROW_SPACING: f32 = 3.0;
 const BASE_ICON_GAP: f32 = 6.0;
 const BASE_FONT_SIZE: f32 = 12.0;
+
+fn sample_casts(n: usize) -> VecDeque<AbilityCastEntry> {
+    (0..n)
+        .map(|i| AbilityCastEntry {
+            ability_id: 0,
+            name: format!("Ability {}", i + 1),
+            cast_at: Instant::now(),
+            icon: None,
+        })
+        .collect()
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Overlay Implementation
@@ -171,7 +183,7 @@ impl AbilityCastOverlay {
 
     /// Draw one `[icon] name` row at `y`. `icon` is the scaled cache key
     /// (ability id) plus a fallback source image when the cache misses.
-    fn draw_row(&mut self, y: f32, name: &str, icon: Option<(u64, Option<&Arc<(u32, u32, Vec<u8>)>>)>, color: [u8; 4]) {
+    fn draw_row(&mut self, y: f32, name: &str, icon: (u64, Option<&Arc<(u32, u32, Vec<u8>)>>), color: [u8; 4]) {
         let padding = self.frame.edge_margin();
         let icon_size = self.icon_px();
         let icon_size_u32 = icon_size.round() as u32;
@@ -180,41 +192,23 @@ impl AbilityCastOverlay {
         let icon_gap = self.frame.scaled(BASE_ICON_GAP);
 
         let icon_y = y + (row_h - icon_size) / 2.0;
-        match icon {
-            Some((ability_id, fallback)) => {
-                if let Some(scaled) = shared_scaled_icons().get(ability_id, icon_size_u32) {
-                    self.frame.draw_image(
-                        &scaled,
-                        icon_size_u32,
-                        icon_size_u32,
-                        padding,
-                        icon_y,
-                        icon_size,
-                        icon_size,
-                    );
-                } else if let Some(icon_arc) = fallback {
-                    let (w, h, ref rgba) = **icon_arc;
-                    self.frame.draw_image(rgba, w, h, padding, icon_y, icon_size, icon_size);
-                } else {
-                    self.frame
-                        .fill_rounded_rect(padding, icon_y, icon_size, icon_size, 2.0, colors::effect_icon_bg());
-                }
-            }
-            None => {
-                self.frame
-                    .fill_rounded_rect(padding, icon_y, icon_size, icon_size, 2.0, colors::effect_icon_bg());
-                self.frame.stroke_rounded_rect_dashed(
-                    padding,
-                    icon_y,
-                    icon_size,
-                    icon_size,
-                    2.0,
-                    1.0,
-                    colors::preview_border(),
-                    3.0,
-                    2.0,
-                );
-            }
+        let (ability_id, fallback) = icon;
+        if let Some(scaled) = shared_scaled_icons().get(ability_id, icon_size_u32) {
+            self.frame.draw_image(
+                &scaled,
+                icon_size_u32,
+                icon_size_u32,
+                padding,
+                icon_y,
+                icon_size,
+                icon_size,
+            );
+        } else if let Some(icon_arc) = fallback {
+            let (w, h, ref rgba) = **icon_arc;
+            self.frame.draw_image(rgba, w, h, padding, icon_y, icon_size, icon_size);
+        } else {
+            self.frame
+                .fill_rounded_rect(padding, icon_y, icon_size, icon_size, 2.0, colors::effect_icon_bg());
         }
 
         // Text baseline vertically centred on the row
@@ -233,30 +227,17 @@ impl AbilityCastOverlay {
             .draw_text_styled(name, text_x, text_y, font_size, color_from_rgba(color), true, false);
     }
 
-    fn render_preview(&mut self) {
-        const PREVIEW: [&str; 3] = ["Force Leap", "Sundering Assault", "Blade Storm"];
-        let spacing = BASE_ROW_SPACING;
-        let row_h = self.row_height();
-        let color = self.config.font_color;
-
-        self.frame.begin_frame();
-        let (mut y, _) = self.rows_origin(PREVIEW.len());
-        for name in PREVIEW {
-            self.draw_row(y, name, None, color);
-            y += row_h + spacing;
-        }
-        self.frame.end_frame();
-    }
-
     pub fn render(&mut self) {
-        if self.frame.is_in_move_mode() {
-            self.render_preview();
-            return;
-        }
-
         self.prune_expired();
 
-        let rows = self.entries.len();
+        let sampling = self.frame.is_in_move_mode() && self.entries.is_empty();
+        let rows = if sampling {
+            let available = self.frame.height() as f32 - self.frame.edge_margin() * 2.0;
+            let (row_h, max) = (self.row_height(), self.config.max_display as usize);
+            rows_that_fit(available, row_h, BASE_ROW_SPACING, max)
+        } else {
+            self.entries.len()
+        };
         let (mut y, bg_y) = self.rows_origin(rows);
         if self.config.dynamic_background {
             let h = self.content_height(rows);
@@ -277,17 +258,23 @@ impl AbilityCastOverlay {
         // Detach entries so rows can borrow the frame mutably. Entries are
         // newest-first; bottom-up draws them oldest-first so the newest cast
         // sits on the bottom row.
-        let entries = std::mem::take(&mut self.entries);
+        let entries = if sampling {
+            sample_casts(rows)
+        } else {
+            std::mem::take(&mut self.entries)
+        };
         let ordered: Box<dyn Iterator<Item = &AbilityCastEntry>> = if self.config.stack_from_bottom {
             Box::new(entries.iter().rev())
         } else {
             Box::new(entries.iter())
         };
         for entry in ordered {
-            self.draw_row(y, &entry.name, Some((entry.ability_id, entry.icon.as_ref())), color);
+            self.draw_row(y, &entry.name, (entry.ability_id, entry.icon.as_ref()), color);
             y += row_h + spacing;
         }
-        self.entries = entries;
+        if !sampling {
+            self.entries = entries;
+        }
 
         self.frame.end_frame();
     }
