@@ -29,6 +29,13 @@ use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, set_light_theme, set_o
 use settings_page::SettingsPage;
 
 const FILE_LIST: &str = "file-browser-list";
+/// The views behind the header's Statistics tab
+const STATS_TABS: [MainTab; 4] = [
+    MainTab::BossStats,
+    MainTab::RaidSummaries,
+    MainTab::PvpStats,
+    MainTab::DummyStats,
+];
 
 static CSS: Asset = asset!("/assets/styles.css");
 static DATA_EXPLORER_CSS: Asset = asset!("/assets/data-explorer.css");
@@ -92,6 +99,14 @@ pub fn App() -> Element {
     crate::shortcuts::use_app_shortcuts(ui_state);
     // Render reads only this, so explorer filter and sort writes to `ui_state` don't re-render App
     let active_tab = use_memo(move || ui_state.read().active_tab);
+    // The statistics view to reopen from the header's Statistics tab
+    let mut last_stats = use_signal(|| MainTab::BossStats);
+    use_effect(move || {
+        let tab = active_tab();
+        if STATS_TABS.contains(&tab) {
+            last_stats.set(tab);
+        }
+    });
     // The editors and the overlay settings stay mounted (hidden) once opened, so
     // unsaved edits survive a visit to another tab; nothing mounts before its first visit
     let mut opened_tabs = use_signal(Vec::<MainTab>::new);
@@ -611,16 +626,14 @@ pub fn App() -> Element {
                                     span { class: "tab-label", " {label}" }
                                 }
                             }
-                            NavMenu {
-                                label: "Statistics",
-                                icon: "fa-solid fa-chart-column",
-                                items: vec![
-                                    (MainTab::BossStats, "fa-solid fa-chart-column", "Boss Statistics", "One boss across every log"),
-                                    (MainTab::RaidSummaries, "fa-solid fa-dungeon", "Raid Summaries", ""),
-                                    (MainTab::PvpStats, "fa-solid fa-crosshairs", "PvP Statistics", "Warzone and arena record, kills and deaths, trends"),
-                                    (MainTab::DummyStats, "fa-solid fa-bullseye", "Dummy Parses", "Training dummy kills by discipline"),
-                                ],
-                                state: ui_state,
+                            // One tab for the four statistics views: the page itself
+                            // carries the switch between them, and this reopens the last one
+                            button {
+                                class: if STATS_TABS.contains(&active_tab()) { "tab-btn active" } else { "tab-btn" },
+                                title: "Boss statistics, raid summaries, PvP and dummy parses",
+                                onclick: move |_| ui_state.write().active_tab = last_stats(),
+                                i { class: "fa-solid fa-chart-column" }
+                                span { class: "tab-label", " Statistics" }
                             }
                             for (tab, icon, label, tip) in [
                                 (MainTab::LogManagement, "fa-solid fa-folder-tree", "Logs", "Manage log files"),
