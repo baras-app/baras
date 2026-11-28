@@ -5,6 +5,7 @@
 
 use std::sync::Arc;
 
+use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -139,6 +140,30 @@ const BASE_BAR_FONT_SIZE: f32 = 11.0;
 /// Light-blue border for ready-state bars
 const READY_BORDER: [u8; 4] = [100, 180, 255, 200];
 
+fn sample_cooldowns(n: usize) -> Vec<CooldownEntry> {
+    const CHARGES: [u8; 3] = [2, 1, 0];
+    const REMAINING: [f32; 3] = [12.3, 45.0, 90.0];
+    (0..n)
+        .map(|i| CooldownEntry {
+            ability_id: SAMPLE_ICON_ID - i as u64,
+            name: format!("Ability {}", i + 1),
+            remaining_secs: REMAINING[i % REMAINING.len()],
+            total_secs: 120.0,
+            icon_ability_id: SAMPLE_ICON_ID,
+            charges: CHARGES[i % CHARGES.len()],
+            max_charges: 2,
+            color: [90, 140, 200, 255],
+            source_name: "Source".into(),
+            target_name: "Target".into(),
+            icon: Some(sample_icon()),
+            show_icon: true,
+            display_source: true,
+            show_target: true,
+            is_in_ready_state: false,
+        })
+        .collect()
+}
+
 /// Cooldown overlay - vertical list of ability cooldowns
 pub struct CooldownOverlay {
     frame: OverlayFrame,
@@ -212,19 +237,55 @@ impl CooldownOverlay {
 
     /// Render the overlay
     pub fn render(&mut self) {
-        // In move mode, always render preview (bypass dirty check).
-        // Clear dirty-check state so the first locked render repaints over the preview.
+        // In move mode, always repaint (bypass dirty check), and clear the
+        // dirty-check state afterwards so the first locked render repaints.
+        // With nothing live to show, normal rendering runs on sample entries.
         if self.frame.is_in_move_mode() {
             self.last_rendered.clear();
             self.last_rendered_bar.clear();
-            if self.config.layout_bar {
-                self.render_preview_bar();
-            } else {
-                self.render_preview();
+            let live = self.data.entries.is_empty().then(|| {
+                let n = self.sample_count();
+                std::mem::replace(&mut self.data.entries, sample_cooldowns(n))
+            });
+            self.render_layout();
+            if let Some(live) = live {
+                self.data.entries = live;
             }
+            self.last_rendered.clear();
+            self.last_rendered_bar.clear();
             return;
         }
 
+        self.render_layout();
+    }
+
+    /// Entries that fit the window at the current scale, using the live layout's sizes
+    fn sample_count(&self) -> usize {
+        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
+        let bar = self.config.layout_bar;
+        let icon_size = self.frame.scaled(self.config.icon_size as f32);
+        let font_size = if bar {
+            self.frame.scaled(BASE_BAR_FONT_SIZE * font_scale)
+        } else {
+            self.frame.scaled(BASE_FONT_SIZE * font_scale)
+        };
+        let header_space = Header::space(
+            self.config.show_header,
+            font_size * 1.4,
+            BASE_ROW_SPACING,
+            self.frame.scale_factor(),
+        );
+        let available = self.frame.height() as f32 - self.frame.edge_margin() * 2.0 - header_space;
+        let max_display = self.config.max_display as usize;
+        if bar {
+            let bar_height = icon_size.round() + 4.0 * self.frame.scale_factor();
+            rows_that_fit(available, bar_height, BASE_ROW_SPACING, max_display)
+        } else {
+            rows_that_fit(available, icon_size + BASE_ROW_SPACING, 0.0, max_display)
+        }
+    }
+
+    fn render_layout(&mut self) {
         if self.config.layout_bar {
             self.render_bar_mode();
             return;
@@ -460,119 +521,6 @@ impl CooldownOverlay {
         self.frame.end_frame();
     }
 
-    /// Render preview placeholders in move mode
-    fn render_preview(&mut self) {
-        let padding = self.frame.edge_margin();
-        let row_spacing = BASE_ROW_SPACING;
-        let font_size = self.frame.scaled(BASE_FONT_SIZE);
-        let icon_size = self.frame.scaled(self.config.icon_size as f32);
-        let row_height = icon_size + row_spacing;
-        let scale = self.frame.scale_factor();
-        let header_font_size = font_size * 1.4;
-
-        // Calculate header space if enabled
-        let header_space = Header::space(self.config.show_header, header_font_size, row_spacing, scale);
-
-        self.frame.begin_frame();
-
-        // Sample preview data
-        let previews = [
-            ("Ability", "12.3s", 2u8),
-            ("Ability", "45.0s", 1u8),
-            ("Ability", "1:30", 0u8),
-        ];
-
-        let window_height = self.frame.height() as f32;
-        let n = previews.len() as f32;
-        let total_rows_height = n * row_height;
-        let rows_start_y = if self.config.stack_from_bottom {
-            (window_height - padding - total_rows_height + row_spacing).max(padding + header_space)
-        } else {
-            padding + header_space
-        };
-        let header_y = if self.config.stack_from_bottom {
-            (rows_start_y - header_space).max(padding)
-        } else {
-            padding
-        };
-
-        // Render header if enabled
-        if self.config.show_header {
-            let content_width = self.frame.width() as f32 - 2.0 * padding;
-            Header::new("Cooldowns").with_color(colors::white()).render(
-                &mut self.frame,
-                padding,
-                header_y,
-                content_width,
-                header_font_size,
-                row_spacing,
-            );
-        }
-
-        let mut y = rows_start_y;
-
-        for (name, time_text, charges) in &previews {
-            let x = padding;
-
-            // Placeholder icon background
-            self.frame
-                .fill_rounded_rect(x, y, icon_size, icon_size, 3.0, colors::effect_icon_bg());
-
-            // Dashed border to indicate preview
-            self.frame.stroke_rounded_rect_dashed(
-                x,
-                y,
-                icon_size,
-                icon_size,
-                3.0,
-                1.0,
-                colors::preview_border(),
-                3.0,
-                2.0,
-            );
-
-            // Charge count in corner (if > 1)
-            if *charges > 1 {
-                let charge_text = format!("{}", charges);
-                let charge_font_size = font_size * 1.0;
-                let charge_x = x + icon_size - self.frame.measure_text(&charge_text, charge_font_size).0 - 2.0;
-                let charge_y = y + charge_font_size + 2.0;
-
-                self.frame.draw_text_glowed(
-                    &charge_text,
-                    charge_x,
-                    charge_y,
-                    charge_font_size,
-                    colors::icon_countdown(),
-                );
-            }
-
-            // Text to the right
-            let text_x = x + icon_size + padding;
-            let text_y = y + icon_size / 2.0;
-
-            if self.config.show_ability_names {
-                // Ability name on top
-                let name_y = text_y - font_size * 0.3;
-                self.frame
-                    .draw_text_glowed(name, text_x, name_y, font_size, colors::white());
-
-                // Countdown below
-                let time_y = name_y + font_size + 2.0;
-                self.frame
-                    .draw_text_glowed(time_text, text_x, time_y, font_size * 0.9, colors::white());
-            } else {
-                // Just countdown centered
-                self.frame
-                    .draw_text_glowed(time_text, text_x, text_y + font_size / 3.0, font_size, colors::white());
-            }
-
-            y += row_height;
-        }
-
-        self.frame.end_frame();
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Bar Mode
     // ─────────────────────────────────────────────────────────────────────────
@@ -720,65 +668,6 @@ impl CooldownOverlay {
                 row.outline(&mut self.frame, y, 0.8 * scale, c);
             }
             if entry.is_in_ready_state {
-                row.outline(&mut self.frame, y, 1.5 * scale, color_from_rgba(READY_BORDER));
-            }
-
-            y += bar_height + entry_spacing;
-        }
-
-        self.frame.end_frame();
-    }
-
-    fn render_preview_bar(&mut self) {
-        let padding = self.frame.edge_margin();
-        let entry_spacing = BASE_ROW_SPACING;
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        let bar_height = self.frame.scaled(self.config.icon_size as f32).round() + 4.0 * self.frame.scale_factor();
-        let font_size = self.frame.scaled(BASE_BAR_FONT_SIZE * font_scale);
-        let bar_radius = self.frame.element_radius() * self.frame.scale_factor();
-        let content_width = self.frame.width() as f32 - 2.0 * padding;
-        let font_color = tiny_skia::Color::WHITE;
-        let accent = colors::effect_icon_bg();
-
-        self.frame.begin_frame();
-
-        let previews = [
-            ("Ability A", "Ready", true),
-            ("Ability B", "12.3s", false),
-            ("Ability C", "1:30", false),
-        ];
-
-        let window_height = self.frame.height() as f32;
-        let n = previews.len() as f32;
-        let total_bars_height = n * bar_height + (n - 1.0) * entry_spacing;
-        let mut y = if self.config.stack_from_bottom {
-            (window_height - padding - total_bars_height).max(padding)
-        } else {
-            padding
-        };
-
-        let scale = self.frame.scale_factor();
-        let row = IconBarRow::new(padding, content_width, bar_height, bar_radius, scale);
-        let border = self
-            .config
-            .show_border
-            .then(|| color_from_rgba(self.config.border_color));
-
-        for (name, time_text, is_ready) in previews {
-            let label = if self.config.show_ability_names { name } else { "" };
-            let bar = ProgressBar::new(label, if is_ready { 1.0 } else { 0.4 })
-                .with_fill_color(accent)
-                .with_bg_color(colors::dps_bar_bg())
-                .with_text_color(font_color)
-                .with_right_text(time_text)
-                .with_bold_text()
-                .with_text_glow();
-            row.render(&mut self.frame, y, RowIcon::None, accent, &bar, font_size);
-
-            if let Some(c) = border {
-                row.outline(&mut self.frame, y, 0.8 * scale, c);
-            }
-            if is_ready {
                 row.outline(&mut self.frame, y, 1.5 * scale, color_from_rgba(READY_BORDER));
             }
 

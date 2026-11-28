@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -173,6 +174,35 @@ const ICON_FONT_RATIO: f32 = BASE_FONT_SIZE / 32.0;
 /// Bar mode dimensions (matches timer overlay style)
 const BASE_BAR_FONT_SIZE: f32 = 17.0;
 
+fn sample_effects(n: usize) -> Vec<EffectABEntry> {
+    const STACKS: [u8; 3] = [3, 1, 2];
+    const REMAINING: [f32; 3] = [12.3, 45.0, 8.5];
+    (0..n)
+        .map(|i| EffectABEntry {
+            effect_id: SAMPLE_ICON_ID - i as u64,
+            icon_ability_id: SAMPLE_ICON_ID,
+            name: format!("Effect {}", i + 1),
+            display_text: String::new(),
+            remaining_secs: REMAINING[i % REMAINING.len()],
+            total_secs: 60.0,
+            color: [90, 140, 200, 255],
+            stacks: STACKS[i % STACKS.len()],
+            stack_in_text: false,
+            source_name: "Source".into(),
+            target_name: "Target".into(),
+            icon: Some(sample_icon()),
+            show_icon: true,
+            display_source: true,
+            show_target: true,
+            max_total_secs: None,
+            max_remaining_secs: None,
+            inactive: false,
+            stack_priority: false,
+            show_countdown: true,
+        })
+        .collect()
+}
+
 /// Effects overlay - displays effect icons in horizontal or vertical layout
 pub struct EffectsABOverlay {
     frame: OverlayFrame,
@@ -246,17 +276,59 @@ impl EffectsABOverlay {
         self.data = data;
     }
 
+    /// Entries that fit the window at the current scale, using the live layout's sizes
+    fn sample_count(&self) -> usize {
+        let max_display = self.config.max_display as usize;
+        let padding = self.frame.edge_margin();
+        let spacing = BASE_SPACING;
+        let scale = self.frame.scale_factor();
+        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
+        let icon_size = self.frame.scaled(self.config.icon_size as f32);
+        let (w, h) = (self.frame.width() as f32, self.frame.height() as f32);
+        let header_height = |font_size: f32| Header::space(self.config.show_header, font_size * 1.4, spacing, scale);
+        match self.config.layout {
+            EffectsLayout::Horizontal => rows_that_fit(w - padding * 2.0, icon_size, spacing, max_display),
+            EffectsLayout::Vertical => {
+                let font_size = self
+                    .frame
+                    .scaled(self.config.icon_size as f32 * ICON_FONT_RATIO * font_scale);
+                let available = h - padding * 2.0 - header_height(font_size);
+                rows_that_fit(available, icon_size + spacing, 0.0, max_display)
+            }
+            EffectsLayout::Bar => {
+                let bar_height = icon_size.round() + 4.0 * scale;
+                let font_size = self.frame.scaled(BASE_BAR_FONT_SIZE * font_scale);
+                let available = h - padding * 2.0 - header_height(font_size);
+                rows_that_fit(available, bar_height, spacing, max_display)
+            }
+        }
+    }
+
     /// Render the overlay
     pub fn render(&mut self) {
-        // In move mode, always render preview (bypass dirty check).
-        // Clear dirty-check state so the first locked render repaints over the preview.
+        // In move mode, always repaint (bypass dirty check), and clear the
+        // dirty-check state afterwards so the first locked render repaints.
+        // With nothing live to show, normal rendering runs on sample entries.
         if self.frame.is_in_move_mode() {
             self.last_rendered.clear();
             self.last_rendered_bar.clear();
-            self.render_preview();
+            let live = self.data.effects.is_empty().then(|| {
+                let n = self.sample_count();
+                std::mem::replace(&mut self.data.effects, sample_effects(n))
+            });
+            self.render_layout();
+            if let Some(live) = live {
+                self.data.effects = live;
+            }
+            self.last_rendered.clear();
+            self.last_rendered_bar.clear();
             return;
         }
 
+        self.render_layout();
+    }
+
+    fn render_layout(&mut self) {
         match self.config.layout {
             EffectsLayout::Horizontal => self.render_horizontal(),
             EffectsLayout::Vertical => self.render_vertical(),
@@ -929,343 +1001,6 @@ impl EffectsABOverlay {
 
             self.frame
                 .draw_text_glowed(&stack_text, stack_x, stack_y, stack_font_size, colors::white());
-        }
-    }
-
-    /// Render preview placeholders in move mode
-    fn render_preview(&mut self) {
-        match self.config.layout {
-            EffectsLayout::Horizontal => self.render_preview_horizontal(),
-            EffectsLayout::Vertical => self.render_preview_vertical(),
-            EffectsLayout::Bar => self.render_preview_bar(),
-        }
-    }
-
-    /// Render horizontal preview (row of icons)
-    fn render_preview_horizontal(&mut self) {
-        let padding = self.frame.edge_margin();
-        let spacing = BASE_SPACING;
-        let font_size = self.frame.scaled(self.config.icon_size as f32 * ICON_FONT_RATIO);
-        let icon_size = self.frame.scaled(self.config.icon_size as f32);
-        let scale = self.frame.scale_factor();
-        let header_font_size = font_size * 1.4;
-
-        // Calculate header space if enabled
-        let header_space = Header::space(self.config.show_header, header_font_size, spacing, scale);
-
-        self.frame.begin_frame();
-
-        let window_height = self.frame.height() as f32;
-        let extra_below = below_icon_height(self.config.show_effect_names, false, font_size);
-        let icon_row_y = if self.config.stack_from_bottom {
-            (window_height - padding - icon_size - extra_below).max(padding + header_space)
-        } else {
-            padding + header_space
-        };
-        let header_y = if self.config.stack_from_bottom {
-            (icon_row_y - header_space).max(padding)
-        } else {
-            padding
-        };
-
-        // Render header if enabled
-        if self.config.show_header && !self.config.header_title.is_empty() {
-            let content_width = self.frame.width() as f32 - 2.0 * padding;
-            Header::new(&self.config.header_title)
-                .with_color(colors::white())
-                .render(
-                    &mut self.frame,
-                    padding,
-                    header_y,
-                    content_width,
-                    header_font_size,
-                    spacing,
-                );
-        }
-
-        let mut x = padding;
-        let y = icon_row_y;
-
-        // Sample preview data: (time, stacks)
-        let previews = [("12.3", 3u8), ("45", 1u8), ("8.5", 2u8)];
-
-        for (time_text, stacks) in &previews {
-            // Placeholder icon background
-            self.frame
-                .fill_rounded_rect(x, y, icon_size, icon_size, 3.0, colors::effect_icon_bg());
-
-            // Dashed border to indicate preview
-            self.frame.stroke_rounded_rect_dashed(
-                x,
-                y,
-                icon_size,
-                icon_size,
-                3.0,
-                1.0,
-                colors::preview_border(),
-                3.0,
-                2.0,
-            );
-
-            // Stack priority vs normal mode
-            if self.config.stack_priority && *stacks >= 1 {
-                self.draw_preview_stack_priority(x, y, icon_size, font_size, time_text, *stacks);
-            } else {
-                self.draw_preview_normal_mode(x, y, icon_size, font_size, time_text, *stacks);
-            }
-
-            // Effect name below icon
-            if self.config.show_effect_names {
-                let name_font_size = font_size * 0.85;
-                let name = "Effect";
-                let name_width = self.frame.measure_text(name, name_font_size).0;
-                let name_x = x + (icon_size - name_width) / 2.0;
-                let name_y = y + icon_size + name_font_size + 2.0;
-
-                self.frame
-                    .draw_text_glowed(name, name_x, name_y, name_font_size, colors::white());
-            }
-
-            x += icon_size + spacing;
-        }
-
-        self.frame.end_frame();
-    }
-
-    /// Render vertical preview (column with text beside icons)
-    fn render_preview_vertical(&mut self) {
-        let padding = self.frame.edge_margin();
-        let row_spacing = BASE_SPACING;
-        let font_size = self.frame.scaled(self.config.icon_size as f32 * ICON_FONT_RATIO);
-        let icon_size = self.frame.scaled(self.config.icon_size as f32);
-        let row_height = icon_size + row_spacing;
-        let scale = self.frame.scale_factor();
-        let header_font_size = font_size * 1.4;
-
-        // Calculate header space if enabled
-        let header_space = Header::space(self.config.show_header, header_font_size, row_spacing, scale);
-
-        self.frame.begin_frame();
-
-        // Sample preview data: (time, stacks)
-        let previews = [("12.3", 3u8), ("45", 1u8), ("8.5", 2u8)];
-
-        let window_height = self.frame.height() as f32;
-        let n = previews.len() as f32;
-        let total_rows_height = n * row_height;
-        let rows_start_y = if self.config.stack_from_bottom {
-            (window_height - padding - total_rows_height + row_spacing).max(padding + header_space)
-        } else {
-            padding + header_space
-        };
-        let header_y = if self.config.stack_from_bottom {
-            (rows_start_y - header_space).max(padding)
-        } else {
-            padding
-        };
-
-        // Render header if enabled
-        if self.config.show_header && !self.config.header_title.is_empty() {
-            let content_width = self.frame.width() as f32 - 2.0 * padding;
-            Header::new(&self.config.header_title)
-                .with_color(colors::white())
-                .render(
-                    &mut self.frame,
-                    padding,
-                    header_y,
-                    content_width,
-                    header_font_size,
-                    row_spacing,
-                );
-        }
-
-        let mut y = rows_start_y;
-
-        for (_time_text, stacks) in &previews {
-            let x = padding;
-
-            // Placeholder icon background
-            self.frame
-                .fill_rounded_rect(x, y, icon_size, icon_size, 3.0, colors::effect_icon_bg());
-
-            // Dashed border to indicate preview
-            self.frame.stroke_rounded_rect_dashed(
-                x,
-                y,
-                icon_size,
-                icon_size,
-                3.0,
-                1.0,
-                colors::preview_border(),
-                3.0,
-                2.0,
-            );
-
-            // Stack count in corner
-            if *stacks >= 1 {
-                let stack_text = format!("{}", stacks);
-                let stack_font_size = font_size * 1.0;
-                let stack_x = x + icon_size - self.frame.measure_text(&stack_text, stack_font_size).0 - 2.0;
-                let stack_y = y + stack_font_size + 2.0;
-
-                self.frame
-                    .draw_text_glowed(&stack_text, stack_x, stack_y, stack_font_size, colors::icon_countdown());
-            }
-
-            // Text to the right of icon
-            let text_x = x + icon_size + padding;
-            let text_y = y + icon_size / 2.0;
-
-            if self.config.show_effect_names {
-                // Effect name on top
-                let name_y = text_y - font_size * 0.3;
-                self.frame
-                    .draw_text_glowed("Effect", text_x, name_y, font_size, colors::white());
-            }
-
-            y += row_height;
-        }
-
-        self.frame.end_frame();
-    }
-
-    /// Render bar mode preview (timer-style stacked bars)
-    fn render_preview_bar(&mut self) {
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        let scale = self.frame.scale_factor();
-        let bar_height = self.frame.scaled(self.config.icon_size as f32).round() + 4.0 * scale;
-        let font_size = self.frame.scaled(BASE_BAR_FONT_SIZE * font_scale);
-        let entry_spacing = BASE_SPACING;
-        let padding = self.frame.edge_margin();
-        let bar_radius = self.frame.element_radius() * scale;
-        let content_width = self.frame.width() as f32 - 2.0 * padding;
-        let font_color = colors::white();
-        let header_font_size = font_size * 1.4;
-
-        let header_space = Header::space(self.config.show_header, header_font_size, entry_spacing, scale);
-
-        self.frame.begin_frame();
-
-        let previews = if self.config.show_effect_names {
-            [
-                ("3x Effect Name", "12.3", 0.75_f32),
-                ("Effect Name", "45.0", 0.40_f32),
-                ("2x Effect Name (Source)", "8.5", 0.10_f32),
-            ]
-        } else {
-            [
-                ("3x", "12.3", 0.75_f32),
-                ("", "45.0", 0.40_f32),
-                ("2x", "8.5", 0.10_f32),
-            ]
-        };
-
-        let window_height = self.frame.height() as f32;
-        let n = previews.len() as f32;
-        let total_bars_height = n * bar_height + (n - 1.0) * entry_spacing;
-        let bars_start_y = if self.config.stack_from_bottom {
-            (window_height - padding - total_bars_height).max(padding + header_space)
-        } else {
-            padding + header_space
-        };
-        let header_y = if self.config.stack_from_bottom {
-            (bars_start_y - header_space).max(padding)
-        } else {
-            padding
-        };
-
-        if self.config.show_header && !self.config.header_title.is_empty() {
-            Header::new(&self.config.header_title)
-                .with_color(colors::white())
-                .render(
-                    &mut self.frame,
-                    padding,
-                    header_y,
-                    content_width,
-                    header_font_size,
-                    entry_spacing,
-                );
-        }
-
-        let row = IconBarRow::new(padding, content_width, bar_height, bar_radius, scale);
-
-        let mut y = bars_start_y;
-        for (name, time_text, progress) in &previews {
-            let accent = colors::effect_icon_bg();
-            let mut bar = ProgressBar::new(*name, *progress)
-                .with_fill_color(accent)
-                .with_bg_color(colors::dps_bar_bg())
-                .with_text_color(font_color)
-                .with_bold_text()
-                .with_text_glow();
-            if self.config.show_countdown {
-                bar = bar.with_right_text(*time_text);
-            }
-            row.render(&mut self.frame, y, RowIcon::None, accent, &bar, font_size);
-            y += bar_height + entry_spacing;
-        }
-
-        self.frame.end_frame();
-    }
-
-    /// Draw preview stack-priority mode (big stacks centered, timer in corner)
-    fn draw_preview_stack_priority(
-        &mut self,
-        x: f32,
-        y: f32,
-        icon_size: f32,
-        font_size: f32,
-        time_text: &str,
-        stacks: u8,
-    ) {
-        let stack_text = format!("{}", stacks);
-        let stack_font_size = font_size * 1.9;
-        let text_width = self.frame.measure_text(&stack_text, stack_font_size).0;
-        let text_x = x + (icon_size - text_width) / 2.0;
-        let text_y = y + icon_size / 2.0 + stack_font_size / 3.0;
-
-        self.frame
-            .draw_text_glowed(&stack_text, text_x, text_y, stack_font_size, colors::white());
-
-        // Timer small in top-right corner
-        if self.config.show_countdown {
-            let time_font_size = font_size * 0.9;
-            let time_x = x + icon_size - self.frame.measure_text(time_text, time_font_size).0 - 2.0;
-            let time_y = y + time_font_size + 2.0;
-
-            self.frame
-                .draw_text_glowed(time_text, time_x, time_y, time_font_size, colors::icon_countdown());
-        }
-    }
-
-    /// Draw preview normal mode (timer centered, stacks in corner)
-    fn draw_preview_normal_mode(
-        &mut self,
-        x: f32,
-        y: f32,
-        icon_size: f32,
-        font_size: f32,
-        time_text: &str,
-        stacks: u8,
-    ) {
-        if self.config.show_countdown {
-            let text_width = self.frame.measure_text(time_text, font_size).0;
-            let text_x = x + (icon_size - text_width) / 2.0;
-            let text_y = y + icon_size / 2.0 + font_size * 0.4;
-
-            self.frame
-                .draw_text_glowed(time_text, text_x, text_y, font_size, colors::icon_countdown());
-        }
-
-        // Stack count in bottom-right corner
-        if stacks >= 1 {
-            let stack_text = format!("{}", stacks);
-            let stack_font_size = font_size * 1.4;
-            let stack_x = x + icon_size - self.frame.measure_text(&stack_text, stack_font_size).0 - 2.0;
-            let stack_y = y + icon_size - 3.0;
-
-            self.frame
-                .draw_text_glowed(&stack_text, stack_x, stack_y, stack_font_size, colors::icon_countdown());
         }
     }
 }
