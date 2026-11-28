@@ -125,6 +125,14 @@ pub(super) fn EntityCard(
         let state = state.clone();
         move |_| state.toggle_highlight(Some(id))
     };
+    let dimmed = state.dimmed.read().contains(&id);
+    let toggle_dimmed = {
+        let state = state.clone();
+        move |e: MouseEvent| {
+            e.stop_propagation();
+            state.toggle_dimmed(id);
+        }
+    };
 
     rsx! {
         div {
@@ -134,6 +142,7 @@ pub(super) fn EntityCard(
             class: if highlight().right == Some(id) { "pick-right" },
             class: if view.dead { "dead" },
             class: if elsewhere { "elsewhere" },
+            class: if dimmed { "map-dim" },
             class: if entity.faction == Some(PvpFaction::Friendly) { "team-friendly" },
             class: if entity.faction == Some(PvpFaction::Enemy) { "team-enemy" },
             onclick: toggle,
@@ -147,6 +156,12 @@ pub(super) fn EntityCard(
                 span { class: "replay-card-name", title: "{entity.name}", "{entity.name}" }
                 if let Some(n) = state.loaded.numbers.get(&id) {
                     span { class: "replay-card-number", "{n}" }
+                }
+                button {
+                    class: "replay-card-dim",
+                    title: if dimmed { "Show normally on the map" } else { "Dim on the map" },
+                    onclick: toggle_dimmed,
+                    i { class: if dimmed { "fa-solid fa-eye-slash" } else { "fa-solid fa-eye" } }
                 }
             }
             // Its own line, always there: where they are if not on the canvas, else their target

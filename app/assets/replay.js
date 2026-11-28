@@ -48,6 +48,8 @@ window.BarasReplay = (() => {
   // The selected dot is this much larger, and the others this opaque
   const SELECTED_GROW = 1.3;
   const UNSELECTED_ALPHA = 0.7;
+  // An entity dimmed from its card (a huge boss that does nothing) unless it is selected
+  const DIMMED_ALPHA = 0.25;
   // Opening a map framed on the fight: room around the positions, a floor on
   // how tight it gets (metres), and skipped when it would show most of the page
   const FOCUS_PADDING = 2.15;
@@ -197,6 +199,8 @@ window.BarasReplay = (() => {
     let pan = { x: 0, y: 0 };
     // Ids of the selected entities: at most one per column of cards
     let highlights = [];
+    // Ids of the entities dimmed from their cards
+    let dimmed = new Set();
     // The one from the right column, marked in its own colour
     let rightPick = null;
     let raf = 0;
@@ -573,7 +577,10 @@ window.BarasReplay = (() => {
       const zoom = ui * Math.max(DOT_MIN_ZOOM, Math.min(DOT_MAX_ZOOM, Math.pow(scale, DOT_ZOOM_POWER)));
       const r = (npc ? (e.is_boss ? 13 : 8) : 12) * zoom * (selected ? SELECTED_GROW : 1);
       // With someone selected, everyone else steps back
-      const alpha = (s.dead ? 0.35 : 1) * (highlights.length && !selected ? UNSELECTED_ALPHA : 1);
+      const alpha =
+        (s.dead ? 0.35 : 1) *
+        (highlights.length && !selected ? UNSELECTED_ALPHA : 1) *
+        (dimmed.has(e.id) && !selected ? DIMMED_ALPHA : 1);
       ctx.globalAlpha = alpha;
       if (selected) {
         // A soft halo in its colour, so the selection reads at a glance
@@ -728,7 +735,8 @@ window.BarasReplay = (() => {
         (!maps.length || near(maps[shownMap], states[i].x, states[i].y, states[i].z, phase));
       // Who a boss is on, and who a highlighted entity is on
       entities.forEach((e, i) => {
-        if ((e.is_boss || highlights.includes(e.id)) && visible(i) && !states[i].dead) {
+        const shown = highlights.includes(e.id) || (e.is_boss && !dimmed.has(e.id));
+        if (shown && visible(i) && !states[i].dead) {
           const to = byId.get(targetAt(e, time));
           if (to != null && to !== i && visible(to)) {
             drawTargetLine(v, states[i], states[to], highlights.includes(e.id) ? pickColor(e.id) : colors.npc);
@@ -743,7 +751,7 @@ window.BarasReplay = (() => {
       const picked = highlights.map((id) => byId.get(id)).filter((i) => i != null && visible(i));
       if (showCones) {
         entities.forEach((e, i) => {
-          if (e.is_boss && visible(i) && !states[i].dead) drawCone(e, states[i], v);
+          if (e.is_boss && !dimmed.has(e.id) && visible(i) && !states[i].dead) drawCone(e, states[i], v);
         });
       }
       for (const i of picked) {
@@ -751,10 +759,14 @@ window.BarasReplay = (() => {
         if (on) drawRings(entities[i], states[i], v);
       }
       if (picked.length === 2) drawGap(v, entities[picked[0]], entities[picked[1]], states[picked[0]], states[picked[1]]);
-      // NPCs under players, the highlighted entities on top
+      // Dimmed entities under everyone, NPCs under players, the highlighted entities on top
+      const plain = (e, i) => !highlights.includes(e.id) && visible(i);
+      entities.forEach((e, i) => {
+        if (dimmed.has(e.id) && plain(e, i)) drawEntity(e, states[i], v, false);
+      });
       for (const pass of ["Npc", "Companion", "Player"]) {
         entities.forEach((e, i) => {
-          if (e.kind === pass && !highlights.includes(e.id) && visible(i)) drawEntity(e, states[i], v, false);
+          if (e.kind === pass && !dimmed.has(e.id) && plain(e, i)) drawEntity(e, states[i], v, false);
         });
       }
       entities.forEach((e, i) => {
@@ -923,6 +935,10 @@ window.BarasReplay = (() => {
       },
       setCones(on) {
         showCones = on;
+        requestDraw();
+      },
+      setDimmed(ids) {
+        dimmed = new Set(ids || []);
         requestDraw();
       },
       // Default zoom, recentred

@@ -79,6 +79,8 @@ struct ReplayState {
     /// right, and a cone in front of bosses
     show_rings: Signal<(bool, bool)>,
     show_cones: Signal<bool>,
+    /// Entities dimmed on the map, from their card
+    dimmed: Signal<Vec<i64>>,
     /// Which meter boxes are over the map, in the order of `Metric::ALL`
     meters: Signal<[bool; 4]>,
     /// Meters show the last seconds instead of the whole fight so far
@@ -133,6 +135,24 @@ impl ReplayState {
         let mut picks = *self.highlight.peek();
         *self.pick_of(&mut picks, id) = Some(id);
         self.set_picks(picks);
+    }
+
+    /// Dims an entity on the map, or undims it, and remembers it by name for the next pull
+    fn toggle_dimmed(&self, id: i64) {
+        let mut dimmed = self.dimmed;
+        let on = !dimmed.peek().contains(&id);
+        match on {
+            true => dimmed.write().push(id),
+            false => dimmed.write().retain(|d| *d != id),
+        }
+        let Some(name) = self.loaded.data.entities.iter().find(|e| e.id == id).map(|e| &e.name) else {
+            return;
+        };
+        let mut prefs = PREFS.write();
+        prefs.dimmed.retain(|n| n != name);
+        if on {
+            prefs.dimmed.push(name.clone());
+        }
     }
 
     /// The same, or clears it when it already is highlighted. No entity clears both columns.
@@ -232,6 +252,16 @@ fn ReplayStage(
             show_unnamed: Signal::new(prefs.show_unnamed),
             show_rings: Signal::new(prefs.show_rings),
             show_cones: Signal::new(prefs.show_cones),
+            dimmed: Signal::new(
+                loaded
+                    .0
+                    .data
+                    .entities
+                    .iter()
+                    .filter(|e| prefs.dimmed.contains(&e.name))
+                    .map(|e| e.id)
+                    .collect(),
+            ),
             meters: Signal::new(prefs.meters),
             recent: Signal::new(prefs.recent),
             range: Signal::new(None),
@@ -345,6 +375,13 @@ fn ReplayStage(
         }
         let mut prefs = PREFS.write();
         (prefs.show_rings, prefs.show_cones) = (rings, cones);
+    });
+    let dimmed = state.dimmed;
+    use_effect(move || {
+        let dimmed = dimmed.read();
+        if let Some(player) = player.read().as_ref() {
+            player.set_dimmed(&dimmed);
+        }
     });
     let ui_scale = state.ui_scale;
     use_effect(move || {

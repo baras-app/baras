@@ -21,6 +21,8 @@ pub(super) struct Prefs {
     /// from pull to pull, names do not
     pub pick_left: Option<String>,
     pub pick_right: Option<String>,
+    /// Names of the entities dimmed on the map (a huge static boss that does nothing)
+    pub dimmed: Vec<String>,
 }
 
 pub(super) static PREFS: GlobalSignal<Prefs> = Signal::global(|| Prefs {
@@ -34,4 +36,5 @@ pub(super) static PREFS: GlobalSignal<Prefs> = Signal::global(|| Prefs {
     ui_scale: 1.0,
     pick_left: None,
     pick_right: None,
+    dimmed: Vec::new(),
 });

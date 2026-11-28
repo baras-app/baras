@@ -40,6 +40,8 @@ extern "C" {
     fn set_rings(this: &Handle, left: bool, right: bool);
     #[wasm_bindgen(method, js_name = setCones)]
     fn set_cones(this: &Handle, on: bool);
+    #[wasm_bindgen(method, js_name = setDimmed)]
+    fn set_dimmed(this: &Handle, ids: &JsValue);
     #[wasm_bindgen(method, js_name = resetView)]
     fn reset_view(this: &Handle);
     #[wasm_bindgen(method, js_name = setHighlights)]
@@ -184,6 +186,11 @@ impl Player {
     /// A cone in front of each boss
     pub fn set_cones(&self, on: bool) {
         self.handle.set_cones(on);
+    }
+
+    /// Entities drawn faintly, without a cone or target line
+    pub fn set_dimmed(&self, ids: &[i64]) {
+        self.handle.set_dimmed(&to_js(&ids));
     }
 
     /// Default zoom, recentred
