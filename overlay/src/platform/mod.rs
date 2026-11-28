@@ -370,10 +370,8 @@ pub trait OverlayPlatform: Sized {
     fn set_click_through(&mut self, enabled: bool);
 
     /// Route one overlay-local rectangle to click handling instead of click-through or dragging.
-    /// Unsupported platforms may ignore it.
-    fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
-        let _ = region;
-    }
+    /// No default: a wrapper that forgot to forward this silently dropped every stepper click.
+    fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>);
 
     /// Enable or disable window dragging when interactive
     ///
@@ -603,6 +601,13 @@ mod linux {
             match self {
                 Self::Wayland(w) => w.set_click_through(enabled),
                 Self::X11(x) => x.set_click_through(enabled),
+            }
+        }
+
+        fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
+            match self {
+                Self::Wayland(w) => w.set_interactive_region(region),
+                Self::X11(x) => x.set_interactive_region(region),
             }
         }
 
