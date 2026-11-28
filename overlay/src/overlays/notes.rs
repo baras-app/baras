@@ -46,6 +46,9 @@ const BASE_LINE_HEIGHT: f32 = 18.0;
 const BASE_PADDING: f32 = 8.0;
 const BASE_HEADER_SPACING: f32 = 6.0;
 
+const SAMPLE_BOSS: &str = "Boss Name";
+const SAMPLE_TEXT: &str = "Stack on the tank before the cast\n1. Interrupt **Lightning Burst**\n2. Spread for *Static Field*\n- Healers save a cooldown for enrage";
+
 /// Notes text overlay
 pub struct NotesOverlay {
     frame: OverlayFrame,
@@ -310,8 +313,25 @@ impl NotesOverlay {
         Some((num_part, rest[1..].trim()))
     }
 
-    /// Render the overlay
+    /// Render the overlay; in move mode with no note set, a sample stands in
     pub fn render(&mut self) {
+        if self.frame.is_in_move_mode() && self.data.text.is_empty() && self.data.boss_name.is_empty() {
+            let sample = NotesData {
+                text: SAMPLE_TEXT.to_string(),
+                boss_name: SAMPLE_BOSS.to_string(),
+            };
+            let live = std::mem::replace(&mut self.data, sample);
+            let live_lines = std::mem::take(&mut self.lines);
+            self.parse_lines();
+            self.render_layout();
+            self.data = live;
+            self.lines = live_lines;
+        } else {
+            self.render_layout();
+        }
+    }
+
+    fn render_layout(&mut self) {
         let padding = BASE_PADDING;
         let line_height = self.frame.scaled(BASE_LINE_HEIGHT);
         let header_spacing = self.frame.scaled(BASE_HEADER_SPACING);
