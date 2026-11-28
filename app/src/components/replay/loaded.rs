@@ -2,7 +2,9 @@
 
 use std::collections::HashMap;
 
-use baras_types::{MapDefinition, PhaseSegment, PvpFaction, ReplayData, ReplayEntity, ReplayEntityKind};
+use baras_types::{
+    MapDefinition, PhaseSegment, PvpFaction, ReplayData, ReplayEntity, ReplayEntityKind, is_floor_known,
+};
 
 use super::Picks;
 use super::card_view::{CardView, CastView, IconView};
@@ -169,19 +171,18 @@ impl Loaded {
         !gone && !e.dead.iter().any(|(from, to)| t >= *from && t < *to)
     }
 
-    /// Whether a map entry covers a position in a phase (same rule as the canvas)
-    fn covers(map: &MapDefinition, (x, y, z): (f32, f32, f32), phase: Option<&PhaseSegment>) -> bool {
-        let b = &map.bounds;
-        (b.min_x.min(b.max_x)..=b.min_x.max(b.max_x)).contains(&x)
-            && (b.min_y.min(b.max_y)..=b.min_y.max(b.max_y)).contains(&y)
-            && map.min_z.is_none_or(|min| z >= min)
-            && map.max_z.is_none_or(|max| z <= max)
-            && (map.phases.is_empty() || phase.is_some_and(|p| map.phases.contains(&p.phase_id)))
+    fn in_phase(map: &MapDefinition, phase: Option<&PhaseSegment>) -> bool {
+        map.phases.is_empty() || phase.is_some_and(|p| map.phases.contains(&p.phase_id))
+    }
+
+    /// Whether height tells the entries of a phase apart at a position (same rule as the canvas)
+    fn floor_known(maps: &[MapDefinition], at: (f32, f32, f32), phase: Option<&PhaseSegment>) -> bool {
+        is_floor_known(maps.iter().filter(|m| Self::in_phase(m, phase)), at)
     }
 
     /// Whether a position is on a map's floor and on or just past its image:
-    /// what the canvas still draws (same rule and margin as `mapNear` there)
-    fn is_near(map: &MapDefinition, at: (f32, f32, f32), phase: Option<&PhaseSegment>) -> bool {
+    /// what the canvas still draws (same rule and margin as `near` there)
+    fn is_near(map: &MapDefinition, at: (f32, f32, f32), floor_known: bool) -> bool {
         let b = &map.bounds;
         let (dx, dy) = (
             (b.max_x - b.min_x).abs() * EDGE_MARGIN,
@@ -196,7 +197,7 @@ impl Loaded {
             },
             ..map.clone()
         };
-        Self::covers(&grown, at, phase)
+        grown.covers(at, floor_known)
     }
 
     /// The entries this fight needs. An area lists every room of the instance
@@ -208,19 +209,13 @@ impl Loaded {
         let mut counts = vec![0usize; maps.len()];
         let mut total = 0usize;
         // Phase limits are checked during playback, not here
-        let unphased: Vec<MapDefinition> = maps
-            .iter()
-            .map(|m| MapDefinition {
-                phases: Vec::new(),
-                ..m.clone()
-            })
-            .collect();
         for e in self.data.entities.iter().filter(|e| e.kind == ReplayEntityKind::Player) {
             let t = &e.track;
             for i in 0..t.t.len() {
                 total += 1;
                 let at = (t.x[i], t.y[i], t.z[i]);
-                if let Some(m) = unphased.iter().position(|m| Self::covers(m, at, None)) {
+                let known = is_floor_known(maps, at);
+                if let Some(m) = maps.iter().position(|m| m.covers(at, known)) {
                     counts[m] += 1;
                 }
             }
@@ -244,8 +239,9 @@ impl Loaded {
             for i in 0..t.t.len() {
                 total += 1;
                 let at = (t.x[i], t.y[i], t.z[i]);
+                let known = is_floor_known(maps, at);
                 for (m, map) in maps.iter().enumerate() {
-                    counts[m] += Self::covers(map, at, None) as usize;
+                    counts[m] += map.covers(at, known) as usize;
                 }
             }
         }
@@ -378,10 +374,13 @@ impl Loaded {
         {
             let at = (e.track.x[i], e.track.y[i], e.track.z[i]);
             let phase = phases.iter().find(|p| t >= p.start_secs && t < p.end_secs);
+            let known = Self::floor_known(maps, at, phase);
             view.off_map = shown_map
                 .and_then(|s| maps.get(s))
-                .is_some_and(|m| !Self::is_near(m, at, phase));
-            view.map = maps.iter().position(|m| Self::covers(m, at, phase));
+                .is_some_and(|m| !(Self::in_phase(m, phase) && Self::is_near(m, at, known)));
+            view.map = maps
+                .iter()
+                .position(|m| Self::in_phase(m, phase) && m.covers(at, known));
         }
         view
     }

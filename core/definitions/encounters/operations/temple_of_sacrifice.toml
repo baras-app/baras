@@ -408,6 +408,8 @@ victory_trigger = { type = "entity_death", selector = ["Machine Core"] }
 victory_trigger_difficulties = ["veteran"]
 map_pages = [
     "temple_of_sacrifice__revan_boss_lvl_2.webp",
+    "temple_of_sacrifice__revan_boss_lvl_3.webp",
+    "temple_of_sacrifice__revan_boss.webp",
 ]
 
 # -- Entities --

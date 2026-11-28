@@ -1,4 +1,4 @@
-//! Replay map images and their index (`pages.toml`).
+//! Replay map images and their index (`pages.v2.toml`).
 //!
 //! Both live in the maps repository and are downloaded on demand: the index
 //! once a day at most, an image the first time a fight needs it. Downloads are
@@ -20,7 +20,10 @@ use crate::commands::USER_AGENT;
 
 /// jsDelivr's mirror of the maps repository's main branch
 const REPO_URL: &str = "https://cdn.jsdelivr.net/gh/baras-app/baras-maps@main";
-const INDEX_FILE: &str = "pages.toml";
+/// v2 gives every page its height range. `pages.toml` stays in the repository
+/// as it was for the releases that read heights as hard limits; a new name also
+/// makes an install that has that one fetch this one at once.
+const INDEX_FILE: &str = "pages.v2.toml";
 const INDEX_MAX_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 /// How long to keep the stored index after a failed refresh before trying again
 const INDEX_RETRY: Duration = Duration::from_secs(10 * 60);
@@ -32,7 +35,7 @@ const PARALLEL_DOWNLOADS: usize = 8;
 /// A checkout of the maps repository to read instead of downloading
 const LOCAL_REPO_ENV: &str = "BARAS_MAPS_DIR";
 
-/// `pages.toml`: the game's map pages per area
+/// The index: the game's map pages per area
 #[derive(serde::Deserialize)]
 struct MapIndex {
     #[serde(default)]

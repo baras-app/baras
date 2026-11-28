@@ -67,7 +67,7 @@ struct Args {
     boss: Option<String>,
 
     /// Print the map pages each boss fight in the log used, as `boss id<TAB>image`
-    /// lines (no boss needed). Takes the maps repository's `pages.toml`.
+    /// lines (no boss needed). Takes the maps repository's `pages.v2.toml`.
     #[arg(long)]
     map_pages: Option<PathBuf>,
 
