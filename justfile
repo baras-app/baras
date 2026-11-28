@@ -36,9 +36,11 @@ check: css-check
   cargo check -p app
   cd app && cargo check --target wasm32-unknown-unknown
 
-# Fail on a CSS class name claimed by more than one feature (the stylesheets are one namespace)
+# Fail on a CSS class name claimed by more than one feature (the stylesheets are one namespace), and on sizing that breaks small windows (docs/ui-sizing.md)
 css-check:
   python3 scripts/check_css_classes.py
+  python3 scripts/check_css_sizing.py
+  python3 scripts/tests/test_check_css_sizing.py
 
 # Everything the Check workflow gates on: formatting, clippy with warnings as errors, and tests
 lint: css-check
