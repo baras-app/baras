@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use baras_types::{ReplayData, ReplayEntity, ReplayEntityKind, ReplayTrack};
 
 use super::*;
-use crate::game_data::{effect_id, is_boss};
+use crate::game_data::{effect_id, is_boss, npc_radius};
 
 /// Observations closer together than this collapse into the latest one
 const SAMPLE_SECS: f32 = 0.25;
@@ -39,6 +39,11 @@ impl Builder {
                 kind,
                 class_id,
                 is_boss: kind == ReplayEntityKind::Npc && is_boss(class_id),
+                radius: if kind == ReplayEntityKind::Npc {
+                    npc_radius(class_id)
+                } else {
+                    0.0
+                },
                 discipline_id: None,
                 class_icon: None,
                 role_icon: None,

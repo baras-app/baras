@@ -25,6 +25,7 @@ fn main() {
     generate_raid_debuffs_map(&out_dir);
     generate_taunt_effects_map(&out_dir);
     generate_pvp_areas(&out_dir);
+    generate_npc_radii(&out_dir);
 
     println!("cargo:rerun-if-changed=data/pvp_areas.csv");
     println!("cargo:rerun-if-changed=data/off_gcd_extra.txt");
@@ -35,6 +36,7 @@ fn main() {
     println!("cargo:rerun-if-changed=data/raid_debuff_disciplines.csv");
     println!("cargo:rerun-if-changed=data/ability_data.csv");
     println!("cargo:rerun-if-changed=data/effect_data.csv");
+    println!("cargo:rerun-if-changed=data/npc_radius.csv");
 }
 
 /// Off-GCD abilities: no `ablGlobalCooldownTime` in the game data, plus the IDs in
@@ -103,6 +105,23 @@ fn generate_pvp_areas(out_dir: &str) {
         let ids: Vec<i64> = rows.iter().filter(|(_, k)| *k == kind).map(|(id, _)| *id).collect();
         writeln!(file, "/// {doc}\npub const {name}: [i64; {}] = {ids:?};", ids.len()).unwrap();
     }
+}
+
+/// NPC id → hit radius in metres, from `data/npc_radius.csv` (`npc_id,radius_m,spec`).
+/// The file only lists NPCs that differ from the 1 m default.
+fn generate_npc_radii(out_dir: &str) {
+    let csv = fs::read_to_string("data/npc_radius.csv").expect("failed to read npc_radius.csv");
+    let mut builder = phf_codegen::Map::new();
+    for line in csv.lines().skip(1) {
+        let mut cols = line.split(',');
+        let (Some(Ok(id)), Some(Ok(radius))) = (cols.next().map(str::parse::<i64>), cols.next().map(str::parse::<f32>))
+        else {
+            panic!("npc_radius.csv: bad row (npc_id,radius_m,spec): {line}");
+        };
+        builder.entry(id, format!("{radius}f32"));
+    }
+    let mut file = BufWriter::new(fs::File::create(Path::new(out_dir).join("npc_radius.rs")).unwrap());
+    writeln!(file, "static NPC_RADII: phf::Map<i64, f32> = {};", builder.build()).unwrap();
 }
 
 /// Dedicated interrupts: abilities that interrupt and are off the GCD. Abilities that
