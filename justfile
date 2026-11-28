@@ -47,6 +47,36 @@ ui-check *args:
   node scripts/ui-check/run.mjs --selftest
   node scripts/ui-check/run.mjs {{args}}
 
+# Where `ui-record` keeps its own config and its one log, apart from every other config directory
+ui_record_dir := justfile_directory() / "target" / "ui-check"
+
+# Prepare an isolated config whose log folder holds exactly one log with data (env: UI_CHECK_LOG, default: the largest in test-log-files/)
+ui-record-setup:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  log="${UI_CHECK_LOG:-$(ls -S test-log-files/combat_*.txt 2>/dev/null | head -1)}"
+  if [[ -z "$log" || ! -s "$log" ]]; then
+    echo "ui-record: no log with data to use; set UI_CHECK_LOG=/path/to/combat_....txt or put one in test-log-files/" >&2
+    exit 1
+  fi
+  mkdir -p "{{ui_record_dir}}/logs" "{{ui_record_dir}}/config"
+  find "{{ui_record_dir}}/logs" -maxdepth 1 -type f -delete
+  cp "$log" "{{ui_record_dir}}/logs/"
+  config="{{ui_record_dir}}/config/config.toml"
+  if [[ -f "{{dev_config}}/config.toml" ]]; then
+    grep -v '^log_directory *=' "{{dev_config}}/config.toml" > "$config.rest" || true
+  else
+    : > "$config.rest"
+  fi
+  { echo "log_directory = \"{{ui_record_dir}}/logs\""; cat "$config.rest"; } > "$config"
+  rm "$config.rest"
+  echo "✓ ui-record will parse $(basename "$log") ($(du -h "$log" | cut -f1)) from {{ui_record_dir}}/logs"
+
+# Run the dev app on that config, so it starts on a known log with data: record ui-check's fixture from it (scripts/ui-check/README.md)
+ui-record: ui-record-setup
+  cargo build -p baras-parse-worker && \
+  cd app && BARAS_CONFIG_DIR="{{ui_record_dir}}/config" BARAS_MAPS_DIR="{{maps_repo}}" DEBUG_LOGGING=1 {{tauri_dev}} 2>&1 | tee /tmp/baras.log
+
 # Everything the Check workflow gates on: formatting, clippy with warnings as errors, and tests
 lint: css-check
   cargo fmt --all --check
