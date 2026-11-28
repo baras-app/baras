@@ -21,8 +21,19 @@ pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn std::err
     let separator = MenuItem::with_id(app, "sep", "─────────────", false, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
 
-    // Build menu
-    let menu = Menu::with_items(app, &[&show_hide, &toggle_overlays, &separator, &quit])?;
+    // Build menu; the application menu entry is only offered when running as an AppImage
+    let menu = Menu::with_items(app, &[&show_hide, &toggle_overlays])?;
+    #[cfg(target_os = "linux")]
+    if crate::desktop_entry::appimage_path().is_some() {
+        menu.append(&MenuItem::with_id(
+            app,
+            "desktop_entry",
+            "Add to Application Menu",
+            true,
+            None::<&str>,
+        )?)?;
+    }
+    menu.append_items(&[&separator, &quit])?;
 
     // Build tray icon
     let _tray = TrayIconBuilder::new()
@@ -79,6 +90,14 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
             tauri::async_runtime::spawn(async move {
                 toggle_all_overlays(state, handle).await;
             });
+        }
+        #[cfg(target_os = "linux")]
+        "desktop_entry" => {
+            let (message, ok) = match crate::desktop_entry::install() {
+                Ok(()) => ("BARAS was added to your application menu".to_string(), true),
+                Err(e) => (format!("Couldn't add BARAS to the application menu: {e}"), false),
+            };
+            let _ = app.emit("tray-toast", (message, ok));
         }
         "quit" => {
             std::process::exit(0);

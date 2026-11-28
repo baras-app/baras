@@ -11,6 +11,8 @@
 
 mod audio;
 mod commands;
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod hotkeys;
 mod logging;
 pub mod overlay;
@@ -263,6 +265,8 @@ pub fn run() {
 
                 // Set up system tray
                 let _ = tray::setup_tray(app.handle());
+                #[cfg(target_os = "linux")]
+                desktop_entry::repair_if_stale();
 
                 // Check for updates in background
                 #[cfg(desktop)]

@@ -489,6 +489,21 @@ pub fn App() -> Element {
         auto_hidden_toast.show("Overlays are currently auto-hidden", ToastSeverity::Info);
     });
 
+    // Result of a tray action: payload is `[message, ok]`
+    let mut tray_toast = use_toast();
+    api::use_tauri_event("tray-toast", move |event: JsValue| {
+        let payload = js_sys::Reflect::get(&event, &"payload".into()).unwrap_or_default();
+        let field = |i: u32| js_sys::Reflect::get_u32(&payload, i).unwrap_or_default();
+        if let Some(message) = field(0).as_string() {
+            let severity = if field(1).as_bool() == Some(true) {
+                ToastSeverity::Success
+            } else {
+                ToastSeverity::Normal
+            };
+            tray_toast.show(message, severity);
+        }
+    });
+
     // Check for changelog on startup
     use_future(move || async move {
         if let Some(response) = api::get_changelog(false).await
