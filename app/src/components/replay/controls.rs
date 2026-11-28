@@ -86,20 +86,22 @@ pub(super) fn Controls() -> Element {
                     i { class: "fa-solid fa-rotate-right" }
                     "{STEP_SECS}"
                 }
-                span { class: "replay-clock", "{clock(time())} / {clock(duration)}" }
-                div { class: "replay-controls-gap" }
-                select {
-                    class: "replay-speed",
-                    title: "Playback speed",
-                    onchange: move |e| {
-                        if let Ok(v) = e.value().parse::<f64>() {
-                            speed.set(v);
+                label { class: "replay-option", title: "Playback speed",
+                    i { class: "fa-solid fa-gauge-high" }
+                    select {
+                        class: "replay-speed",
+                        onchange: move |e| {
+                            if let Ok(v) = e.value().parse::<f64>() {
+                                speed.set(v);
+                            }
+                        },
+                        for s in SPEEDS {
+                            option { value: "{s}", selected: speed() == s, "{s}×" }
                         }
-                    },
-                    for s in SPEEDS {
-                        option { value: "{s}", selected: speed() == s, "{s}×" }
                     }
                 }
+                span { class: "replay-clock", "{clock(time())} / {clock(duration)}" }
+                div { class: "replay-controls-gap" }
                 label { class: "replay-option", title: "Size of the dots, names and boxes on the map",
                     i { class: "fa-solid fa-text-height" }
                     select {
