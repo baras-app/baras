@@ -189,7 +189,8 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
     let tab = props.view;
     rsx! {
         div { class: "history-panel",
-            if tab != HistorySubTab::Library {
+            // Raid Summaries renders the row itself: it adds its own button to it
+            if !matches!(tab, HistorySubTab::Library | HistorySubTab::Operations) {
                 StatsViews { state: props.state }
             }
             if tab != HistorySubTab::Library && (backfill.running() || no_history) {
@@ -249,10 +250,11 @@ const STATS_VIEWS: [(MainTab, &str, &str, &str); 4] = [
     ),
 ];
 
-/// Top row of every statistics page: its title on the left, and on the right
-/// the switch between the four views, all in sight and one click apart
+/// Top row of every statistics page: its title on the left with any actions
+/// the page adds (`children`), and on the right the switch between the four
+/// views, all in sight and one click apart
 #[component]
-fn StatsViews(state: Signal<UiSessionState>) -> Element {
+pub(super) fn StatsViews(state: Signal<UiSessionState>, children: Element) -> Element {
     let mut state = state;
     let active = state.read().active_tab;
     let (_, icon, title, _) = STATS_VIEWS
@@ -261,9 +263,12 @@ fn StatsViews(state: Signal<UiSessionState>) -> Element {
         .unwrap_or(STATS_VIEWS[0]);
     rsx! {
         div { class: "stats-head",
-            h2 { class: "stats-title",
-                i { class: icon }
-                " {title}"
+            div { class: "stats-head-left",
+                h2 { class: "stats-title",
+                    i { class: icon }
+                    " {title}"
+                }
+                {children}
             }
             div { class: "filter-pills stats-views",
                 for (tab, icon, title, label) in STATS_VIEWS {

@@ -1849,36 +1849,6 @@ button.multi-select-group.pickable:hover {
 
 /* Clears summary: a compact card at its natural width. Two header rows
    stick together; each tier is a Clears/Best pair opened by a rule */
-/* Rail button that opens the clears summary */
-.run-summary-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5em;
-  width: calc(100% - 2 * var(--space-sm));
-  margin: var(--space-xs) var(--space-sm) var(--space-sm);
-  padding: 0.45em 0.8em;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: rgba(var(--fg-rgb), 0.05);
-  color: var(--text-secondary);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-.run-summary-btn:hover {
-  color: var(--text-primary);
-  background: rgba(var(--fg-rgb), 0.1);
-  border-color: rgba(var(--fg-rgb), 0.2);
-}
-.run-summary-btn.active {
-  color: var(--swtor-blue-bright);
-  background: rgba(74, 158, 255, 0.12);
-  border-color: rgba(74, 158, 255, 0.35);
-}
-
 /* The summary beside the newest runs; the runs drop below on a narrow pane */
 .clears-dash {
   display: flex;
@@ -1948,6 +1918,14 @@ button.multi-select-group.pickable:hover {
   gap: 0.5em 1em;
   flex-shrink: 0;
   margin-bottom: 0.4em;
+}
+/* Title, then whatever actions the page adds beside it */
+.stats-head-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4em 0.9em;
+  min-width: 0;
 }
 .stats-title {
   margin: 0;
