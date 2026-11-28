@@ -1011,7 +1011,7 @@ id = "the_terror_from_beyond"
 parsely_slug = "the-terror-from-beyond"
 name = "The Terror From Beyond"
 difficulties = ["story", "veteran", "master"]
-has_victory_trigger = true
+hold_combat_until_victory = true
 is_final_boss = true
 victory_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [

@@ -161,11 +161,9 @@ fn handle_in_combat(
     // Check for combat timeout
     // Skip timeout for victory-trigger encounters (e.g., Coratanni has long phases with no activity)
     // Uses difficulty-aware check: Trandos on Story/Veteran has no victory trigger, so normal timeout applies
-    let has_victory_trigger = cache
-        .current_encounter()
-        .is_some_and(|enc| enc.has_active_victory_trigger());
+    let holds_until_victory = cache.current_encounter().is_some_and(|enc| enc.holds_until_victory());
 
-    if !has_victory_trigger
+    if !holds_until_victory
         && let Some(enc) = cache.current_encounter()
         && let Some(last_activity) = enc.last_damage_time
     {
@@ -219,7 +217,7 @@ fn handle_in_combat(
             // is definitionally a wipe — the only success path is the victory trigger,
             // so if the player is reviving at medcenter it can only mean a wipe.
             let should_end = if is_boss_encounter {
-                enc.is_likely_wipe() || (enc.has_active_victory_trigger() && !enc.victory_triggered)
+                enc.is_likely_wipe() || (enc.holds_until_victory() && !enc.victory_triggered)
             } else {
                 true // Always end trash encounters after revive timeout
             };
@@ -380,20 +378,18 @@ fn handle_in_combat(
     // Difficulty-aware: Trandos on Story/Veteran uses normal combat flow
     let should_ignore_exit_combat = cache
         .current_encounter()
-        .is_some_and(|enc| enc.has_active_victory_trigger() && !enc.victory_triggered);
+        .is_some_and(|enc| enc.holds_until_victory() && !enc.victory_triggered);
 
     if effect_id == effect_id::ENTERCOMBAT {
         // Check if this is a victory-trigger encounter
         // These are special long encounters (e.g., Coratanni) where players can legitimately
         // die, medcenter, and run back while the raid continues fighting
         // Difficulty-aware: Trandos on Story/Veteran uses normal combat flow
-        let has_victory_trigger = cache
-            .current_encounter()
-            .is_some_and(|enc| enc.has_active_victory_trigger());
+        let holds_until_victory = cache.current_encounter().is_some_and(|enc| enc.holds_until_victory());
 
         let victory_already_triggered = cache.current_encounter().is_some_and(|enc| enc.victory_triggered);
 
-        if has_victory_trigger && victory_already_triggered {
+        if holds_until_victory && victory_already_triggered {
             // Victory trigger already fired — this EnterCombat means the encounter is
             // truly over and a new pull is starting.
             let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
@@ -434,7 +430,7 @@ fn handle_in_combat(
             });
 
             return (signals, was_accumulated);
-        } else if has_victory_trigger {
+        } else if holds_until_victory {
             // Victory-trigger encounters before victory: ignore EnterCombat (treated as rejoin).
             // Wipes on these encounters are split earlier via the revive immunity timeout
             // path, so by the time a new EnterCombat fires the encounter is already split.
@@ -885,11 +881,9 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
 
     // Check wall-clock timeout
     // Skip timeout for victory-trigger encounters (e.g., Coratanni has long phases with no activity)
-    let has_victory_trigger = cache
-        .current_encounter()
-        .is_some_and(|enc| enc.has_active_victory_trigger());
+    let holds_until_victory = cache.current_encounter().is_some_and(|enc| enc.holds_until_victory());
 
-    if !has_victory_trigger
+    if !holds_until_victory
         && let Some(enc) = cache.current_encounter()
         && let Some(last_activity) = enc.last_damage_time
     {

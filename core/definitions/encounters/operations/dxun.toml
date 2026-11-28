@@ -157,7 +157,7 @@ can_be_refreshed = true
 id = "holding_pens"
 parsely_slug = "encounter-one"
 name = "Lights Out"
-has_victory_trigger = true
+hold_combat_until_victory = true
 victory_trigger = { type = "any_of", conditions = [
   { type = "damage_taken", abilities = [
     4258554563264512,
@@ -356,7 +356,7 @@ parsely_slug = "mutant-trandoshan-squad"
 name = "Trandoshans"
 difficulties = ["story", "veteran", "master"]
 # NiM: Ultimate Hunter casts Dying Light (effect removed) or player targets loot cache
-has_victory_trigger = true
+hold_combat_until_victory = true
 victory_trigger = { type = "any_of", conditions = [
   { type = "effect_removed", effects = [
     4381085685252434,
@@ -668,7 +668,7 @@ id = "huntmaster"
 parsely_slug = "huntmaster"
 name = "Huntmaster"
 difficulties = ["story", "veteran", "master"]
-has_victory_trigger = true
+hold_combat_until_victory = true
 victory_trigger = { type = "any_of", conditions = [
   { type = "effect_removed", effects = [
     4385986242937128,

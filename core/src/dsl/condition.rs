@@ -75,6 +75,19 @@ pub enum Condition {
         value: f32,
     },
 
+    // ─── Entity state (encounter NPCs) ──────────────────────────────────────
+    // For bundled victory_conditions only. Deliberately left out of the
+    // encounter editor's condition model (app/src/types.rs): victory logic is
+    // not user-editable.
+    /// True when an instance of any of these boss entities (by name) has been
+    /// in the encounter (NPCs are tracked only while in combat).
+    EntitiesSeen { selector: Vec<String> },
+
+    /// True when at least one instance of these boss entities (by name) has
+    /// been in the encounter and every one of them is dead (death logged, or
+    /// at 0 HP when the death line never came).
+    EntitiesDead { selector: Vec<String> },
+
     // ─── Composition ────────────────────────────────────────────────────────
     /// All sub-conditions must be true (AND logic).
     AllOf { conditions: Vec<Condition> },
@@ -94,6 +107,8 @@ impl Condition {
             Self::CounterCompare { .. } => "Counter Compare",
             Self::CounterCompareCounter { .. } => "Counter vs Counter",
             Self::TimerTimeRemaining { .. } => "Timer Time Remaining",
+            Self::EntitiesSeen { .. } => "Entities Seen",
+            Self::EntitiesDead { .. } => "Entities Dead",
             Self::AllOf { .. } => "All Of (AND)",
             Self::AnyOf { .. } => "Any Of (OR)",
             Self::Not { .. } => "Not",
@@ -107,6 +122,8 @@ impl Condition {
             Self::CounterCompare { .. } => "counter_compare",
             Self::CounterCompareCounter { .. } => "counter_compare_counter",
             Self::TimerTimeRemaining { .. } => "timer_time_remaining",
+            Self::EntitiesSeen { .. } => "entities_seen",
+            Self::EntitiesDead { .. } => "entities_dead",
             Self::AllOf { .. } => "all_of",
             Self::AnyOf { .. } => "any_of",
             Self::Not { .. } => "not",
@@ -122,6 +139,20 @@ impl Condition {
             }
             Self::Not { condition } => condition.uses_timer_time_remaining(),
             _ => false,
+        }
+    }
+
+    /// Entity names referenced by this condition and its children (for validation).
+    pub fn entity_names(&self) -> Vec<&str> {
+        match self {
+            Self::EntitiesSeen { selector } | Self::EntitiesDead { selector } => {
+                selector.iter().map(String::as_str).collect()
+            }
+            Self::AllOf { conditions } | Self::AnyOf { conditions } => {
+                conditions.iter().flat_map(Self::entity_names).collect()
+            }
+            Self::Not { condition } => condition.entity_names(),
+            _ => Vec::new(),
         }
     }
 }

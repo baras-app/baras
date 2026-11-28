@@ -470,15 +470,23 @@ pub struct BossEncounterDefinition {
     pub notes: Option<String>,
 
     // ─── Victory Trigger (for special encounters) ────────────────────────────
-    /// Whether this boss requires an explicit victory trigger before ExitCombat is honored.
-    /// Used for encounters like Coratanni where the boss doesn't die but an ability signals victory.
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
-    pub has_victory_trigger: bool,
-
-    /// The trigger that signals victory for has_victory_trigger encounters.
-    /// When this fires, subsequent ExitCombat events will end the encounter as a success.
+    /// Decides success: when set, the pull is a kill only if this fired (kill
+    /// targets no longer decide it). Fires on a matching event, or for a
+    /// `combat_end` branch, once the encounter has ended for good. Pull
+    /// boundaries are untouched unless `hold_combat_until_victory` is set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub victory_trigger: Option<super::triggers::Trigger>,
+
+    /// Keep the pull open until the victory trigger fires: ExitCombat, the
+    /// inactivity timeout and re-entering combat don't end it (a medcenter
+    /// revive or a full wipe still does). For fights that drop combat mid-pull
+    /// (e.g. Coratanni's two ships).
+    #[serde(
+        default,
+        alias = "has_victory_trigger",
+        skip_serializing_if = "crate::serde_defaults::is_false"
+    )]
+    pub hold_combat_until_victory: bool,
 
     /// Difficulties the victory trigger applies to (empty = all difficulties).
     /// Used for encounters like Trandoshan Squad where victory conditions differ by difficulty.
@@ -542,8 +550,8 @@ impl Default for BossEncounterDefinition {
             timers: Vec::new(),
             challenges: Vec::new(),
             notes: None,
-            has_victory_trigger: false,
             victory_trigger: None,
+            hold_combat_until_victory: false,
             victory_trigger_difficulties: Vec::new(),
             wipe_revokes_victory: false,
             victory_conditions: Vec::new(),
@@ -1005,6 +1013,24 @@ impl BossEncounterDefinition {
                 trigger_type = %kind,
                 "Victory trigger type is not supported and will never fire"
             );
+        }
+
+        if self.hold_combat_until_victory && self.victory_trigger.is_none() {
+            tracing::warn!(
+                boss = %self.id,
+                "hold_combat_until_victory without a victory_trigger never releases the pull"
+            );
+        }
+
+        for name in self.victory_conditions.iter().flat_map(Condition::entity_names) {
+            if !self.entities.iter().any(|e| e.name == name) {
+                tracing::warn!(
+                    boss = %self.id,
+                    field = "victory_conditions",
+                    entity = %name,
+                    "names no entity of this boss"
+                );
+            }
         }
 
         // Validate shield triggers
