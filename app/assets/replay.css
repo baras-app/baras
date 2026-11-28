@@ -84,13 +84,32 @@
 
 .replay-controls {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
   padding: 6px 8px;
   border: 1px solid var(--border-light);
   border-radius: 4px;
   background: var(--bg-mid);
+}
+
+.replay-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Pushes the view options to the right end of the row */
+.replay-controls-gap {
+  flex: 1;
+}
+
+.replay-transport {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 30px;
 }
 
 .replay-speed {
@@ -118,14 +137,6 @@
 
 .replay-option input[type="range"] {
   width: 80px;
-}
-
-.replay-rates {
-  display: flex;
-  gap: 10px;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: 0.85em;
 }
 
 .replay-map-tabs {
@@ -520,24 +531,107 @@
   pointer-events: none;
 }
 
-/* ─── Focus strip over the map ───────────────────────────────────────────── */
+/* ─── Boxes over the map ─────────────────────────────────────────────────── */
 
-/* Never takes clicks: the map under it still drags and picks */
-.replay-focus {
+/* Dragged anywhere on the map; where it was left is set inline */
+.replay-float {
   position: absolute;
   top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  max-width: calc(100% - 16px);
   padding: 6px 10px;
-  border: 1px solid var(--swtor-gold);
+  border: 1px solid var(--border-medium);
   border-radius: 4px;
   background: color-mix(in srgb, var(--bg-dark) 88%, transparent);
   font-size: 0.85em;
-  pointer-events: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.replay-float.dragging {
+  cursor: grabbing;
+}
+
+.replay-focus {
+  right: 8px;
+  width: 250px;
+  border-color: var(--swtor-gold);
+}
+
+.replay-meter {
+  left: 8px;
+  width: 190px;
+  gap: 2px;
+  padding: 6px;
+}
+
+.replay-meter-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.replay-meter-tab {
+  padding: 1px 6px;
+  border: 1px solid var(--border-medium);
+  border-radius: 3px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.replay-meter-tab.active {
+  border-color: var(--swtor-gold);
+  color: var(--text-primary);
+}
+
+.replay-meter-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+  padding: 0 3px;
+}
+
+/* Share of the top player's rate, behind the row */
+.replay-meter-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 2px;
+  background: var(--swtor-blue);
+  opacity: 0.25;
+}
+
+.replay-meter .class-icon {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.replay-meter-name {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replay-meter-value {
+  position: relative;
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
 }
 
 .replay-focus.dead {
@@ -554,8 +648,14 @@
 }
 
 .replay-focus-doing {
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
   color: var(--text-secondary);
+}
+
+.replay-focus-item .replay-focus-value {
+  margin-left: auto;
 }
 
 .replay-focus .class-icon {
@@ -577,8 +677,8 @@
 }
 
 .replay-focus-hp {
-  width: 120px;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 40px;
 }
 
 .replay-focus-value {

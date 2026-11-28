@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use baras_types::{MapDefinition, PhaseSegment, ReplayData, ReplayEntity, ReplayEntityKind};
+use baras_types::{MapDefinition, PhaseSegment, PvpFaction, ReplayData, ReplayEntity, ReplayEntityKind};
 
 use super::card_view::{CardView, CastView, IconView};
 
@@ -347,10 +347,18 @@ impl Loaded {
         view
     }
 
-    /// Damage and healing per second of all players together
-    pub fn raid_rates(&self, t: f32) -> (f32, f32) {
-        self.data.entities.iter().fold((0.0, 0.0), |(d, h), e| {
-            (d + rate(&e.damage, t), h + rate(&e.healing, t))
-        })
+    /// Each player's damage (or healing) per second so far, highest first.
+    /// The enemy team of a PvP match is left out: the log holds only part of what it did.
+    pub fn meter(&self, t: f32, healing: bool) -> Vec<(usize, f32)> {
+        let mut rows: Vec<(usize, f32)> = self
+            .data
+            .entities
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.kind == ReplayEntityKind::Player && e.faction != Some(PvpFaction::Enemy))
+            .map(|(i, e)| (i, rate(if healing { &e.healing } else { &e.damage }, t)))
+            .collect();
+        rows.sort_by(|a, b| b.1.total_cmp(&a.1));
+        rows
     }
 }

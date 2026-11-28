@@ -1,11 +1,12 @@
-//! Strip over the top of the map naming the highlighted entity: who it is,
-//! its health, target and what it is casting, without looking away to its card.
+//! Box over the map naming the highlighted entity: who it is, its health,
+//! target and what it is casting, without looking away to its card.
 
 use dioxus::prelude::*;
 
 use baras_types::{ReplayEntityKind, formatting};
 
 use super::ReplayState;
+use super::floating::{FloatBox, Floating};
 use super::loaded::Role;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::class_icons::get_class_icon;
@@ -55,7 +56,9 @@ pub(super) fn FocusCard() -> Element {
     let target = view.target.map(|i| &entities[i]);
 
     rsx! {
-        div { class: "replay-focus", class: if view.dead { "dead" },
+        Floating {
+            which: FloatBox::Focus,
+            class: if view.dead { "replay-focus dead" } else { "replay-focus" },
             div { class: "replay-focus-who",
                 if let Some(src) = icon(entity.class_icon.as_deref()) {
                     img { class: "class-icon", src, alt: "" }
@@ -100,8 +103,10 @@ pub(super) fn FocusCard() -> Element {
                     }
                 }
                 if let Some((dps, hps)) = view.rates.filter(|_| entity.kind == ReplayEntityKind::Player) {
-                    span { class: "replay-focus-item replay-focus-value", "DPS {compact(dps)}" }
-                    span { class: "replay-focus-item replay-focus-value", "HPS {compact(hps)}" }
+                    span { class: "replay-focus-item replay-focus-value",
+                        span { "DPS {compact(dps)}" }
+                        span { "HPS {compact(hps)}" }
+                    }
                 }
             }
         }
