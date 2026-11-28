@@ -294,6 +294,20 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
 
     let collapsed = props.state.read().history.sidebar_collapsed;
     rsx! {
+        super::StatsViews { state: props.state,
+            if !visible.is_empty() {
+                button {
+                    class: if summary_open { "btn btn-sm active" } else { "btn btn-sm" },
+                    title: "Clears per operation and the newest runs",
+                    onclick: move |_| {
+                        area.set(None);
+                        selected.set(None);
+                    },
+                    i { class: "fa-solid fa-table-list" }
+                    " Clears Summary"
+                }
+            }
+        }
         div { class: "pull-history-body",
             aside { class: if collapsed { "explorer-sidebar collapsed" } else { "explorer-sidebar" },
                 super::SidebarHeader { state: props.state, icon: "fa-solid fa-dungeon", title: "Runs" }
@@ -334,18 +348,6 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                                 p { class: "hint", "Widen the filters, or re-scan your logs from the Logs tab." }
                             }
                         }
-                        if !visible.is_empty() {
-                            button {
-                                class: if summary_open { "run-summary-btn active" } else { "run-summary-btn" },
-                                title: "Clears per operation and the newest runs",
-                                onclick: move |_| {
-                                    area.set(None);
-                                    selected.set(None);
-                                },
-                                i { class: "fa-solid fa-table-list" }
-                                "Clears summary"
-                            }
-                        }
                         for (g, ops) in groups.iter() {
                             super::ContentGroupHeader { group: *g, count: ops.iter().map(|(_, runs)| runs.len()).sum::<usize>(), closed: closed_groups }
                             // A search opens every group so hits are visible
@@ -382,7 +384,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                 if let Some(op) = current_area {
                     div { class: "run-back",
                         button {
-                            class: "btn btn-sm btn-ghost",
+                            class: "btn btn-sm",
                             title: "Back to the {op} runs",
                             onclick: move |_| {
                                 area.set(Some(op.clone()));
@@ -404,7 +406,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                 } else if let Some(op) = open_area.filter(|_| !area_runs.is_empty()) {
                     div { class: "run-back",
                         button {
-                            class: "btn btn-sm btn-ghost",
+                            class: "btn btn-sm",
                             title: "Back to the clears summary",
                             onclick: move |_| area.set(None),
                             i { class: "fa-solid fa-chevron-left" }
