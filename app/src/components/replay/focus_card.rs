@@ -78,7 +78,7 @@ pub(super) fn FocusCard() -> Element {
                         }
                         span { class: "replay-focus-name", "{target.name}" }
                         if let Some(metres) = view.target_distance {
-                            span { class: "replay-focus-value", "{metres} m" }
+                            span { class: "replay-focus-value", "{metres:.1} m" }
                         }
                     }
                 }

@@ -260,7 +260,8 @@ impl Loaded {
             && let (Some(a), Some(b)) = (position_at(e, t), position_at(target, t))
         {
             let d = ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2) + (a.2 - b.2).powi(2)).sqrt();
-            view.target_distance = Some(d.round() as u32);
+            // The log gives centres; the game measures to the edge of the target
+            view.target_distance = Some(((d - target.radius).max(0.0) * 10.0).round() / 10.0);
         }
 
         if let Some(casts) = self.casts_of.get(&e.id) {
