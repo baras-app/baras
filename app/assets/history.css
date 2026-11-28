@@ -225,7 +225,7 @@
   z-index: 1;
   background: var(--bg-dark);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -337,6 +337,17 @@
 
 .explorer-sidebar .history-toolbar > * {
   min-width: 0;
+}
+
+/* With "More filters" open the controls can outgrow the rail: the list keeps
+   a usable height and the rail scrolls, instead of the list shrinking to nothing */
+.explorer-sidebar:has(.history-toolbar) {
+  overflow-y: auto;
+}
+.explorer-sidebar:has(.history-toolbar) .sidebar-encounter-list {
+  flex: 1 0 auto;
+  min-height: 10em;
+  overflow-y: visible;
 }
 
 /* Switch row under the toolbar (Raid Summaries' "Include flashpoints"):
@@ -1927,3 +1938,13 @@ button.multi-select-group.pickable:hover {
 /* Log Management: archived / needs-scan markers beside the date */
 .lib-status-icon { margin-left: 6px; font-size: 0.8em; color: var(--text-muted); }
 .lib-status-icon.scan { color: var(--swtor-gold); }
+
+/* The four statistics views, switched on the page instead of from a header menu */
+.stats-views {
+  align-self: flex-start;
+  flex-shrink: 0;
+  margin-bottom: 0.4em;
+}
+.stats-views .seg {
+  padding: 0.35em 0.9em;
+}
