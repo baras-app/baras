@@ -36,6 +36,7 @@ pub mod manager;
 pub mod overlays;
 pub mod platform;
 pub mod renderer;
+pub mod stepper;
 pub mod utils;
 pub mod widgets;
 
@@ -45,6 +46,7 @@ pub use class_icons::{
 };
 pub use frame::OverlayFrame;
 pub use manager::OverlayWindow;
+pub use stepper::{StepRequest, Stepper, StepperId};
 pub use overlays::{
     // Ability cast overlay
     AbilityCastConfig,

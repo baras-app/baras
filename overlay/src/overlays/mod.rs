@@ -88,6 +88,7 @@ pub enum RaidRegistryAction {
 }
 
 use crate::frame::OverlayFrame;
+use crate::stepper::StepRequest;
 use baras_core::context::{
     AlertsOverlayConfig, BossHealthConfig, ChallengeOverlayConfig, OverlayAppearanceConfig, PersonalOverlayConfig,
     TimerOverlayConfig,
@@ -248,6 +249,11 @@ pub trait Overlay: 'static {
     /// Returns `false` if the window should close (e.g., user closed it).
     fn poll_events(&mut self) -> bool {
         self.frame_mut().poll_events()
+    }
+
+    /// Stepper clicks made in move mode since the last call
+    fn take_pending_steps(&mut self) -> Vec<StepRequest> {
+        self.frame_mut().take_pending_steps()
     }
 
     /// Get the underlying frame for position/size queries
