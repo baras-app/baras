@@ -104,21 +104,27 @@ async fn step_raid_grid(step: StepRequest, overlay_state: &SharedOverlayState, s
     let patch = OverlayStepPatch::RaidGrid { columns, rows };
     patch.apply(&mut config.overlay_settings);
     let eu = config.european_number_format;
-    let settings = config.overlay_settings.clone();
+    let saved_update = OverlayManager::create_config_update(OverlayType::Raid, &config.overlay_settings, eu);
     if service.update_config(config).await.is_err() {
         return;
     }
 
-    let tx = {
+    // The overlay shows the preview when one is active, so its other unsaved raid edits stay
+    let (tx, update) = {
         let mut state = overlay_state.locked();
-        if let Some(preview) = state.preview.as_mut() {
-            patch.apply(preview);
-        }
-        state.get_tx(OverlayType::Raid).cloned()
+        let update = match state.preview.as_mut() {
+            Some(preview) => {
+                patch.apply(preview);
+                OverlayManager::create_config_update(OverlayType::Raid, preview, eu)
+            }
+            None => saved_update,
+        };
+        (state.get_tx(OverlayType::Raid).cloned(), update)
     };
     if let Some(tx) = tx {
-        let update = OverlayManager::create_config_update(OverlayType::Raid, &settings, eu);
         let _ = tx.send(OverlayCommand::UpdateConfig(update)).await;
+        // Re-grown or re-placed slots start empty
+        service.refresh_raid_frames().await;
         OverlayManager::save_positions_delayed(vec![(OverlayType::Raid.config_key().to_string(), tx)], service).await;
     }
     let _ = service.app_handle.emit("overlay-step", patch);

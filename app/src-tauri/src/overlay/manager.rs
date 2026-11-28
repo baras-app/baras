@@ -1072,6 +1072,7 @@ impl OverlayManager {
 
         // Get monitors once for position resolution
         let monitors = platform::get_all_monitors();
+        let mut raid_running = false;
 
         for (kind, tx) in overlays {
             // Send position and size updates from profile
@@ -1088,6 +1089,7 @@ impl OverlayManager {
             let mut config_update = Self::create_config_update(kind, settings, config.european_number_format);
             if let OverlayConfigUpdate::Raid(_, _, _, resize) = &mut config_update {
                 *resize = false;
+                raid_running = true;
             }
             let _ = tx.send(OverlayCommand::UpdateConfig(config_update)).await;
             for cmd in Self::frame_commands(kind, settings) {
@@ -1101,10 +1103,6 @@ impl OverlayManager {
             for (kind, tx) in newly_spawned {
                 Self::send_initial_data(kind, &tx, combat_data.as_ref()).await;
 
-                if matches!(kind, OverlayType::Raid) {
-                    service.refresh_raid_frames().await;
-                }
-
                 if matches!(kind, OverlayType::Notes)
                     && let Some(notes_data) = service.get_current_notes().await
                 {
@@ -1113,6 +1111,10 @@ impl OverlayManager {
                         .await;
                 }
             }
+        }
+        // After initial data: a new raid starts empty, a grid change empties re-grown slots
+        if raid_running {
+            service.refresh_raid_frames().await;
         }
 
         Ok(true)
