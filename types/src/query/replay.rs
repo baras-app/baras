@@ -47,6 +47,11 @@ pub struct ReplayEntity {
     pub damage: Vec<u32>,
     /// Effective healing done per whole second of combat (players only)
     pub healing: Vec<u32>,
+    /// Damage and effective healing received per whole second of combat (players only)
+    #[serde(default)]
+    pub damage_taken: Vec<u32>,
+    #[serde(default)]
+    pub healing_taken: Vec<u32>,
 }
 
 /// Position, facing and health samples as parallel arrays, in time order

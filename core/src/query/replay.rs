@@ -55,6 +55,8 @@ impl Builder {
                 dead: Vec::new(),
                 damage: Vec::new(),
                 healing: Vec::new(),
+                damage_taken: Vec::new(),
+                healing_taken: Vec::new(),
             },
             order,
             last_bucket: i64::MIN,
@@ -225,13 +227,26 @@ impl EncounterQuery<'_> {
                             b.revive(t);
                         }
                     }
-                } else if let Some(b) = builders.get_mut(&source)
-                    && b.entity.kind == ReplayEntityKind::Player
-                {
-                    if effect == effect_id::DAMAGE && source != target {
-                        add_at(&mut b.entity.damage, t, damage[i]);
-                    } else if effect == effect_id::HEAL {
-                        add_at(&mut b.entity.healing, t, healing[i]);
+                } else if effect == effect_id::DAMAGE || effect == effect_id::HEAL {
+                    let is_damage = effect == effect_id::DAMAGE;
+                    let amount = if is_damage { damage[i] } else { healing[i] };
+                    // Damage to oneself is taken, not dealt
+                    if let Some(b) = builders.get_mut(&source)
+                        && b.entity.kind == ReplayEntityKind::Player
+                        && !(is_damage && source == target)
+                    {
+                        let dealt = if is_damage { &mut b.entity.damage } else { &mut b.entity.healing };
+                        add_at(dealt, t, amount);
+                    }
+                    if let Some(b) = builders.get_mut(&target)
+                        && b.entity.kind == ReplayEntityKind::Player
+                    {
+                        let taken = if is_damage {
+                            &mut b.entity.damage_taken
+                        } else {
+                            &mut b.entity.healing_taken
+                        };
+                        add_at(taken, t, amount);
                     }
                 }
             }
