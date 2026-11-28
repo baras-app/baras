@@ -420,11 +420,9 @@ window.BarasReplay = (() => {
     // Colour a selected entity is marked in: gold, or the right column's
     const pickColor = (id) => (id === rightPick ? colors.pickRight : colors.gold);
 
-    // The right column's trail is a row of dots, the left's a line
     function drawTrail(e, v, onShown, shown) {
-      const dotted = e.id === rightPick;
       ctx.save();
-      ctx.strokeStyle = ctx.fillStyle = pickColor(e.id);
+      ctx.strokeStyle = pickColor(e.id);
       ctx.lineWidth = 2.5;
       ctx.lineCap = "round";
       let prev = null;
@@ -437,14 +435,8 @@ window.BarasReplay = (() => {
         const s = stateAt(e, at, duration, onShown);
         const point = s && !s.dead && shown(s) ? s : null;
         // A teleport is not a walk
-        ctx.globalAlpha = 0.75 * (1 - (time - at) / TRAIL_SECS);
-        if (dotted) {
-          if (point && k <= last) {
-            ctx.beginPath();
-            ctx.arc(v.sx(point.x), v.sy(point.y), 2.5, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (prev && point && Math.hypot(point.x - prev.x, point.y - prev.y) <= SNAP_DIST) {
+        if (prev && point && Math.hypot(point.x - prev.x, point.y - prev.y) <= SNAP_DIST) {
+          ctx.globalAlpha = 0.75 * (1 - (time - at) / TRAIL_SECS);
           ctx.beginPath();
           ctx.moveTo(v.sx(prev.x), v.sy(prev.y));
           ctx.lineTo(v.sx(point.x), v.sy(point.y));
