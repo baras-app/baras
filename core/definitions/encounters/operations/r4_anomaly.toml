@@ -1587,6 +1587,16 @@ name = "Hallway"
 difficulties = ["story", "veteran"]
 # A trash gauntlet, not a boss: never part of a clear or the timed run
 is_optional_boss = true
+# Using the Nihrot Suppression Device before the door wakes the door tiles: seen = cleared,
+# even if the raid died after. Otherwise cleared only when every Attractor and Hulking
+# Monstrosity in the pull is dead (not kill targets: those end the pull on the last
+# attractor, before the monstrosities or later attractors spawn). Both are checked
+# when the pull ends.
+victory_trigger = { type = "combat_end" }
+victory_conditions = [{ type = "any_of", conditions = [
+  { type = "entities_seen", selector = ["Door Tiles"] },
+  { type = "entities_dead", selector = ["Attractor", "Hulking Monstrosity"] },
+] }]
 map_pages = [
     "r4_anomaly__creep_hallway.webp",
 ]
@@ -1598,6 +1608,19 @@ is_boss = false
 triggers_encounter = true
 is_kill_target = false
 show_on_hp_overlay = true
+
+# Optional: may never join the pull, and never starts one (an attractors-only clear
+# followed by a monstrosity pull would count twice)
+[[boss.entities]]
+name = "Hulking Monstrosity"
+ids = [4623489344471040]
+show_on_hp_overlay = true
+
+# Nameless floor tiles in front of the door
+[[boss.entities]]
+name = "Door Tiles"
+ids = [4488897954316288]
+show_on_hp_overlay = false
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Lady Dominique
