@@ -34,6 +34,37 @@ use service::{CombatService, OverlayUpdate, ServiceHandle};
 use tauri::Manager;
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
+/// Debug builds started with this set ignore the saved window size (`just dev-small`)
+#[cfg(debug_assertions)]
+const SKIP_WINDOW_STATE_ENV: &str = "BARAS_SKIP_WINDOW_STATE";
+
+fn window_state_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    let builder = tauri_plugin_window_state::Builder::default().with_state_flags(window_state_flags());
+    #[cfg(debug_assertions)]
+    let builder = if std::env::var_os(SKIP_WINDOW_STATE_ENV).is_some() {
+        builder.with_denylist(&["main"])
+    } else {
+        builder
+    };
+    builder.build()
+}
+
+/// Shrink a window larger than its monitor to fit it. The default 1400x860, or
+/// a size saved on a bigger screen, is larger than a 1080p monitor at 150%
+/// scaling (1280x720 logical) and would open partly off it.
+fn fit_to_monitor(window: &tauri::WebviewWindow) {
+    let (Ok(Some(monitor)), Ok(size)) = (window.current_monitor(), window.outer_size()) else {
+        return;
+    };
+    let screen = monitor.size();
+    if size.width <= screen.width && size.height <= screen.height {
+        return;
+    }
+    let fitted = tauri::PhysicalSize::new(size.width.min(screen.width), size.height.min(screen.height));
+    let _ = window.set_size(fitted);
+    let _ = window.set_position(*monitor.position());
+}
+
 /// Returns the window state flags to save/restore.
 ///
 /// On Wayland, POSITION is excluded because the compositor controls window placement
@@ -146,11 +177,7 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .plugin(
-            tauri_plugin_window_state::Builder::default()
-                .with_state_flags(window_state_flags())
-                .build(),
-        )
+        .plugin(window_state_plugin())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -158,6 +185,11 @@ pub fn run() {
             let overlay_state = overlay_state.clone();
             let web_overlay_server = web_overlay_server.clone();
             move |app| {
+                // The saved size is restored by now: keep it on the screen
+                if let Some(window) = app.get_webview_window("main") {
+                    fit_to_monitor(&window);
+                }
+
                 // Create channel for overlay updates
                 let (overlay_tx, overlay_rx) = mpsc::channel::<OverlayUpdate>(256);
 
