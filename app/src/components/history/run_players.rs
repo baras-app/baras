@@ -206,7 +206,6 @@ pub(super) fn RunPlayers(
                     thead {
                         tr {
                             th { rowspan: "2", class: sort_class(Col::Name), onclick: move |_| on_sort(Col::Name), "Player" }
-                            th { colspan: if has_trash { "4" } else { "2" }, class: "run-group run-deaths-head", "Deaths" }
                             for (m, label, color, tip) in METRICS.iter() {
                                 th {
                                     key: "{label}",
@@ -227,6 +226,7 @@ pub(super) fn RunPlayers(
                                 onclick: move |_| on_sort(Col::Active),
                                 "Active"
                             }
+                            th { colspan: if has_trash { "4" } else { "2" }, class: "run-group run-deaths-head", "Deaths" }
                         }
                         tr {
                             th { class: format!("run-num run-group-start run-narrow {}", sort_class(Col::Deaths)), onclick: move |_| on_sort(Col::Deaths), "Total" }
@@ -247,12 +247,6 @@ pub(super) fn RunPlayers(
                             tr { key: "{p.name}:{generation}",
                                 class: if p.name == me { "run-player-me" } else { "" },
                                 td { PlayerName { p: p.clone() } }
-                                td { class: "run-num run-group-start run-narrow run-deaths", {count(p.deaths_boss + p.deaths_trash)} }
-                                if has_trash {
-                                    td { class: "run-num run-narrow run-deaths-part", {count(p.deaths_boss)} }
-                                    td { class: "run-num run-narrow run-deaths-part", {count(p.deaths_trash)} }
-                                }
-                                td { class: "run-num run-narrow run-deaths-part", {count(p.first_deaths)} }
                                 for (i, (m, label, color, _)) in METRICS.iter().enumerate() {
                                     {
                                         let (v, raw) = pick(&scoped(p, scope), *m);
@@ -281,6 +275,12 @@ pub(super) fn RunPlayers(
                                 td { class: "run-num run-group-start run-narrow run-active",
                                     if active_of(p) >= 5 { {format!("{} %", (active_of(p) + 5) / 10)} } else if active_of(p) > 0 { "<1 %" }
                                 }
+                                td { class: "run-num run-group-start run-narrow run-deaths", {count(p.deaths_boss + p.deaths_trash)} }
+                                if has_trash {
+                                    td { class: "run-num run-narrow run-deaths-part", {count(p.deaths_boss)} }
+                                    td { class: "run-num run-narrow run-deaths-part", {count(p.deaths_trash)} }
+                                }
+                                td { class: "run-num run-narrow run-deaths-part", {count(p.first_deaths)} }
                             }
                         }
                     }
@@ -288,6 +288,12 @@ pub(super) fn RunPlayers(
                     tfoot {
                         tr { class: "run-raid-total",
                             td { "Raid total" }
+                            for (i, (_, label, color, _)) in METRICS.iter().enumerate() {
+                                td { key: "{label}", class: "run-num run-metric run-group-start {color}",
+                                    span { class: "run-metric-total", {fmt(raid[i])} }
+                                }
+                            }
+                            td { class: "run-num run-group-start run-narrow" }
                             td { class: "run-num run-group-start run-narrow run-deaths",
                                 {count(players.iter().map(|p| p.deaths_boss + p.deaths_trash).sum())}
                             }
@@ -296,12 +302,6 @@ pub(super) fn RunPlayers(
                                 td { class: "run-num run-narrow", {count(players.iter().map(|p| p.deaths_trash).sum())} }
                             }
                             td { class: "run-num run-narrow" }
-                            for (i, (_, label, color, _)) in METRICS.iter().enumerate() {
-                                td { key: "{label}", class: "run-num run-metric run-group-start {color}",
-                                    span { class: "run-metric-total", {fmt(raid[i])} }
-                                }
-                            }
-                            td { class: "run-num run-group-start run-narrow" }
                         }
                     }
                 }

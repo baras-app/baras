@@ -985,12 +985,17 @@
 }
 .run-players-table,
 .run-deaths-table { font-size: 1.05em; }
-.run-players-table .pull-discipline { font-size: 1.05em; }
 .run-players-table th.run-deaths-head,
 .run-players-table td.run-deaths,
 .run-deaths-table td.run-deaths { color: var(--color-error); }
-.run-players-table td.run-deaths,
 .run-deaths-table td.run-deaths { font-weight: 600; }
+/* Same text as the Data Explorer overview table, a size up: mono values at normal
+   weight, names at 500 */
+.run-players-table td.run-num {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+}
+.run-players-table .pull-discipline { font-size: 1rem; font-weight: 500; }
 .run-players-table td.run-deaths-part { color: var(--text-secondary); }
 .run-players-table td.run-active { color: var(--text-secondary); }
 /* One colour per metric; light theme gets deeper shades for contrast */
@@ -1019,10 +1024,7 @@
   font-weight: 600;
   background: rgba(var(--fg-rgb), 0.03);
 }
-.run-metric-total {
-  color: var(--metric);
-  font-weight: 600;
-}
+.run-metric-total { color: var(--metric); }
 .run-metric-share {
   display: inline-block;
   min-width: 3.4em;
