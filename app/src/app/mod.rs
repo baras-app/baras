@@ -132,10 +132,10 @@ pub fn App() -> Element {
     // Raid frame OCR name recognition, as set in Settings (never available on macOS)
     let mut ocr_enabled = use_signal(|| false);
     use_context_provider(|| crate::utils::LightTheme(light_theme));
-    let mut pending_step = use_context_provider(|| Signal::new(None::<OverlayStepPatch>));
+    let mut pending_steps = use_context_provider(|| Signal::new(Vec::<OverlayStepPatch>::new()));
     // An overlay's move-mode step button changed one setting; the backend already saved it
     api::use_tauri_payload("overlay-step", move |patch: OverlayStepPatch| {
-        let _ = pending_step.try_write().map(|mut w| *w = Some(patch.clone()));
+        let _ = pending_steps.try_write().map(|mut w| w.push(patch.clone()));
         let _ = overlay_settings.try_write().map(|mut w| patch.apply(&mut w));
     });
     let mut app_version = use_signal(String::new);
