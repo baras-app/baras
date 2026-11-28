@@ -227,60 +227,55 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
     }
 }
 
-/// The statistics views: icon, page title, and the short name on the switch
+/// The statistics views: icon, tooltip, and the name on the switch
 const STATS_VIEWS: [(MainTab, &str, &str, &str); 4] = [
     (
         MainTab::BossStats,
         "fa-solid fa-chart-column",
+        "One boss across every log",
         "Boss Statistics",
-        "Bosses",
     ),
     (
         MainTab::RaidSummaries,
         "fa-solid fa-dungeon",
-        "Raid Summaries",
+        "Operation runs, clears and times",
         "Raid Summaries",
     ),
-    (MainTab::PvpStats, "fa-solid fa-crosshairs", "PvP Statistics", "PvP"),
+    (
+        MainTab::PvpStats,
+        "fa-solid fa-crosshairs",
+        "Warzone and arena record, kills and deaths, trends",
+        "PvP Statistics",
+    ),
     (
         MainTab::DummyStats,
         "fa-solid fa-bullseye",
-        "Dummy Parses",
+        "Training dummy kills by discipline",
         "Dummy Parses",
     ),
 ];
 
-/// Top row of every statistics page: its title on the left with any actions
-/// the page adds (`children`), and on the right the switch between the four
-/// views, all in sight and one click apart
+/// Top row of every statistics page: the switch between the four views, all
+/// in sight and one click apart, then any actions the page adds (`children`).
+/// The lit view is the page's heading.
 #[component]
 pub(super) fn StatsViews(state: Signal<UiSessionState>, children: Element) -> Element {
     let mut state = state;
     let active = state.read().active_tab;
-    let (_, icon, title, _) = STATS_VIEWS
-        .into_iter()
-        .find(|(tab, ..)| *tab == active)
-        .unwrap_or(STATS_VIEWS[0]);
     rsx! {
         div { class: "stats-head",
-            div { class: "stats-head-left",
-                h2 { class: "stats-title",
-                    i { class: icon }
-                    " {title}"
-                }
-                {children}
-            }
             div { class: "filter-pills stats-views",
-                for (tab, icon, title, label) in STATS_VIEWS {
+                for (tab, icon, tip, label) in STATS_VIEWS {
                     button {
                         class: if tab == active { "seg active" } else { "seg" },
-                        title: title,
+                        title: tip,
                         onclick: move |_| state.write().active_tab = tab,
                         i { class: icon }
                         " {label}"
                     }
                 }
             }
+            {children}
         }
     }
 }
