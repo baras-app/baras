@@ -5,7 +5,7 @@
 const FILES_BUTTON = ".header-meta .header-files-btn:has(> i.fa-folder-open)";
 const tab = (icon) => `.header-tabs .tab-btn:has(> i.${icon})`;
 
-const statistics = (icon) => [{ click: ".header-tabs .nav-menu-caret" }, { click: `.nav-menu-item:has(> i.${icon})` }];
+const statistics = (icon) => [{ click: tab("fa-chart-column") }, { click: `.stats-views .seg:has(> i.${icon})` }];
 const encounter = [{ click: tab("fa-magnifying-glass-chart") }, { click: ".sidebar-encounter-item" }, { wait: 600 }];
 const MORE_FILTERS_OFF = [{ click: ".history-more.active" }];
 // An operation whose bundled definitions carry plenty of timers (the first area listed may have none)

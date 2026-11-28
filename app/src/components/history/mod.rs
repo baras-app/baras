@@ -30,7 +30,7 @@ use baras_types::history::{BackfillEvent, CleanupEvent, HistoryStatus, HistorySu
 use crate::api;
 use crate::components::toast::ToastManager;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::UiSessionState;
+use crate::types::{MainTab, UiSessionState};
 
 pub use library_rules::CleanupRules;
 
@@ -189,6 +189,9 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
     let tab = props.view;
     rsx! {
         div { class: "history-panel",
+            if tab != HistorySubTab::Library {
+                StatsViews { state: props.state }
+            }
             if tab != HistorySubTab::Library && (backfill.running() || no_history) {
                 ScanBar { backfill, status }
             }
@@ -218,6 +221,60 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
                 HistorySubTab::Dummy => rsx! {
                     DummyTab { european: props.european, backfill }
                 },
+            }
+        }
+    }
+}
+
+/// The statistics views: icon, page title, and the short name on the switch
+const STATS_VIEWS: [(MainTab, &str, &str, &str); 4] = [
+    (
+        MainTab::BossStats,
+        "fa-solid fa-chart-column",
+        "Boss Statistics",
+        "Bosses",
+    ),
+    (
+        MainTab::RaidSummaries,
+        "fa-solid fa-dungeon",
+        "Raid Summaries",
+        "Raid Summaries",
+    ),
+    (MainTab::PvpStats, "fa-solid fa-crosshairs", "PvP Statistics", "PvP"),
+    (
+        MainTab::DummyStats,
+        "fa-solid fa-bullseye",
+        "Dummy Parses",
+        "Dummy Parses",
+    ),
+];
+
+/// Top row of every statistics page: its title on the left, and on the right
+/// the switch between the four views, all in sight and one click apart
+#[component]
+fn StatsViews(state: Signal<UiSessionState>) -> Element {
+    let mut state = state;
+    let active = state.read().active_tab;
+    let (_, icon, title, _) = STATS_VIEWS
+        .into_iter()
+        .find(|(tab, ..)| *tab == active)
+        .unwrap_or(STATS_VIEWS[0]);
+    rsx! {
+        div { class: "stats-head",
+            h2 { class: "stats-title",
+                i { class: icon }
+                " {title}"
+            }
+            div { class: "filter-pills stats-views",
+                for (tab, icon, title, label) in STATS_VIEWS {
+                    button {
+                        class: if tab == active { "seg active" } else { "seg" },
+                        title: title,
+                        onclick: move |_| state.write().active_tab = tab,
+                        i { class: icon }
+                        " {label}"
+                    }
+                }
             }
         }
     }
