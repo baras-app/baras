@@ -6,8 +6,10 @@ use dioxus::prelude::*;
 pub(super) struct Prefs {
     pub compact: bool,
     pub show_unnamed: bool,
-    pub show_dps: bool,
-    pub show_hps: bool,
+    /// Which meter boxes are over the map, in the order of `Metric::ALL`
+    pub meters: [bool; 4],
+    /// Meters show the last seconds instead of the whole fight so far
+    pub recent: bool,
     pub speed: f64,
     /// Name of the entity highlighted in each column of cards: ids change
     /// from pull to pull, names do not
@@ -18,8 +20,8 @@ pub(super) struct Prefs {
 pub(super) static PREFS: GlobalSignal<Prefs> = Signal::global(|| Prefs {
     compact: false,
     show_unnamed: false,
-    show_dps: false,
-    show_hps: false,
+    meters: [false; 4],
+    recent: false,
     speed: 1.0,
     pick_left: None,
     pick_right: None,
