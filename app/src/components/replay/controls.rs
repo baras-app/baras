@@ -119,7 +119,7 @@ pub(super) fn Controls() -> Element {
                     },
                     i { class: "fa-solid fa-expand" }
                 }
-                label { class: "replay-option", title: "Cards show only health, target and cast; the selected card stays full",
+                label { class: "replay-option", title: "Cards show only health, target and cast; the selected card stays full. A column too short for its cards does this by itself",
                     input {
                         r#type: "checkbox",
                         checked: compact_cards(),
