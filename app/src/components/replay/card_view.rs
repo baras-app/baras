@@ -6,6 +6,8 @@ pub struct IconView {
     pub effect_id: i64,
     pub ability_id: i64,
     pub name: String,
+    /// Names of who applied it, of those in the fight
+    pub sources: Vec<String>,
     /// Applied by the highlighted entity
     pub from_highlight: bool,
     /// Stacks right now; 1 when it does not stack

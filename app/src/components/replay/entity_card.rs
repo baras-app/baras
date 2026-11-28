@@ -15,7 +15,22 @@ pub(super) const AGE_SHOWN_SECS: u32 = 2;
 const STALE_SECS: u32 = 5;
 
 /// Always two icon rows tall, so a card keeps its height as effects come and go
-fn icon_row(title: &'static str, icons: &[IconView], more: usize) -> Element {
+/// An effect icon's tooltip: its name and stacks, who applied it and on whom
+fn effect_tooltip(icon: &IconView, target: &str) -> String {
+    let mut tip = icon.name.clone();
+    if icon.stacks > 1 {
+        tip.push_str(&format!(" ×{}", icon.stacks));
+    }
+    if !icon.sources.is_empty() {
+        tip.push_str(&format!("\nFrom: {}", icon.sources.join(", ")));
+    }
+    if !target.is_empty() {
+        tip.push_str(&format!("\nOn: {target}"));
+    }
+    tip
+}
+
+fn icon_row(title: &'static str, icons: &[IconView], more: usize, target: &str) -> Element {
     rsx! {
         div { class: "replay-effects",
             span { class: "replay-effects-title", "{title}" }
@@ -25,7 +40,7 @@ fn icon_row(title: &'static str, icons: &[IconView], more: usize) -> Element {
                         key: "{icon.effect_id}",
                         class: "replay-effect",
                         class: if icon.from_highlight { "from-highlight" },
-                        title: "{icon.name}",
+                        title: effect_tooltip(icon, target),
                         AbilityIcon {
                             ability_id: icon.effect_id,
                             fallback_id: Some(icon.ability_id),
@@ -195,8 +210,8 @@ pub(super) fn EntityCard(index: usize) -> Element {
                 }
             }
             if !is_compact {
-                {icon_row("Buffs", &view.buffs, view.more_buffs)}
-                {icon_row("Debuffs", &view.debuffs, view.more_debuffs)}
+                {icon_row("Buffs", &view.buffs, view.more_buffs, &entity.name)}
+                {icon_row("Debuffs", &view.debuffs, view.more_debuffs, &entity.name)}
             }
             if let Some((dps, hps)) = view.rates && !is_npc {
                 div { class: "replay-card-line replay-card-rates",
