@@ -90,10 +90,13 @@ pub(super) fn FocusCard() -> Element {
                             if cast.interrupted { "interrupted" } else { "{cast.pct}%" }
                         }
                     }
-                } else if let Some((ability_id, name)) = &view.last_ability {
+                } else if let Some((ability_id, name, ago)) = &view.last_ability {
                     span { class: "replay-focus-item replay-cast-last",
                         AbilityIcon { ability_id: *ability_id, size: 16 }
                         span { class: "replay-focus-name", "{name}" }
+                        if *ago >= super::entity_card::AGE_SHOWN_SECS {
+                            span { class: "replay-focus-value", "{ago}s ago" }
+                        }
                     }
                 }
                 if let Some((dps, hps)) = view.rates.filter(|_| entity.kind == ReplayEntityKind::Player) {

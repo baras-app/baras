@@ -9,6 +9,11 @@ use super::{ReplayState, card_id};
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 
+/// A last-used ability this old says how long ago it was
+pub(super) const AGE_SHOWN_SECS: u32 = 2;
+/// And past this it is dimmed: the entity has been idle
+const STALE_SECS: u32 = 5;
+
 /// Always two icon rows tall, so a card keeps its height as effects come and go
 fn icon_row(title: &'static str, icons: &[IconView], more: usize) -> Element {
     rsx! {
@@ -175,11 +180,16 @@ pub(super) fn EntityCard(index: usize) -> Element {
                         AbilityIcon { ability_id: cast.ability_id, size: 14 }
                         if cast.interrupted { "{cast.name} (interrupted)" } else { "{cast.name}" }
                     }
-                } else if let Some((ability_id, name)) = &view.last_ability {
-                    // Nothing in progress: the last ability used, with no bar
-                    span { class: "replay-cast-name replay-cast-last",
+                } else if let Some((ability_id, name, ago)) = &view.last_ability {
+                    // Nothing in progress: the last ability used, with no bar, fading once it is old news
+                    span {
+                        class: "replay-cast-name replay-cast-last",
+                        class: if *ago >= STALE_SECS { "replay-cast-stale" },
                         AbilityIcon { ability_id: *ability_id, size: 14 }
-                        "{name}"
+                        span { class: "replay-cast-last-name", "{name}" }
+                        if *ago >= AGE_SHOWN_SECS {
+                            span { class: "replay-cast-age", "{ago}s ago" }
+                        }
                     }
                 }
             }

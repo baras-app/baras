@@ -289,7 +289,7 @@ impl Loaded {
                 .checked_sub(1)
         {
             let used = &self.data.activations[uses[last]];
-            view.last_ability = Some((used.ability_id, used.name.clone()));
+            view.last_ability = Some((used.ability_id, used.name.clone(), (t - used.t) as u32));
         }
 
         for effect in self
