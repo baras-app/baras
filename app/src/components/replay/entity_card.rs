@@ -67,7 +67,7 @@ pub(super) fn EntityCard(index: usize) -> Element {
         }
     });
     let view = view();
-    let selected = highlight() == Some(id);
+    let selected = highlight().contains(id);
     let is_npc = entity.kind == ReplayEntityKind::Npc;
     let class_icon = entity.class_icon.as_deref().and_then(get_class_icon).copied();
     let role_icon = entity.role_icon.as_deref().and_then(get_role_icon).copied();

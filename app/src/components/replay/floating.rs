@@ -10,7 +10,8 @@ pub(super) enum FloatBox {
     FocusLeft,
     /// The same for the right column: each side keeps its own place
     FocusRight,
-    Meter,
+    MeterDps,
+    MeterHps,
 }
 
 type Spot = Option<(f64, f64)>;
@@ -19,15 +20,18 @@ type Spot = Option<(f64, f64)>;
 /// its default corner. Kept for the session, across encounters.
 static FOCUS_LEFT_AT: GlobalSignal<Spot> = Signal::global(|| None);
 static FOCUS_RIGHT_AT: GlobalSignal<Spot> = Signal::global(|| None);
-static METER_AT: GlobalSignal<Spot> = Signal::global(|| None);
+static DPS_AT: GlobalSignal<Spot> = Signal::global(|| None);
+static HPS_AT: GlobalSignal<Spot> = Signal::global(|| None);
 /// The box being dragged and where in it the pointer holds it
 static DRAG: GlobalSignal<Option<(FloatBox, f64, f64)>> = Signal::global(|| None);
 
 impl FloatBox {
     fn id(self) -> &'static str {
         match self {
-            Self::FocusLeft | Self::FocusRight => "replay-float-focus",
-            Self::Meter => "replay-float-meter",
+            Self::FocusLeft => "replay-float-focus-left",
+            Self::FocusRight => "replay-float-focus-right",
+            Self::MeterDps => "replay-float-dps",
+            Self::MeterHps => "replay-float-hps",
         }
     }
 
@@ -35,7 +39,8 @@ impl FloatBox {
         match self {
             Self::FocusLeft => &FOCUS_LEFT_AT,
             Self::FocusRight => &FOCUS_RIGHT_AT,
-            Self::Meter => &METER_AT,
+            Self::MeterDps => &DPS_AT,
+            Self::MeterHps => &HPS_AT,
         }
     }
 }

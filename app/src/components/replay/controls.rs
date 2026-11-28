@@ -38,7 +38,8 @@ pub(super) fn Controls() -> Element {
     let mut scale = state.scale;
     let mut compact_cards = state.compact;
     let mut show_unnamed = state.show_unnamed;
-    let mut show_meter = state.show_meter;
+    let mut show_dps = state.show_dps;
+    let mut show_hps = state.show_hps;
     let with_player = move |f: &dyn Fn(&super::Player)| {
         if let Some(player) = player.read().as_ref() {
             f(player);
@@ -135,13 +136,21 @@ pub(super) fn Controls() -> Element {
                     }
                     "Unnamed NPCs"
                 }
-                label { class: "replay-option", title: "A box on the map with each player's damage or healing per second so far",
+                label { class: "replay-option", title: "A box on the map with each player's damage per second so far",
                     input {
                         r#type: "checkbox",
-                        checked: show_meter(),
-                        onchange: move |e| show_meter.set(e.checked()),
+                        checked: show_dps(),
+                        onchange: move |e| show_dps.set(e.checked()),
                     }
-                    "Meter"
+                    "DPS"
+                }
+                label { class: "replay-option", title: "A box on the map with each player's healing per second so far",
+                    input {
+                        r#type: "checkbox",
+                        checked: show_hps(),
+                        onchange: move |e| show_hps.set(e.checked()),
+                    }
+                    "HPS"
                 }
             }
         }

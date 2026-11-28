@@ -9,31 +9,23 @@ use super::floating::{FloatBox, Floating};
 use crate::components::class_icons::get_class_icon;
 
 #[component]
-pub(super) fn RaidMeter() -> Element {
+pub(super) fn RaidMeter(healing: bool) -> Element {
     let state = use_context::<ReplayState>();
-    let mut healing = use_signal(|| false);
-    if !(state.show_meter)() {
-        return rsx! {};
-    }
-    let rows = state.loaded.meter((state.time)(), healing());
+    let rows = state.loaded.meter((state.time)(), healing);
     let total: f32 = rows.iter().map(|(_, rate)| rate).sum();
     let top = rows.first().map_or(1.0, |(_, rate)| rate.max(1.0));
     let compact = |v: f32| formatting::format_compact(v as i64, state.european);
     let entities = &state.loaded.data.entities;
+    let (which, class, title) = if healing {
+        (FloatBox::MeterHps, "replay-meter hps", "HPS")
+    } else {
+        (FloatBox::MeterDps, "replay-meter dps", "DPS")
+    };
 
     rsx! {
-        Floating { which: FloatBox::Meter, class: "replay-meter",
+        Floating { which, class,
             div { class: "replay-meter-head",
-                for (label, is_healing) in [("DPS", false), ("HPS", true)] {
-                    button {
-                        key: "{label}",
-                        class: if healing() == is_healing { "replay-meter-tab active" } else { "replay-meter-tab" },
-                        // A click, not the start of a drag
-                        onmousedown: move |e| e.stop_propagation(),
-                        onclick: move |_| healing.set(is_healing),
-                        "{label}"
-                    }
-                }
+                span { "{title}" }
                 span { class: "replay-meter-value", "{compact(total)}" }
             }
             for (index, rate) in rows {

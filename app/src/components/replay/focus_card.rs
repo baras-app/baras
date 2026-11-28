@@ -1,9 +1,10 @@
-//! Box over the map naming the highlighted entity: who it is, its health,
+//! Box over the map naming a highlighted entity: who it is, its health,
 //! target and what it is casting, without looking away to its card.
+//! One per column of cards, over the side of the map next to it.
 
 use dioxus::prelude::*;
 
-use baras_types::{PvpFaction, ReplayEntityKind, formatting};
+use baras_types::{ReplayEntityKind, formatting};
 
 use super::ReplayState;
 use super::floating::{FloatBox, Floating};
@@ -12,20 +13,21 @@ use crate::components::ability_icon::AbilityIcon;
 use crate::components::class_icons::get_class_icon;
 
 #[component]
-pub(super) fn FocusCard() -> Element {
+pub(super) fn FocusCard(on_left: bool) -> Element {
     let state = use_context::<ReplayState>();
     let (time, highlight, maps) = (state.time, state.highlight, state.maps);
     // Recomputed every tick, re-rendered only when something shown changed
     let focus = use_memo({
         let state = state.clone();
         move || {
-            let id = highlight()?;
+            let picks = highlight();
+            let id = if on_left { picks.left } else { picks.right }?;
             let index = state.loaded.data.entities.iter().position(|e| e.id == id)?;
             let entity = &state.loaded.data.entities[index];
             let view = state.loaded.card(
                 entity,
                 time(),
-                Some(id),
+                picks,
                 &maps.read(),
                 (state.shown_map)(),
                 &state.phases,
@@ -54,8 +56,6 @@ pub(super) fn FocusCard() -> Element {
     let european = state.european;
     let compact = move |v: f32| formatting::format_compact(v as i64, european);
     let target = view.target.map(|i| &entities[i]);
-    // Over the side of the map next to the column its card is in
-    let on_left = entity.kind != ReplayEntityKind::Npc && entity.faction != Some(PvpFaction::Enemy);
     let (which, side) = if on_left {
         (FloatBox::FocusLeft, "left")
     } else {

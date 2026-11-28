@@ -629,35 +629,35 @@
   right: 8px;
 }
 
+/* Damage bottom left, healing bottom right */
 .replay-meter {
   top: auto;
   bottom: 8px;
-  left: 8px;
   width: 190px;
   gap: 2px;
   padding: 6px;
 }
 
+.replay-meter.dps {
+  left: 8px;
+}
+
+.replay-meter.hps {
+  right: 8px;
+}
+
+.replay-meter.hps .replay-meter-bar {
+  background: var(--color-success);
+}
+
 .replay-meter-head {
   display: flex;
   align-items: center;
-  gap: 4px;
   margin-bottom: 2px;
-}
-
-.replay-meter-tab {
-  padding: 1px 6px;
-  border: 1px solid var(--border-medium);
-  border-radius: 3px;
-  background: none;
+  padding: 0 3px;
   color: var(--text-muted);
   font-size: 0.85em;
-  cursor: pointer;
-}
-
-.replay-meter-tab.active {
-  border-color: var(--swtor-gold);
-  color: var(--text-primary);
+  letter-spacing: 0.05em;
 }
 
 .replay-meter-row {

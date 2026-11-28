@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use baras_types::{MapDefinition, PhaseSegment, PvpFaction, ReplayData, ReplayEntity, ReplayEntityKind};
 
+use super::Picks;
 use super::card_view::{CardView, CastView, IconView};
 
 /// Same as the canvas: an NPC stays listed this long after its last log line
@@ -126,6 +127,12 @@ impl Loaded {
         }
     }
 
+    /// Whether an entity's card is in the left column: players and companions,
+    /// except the enemy team of a PvP match
+    pub fn is_on_left(e: &ReplayEntity) -> bool {
+        e.kind != ReplayEntityKind::Npc && e.faction != Some(PvpFaction::Enemy)
+    }
+
     /// Whether the entity is in the fight at `t` (players always are)
     pub fn is_present(&self, e: &ReplayEntity, t: f32) -> bool {
         if e.kind != ReplayEntityKind::Npc {
@@ -229,8 +236,8 @@ impl Loaded {
         &self,
         e: &ReplayEntity,
         t: f32,
-        // The highlighted entity: its own card shows rates, every card marks its effects
-        highlight: Option<i64>,
+        // The highlighted entities: their own cards show rates, every card marks their effects
+        highlight: Picks,
         maps: &[MapDefinition],
         shown_map: Option<usize>,
         phases: &[PhaseSegment],
@@ -307,7 +314,7 @@ impl Loaded {
             } else {
                 (&mut view.buffs, &mut view.more_buffs)
             };
-            let from_highlight = highlight == Some(effect.source_id);
+            let from_highlight = highlight.contains(effect.source_id);
             let stacks = effect
                 .stacks
                 .get(effect.stacks.partition_point(|(at, _)| *at <= t).wrapping_sub(1))
@@ -331,7 +338,7 @@ impl Loaded {
             });
         }
 
-        if highlight == Some(e.id) {
+        if highlight.contains(e.id) {
             view.rates = Some((rate(&e.damage, t), rate(&e.healing, t)));
         }
         if !maps.is_empty()

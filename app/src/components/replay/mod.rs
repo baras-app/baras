@@ -44,7 +44,7 @@ struct ReplayState {
     loaded: Rc<Loaded>,
     time: Signal<f32>,
     playing: Signal<bool>,
-    highlight: Signal<Option<i64>>,
+    highlight: Signal<Picks>,
     player: Signal<Option<Rc<Player>>>,
     maps: Signal<Vec<MapDefinition>>,
     /// Map entry on the canvas right now
@@ -57,8 +57,9 @@ struct ReplayState {
     compact: Signal<bool>,
     /// Whether NPCs with no name (invisible mechanic helpers) are shown
     show_unnamed: Signal<bool>,
-    /// Whether the per-player damage and healing box is over the map
-    show_meter: Signal<bool>,
+    /// Whether the per-player damage and healing boxes are over the map
+    show_dps: Signal<bool>,
+    show_hps: Signal<bool>,
     /// The explorer's selected time range, played on a loop; None plays the whole fight
     range: Signal<Option<(f32, f32)>>,
     /// Opens the death recap of a player's death at a time
@@ -67,12 +68,46 @@ struct ReplayState {
     european: bool,
 }
 
+/// The highlighted entity of each column of cards
+#[derive(Clone, Copy, PartialEq, Default)]
+struct Picks {
+    left: Option<i64>,
+    right: Option<i64>,
+}
+
+impl Picks {
+    fn contains(&self, id: i64) -> bool {
+        self.left == Some(id) || self.right == Some(id)
+    }
+}
+
 impl ReplayState {
-    /// Highlights an entity, or clears the highlight when it already is
+    /// The pick of the column an entity's card is in
+    fn pick_of<'a>(&self, picks: &'a mut Picks, id: i64) -> &'a mut Option<i64> {
+        let on_left = self.loaded.data.entities.iter().any(|e| e.id == id && Loaded::is_on_left(e));
+        if on_left { &mut picks.left } else { &mut picks.right }
+    }
+
+    /// Highlights an entity in place of the one highlighted in its column
+    fn select(&self, id: i64) {
+        let mut highlight = self.highlight;
+        let mut picks = *highlight.peek();
+        *self.pick_of(&mut picks, id) = Some(id);
+        highlight.set(picks);
+    }
+
+    /// The same, or clears it when it already is highlighted. No entity clears both columns.
     fn toggle_highlight(&self, id: Option<i64>) {
         let mut highlight = self.highlight;
-        let next = id.filter(|id| *highlight.peek() != Some(*id));
-        highlight.set(next);
+        let mut picks = *highlight.peek();
+        match id {
+            Some(id) => {
+                let pick = self.pick_of(&mut picks, id);
+                *pick = Some(id).filter(|id| *pick != Some(*id));
+            }
+            None => picks = Picks::default(),
+        }
+        highlight.set(picks);
     }
 }
 
@@ -132,7 +167,7 @@ fn ReplayStage(
         loaded: loaded.0.clone(),
         time: Signal::new(0.0),
         playing: Signal::new(false),
-        highlight: Signal::new(None),
+        highlight: Signal::new(Picks::default()),
         player: Signal::new(None),
         maps: Signal::new(Vec::new()),
         shown_map: Signal::new(None),
@@ -140,7 +175,8 @@ fn ReplayStage(
         scale: Signal::new(1.0),
         compact: Signal::new(false),
         show_unnamed: Signal::new(false),
-        show_meter: Signal::new(false),
+        show_dps: Signal::new(false),
+        show_hps: Signal::new(false),
         range: Signal::new(None),
         on_recap,
         phases: Rc::new(phases),
@@ -199,9 +235,9 @@ fn ReplayStage(
         }
     });
     use_effect(move || {
-        let id = highlight();
+        let picks = highlight();
         if let Some(player) = player.read().as_ref() {
-            player.set_highlight(id);
+            player.set_highlights(picks);
         }
     });
     // Maps arrive after the fight (and change with the boss definition): hand
@@ -251,14 +287,14 @@ fn ReplayStage(
     }));
     // Opened from a death recap: land shortly before the death with the player selected
     let jump_loaded = state.loaded.clone();
-    let mut jump_highlight = state.highlight;
+    let jump_state = state.clone();
     use_effect(use_reactive!(|jump| {
         let Some(player) = player.read().clone() else { return };
         if let Some((name, at)) = jump {
             player.pause();
             player.seek((at - DEATH_LEAD_SECS).max(0.0));
             if let Some(e) = jump_loaded.data.entities.iter().find(|e| e.name == name) {
-                jump_highlight.set(Some(e.id));
+                jump_state.select(e.id);
                 scroll_to_card(e.id);
             }
         }
@@ -326,8 +362,14 @@ fn ReplayStage(
                     onmouseup: move |_| floating::end_drag(),
                     onmouseleave: move |_| floating::end_drag(),
                     canvas { id: CANVAS_ID, class: "replay-canvas" }
-                    RaidMeter {}
-                    FocusCard {}
+                    if (state.show_dps)() {
+                        RaidMeter { healing: false }
+                    }
+                    if (state.show_hps)() {
+                        RaidMeter { healing: true }
+                    }
+                    FocusCard { on_left: true }
+                    FocusCard { on_left: false }
                 }
                 Controls {}
             }
