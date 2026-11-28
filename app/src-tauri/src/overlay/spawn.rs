@@ -239,7 +239,7 @@ where
             }
 
             // Check if overlay's internal state requires a render (e.g., click handling)
-            if overlay.needs_render() {
+            if overlay.needs_render() | overlay.frame_mut().take_stepper_dirty() {
                 needs_render = true;
             }
 
@@ -484,7 +484,7 @@ where
             // Check if overlay's internal state requires a render
             let overlay_needs_render = dispatch::Queue::main().exec_sync(move || {
                 let overlay = unsafe { &mut *overlay_ptr.get() };
-                overlay.needs_render()
+                overlay.needs_render() | overlay.frame_mut().take_stepper_dirty()
             });
             if overlay_needs_render {
                 needs_render = true;

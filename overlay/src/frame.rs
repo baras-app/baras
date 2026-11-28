@@ -11,6 +11,7 @@
 #![allow(clippy::too_many_arguments)]
 use crate::manager::OverlayWindow;
 use crate::platform::{OverlayConfig, PlatformError, RESIZE_EDGE_SIZE};
+use crate::renderer::CornerRadii;
 use crate::stepper::{StepRequest, Stepper, StepperId, StepperLayout};
 use crate::widgets::colors;
 use baras_types::frame_style::{FrameStyle, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
@@ -42,6 +43,8 @@ pub struct OverlayFrame {
     pending_steps: Vec<StepRequest>,
     /// A held stepper button and when it next repeats
     held_step: Option<(StepRequest, Instant)>,
+    /// A stepper button was pressed or released, so its highlight needs a redraw
+    stepper_dirty: bool,
 }
 
 /// A held stepper button waits this long before repeating, like a held key
@@ -72,6 +75,7 @@ impl OverlayFrame {
             stepper_region: false,
             pending_steps: Vec::new(),
             held_step: None,
+            stepper_dirty: false,
         })
     }
 
@@ -100,6 +104,16 @@ impl OverlayFrame {
     // Scaling
     // ─────────────────────────────────────────────────────────────────────────
 
+    /// The overlay's background colour, before the move-mode or opacity alpha
+    pub(crate) fn background_color(&self) -> [u8; 4] {
+        self.style.background_color
+    }
+
+    /// Corner radius of the window background, scaled
+    pub(crate) fn corner_radius(&self) -> f32 {
+        self.scaled(self.style.corner_radius.clamp(0.0, MAX_CORNER_RADIUS))
+    }
+
     /// Corner radius of bars inside the overlay, at base size (unscaled)
     pub fn element_radius(&self) -> f32 {
         self.style.element_radius.clamp(0.0, MAX_CORNER_RADIUS)
@@ -125,6 +139,11 @@ impl OverlayFrame {
     pub fn set_steppers(&mut self, steppers: Vec<Stepper>) {
         self.steppers = steppers;
         self.stepper_layout = None;
+    }
+
+    /// Whether a stepper press or release needs a redraw (clears the flag)
+    pub fn take_stepper_dirty(&mut self) -> bool {
+        std::mem::take(&mut self.stepper_dirty)
     }
 
     /// Stepper clicks since the last call
@@ -196,7 +215,7 @@ impl OverlayFrame {
         let width = self.window.width() as f32;
         let height = self.window.height() as f32;
         let style = self.style;
-        let corner_radius = self.scaled(style.corner_radius.clamp(0.0, MAX_CORNER_RADIUS));
+        let corner_radius = self.corner_radius();
         let in_move_mode = self.window.is_interactive() && self.window.is_drag_enabled();
 
         // Clear with transparent
@@ -284,8 +303,8 @@ impl OverlayFrame {
         }
         let steppers = std::mem::take(&mut self.steppers);
         let edge = RESIZE_EDGE_SIZE as f32;
-        // Sit just above the bottom resize band
-        let bottom = self.height() as f32 - edge;
+        // Flush with the bottom edge: the panel's region wins over the resize band beneath it
+        let bottom = self.height() as f32;
         let layout = match self.stepper_layout.take() {
             Some(l) if l.bottom == bottom => l,
             Some(l) => StepperLayout::new(&l.label_widths, bottom),
@@ -293,7 +312,7 @@ impl OverlayFrame {
         };
         let b = layout.bounds;
         if layout.fits(self.width() as f32 - edge) {
-            self.draw_steppers(&steppers, &layout);
+            self.draw_steppers(&steppers, &layout, self.held_step.map(|(step, _)| step));
             self.set_interactive_region(Some((b.x as i32, b.y as i32, b.w.ceil() as u32, b.h.ceil() as u32)));
             self.stepper_region = true;
         } else {
@@ -522,19 +541,9 @@ impl OverlayFrame {
         self.window.fill_rounded_rect(x, y, w, h, radius, color);
     }
 
-    /// Draw a filled rectangle with independent top/bottom corner radii
-    pub fn fill_corner_rounded_rect(
-        &mut self,
-        x: f32,
-        y: f32,
-        w: f32,
-        h: f32,
-        top_radius: f32,
-        bottom_radius: f32,
-        color: Color,
-    ) {
-        self.window
-            .fill_corner_rounded_rect(x, y, w, h, top_radius, bottom_radius, color);
+    /// Draw a filled rectangle with per-corner radii
+    pub fn fill_corner_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radii: CornerRadii, color: Color) {
+        self.window.fill_corner_rounded_rect(x, y, w, h, radii, color);
     }
 
     /// Draw a filled rounded rectangle with a horizontal linear gradient
@@ -568,6 +577,21 @@ impl OverlayFrame {
         color: Color,
     ) {
         self.window.stroke_rounded_rect(x, y, w, h, radius, stroke_width, color);
+    }
+
+    /// Stroke a rectangle outline with per-corner radii
+    pub fn stroke_corner_rounded_rect(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        radii: CornerRadii,
+        stroke_width: f32,
+        color: Color,
+    ) {
+        self.window
+            .stroke_corner_rounded_rect(x, y, w, h, radii, stroke_width, color);
     }
 
     /// Stroke an open folder-tab outline (rounded top + sides, open bottom)
@@ -638,9 +662,11 @@ impl OverlayFrame {
         {
             self.pending_steps.push(step);
             self.held_step = Some((step, now + STEP_REPEAT_DELAY));
+            self.stepper_dirty = true;
         } else if let Some((step, next)) = self.held_step {
             if !self.is_in_move_mode() || !self.window.is_region_press_held() {
                 self.held_step = None;
+                self.stepper_dirty = true;
             } else if now >= next {
                 // One step per poll: a stalled loop doesn't burst on resume
                 self.pending_steps.push(step);
