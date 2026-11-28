@@ -235,7 +235,11 @@ impl EncounterQuery<'_> {
                         && b.entity.kind == ReplayEntityKind::Player
                         && !(is_damage && source == target)
                     {
-                        let dealt = if is_damage { &mut b.entity.damage } else { &mut b.entity.healing };
+                        let dealt = if is_damage {
+                            &mut b.entity.damage
+                        } else {
+                            &mut b.entity.healing
+                        };
                         add_at(dealt, t, amount);
                     }
                     if let Some(b) = builders.get_mut(&target)
