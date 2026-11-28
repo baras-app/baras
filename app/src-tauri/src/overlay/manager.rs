@@ -304,18 +304,31 @@ impl OverlayManager {
 
     /// Flush all running overlay positions into config (for profile save).
     pub async fn flush_positions(state: &SharedOverlayState, config: &mut baras_core::context::AppConfig) {
+        let skip_raid = Self::raid_grid_previewed(state, &config.overlay_settings);
         let overlays: Vec<_> = {
             let Ok(s) = state.lock() else { return };
             s.all_overlays().into_iter().map(|(k, tx)| (k, tx.clone())).collect()
         };
 
         for (kind, tx) in overlays {
+            if skip_raid && matches!(kind, OverlayType::Raid) {
+                continue;
+            }
             if let Some(pos) = Self::query_position(&tx).await {
                 config
                     .overlay_settings
                     .set_position(kind.config_key(), Self::position_to_config(&pos));
             }
         }
+    }
+
+    /// The raid window is sized for an unsaved grid, so its geometry must not be
+    /// saved against the saved grid (Discard restores the saved size and position)
+    fn raid_grid_previewed(state: &SharedOverlayState, saved: &OverlaySettings) -> bool {
+        let s = state.lock().unwrap_or_else(|p| p.into_inner());
+        s.preview.as_ref().is_some_and(|p| {
+            RaidGridLayout::from_config(&p.raid_overlay) != RaidGridLayout::from_config(&saved.raid_overlay)
+        })
     }
 
     /// Save overlay positions to config after a delay (for newly spawned overlays).
@@ -386,7 +399,8 @@ impl OverlayManager {
             }
             OverlayType::Raid => {
                 let raid_config: RaidOverlayConfig = settings.raid_overlay.clone().into();
-                OverlayConfigUpdate::Raid(raid_config, eu)
+                let layout = RaidGridLayout::from_config(&settings.raid_overlay);
+                OverlayConfigUpdate::Raid(raid_config, layout, eu, true)
             }
             OverlayType::BossHealth => {
                 let boss_config = settings.boss_health.clone();
@@ -897,8 +911,12 @@ impl OverlayManager {
             }
 
             let mut config = service.config().await;
+            let skip_raid = Self::raid_grid_previewed(state, &config.overlay_settings);
             let mut changed = false;
             for pos in positions {
+                if skip_raid && matches!(pos.kind, OverlayType::Raid) {
+                    continue;
+                }
                 let key = pos.kind.config_key();
                 let new_pos = Self::position_to_config(&pos);
                 if config.overlay_settings.get_position(key) != new_pos {
@@ -987,8 +1005,6 @@ impl OverlayManager {
         service: &ServiceHandle,
         flush: bool,
     ) -> Result<bool, String> {
-        // Back to the saved settings: a save, discard or profile load ends the preview
-        state.lock().map_err(|e| e.to_string())?.preview = None;
         // Flush current overlay positions into config before reading it back.
         // Without this, refresh sends stale saved positions back to overlays,
         // resetting any moves the user made since the last position-save event.
@@ -998,6 +1014,9 @@ impl OverlayManager {
             Self::flush_positions(state, &mut config).await;
             let _ = service.update_config(config).await;
         }
+        // Back to the saved settings: a save, discard or profile load ends the preview.
+        // Cleared after the flush, which uses it to keep a previewed raid size out.
+        state.lock().map_err(|e| e.to_string())?.preview = None;
 
         let config = service.config().await;
         let settings = &config.overlay_settings;
@@ -1008,13 +1027,6 @@ impl OverlayManager {
         let mut newly_spawned: Vec<(OverlayType, tokio::sync::mpsc::Sender<OverlayCommand>)> = Vec::new();
 
         for overlay_type in OverlayType::all() {
-            // Raid is handled separately below (always full teardown+respawn to pick up
-            // grid size changes). Skip it here to avoid a redundant spawn that the
-            // special-case block would immediately tear down.
-            if matches!(overlay_type, OverlayType::Raid) {
-                continue;
-            }
-
             let key = overlay_type.config_key();
             let enabled = settings.enabled.get(key).copied().unwrap_or(false);
 
@@ -1052,46 +1064,6 @@ impl OverlayManager {
             }
         }
 
-        // Special case: Raid overlay always recreates to handle grid size changes
-        let raid_enabled = settings.enabled.get("raid").copied().unwrap_or(false);
-        let raid_handle = { state.lock().ok().and_then(|mut s| s.remove(OverlayType::Raid)) };
-
-        // Properly shut down the old Raid overlay before spawning a new one.
-        // shutdown_no_position joins the thread, guaranteeing the OS window is
-        // destroyed — necessary on Wayland where two layer-shell surfaces with
-        // the same namespace cause compositor mispositioning.
-        if let Some(handle) = raid_handle {
-            Self::shutdown_no_position(handle).await;
-        }
-
-        // Only respawn raid if it is enabled in the current profile, global visibility
-        // is on, and not auto-hidden. raid_was_running is intentionally not included
-        // here — if the newly loaded profile has raid disabled, tearing down the old
-        // window above is correct and we must not respawn it.
-        // spawn() is called inside the lock scope so the is_running check and insert
-        // are atomic — prevents temporary_show_all from racing in and also spawning
-        // a Raid window in the gap between spawn() and insert().
-        let raid_respawned = if raid_enabled && globally_visible && !service.shared.auto_hide.is_auto_hidden() {
-            match state.lock() {
-                Ok(mut s) => match Self::spawn(OverlayType::Raid, settings) {
-                    Ok(result) => {
-                        s.insert(result.handle);
-                        true
-                    }
-                    Err(_) => false,
-                },
-                Err(_) => false,
-            }
-        } else {
-            false
-        };
-
-        // Update overlay status flag and send current data to newly spawned raid overlay
-        if raid_respawned {
-            service.set_overlay_active("raid", true);
-            service.refresh_raid_frames().await;
-        }
-
         // Update config for all running overlays
         let overlays: Vec<_> = {
             let s = state.lock().map_err(|e| e.to_string())?;
@@ -1112,8 +1084,11 @@ impl OverlayManager {
                 let _ = tx.send(OverlayCommand::SetSize(pos.width, pos.height)).await;
             }
 
-            // Send config update
-            let config_update = Self::create_config_update(kind, settings, config.european_number_format);
+            // Send config update. The saved size above already fits the saved grid.
+            let mut config_update = Self::create_config_update(kind, settings, config.european_number_format);
+            if let OverlayConfigUpdate::Raid(_, _, _, resize) = &mut config_update {
+                *resize = false;
+            }
             let _ = tx.send(OverlayCommand::UpdateConfig(config_update)).await;
             for cmd in Self::frame_commands(kind, settings) {
                 let _ = tx.send(cmd).await;
@@ -1125,6 +1100,10 @@ impl OverlayManager {
             let combat_data = service.current_combat_data().await;
             for (kind, tx) in newly_spawned {
                 Self::send_initial_data(kind, &tx, combat_data.as_ref()).await;
+
+                if matches!(kind, OverlayType::Raid) {
+                    service.refresh_raid_frames().await;
+                }
 
                 if matches!(kind, OverlayType::Notes)
                     && let Some(notes_data) = service.get_current_notes().await

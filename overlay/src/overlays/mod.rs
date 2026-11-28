@@ -25,6 +25,7 @@ mod notes;
 mod operation_timer;
 mod personal;
 mod raid;
+mod raid_grid;
 mod timers;
 
 pub use ability_cast::{AbilityCastConfig, AbilityCastData, AbilityCastEntry, AbilityCastOverlay};
@@ -166,8 +167,8 @@ pub enum OverlayConfigUpdate {
     ),
     /// Config for personal overlay (+ european)
     Personal(PersonalOverlayConfig, bool),
-    /// Config for raid overlay (+ european)
-    Raid(RaidOverlayConfig, bool),
+    /// Config for raid overlay (+ grid, european, resize the window for a grid change)
+    Raid(RaidOverlayConfig, RaidGridLayout, bool, bool),
     /// Config for boss health overlay (+ european)
     BossHealth(BossHealthConfig, bool),
     /// Config for timer A overlay (+ european)
