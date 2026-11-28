@@ -13,7 +13,7 @@ const TIMELINE_ID: &str = "replay-timeline";
 /// Rows the phase names are spread over when they do not fit side by side
 const LANES: usize = 2;
 /// Bar width assumed before it has been laid out
-const ASSUMED_BAR_PX: f32 = 600.0;
+const ASSUMED_BAR_PX: f64 = 600.0;
 /// Room a name needs: this much per letter, plus padding
 const LETTER_PX: f32 = 6.0;
 const LABEL_PAD_PX: f32 = 12.0;
@@ -28,11 +28,6 @@ fn time_at(client_x: f64, duration: f32) -> Option<f32> {
     let rect = bar.get_bounding_client_rect();
     let share = ((client_x - rect.left()) / rect.width().max(1.0)).clamp(0.0, 1.0);
     Some(share as f32 * duration)
-}
-
-fn bar_width() -> Option<f32> {
-    let bar = web_sys::window()?.document()?.get_element_by_id(TIMELINE_ID)?;
-    Some(bar.get_bounding_client_rect().width() as f32)
 }
 
 /// Where a phase's name goes under the bar
@@ -97,17 +92,25 @@ pub(super) fn Timeline() -> Element {
         std::rc::Rc::new(deaths)
     });
     let now = time();
-    // The bar's width is known once it is on the page: render again then
-    let mut mounted = use_signal(|| false);
-    let bar_px = bar_width().filter(|w| mounted() && *w > 0.0).unwrap_or(ASSUMED_BAR_PX);
-    let slots = label_slots(&state.phases, duration, bar_px, now);
+    // Follows the bar's real width, so the names are fitted again when it changes
+    let mut bar_px = use_signal(|| ASSUMED_BAR_PX);
+    let slots = label_slots(&state.phases, duration, bar_px() as f32, now);
+    // Playback time under the pointer
+    let mut hover = use_signal(|| None::<f32>);
     let lanes = slots.iter().flatten().map(|s| s.lane + 1).max().unwrap_or(0);
 
     rsx! {
         div {
             id: TIMELINE_ID,
             class: "replay-timeline",
-            onmounted: move |_| mounted.set(true),
+            onresize: move |e| {
+                if let Ok(size) = e.get_border_box_size()
+                    && size.width > 0.0
+                    && size.width != *bar_px.peek()
+                {
+                    bar_px.set(size.width);
+                }
+            },
             onmousedown: move |e| {
                 dragging.set(true);
                 if let Some(t) = time_at(e.client_coordinates().x, duration) {
@@ -115,14 +118,19 @@ pub(super) fn Timeline() -> Element {
                 }
             },
             onmousemove: move |e| {
+                let at = time_at(e.client_coordinates().x, duration);
+                hover.set(at);
                 if dragging()
-                    && let Some(t) = time_at(e.client_coordinates().x, duration)
+                    && let Some(t) = at
                 {
                     seek(t);
                 }
             },
             onmouseup: move |_| dragging.set(false),
-            onmouseleave: move |_| dragging.set(false),
+            onmouseleave: move |_| {
+                dragging.set(false);
+                hover.set(None);
+            },
             if !deaths.is_empty() {
                 div { class: "replay-timeline-lane",
                     for (i, (at, id, name)) in deaths.iter().cloned().enumerate() {
@@ -161,6 +169,11 @@ pub(super) fn Timeline() -> Element {
                     div { class: "replay-loop-out", style: "left: {pct(to)}%; right: 0" }
                 }
                 div { class: "replay-playhead", style: "left: {pct(now)}%" }
+                if let Some(at) = hover() {
+                    div { class: "replay-timeline-hover", style: "left: {pct(at)}%",
+                        span { "{mmss(at)}" }
+                    }
+                }
             }
             for lane in 0..lanes {
                 div { key: "l{lane}", class: "replay-timeline-lane",
