@@ -112,6 +112,26 @@
   min-width: 30px;
 }
 
+/* The one control that matters most: round, filled, larger than the rest */
+.replay-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--swtor-gold);
+  color: #111;
+  font-size: 0.95em;
+  cursor: pointer;
+}
+
+.replay-play:hover {
+  filter: brightness(1.15);
+}
+
 .replay-speed {
   background: var(--bg-input);
   color: var(--text-primary);
@@ -592,12 +612,22 @@
 }
 
 .replay-focus {
-  right: 8px;
   width: 250px;
   border-color: var(--swtor-gold);
 }
 
+/* Next to the column the entity's card is in */
+.replay-focus.left {
+  left: 8px;
+}
+
+.replay-focus.right {
+  right: 8px;
+}
+
 .replay-meter {
+  top: auto;
+  bottom: 8px;
   left: 8px;
   width: 190px;
   gap: 2px;

@@ -50,6 +50,13 @@ pub(super) fn Controls() -> Element {
             Timeline {}
             div { class: "replay-controls-row",
                 button {
+                    class: "replay-play",
+                    title: if playing() { "Pause (Space)" } else { "Play (Space)" },
+                    "data-shortcut": "space",
+                    onclick: move |_| with_player(&|p| if playing() { p.pause() } else { p.play() }),
+                    i { class: if playing() { "fa-solid fa-pause" } else { "fa-solid fa-play" } }
+                }
+                button {
                     class: "btn btn-small replay-transport",
                     title: "Back to the start",
                     onclick: move |_| with_player(&|p| p.seek(0.0)),
@@ -65,19 +72,14 @@ pub(super) fn Controls() -> Element {
                 }
                 button {
                     class: "btn btn-small replay-transport",
-                    title: if playing() { "Pause (Space)" } else { "Play (Space)" },
-                    "data-shortcut": "space",
-                    onclick: move |_| with_player(&|p| if playing() { p.pause() } else { p.play() }),
-                    i { class: if playing() { "fa-solid fa-pause" } else { "fa-solid fa-play" } }
-                }
-                button {
-                    class: "btn btn-small replay-transport",
                     title: "Forward {STEP_SECS} seconds (Right arrow)",
                     "data-shortcut": "arrowright",
                     onclick: move |_| with_player(&|p| p.seek(time() + STEP_SECS)),
                     i { class: "fa-solid fa-rotate-right" }
                     "{STEP_SECS}"
                 }
+                span { class: "replay-clock", "{clock(time())} / {clock(duration)}" }
+                div { class: "replay-controls-gap" }
                 select {
                     class: "replay-speed",
                     title: "Playback speed",
@@ -91,8 +93,6 @@ pub(super) fn Controls() -> Element {
                         option { value: "{s}", selected: speed() == s, "{s}×" }
                     }
                 }
-                span { class: "replay-clock", "{clock(time())} / {clock(duration)}" }
-                div { class: "replay-controls-gap" }
                 label { class: "replay-option", title: "Zoom (or use the mouse wheel over the map)",
                     i { class: "fa-solid fa-magnifying-glass" }
                     input {
