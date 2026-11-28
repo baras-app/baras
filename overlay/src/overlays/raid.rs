@@ -329,7 +329,7 @@ impl InteractionMode {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Layout configuration for the raid grid
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RaidGridLayout {
     /// Number of columns
     pub columns: u8,
@@ -497,14 +497,19 @@ const BLANK_SETTLE_MS: u64 = 60;
 /// Update if needed.
 const DETECTION_MESSAGE_SECS: u64 = 8;
 
-struct RaidSlotGeometry {
-    padding: f32,
-    gap: f32,
-    frame_width: f32,
-    frame_height: f32,
+pub(crate) struct RaidSlotGeometry {
+    pub(crate) padding: f32,
+    pub(crate) gap: f32,
+    pub(crate) frame_width: f32,
+    pub(crate) frame_height: f32,
 }
 
-fn raid_slot_geometry(width: u32, height: u32, layout: RaidGridLayout, frame_spacing: f32) -> RaidSlotGeometry {
+pub(crate) fn raid_slot_geometry(
+    width: u32,
+    height: u32,
+    layout: RaidGridLayout,
+    frame_spacing: f32,
+) -> RaidSlotGeometry {
     let width = width as f32;
     let height = height as f32;
     let columns = layout.columns.max(1) as f32;
@@ -818,6 +823,40 @@ impl RaidOverlay {
             frame.prune_expired_effects();
         }
 
+        self.needs_render = true;
+    }
+
+    /// Switch the grid; with `resize`, the window grows or shrinks so frames keep their size
+    pub fn set_layout(&mut self, layout: RaidGridLayout, resize: bool) {
+        if layout == self.layout {
+            return;
+        }
+        if resize {
+            let (w, h) = super::raid_grid::grown_size(
+                self.frame.width(),
+                self.frame.height(),
+                self.layout,
+                layout,
+                self.config.frame_spacing,
+            );
+            let monitor = self.frame.window().current_monitor();
+            let (x, y, w, h) = match &monitor {
+                Some(m) => super::raid_grid::fit_to_monitor(self.frame.x(), self.frame.y(), w, h, m),
+                None => (self.frame.x(), self.frame.y(), w, h),
+            };
+            self.frame.set_size(w, h);
+            if monitor.is_some() {
+                self.frame.set_position(x, y);
+            }
+        }
+        self.layout = layout;
+        self.swap_state.cancel();
+        let capacity = layout.capacity() as usize;
+        self.frames.truncate(capacity);
+        while self.frames.len() < capacity {
+            self.frames.push(RaidFrame::empty(self.frames.len() as u8));
+        }
+        self.refresh_interactive_region();
         self.needs_render = true;
     }
 
@@ -1717,7 +1756,8 @@ impl Overlay for RaidOverlay {
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
-        if let OverlayConfigUpdate::Raid(raid_config, european) = config {
+        if let OverlayConfigUpdate::Raid(raid_config, layout, european, resize) = config {
+            self.set_layout(layout, resize);
             self.config = raid_config;
             // background_alpha is owned by the interaction mode (set_interaction_mode),
             // not by config — Normal/Rearrange = 0, Move = 120 (hardcoded).
