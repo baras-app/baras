@@ -657,6 +657,20 @@
   background: var(--color-success);
 }
 
+/* A PvP match: each team's rows in its side's colour, whichever the meter */
+.replay-meter .replay-meter-row.team-friendly .replay-meter-bar {
+  background: var(--swtor-blue);
+}
+
+.replay-meter .replay-meter-row.team-enemy .replay-meter-bar {
+  background: var(--swtor-red);
+}
+
+/* The second team's heading stands off the rows above it */
+.replay-meter-row + .replay-meter-head {
+  margin-top: 6px;
+}
+
 .replay-meter-head {
   display: flex;
   align-items: center;
