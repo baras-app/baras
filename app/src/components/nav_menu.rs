@@ -21,6 +21,13 @@ pub fn NavMenu(
     /// Drop the group name when none of its views is open (the icon says it)
     #[props(default)]
     icon_only: bool,
+    /// Style the button with this class instead of as a nav tab; it gets
+    /// ` active` while its list is open
+    #[props(default)]
+    button_class: Option<&'static str>,
+    /// Open the list from the button's right edge (a menu at the window's right)
+    #[props(default)]
+    align_right: bool,
     state: Signal<UiSessionState>,
 ) -> Element {
     let mut open = use_signal(|| false);
@@ -45,11 +52,17 @@ pub fn NavMenu(
         .find(|(t, ..)| Some(*t) == last_tab)
         .map_or(label, |(_, _, l, _)| *l);
     let has_items = !items.is_empty();
+    let btn_class = match button_class {
+        Some(class) if *open.read() => format!("{class} active"),
+        Some(class) => class.to_string(),
+        None if in_menu => "tab-btn active".to_string(),
+        None => "tab-btn".to_string(),
+    };
 
     rsx! {
         div { class: "nav-menu",
             button {
-                class: if in_menu { "tab-btn active" } else { "tab-btn" },
+                class: "{btn_class}",
                 title: if in_menu || !has_items { "{label}" } else { "{last_label} · use the arrow for the other views" },
                 onclick: move |_| match *last.read() {
                     Some(t) if !in_menu => state.write().active_tab = t,
@@ -74,7 +87,7 @@ pub fn NavMenu(
             if *open.read() {
                 // Click anywhere else closes the list
                 div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
-                div { class: "nav-menu-list",
+                div { class: if align_right { "nav-menu-list align-right" } else { "nav-menu-list" },
                     for (tab, i, l, t) in items.iter().copied() {
                         button {
                             class: if tab == active_tab { "nav-menu-item active" } else { "nav-menu-item" },
