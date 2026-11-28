@@ -3041,6 +3041,10 @@
   background: hsl(245, 60%, 65%);
 } /* Aggro - indigo */
 
+.explorer-views .data-tab:nth-child(13).active::after {
+  background: hsl(150, 55%, 45%);
+} /* Replay - jade */
+
 .usage-table-container {
   overflow-x: auto;
 }
