@@ -34,8 +34,8 @@ pub struct CardView {
     /// Metres to the target, rounded to a tenth
     pub target_distance: Option<f32>,
     pub cast: Option<CastView>,
-    /// Ability last used (id, name), shown while nothing is being cast
-    pub last_ability: Option<(i64, String)>,
+    /// Ability last used (id, name, whole seconds since), shown while nothing is being cast
+    pub last_ability: Option<(i64, String, u32)>,
     pub buffs: Vec<IconView>,
     pub debuffs: Vec<IconView>,
     /// Buffs and debuffs past the icon limit

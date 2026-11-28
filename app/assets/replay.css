@@ -405,6 +405,25 @@
   color: var(--text-secondary);
 }
 
+.replay-cast-last-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* How long ago the last ability was used, at the right end of the row */
+.replay-cast-age {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.replay-cast-stale {
+  opacity: 0.5;
+}
+
 .replay-card-distance {
   flex-shrink: 0;
   margin-left: auto;
