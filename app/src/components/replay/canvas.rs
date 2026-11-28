@@ -36,7 +36,7 @@ extern "C" {
     fn set_show_unnamed(this: &Handle, on: bool);
     #[wasm_bindgen(method, js_name = resetView)]
     fn reset_view(this: &Handle);
-    #[wasm_bindgen(method, js_name = setHighlight)]
+    #[wasm_bindgen(method, js_name = setHighlights)]
     fn set_highlights(this: &Handle, ids: JsValue);
     #[wasm_bindgen(method, js_name = setMaps)]
     fn set_maps(this: &Handle, entries: &JsValue, phases: &JsValue);
