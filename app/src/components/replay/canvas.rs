@@ -37,7 +37,7 @@ extern "C" {
     #[wasm_bindgen(method, js_name = resetView)]
     fn reset_view(this: &Handle);
     #[wasm_bindgen(method, js_name = setHighlights)]
-    fn set_highlights(this: &Handle, ids: JsValue);
+    fn set_highlights(this: &Handle, left: JsValue, right: JsValue);
     #[wasm_bindgen(method, js_name = setMaps)]
     fn set_maps(this: &Handle, entries: &JsValue, phases: &JsValue);
     #[wasm_bindgen(method, js_name = setMapImage)]
@@ -171,11 +171,8 @@ impl Player {
     }
 
     pub fn set_highlights(&self, picks: Picks) {
-        let ids = js_sys::Array::new();
-        for id in [picks.left, picks.right].into_iter().flatten() {
-            ids.push(&JsValue::from_f64(id as f64));
-        }
-        self.handle.set_highlights(ids.into());
+        let id = |pick: Option<i64>| pick.map_or(JsValue::NULL, |id| JsValue::from_f64(id as f64));
+        self.handle.set_highlights(id(picks.left), id(picks.right));
     }
 
     /// Map entries, one image URL per entry (None until it is loaded) and the
