@@ -102,6 +102,18 @@ map_pages = [
     "scum_and_villainy__map_city.webp",
 ]
 
+# The fight is on the City page's east edge, in a strip it leaves blank, and
+# runs past it: the Dunes page draws the whole arena
+[[boss.maps]]
+image = "scum_and_villainy__map_dunes.webp"
+label = "Dunes"
+min_x = 31.64
+max_x = 1083.67
+min_y = -311.76
+max_y = 740.27
+min_z = -79.16
+max_z = 197.63
+
 [[boss.entities]]
 name = "Titan 6"
 ids = [3152463045591040, 3016450021261312, 3152467340558336, 3152458750623744]
@@ -911,6 +923,11 @@ parsely_slug = "dread-master-styrak"
 name = "Dread Master Styrak"
 difficulties = ["story", "veteran", "master"]
 is_final_boss = true
+# A kill needs Styrak himself dead: a wipe on the Dread Guards before he joins
+# never shows him, which the kill-target rule alone would count as a kill
+victory_trigger = { type = "combat_end" }
+victory_conditions = [{ type = "entities_dead", selector = ["Dread Master Styrak"] }]
+wipe_revokes_victory = true
 map_pages = [
     "scum_and_villainy__map_under_cave02.webp",
 ]
