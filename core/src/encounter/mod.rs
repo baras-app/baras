@@ -1,5 +1,7 @@
 pub mod challenge;
 pub mod combat;
+#[cfg(test)]
+mod combat_deaths_tests;
 pub mod effect_instance;
 pub mod entity_info;
 pub mod metrics;
