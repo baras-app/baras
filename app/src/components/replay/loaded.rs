@@ -6,6 +6,7 @@ use baras_types::{MapDefinition, PhaseSegment, PvpFaction, ReplayData, ReplayEnt
 
 use super::Picks;
 use super::card_view::{CardView, CastView, IconView};
+use super::meter::Metric;
 
 /// Same as the canvas: an NPC stays listed this long after its last log line
 const NPC_LINGER_SECS: f32 = 2.0;
@@ -81,13 +82,27 @@ impl Role {
     }
 }
 
-/// Average per second from the pull to `t`, over a per-second series
-fn rate(series: &[u32], t: f32) -> f32 {
+/// Seconds a meter looks back over when it shows the recent rate
+pub const RECENT_SECS: f32 = 10.0;
+
+/// Sum of a per-second series from the pull to `t`
+fn total(series: &[u32], t: f32) -> f32 {
     let now = t as usize;
     let done: u64 = series.iter().take(now).map(|v| *v as u64).sum();
     // The second being played counts for as much of it as has passed
     let current = series.get(now).map_or(0.0, |v| *v as f32 * t.fract());
-    (done as f32 + current) / t.max(1.0)
+    done as f32 + current
+}
+
+/// Average per second from the pull to `t`, over a per-second series
+fn rate(series: &[u32], t: f32) -> f32 {
+    total(series, t) / t.max(1.0)
+}
+
+/// Average per second over the `RECENT_SECS` before `t`
+fn recent_rate(series: &[u32], t: f32) -> f32 {
+    let from = (t - RECENT_SECS).max(0.0);
+    (total(series, t) - total(series, from)) / (t - from).max(1.0)
 }
 
 impl Loaded {
@@ -369,15 +384,17 @@ impl Loaded {
         view
     }
 
-    /// Each player's damage (or healing) per second so far, highest first
-    pub fn meter(&self, t: f32, healing: bool) -> Vec<(usize, f32)> {
+    /// Each player's rate for a metric, highest first: over the whole fight
+    /// so far, or over its last seconds
+    pub fn meter(&self, t: f32, metric: Metric, recent: bool) -> Vec<(usize, f32)> {
+        let rate = if recent { recent_rate } else { rate };
         let mut rows: Vec<(usize, f32)> = self
             .data
             .entities
             .iter()
             .enumerate()
             .filter(|(_, e)| e.kind == ReplayEntityKind::Player)
-            .map(|(i, e)| (i, rate(if healing { &e.healing } else { &e.damage }, t)))
+            .map(|(i, e)| (i, rate(metric.series(e), t)))
             .collect();
         rows.sort_by(|a, b| b.1.total_cmp(&a.1));
         rows

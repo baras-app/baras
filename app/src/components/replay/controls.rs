@@ -3,6 +3,8 @@
 use dioxus::prelude::*;
 
 use super::ReplayState;
+use super::loaded::RECENT_SECS;
+use super::meter::Metric;
 use super::timeline::Timeline;
 
 const SPEEDS: [f64; 5] = [0.25, 0.5, 1.0, 2.0, 4.0];
@@ -38,8 +40,8 @@ pub(super) fn Controls() -> Element {
     let mut scale = state.scale;
     let mut compact_cards = state.compact;
     let mut show_unnamed = state.show_unnamed;
-    let mut show_dps = state.show_dps;
-    let mut show_hps = state.show_hps;
+    let mut meters = state.meters;
+    let mut recent = state.recent;
     let with_player = move |f: &dyn Fn(&super::Player)| {
         if let Some(player) = player.read().as_ref() {
             f(player);
@@ -135,21 +137,23 @@ pub(super) fn Controls() -> Element {
                     }
                     "Unnamed NPCs"
                 }
-                label { class: "replay-option", title: "A box on the map with each player's damage per second so far",
-                    input {
-                        r#type: "checkbox",
-                        checked: show_dps(),
-                        onchange: move |e| show_dps.set(e.checked()),
+                div { class: "replay-option", title: "Boxes on the map listing every player",
+                    "Meters"
+                    for (i, metric) in Metric::ALL.into_iter().enumerate() {
+                        button {
+                            key: "{metric.label()}",
+                            class: if meters()[i] { "replay-toggle active" } else { "replay-toggle" },
+                            title: "{metric.hint()}",
+                            onclick: move |_| meters.write()[i] ^= true,
+                            "{metric.label()}"
+                        }
                     }
-                    "DPS"
-                }
-                label { class: "replay-option", title: "A box on the map with each player's healing per second so far",
-                    input {
-                        r#type: "checkbox",
-                        checked: show_hps(),
-                        onchange: move |e| show_hps.set(e.checked()),
+                    button {
+                        class: if recent() { "replay-toggle active" } else { "replay-toggle" },
+                        title: "Meters show the last {RECENT_SECS} seconds instead of the whole fight so far",
+                        onclick: move |_| recent.set(!recent()),
+                        "{RECENT_SECS}s"
                     }
-                    "HPS"
                 }
             }
         }

@@ -31,7 +31,7 @@ use focus_card::FocusCard;
 use loaded::{Loaded, Role};
 pub use map_prompt::MapPrompt;
 use map_tabs::MapTabs;
-use meter::RaidMeter;
+use meter::{Metric, RaidMeter};
 use prefs::PREFS;
 
 const CANVAS_ID: &str = "replay-canvas";
@@ -71,9 +71,10 @@ struct ReplayState {
     compact: Signal<bool>,
     /// Whether NPCs with no name (invisible mechanic helpers) are shown
     show_unnamed: Signal<bool>,
-    /// Whether the per-player damage and healing boxes are over the map
-    show_dps: Signal<bool>,
-    show_hps: Signal<bool>,
+    /// Which meter boxes are over the map, in the order of `Metric::ALL`
+    meters: Signal<[bool; 4]>,
+    /// Meters show the last seconds instead of the whole fight so far
+    recent: Signal<bool>,
     /// The explorer's selected time range, played on a loop; None plays the whole fight
     range: Signal<Option<(f32, f32)>>,
     /// Opens the death recap of a player's death at a time
@@ -219,8 +220,8 @@ fn ReplayStage(
             speed: Signal::new(prefs.speed),
             compact: Signal::new(prefs.compact),
             show_unnamed: Signal::new(prefs.show_unnamed),
-            show_dps: Signal::new(prefs.show_dps),
-            show_hps: Signal::new(prefs.show_hps),
+            meters: Signal::new(prefs.meters),
+            recent: Signal::new(prefs.recent),
             range: Signal::new(None),
             on_recap,
             phases: Rc::new(phases),
@@ -331,17 +332,13 @@ fn ReplayStage(
         }
     });
     // Remembered for the next pull
-    let (compact, show_dps, show_hps) = (state.compact, state.show_dps, state.show_hps);
+    let (compact, meters, recent) = (state.compact, state.meters, state.recent);
     use_effect(move || {
-        let (compact, unnamed, dps, hps, speed) = (compact(), show_unnamed(), show_dps(), show_hps(), speed());
+        let (compact, unnamed, speed) = (compact(), show_unnamed(), speed());
+        let (meters, recent) = (meters(), recent());
         let mut prefs = PREFS.write();
-        (
-            prefs.compact,
-            prefs.show_unnamed,
-            prefs.show_dps,
-            prefs.show_hps,
-            prefs.speed,
-        ) = (compact, unnamed, dps, hps, speed);
+        (prefs.compact, prefs.show_unnamed, prefs.speed) = (compact, unnamed, speed);
+        (prefs.meters, prefs.recent) = (meters, recent);
     });
     let mut state_range = state.range;
     use_effect(use_reactive!(|range| {
@@ -441,11 +438,10 @@ fn ReplayStage(
                     onmouseup: move |_| floating::end_drag(),
                     onmouseleave: move |_| floating::end_drag(),
                     canvas { id: CANVAS_ID, class: "replay-canvas" }
-                    if (state.show_dps)() {
-                        RaidMeter { healing: false }
-                    }
-                    if (state.show_hps)() {
-                        RaidMeter { healing: true }
+                    for (metric, shown) in Metric::ALL.into_iter().zip(meters()) {
+                        if shown {
+                            RaidMeter { key: "{metric.label()}", metric }
+                        }
                     }
                     FocusCard { on_left: true }
                     FocusCard { on_left: false }
