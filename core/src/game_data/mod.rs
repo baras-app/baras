@@ -13,6 +13,7 @@ mod internal_names;
 mod interrupt_abilities;
 mod lair_bosses;
 mod mirror_abilities;
+mod npc_radius;
 mod off_gcd_abilities;
 mod patches;
 mod pvp_instance;
@@ -39,6 +40,7 @@ pub use flashpoints::{FLASHPOINT_AREAS, get_flashpoint_name, is_flashpoint};
 pub use internal_names::internal_name;
 pub use interrupt_abilities::{CLEANSE_ABILITIES, INTERRUPT_ABILITIES};
 pub use mirror_abilities::{MIRROR_ABILITIES, MirrorAbility};
+pub use npc_radius::npc_radius;
 pub use off_gcd_abilities::is_off_gcd;
 pub use pvp_instance::{
     ARENA_ROUND_END_ABILITY_IDS, DESERTER_DETECTION_EFFECT_IDS, PvpAreaKind, REBIRTH_ABILITY_ID, is_pvp_area,

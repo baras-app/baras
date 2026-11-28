@@ -176,7 +176,7 @@ bake-boss-maps:
   python3 scripts/bake_boss_map_pages.py --validate target/release/baras-validate --index "{{maps_repo}}/pages.toml" \
     --encounters core/definitions/encounters/operations --logs test-log-files/operations
 
-# Run the SWTOR ability extractor and copy ability_data.csv + effect_data.csv into core/data (env: SWTOR_EXTRACTOR, SWTOR_ASSETS; args pass to main.py, e.g. --no-npc)
+# Run the SWTOR ability extractor and copy ability_data.csv, effect_data.csv + npc_radius.csv into core/data (env: SWTOR_EXTRACTOR, SWTOR_ASSETS; args pass to main.py, e.g. --no-npc)
 extract-abilities *args:
   #!/usr/bin/env bash
   set -euo pipefail
@@ -186,7 +186,8 @@ extract-abilities *args:
   [[ -x "$PY" ]] || { echo "No venv at $EXTRACTOR/.venv (python -m venv .venv && .venv/bin/pip install zstandard)"; exit 1; }
   [[ -d "$ASSETS" ]] || { echo "Assets folder not found: $ASSETS"; exit 1; }
   (cd "$EXTRACTOR" && "$PY" main.py --assets "$ASSETS" {{args}})
-  for f in ability_data effect_data; do
+  for f in ability_data effect_data npc_radius; do
+    [[ -f "$EXTRACTOR/data/extracted/$f.csv" ]] || continue  # npc_radius is skipped by --no-npc
     cp "$EXTRACTOR/data/extracted/$f.csv" "{{justfile_directory()}}/core/data/$f.csv"
     echo "✓ core/data/$f.csv updated ($(($(wc -l < "{{justfile_directory()}}/core/data/$f.csv") - 1)) rows)"
   done
