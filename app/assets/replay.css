@@ -458,6 +458,10 @@
   outline-offset: -1px;
 }
 
+.replay-effect.from-highlight.from-right {
+  outline-color: var(--replay-pick-right);
+}
+
 .replay-cast-last {
   color: var(--text-secondary);
 }

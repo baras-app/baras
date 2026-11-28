@@ -315,6 +315,7 @@ impl Loaded {
                 (&mut view.buffs, &mut view.more_buffs)
             };
             let from_highlight = highlight.contains(effect.source_id);
+            let from_right = highlight.right == Some(effect.source_id);
             let stacks = effect
                 .stacks
                 .get(effect.stacks.partition_point(|(at, _)| *at <= t).wrapping_sub(1))
@@ -328,6 +329,7 @@ impl Loaded {
             // One icon per effect, whoever applied it
             if let Some(icon) = row.iter_mut().find(|icon| icon.effect_id == effect.effect_id) {
                 icon.from_highlight |= from_highlight;
+                icon.from_right |= from_right;
                 icon.stacks = icon.stacks.max(stacks);
                 if let Some(source) = source
                     && !icon.sources.iter().any(|s| s == source)
@@ -346,6 +348,7 @@ impl Loaded {
                 name: effect.name.clone(),
                 sources: source.map(str::to_string).into_iter().collect(),
                 from_highlight,
+                from_right,
                 stacks,
             });
         }

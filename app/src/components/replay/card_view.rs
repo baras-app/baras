@@ -8,8 +8,10 @@ pub struct IconView {
     pub name: String,
     /// Names of who applied it, of those in the fight
     pub sources: Vec<String>,
-    /// Applied by the highlighted entity
+    /// Applied by a highlighted entity
     pub from_highlight: bool,
+    /// Applied by the one highlighted in the right column, marked in its colour
+    pub from_right: bool,
     /// Stacks right now; 1 when it does not stack
     pub stacks: u8,
 }
