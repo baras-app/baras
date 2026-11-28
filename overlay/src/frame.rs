@@ -34,8 +34,10 @@ pub struct OverlayFrame {
     /// Optional label shown in move mode to identify the overlay
     label: Option<String>,
     steppers: Vec<Stepper>,
-    /// Layout of the steppers as last drawn; clicks are matched against it
+    /// Measured stepper layout, kept until the labels or font change; clicks are matched against it
     stepper_layout: Option<StepperLayout>,
+    /// Whether the frame set the interactive region for the steppers
+    stepper_region: bool,
     pending_steps: Vec<StepRequest>,
 }
 
@@ -60,6 +62,7 @@ impl OverlayFrame {
             label: None,
             steppers: Vec::new(),
             stepper_layout: None,
+            stepper_region: false,
             pending_steps: Vec::new(),
         })
     }
@@ -82,6 +85,7 @@ impl OverlayFrame {
     /// Set the font family used for all text rendering on this overlay
     pub fn set_font_family(&mut self, family: &str) {
         self.window.set_font_family(family);
+        self.stepper_layout = None;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -112,6 +116,7 @@ impl OverlayFrame {
     /// Replace the move-mode steppers
     pub fn set_steppers(&mut self, steppers: Vec<Stepper>) {
         self.steppers = steppers;
+        self.stepper_layout = None;
     }
 
     /// Stepper clicks since the last call
@@ -270,22 +275,26 @@ impl OverlayFrame {
             return;
         }
         let steppers = std::mem::take(&mut self.steppers);
-        let layout = self.measure_stepper_layout(&steppers);
+        let layout = self
+            .stepper_layout
+            .take()
+            .unwrap_or_else(|| self.measure_stepper_layout(&steppers));
         let b = layout.bounds;
         let edge = RESIZE_EDGE_SIZE as f32;
         if b.x + b.w <= self.width() as f32 - edge && b.y + b.h <= self.height() as f32 - edge {
             self.draw_steppers(&steppers, &layout);
             self.set_interactive_region(Some((b.x as i32, b.y as i32, b.w.ceil() as u32, b.h.ceil() as u32)));
-            self.stepper_layout = Some(layout);
+            self.stepper_region = true;
         } else {
             self.clear_stepper_region();
         }
+        self.stepper_layout = Some(layout);
         self.steppers = steppers;
     }
 
-    /// A stored layout means the frame set the region, so only then clear it
+    /// Only clear a region the frame set
     fn clear_stepper_region(&mut self) {
-        if self.stepper_layout.take().is_some() {
+        if std::mem::take(&mut self.stepper_region) {
             self.set_interactive_region(None);
         }
     }
@@ -610,7 +619,7 @@ impl OverlayFrame {
     pub fn poll_events(&mut self) -> bool {
         let open = self.window.poll_events();
         if self.is_in_move_mode()
-            && !self.steppers.is_empty()
+            && self.stepper_region
             && let Some((x, y)) = self.take_pending_click()
             && let Some(layout) = &self.stepper_layout
             && let Some(step) = layout.hit(&self.steppers, x, y)
