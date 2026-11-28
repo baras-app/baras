@@ -4,7 +4,8 @@ use dioxus::prelude::*;
 
 #[derive(Clone)]
 pub(super) struct Prefs {
-    pub compact: bool,
+    /// The user's choice for compact cards; None leaves it to how crowded a column is
+    pub compact: Option<bool>,
     pub show_unnamed: bool,
     pub show_rings: bool,
     pub show_cones: bool,
@@ -20,7 +21,7 @@ pub(super) struct Prefs {
 }
 
 pub(super) static PREFS: GlobalSignal<Prefs> = Signal::global(|| Prefs {
-    compact: false,
+    compact: None,
     show_unnamed: false,
     show_rings: false,
     show_cones: false,

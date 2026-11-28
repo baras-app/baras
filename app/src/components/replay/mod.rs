@@ -68,7 +68,9 @@ struct ReplayState {
     /// Playback speed, as a multiple of real time
     speed: Signal<f64>,
     /// Cards show only health, target and cast, except the highlighted one
-    compact: Signal<bool>,
+    compact: Signal<Option<bool>>,
+    /// A column of cards is too short for full cards (what compact follows until the user chooses)
+    crowded: Signal<bool>,
     /// Whether NPCs with no name (invisible mechanic helpers) are shown
     show_unnamed: Signal<bool>,
     /// Range rings round the highlighted entities, and a cone in front of bosses
@@ -222,6 +224,7 @@ fn ReplayStage(
             scale: Signal::new(1.0),
             speed: Signal::new(prefs.speed),
             compact: Signal::new(prefs.compact),
+            crowded: Signal::new(false),
             show_unnamed: Signal::new(prefs.show_unnamed),
             show_rings: Signal::new(prefs.show_rings),
             show_cones: Signal::new(prefs.show_cones),
@@ -421,6 +424,11 @@ fn ReplayStage(
     let present = present();
     let crowded_left = !fits(players.len(), left_px);
     let crowded_right = !fits(enemy_players.len() + present.len(), right_px);
+    // For the toolbar's checkbox
+    let mut any_crowded = state.crowded;
+    use_effect(use_reactive!(|crowded_left, crowded_right| {
+        any_crowded.set(crowded_left || crowded_right)
+    }));
 
     rsx! {
         // Shown instead of the stage when the tab is too narrow for it (CSS)

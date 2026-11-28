@@ -123,11 +123,12 @@ pub(super) fn Controls() -> Element {
                     },
                     i { class: "fa-solid fa-expand" }
                 }
-                label { class: "replay-option", title: "Cards show only health, target and cast; the selected card stays full. A column too short for its cards does this by itself",
+                label { class: "replay-option", title: "Cards show only health, target and cast; the selected card stays full. A column too short for its cards does this by itself until you choose",
                     input {
                         r#type: "checkbox",
-                        checked: compact_cards(),
-                        onchange: move |e| compact_cards.set(e.checked()),
+                        // Until chosen, it follows whether a column is too short for full cards
+                        checked: compact_cards().unwrap_or((state.crowded)()),
+                        onchange: move |e| compact_cards.set(Some(e.checked())),
                     }
                     "Compact cards"
                 }
