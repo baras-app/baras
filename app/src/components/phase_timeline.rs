@@ -82,6 +82,8 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
     // JS function refs for cleanup on unmount
     let mut move_fn: Signal<Option<js_sys::Function>> = use_signal(|| None);
     let mut up_fn: Signal<Option<js_sys::Function>> = use_signal(|| None);
+    // The listeners themselves, freed with this component
+    let mut listeners: Signal<Option<[Closure<dyn FnMut(web_sys::MouseEvent)>; 2]>> = use_signal(|| None);
 
     // Calculate percentage position for a time value
     let time_to_pct = |t: f32| -> f32 { if duration > 0.0 { (t / duration) * 100.0 } else { 0.0 } };
@@ -253,9 +255,8 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
         move_fn.set(Some(move_func));
         up_fn.set(Some(up_func));
 
-        // Only 2 closures total, not per-drag
-        on_mousemove.forget();
-        on_mouseup.forget();
+        // Only 2 closures total, not per-drag; kept alive for as long as they are registered
+        listeners.set(Some([on_mousemove, on_mouseup]));
     });
 
     // Remove document listeners on unmount
