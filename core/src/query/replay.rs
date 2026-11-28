@@ -265,10 +265,12 @@ impl EncounterQuery<'_> {
             })
             .collect();
 
-        let (activations, mut casts, mut effects) = self.replay_spans(duration).await?;
-        // Effects from before the pull carry over, but only onto who is here
+        let (mut activations, mut casts, mut effects) = self.replay_spans(duration).await?;
+        // Effects and precasts from before the pull carry over, but only for who is here
         let present: HashSet<i64> = entities.iter().map(|e| e.id).collect();
         effects.retain(|e| present.contains(&e.target_id));
+        activations.retain(|a| present.contains(&a.entity_id));
+        casts.retain(|c| present.contains(&c.entity_id));
         // Dying ends a cast
         let deaths: HashMap<i64, &[(f32, f32)]> = entities.iter().map(|e| (e.id, e.dead.as_slice())).collect();
         for cast in &mut casts {
