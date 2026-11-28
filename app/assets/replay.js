@@ -192,6 +192,8 @@ window.BarasReplay = (() => {
     let pan = { x: 0, y: 0 };
     // Ids of the selected entities: at most one per column of cards
     let highlights = [];
+    // The one from the right column, marked in its own colour
+    let rightPick = null;
     let raf = 0;
     // A span of the fight to play over and over ({ from, to }), or null
     let loop = null;
@@ -236,6 +238,7 @@ window.BarasReplay = (() => {
         heal: v("--color-success", "#5fd98e"),
         dps: v("--swtor-orange", "#ff8c42"),
         gold: v("--swtor-gold", "#c9a227"),
+        pickRight: v("--replay-pick-right", "#f0306a"),
       };
     }
 
@@ -414,9 +417,14 @@ window.BarasReplay = (() => {
 
     // Where an entity walked over the last seconds, fading with age. `shown`
     // tells whether a past position is on the map being drawn.
+    // Colour a selected entity is marked in: gold, or the right column's
+    const pickColor = (id) => (id === rightPick ? colors.pickRight : colors.gold);
+
+    // The right column's trail is a row of dots, the left's a line
     function drawTrail(e, v, onShown, shown) {
+      const dotted = e.id === rightPick;
       ctx.save();
-      ctx.strokeStyle = colors.gold;
+      ctx.strokeStyle = ctx.fillStyle = pickColor(e.id);
       ctx.lineWidth = 2.5;
       ctx.lineCap = "round";
       let prev = null;
@@ -429,8 +437,14 @@ window.BarasReplay = (() => {
         const s = stateAt(e, at, duration, onShown);
         const point = s && !s.dead && shown(s) ? s : null;
         // A teleport is not a walk
-        if (prev && point && Math.hypot(point.x - prev.x, point.y - prev.y) <= SNAP_DIST) {
-          ctx.globalAlpha = 0.75 * (1 - (time - at) / TRAIL_SECS);
+        ctx.globalAlpha = 0.75 * (1 - (time - at) / TRAIL_SECS);
+        if (dotted) {
+          if (point && k <= last) {
+            ctx.beginPath();
+            ctx.arc(v.sx(point.x), v.sy(point.y), 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (prev && point && Math.hypot(point.x - prev.x, point.y - prev.y) <= SNAP_DIST) {
           ctx.beginPath();
           ctx.moveTo(v.sx(prev.x), v.sy(prev.y));
           ctx.lineTo(v.sx(point.x), v.sy(point.y));
@@ -452,8 +466,8 @@ window.BarasReplay = (() => {
       const alpha = (s.dead ? 0.35 : 1) * (highlights.length && !selected ? UNSELECTED_ALPHA : 1);
       ctx.globalAlpha = alpha;
       if (selected) {
-        // A soft gold halo, so the selection reads at a glance
-        ctx.fillStyle = colors.gold;
+        // A soft halo in its colour, so the selection reads at a glance
+        ctx.fillStyle = pickColor(e.id);
         ctx.globalAlpha = 0.28;
         ctx.beginPath();
         ctx.arc(x, y, r + 11 * zoom, 0, TAU);
@@ -490,7 +504,7 @@ window.BarasReplay = (() => {
           ctx.strokeStyle = colors.bg;
           ctx.stroke();
           ctx.lineWidth = 4;
-          ctx.strokeStyle = colors.gold;
+          ctx.strokeStyle = pickColor(e.id);
         } else {
           ctx.globalAlpha = alpha * 0.9;
           ctx.lineWidth = 2;
@@ -528,7 +542,7 @@ window.BarasReplay = (() => {
         ctx.stroke();
       }
       ctx.lineWidth = ringed ? 4 : 2;
-      ctx.strokeStyle = ringed ? colors.gold : tint;
+      ctx.strokeStyle = ringed ? pickColor(e.id) : tint;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
       ctx.stroke();
@@ -608,7 +622,7 @@ window.BarasReplay = (() => {
         if ((e.is_boss || highlights.includes(e.id)) && visible(i) && !states[i].dead) {
           const to = byId.get(targetAt(e, time));
           if (to != null && to !== i && visible(to)) {
-            drawTargetLine(v, states[i], states[to], highlights.includes(e.id) ? colors.gold : colors.npc);
+            drawTargetLine(v, states[i], states[to], highlights.includes(e.id) ? pickColor(e.id) : colors.npc);
           }
         }
       });
@@ -784,8 +798,9 @@ window.BarasReplay = (() => {
         pan = { x: 0, y: 0 };
         requestDraw();
       },
-      setHighlights(ids) {
-        highlights = ids;
+      setHighlights(left, right) {
+        highlights = [left, right].filter((id) => id != null);
+        rightPick = right;
         requestDraw();
       },
       // Map entries and the phase spans; images follow one by one (setMapImage)

@@ -111,6 +111,7 @@ pub(super) fn EntityCard(index: usize) -> Element {
             id: card_id(id),
             class: "replay-card",
             class: if selected { "selected" },
+            class: if highlight().right == Some(id) { "pick-right" },
             class: if view.dead { "dead" },
             class: if elsewhere { "elsewhere" },
             class: if entity.faction == Some(PvpFaction::Friendly) { "team-friendly" },

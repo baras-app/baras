@@ -16,6 +16,8 @@
 }
 
 .replay-layout {
+  /* Marks the selection of the right column; the left column's is gold */
+  --replay-pick-right: #f0306a;
   display: grid;
   min-width: 860px;
   grid-template-columns: minmax(200px, 260px) minmax(0, 1fr) minmax(200px, 260px);
@@ -188,6 +190,10 @@
 
 .replay-card.selected {
   border-color: var(--swtor-gold);
+}
+
+.replay-card.selected.pick-right {
+  border-color: var(--replay-pick-right);
 }
 
 .replay-card.elsewhere {
@@ -627,6 +633,7 @@
 
 .replay-focus.right {
   right: 8px;
+  border-color: var(--replay-pick-right);
 }
 
 /* Damage bottom left, healing bottom right */
