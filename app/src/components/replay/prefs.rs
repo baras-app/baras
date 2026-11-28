@@ -7,7 +7,8 @@ pub(super) struct Prefs {
     /// The user's choice for compact cards; None leaves it to how crowded a column is
     pub compact: Option<bool>,
     pub show_unnamed: bool,
-    pub show_rings: bool,
+    /// Range rings round the highlighted entity of the left column, and of the right
+    pub show_rings: (bool, bool),
     pub show_cones: bool,
     /// Which meter boxes are over the map, in the order of `Metric::ALL`
     pub meters: [bool; 4],
@@ -25,7 +26,7 @@ pub(super) struct Prefs {
 pub(super) static PREFS: GlobalSignal<Prefs> = Signal::global(|| Prefs {
     compact: None,
     show_unnamed: false,
-    show_rings: false,
+    show_rings: (false, false),
     show_cones: false,
     meters: [false; 4],
     recent: false,

@@ -158,11 +158,18 @@ pub(super) fn Controls() -> Element {
                     "Unnamed NPCs"
                 }
                 div { class: "replay-option",
+                    "Ranges"
                     button {
-                        class: if show_rings() { "replay-toggle active" } else { "replay-toggle" },
-                        title: "Rings at 4, 10 and 30 metres round the selected entities, measured from their edge",
-                        onclick: move |_| show_rings.set(!show_rings()),
-                        "Ranges"
+                        class: if show_rings().0 { "replay-toggle active" } else { "replay-toggle" },
+                        title: "Rings at 4, 10 and 30 metres round the selected player",
+                        onclick: move |_| show_rings.write().0 ^= true,
+                        "Player"
+                    }
+                    button {
+                        class: if show_rings().1 { "replay-toggle active" } else { "replay-toggle" },
+                        title: "Rings at 4, 10 and 30 metres round the selected enemy, measured from its edge",
+                        onclick: move |_| show_rings.write().1 ^= true,
+                        "Enemy"
                     }
                     button {
                         class: if show_cones() { "replay-toggle active" } else { "replay-toggle" },
