@@ -27,6 +27,11 @@ window.BarasReplay = (() => {
   // Playback seconds a different map must stay the best before it is shown
   const MAP_HOLD_SECS = 1;
   // Zoom range: far enough out to see a whole page from a framed fight, in to a few metres
+  // Ranges the rings round a selected entity mark, in metres
+  const RING_METRES = [4, 10, 30];
+  // The cone in front of a boss: a quarter circle reaching this far past its edge
+  const CONE_REACH = 10;
+  const CONE_HALF_ANGLE = Math.PI / 4;
   const MIN_SCALE = 0.1;
   const MAX_SCALE = 60;
   // Zoom per wheel pixel (one notch is about 100): roughly 15% a notch
@@ -205,6 +210,9 @@ window.BarasReplay = (() => {
     let scaleCb = null;
     // Nameless NPCs are invisible helpers that mechanics are scripted on
     let showUnnamed = false;
+    // Range rings round the selected entities, and a cone in front of bosses
+    let showRings = false;
+    let showCones = false;
     let destroyed = false;
     let colors = {};
     // Maps: entries, their images, phase spans, the pinned entry (null = follow the raid)
@@ -420,6 +428,81 @@ window.BarasReplay = (() => {
     // Colour a selected entity is marked in: gold, or the right column's
     const pickColor = (id) => (id === rightPick ? colors.pickRight : colors.gold);
 
+    // Screen angle an entity faces: world direction (-sin f, -cos f)
+    function facingDir(s, v) {
+      const f = (s.facing * Math.PI) / 180;
+      return Math.atan2((v.flipY ? 1 : -1) * Math.cos(f), (v.flipX ? 1 : -1) * Math.sin(f));
+    }
+
+    // Circles at the ranges abilities come in, measured like the game does: from the entity's edge
+    function drawRings(e, s, v) {
+      const x = v.sx(s.x);
+      const y = v.sy(s.y);
+      ctx.save();
+      ctx.strokeStyle = ctx.fillStyle = pickColor(e.id);
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 5]);
+      ctx.font = "10px sans-serif";
+      ctx.textAlign = "center";
+      for (const metres of RING_METRES) {
+        const r = ((e.kind === "Npc" ? e.radius : 0) + metres) * v.k;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.stroke();
+        ctx.globalAlpha = 0.9;
+        ctx.fillText(`${metres} m`, x, y - r - 3);
+      }
+      ctx.restore();
+    }
+
+    // A wedge in front of a boss: where a frontal attack would land. A guide
+    // of fixed shape, not the shape of any one ability.
+    function drawCone(e, s, v) {
+      const x = v.sx(s.x);
+      const y = v.sy(s.y);
+      const dir = facingDir(s, v);
+      ctx.save();
+      ctx.fillStyle = ctx.strokeStyle = colors.npc;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, (e.radius + CONE_REACH) * v.k, dir - CONE_HALF_ANGLE, dir + CONE_HALF_ANGLE);
+      ctx.closePath();
+      ctx.globalAlpha = 0.14;
+      ctx.fill();
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // The distance between the two selected entities, edge to edge, on a line between them
+    function drawGap(v, a, b, sa, sb) {
+      const centres = Math.hypot(sa.x - sb.x, sa.y - sb.y, sa.z - sb.z);
+      const metres = Math.max(0, centres - a.radius - b.radius);
+      const [x0, y0, x1, y1] = [v.sx(sa.x), v.sy(sa.y), v.sx(sb.x), v.sy(sb.y)];
+      const label = `${metres.toFixed(1)} m`;
+      ctx.save();
+      ctx.strokeStyle = colors.text;
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const width = ctx.measureText(label).width + 8;
+      const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
+      ctx.fillStyle = colors.bg;
+      ctx.fillRect(mx - width / 2, my - 8, width, 16);
+      ctx.fillStyle = colors.text;
+      ctx.fillText(label, mx, my);
+      ctx.restore();
+    }
+
     function drawTrail(e, v, onShown, shown) {
       ctx.save();
       ctx.strokeStyle = pickColor(e.id);
@@ -467,9 +550,8 @@ window.BarasReplay = (() => {
         ctx.globalAlpha = alpha;
       }
 
-      // Facing arc: world direction (-sin f, -cos f)
-      const f = (s.facing * Math.PI) / 180;
-      const dir = Math.atan2((v.flipY ? 1 : -1) * Math.cos(f), (v.flipX ? 1 : -1) * Math.sin(f));
+      // Facing arc
+      const dir = facingDir(s, v);
       // Players are ringed by role (tank, healer or damage); in PvP by side
       // instead: friends blue, enemies red, grey until the side is known
       const side = e.faction === "friendly" ? colors.player : e.faction === "enemy" ? colors.npc : colors.muted;
@@ -623,6 +705,14 @@ window.BarasReplay = (() => {
           drawTrail(e, v, onShown, (s) => !onShown || onShown(s.x, s.y, s.z));
         }
       });
+      const picked = highlights.map((id) => byId.get(id)).filter((i) => i != null && visible(i));
+      if (showCones) {
+        entities.forEach((e, i) => {
+          if (e.is_boss && visible(i) && !states[i].dead) drawCone(e, states[i], v);
+        });
+      }
+      if (showRings) for (const i of picked) drawRings(entities[i], states[i], v);
+      if (picked.length === 2) drawGap(v, entities[picked[0]], entities[picked[1]], states[picked[0]], states[picked[1]]);
       // NPCs under players, the highlighted entities on top
       for (const pass of ["Npc", "Companion", "Player"]) {
         entities.forEach((e, i) => {
@@ -782,6 +872,14 @@ window.BarasReplay = (() => {
       },
       setShowUnnamed(on) {
         showUnnamed = on;
+        requestDraw();
+      },
+      setRings(on) {
+        showRings = on;
+        requestDraw();
+      },
+      setCones(on) {
+        showCones = on;
         requestDraw();
       },
       // Default zoom, recentred

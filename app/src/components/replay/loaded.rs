@@ -148,6 +148,14 @@ impl Loaded {
         e.kind != ReplayEntityKind::Npc && e.faction != Some(PvpFaction::Enemy)
     }
 
+    /// Metres between two entities at `t`, rounded to a tenth. The log gives
+    /// centres; the game measures from edge to edge.
+    pub fn gap(&self, a: &ReplayEntity, b: &ReplayEntity, t: f32) -> Option<f32> {
+        let (p, q) = (position_at(a, t)?, position_at(b, t)?);
+        let d = ((p.0 - q.0).powi(2) + (p.1 - q.1).powi(2) + (p.2 - q.2).powi(2)).sqrt();
+        Some(((d - a.radius - b.radius).max(0.0) * 10.0).round() / 10.0)
+    }
+
     /// Whether the entity is in the fight at `t` (players always are)
     pub fn is_present(&self, e: &ReplayEntity, t: f32) -> bool {
         if e.kind != ReplayEntityKind::Npc {
@@ -278,13 +286,7 @@ impl Loaded {
             .get(e.targets.partition_point(|(at, _)| *at <= t).wrapping_sub(1))
             .and_then(|(_, id)| *id)
             .and_then(|id| self.index_of.get(&id).copied());
-        if let Some(target) = view.target.map(|i| &self.data.entities[i])
-            && let (Some(a), Some(b)) = (position_at(e, t), position_at(target, t))
-        {
-            let d = ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2) + (a.2 - b.2).powi(2)).sqrt();
-            // The log gives centres; the game measures to the edge of the target
-            view.target_distance = Some(((d - target.radius).max(0.0) * 10.0).round() / 10.0);
-        }
+        view.target_distance = view.target.and_then(|i| self.gap(e, &self.data.entities[i], t));
 
         if let Some(casts) = self.casts_of.get(&e.id) {
             let last = casts.partition_point(|c| self.data.casts[*c].start <= t).checked_sub(1);

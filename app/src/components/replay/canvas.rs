@@ -34,6 +34,10 @@ extern "C" {
     fn set_scale(this: &Handle, scale: f64);
     #[wasm_bindgen(method, js_name = setShowUnnamed)]
     fn set_show_unnamed(this: &Handle, on: bool);
+    #[wasm_bindgen(method, js_name = setRings)]
+    fn set_rings(this: &Handle, on: bool);
+    #[wasm_bindgen(method, js_name = setCones)]
+    fn set_cones(this: &Handle, on: bool);
     #[wasm_bindgen(method, js_name = resetView)]
     fn reset_view(this: &Handle);
     #[wasm_bindgen(method, js_name = setHighlights)]
@@ -163,6 +167,16 @@ impl Player {
     /// Whether NPCs with no name are drawn
     pub fn set_show_unnamed(&self, on: bool) {
         self.handle.set_show_unnamed(on);
+    }
+
+    /// Range rings round the highlighted entities
+    pub fn set_rings(&self, on: bool) {
+        self.handle.set_rings(on);
+    }
+
+    /// A cone in front of each boss
+    pub fn set_cones(&self, on: bool) {
+        self.handle.set_cones(on);
     }
 
     /// Default zoom, recentred
