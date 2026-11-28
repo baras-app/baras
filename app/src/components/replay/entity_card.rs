@@ -64,7 +64,7 @@ fn icon_row(title: &'static str, icons: &[IconView], more: usize, target: &str) 
 #[component]
 pub(super) fn EntityCard(
     index: usize,
-    /// Its column is too short for full cards: shown compact
+    /// Its column is too short for full cards: shown compact unless the user chose otherwise
     crowded: bool,
 ) -> Element {
     let state = use_context::<ReplayState>();
@@ -103,7 +103,7 @@ pub(super) fn EntityCard(
         .filter(|_| elsewhere)
         .and_then(|on| maps.read().get(on).map(map_label));
     // Compact: no buffs or debuffs; the highlighted card stays full
-    let is_compact = ((state.compact)() || crowded) && !selected;
+    let is_compact = (state.compact)().unwrap_or(crowded) && !selected;
     let on_recap = state.on_recap;
     let name = entity.name.clone();
     let european = state.european;
