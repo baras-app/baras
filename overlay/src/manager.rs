@@ -5,7 +5,7 @@
 #![allow(clippy::too_many_arguments)]
 
 use crate::platform::{MonitorInfo, NativeOverlay, OverlayConfig, OverlayPlatform, PlatformError, snap};
-use crate::renderer::Renderer;
+use crate::renderer::{CornerRadii, Renderer};
 use tiny_skia::Color;
 
 /// A managed overlay window with its own renderer
@@ -141,21 +141,12 @@ impl OverlayWindow {
     }
 
     /// Draw a filled rectangle with independent top/bottom corner radii
-    pub fn fill_corner_rounded_rect(
-        &mut self,
-        x: f32,
-        y: f32,
-        w: f32,
-        h: f32,
-        top_radius: f32,
-        bottom_radius: f32,
-        color: Color,
-    ) {
+    pub fn fill_corner_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radii: CornerRadii, color: Color) {
         let width = self.platform.width();
         let height = self.platform.height();
         if let Some(buffer) = self.platform.pixel_buffer() {
             self.renderer
-                .fill_corner_rounded_rect(buffer, width, height, x, y, w, h, top_radius, bottom_radius, color);
+                .fill_corner_rounded_rect(buffer, width, height, x, y, w, h, radii, color);
         }
     }
 
@@ -209,6 +200,25 @@ impl OverlayWindow {
         if let Some(buffer) = self.platform.pixel_buffer() {
             self.renderer
                 .stroke_rounded_rect(buffer, width, height, x, y, w, h, radius, stroke_width, color);
+        }
+    }
+
+    /// Stroke a rectangle outline with per-corner radii
+    pub fn stroke_corner_rounded_rect(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        radii: CornerRadii,
+        stroke_width: f32,
+        color: Color,
+    ) {
+        let width = self.platform.width();
+        let height = self.platform.height();
+        if let Some(buffer) = self.platform.pixel_buffer() {
+            self.renderer
+                .stroke_corner_rounded_rect(buffer, width, height, x, y, w, h, radii, stroke_width, color);
         }
     }
 

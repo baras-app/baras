@@ -378,7 +378,7 @@ impl Renderer {
         pixmap.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
     }
 
-    /// Draw a filled rectangle with independent top/bottom corner radii.
+    /// Draw a filled rectangle with per-corner radii (see [`CornerRadii`]).
     /// Used for depleting fills inside rounded containers: square top edge
     /// while partial, so the fill hugs the container's bottom rounding
     /// without poking past it.
@@ -391,8 +391,7 @@ impl Renderer {
         y: f32,
         w: f32,
         h: f32,
-        top_radius: f32,
-        bottom_radius: f32,
+        radii: CornerRadii,
         color: Color,
     ) {
         if w <= 0.0 || h <= 0.0 {
@@ -403,7 +402,7 @@ impl Renderer {
             return;
         };
 
-        let Some(path) = create_corner_rounded_rect_path(x, y, w, h, top_radius, bottom_radius) else {
+        let Some(path) = create_corner_rounded_rect_path(x, y, w, h, radii) else {
             return;
         };
 
@@ -480,6 +479,23 @@ impl Renderer {
         stroke_width: f32,
         color: Color,
     ) {
+        self.stroke_corner_rounded_rect(buffer, width, height, x, y, w, h, [radius; 4], stroke_width, color);
+    }
+
+    /// Stroke a rectangle outline with per-corner radii (see [`CornerRadii`])
+    pub fn stroke_corner_rounded_rect(
+        &self,
+        buffer: &mut [u8],
+        width: u32,
+        height: u32,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        radii: CornerRadii,
+        stroke_width: f32,
+        color: Color,
+    ) {
         if w <= 0.0 || h <= 0.0 {
             return;
         }
@@ -488,8 +504,9 @@ impl Renderer {
             return;
         };
 
-        let path = create_rounded_rect_path(x, y, w, h, radius);
-        let Some(path) = path else { return };
+        let Some(path) = create_corner_rounded_rect_path(x, y, w, h, radii) else {
+            return;
+        };
 
         let mut paint = Paint::default();
         paint.set_color(color);
@@ -765,49 +782,44 @@ impl Default for Renderer {
 
 /// Create a rounded rectangle path
 fn create_rounded_rect_path(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<tiny_skia::Path> {
-    create_corner_rounded_rect_path(x, y, w, h, r, r)
+    create_corner_rounded_rect_path(x, y, w, h, [r; 4])
 }
 
-/// Rounded rect path with independent top/bottom corner radii (either may be 0
-/// for square corners on that edge).
-fn create_corner_rounded_rect_path(
-    x: f32,
-    y: f32,
-    w: f32,
-    h: f32,
-    top_r: f32,
-    bottom_r: f32,
-) -> Option<tiny_skia::Path> {
-    let top_r = top_r.min(w / 2.0).min(h / 2.0);
-    let bottom_r = bottom_r.min(w / 2.0).min(h / 2.0);
+/// Corner radii clockwise from the top-left: top-left, top-right, bottom-right,
+/// bottom-left. 0 is a square corner.
+pub type CornerRadii = [f32; 4];
+
+/// Rounded rect path with independent corner radii
+fn create_corner_rounded_rect_path(x: f32, y: f32, w: f32, h: f32, radii: CornerRadii) -> Option<tiny_skia::Path> {
+    let [tl, tr, br, bl] = radii.map(|r| r.min(w / 2.0).min(h / 2.0));
 
     let mut pb = PathBuilder::new();
 
     // Start at top-left, after the corner
-    pb.move_to(x + top_r, y);
+    pb.move_to(x + tl, y);
 
     // Top edge and top-right corner
-    pb.line_to(x + w - top_r, y);
-    if top_r > 0.0 {
-        pb.quad_to(x + w, y, x + w, y + top_r);
+    pb.line_to(x + w - tr, y);
+    if tr > 0.0 {
+        pb.quad_to(x + w, y, x + w, y + tr);
     }
 
     // Right edge and bottom-right corner
-    pb.line_to(x + w, y + h - bottom_r);
-    if bottom_r > 0.0 {
-        pb.quad_to(x + w, y + h, x + w - bottom_r, y + h);
+    pb.line_to(x + w, y + h - br);
+    if br > 0.0 {
+        pb.quad_to(x + w, y + h, x + w - br, y + h);
     }
 
     // Bottom edge and bottom-left corner
-    pb.line_to(x + bottom_r, y + h);
-    if bottom_r > 0.0 {
-        pb.quad_to(x, y + h, x, y + h - bottom_r);
+    pb.line_to(x + bl, y + h);
+    if bl > 0.0 {
+        pb.quad_to(x, y + h, x, y + h - bl);
     }
 
     // Left edge and top-left corner
-    pb.line_to(x, y + top_r);
-    if top_r > 0.0 {
-        pb.quad_to(x, y, x + top_r, y);
+    pb.line_to(x, y + tl);
+    if tl > 0.0 {
+        pb.quad_to(x, y, x + tl, y);
     }
 
     pb.close();

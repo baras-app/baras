@@ -1532,8 +1532,7 @@ impl RaidOverlay {
                         fill_y,
                         size_px,
                         fill_height,
-                        top_radius,
-                        corner_radius,
+                        [top_radius, top_radius, corner_radius, corner_radius],
                         fill_color,
                     );
                 }

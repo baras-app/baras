@@ -1,19 +1,24 @@
 //! `[−] label [+]` controls drawn by `OverlayFrame` in move mode
 
 use crate::frame::OverlayFrame;
+use crate::widgets::colors;
 use tiny_skia::Color;
 
-/// Gap between the window edge and the panel
-const PANEL_INSET: f32 = 4.0;
 /// Gap between the panel edge and the buttons
 const PANEL_PAD: f32 = 4.0;
 const PANEL_RADIUS: f32 = 5.0;
-const INSET: f32 = PANEL_INSET + PANEL_PAD;
 const BUTTON: f32 = 18.0;
 const GAP: f32 = 4.0;
 const ROW_GAP: f32 = 4.0;
 const FONT_SIZE: f32 = 12.0;
 const BUTTON_RADIUS: f32 = 3.0;
+/// Matches the move-mode window border
+const PANEL_BORDER: f32 = 2.0;
+/// − and + are drawn as bars, so they centre exactly whatever the font
+const GLYPH_LENGTH: f32 = 8.0;
+const GLYPH_THICKNESS: f32 = 2.0;
+/// Baseline offset below centre for label digits, half the cap height
+const CAP_OFFSET: f32 = FONT_SIZE * 0.35;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StepperId {
@@ -22,7 +27,7 @@ pub enum StepperId {
     RaidColumns,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StepRequest {
     pub id: StepperId,
     /// -1 or +1
@@ -67,8 +72,8 @@ pub(crate) struct StepperLayout {
 }
 
 impl StepperLayout {
-    /// The panel sits in the bottom-left, its bottom edge at `bottom`, clear of the
-    /// headers that fill the top. Rows stack downward inside it; every label gets
+    /// The panel sits flush in the bottom-left corner, its bottom edge at `bottom`,
+    /// clear of the headers that fill the top. Rows stack downward inside it; every label gets
     /// the widest label's width.
     pub fn new(label_widths: &[f32], bottom: f32) -> Self {
         let label_width = label_widths.iter().copied().fold(0.0, f32::max);
@@ -80,18 +85,18 @@ impl StepperLayout {
                 let y = panel_y + PANEL_PAD + i as f32 * (BUTTON + ROW_GAP);
                 StepperRow {
                     minus: Rect {
-                        x: INSET,
+                        x: PANEL_PAD,
                         y,
                         w: BUTTON,
                         h: BUTTON,
                     },
                     plus: Rect {
-                        x: INSET + BUTTON + GAP * 2.0 + label_width,
+                        x: PANEL_PAD + BUTTON + GAP * 2.0 + label_width,
                         y,
                         w: BUTTON,
                         h: BUTTON,
                     },
-                    label_x: INSET + BUTTON + GAP,
+                    label_x: PANEL_PAD + BUTTON + GAP,
                     label_width,
                 }
             })
@@ -100,7 +105,7 @@ impl StepperLayout {
         Self {
             rows,
             bounds: Rect {
-                x: PANEL_INSET,
+                x: 0.0,
                 y: panel_y,
                 w: width + PANEL_PAD * 2.0,
                 h: height + PANEL_PAD * 2.0,
@@ -110,9 +115,9 @@ impl StepperLayout {
         }
     }
 
-    /// Whether the panel clears the top inset and the right edge `right`
+    /// Whether the panel clears the top edge and the right edge `right`
     pub fn fits(&self, right: f32) -> bool {
-        self.bounds.y >= PANEL_INSET && self.bounds.x + self.bounds.w <= right
+        self.bounds.y >= 0.0 && self.bounds.x + self.bounds.w <= right
     }
 
     /// The request for a click at (x, y), if it lands on a − or + button
@@ -139,40 +144,66 @@ impl OverlayFrame {
         StepperLayout::new(&widths, bottom)
     }
 
-    pub(crate) fn draw_steppers(&mut self, steppers: &[Stepper], layout: &StepperLayout) {
-        // A near-opaque panel, so the controls read over the header and rows beneath
-        let panel_bg = Color::from_rgba8(12, 12, 14, 245);
-        let panel_border = Color::from_rgba8(255, 255, 255, 70);
-        let button_bg = Color::from_rgba8(58, 58, 64, 255);
+    /// `held` lights the button being pressed
+    pub(crate) fn draw_steppers(&mut self, steppers: &[Stepper], layout: &StepperLayout, held: Option<StepRequest>) {
+        // A darker, near-opaque shade of the overlay's own background, so the panel
+        // reads as part of the window over the header and rows beneath
+        let [r, g, b, _] = self.background_color();
+        let shade = |c: u8| (f32::from(c) * 0.5) as u8;
+        let panel_bg = Color::from_rgba8(shade(r), shade(g), shade(b), 240);
+        let button_bg = Color::from_rgba8(255, 255, 255, 18);
+        let button_pressed = Color::from_rgba8(255, 255, 255, 70);
         let text_color = Color::from_rgba8(240, 240, 240, 255);
-        let b = layout.bounds;
-        self.fill_rounded_rect(b.x, b.y, b.w, b.h, PANEL_RADIUS, panel_bg);
-        self.stroke_rounded_rect(
-            b.x + 0.5,
-            b.y + 0.5,
-            b.w - 1.0,
-            b.h - 1.0,
-            PANEL_RADIUS,
-            1.0,
-            panel_border,
+
+        // The bottom-left corner follows the window's rounding. The fill covers the
+        // window border there, so the panel's own left and bottom sides retrace it
+        // (same inset, width and radius as the frame's move-mode border), keeping
+        // the window outline unbroken with the panel inside it
+        let p = layout.bounds;
+        let corner = self.corner_radius();
+        self.fill_corner_rounded_rect(p.x, p.y, p.w, p.h, [0.0, PANEL_RADIUS, 0.0, corner], panel_bg);
+        let inset = PANEL_BORDER / 2.0;
+        self.stroke_corner_rounded_rect(
+            p.x + inset,
+            p.y + inset,
+            p.w - PANEL_BORDER,
+            p.h - PANEL_BORDER,
+            [0.0, PANEL_RADIUS - inset, 0.0, (corner - inset).max(0.0)],
+            PANEL_BORDER,
+            colors::frame_border(),
         );
+
         for (row, stepper) in layout.rows.iter().zip(steppers) {
-            for (rect, glyph) in [(row.minus, "−"), (row.plus, "+")] {
-                self.fill_rounded_rect(rect.x, rect.y, rect.w, rect.h, BUTTON_RADIUS, button_bg);
-                let (tw, th) = self.measure_text(glyph, FONT_SIZE);
-                self.draw_text_glowed(
-                    glyph,
-                    rect.x + (rect.w - tw) / 2.0,
-                    rect.y + (rect.h + th) / 2.0,
-                    FONT_SIZE,
+            for (rect, delta) in [(row.minus, -1), (row.plus, 1)] {
+                let pressed = held == Some(StepRequest { id: stepper.id, delta });
+                let bg = if pressed { button_pressed } else { button_bg };
+                self.fill_rounded_rect(rect.x, rect.y, rect.w, rect.h, BUTTON_RADIUS, bg);
+                // Whole pixels keep the bars crisp
+                let cx = (rect.x + rect.w / 2.0).round();
+                let cy = (rect.y + rect.h / 2.0).round();
+                let (half_len, half_thick) = (GLYPH_LENGTH / 2.0, GLYPH_THICKNESS / 2.0);
+                self.fill_rect(
+                    cx - half_len,
+                    cy - half_thick,
+                    GLYPH_LENGTH,
+                    GLYPH_THICKNESS,
                     text_color,
                 );
+                if delta > 0 {
+                    self.fill_rect(
+                        cx - half_thick,
+                        cy - half_len,
+                        GLYPH_THICKNESS,
+                        GLYPH_LENGTH,
+                        text_color,
+                    );
+                }
             }
-            let (tw, th) = self.measure_text(&stepper.label, FONT_SIZE);
+            let (tw, _) = self.measure_text(&stepper.label, FONT_SIZE);
             self.draw_text_glowed(
                 &stepper.label,
                 row.label_x + (row.label_width - tw) / 2.0,
-                row.minus.y + (BUTTON + th) / 2.0,
+                row.minus.y + BUTTON / 2.0 + CAP_OFFSET,
                 FONT_SIZE,
                 text_color,
             );
