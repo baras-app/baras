@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- One deliberate instance of every issue kind ui-check reports, and a clean zone it must leave alone -->
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100vh; overflow: hidden; font: 16px sans-serif; }
+  table { border-collapse: collapse; }
+  td, th { font-size: 13px; padding: 2px 6px; }
+</style>
+
+<div data-expect="clipped-text" style="width: 60px; overflow: hidden; white-space: nowrap">A label far too long for sixty pixels</div>
+
+<div data-expect="offscreen-control"><button style="position: absolute; left: 1400px; top: 20px">Unreachable</button></div>
+
+<div data-expect="popover-offscreen"><div class="nav-menu-list" style="position: absolute; left: 20px; top: 600px; height: 200px; width: 120px">menu</div></div>
+
+<div data-expect="crushed-scroller" style="height: 60px; overflow-y: auto">
+  <table><tbody>
+    <tr><td>Row</td></tr><tr><td>Row</td></tr><tr><td>Row</td></tr><tr><td>Row</td></tr><tr><td>Row</td></tr>
+    <tr><td>Row</td></tr><tr><td>Row</td></tr><tr><td>Row</td></tr><tr><td>Row</td></tr><tr><td>Row</td></tr>
+  </tbody></table>
+</div>
+
+<table data-expect="tiny-table-text"><tbody><tr><td style="font-size: 10px">Small print</td></tr></tbody></table>
+
+<table data-expect="clipped-number" style="table-layout: fixed; width: 30px"><tbody>
+  <tr><td style="overflow: hidden; white-space: nowrap; padding: 0">1,234,567</td></tr>
+</tbody></table>
+
+<div data-expect="none">
+  <button>Fine</button>
+  <div style="height: 200px; overflow-y: auto">
+    <table><thead><tr><th>Name</th><th>DPS</th></tr></thead><tbody><tr><td>Player</td><td>12,345</td></tr></tbody></table>
+  </div>
+  <div style="width: 60px; overflow-x: auto; white-space: nowrap">Scrolls, so nothing is lost</div>
+</div>

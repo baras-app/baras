@@ -42,6 +42,11 @@ css-check:
   python3 scripts/check_css_sizing.py
   python3 scripts/tests/test_check_css_sizing.py
 
+# Render every page at small window sizes in headless Chromium and fail on clipped, off-screen or unreadable content (needs `just dev` running; args: --only ID, --sizes WxH, --selftest)
+ui-check *args:
+  node scripts/ui-check/run.mjs --selftest
+  node scripts/ui-check/run.mjs {{args}}
+
 # Everything the Check workflow gates on: formatting, clippy with warnings as errors, and tests
 lint: css-check
   cargo fmt --all --check
