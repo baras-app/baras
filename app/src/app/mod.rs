@@ -16,8 +16,8 @@ use crate::components::{
     use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard, use_toast, use_toast_provider,
 };
 use crate::types::{
-    AreaVisitInfo, LogFileInfo, MainTab, MetricType, OverlaySettings, OverlayType, SessionInfo, UiSessionState,
-    UpdateInfo,
+    AreaVisitInfo, LogFileInfo, MainTab, MetricType, OverlaySettings, OverlayStepPatch, OverlayType, SessionInfo,
+    UiSessionState, UpdateInfo,
 };
 
 mod helpers;
@@ -132,6 +132,12 @@ pub fn App() -> Element {
     // Raid frame OCR name recognition, as set in Settings (never available on macOS)
     let mut ocr_enabled = use_signal(|| false);
     use_context_provider(|| crate::utils::LightTheme(light_theme));
+    let mut pending_step = use_context_provider(|| Signal::new(None::<OverlayStepPatch>));
+    // An overlay's move-mode step button changed one setting; the backend already saved it
+    api::use_tauri_payload("overlay-step", move |patch: OverlayStepPatch| {
+        let _ = pending_step.try_write().map(|mut w| *w = Some(patch.clone()));
+        let _ = overlay_settings.try_write().map(|mut w| patch.apply(&mut w));
+    });
     let mut app_version = use_signal(String::new);
 
     // Update state

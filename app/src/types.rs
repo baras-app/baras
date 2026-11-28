@@ -43,6 +43,7 @@ pub use baras_types::{
     MitigationType,
     OverlayAppearanceConfig,
     OverlaySettings,
+    OverlayStepPatch,
     PersonalOverlayConfig,
     PersonalStat,
     PositionAxis,

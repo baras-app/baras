@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
 
 use crate::api;
-use crate::types::{OverlayAppearanceConfig, OverlaySettings};
+use crate::types::{OverlayAppearanceConfig, OverlaySettings, OverlayStepPatch};
 
 /// Draft of the overlay settings being edited. Edits mark the draft dirty and
 /// schedule a debounced live preview; Save in the panel footer persists them.
@@ -19,6 +19,7 @@ pub struct SettingsDraft {
 }
 
 pub fn use_settings_draft(settings: Signal<OverlaySettings>) -> SettingsDraft {
+    let mut pending_step = use_context::<Signal<Option<OverlayStepPatch>>>();
     let draft = SettingsDraft {
         #[allow(clippy::redundant_closure)]
         settings: use_signal(|| settings()),
@@ -27,8 +28,19 @@ pub fn use_settings_draft(settings: Signal<OverlaySettings>) -> SettingsDraft {
         preview_request_id: use_signal(|| 0),
     };
     // Follow the persisted settings one way: any save, profile load (header,
-    // panel or role auto-switch) or late config load resets the draft
-    use_effect(move || draft.replace(settings()));
+    // panel or role auto-switch) or late config load resets the draft. An overlay
+    // step button patches it instead, keeping unsaved edits. The first run only
+    // drops a patch left from before the page opened: `settings` already has it
+    let mut mounted = false;
+    use_effect(move || {
+        let latest = settings();
+        let step = pending_step.write().take();
+        match step {
+            Some(patch) if mounted => draft.patch(&patch),
+            _ => draft.replace(latest),
+        }
+        mounted = true;
+    });
     draft
 }
 
@@ -82,6 +94,12 @@ impl SettingsDraft {
         current.set(settings);
         has_changes.set(false);
         *request_id.write() += 1;
+    }
+
+    /// Apply an overlay step button's change without dirtying the draft or previewing
+    pub fn patch(&self, patch: &OverlayStepPatch) {
+        let mut settings = self.settings;
+        patch.apply(&mut settings.write());
     }
 
     /// Unmount cleanup (leaving the Overlays page): stop any pending preview;
