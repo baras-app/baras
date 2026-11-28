@@ -1131,44 +1131,12 @@ impl EventProcessor {
         let Some(enc) = cache.current_encounter() else {
             return;
         };
-
-        let Some(idx) = enc.active_boss_idx() else {
+        if !enc.victory_trigger_armed() {
+            return;
+        }
+        let Some(boss_def) = enc.active_boss_definition() else {
             return;
         };
-
-        let boss_def = &enc.boss_definitions()[idx];
-
-        // The effects this boss sheds while it resets must not read as a kill
-        if boss_def.wipe_revokes_victory && enc.all_players_dead {
-            return;
-        }
-
-        if !boss_def.has_victory_trigger {
-            return;
-        }
-
-        // Check if victory trigger applies to current difficulty
-        if !boss_def.victory_trigger_difficulties.is_empty() {
-            let difficulty_matches = enc
-                .difficulty
-                .as_ref()
-                .map(|d| {
-                    boss_def
-                        .victory_trigger_difficulties
-                        .iter()
-                        .any(|vd| d.matches_config_key(vd))
-                })
-                .unwrap_or(true); // Default to true if difficulty unknown
-
-            if !difficulty_matches {
-                return; // Victory trigger doesn't apply to this difficulty
-            }
-        }
-
-        // Check victory conditions (state guards) first
-        if !boss_def.victory_conditions.is_empty() && !enc.evaluate_conditions(&boss_def.victory_conditions) {
-            return; // Victory conditions not met
-        }
 
         // Build filter context for source/target checking
         let boss_ids = enc.boss_entity_ids();

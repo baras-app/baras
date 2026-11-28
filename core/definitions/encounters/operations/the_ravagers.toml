@@ -462,7 +462,7 @@ id = "master_blaster"
 parsely_slug = "master-and-blaster"
 name = "Master & Blaster"
 difficulties = ["story", "veteran"]
-has_victory_trigger = true
+hold_combat_until_victory = true
 victory_trigger = { type = "effect_removed", effects = [3391331946725697] }
 map_pages = [
     "the_ravagers__map_section_03.webp",
@@ -1475,7 +1475,7 @@ id = "coratanni"
 parsely_slug = "coratanni"
 name = "Coratanni"
 difficulties = ["story", "veteran"]
-has_victory_trigger = true
+hold_combat_until_victory = true
 is_final_boss = true
 victory_trigger = { type = "ability_cast", abilities = [3502391211065344] }
 map_pages = [

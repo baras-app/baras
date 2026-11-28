@@ -468,6 +468,15 @@ impl Trigger {
         }
     }
 
+    /// Whether this trigger is or contains (via AnyOf) `combat_end`.
+    pub fn contains_combat_end(&self) -> bool {
+        match self {
+            Self::CombatEnd => true,
+            Self::AnyOf { conditions } => conditions.iter().any(Self::contains_combat_end),
+            _ => false,
+        }
+    }
+
     /// Collect all timer IDs referenced by this trigger (recursively for AnyOf).
     /// Returns TimerExpires, TimerStarted, and TimerCanceled timer_id values.
     pub fn collect_timer_refs(&self, out: &mut HashSet<String>) {

@@ -136,8 +136,8 @@ pub struct CombatEncounter {
     /// death was inferred from 0 HP rather than a Death event
     pub deaths: Vec<(i64, f32, i64)>,
     pub ended_by_reset: bool,
-    /// Whether the victory trigger has fired (for has_victory_trigger encounters).
-    /// Once true, ExitCombat events will be honored.
+    /// Whether the boss's victory trigger has fired. Decides success; for
+    /// `hold_combat_until_victory` bosses it also lets ExitCombat end the pull.
     pub victory_triggered: bool,
     /// Timestamp when the victory trigger fired (used as encounter end time)
     pub victory_triggered_at: Option<NaiveDateTime>,
@@ -358,14 +358,15 @@ impl CombatEncounter {
         self.active_boss_idx
     }
 
-    /// Check if the active boss has a victory trigger that applies to the current difficulty.
-    /// Returns false when `victory_trigger_difficulties` is set and the current difficulty
-    /// doesn't match (e.g., Trandoshan Squad only has a victory trigger on Master).
-    pub fn has_active_victory_trigger(&self) -> bool {
+    /// Whether the active boss holds the pull open until its victory trigger
+    /// fires (`hold_combat_until_victory`) on the current difficulty. False when
+    /// `victory_trigger_difficulties` is set and doesn't match (e.g. Trandoshan
+    /// Squad only on Master).
+    pub fn holds_until_victory(&self) -> bool {
         let Some(boss) = self.active_boss_definition() else {
             return false;
         };
-        if !boss.has_victory_trigger {
+        if !boss.hold_combat_until_victory {
             return false;
         }
         if boss.victory_trigger_difficulties.is_empty() {
@@ -381,6 +382,50 @@ impl CombatEncounter {
             .unwrap_or(true) // default to true if difficulty unknown
     }
 
+    /// Whether the active boss's victory trigger may fire right now: it has
+    /// one, it applies to this difficulty (an unknown difficulty counts), its
+    /// `victory_conditions` hold, and a `wipe_revokes_victory` boss hasn't wiped.
+    pub fn victory_trigger_armed(&self) -> bool {
+        let Some(boss) = self.active_boss_definition() else {
+            return false;
+        };
+        if boss.victory_trigger.is_none() {
+            return false;
+        }
+        // The effects this boss sheds while it resets must not read as a kill
+        if boss.wipe_revokes_victory && self.all_players_dead {
+            return false;
+        }
+        if !boss.victory_trigger_difficulties.is_empty() {
+            let matches = self
+                .difficulty
+                .as_ref()
+                .map(|d| {
+                    boss.victory_trigger_difficulties
+                        .iter()
+                        .any(|vd| d.matches_config_key(vd))
+                })
+                .unwrap_or(true);
+            if !matches {
+                return false;
+            }
+        }
+        boss.victory_conditions.is_empty() || self.evaluate_conditions(&boss.victory_conditions)
+    }
+
+    /// Whether the victory trigger fired, counting a `combat_end` branch as
+    /// firing when the pull ends with the trigger armed (e.g. every attractor
+    /// dead). Only meaningful once the encounter has ended, which is the only
+    /// time success is decided.
+    pub fn victory_reached(&self) -> bool {
+        self.victory_triggered
+            || (self
+                .active_boss_definition()
+                .and_then(|b| b.victory_trigger.as_ref())
+                .is_some_and(|t| t.contains_combat_end())
+                && self.victory_trigger_armed())
+    }
+
     /// Detect a boss reset: a new live NPC instance of a `single_instance`
     /// entity appearing while a different live instance of the same class is
     /// still tracked. Bosses hold one instance id per pull, so a duplicate
@@ -392,7 +437,7 @@ impl CombatEncounter {
         let Some(boss) = self.active_boss_definition() else {
             return false;
         };
-        if !self.has_active_victory_trigger() {
+        if !self.holds_until_victory() {
             // ExitCombat isn't suppressed here, so no EnterCombat follows: split on the pull itself
             let npc = &event.source_entity;
             return self.detect_boss_pull(event)
@@ -430,7 +475,7 @@ impl CombatEncounter {
         false
     }
 
-    /// A single_instance boss (without a victory trigger) targeting a player
+    /// A single_instance boss (of a fight that doesn't hold until victory) targeting a player
     pub fn detect_boss_pull(&self, event: &CombatEvent) -> bool {
         let npc = &event.source_entity;
         event.effect.effect_id == crate::game_data::effect_id::TARGETSET
@@ -439,7 +484,7 @@ impl CombatEncounter {
             && !npc.health.0.is_zero()
             && !self.prior_dead_npc_log_ids.contains(&npc.log_id)
             && self.boss_definitions().iter().any(|def| {
-                !def.has_victory_trigger
+                !def.hold_combat_until_victory
                     && def
                         .entities
                         .iter()
@@ -865,6 +910,17 @@ impl CombatEncounter {
                 }
             }
 
+            Condition::EntitiesSeen { selector } => {
+                let ids = self.boss_entity_class_ids(selector);
+                self.npcs.values().any(|npc| ids.contains(&npc.class_id))
+            }
+
+            Condition::EntitiesDead { selector } => {
+                let ids = self.boss_entity_class_ids(selector);
+                let mut instances = self.npcs.values().filter(|npc| ids.contains(&npc.class_id)).peekable();
+                instances.peek().is_some() && instances.all(|npc| npc.is_dead || npc.current_hp <= 0)
+            }
+
             Condition::AllOf { conditions } => conditions
                 .iter()
                 .all(|c| self.evaluate_condition_with_timer_snapshot(c, timer_snapshot)),
@@ -875,6 +931,16 @@ impl CombatEncounter {
 
             Condition::Not { condition } => !self.evaluate_condition_with_timer_snapshot(condition, timer_snapshot),
         }
+    }
+
+    /// NPC class IDs of the active boss's entities with these names.
+    fn boss_entity_class_ids(&self, names: &[String]) -> HashSet<i64> {
+        self.active_boss_definition()
+            .into_iter()
+            .flat_map(|def| def.entities.iter())
+            .filter(|e| names.contains(&e.name))
+            .flat_map(|e| e.ids.iter().copied())
+            .collect()
     }
 
     /// Evaluate all conditions (implicitly AND'd). Returns true if all are met.

@@ -16,7 +16,7 @@ id = "zorn_toth"
 parsely_slug = "toth-and-zorn"
 name = "Zorn & Toth"
 difficulties = ["story", "veteran", "master"]
-has_victory_trigger = true
+hold_combat_until_victory = true
 victory_trigger = { type = "entity_death", selector = ["Handler Murdok"] }
 map_pages = [
     "explosive_conflict__map_denova_forest.webp",

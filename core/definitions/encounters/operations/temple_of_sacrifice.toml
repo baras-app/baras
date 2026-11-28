@@ -403,7 +403,7 @@ parsely_slug = "revan"
 name = "Revan"
 difficulties = ["story", "veteran"]
 is_final_boss = true
-has_victory_trigger = true
+hold_combat_until_victory = true
 victory_trigger = { type = "entity_death", selector = ["Machine Core"] }
 victory_trigger_difficulties = ["veteran"]
 map_pages = [

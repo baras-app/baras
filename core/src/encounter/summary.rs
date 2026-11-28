@@ -362,10 +362,11 @@ fn training_dummies(encounter: &CombatEncounter) -> impl Iterator<Item = &super:
 /// Parsely percentile table of operations training dummy parses
 pub const DUMMY_RATING_PATH: &str = "operations-dummy";
 
-/// Determine if an encounter was successful (not a wipe)
-/// Returns false (wipe) if all players died or kill targets are still alive
-/// For victory-trigger encounters, success requires the trigger to have fired
-/// (but only if the victory trigger applies to the current difficulty)
+/// Determine if an encounter was successful (not a wipe). Called once the
+/// encounter has ended. Returns false (wipe) if all players died or kill
+/// targets are still alive. A boss with a victory trigger succeeds only if it
+/// fired, counting a `combat_end` branch whose conditions hold now (but only if
+/// the victory trigger applies to the current difficulty).
 pub fn determine_success(encounter: &CombatEncounter) -> bool {
     // Arena rounds are decided by faction deaths: only a friendly-team wipe
     // is a failure; a win or an undetermined round both count as success.
@@ -377,7 +378,7 @@ pub fn determine_success(encounter: &CombatEncounter) -> bool {
     // Only check the specific boss being fought, not all bosses in the area
     if let Some(idx) = encounter.active_boss_idx() {
         let def = &encounter.boss_definitions()[idx];
-        if def.has_victory_trigger {
+        if def.victory_trigger.is_some() {
             // Check if victory trigger applies to current difficulty
             // If victory_trigger_difficulties is empty, it applies to all
             // If specified, only require the trigger on matching difficulties
@@ -398,7 +399,7 @@ pub fn determine_success(encounter: &CombatEncounter) -> bool {
             if trigger_applies {
                 // Hard requirement: victory trigger must have fired for success
                 // If the trigger never fired, it's always a wipe
-                return encounter.victory_triggered;
+                return encounter.victory_reached();
             }
             // Victory trigger doesn't apply to this difficulty, fall through to normal logic
         }
