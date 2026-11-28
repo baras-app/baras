@@ -2,6 +2,14 @@
 //!
 //! Provides lookup from entity IDs to boss/encounter information.
 //! Data sourced from Orbs SWTOR Combat Parser.
+//!
+//! **Deprecated as a reference: a fallback only.** The encounter definitions
+//! (TOML DSL, `is_boss` entities and their ids) are the source of truth for
+//! which NPCs are bosses and what a fight is called. This table is kept so
+//! that something still works if the definitions fail to load, and it is not
+//! maintained: it misses ids (each Dread Master has its own id in the Dread
+//! Council). New code reads the definitions; existing callers move to them
+//! over time. Not `#[deprecated]` so the build stays warning-free.
 
 use hashbrown::HashMap;
 use std::sync::LazyLock;
@@ -197,7 +205,8 @@ pub struct BossInfo {
     pub is_kill_target: bool,
 }
 
-/// Lookup boss info by entity ID
+/// Lookup boss info by entity ID. Fallback only, see the module docs:
+/// use the encounter definitions first.
 pub fn lookup_boss(entity_id: i64) -> Option<&'static BossInfo> {
     BOSS_LOOKUP.get(&entity_id)
 }
@@ -205,6 +214,7 @@ pub fn lookup_boss(entity_id: i64) -> Option<&'static BossInfo> {
 /// Check if an entity ID is a known boss.
 ///
 /// Returns true if the entity is in the dynamic registry OR the hardcoded data.
+/// Fallback only, see the module docs: check the definition's `is_boss` entities first.
 pub fn is_boss(entity_id: i64) -> bool {
     // Check dynamic registry (from loaded definitions)
     if super::boss_registry::is_registered_boss(entity_id) == Some(true) {
