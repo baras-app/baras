@@ -10,120 +10,47 @@ data-explorer.css|fixed-wide|.effects-panel|width|20.3125rem
 data-explorer.css|fixed-wide|.entity-picker-list|min-width|16em
 data-explorer.css|fixed-wide|.overview-column|min-width|18.75rem
 data-explorer.css|fixed-wide|.rotation-anchor-select|width|16.25rem
-data-explorer.css|font-px|.ability-table th, .usage-table thead th, .analysis-table th, .effect-table th, .log-header|font-size|11px
-data-explorer.css|font-px|.breakdown-controls|font-size|11px
-data-explorer.css|font-px|.breakdown-option.nested|font-size|11px
-data-explorer.css|font-px|.challenge-player-header|font-size|11px
 data-explorer.css|font-px|.chart-empty|font-size|12px
 data-explorer.css|font-px|.chart-toggles label|font-size|12px
 data-explorer.css|font-px|.charts-loading|font-size|18px
 data-explorer.css|font-px|.data-tab|font-size|12px
-data-explorer.css|font-px|.effect-table th|font-size|11px
-data-explorer.css|font-px|.effect-table|font-size|11px
-data-explorer.css|font-px|.effect-track.stacked .effect-seg|font-size|10px
-data-explorer.css|font-px|.effect-when|font-size|11px
-data-explorer.css|font-px|.effects-empty|font-size|11px
 data-explorer.css|font-px|.effects-loading|font-size|18px
-data-explorer.css|font-px|.effects-section h4|font-size|11px
 data-explorer.css|font-px|.entity-picker-btn|font-size|12px
-data-explorer.css|font-px|.entity-picker-caret|font-size|9px
-data-explorer.css|font-px|.find-count|font-size|11px
-data-explorer.css|font-px|.find-nav-btn|font-size|11px
-data-explorer.css|font-px|.ledger-hp-label|font-size|11px
-data-explorer.css|font-px|.ledger-icon|font-size|10px
-data-explorer.css|font-px|.ledger-row|font-size|11px
 data-explorer.css|font-px|.log-clear-filters|font-size|12px
-data-explorer.css|font-px|.log-context-menu|font-size|11px
-data-explorer.css|font-px|.log-count|font-size|11px
 data-explorer.css|font-px|.log-filter-select|font-size|12px
 data-explorer.css|font-px|.log-filters .multi-select .select-trigger|font-size|12px
 data-explorer.css|font-px|.log-find-input|font-size|12px
-data-explorer.css|font-px|.log-header|font-size|11px
-data-explorer.css|font-px|.log-id-prefix|font-size|10px
-data-explorer.css|font-px|.log-mitigation|font-size|11px
-data-explorer.css|font-px|.log-row|font-size|11px
 data-explorer.css|font-px|.log-search|font-size|12px
-data-explorer.css|font-px|.log-show-ids|font-size|11px
-data-explorer.css|font-px|.log-type|font-size|11px
-data-explorer.css|font-px|.npc-death-time i|font-size|9px
-data-explorer.css|font-px|.npc-death-time|font-size|11px
 data-explorer.css|font-px|.npc-group-count|font-size|12px
 data-explorer.css|font-px|.npc-group-max|font-size|12px
-data-explorer.css|font-px|.npc-health-table .npc-group-chevron|font-size|11px
-data-explorer.css|font-px|.npc-health-table .npc-row.dead .npc-hp-dead i|font-size|10px
-data-explorer.css|font-px|.npc-health-table .npc-row.dead .npc-hp-dead|font-size|11px
 data-explorer.css|font-px|.npc-health-table .npc-sub-row td|font-size|12px
-data-explorer.css|font-px|.npc-health-table thead th|font-size|11px
 data-explorer.css|font-px|.npc-health-table|font-size|13px
-data-explorer.css|font-px|.npc-seen-time|font-size|11px
 data-explorer.css|font-px|.overview-chart-header|font-size|12px
-data-explorer.css|font-px|.overview-chart-note|font-size|11px
 data-explorer.css|font-px|.overview-chart.chart-empty|font-size|12px
-data-explorer.css|font-px|.overview-column-header i|font-size|10px
-data-explorer.css|font-px|.overview-column-header|font-size|11px
-data-explorer.css|font-px|.overview-columns-btn|font-size|11px
-data-explorer.css|font-px|.overview-ratings-note|font-size|11px
-data-explorer.css|font-px|.overview-table .death-badge i|font-size|10px
-data-explorer.css|font-px|.overview-table .death-col|font-size|11px
 data-explorer.css|font-px|.overview-table .name-with-icon|font-size|14px
 data-explorer.css|font-px|.overview-table .num|font-size|14px
-data-explorer.css|font-px|.overview-table th.name-col|font-size|11px
-data-explorer.css|font-px|.overview-table tr.sub-header th|font-size|11px
 data-explorer.css|font-px|.overview-table|font-size|12px
-data-explorer.css|font-px|.pct-badge|font-size|11px
-data-explorer.css|font-px|.phase-chip|font-size|11px
-data-explorer.css|font-px|.phase-segment|font-size|10px
-data-explorer.css|font-px|.phase-timeline-axis|font-size|11px
-data-explorer.css|font-px|.phase-timeline-range-separator|font-size|10px
 data-explorer.css|font-px|.phase-timeline-range-value|font-size|12px
 data-explorer.css|font-px|.phase-timeline-range|font-size|12px
-data-explorer.css|font-px|.phase-timeline-reset|font-size|10px
-data-explorer.css|font-px|.phase-time|font-size|10px
-data-explorer.css|font-px|.recap-caret|font-size|10px
 data-explorer.css|font-px|.recap-defensives-none|font-size|12px
 data-explorer.css|font-px|.recap-defensive|font-size|12px
-data-explorer.css|font-px|.recap-dmg-type|font-size|11px
-data-explorer.css|font-px|.recap-empty|font-size|11px
 data-explorer.css|font-px|.recap-header h3|font-size|20px
 data-explorer.css|font-px|.recap-header-skull|font-size|16px
 data-explorer.css|font-px|.recap-header-time|font-size|14px
 data-explorer.css|font-px|.recap-loading|font-size|12px
 data-explorer.css|font-px|.recap-nav-count|font-size|12px
-data-explorer.css|font-px|.recap-phase-chip|font-size|11px
-data-explorer.css|font-px|.recap-row-ability td|font-size|11px
-data-explorer.css|font-px|.recap-source|font-size|11px
-data-explorer.css|font-px|.recap-sparkline-labels|font-size|11px
-data-explorer.css|font-px|.recap-stat-label|font-size|11px
 data-explorer.css|font-px|.recap-stat-value|font-size|14px
-data-explorer.css|font-px|.recap-table td.recap-dmg-type-cell|font-size|11px
-data-explorer.css|font-px|.recap-table th|font-size|11px
-data-explorer.css|font-px|.recap-tables h5, .recap-defensives h5, .recap-effects-wrap h5, .recap-ledger-wrap h5|font-size|11px
-data-explorer.css|font-px|.recap-table|font-size|11px
-data-explorer.css|font-px|.recap-verdict-overkill|font-size|11px
 data-explorer.css|font-px|.recap-verdict|font-size|13px
-data-explorer.css|font-px|.selected-entity-indicator i|font-size|10px
 data-explorer.css|font-px|.selected-entity-indicator|font-size|12px
-data-explorer.css|font-px|.spark-axis-label|font-size|10px
-data-explorer.css|font-px|.uptime-arrow|font-size|10px
-data-explorer.css|font-px|.uptime-tick|font-size|11px
 data-explorer.css|font-px|.uptime-timeline|font-size|12px
 data-explorer.css|font-px|.uptime-title|font-size|14px
 data-explorer.css|font-px|.uptime-toolbar|font-size|12px
-data-explorer.css|font-tiny|.effect-track.stacked .effect-seg|font-size|10px
 data-explorer.css|font-tiny|.gcd-gap-time|font-size|0.65rem
-data-explorer.css|font-tiny|.log-id-prefix|font-size|10px
-data-explorer.css|font-tiny|.phase-segment|font-size|10px
-data-explorer.css|font-tiny|.phase-timeline-range-separator|font-size|10px
-data-explorer.css|font-tiny|.phase-timeline-reset|font-size|10px
-data-explorer.css|font-tiny|.phase-time|font-size|10px
-data-explorer.css|font-tiny|.spark-axis-label|font-size|10px
-data-explorer.css|font-tiny|.uptime-arrow|font-size|10px
 data-explorer.css|popover-vh|.overview-columns-list|max-height|70vh
 history.css|fixed-wide|.library-note|width|14em
 history.css|fixed-wide|.library-stats|width|18.75rem
 history.css|fixed-wide|.modal-content.library-cleanup|width|42.5rem
 history.css|fixed-wide|.run-tag-input|width|12em
-history.css|font-px|.pull-history-table th|font-size|11px
 history.css|font-tiny|.log-heatmap-weekdays|font-size|0.68em
 history.css|popover-vh|.multi-select-list|max-height|60vh
 history.css|popover-vh|.pvp-main .pull-history-table-wrap|max-height|60vh
@@ -141,7 +68,6 @@ styles.css|fixed-wide|.explorer-sidebar|width|17.5rem
 styles.css|fixed-wide|.log-limits|width|640px
 styles.css|fixed-wide|.modal-content|min-width|400px
 styles.css|fixed-wide|.nav-menu-list|min-width|13em
-styles.css|fixed-wide|.session-settings-pop|width|22em
 styles.css|fixed-wide|.w-lg|width|12.5rem !important
 styles.css|font-px|.help-icon|font-size|10px
 styles.css|font-px|.name-with-icon|font-size|14px
@@ -155,8 +81,6 @@ styles.css|font-viewport|.app-header h1|font-size|clamp(1rem, 3.2vh, 2rem)
 styles.css|font-viewport|.text-button-style|font-size|clamp(0.6rem, 1.4vh, 0.9rem)
 styles.css|media-width|@media (max-width: 53.125rem)|@media|@media (max-width: 53.125rem)
 styles.css|media-width|@media (max-width: 53.125rem)|@media|@media (max-width: 53.125rem)
-styles.css|media-width|@media (max-width: 62.5rem)|@media|@media (max-width: 62.5rem)
-styles.css|media-width|@media (max-width: 81.25rem)|@media|@media (max-width: 81.25rem)
 styles.css|popover-vh|.changelog-modal|max-height|70vh
 styles.css|popover-vh|.import-preview|max-height|80vh
 styles.css|popover-vh|.log-limits-body|max-height|70vh

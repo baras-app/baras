@@ -412,7 +412,7 @@ select optgroup {
    column, always open beside the overlay controls */
 .container:has(> .settings-panel) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(24rem, 44vw, 46rem);
+  grid-template-columns: minmax(0, 1fr) clamp(24rem, 38vw, 46rem);
   grid-template-rows: auto minmax(0, 1fr);
   column-gap: 0.5em;
   align-items: stretch;
@@ -1196,6 +1196,9 @@ button:active:not(:disabled),
   border-radius: var(--radius-xl);
   padding: 1em;
   border: 1px solid var(--border-accent);
+  /* The category grid picks its column count from this width, not the window's:
+     the docked settings panel takes a large share of the window */
+  container-type: inline-size;
 }
 
 .overlay-controls h3 {
@@ -1238,19 +1241,22 @@ button:active:not(:disabled),
 
 .overlay-categories {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1em;
   align-items: start;
 }
+/* A column needs about 16rem for the longest overlay name beside its gear */
+@container (min-width: 34rem) {
+  .overlay-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* General + Encounter | Effects + PvP | Metrics: the three columns end up close in height */
-.overlay-category:nth-child(1) { grid-column: 1; grid-row: 1; }
-.overlay-category:nth-child(2) { grid-column: 1; grid-row: 2; }
-.overlay-category:nth-child(3) { grid-column: 2; grid-row: 1; }
-.overlay-category:nth-child(4) { grid-column: 3; grid-row: 1 / span 2; }
-.overlay-category:nth-child(5) { grid-column: 2; grid-row: 2; }
-@media (max-width: 62.5rem) {
-  .overlay-categories { grid-template-columns: minmax(0, 1fr); }
-  .overlay-category:nth-child(n) { grid-column: auto; grid-row: auto; }
+@container (min-width: 51rem) {
+  .overlay-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .overlay-category:nth-child(1) { grid-column: 1; grid-row: 1; }
+  .overlay-category:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .overlay-category:nth-child(3) { grid-column: 2; grid-row: 1; }
+  .overlay-category:nth-child(4) { grid-column: 3; grid-row: 1 / span 2; }
+  .overlay-category:nth-child(5) { grid-column: 2; grid-row: 2; }
 }
 
 /* Same card treatment as the history pages: a shade below the panel, neutral border */
@@ -1335,6 +1341,13 @@ button:active:not(:disabled),
   box-shadow: inset 3px 0 0 transparent;
   color: var(--text-tertiary);
   transition: color var(--transition-normal), box-shadow var(--transition-normal);
+}
+/* The name gives way inside its own box, so the state dot is never pushed out */
+.overlay-btn-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* State dot */
 .overlay-toggle .btn-overlay::after {
@@ -5800,9 +5813,11 @@ a.contributor-name:hover {
   }
 }
 
-/* Below ~1300px the list beside sidebar and drawer gets too thin to read:
+/* Below ~1520px the list beside sidebar and drawer gets too thin and its
+   toggle column is cut (it was 372px of 426px at the default 1400px window):
    the drawer overlays it instead of pushing */
-@media (max-width: 81.25rem) {
+/* sizing-ok: until the list's own width drives this (small-screen plan 3) */
+@media (max-width: 95rem) {
   .editor-layout:has(.editor-drawer) {
     padding-right: 0.75em;
   }
@@ -8605,15 +8620,20 @@ a.contributor-name:hover {
   opacity: 0.7;
 }
 
+/* Opens rightward: its pill is the leftmost item of the session bar, so a
+   right-anchored panel hung off the window's left edge. Capped to the window
+   both ways; a long preset list scrolls inside it */
 .session-settings-pop {
   position: absolute;
   top: calc(100% + 0.4em);
-  right: 0;
+  left: 0;
   z-index: 101;
   display: flex;
   flex-direction: column;
   gap: 0.55em;
-  width: 22em;
+  width: min(22em, calc(100vw - 4rem));
+  max-height: calc(100vh - 8rem);
+  overflow-y: auto;
   padding: 0.7em 0.8em;
   background: var(--swtor-bg-mid);
   border: 1px solid var(--border-accent-medium);
