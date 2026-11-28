@@ -14,10 +14,10 @@ use super::library::fmt_bytes;
 
 const DAY_MS: i64 = 86_400_000;
 const WEEKS: i64 = 53;
-const MONTHS: [&str; 12] = [
+pub(super) const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
-const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+pub(super) const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /// Inclusive `YYYY-MM-DD` bounds picked on the calendar
 pub type DayRange = (String, String);
@@ -40,7 +40,7 @@ pub fn day_of(date: &str) -> Option<i64> {
 }
 
 /// Howard Hinnant's civil_from_days: (year, month, day)
-fn civil(day: i64) -> (i64, u32, u32) {
+pub(super) fn civil(day: i64) -> (i64, u32, u32) {
     let z = day + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;
@@ -58,11 +58,11 @@ fn iso(day: i64) -> String {
 }
 
 /// Monday = 0 (1970-01-01 was a Thursday)
-fn weekday(day: i64) -> i64 {
+pub(super) fn weekday(day: i64) -> i64 {
     (day + 3).rem_euclid(7)
 }
 
-fn today() -> i64 {
+pub(super) fn today() -> i64 {
     let now = js_sys::Date::new_0();
     day_of(&format!(
         "{:04}-{:02}-{:02}",

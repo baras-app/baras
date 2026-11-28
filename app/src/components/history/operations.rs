@@ -6,13 +6,12 @@ use dioxus::prelude::*;
 use baras_types::history::{BackfillEvent, PullFilter, RunSummary};
 
 use super::Backfill;
-use super::clears::{ClearsTable, summarize};
-use super::overview::short_ts;
-use super::run_detail::{RunDetailView, fmt_secs};
+use super::clears::{ClearsTable, summarize, tier_of};
+use super::run_detail::RunDetailView;
+use super::run_table::RunTable;
 use super::scroll::{save_scroll, use_restore_scroll};
 use super::toolbar::HistoryToolbar;
 use crate::api;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::UiSessionState;
@@ -31,7 +30,7 @@ pub struct OperationsProps {
 /// Rail key: (filename, first pull start_ms)
 pub(super) type RunKey = (String, i64);
 
-/// Runs listed under "Recent runs" beside the clears summary
+/// Runs listed under "Recent runs", and how many more "Show more" adds
 const RECENT: usize = 20;
 
 pub(super) fn key_of(r: &RunSummary) -> RunKey {
@@ -84,129 +83,6 @@ fn effective(selected: Option<RunKey>, runs: &[&RunSummary]) -> Option<RunKey> {
     selected.filter(|k| runs.iter().any(|r| key_of(r) == *k))
 }
 
-/// Column the area's run table is sorted by
-#[derive(Clone, Copy, PartialEq)]
-enum RunSort {
-    Date,
-    Result,
-    Pulls,
-    Deaths,
-    Time,
-}
-
-/// The runs of one area under the filters, or the newest across all of them
-/// (`show_operation` names each row's operation); a row opens the run's recap
-#[component]
-fn RunTable(
-    operation: String,
-    runs: Vec<RunSummary>,
-    on_pick: EventHandler<RunKey>,
-    #[props(default)] show_operation: bool,
-) -> Element {
-    let mut sort = use_signal(|| (RunSort::Date, true));
-    let (key, desc) = *sort.read();
-    let mut rows: Vec<&RunSummary> = runs.iter().collect();
-    rows.sort_by(|a, b| {
-        let ord = match key {
-            RunSort::Date => a.start_ms.cmp(&b.start_ms),
-            RunSort::Result => (a.cleared, a.kills).cmp(&(b.cleared, b.kills)),
-            RunSort::Pulls => a.pulls.cmp(&b.pulls),
-            RunSort::Deaths => a.deaths.cmp(&b.deaths),
-            RunSort::Time => a.timer.elapsed_secs.cmp(&b.timer.elapsed_secs),
-        };
-        if desc { ord.reverse() } else { ord }
-    });
-    let mut on_sort = move |k: RunSort| sort.set(if key == k { (k, !desc) } else { (k, true) });
-    let sort_class = move |k: RunSort| match (key == k, desc) {
-        (false, _) => "sortable-header",
-        (true, true) => "sortable-header sorted desc",
-        (true, false) => "sortable-header sorted asc",
-    };
-    rsx! {
-        div { class: "pull-history-header",
-            div { class: "pull-history-title",
-                h3 { "{operation}" }
-                if !show_operation {
-                    span { class: "pull-history-operation", "{runs.len()} runs ·" }
-                }
-                span { class: "pull-history-operation", "Click a row to view its details" }
-            }
-        }
-        div { class: "pull-history-table-wrap",
-            table { class: "pull-history-table",
-                thead {
-                    tr {
-                        th { class: sort_class(RunSort::Date), onclick: move |_| on_sort(RunSort::Date), "Date" }
-                        if show_operation {
-                            th { "Operation" }
-                        }
-                        th { "Character" }
-                        th { "Difficulty" }
-                        th { class: sort_class(RunSort::Result), onclick: move |_| on_sort(RunSort::Result), "Result" }
-                        th { class: sort_class(RunSort::Pulls), onclick: move |_| on_sort(RunSort::Pulls), "Pulls" }
-                        th { class: sort_class(RunSort::Deaths), onclick: move |_| on_sort(RunSort::Deaths), "Deaths" }
-                        th { class: sort_class(RunSort::Time), onclick: move |_| on_sort(RunSort::Time), "Time" }
-                        th { "Tags" }
-                    }
-                }
-                tbody {
-                    for r in rows {
-                        {
-                            let pick = key_of(r);
-                            rsx! {
-                                tr {
-                                    key: "{r.filename}:{r.start_ms}",
-                                    class: if r.hidden { "run-row pull-hidden" } else { "run-row" },
-                                    onclick: move |_| on_pick.call(pick.clone()),
-                                    td { {short_ts(&r.started)} }
-                                    if show_operation {
-                                        td { "{r.operation}" }
-                                    }
-                                    td {
-                                        span { class: "pull-discipline", title: "{r.discipline.clone().unwrap_or_default()}",
-                                            if let Some(icon) = r.role_icon.as_deref().and_then(get_role_icon) {
-                                                img { class: "role-icon", src: *icon, alt: "" }
-                                            }
-                                            if let Some(icon) = r.discipline_icon.as_deref().and_then(get_class_icon) {
-                                                img { class: "discipline-icon", src: *icon, alt: "" }
-                                            }
-                                            "{r.character}"
-                                        }
-                                    }
-                                    td { span { class: "{tier_class(&r.tier)}", {tier_label(&r.tier, r.group_size, &r.difficulty)} } }
-                                    td {
-                                        if r.cleared {
-                                            span { class: "run-badge cleared", title: "Every boss killed", i { class: "fa-solid fa-check" } " Clear" }
-                                        } else if r.bosses_total > 0 {
-                                            "{r.kills}/{r.bosses_total}"
-                                        } else {
-                                            "{r.kills} kills"
-                                        }
-                                    }
-                                    td { "{r.pulls}" }
-                                    td { "{r.deaths}" }
-                                    td {
-                                        span {
-                                            class: if r.timer.achieved == Some(true) { "run-time ok" } else { "run-time" },
-                                            title: if r.timer.achieved == Some(true) { "Timed run achieved" } else if r.cleared { "Time to the final kill" } else { "Time to the last pull" },
-                                            {fmt_secs(r.timer.elapsed_secs)}
-                                        }
-                                    }
-                                    td {
-                                        for t in r.tags.iter() {
-                                            span { class: "run-tag small", "{t}" }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 #[component]
 pub fn OperationsTab(props: OperationsProps) -> Element {
     let mut filter = props.filter;
@@ -215,6 +91,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
     let mut search = use_signal(|| props.state.read().history.run_search.clone());
     // The area whose run table fills the main pane while no run is open
     let mut area = use_signal(|| props.state.read().history.run_area.clone());
+    let mut recent = use_signal(|| RECENT);
     let mut state = props.state;
     use_effect(move || {
         let mut s = state.write();
@@ -246,7 +123,16 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
     let tags: &[String] = list_read.as_ref().map(|l| l.tags.as_slice()).unwrap_or(&[]);
     let query = search.read().to_lowercase();
     let visible: Vec<&RunSummary> = runs.iter().filter(|r| run_hit(r, &query)).collect();
+    let clears = summarize(&visible);
     let current = effective(selected.read().clone(), &visible);
+    // Keys the recap, so its sort, unsaved tag text and unfolded bosses
+    // start fresh for each run
+    let current_key = current.as_ref().map(|(f, ms)| format!("{f}:{ms}")).unwrap_or_default();
+    let current_tier = current
+        .as_ref()
+        .and_then(|k| visible.iter().find(|r| key_of(r) == *k))
+        .and_then(|r| tier_of(&clears, r))
+        .cloned();
     // Where "back" leads: the open run's own area
     let current_area = current
         .as_ref()
@@ -294,6 +180,20 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
 
     let collapsed = props.state.read().history.sidebar_collapsed;
     rsx! {
+        super::StatsViews { state: props.state,
+            if !visible.is_empty() {
+                button {
+                    class: if summary_open { "btn btn-sm active" } else { "btn btn-sm" },
+                    title: "Clears per operation and the newest runs",
+                    onclick: move |_| {
+                        area.set(None);
+                        selected.set(None);
+                    },
+                    i { class: "fa-solid fa-table-list" }
+                    " Clears Summary"
+                }
+            }
+        }
         div { class: "pull-history-body",
             aside { class: if collapsed { "explorer-sidebar collapsed" } else { "explorer-sidebar" },
                 super::SidebarHeader { state: props.state, icon: "fa-solid fa-dungeon", title: "Runs" }
@@ -334,18 +234,6 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                                 p { class: "hint", "Widen the filters, or re-scan your logs from the Logs tab." }
                             }
                         }
-                        if !visible.is_empty() {
-                            button {
-                                class: if summary_open { "run-summary-btn active" } else { "run-summary-btn" },
-                                title: "Clears per operation and the newest runs",
-                                onclick: move |_| {
-                                    area.set(None);
-                                    selected.set(None);
-                                },
-                                i { class: "fa-solid fa-table-list" }
-                                "Clears summary"
-                            }
-                        }
                         for (g, ops) in groups.iter() {
                             super::ContentGroupHeader { group: *g, count: ops.iter().map(|(_, runs)| runs.len()).sum::<usize>(), closed: closed_groups }
                             // A search opens every group so hits are visible
@@ -382,7 +270,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                 if let Some(op) = current_area {
                     div { class: "run-back",
                         button {
-                            class: "btn btn-sm btn-ghost",
+                            class: "btn btn-sm",
                             title: "Back to the {op} runs",
                             onclick: move |_| {
                                 area.set(Some(op.clone()));
@@ -392,41 +280,61 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                             " Return to Table"
                         }
                     }
-                    RunDetailView {
-                        detail,
-                        european: props.european,
-                        known_tags,
-                        on_change: move |_| {
-                            list.restart();
-                            detail.restart();
-                        },
+                    {
+                        rsx! {
+                            RunDetailView {
+                                key: "{current_key}",
+                                detail,
+                                european: props.european,
+                                known_tags,
+                                tier: current_tier,
+                                on_change: move |_| {
+                                    list.restart();
+                                    detail.restart();
+                                },
+                            }
+                        }
                     }
                 } else if let Some(op) = open_area.filter(|_| !area_runs.is_empty()) {
                     div { class: "run-back",
                         button {
-                            class: "btn btn-sm btn-ghost",
+                            class: "btn btn-sm",
                             title: "Back to the clears summary",
                             onclick: move |_| area.set(None),
                             i { class: "fa-solid fa-chevron-left" }
                             " Return to Summary"
                         }
                     }
-                    RunTable { operation: op, runs: area_runs, on_pick: move |k| selected.set(Some(k)) }
+                    RunTable {
+                        operation: op,
+                        runs: area_runs,
+                        clears: clears.clone(),
+                        on_pick: move |k| selected.set(Some(k)),
+                    }
                 } else if !visible.is_empty() {
                     div { class: "clears-dash",
                         div { class: "clears-col",
                             ClearsTable {
-                                rows: summarize(&visible),
+                                rows: clears.clone(),
                                 on_area: move |op| area.set(Some(op)),
                                 on_pick: move |k| selected.set(Some(k)),
                             }
                         }
-                        div { class: "clears-col recent",
+                        div { class: "clears-col",
                             RunTable {
                                 operation: "Recent runs",
-                                runs: visible.iter().take(RECENT).map(|r| (*r).clone()).collect::<Vec<_>>(),
+                                runs: visible.iter().take(recent()).map(|r| (*r).clone()).collect::<Vec<_>>(),
+                                clears,
                                 show_operation: true,
                                 on_pick: move |k| selected.set(Some(k)),
+                            }
+                            if visible.len() > recent() {
+                                button {
+                                    class: "btn btn-sm clears-more",
+                                    onclick: move |_| recent += RECENT,
+                                    i { class: "fa-solid fa-chevron-down" }
+                                    " Show more ({visible.len() - recent()} left)"
+                                }
                             }
                         }
                     }

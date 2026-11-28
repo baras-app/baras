@@ -20,6 +20,9 @@ mod operations;
 mod overview;
 mod pvp;
 mod run_detail;
+mod run_players;
+mod run_table;
+mod run_timeline;
 pub mod scroll;
 mod toolbar;
 
@@ -30,7 +33,7 @@ use baras_types::history::{BackfillEvent, CleanupEvent, HistoryStatus, HistorySu
 use crate::api;
 use crate::components::toast::ToastManager;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::UiSessionState;
+use crate::types::{MainTab, UiSessionState};
 
 pub use library_rules::CleanupRules;
 
@@ -189,6 +192,10 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
     let tab = props.view;
     rsx! {
         div { class: "history-panel",
+            // Raid Summaries renders the row itself: it adds its own button to it
+            if !matches!(tab, HistorySubTab::Library | HistorySubTab::Operations) {
+                StatsViews { state: props.state }
+            }
             if tab != HistorySubTab::Library && (backfill.running() || no_history) {
                 ScanBar { backfill, status }
             }
@@ -219,6 +226,59 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
                     DummyTab { european: props.european, backfill }
                 },
             }
+        }
+    }
+}
+
+/// The statistics views: icon, tooltip, and the name on the switch
+const STATS_VIEWS: [(MainTab, &str, &str, &str); 4] = [
+    (
+        MainTab::BossStats,
+        "fa-solid fa-chart-column",
+        "One boss across every log",
+        "Boss Statistics",
+    ),
+    (
+        MainTab::RaidSummaries,
+        "fa-solid fa-dungeon",
+        "Operation runs, clears and times",
+        "Raid Summaries",
+    ),
+    (
+        MainTab::PvpStats,
+        "fa-solid fa-crosshairs",
+        "Warzone and arena record, kills and deaths, trends",
+        "PvP Statistics",
+    ),
+    (
+        MainTab::DummyStats,
+        "fa-solid fa-bullseye",
+        "Training dummy kills by discipline",
+        "Dummy Parses",
+    ),
+];
+
+/// Top row of every statistics page: the switch between the four views, all
+/// in sight and one click apart, then any actions the page adds (`children`).
+/// The lit view is the page's heading.
+#[component]
+pub(super) fn StatsViews(state: Signal<UiSessionState>, children: Element) -> Element {
+    let mut state = state;
+    let active = state.read().active_tab;
+    rsx! {
+        div { class: "stats-head",
+            div { class: "filter-pills stats-views",
+                for (tab, icon, tip, label) in STATS_VIEWS {
+                    button {
+                        class: if tab == active { "seg active" } else { "seg" },
+                        title: tip,
+                        onclick: move |_| state.write().active_tab = tab,
+                        i { class: icon }
+                        " {label}"
+                    }
+                }
+            }
+            {children}
         }
     }
 }

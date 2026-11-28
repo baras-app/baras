@@ -46,6 +46,36 @@ async function selftest() {
   } finally { await browser.close(); }
 }
 
+/** Run a page's steps. A click waits up to 5s for its element; one that never appears comes back as a missing-target issue (not for optional steps) */
+async function runSteps(browser, steps, optional = false) {
+  const issues = [];
+  // Other tabs stay in the page while hidden and reuse class names: only a visible element counts
+  // (and, when a step names a text, only an element containing it)
+  const click = ({ click: selector, text = "" }) => browser.evaluate(`(() => {
+    const e = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) =>
+      e.getClientRects().length && getComputedStyle(e).visibility !== "hidden" && e.textContent.includes(${JSON.stringify(text)}));
+    e?.click();
+    return !!e;
+  })()`);
+  for (const step of steps) {
+    if (step.click) {
+      let hit = await click(step);
+      for (let i = 0; i < 20 && !hit && !optional; i++) {
+        await browser.sleep(250);
+        hit = await click(step);
+      }
+      if (!hit && !optional) issues.push({ kind: "missing-target", el: step.click, text: step.text ?? "" });
+      await browser.sleep(400);
+    } else if (step.key) {
+      for (const type of ["keyDown", "keyUp"]) await browser.send("Input.dispatchKeyEvent", { type, key: step.key, code: step.key });
+    } else if (step.resize) {
+      await setSize(browser, step.resize);
+      await browser.sleep(400);
+    } else if (step.wait) await browser.sleep(step.wait);
+  }
+  return issues;
+}
+
 /** A check that passes because the pages were blank proves nothing: refuse a fixture without encounters */
 function loadFixtures(path) {
   let fixtures;
@@ -84,18 +114,7 @@ async function main() {
       for (const page of pages) {
         if (process.env.UI_CHECK_TRACE) console.error(size, page.id);
         const issues = [];
-        for (const step of page.steps) {
-          if (step.click) {
-            const hit = await browser.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(step.click)}); e?.click(); return !!e; })()`);
-            if (!hit) issues.push({ kind: "missing-target", el: step.click, text: "" });
-            await browser.sleep(400);
-          } else if (step.key) {
-            for (const type of ["keyDown", "keyUp"]) await browser.send("Input.dispatchKeyEvent", { type, key: step.key, code: step.key });
-          } else if (step.resize) {
-            await setSize(browser, step.resize);
-            await browser.sleep(400);
-          } else if (step.wait) await browser.sleep(step.wait);
-        }
+        issues.push(...(await runSteps(browser, page.steps)));
         issues.push(...(await browser.evaluate("__uiDetect()")).issues);
         // A screenshot is for the reader; the detector's verdict does not depend on it
         try {
@@ -108,6 +127,8 @@ async function main() {
           report.push({ page: page.id, size, allowed, ...issue });
         }
         for (const type of ["keyDown", "keyUp"]) await browser.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+        // Left open, a drawer or dialog would sit over every page after this one
+        await runSteps(browser, page.cleanup ?? [], true);
         if (page.steps.some((s) => s.resize)) await setSize(browser, size);
         await browser.sleep(200);
       }

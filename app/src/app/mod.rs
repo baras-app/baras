@@ -29,6 +29,13 @@ use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, set_light_theme, set_o
 use settings_page::SettingsPage;
 
 const FILE_LIST: &str = "file-browser-list";
+/// The views behind the header's Statistics tab
+const STATS_TABS: [MainTab; 4] = [
+    MainTab::BossStats,
+    MainTab::RaidSummaries,
+    MainTab::PvpStats,
+    MainTab::DummyStats,
+];
 
 static CSS: Asset = asset!("/assets/styles.css");
 static DATA_EXPLORER_CSS: Asset = asset!("/assets/data-explorer.css");
@@ -92,6 +99,14 @@ pub fn App() -> Element {
     crate::shortcuts::use_app_shortcuts(ui_state);
     // Render reads only this, so explorer filter and sort writes to `ui_state` don't re-render App
     let active_tab = use_memo(move || ui_state.read().active_tab);
+    // The statistics view to reopen from the header's Statistics tab
+    let mut last_stats = use_signal(|| MainTab::BossStats);
+    use_effect(move || {
+        let tab = active_tab();
+        if STATS_TABS.contains(&tab) {
+            last_stats.set(tab);
+        }
+    });
     // The editors and the overlay settings stay mounted (hidden) once opened, so
     // unsaved edits survive a visit to another tab; nothing mounts before its first visit
     let mut opened_tabs = use_signal(Vec::<MainTab>::new);
@@ -588,7 +603,7 @@ pub fn App() -> Element {
                         h1 { "BARAS" }
                         img { class: "header-logo", src: LOGO, alt: "BARAS mascot" }
                     }
-                    // Navigation: live view and overlays as tabs, the editors and everything else behind menus
+                    // Navigation: the views as tabs, statistics behind a menu
                     div { class: "header-nav",
                         div { class: "header-tabs",
                             button {
@@ -617,16 +632,14 @@ pub fn App() -> Element {
                                     span { class: "tab-label", " {label}" }
                                 }
                             }
-                            NavMenu {
-                                label: "Statistics",
-                                icon: "fa-solid fa-chart-column",
-                                items: vec![
-                                    (MainTab::BossStats, "fa-solid fa-chart-column", "Boss Statistics", "One boss across every log"),
-                                    (MainTab::RaidSummaries, "fa-solid fa-dungeon", "Raid Summaries", ""),
-                                    (MainTab::PvpStats, "fa-solid fa-crosshairs", "PvP Statistics", "Warzone and arena record, kills and deaths, trends"),
-                                    (MainTab::DummyStats, "fa-solid fa-bullseye", "Dummy Parses", "Training dummy kills by discipline"),
-                                ],
-                                state: ui_state,
+                            // One tab for the four statistics views: the page itself
+                            // carries the switch between them, and this reopens the last one
+                            button {
+                                class: if STATS_TABS.contains(&active_tab()) { "tab-btn active" } else { "tab-btn" },
+                                title: "Boss statistics, raid summaries, PvP and dummy parses",
+                                onclick: move |_| ui_state.write().active_tab = last_stats(),
+                                i { class: "fa-solid fa-chart-column" }
+                                span { class: "tab-label", " Statistics" }
                             }
                             for (tab, icon, label, tip) in [
                                 (MainTab::LogManagement, "fa-solid fa-folder-tree", "Logs", "Manage log files"),
@@ -640,42 +653,9 @@ pub fn App() -> Element {
                                     span { class: "tab-label", " {label}" }
                                 }
                             }
-                            NavMenu {
-                                label: "More",
-                                icon: "fa-solid fa-ellipsis",
-                                icon_only: true,
-                                items: vec![],
-                                actions: vec![
-                                    if light_theme() {
-                                        ("fa-solid fa-moon", "Dark Theme".into(), "Switch to the dark theme",
-                                            EventHandler::new(move |_| set_light_theme(light_theme, false)))
-                                    } else {
-                                        ("fa-solid fa-sun", "Light Theme".into(), "Switch to the light theme",
-                                            EventHandler::new(move |_| set_light_theme(light_theme, true)))
-                                    },
-                                    ("fa-solid fa-circle-question", "Documentation".into(), "Documentation & Help",
-                                        EventHandler::new(|_| { spawn(api::open_url("https://baras-app.github.io/features/overview")); })),
-                                    ("fa-brands fa-discord", "Discord".into(), "Questions, bugs, or feedback",
-                                        EventHandler::new(|_| { spawn(api::open_url("https://discord.gg/zmtkYkhSM4")); })),
-                                    ("fa-brands fa-github", "GitHub".into(), "Source code",
-                                        EventHandler::new(|_| { spawn(api::open_url("https://github.com/baras-app/baras")); })),
-                                    ("fa-solid fa-heart", "Contributors".into(), "The people behind BARAS",
-                                        EventHandler::new(move |_| contributors_open.set(true))),
-                                    ("fa-solid fa-scroll", format!("Changelog (v{})", app_version()), "Release notes for every version",
-                                        EventHandler::new(move |_| {
-                                            spawn(async move {
-                                                if let Some(html) = api::get_changelog(true).await.and_then(|r| r.html) {
-                                                    changelog_html.set(html);
-                                                }
-                                                changelog_open.set(true);
-                                            });
-                                        })),
-                                ],
-                                state: ui_state,
-                            }
                         }
                     }
-                    // Update notice, the log files drawer and Settings
+                    // Update notice, the log files drawer, Settings and the More menu
                     div { class: "header-meta",
                         div { class: "header-version-group",
                             // Only an available update earns header space; the version and
@@ -731,6 +711,42 @@ pub fn App() -> Element {
                                 title: "Settings: log directory, hotkeys, audio and application options",
                                 onclick: move |_| ui_state.write().active_tab = MainTab::Settings,
                                 i { class: "fa-solid fa-gear" }
+                            }
+                            // Everything else: theme, help links, contributors, changelog
+                            NavMenu {
+                                label: "More",
+                                icon: "fa-solid fa-ellipsis-vertical",
+                                icon_only: true,
+                                button_class: "header-files-btn",
+                                align_right: true,
+                                items: vec![],
+                                actions: vec![
+                                    if light_theme() {
+                                        ("fa-solid fa-moon", "Dark Theme".into(), "Switch to the dark theme",
+                                            EventHandler::new(move |_| set_light_theme(light_theme, false)))
+                                    } else {
+                                        ("fa-solid fa-sun", "Light Theme".into(), "Switch to the light theme",
+                                            EventHandler::new(move |_| set_light_theme(light_theme, true)))
+                                    },
+                                    ("fa-solid fa-circle-question", "Documentation".into(), "Documentation & Help",
+                                        EventHandler::new(|_| { spawn(api::open_url("https://baras-app.github.io/features/overview")); })),
+                                    ("fa-brands fa-discord", "Discord".into(), "Questions, bugs, or feedback",
+                                        EventHandler::new(|_| { spawn(api::open_url("https://discord.gg/zmtkYkhSM4")); })),
+                                    ("fa-brands fa-github", "GitHub".into(), "Source code",
+                                        EventHandler::new(|_| { spawn(api::open_url("https://github.com/baras-app/baras")); })),
+                                    ("fa-solid fa-heart", "Contributors".into(), "The people behind BARAS",
+                                        EventHandler::new(move |_| contributors_open.set(true))),
+                                    ("fa-solid fa-scroll", format!("Changelog (v{})", app_version()), "Release notes for every version",
+                                        EventHandler::new(move |_| {
+                                            spawn(async move {
+                                                if let Some(html) = api::get_changelog(true).await.and_then(|r| r.html) {
+                                                    changelog_html.set(html);
+                                                }
+                                                changelog_open.set(true);
+                                            });
+                                        })),
+                                ],
+                                state: ui_state,
                             }
                         }
                     }

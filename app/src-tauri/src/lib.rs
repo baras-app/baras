@@ -38,6 +38,17 @@ use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 #[cfg(debug_assertions)]
 const SKIP_WINDOW_STATE_ENV: &str = "BARAS_SKIP_WINDOW_STATE";
 
+/// `just ui-record`: a debug build started with this set runs the named script
+/// in the page before the frontend starts (it records ui-check's fixture)
+#[cfg(debug_assertions)]
+const UI_RECORD_SCRIPT_ENV: &str = "BARAS_UI_RECORD_SCRIPT";
+
+#[cfg(debug_assertions)]
+fn ui_record_plugin() -> Option<tauri::plugin::TauriPlugin<tauri::Wry>> {
+    let script = std::fs::read_to_string(std::env::var_os(UI_RECORD_SCRIPT_ENV)?).ok()?;
+    Some(tauri::plugin::Builder::new("ui-record").js_init_script(script).build())
+}
+
 fn window_state_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     let builder = tauri_plugin_window_state::Builder::default().with_state_flags(window_state_flags());
     #[cfg(debug_assertions)]
@@ -173,6 +184,12 @@ pub fn run() {
             }
         }));
     }
+
+    #[cfg(debug_assertions)]
+    let builder = match ui_record_plugin() {
+        Some(plugin) => builder.plugin(plugin),
+        None => builder,
+    };
 
     builder
         .plugin(tauri_plugin_updater::Builder::new().build())

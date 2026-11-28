@@ -1110,6 +1110,14 @@ impl CombatEncounter {
         match entity_type {
             EntityType::Player => {
                 let secs = self.combat_secs_at(timestamp);
+                // Only deaths inside combat belong to the pull: a reset jump to
+                // the checkpoint while this encounter waits for the next pull,
+                // or a death after combat exited, is downtime
+                let in_combat = match self.state {
+                    super::EncounterState::InCombat => true,
+                    super::EncounterState::PostCombat { exit_time } => timestamp <= exit_time,
+                    super::EncounterState::NotStarted => false,
+                };
                 if let Some(player) = self.players.get_mut(&entity_id) {
                     // A synthetic death (0 HP observed) precedes the real Death
                     // event by a fraction of a second; keep one record per death
@@ -1121,7 +1129,7 @@ impl CombatEncounter {
                                 last.2 = killer_id;
                             }
                         }
-                    } else {
+                    } else if in_combat {
                         self.deaths.push((entity_id, secs, killer_id));
                     }
                     player.is_dead = true;

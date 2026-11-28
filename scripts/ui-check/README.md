@@ -24,17 +24,23 @@ every check.
 
 ## Recording the fixture
 
+```
+just ui-record     # stop `just dev` first; takes a couple of minutes; don't click in the window
+```
+
+It starts the dev app on its own config directory (`target/ui-check/config`) whose log folder holds
+exactly one log, so the app always opens on a log with data: the file in `$UI_CHECK_LOG`, or the
+largest in `test-log-files/`. Use a 16-player operation with a long multi-phase boss fight. The app
+then walks every page in `pages.mjs` by itself (a banner at the bottom shows its progress) and
+saves `fixtures/raid.json`. Close the window when the banner says it is saved.
+
+The fixture is git-ignored: it holds real character names and your local settings. Record your own.
 Re-record when backend answers change shape or pages are added to `pages.mjs`.
 
-1. Stop `just dev`, then run `just ui-record`. It starts the dev app on its own config directory
-   (`target/ui-check/config`) whose log folder holds exactly one log, so the app always opens on a
-   log with data: the file in `$UI_CHECK_LOG`, or the largest in `test-log-files/`. Use a
-   16-player operation with a long multi-phase boss fight.
-2. Open the web inspector (right-click, Inspect Element), paste `record.js` into the console.
-3. Visit every page in `pages.mjs`: select a boss encounter and open each Analysis view; each
-   Statistics page; a timer in the Timers editor; Characters and a character's edit dialog; the
-   alacrity menu; Overlays; Logs; Settings.
-4. Run `__uiRecordDump()` in the console and save the download as `scripts/ui-check/fixtures/raid.json`.
-5. Replace real character names and file paths in the file before committing it.
-6. `just dev`, then `just ui-check`. A `missing-target` problem means a step in `pages.mjs` no
-   longer finds its element, or the page was not visited while recording.
+How it is wired, all debug-build only: `BARAS_UI_RECORD_SCRIPT` makes the app run `record.js` in the
+page before the frontend starts (`ui_record_plugin` in `app/src-tauri/src/lib.rs`); the frontend
+reports every backend answer to it (`report_answer` in `app/src/api.rs`, since Tauri's own invoke
+cannot be wrapped from a script); `record-server.mjs` receives the result and writes the file.
+
+A `missing-target` problem in a check, or "not found while recording" from `just ui-record`, means
+a step in `pages.mjs` no longer finds a visible element.

@@ -8,13 +8,13 @@
 use serde::{Deserialize, Serialize};
 
 use baras_types::PvpFaction;
-use baras_types::history::{PullDeath, PullEnd, PullProgress};
+use baras_types::history::{PullDeath, PullEnd, PullProgress, Totals};
 
 use crate::encounter::summary::{ChallengeSummary, EncounterSummary};
 use crate::encounter::{PhaseType, PvpOutcome};
 use crate::game_data::Discipline;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PullRecord {
     /// Stable key within the log: combat start as milliseconds since the Unix
     /// epoch, taking the log's local timestamps at face value. Survives
@@ -65,7 +65,7 @@ pub struct PullRecord {
 }
 
 /// One player's numbers on the pull.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct RosterLine {
     pub entity_id: i64,
     pub name: String,
@@ -89,6 +89,9 @@ pub struct RosterLine {
     /// Side relative to the logging character; PvP matches only
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pvp_faction: Option<PvpFaction>,
+    /// Whole-pull totals (zero in history before version 9)
+    #[serde(default)]
+    pub totals: Totals,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -157,6 +160,7 @@ impl From<&EncounterSummary> for PullRecord {
                     crit_pct: m.damage_crit_pct,
                     crit_damage_pct: m.crit_damage_pct,
                     pvp_faction: m.pvp_faction,
+                    totals: super::trash::totals_of(m),
                 })
                 .collect(),
             challenges: s.challenges.iter().map(ChallengeLine::from).collect(),

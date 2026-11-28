@@ -18,7 +18,10 @@ use chrono::NaiveDateTime;
 use baras_types::history::{InstanceVisit, NPC_COUNTER_SPAN};
 
 use super::history_dir;
-use super::store::{HISTORY_VERSION, LogHistory, history_file_name};
+use super::store::{LogHistory, history_file_name};
+
+/// The first history version that recorded leaving an instance (roaming)
+const ROAMING_SINCE: u32 = 8;
 use crate::combat_log::{CombatEvent, Effect, Entity, EntityType};
 use crate::context::intern;
 use crate::game_data::effect_type_id;
@@ -72,7 +75,7 @@ impl AreaResume {
             None => history
                 .visits
                 .last()
-                .filter(|v| v.prefix != 0 || history.version >= HISTORY_VERSION)?
+                .filter(|v| v.prefix != 0 || history.version >= ROAMING_SINCE)?
                 .clone(),
         };
         let last_seen = history

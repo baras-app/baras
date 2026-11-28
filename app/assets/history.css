@@ -225,7 +225,7 @@
   z-index: 1;
   background: var(--bg-dark);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -337,6 +337,17 @@
 
 .explorer-sidebar .history-toolbar > * {
   min-width: 0;
+}
+
+/* With "More filters" open the controls can outgrow the rail: the list keeps
+   a usable height and the rail scrolls, instead of the list shrinking to nothing */
+.explorer-sidebar:has(.history-toolbar) {
+  overflow-y: auto;
+}
+.explorer-sidebar:has(.history-toolbar) .sidebar-encounter-list {
+  flex: 1 0 auto;
+  min-height: 10em;
+  overflow-y: visible;
 }
 
 /* Switch row under the toolbar (Raid Summaries' "Include flashpoints"):
@@ -942,6 +953,7 @@
 }
 
 .run-section h4 {
+  text-align: left;
   margin: 0 0 var(--space-xs);
   font-size: 0.88em;
   font-weight: 600;
@@ -954,6 +966,94 @@
   color: var(--text-muted);
   font-style: italic;
 }
+
+/* Players over the whole run, and deaths by boss */
+.pull-history-table .run-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pull-history-table th.run-group {
+  text-align: center;
+  border-bottom: none;
+}
+/* Counts never pass two digits: keep their columns tight */
+.pull-history-table .run-narrow {
+  width: 1%;
+  white-space: nowrap;
+  padding-left: 0.9em;
+  padding-right: 0.9em;
+}
+.run-players-table,
+.run-deaths-table { font-size: 1.05em; }
+.run-players-table .pull-discipline { font-size: 1.05em; }
+.run-players-table th.run-deaths-head,
+.run-players-table td.run-deaths,
+.run-deaths-table td.run-deaths { color: var(--color-error); }
+.run-players-table td.run-deaths,
+.run-deaths-table td.run-deaths { font-weight: 600; }
+.run-players-table td.run-deaths-part { color: var(--text-secondary); }
+.run-players-table td.run-active { color: var(--text-secondary); }
+/* One colour per metric; light theme gets deeper shades for contrast */
+.run-m-damage { --metric: #e8875c; }
+.run-m-healing { --metric: #5fd98e; }
+.run-m-taken { --metric: #c58ee8; }
+.run-m-received { --metric: #8cc4ff; }
+:root[data-theme="light"] .run-m-damage { --metric: #b4501f; }
+:root[data-theme="light"] .run-m-healing { --metric: #1e8a4c; }
+:root[data-theme="light"] .run-m-taken { --metric: #7f3fb0; }
+:root[data-theme="light"] .run-m-received { --metric: #1f6fc4; }
+.run-players-table th.run-metric { color: var(--metric); }
+/* The bar grows from the left, against the top player in the metric */
+.run-m-damage, .run-m-healing, .run-m-taken, .run-m-received {
+  --metric-bar: color-mix(in srgb, var(--metric) 18%, transparent);
+}
+.run-players-table td.run-metric,
+.run-players-table th.run-metric {
+  padding-left: 0.7em;
+  padding-right: 0.7em;
+  text-align: center;
+}
+.run-players-table tfoot td {
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: none;
+  font-weight: 600;
+  background: rgba(var(--fg-rgb), 0.03);
+}
+.run-metric-total {
+  color: var(--metric);
+  font-weight: 600;
+}
+.run-metric-share {
+  display: inline-block;
+  min-width: 3.4em;
+  margin-left: 0.5em;
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+.run-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-xs);
+}
+.run-section-head h4 { margin: 0; }
+/* Deaths by boss: one row per boss, the players who died there as chips */
+.run-deaths-table td.run-deaths-boss { width: 1%; color: var(--text-primary); font-weight: 600; }
+.run-deaths-table td.run-deaths-boss.trash { color: var(--text-secondary); font-weight: 400; }
+.run-deaths-table td.run-deaths-who { white-space: normal; }
+.run-death-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  margin: 0.1em 0.5em 0.1em 0;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: rgba(var(--fg-rgb), 0.06);
+}
+.run-death-times { color: var(--color-error); font-weight: 600; font-size: 0.9em; }
+.history-card .sub.faster { color: var(--color-success); }
+.history-card .sub.slower { color: var(--color-warning); }
 
 .run-player-me td {
   background: rgba(74, 158, 255, 0.06);
@@ -1007,6 +1107,11 @@
   transform: none;
 }
 
+/* The end label sits inside the bar's right edge */
+.run-tick:last-child:not(:first-child) {
+  transform: translateX(-100%);
+}
+
 .run-seg {
   flex-grow: 0;
   flex-shrink: 1;
@@ -1018,10 +1123,45 @@
 /* Between pulls: the bare track (the legend swatch matches it) */
 .run-seg.gap { background: transparent; }
 .run-timeline-legend .run-seg.gap { background: rgba(var(--fg-rgb), 0.12); }
-.run-seg.kill:hover, .run-seg.wipe:hover { filter: brightness(1.25); }
+/* Setup before the clock starts: hatched, so it reads apart from downtime */
+.run-seg.gap.pre {
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(var(--fg-rgb), 0.16) 0 4px,
+    transparent 4px 8px
+  );
+}
+/* Trash fights: a quieter tone than the boss pulls */
+.run-seg.trash { background: rgba(var(--fg-rgb), 0.38); }
+.run-seg.kill:hover, .run-seg.wipe:hover, .run-seg.trash:hover { filter: brightness(1.25); }
+
+/* Where the timed-run clock started: a gold line over the bar */
+.run-timer-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--swtor-gold);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, calc(0.4 * var(--recess-k)));
+}
+.run-timeline-legend .run-timer-key { margin-left: 0.5em; color: var(--swtor-gold); }
+/* The flag sits above the bar, its pole on the gold line */
+.run-timeline-flags {
+  position: relative;
+  height: 1.25em;
+}
+.run-timer-flag {
+  position: absolute;
+  bottom: 0;
+  color: var(--swtor-gold);
+  line-height: 1;
+}
 
 .run-timeline-axis {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1em;
   justify-content: space-between;
   margin-top: 4px;
   font-size: 0.85em;
@@ -1838,41 +1978,10 @@ button.multi-select-group.pickable:hover {
 
 /* Clears summary: a compact card at its natural width. Two header rows
    stick together; each tier is a Clears/Best pair opened by a rule */
-/* Rail button that opens the clears summary */
-.run-summary-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5em;
-  width: calc(100% - 2 * var(--space-sm));
-  margin: var(--space-xs) var(--space-sm) var(--space-sm);
-  padding: 0.45em 0.8em;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: rgba(var(--fg-rgb), 0.05);
-  color: var(--text-secondary);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-.run-summary-btn:hover {
-  color: var(--text-primary);
-  background: rgba(var(--fg-rgb), 0.1);
-  border-color: rgba(var(--fg-rgb), 0.2);
-}
-.run-summary-btn.active {
-  color: var(--swtor-blue-bright);
-  background: rgba(74, 158, 255, 0.12);
-  border-color: rgba(74, 158, 255, 0.35);
-}
-
-/* The summary beside the newest runs; the runs drop below on a narrow pane */
+/* The summary above the newest runs, both across the pane */
 .clears-dash {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  flex-direction: column;
   gap: var(--space-lg, 24px);
   flex-shrink: 0;
 }
@@ -1881,42 +1990,70 @@ button.multi-select-group.pickable:hover {
   flex-direction: column;
   gap: var(--space-sm);
   min-width: 0;
-  max-width: 100%;
 }
-/* Wide enough for every run column: below that the runs drop under the summary
-   rather than scroll sideways inside their card */
-.clears-col.recent { flex: 1 1 1000px; }
 .clears-col .pull-history-table-wrap { flex: 0 0 auto; }
-.pull-history-table-wrap.clears-wrap {
-  flex: 0 1 auto;
-  align-self: flex-start;
-  max-width: 100%;
-}
-.clears-table { width: auto; border-collapse: separate; border-spacing: 0; }
+.clears-col > .clears-more { align-self: center; }
+.pull-history-table-wrap.clears-wrap { max-width: 100%; }
+.clears-table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .clears-table thead { position: sticky; top: 0; z-index: 1; }
 .clears-table th { position: static; vertical-align: bottom; }
 .clears-table thead tr:first-child th.clears-group {
   text-align: center;
-  padding-bottom: 0.15em;
+  padding-bottom: 0.3em;
   border-bottom: none;
+}
+/* The tier names head their column groups: larger and bolder than the run-row chips */
+.clears-table th.clears-group .lib-tag {
+  margin-right: 0;
+  padding: 3px 14px;
+  font-size: 1em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
 }
 .clears-table .clears-op { padding-right: 3em; }
 .clears-table td.clears-op { color: var(--text-primary); }
 .clears-table .clears-count,
+.clears-table .clears-median,
 .clears-table .clears-time,
 .clears-table .clears-timed {
-  text-align: right;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 .clears-table .clears-group,
 .clears-table .clears-count,
 .clears-table .clears-timed { border-left: 1px solid var(--border-subtle); }
-.clears-table .clears-count { padding-left: 1.6em; padding-right: 0.6em; min-width: 4.5em; }
-.clears-table .clears-time { padding-left: 0.6em; padding-right: 1.6em; min-width: 5.5em; }
-.clears-table .clears-timed { padding-left: 1.6em; padding-right: 1.2em; }
+/* Even padding so the centred values sit mid-column */
+.clears-table .clears-count,
+.clears-table .clears-median,
+.clears-table .clears-time,
+.clears-table .clears-timed { padding-left: 0.8em; padding-right: 0.8em; }
+.clears-table .clears-count { min-width: 4.5em; }
+.clears-table .clears-median { min-width: 5.5em; }
+.clears-table td.clears-median { color: var(--text-secondary); }
+.clears-table .clears-time { min-width: 5.5em; }
 .clears-table td.clears-count { color: var(--text-primary); }
-.clears-none { color: var(--text-muted); opacity: 0.4; }
 .clears-best:hover { color: var(--swtor-blue); text-decoration: underline; }
+
+/* Run tables: day dividers when sorted by date, time against the median */
+.pull-history-table tr.run-day td {
+  padding-top: 0.9em;
+  color: var(--text-muted);
+  font-size: 0.85em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.pull-history-table tr.run-day:first-child td { padding-top: 0.3em; }
+.run-time-cell { white-space: nowrap; }
+.run-time-cell > .run-badge,
+.run-delta { margin-left: 0.6em; }
+.run-delta { font-size: 0.9em; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.run-delta.faster { color: var(--color-success); }
+.run-delta.slower { color: var(--color-warning); }
+.run-badge.best { color: var(--swtor-gold); background: rgba(201, 162, 39, 0.12); }
 .pull-history-main > .run-back {
   display: flex;
   justify-content: flex-start;
@@ -1927,3 +2064,23 @@ button.multi-select-group.pickable:hover {
 /* Log Management: archived / needs-scan markers beside the date */
 .lib-status-icon { margin-left: 6px; font-size: 0.8em; color: var(--text-muted); }
 .lib-status-icon.scan { color: var(--swtor-gold); }
+
+/* The four statistics views, switched on the page instead of from a header menu */
+/* The switch first, then the page's own actions; a narrow window wraps them */
+.stats-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em 0.9em;
+  flex-shrink: 0;
+  min-width: 0;
+  margin-bottom: 0.4em;
+}
+.stats-views {
+  flex-shrink: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.stats-views .seg {
+  padding: 0.35em 0.9em;
+}

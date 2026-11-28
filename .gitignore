@@ -10,6 +10,8 @@ scripts/*
 !scripts/tests/
 !scripts/ui-check/
 scripts/ui-check/out/
+# Recorded from a real log: holds character names and local settings
+scripts/ui-check/fixtures/
 orbs-conversion/
 test-log-files/operations
 test-log-files/50mb/*.txt
