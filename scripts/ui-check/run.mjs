@@ -2,7 +2,8 @@
 // ui-check: render every page at small window sizes and fail on clipped,
 // off-screen, crushed or unreadably small content. See docs/ui-sizing.md.
 //
-// Usage: run.mjs [--url URL] [--only ID[,ID]] [--sizes WxH[,WxH]] [--selftest]
+// Usage: run.mjs [--url URL] [--only ID[,ID]] [--sizes WxH[,WxH]] [--fixtures PATH] [--shell] [--selftest]
+//   --shell  visit only the pages that need no log data (no fixture required)
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -45,14 +46,26 @@ async function selftest() {
   } finally { await browser.close(); }
 }
 
+/** A check that passes because the pages were blank proves nothing: refuse a fixture without encounters */
+function loadFixtures(path) {
+  let fixtures;
+  try { fixtures = JSON.parse(readFileSync(path, "utf8")); }
+  catch { fail(`no fixture at ${path}; record one with "just ui-record" (or pass --shell for the pages that need no data)`); }
+  const encounters = (fixtures.invoke?.get_encounter_history ?? []).flatMap((a) => a.value ?? []);
+  if (!encounters.length) fail('fixture has no encounters; re-record with "just ui-record"');
+  return fixtures;
+}
+
 async function main() {
   const url = option("--url", "http://127.0.0.1:1420/");
   try { await fetch(url, { signal: AbortSignal.timeout(3000) }); }
   catch { fail(`nothing is serving ${url}; start it with "just dev"`); }
 
   const { PAGES } = await import("./pages.mjs");
+  const fixtures = flag("--shell") ? {} : loadFixtures(option("--fixtures", join(HERE, "fixtures", "raid.json")));
+  const visitable = flag("--shell") ? PAGES.filter((p) => !p.data) : PAGES;
   const only = option("--only", "").split(",").filter(Boolean);
-  const pages = only.length ? PAGES.filter((p) => only.includes(p.id)) : PAGES;
+  const pages = only.length ? visitable.filter((p) => only.includes(p.id)) : visitable;
   if (only.length && pages.length !== only.length) fail(`unknown page id in --only (known: ${PAGES.map((p) => p.id).join(", ")})`);
   const sizes = option("--sizes", SIZES.join(",")).split(",");
   const allow = JSON.parse(readFileSync(join(HERE, "allow.json"), "utf8"));
@@ -62,7 +75,7 @@ async function main() {
   const browser = await launch(binary);
   const report = [];
   try {
-    await browser.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__uiFixtures = {};\n${stub}\n${detect}` });
+    await browser.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__uiFixtures = ${JSON.stringify(fixtures)};\n${stub}\n${detect}` });
     for (const size of sizes) {
       await setSize(browser, size);
       await browser.send("Page.navigate", { url });
