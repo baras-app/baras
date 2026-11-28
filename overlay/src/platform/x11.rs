@@ -17,7 +17,7 @@ use x11rb::protocol::xproto::*;
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
-use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges};
+use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges, region_contains};
 use super::{MonitorInfo, OverlayConfig, OverlayPlatform, PlatformError};
 
 // Atoms needed for EWMH hints
@@ -120,6 +120,7 @@ pub struct X11Overlay {
     cursor: ResizeCursor,
     position_dirty: bool,
     pending_click: Option<(f32, f32)>,
+    interactive_region: Option<(i32, i32, u32, u32)>,
 
     // Drag tracking (root coordinates for stability)
     drag_start_root_x: i32,
@@ -272,7 +273,15 @@ impl X11Overlay {
         let _ = self.conn.flush();
     }
 
+    fn is_in_interactive_region(&self, x: i32, y: i32) -> bool {
+        region_contains(self.interactive_region, x as f64, y as f64)
+    }
+
+    /// The interactive region wins over the resize bands
     fn resize_edges_at(&self, x: i32, y: i32) -> ResizeEdges {
+        if self.is_in_interactive_region(x, y) {
+            return ResizeEdges::default();
+        }
         ResizeEdges::at(x as f64, y as f64, self.width, self.height)
     }
 
@@ -428,6 +437,7 @@ impl OverlayPlatform for X11Overlay {
             cursor: ResizeCursor::Default,
             position_dirty: false,
             pending_click: None,
+            interactive_region: None,
             drag_start_root_x: 0,
             drag_start_root_y: 0,
             drag_start_win_x: abs_x,
@@ -525,6 +535,10 @@ impl OverlayPlatform for X11Overlay {
         }
     }
 
+    fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
+        self.interactive_region = region;
+    }
+
     fn set_drag_enabled(&mut self, enabled: bool) {
         self.drag_enabled = enabled;
         if !enabled {
@@ -606,7 +620,9 @@ impl OverlayPlatform for X11Overlay {
                     if e.detail == 1 {
                         if self.drag_enabled {
                             let edges = self.resize_edges_at(x, y);
-                            if edges.any() {
+                            if self.is_in_interactive_region(x, y) {
+                                self.pending_click = Some((x as f32, y as f32));
+                            } else if edges.any() {
                                 self.is_resizing = true;
                                 self.resize_edges = edges;
                                 self.pending_width = self.width;

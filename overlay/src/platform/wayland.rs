@@ -37,7 +37,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_surface_v1::{self, Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
 };
 
-use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges};
+use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges, region_contains};
 use super::{MonitorInfo, OverlayConfig, OverlayPlatform, PlatformError};
 // ─────────────────────────────────────────────────────────────────────────────
 // Standalone Monitor Enumeration
@@ -450,6 +450,7 @@ struct WaylandState {
     snap: super::snap::Snap,
     drag_enabled: bool,
     pending_click: Option<(f32, f32)>,
+    interactive_region: Option<(i32, i32, u32, u32)>,
 
     // Cross-monitor drag: pending rebind to a different output
     pending_output_rebind: Option<u32>, // Output name (global id) to rebind to
@@ -484,6 +485,14 @@ impl WaylandState {
     /// Global top-left of the bound output; window_x/y are relative to it
     fn output_origin(&self) -> (i32, i32) {
         self.bound_output_bounds.map_or((0, 0), |(x, y, _, _)| (x, y))
+    }
+
+    /// The interactive region wins over the resize bands
+    fn edges_at(&self, x: f64, y: f64, width: u32, height: u32) -> ResizeEdges {
+        if region_contains(self.interactive_region, x, y) {
+            return ResizeEdges::default();
+        }
+        ResizeEdges::at(x, y, width, height)
     }
 
     /// The pointer is over `edges`: light the grip and match the cursor
@@ -554,6 +563,7 @@ impl WaylandState {
             snap,
             drag_enabled: true,
             pending_click: None,
+            interactive_region: None,
             pending_output_rebind: None,
         }
     }
@@ -1191,6 +1201,10 @@ impl OverlayPlatform for WaylandOverlay {
         }
     }
 
+    fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
+        self.state.interactive_region = region;
+    }
+
     fn set_drag_enabled(&mut self, enabled: bool) {
         self.state.drag_enabled = enabled;
         if !enabled {
@@ -1200,7 +1214,7 @@ impl OverlayPlatform for WaylandOverlay {
         // Pointer already inside: swap the cursor for the new mode now
         if self.state.cursor.is_some() {
             let s = &self.state;
-            let edges = ResizeEdges::at(s.pointer_x, s.pointer_y, s.width, s.height);
+            let edges = s.edges_at(s.pointer_x, s.pointer_y, s.width, s.height);
             self.state.hover(edges);
         }
     }
@@ -1545,7 +1559,7 @@ impl Dispatch<WlPointer, ()> for WaylandState {
                 // A fresh enter has no cursor of ours yet: always set one
                 state.enter_serial = serial;
                 state.cursor = None;
-                state.hover(ResizeEdges::at(surface_x, surface_y, state.width, state.height));
+                state.hover(state.edges_at(surface_x, surface_y, state.width, state.height));
             }
             wl_pointer::Event::Motion {
                 surface_x, surface_y, ..
@@ -1553,7 +1567,7 @@ impl Dispatch<WlPointer, ()> for WaylandState {
                 // Not mid-resize (keeps the grip lit) or mid-drag (a snapped
                 // window holds still while the pointer slides across its edge)
                 if !state.is_resizing && !state.is_dragging {
-                    state.hover(ResizeEdges::at(surface_x, surface_y, state.width, state.height));
+                    state.hover(state.edges_at(surface_x, surface_y, state.width, state.height));
                 }
 
                 if state.is_resizing {
@@ -1607,9 +1621,10 @@ impl Dispatch<WlPointer, ()> for WaylandState {
                             // Resize and drag are only available when drag_enabled (move mode)
                             // When drag_enabled=false (rearrange mode), all clicks go to the overlay
                             if state.drag_enabled {
-                                let edges =
-                                    ResizeEdges::at(state.pointer_x, state.pointer_y, state.width, state.height);
-                                if edges.any() {
+                                let edges = state.edges_at(state.pointer_x, state.pointer_y, state.width, state.height);
+                                if region_contains(state.interactive_region, state.pointer_x, state.pointer_y) {
+                                    state.pending_click = Some((state.pointer_x as f32, state.pointer_y as f32));
+                                } else if edges.any() {
                                     state.is_resizing = true;
                                     state.resize_edges = edges;
                                     state.pending_width = state.width;
@@ -1632,7 +1647,7 @@ impl Dispatch<WlPointer, ()> for WaylandState {
                             state.is_resizing = false;
                             // Recalculate corner state based on current pointer position
                             // and the potentially new window dimensions
-                            state.hover(ResizeEdges::at(
+                            state.hover(state.edges_at(
                                 state.pointer_x,
                                 state.pointer_y,
                                 state.pending_width,

@@ -24,7 +24,7 @@ use core_graphics::base::{kCGBitmapByteOrder32Little, kCGImageAlphaPremultiplied
 use core_graphics::color_space::CGColorSpace;
 use core_graphics::context::CGContext;
 
-use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges};
+use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges, region_contains};
 use super::{MonitorInfo, OverlayConfig, OverlayPlatform, PlatformError};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -324,6 +324,7 @@ pub struct MacOSOverlay {
     cursor: ResizeCursor,
     position_dirty: bool,
     pending_click: Option<(f32, f32)>,
+    interactive_region: Option<(i32, i32, u32, u32)>,
 
     // Drag tracking
     drag_start_x: f64,
@@ -352,8 +353,15 @@ impl MacOSOverlay {
             .set_pixel_data(self.bgra_buffer.as_mut_ptr() as *mut c_void, self.width, self.height);
     }
 
-    /// `y` from the top, like the other backends
+    fn is_in_interactive_region(&self, x: f64, y: f64) -> bool {
+        region_contains(self.interactive_region, x, y)
+    }
+
+    /// `y` from the top, like the other backends; the interactive region wins over the resize bands
     fn resize_edges_at(&self, x: f64, y: f64) -> ResizeEdges {
+        if self.is_in_interactive_region(x, y) {
+            return ResizeEdges::default();
+        }
         ResizeEdges::at(x, y, self.width, self.height)
     }
 
@@ -462,6 +470,7 @@ impl OverlayPlatform for MacOSOverlay {
                 cursor: ResizeCursor::Default,
                 position_dirty: false,
                 pending_click: None,
+                interactive_region: None,
                 drag_start_x: 0.0,
                 drag_start_y: 0.0,
                 drag_start_win_x: config.x,
@@ -569,6 +578,10 @@ impl OverlayPlatform for MacOSOverlay {
         }
     }
 
+    fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
+        self.interactive_region = region;
+    }
+
     fn set_drag_enabled(&mut self, enabled: bool) {
         self.drag_enabled = enabled;
         if !enabled {
@@ -641,7 +654,9 @@ impl OverlayPlatform for MacOSOverlay {
 
                 if self.drag_enabled {
                     let edges = self.resize_edges_at(x, y);
-                    if edges.any() {
+                    if self.is_in_interactive_region(x, y) {
+                        self.pending_click = Some((x as f32, y as f32));
+                    } else if edges.any() {
                         self.is_resizing = true;
                         self.resize_edges = edges;
                         self.pending_width = self.width;
