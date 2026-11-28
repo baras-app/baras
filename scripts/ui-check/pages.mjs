@@ -20,6 +20,12 @@ const DATA = [
   })),
   { id: "boss-stats", data: true, steps: statistics("fa-chart-column") },
   { id: "raid-summaries", data: true, steps: statistics("fa-dungeon") },
+  // One run's recap (from Recent runs); the Clears Summary button leads back
+  {
+    id: "run-recap", data: true,
+    steps: [...statistics("fa-dungeon"), { click: ".pull-history-table:not(.clears-table) .run-row" }, { wait: 600 }],
+    cleanup: [{ click: ".stats-head > .btn" }],
+  },
   { id: "pvp-stats", data: true, steps: statistics("fa-crosshairs") },
   { id: "dummy-parses", data: true, steps: statistics("fa-bullseye") },
   // The rail's extra filters stay open across pages unless toggled back
