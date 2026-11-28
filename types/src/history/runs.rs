@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::PullRow;
+use super::{PullRow, Totals};
 
 /// Milliseconds for a `%Y-%m-%dT%H:%M:%S` local timestamp taken at face value
 /// (the convention `PullRow::start_ms` uses). No calendar crate: days since
@@ -67,6 +67,10 @@ pub struct InstanceVisit {
     pub min_ctr: i64,
     #[serde(default)]
     pub max_ctr: i64,
+    /// ISO 8601 local time the instance was left: the next area entry, else
+    /// the log's last combat end. Empty in history written before it existed.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub left: String,
     /// Class ids of NPCs killed outside boss encounters. Trash does not
     /// respawn, so the same class dying in a later visit means a reset.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -138,7 +142,7 @@ impl RunMeta {
 }
 
 /// Timed-run clock for one run.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct RunTimer {
     /// ISO 8601 start of the clock
     pub started: String,
@@ -155,7 +159,7 @@ pub struct RunTimer {
 }
 
 /// One run as listed in the rail.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct RunSummary {
     pub filename: String,
     /// Log path, present only when the file still exists on disk
@@ -204,6 +208,10 @@ pub struct RunSummary {
     /// Seconds in boss combat / from first pull start to last pull end
     pub pull_secs: i64,
     pub span_secs: i64,
+    /// First instance entry to the final kill (cleared) or the last exit;
+    /// None when the history predates visit exits
+    #[serde(default)]
+    pub instance_secs: Option<i64>,
     pub timer: RunTimer,
     #[serde(default)]
     pub tags: Vec<String>,
@@ -248,19 +256,32 @@ pub struct RunBoss {
     pub skipped: bool,
 }
 
-/// One player across the run's pulls.
+/// One player across the run's boss pulls and trash fights.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunPlayer {
     pub name: String,
     /// Every discipline played in the run, in order of first appearance
     pub specs: Vec<PlayerSpec>,
     pub pulls: u32,
-    pub deaths: u32,
-    /// Deaths that were the first of their pull
+    pub trash_fights: u32,
+    pub deaths_boss: u32,
+    pub deaths_trash: u32,
+    /// Deaths that were the first of their boss pull
     pub first_deaths: u32,
-    pub avg_dps: i64,
-    pub avg_hps: i64,
-    pub avg_ehps: i64,
+    pub boss: Totals,
+    pub trash: Totals,
+    /// Seconds of the boss pulls and trash fights they were in
+    pub combat_secs: i64,
+    /// Deaths per boss, aligned with `RunDetail::bosses`
+    pub deaths_by_boss: Vec<u32>,
+}
+
+/// One trash fight of a run, for the timeline
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrashFight {
+    pub start_ms: i64,
+    pub secs: i64,
+    pub deaths: u32,
 }
 
 /// One discipline a player appeared as, with icon names
@@ -281,6 +302,13 @@ pub struct RunDetail {
     /// Who died first in each pull, aligned with `pulls`
     #[serde(default)]
     pub first_deaths: Vec<Option<String>>,
+    /// Trash fights in the run's window, chronological
+    #[serde(default)]
+    pub trash: Vec<TrashFight>,
+    /// Start of the run's window (first instance entry, or the previous
+    /// run's final kill); its length is `run.instance_secs`
+    #[serde(default)]
+    pub entered_ms: Option<i64>,
 }
 
 /// `("Master", 8)` from `"8 Player Master"`. Tier words cover the English,

@@ -49,7 +49,7 @@ pub struct ChallengePlayerSummary {
 }
 
 /// Summary of a completed encounter with computed metrics
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct EncounterSummary {
     pub encounter_id: u64,
     pub display_name: String,

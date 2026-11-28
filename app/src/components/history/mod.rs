@@ -20,6 +20,9 @@ mod operations;
 mod overview;
 mod pvp;
 mod run_detail;
+mod run_players;
+mod run_table;
+mod run_timeline;
 pub mod scroll;
 mod toolbar;
 

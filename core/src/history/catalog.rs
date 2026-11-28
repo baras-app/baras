@@ -116,6 +116,29 @@ pub struct AreaCatalog {
 }
 
 impl AreaCatalog {
+    /// One area whose bosses are `(name, is_final)`, every difficulty
+    #[cfg(test)]
+    pub(super) fn with_area(area_id: i64, name: &str, bosses: &[(&str, bool)]) -> Self {
+        let bosses = bosses
+            .iter()
+            .map(|(n, f)| CatalogBoss {
+                name: n.to_string(),
+                is_final: *f,
+                optional: false,
+                difficulties: Vec::new(),
+            })
+            .collect();
+        let area = AreaDef {
+            name: name.to_string(),
+            area_type: AreaType::Operation,
+            bosses,
+            timer: None,
+        };
+        Self {
+            areas: HashMap::from_iter([(area_id, area)]),
+        }
+    }
+
     /// Bundled definitions, overlaid with the user's custom files. Unreadable
     /// files are skipped with a warning.
     pub fn load(bundled_dir: Option<&Path>, user_dir: Option<&Path>) -> Self {

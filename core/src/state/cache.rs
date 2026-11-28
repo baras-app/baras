@@ -532,11 +532,18 @@ impl SessionCache {
     /// Record the area just entered: an instanced one (the entry line
     /// carrying its difficulty) opens a visit, anything else is roaming.
     pub fn enter_area(&mut self, at: chrono::NaiveDateTime, instanced: bool) {
+        let at_iso = at.format("%Y-%m-%dT%H:%M:%S").to_string();
+        // Any area entry ends the instance stay before it
+        if let Some(prev) = self.visits.last_mut()
+            && prev.left.is_empty()
+        {
+            prev.left = at_iso.clone();
+        }
         let area = &self.current_area;
         let visit = InstanceVisit {
             area_id: area.area_id,
             difficulty_id: if instanced { area.difficulty_id } else { 0 },
-            entered: at.format("%Y-%m-%dT%H:%M:%S").to_string(),
+            entered: at_iso,
             area_name: area.area_name.clone(),
             difficulty: if instanced {
                 area.difficulty_name.clone()
