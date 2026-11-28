@@ -55,6 +55,8 @@
   position: relative;
   flex: 1;
   min-height: 0;
+  /* A box over the map never reaches the cards or the toolbar */
+  overflow: hidden;
 }
 
 .replay-canvas {
@@ -625,7 +627,10 @@
   flex-direction: column;
   gap: 4px;
   box-sizing: border-box;
+  width: var(--float-w);
   max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+  overflow: hidden;
   padding: 6px 10px;
   border: 1px solid var(--border-medium);
   border-radius: 4px;
@@ -640,7 +645,7 @@
 }
 
 .replay-focus {
-  width: 250px;
+  --float-w: 250px;
   border-color: var(--swtor-gold);
 }
 
@@ -656,9 +661,9 @@
 
 /* Damage bottom left, healing bottom right */
 .replay-meter {
+  --float-w: 190px;
   top: auto;
   bottom: 8px;
-  width: 190px;
   gap: 2px;
   padding: 6px;
 }

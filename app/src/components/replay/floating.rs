@@ -73,10 +73,15 @@ pub(super) fn end_drag() {
 #[component]
 pub(super) fn Floating(which: FloatBox, class: String, children: Element) -> Element {
     let at = which.at();
-    // Still reachable when the map got smaller than where the box was left
+    // Kept inside the map when it got smaller than where the box was left:
+    // fully across (its width is known to the stylesheet), and by its top edge
+    // down (the map clips what hangs below)
     let style = at()
         .map(|(x, y)| {
-            format!("left: min({x:.0}px, calc(100% - 60px)); top: min({y:.0}px, calc(100% - 30px)); right: auto; bottom: auto;")
+            format!(
+                "left: clamp(0px, {x:.0}px, calc(100% - var(--float-w))); \
+                 top: clamp(0px, {y:.0}px, calc(100% - 60px)); right: auto; bottom: auto;"
+            )
         })
         .unwrap_or_default();
 
