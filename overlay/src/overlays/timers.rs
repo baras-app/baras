@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use baras_core::context::TimerOverlayConfig;
 
-use super::samples::rows_that_fit;
+use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -119,8 +119,8 @@ fn sample_timers(n: usize) -> Vec<TimerEntry> {
             remaining_secs: REMAINING[i % REMAINING.len()],
             total_secs: 60.0,
             color: [90, 140, 200, 255],
-            icon_ability_id: None,
-            icon: None,
+            icon_ability_id: Some(SAMPLE_ICON_ID),
+            icon: Some(sample_icon()),
         })
         .collect()
 }

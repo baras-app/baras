@@ -5,7 +5,7 @@
 //! - Tier 2 (middle): Queued/ready entries — light blue border, "READY" label
 //! - Tier 3 (bottom): Active countdown entries — standard progress bar
 
-use super::samples::rows_that_fit;
+use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
 use super::{AbilityQueueData, AbilityQueueEntry, Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -115,8 +115,8 @@ fn sample_queue(n: usize) -> Vec<AbilityQueueEntry> {
         is_blocked: false,
         countdown_bar: false,
         hide_from_next: false,
-        icon_ability_id: None,
-        icon: None,
+        icon_ability_id: Some(SAMPLE_ICON_ID),
+        icon: Some(sample_icon()),
     };
     let gcd = AbilityQueueEntry {
         name: "GCD".to_string(),
@@ -201,6 +201,8 @@ impl AbilityQueueOverlay {
             let above = padding * 2.0 + gcd_h + gcd_gap + bar_h + entry_spacing;
             let available = self.frame.height() as f32 - above;
             samples = sample_queue(rows_that_fit(available, bar_h, entry_spacing, max.saturating_sub(1)));
+            let (w, h, ref rgba) = *sample_icon();
+            let _ = shared_scaled_icons().get_or_scale(SAMPLE_ICON_ID, icon_size_u32, rgba, w, h);
             &samples
         } else {
             &self.data.entries
