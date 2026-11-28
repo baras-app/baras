@@ -1,0 +1,26 @@
+//! Replay settings kept for the session, so they hold from one pull to the next
+
+use dioxus::prelude::*;
+
+#[derive(Clone)]
+pub(super) struct Prefs {
+    pub compact: bool,
+    pub show_unnamed: bool,
+    pub show_dps: bool,
+    pub show_hps: bool,
+    pub speed: f64,
+    /// Name of the entity highlighted in each column of cards: ids change
+    /// from pull to pull, names do not
+    pub pick_left: Option<String>,
+    pub pick_right: Option<String>,
+}
+
+pub(super) static PREFS: GlobalSignal<Prefs> = Signal::global(|| Prefs {
+    compact: false,
+    show_unnamed: false,
+    show_dps: false,
+    show_hps: false,
+    speed: 1.0,
+    pick_left: None,
+    pick_right: None,
+});

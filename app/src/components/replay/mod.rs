@@ -11,6 +11,7 @@ mod loaded;
 mod map_prompt;
 mod map_tabs;
 mod meter;
+mod prefs;
 mod timeline;
 
 use std::rc::Rc;
@@ -31,6 +32,7 @@ use loaded::{Loaded, Role};
 pub use map_prompt::MapPrompt;
 use map_tabs::MapTabs;
 use meter::RaidMeter;
+use prefs::PREFS;
 
 const CANVAS_ID: &str = "replay-canvas";
 /// Wait before loading a newly selected encounter's fight
@@ -53,6 +55,8 @@ struct ReplayState {
     pinned_map: Signal<Option<usize>>,
     /// Zoom, set by the slider or the mouse wheel
     scale: Signal<f64>,
+    /// Playback speed, as a multiple of real time
+    speed: Signal<f64>,
     /// Cards show only health, target and cast, except the highlighted one
     compact: Signal<bool>,
     /// Whether NPCs with no name (invisible mechanic helpers) are shown
@@ -84,22 +88,37 @@ impl Picks {
 impl ReplayState {
     /// The pick of the column an entity's card is in
     fn pick_of<'a>(&self, picks: &'a mut Picks, id: i64) -> &'a mut Option<i64> {
-        let on_left = self.loaded.data.entities.iter().any(|e| e.id == id && Loaded::is_on_left(e));
+        let on_left = self
+            .loaded
+            .data
+            .entities
+            .iter()
+            .any(|e| e.id == id && Loaded::is_on_left(e));
         if on_left { &mut picks.left } else { &mut picks.right }
+    }
+
+    /// Sets the highlights, and remembers them by name for the next pull
+    fn set_picks(&self, picks: Picks) {
+        let mut highlight = self.highlight;
+        highlight.set(picks);
+        let name = |pick: Option<i64>| {
+            let entity = self.loaded.data.entities.iter().find(|e| Some(e.id) == pick)?;
+            (!entity.name.is_empty()).then(|| entity.name.clone())
+        };
+        let mut prefs = PREFS.write();
+        (prefs.pick_left, prefs.pick_right) = (name(picks.left), name(picks.right));
     }
 
     /// Highlights an entity in place of the one highlighted in its column
     fn select(&self, id: i64) {
-        let mut highlight = self.highlight;
-        let mut picks = *highlight.peek();
+        let mut picks = *self.highlight.peek();
         *self.pick_of(&mut picks, id) = Some(id);
-        highlight.set(picks);
+        self.set_picks(picks);
     }
 
     /// The same, or clears it when it already is highlighted. No entity clears both columns.
     fn toggle_highlight(&self, id: Option<i64>) {
-        let mut highlight = self.highlight;
-        let mut picks = *highlight.peek();
+        let mut picks = *self.highlight.peek();
         match id {
             Some(id) => {
                 let pick = self.pick_of(&mut picks, id);
@@ -107,7 +126,7 @@ impl ReplayState {
             }
             None => picks = Picks::default(),
         }
-        highlight.set(picks);
+        self.set_picks(picks);
     }
 }
 
@@ -163,24 +182,40 @@ fn ReplayStage(
     range: Option<(f32, f32)>,
     on_recap: EventHandler<(String, f32)>,
 ) -> Element {
-    let state = use_hook(|| ReplayState {
-        loaded: loaded.0.clone(),
-        time: Signal::new(0.0),
-        playing: Signal::new(false),
-        highlight: Signal::new(Picks::default()),
-        player: Signal::new(None),
-        maps: Signal::new(Vec::new()),
-        shown_map: Signal::new(None),
-        pinned_map: Signal::new(None),
-        scale: Signal::new(1.0),
-        compact: Signal::new(false),
-        show_unnamed: Signal::new(false),
-        show_dps: Signal::new(false),
-        show_hps: Signal::new(false),
-        range: Signal::new(None),
-        on_recap,
-        phases: Rc::new(phases),
-        european,
+    let state = use_hook(|| {
+        // Settings and highlights carry over from the last pull watched
+        let prefs = PREFS.peek().clone();
+        let pick = |name: &Option<String>, on_left: bool| {
+            let name = name.as_deref()?;
+            let entities = &loaded.0.data.entities;
+            entities
+                .iter()
+                .find(|e| e.name == name && Loaded::is_on_left(e) == on_left)
+                .map(|e| e.id)
+        };
+        ReplayState {
+            loaded: loaded.0.clone(),
+            time: Signal::new(0.0),
+            playing: Signal::new(false),
+            highlight: Signal::new(Picks {
+                left: pick(&prefs.pick_left, true),
+                right: pick(&prefs.pick_right, false),
+            }),
+            player: Signal::new(None),
+            maps: Signal::new(Vec::new()),
+            shown_map: Signal::new(None),
+            pinned_map: Signal::new(None),
+            scale: Signal::new(1.0),
+            speed: Signal::new(prefs.speed),
+            compact: Signal::new(prefs.compact),
+            show_unnamed: Signal::new(prefs.show_unnamed),
+            show_dps: Signal::new(prefs.show_dps),
+            show_hps: Signal::new(prefs.show_hps),
+            range: Signal::new(None),
+            on_recap,
+            phases: Rc::new(phases),
+            european,
+        }
     });
     use_context_provider(|| state.clone());
     let ReplayState {
@@ -277,6 +312,26 @@ fn ReplayStage(
         if let Some(player) = player.read().as_ref() {
             player.set_show_unnamed(on);
         }
+    });
+    let speed = state.speed;
+    use_effect(move || {
+        let speed = speed();
+        if let Some(player) = player.read().as_ref() {
+            player.set_speed(speed);
+        }
+    });
+    // Remembered for the next pull
+    let (compact, show_dps, show_hps) = (state.compact, state.show_dps, state.show_hps);
+    use_effect(move || {
+        let (compact, unnamed, dps, hps, speed) = (compact(), show_unnamed(), show_dps(), show_hps(), speed());
+        let mut prefs = PREFS.write();
+        (
+            prefs.compact,
+            prefs.show_unnamed,
+            prefs.show_dps,
+            prefs.show_hps,
+            prefs.speed,
+        ) = (compact, unnamed, dps, hps, speed);
     });
     let mut state_range = state.range;
     use_effect(use_reactive!(|range| {

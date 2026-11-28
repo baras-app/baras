@@ -34,7 +34,7 @@ pub(super) fn Controls() -> Element {
         time, playing, player, ..
     } = state.clone();
     let duration = state.loaded.data.duration_secs;
-    let mut speed = use_signal(|| 1.0f64);
+    let mut speed = state.speed;
     let mut scale = state.scale;
     let mut compact_cards = state.compact;
     let mut show_unnamed = state.show_unnamed;
@@ -87,7 +87,6 @@ pub(super) fn Controls() -> Element {
                     onchange: move |e| {
                         if let Ok(v) = e.value().parse::<f64>() {
                             speed.set(v);
-                            with_player(&|p| p.set_speed(v));
                         }
                     },
                     for s in SPEEDS {
