@@ -8,6 +8,7 @@ use tauri::State;
 use crate::overlay::{MetricType, OverlayCommand, OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::ServiceHandle;
 use baras_core::context::OverlaySettings;
+use baras_overlay::RaidGridLayout;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Response Types
@@ -207,11 +208,15 @@ pub async fn preview_overlay_settings(
     overlay_state: State<'_, SharedOverlayState>,
     service: State<'_, ServiceHandle>,
 ) -> Result<bool, String> {
-    let european = service.config().await.european_number_format;
-    let overlays: Vec<_> = {
+    let config = service.config().await;
+    let european = config.european_number_format;
+    let (overlays, grid_changed): (Vec<_>, _) = {
         let mut s = overlay_state.lock().map_err(|e| e.to_string())?;
+        let shown = &s.preview.as_ref().unwrap_or(&config.overlay_settings).raid_overlay;
+        let grid_changed = RaidGridLayout::from_config(shown) != RaidGridLayout::from_config(&settings.raid_overlay);
         s.preview = Some(settings.clone());
-        s.all_overlays().into_iter().map(|(k, tx)| (k, tx.clone())).collect()
+        let overlays = s.all_overlays().into_iter().map(|(k, tx)| (k, tx.clone())).collect();
+        (overlays, grid_changed)
     };
 
     for (kind, tx) in overlays {
@@ -219,6 +224,10 @@ pub async fn preview_overlay_settings(
         let _ = tx.send(OverlayCommand::UpdateConfig(config_update)).await;
         for cmd in OverlayManager::frame_commands(kind, &settings) {
             let _ = tx.send(cmd).await;
+        }
+        // Re-grown or re-placed slots start empty
+        if grid_changed && matches!(kind, OverlayType::Raid) {
+            service.refresh_raid_frames().await;
         }
     }
 
