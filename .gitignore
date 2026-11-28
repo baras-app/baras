@@ -5,6 +5,11 @@ CLAUDE.local.md
 scripts/*
 !scripts/check_css_classes.py
 !scripts/css_class_allowlist.txt
+!scripts/check_css_sizing.py
+!scripts/css_sizing_allowlist.txt
+!scripts/tests/
+!scripts/ui-check/
+scripts/ui-check/out/
 orbs-conversion/
 test-log-files/operations
 test-log-files/50mb/*.txt
@@ -13,3 +18,4 @@ test-log-files/large/*.txt
 .vscode
 docs/superpowers/
 .claude/
+__pycache__/

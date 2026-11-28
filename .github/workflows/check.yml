@@ -11,6 +11,9 @@ on:
       - "core/definitions/**"
       - "test-log-files/**"
       - "app/src-tauri/tauri.conf.json"
+      - "app/assets/**/*.css"
+      - "scripts/check_css_*.py"
+      - "scripts/css_*_allowlist.txt"
       - ".github/workflows/check.yml"
   push:
     branches: [master]
@@ -40,6 +43,13 @@ jobs:
 
       - name: Check formatting
         run: cargo fmt --all --check
+
+      # One namespace for class names, and sizing rules that keep small windows usable
+      - name: Check stylesheets
+        run: |
+          python3 scripts/check_css_classes.py
+          python3 scripts/check_css_sizing.py
+          python3 scripts/tests/test_check_css_sizing.py
 
   # Every native crate. The tests cover the parser, signal pipeline and DSL,
   # including one that parses every bundled encounter and effect definition.
