@@ -31,8 +31,8 @@ pub struct CardView {
     pub died_at: Option<f32>,
     /// Index of the targeted entity in the replay data
     pub target: Option<usize>,
-    /// Whole metres to the target
-    pub target_distance: Option<u32>,
+    /// Metres to the target, rounded to a tenth
+    pub target_distance: Option<f32>,
     pub cast: Option<CastView>,
     /// Ability last used (id, name), shown while nothing is being cast
     pub last_ability: Option<(i64, String)>,
