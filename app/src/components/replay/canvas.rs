@@ -7,6 +7,8 @@ use wasm_bindgen::prelude::*;
 
 use baras_types::{MapDefinition, PhaseSegment, ReplayData};
 
+use super::Picks;
+
 const _: Asset = asset!(
     "/assets/replay.js",
     AssetOptions::js().with_static_head(true).with_minify(false)
@@ -35,7 +37,7 @@ extern "C" {
     #[wasm_bindgen(method, js_name = resetView)]
     fn reset_view(this: &Handle);
     #[wasm_bindgen(method, js_name = setHighlight)]
-    fn set_highlight(this: &Handle, id: JsValue);
+    fn set_highlights(this: &Handle, ids: JsValue);
     #[wasm_bindgen(method, js_name = setMaps)]
     fn set_maps(this: &Handle, entries: &JsValue, phases: &JsValue);
     #[wasm_bindgen(method, js_name = setMapImage)]
@@ -168,9 +170,12 @@ impl Player {
         self.handle.reset_view();
     }
 
-    pub fn set_highlight(&self, id: Option<i64>) {
-        self.handle
-            .set_highlight(id.map_or(JsValue::NULL, |id| JsValue::from_f64(id as f64)));
+    pub fn set_highlights(&self, picks: Picks) {
+        let ids = js_sys::Array::new();
+        for id in [picks.left, picks.right].into_iter().flatten() {
+            ids.push(&JsValue::from_f64(id as f64));
+        }
+        self.handle.set_highlights(ids.into());
     }
 
     /// Map entries, one image URL per entry (None until it is loaded) and the

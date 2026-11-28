@@ -75,13 +75,13 @@ pub(super) fn Timeline() -> Element {
     let ReplayState {
         time,
         player,
-        mut highlight,
         range,
         ..
     } = state.clone();
     let duration = state.loaded.data.duration_secs.max(0.001);
     let pct = move |t: f32| (t / duration * 100.0).clamp(0.0, 100.0);
     let mut dragging = use_signal(|| false);
+    let select_state = state.clone();
     let seek = move |t: f32| {
         if let Some(player) = player.read().as_ref() {
             player.seek(t);
@@ -136,9 +136,12 @@ pub(super) fn Timeline() -> Element {
                             title: "{name} died at {mmss(at)}",
                             // Its own click: not a seek to the exact spot
                             onmousedown: move |e| e.stop_propagation(),
-                            onclick: move |_| {
-                                seek((at - DEATH_LEAD_SECS).max(0.0));
-                                highlight.set(Some(id));
+                            onclick: {
+                                let state = select_state.clone();
+                                move |_| {
+                                    seek((at - DEATH_LEAD_SECS).max(0.0));
+                                    state.select(id);
+                                }
                             },
                         }
                     }

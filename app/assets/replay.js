@@ -190,7 +190,8 @@ window.BarasReplay = (() => {
     let speed = 1;
     let scale = 1;
     let pan = { x: 0, y: 0 };
-    let highlight = null;
+    // Ids of the selected entities: at most one per column of cards
+    let highlights = [];
     let raf = 0;
     // A span of the fight to play over and over ({ from, to }), or null
     let loop = null;
@@ -448,7 +449,7 @@ window.BarasReplay = (() => {
       const zoom = Math.max(DOT_MIN_ZOOM, Math.min(DOT_MAX_ZOOM, Math.pow(scale, DOT_ZOOM_POWER)));
       const r = (npc ? (e.is_boss ? 13 : 8) : 12) * zoom * (selected ? SELECTED_GROW : 1);
       // With someone selected, everyone else steps back
-      const alpha = (s.dead ? 0.35 : 1) * (highlight != null && !selected ? UNSELECTED_ALPHA : 1);
+      const alpha = (s.dead ? 0.35 : 1) * (highlights.length && !selected ? UNSELECTED_ALPHA : 1);
       ctx.globalAlpha = alpha;
       if (selected) {
         // A soft gold halo, so the selection reads at a glance
@@ -602,28 +603,28 @@ window.BarasReplay = (() => {
         states[i] &&
         (showUnnamed || entities[i].name) &&
         (!maps.length || mapNear(maps[shownMap], states[i].x, states[i].y, states[i].z, phase));
-      // Who a boss is on, and who the highlighted entity is on
+      // Who a boss is on, and who a highlighted entity is on
       entities.forEach((e, i) => {
-        if ((e.is_boss || e.id === highlight) && visible(i) && !states[i].dead) {
+        if ((e.is_boss || highlights.includes(e.id)) && visible(i) && !states[i].dead) {
           const to = byId.get(targetAt(e, time));
           if (to != null && to !== i && visible(to)) {
-            drawTargetLine(v, states[i], states[to], e.id === highlight ? colors.gold : colors.npc);
+            drawTargetLine(v, states[i], states[to], highlights.includes(e.id) ? colors.gold : colors.npc);
           }
         }
       });
       entities.forEach((e, i) => {
-        if (e.id === highlight && visible(i)) {
+        if (highlights.includes(e.id) && visible(i)) {
           drawTrail(e, v, onShown, (s) => !onShown || onShown(s.x, s.y, s.z));
         }
       });
-      // NPCs under players, the highlighted entity on top
+      // NPCs under players, the highlighted entities on top
       for (const pass of ["Npc", "Companion", "Player"]) {
         entities.forEach((e, i) => {
-          if (e.kind === pass && e.id !== highlight && visible(i)) drawEntity(e, states[i], v, false);
+          if (e.kind === pass && !highlights.includes(e.id) && visible(i)) drawEntity(e, states[i], v, false);
         });
       }
       entities.forEach((e, i) => {
-        if (e.id === highlight && visible(i)) drawEntity(e, states[i], v, true);
+        if (highlights.includes(e.id) && visible(i)) drawEntity(e, states[i], v, true);
       });
     }
 
@@ -783,8 +784,8 @@ window.BarasReplay = (() => {
         pan = { x: 0, y: 0 };
         requestDraw();
       },
-      setHighlight(id) {
-        highlight = id;
+      setHighlights(ids) {
+        highlights = ids;
         requestDraw();
       },
       // Map entries and the phase spans; images follow one by one (setMapImage)
