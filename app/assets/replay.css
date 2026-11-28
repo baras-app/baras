@@ -522,12 +522,10 @@
   top: 0;
   box-sizing: border-box;
   padding: 0 4px;
-  overflow: hidden;
   border-left: 1px solid var(--border-medium);
   color: var(--text-muted);
   font-size: 0.7em;
   line-height: 14px;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -539,6 +537,12 @@
 .replay-phase-label:hover,
 .replay-phase-label.current {
   color: var(--text-primary);
+}
+
+/* Always named, over any name it has no room beside */
+.replay-phase-label.current {
+  z-index: 1;
+  background: var(--bg-mid);
 }
 
 .replay-death {

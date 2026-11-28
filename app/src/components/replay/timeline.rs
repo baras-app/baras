@@ -10,12 +10,12 @@ use baras_types::{PhaseSegment, ReplayEntityKind};
 use super::{DEATH_LEAD_SECS, ReplayState};
 
 const TIMELINE_ID: &str = "replay-timeline";
-/// Rows the phase names can be spread over when they do not fit side by side
+/// Rows the phase names are spread over when they do not fit side by side
 const LANES: usize = 2;
-/// Sizes assumed when deciding which names fit side by side: a bar no
-/// narrower than this, and this much per letter plus padding
+/// Bar width assumed before it has been laid out
 const ASSUMED_BAR_PX: f32 = 600.0;
-const LETTER_PX: f32 = 6.5;
+/// Room a name needs: this much per letter, plus padding
+const LETTER_PX: f32 = 6.0;
 const LABEL_PAD_PX: f32 = 12.0;
 
 fn mmss(secs: f32) -> String {
@@ -30,44 +30,43 @@ fn time_at(client_x: f64, duration: f32) -> Option<f32> {
     Some(share as f32 * duration)
 }
 
-/// Where a phase's name goes under the bar, in percent of its width
+fn bar_width() -> Option<f32> {
+    let bar = web_sys::window()?.document()?.get_element_by_id(TIMELINE_ID)?;
+    Some(bar.get_bounding_client_rect().width() as f32)
+}
+
+/// Where a phase's name goes under the bar
 #[derive(Clone, Copy)]
 struct LabelSlot {
     lane: usize,
+    /// Percent of the bar's width
     left: f32,
-    /// Room until the next name in the same lane
-    width: f32,
     /// Moved left of the phase's start to stay inside the bar
     shifted: bool,
 }
 
-/// A slot per phase: each name starts under its phase and takes the first
-/// lane that is free there, or the one that frees soonest (the name before it
-/// is then cut short).
-fn label_slots(phases: &[PhaseSegment], duration: f32) -> Vec<LabelSlot> {
+/// A slot per phase whose name has room: each name starts under its phase and
+/// takes the first lane free there. A name with no room in any lane is left
+/// out (its band still names it on hover), except the phase being played,
+/// which is always named.
+fn label_slots(phases: &[PhaseSegment], duration: f32, bar_px: f32, now: f32) -> Vec<Option<LabelSlot>> {
     let mut free = [0.0f32; LANES];
-    let mut last: [Option<usize>; LANES] = [None; LANES];
-    let mut slots: Vec<LabelSlot> = Vec::with_capacity(phases.len());
-    for phase in phases {
-        let start = (phase.start_secs / duration * 100.0).clamp(0.0, 100.0);
-        let needed = (phase.phase_name.chars().count() as f32 * LETTER_PX + LABEL_PAD_PX) / ASSUMED_BAR_PX * 100.0;
-        let left = start.min(100.0 - needed).max(0.0);
-        let lane = (0..LANES)
-            .find(|l| free[*l] <= left)
-            .unwrap_or_else(|| (0..LANES).min_by(|a, b| free[*a].total_cmp(&free[*b])).unwrap_or(0));
-        if let Some(before) = last[lane] {
-            slots[before].width = (left - slots[before].left).max(0.0);
-        }
-        free[lane] = left + needed;
-        last[lane] = Some(slots.len());
-        slots.push(LabelSlot {
-            lane,
-            left,
-            width: 100.0 - left,
-            shifted: left < start,
-        });
-    }
-    slots
+    phases
+        .iter()
+        .map(|phase| {
+            let start = (phase.start_secs / duration * 100.0).clamp(0.0, 100.0);
+            let needed = (phase.phase_name.chars().count() as f32 * LETTER_PX + LABEL_PAD_PX) / bar_px * 100.0;
+            let left = start.min(100.0 - needed).max(0.0);
+            let current = now >= phase.start_secs && now < phase.end_secs;
+            let lane = (0..LANES).find(|l| free[*l] <= left).or(current.then_some(0))?;
+            free[lane] = free[lane].max(left + needed);
+            Some(LabelSlot {
+                lane,
+                left,
+                shifted: left < start,
+            })
+        })
+        .collect()
 }
 
 #[component]
@@ -100,14 +99,18 @@ pub(super) fn Timeline() -> Element {
             .collect();
         std::rc::Rc::new(deaths)
     });
-    let slots = use_hook(|| std::rc::Rc::new(label_slots(&state.phases, duration)));
-    let lanes = slots.iter().map(|s| s.lane + 1).max().unwrap_or(0);
     let now = time();
+    // The bar's width is known once it is on the page: render again then
+    let mut mounted = use_signal(|| false);
+    let bar_px = bar_width().filter(|w| mounted() && *w > 0.0).unwrap_or(ASSUMED_BAR_PX);
+    let slots = label_slots(&state.phases, duration, bar_px, now);
+    let lanes = slots.iter().flatten().map(|s| s.lane + 1).max().unwrap_or(0);
 
     rsx! {
         div {
             id: TIMELINE_ID,
             class: "replay-timeline",
+            onmounted: move |_| mounted.set(true),
             onmousedown: move |e| {
                 dragging.set(true);
                 if let Some(t) = time_at(e.client_coordinates().x, duration) {
@@ -162,7 +165,7 @@ pub(super) fn Timeline() -> Element {
             for lane in 0..lanes {
                 div { key: "l{lane}", class: "replay-timeline-lane",
                     for (i, (phase, slot)) in state.phases.iter().zip(slots.iter()).enumerate() {
-                        if slot.lane == lane {
+                        if let Some(slot) = slot.filter(|s| s.lane == lane) {
                             {
                                 let start = phase.start_secs;
                                 rsx! {
@@ -171,7 +174,7 @@ pub(super) fn Timeline() -> Element {
                                         class: "replay-phase-label",
                                         class: if slot.shifted { "shifted" },
                                         class: if now >= start && now < phase.end_secs { "current" },
-                                        style: "left: {slot.left}%; max-width: {slot.width}%",
+                                        style: "left: {slot.left}%",
                                         title: "{phase.phase_name} ({mmss(start)} to {mmss(phase.end_secs)})",
                                         onmousedown: move |e| e.stop_propagation(),
                                         onclick: move |_| seek(start),
