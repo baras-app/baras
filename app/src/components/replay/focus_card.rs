@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use baras_types::{ReplayEntityKind, formatting};
+use baras_types::{PvpFaction, ReplayEntityKind, formatting};
 
 use super::ReplayState;
 use super::floating::{FloatBox, Floating};
@@ -54,11 +54,18 @@ pub(super) fn FocusCard() -> Element {
     let european = state.european;
     let compact = move |v: f32| formatting::format_compact(v as i64, european);
     let target = view.target.map(|i| &entities[i]);
+    // Over the side of the map next to the column its card is in
+    let on_left = entity.kind != ReplayEntityKind::Npc && entity.faction != Some(PvpFaction::Enemy);
+    let (which, side) = if on_left {
+        (FloatBox::FocusLeft, "left")
+    } else {
+        (FloatBox::FocusRight, "right")
+    };
 
     rsx! {
         Floating {
-            which: FloatBox::Focus,
-            class: if view.dead { "replay-focus dead" } else { "replay-focus" },
+            which,
+            class: if view.dead { "replay-focus {side} dead" } else { "replay-focus {side}" },
             div { class: "replay-focus-who",
                 if let Some(src) = icon(entity.class_icon.as_deref()) {
                     img { class: "class-icon", src, alt: "" }

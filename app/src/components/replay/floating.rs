@@ -6,7 +6,10 @@ pub(super) const WRAP_ID: &str = "replay-canvas-wrap";
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum FloatBox {
-    Focus,
+    /// The focus box of an entity from the left column of cards
+    FocusLeft,
+    /// The same for the right column: each side keeps its own place
+    FocusRight,
     Meter,
 }
 
@@ -14,7 +17,8 @@ type Spot = Option<(f64, f64)>;
 
 /// Where each box was dragged to, in pixels from the map's top left; None is
 /// its default corner. Kept for the session, across encounters.
-static FOCUS_AT: GlobalSignal<Spot> = Signal::global(|| None);
+static FOCUS_LEFT_AT: GlobalSignal<Spot> = Signal::global(|| None);
+static FOCUS_RIGHT_AT: GlobalSignal<Spot> = Signal::global(|| None);
 static METER_AT: GlobalSignal<Spot> = Signal::global(|| None);
 /// The box being dragged and where in it the pointer holds it
 static DRAG: GlobalSignal<Option<(FloatBox, f64, f64)>> = Signal::global(|| None);
@@ -22,14 +26,15 @@ static DRAG: GlobalSignal<Option<(FloatBox, f64, f64)>> = Signal::global(|| None
 impl FloatBox {
     fn id(self) -> &'static str {
         match self {
-            Self::Focus => "replay-float-focus",
+            Self::FocusLeft | Self::FocusRight => "replay-float-focus",
             Self::Meter => "replay-float-meter",
         }
     }
 
     fn at(self) -> &'static GlobalSignal<Spot> {
         match self {
-            Self::Focus => &FOCUS_AT,
+            Self::FocusLeft => &FOCUS_LEFT_AT,
+            Self::FocusRight => &FOCUS_RIGHT_AT,
             Self::Meter => &METER_AT,
         }
     }
@@ -66,7 +71,7 @@ pub(super) fn Floating(which: FloatBox, class: String, children: Element) -> Ele
     // Still reachable when the map got smaller than where the box was left
     let style = at()
         .map(|(x, y)| {
-            format!("left: min({x:.0}px, calc(100% - 60px)); top: min({y:.0}px, calc(100% - 30px)); right: auto;")
+            format!("left: min({x:.0}px, calc(100% - 60px)); top: min({y:.0}px, calc(100% - 30px)); right: auto; bottom: auto;")
         })
         .unwrap_or_default();
 
