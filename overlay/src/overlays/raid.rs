@@ -9,6 +9,7 @@ use tiny_skia::Color;
 use super::{Overlay, OverlayConfigUpdate, OverlayData, RaidRegistryAction};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
+use crate::stepper::{Stepper, StepperId};
 use crate::widgets::colors;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -864,8 +865,23 @@ impl RaidOverlay {
     // Interaction Mode
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Keep clicks around the button out of the window drag handler.
+    /// Keep clicks around the button out of the window drag handler; move mode gets the grid steppers.
     fn refresh_interactive_region(&mut self) {
+        let steppers = if self.interaction_mode == InteractionMode::Move {
+            vec![
+                Stepper {
+                    id: StepperId::RaidRows,
+                    label: format!("Rows {}", self.layout.rows),
+                },
+                Stepper {
+                    id: StepperId::RaidColumns,
+                    label: format!("Columns {}", self.layout.columns),
+                },
+            ]
+        } else {
+            Vec::new()
+        };
+        self.frame.set_steppers(steppers);
         let region = if self.interaction_mode.shows_detect_button() {
             let (x, y, w, h) = self.detect_button_hit_bounds();
             Some((
