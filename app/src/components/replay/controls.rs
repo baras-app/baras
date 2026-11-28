@@ -40,6 +40,8 @@ pub(super) fn Controls() -> Element {
     let mut scale = state.scale;
     let mut compact_cards = state.compact;
     let mut show_unnamed = state.show_unnamed;
+    let mut show_rings = state.show_rings;
+    let mut show_cones = state.show_cones;
     let mut meters = state.meters;
     let mut recent = state.recent;
     let with_player = move |f: &dyn Fn(&super::Player)| {
@@ -136,6 +138,20 @@ pub(super) fn Controls() -> Element {
                         onchange: move |e| show_unnamed.set(e.checked()),
                     }
                     "Unnamed NPCs"
+                }
+                div { class: "replay-option",
+                    button {
+                        class: if show_rings() { "replay-toggle active" } else { "replay-toggle" },
+                        title: "Rings at 4, 10 and 30 metres round the selected entities, measured from their edge",
+                        onclick: move |_| show_rings.set(!show_rings()),
+                        "Ranges"
+                    }
+                    button {
+                        class: if show_cones() { "replay-toggle active" } else { "replay-toggle" },
+                        title: "A cone in front of each boss, where a frontal attack would land (a guide, not any one ability's shape)",
+                        onclick: move |_| show_cones.set(!show_cones()),
+                        "Cones"
+                    }
                 }
                 div { class: "replay-option", title: "Boxes on the map listing every player",
                     "Meters"

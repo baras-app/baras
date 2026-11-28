@@ -71,6 +71,9 @@ struct ReplayState {
     compact: Signal<bool>,
     /// Whether NPCs with no name (invisible mechanic helpers) are shown
     show_unnamed: Signal<bool>,
+    /// Range rings round the highlighted entities, and a cone in front of bosses
+    show_rings: Signal<bool>,
+    show_cones: Signal<bool>,
     /// Which meter boxes are over the map, in the order of `Metric::ALL`
     meters: Signal<[bool; 4]>,
     /// Meters show the last seconds instead of the whole fight so far
@@ -220,6 +223,8 @@ fn ReplayStage(
             speed: Signal::new(prefs.speed),
             compact: Signal::new(prefs.compact),
             show_unnamed: Signal::new(prefs.show_unnamed),
+            show_rings: Signal::new(prefs.show_rings),
+            show_cones: Signal::new(prefs.show_cones),
             meters: Signal::new(prefs.meters),
             recent: Signal::new(prefs.recent),
             range: Signal::new(None),
@@ -323,6 +328,16 @@ fn ReplayStage(
         if let Some(player) = player.read().as_ref() {
             player.set_show_unnamed(on);
         }
+    });
+    let (show_rings, show_cones) = (state.show_rings, state.show_cones);
+    use_effect(move || {
+        let (rings, cones) = (show_rings(), show_cones());
+        if let Some(player) = player.read().as_ref() {
+            player.set_rings(rings);
+            player.set_cones(cones);
+        }
+        let mut prefs = PREFS.write();
+        (prefs.show_rings, prefs.show_cones) = (rings, cones);
     });
     let speed = state.speed;
     use_effect(move || {

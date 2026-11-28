@@ -27,10 +27,14 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
             let view = state
                 .loaded
                 .card(entity, time(), picks, &maps.read(), (state.shown_map)(), &state.phases);
-            Some((index, view))
+            // How far the entity highlighted in the other column is
+            let other = if on_left { picks.right } else { picks.left }
+                .and_then(|id| state.loaded.data.entities.iter().position(|e| e.id == id))
+                .and_then(|i| Some((i, state.loaded.gap(entity, &state.loaded.data.entities[i], time())?)));
+            Some((index, view, other))
         }
     });
-    let Some((index, view)) = focus() else {
+    let Some((index, view, other)) = focus() else {
         return rsx! {};
     };
     let entities = &state.loaded.data.entities;
@@ -75,6 +79,13 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
                 }
             }
             div { class: "replay-focus-doing",
+                if let Some((other, metres)) = other {
+                    span { class: "replay-focus-item", title: "Distance to the other highlighted entity, edge to edge",
+                        i { class: "fa-solid fa-arrows-left-right" }
+                        span { class: "replay-focus-name", "{entities[other].name}" }
+                        span { class: "replay-focus-value", "{metres:.1} m" }
+                    }
+                }
                 if let Some(target) = target {
                     span { class: "replay-focus-item",
                         "on"
