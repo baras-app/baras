@@ -10,7 +10,9 @@ use baras_types::metric_template::{self, MetricTemplate};
 use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS};
 use tiny_skia::Color;
 
+use super::metric_samples::sample_metrics;
 use super::metric_values::{entry_value, footer_value};
+use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -322,8 +324,41 @@ impl MetricOverlay {
         (fitted / scale).min(1.0)
     }
 
-    /// Render the metric
+    /// Rows that fit the window at the un-shrunk row size, capped by `max_entries`
+    fn sample_count(&self) -> usize {
+        let scale = self.frame.scale_factor();
+        let spacing = self.frame.scaled(BASE_BAR_SPACING);
+        let header = Header::space(
+            self.appearance.show_header,
+            self.frame.scaled(BASE_FONT_SIZE),
+            spacing,
+            scale,
+        );
+        let footer = match self.appearance.show_footer {
+            true => 2.0 + spacing + self.frame.scaled(BASE_FONT_SIZE * self.font_scale.clamp(0.3, 3.0)) + 6.0 * scale,
+            false => 0.0,
+        };
+        let available = self.frame.height() as f32 - self.frame.edge_margin() * 2.0 - header - footer;
+        let row = self.frame.scaled(BASE_BAR_HEIGHT * self.scaling_factor);
+        let gap = self.appearance.bar_gap.unwrap_or(4.0).clamp(0.0, MAX_BAR_GAP);
+        rows_that_fit(available, row, gap, self.appearance.max_entries as usize)
+    }
+
+    /// Render the metric; in move mode with nothing live to show, samples stand in
     pub fn render(&mut self) {
+        let nothing_live = !self.entries.iter().any(|e| self.show_empty_bars || e.value != 0);
+        if self.frame.is_in_move_mode() && nothing_live {
+            self.frame.set_fit(1.0);
+            let samples = sample_metrics(self.sample_count());
+            let live = std::mem::replace(&mut self.entries, samples);
+            self.render_layout();
+            self.entries = live;
+        } else {
+            self.render_layout();
+        }
+    }
+
+    fn render_layout(&mut self) {
         let width = self.frame.width() as f32;
         let height = self.frame.height() as f32;
         self.frame.set_fit(1.0);
