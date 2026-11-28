@@ -35,7 +35,7 @@ A Nix flake is available [here](https://github.com/Axiaaa/baras-flake).
 
 - [Rust](https://rustup.rs/) (stable toolchain)
 - `wasm32-unknown-unknown` target: `rustup target add wasm32-unknown-unknown`
-- [Dioxus CLI](https://dioxuslabs.com/): `cargo install dioxus-cli`
+- [Dioxus CLI](https://dioxuslabs.com/): `cargo install dioxus-cli` (use the latest release; older versions can cause build issues)
 - [Tauri CLI](https://v2.tauri.app/): `cargo install tauri-cli`
 - [just](https://github.com/casey/just) command runner (optional, for convenience commands)
 
