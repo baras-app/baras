@@ -303,6 +303,7 @@ pub struct WindowsOverlay {
     cursor: ResizeCursor,
     drag_enabled: bool,
     pending_click: Option<(f32, f32)>,
+    region_press_held: bool,
     /// Sub-rectangle that stays clickable while click-through is on.
     interactive_region: Option<(i32, i32, u32, u32)>,
     // WS_EX_TRANSPARENT is toggled when this changes.
@@ -655,6 +656,7 @@ impl OverlayPlatform for WindowsOverlay {
             cursor: ResizeCursor::Default,
             drag_enabled: true,
             pending_click: None,
+            region_press_held: false,
             interactive_region: None,
             region_hot: false,
             drag_start_screen_x: 0,
@@ -805,6 +807,10 @@ impl OverlayPlatform for WindowsOverlay {
         self.pending_click.take()
     }
 
+    fn is_region_press_held(&self) -> bool {
+        self.region_press_held
+    }
+
     fn in_resize_corner(&self) -> bool {
         self.in_resize_corner
     }
@@ -858,6 +864,9 @@ impl OverlayPlatform for WindowsOverlay {
                             y
                         );
                         self.pending_click = Some((x as f32, y as f32));
+                        // Capture so the release reaches us even off the window, ending a hold
+                        self.region_press_held = true;
+                        let _ = SetCapture(self.hwnd);
                     }
                     WM_LBUTTONDOWN if !self.click_through => {
                         let x = (msg.lParam.0 & 0xFFFF) as i16 as i32;
@@ -876,6 +885,8 @@ impl OverlayPlatform for WindowsOverlay {
                             if self.is_in_interactive_region(x, y) {
                                 overlay_log!("  Click is inside the interactive region");
                                 self.pending_click = Some((x as f32, y as f32));
+                                self.region_press_held = true;
+                                let _ = SetCapture(self.hwnd);
                             } else if self.resize_edges_at(x, y).any() {
                                 overlay_log!("  Starting resize");
                                 self.is_resizing = true;
@@ -908,6 +919,7 @@ impl OverlayPlatform for WindowsOverlay {
                             overlay_log!("HWND={:?}: WM_LBUTTONUP - ending drag/resize", self.hwnd);
                         }
                         // Size is updated live during resize, no need to apply on release
+                        self.region_press_held = false;
                         self.is_dragging = false;
                         self.is_resizing = false;
                         let _ = ReleaseCapture();

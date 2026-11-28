@@ -450,6 +450,7 @@ struct WaylandState {
     snap: super::snap::Snap,
     drag_enabled: bool,
     pending_click: Option<(f32, f32)>,
+    region_press_held: bool,
     interactive_region: Option<(i32, i32, u32, u32)>,
 
     // Cross-monitor drag: pending rebind to a different output
@@ -563,6 +564,7 @@ impl WaylandState {
             snap,
             drag_enabled: true,
             pending_click: None,
+            region_press_held: false,
             interactive_region: None,
             pending_output_rebind: None,
         }
@@ -1227,6 +1229,10 @@ impl OverlayPlatform for WaylandOverlay {
         self.state.pending_click.take()
     }
 
+    fn is_region_press_held(&self) -> bool {
+        self.state.region_press_held
+    }
+
     fn in_resize_corner(&self) -> bool {
         self.state.in_resize_corner
     }
@@ -1624,6 +1630,7 @@ impl Dispatch<WlPointer, ()> for WaylandState {
                                 let edges = state.edges_at(state.pointer_x, state.pointer_y, state.width, state.height);
                                 if region_contains(state.interactive_region, state.pointer_x, state.pointer_y) {
                                     state.pending_click = Some((state.pointer_x as f32, state.pointer_y as f32));
+                                    state.region_press_held = true;
                                 } else if edges.any() {
                                     state.is_resizing = true;
                                     state.resize_edges = edges;
@@ -1643,6 +1650,7 @@ impl Dispatch<WlPointer, ()> for WaylandState {
                             }
                         }
                         WEnum::Value(wl_pointer::ButtonState::Released) => {
+                            state.region_press_held = false;
                             state.is_dragging = false;
                             state.is_resizing = false;
                             // Recalculate corner state based on current pointer position

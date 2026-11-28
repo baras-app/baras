@@ -93,6 +93,11 @@ impl OverlayWindow {
         self.platform.take_pending_click()
     }
 
+    /// Whether a press in the interactive region is still held down
+    pub fn is_region_press_held(&self) -> bool {
+        self.platform.is_region_press_held()
+    }
+
     /// Set the font family used for all text rendering on this window
     pub fn set_font_family(&mut self, family: &str) {
         self.renderer.set_font_family(family);

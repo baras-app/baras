@@ -19,4 +19,13 @@ impl OverlayStepPatch {
             }
         }
     }
+
+    /// Whether both patches set the same value, so the later one replaces the earlier
+    pub fn same_target(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Scale { key: a, .. }, Self::Scale { key: b, .. }) => a == b,
+            (Self::RaidGrid { .. }, Self::RaidGrid { .. }) => true,
+            _ => false,
+        }
+    }
 }

@@ -324,6 +324,7 @@ pub struct MacOSOverlay {
     cursor: ResizeCursor,
     position_dirty: bool,
     pending_click: Option<(f32, f32)>,
+    region_press_held: bool,
     interactive_region: Option<(i32, i32, u32, u32)>,
 
     // Drag tracking
@@ -470,6 +471,7 @@ impl OverlayPlatform for MacOSOverlay {
                 cursor: ResizeCursor::Default,
                 position_dirty: false,
                 pending_click: None,
+                region_press_held: false,
                 interactive_region: None,
                 drag_start_x: 0.0,
                 drag_start_y: 0.0,
@@ -599,6 +601,10 @@ impl OverlayPlatform for MacOSOverlay {
         self.pending_click.take()
     }
 
+    fn is_region_press_held(&self) -> bool {
+        self.region_press_held
+    }
+
     fn in_resize_corner(&self) -> bool {
         self.in_resize_corner
     }
@@ -656,6 +662,7 @@ impl OverlayPlatform for MacOSOverlay {
                     let edges = self.resize_edges_at(x, y);
                     if self.is_in_interactive_region(x, y) {
                         self.pending_click = Some((x as f32, y as f32));
+                        self.region_press_held = true;
                     } else if edges.any() {
                         self.is_resizing = true;
                         self.resize_edges = edges;
@@ -677,6 +684,7 @@ impl OverlayPlatform for MacOSOverlay {
 
             // Handle mouse up
             if self.view.take_mouse_up() {
+                self.region_press_held = false;
                 self.is_dragging = false;
                 if self.is_resizing {
                     self.is_resizing = false;

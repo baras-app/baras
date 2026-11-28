@@ -14,6 +14,7 @@ use crate::platform::{OverlayConfig, PlatformError, RESIZE_EDGE_SIZE};
 use crate::stepper::{StepRequest, Stepper, StepperId, StepperLayout};
 use crate::widgets::colors;
 use baras_types::frame_style::{FrameStyle, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
+use std::time::{Duration, Instant};
 use tiny_skia::Color;
 
 /// Flat margin list overlays keep inside the window border
@@ -39,7 +40,13 @@ pub struct OverlayFrame {
     /// Whether the frame set the interactive region for the steppers
     stepper_region: bool,
     pending_steps: Vec<StepRequest>,
+    /// A held stepper button and when it next repeats
+    held_step: Option<(StepRequest, Instant)>,
 }
+
+/// A held stepper button waits this long before repeating, like a held key
+const STEP_REPEAT_DELAY: Duration = Duration::from_millis(400);
+const STEP_REPEAT_INTERVAL: Duration = Duration::from_millis(80);
 
 impl OverlayFrame {
     /// Create a new overlay frame
@@ -64,6 +71,7 @@ impl OverlayFrame {
             stepper_layout: None,
             stepper_region: false,
             pending_steps: Vec::new(),
+            held_step: None,
         })
     }
 
@@ -621,6 +629,7 @@ impl OverlayFrame {
     /// Poll for events (non-blocking), returns false if should close
     pub fn poll_events(&mut self) -> bool {
         let open = self.window.poll_events();
+        let now = Instant::now();
         if self.is_in_move_mode()
             && self.stepper_region
             && let Some((x, y)) = self.take_pending_click()
@@ -628,6 +637,15 @@ impl OverlayFrame {
             && let Some(step) = layout.hit(&self.steppers, x, y)
         {
             self.pending_steps.push(step);
+            self.held_step = Some((step, now + STEP_REPEAT_DELAY));
+        } else if let Some((step, next)) = self.held_step {
+            if !self.is_in_move_mode() || !self.window.is_region_press_held() {
+                self.held_step = None;
+            } else if now >= next {
+                // One step per poll: a stalled loop doesn't burst on resume
+                self.pending_steps.push(step);
+                self.held_step = Some((step, now + STEP_REPEAT_INTERVAL));
+            }
         }
         open
     }
