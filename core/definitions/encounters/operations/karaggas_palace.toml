@@ -44,7 +44,6 @@ parsely_slug = "jarg-and-sorno"
 name = "Jarg & Sorno"
 difficulties = ["story", "veteran"]
 map_pages = [
-    "karaggas_palace__map_huttpalace_interior_north.webp",
     "karaggas_palace__map_huttpalace_interior.webp",
 ]
 

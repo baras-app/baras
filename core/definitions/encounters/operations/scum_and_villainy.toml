@@ -99,20 +99,8 @@ parsely_slug = "titan-6"
 name = "Titan 6"
 difficulties = ["story", "veteran", "master"]
 map_pages = [
-    "scum_and_villainy__map_city.webp",
+    "scum_and_villainy__map_dunes.webp",
 ]
-
-# The fight is on the City page's east edge, in a strip it leaves blank, and
-# runs past it: the Dunes page draws the whole arena
-[[boss.maps]]
-image = "scum_and_villainy__map_dunes.webp"
-label = "Dunes"
-min_x = 31.64
-max_x = 1083.67
-min_y = -311.76
-max_y = 740.27
-min_z = -79.16
-max_z = 197.63
 
 [[boss.entities]]
 name = "Titan 6"

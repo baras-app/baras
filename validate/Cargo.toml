@@ -17,6 +17,7 @@ toml = "1"
 serde = { version = "1.0", features = ["derive"] }
 encoding_rs = "0.8"
 dirs = "7"
+image-webp = "0.2"
 
 [lints]
 workspace = true

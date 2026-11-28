@@ -5,8 +5,11 @@
 //! Prints one `boss id<TAB>image` line per page a fight really used, by the
 //! rule the Replay tab narrows an area's pages with: a position counts for the
 //! first (smallest) page containing it, and a page needs 1/20 of a fight's
-//! positions, except the one the players pulled on (each player's first position). `just bake-boss-maps` unions these over many logs into the
-//! `map_pages` of the bundled boss definitions.
+//! positions, except the one the players pulled on (each player's first position).
+//! Unlike the Replay tab, a page contains a position only where its image draws
+//! something (or no page draws it): rectangles overlap into blank corners.
+//! `just bake-boss-maps` unions these over many logs into the `map_pages` of
+//! the bundled boss definitions.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
@@ -23,6 +26,8 @@ use baras_core::context::{DefinitionLoader, ParsingSession, parse_log_filename};
 use baras_core::effects::DefinitionSet;
 use baras_core::encounter::EncounterState;
 use baras_types::{MapDefinition, is_floor_known};
+
+use crate::page_alpha::PageImages;
 
 /// Same share as the Replay tab's `MAP_SHARE_DIVISOR`
 const SHARE_DIVISOR: u32 = 20;
@@ -56,6 +61,7 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
             .unwrap()
             .join("core/definitions")
     });
+    let mut images = PageImages::new(index.parent().unwrap_or(Path::new(".")).join("maps"));
     let index: Index = toml::from_str(&std::fs::read_to_string(index)?)?;
 
     let mut bytes = Vec::new();
@@ -108,7 +114,9 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
             fight.total += 1;
             let at = (at.x, at.y, at.z);
             let known = is_floor_known(&area.maps, at);
-            if let Some(page) = area.maps.iter().find(|p| p.covers(at, known)) {
+            let mut covering = area.maps.iter().filter(|p| p.covers(at, known));
+            let first = covering.clone().next();
+            if let Some(page) = covering.find(|p| images.draws(p, (at.0, at.1))).or(first) {
                 *fight.pages.entry(page.image.as_str()).or_default() += 1;
                 if fight.seen.insert(player) {
                     *fight.pulled.entry(page.image.as_str()).or_default() += 1;

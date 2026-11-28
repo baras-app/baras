@@ -19,20 +19,8 @@ parsely_slug = "the-writhing-horror"
 name = "The Writhing Horror"
 difficulties = ["story", "veteran", "master"]
 map_pages = [
-    "terror_from_beyond__map_asation_facility_taxi.webp",
+    "terror_from_beyond__map_asation_facility_interior.webp",
 ]
-
-# The fight is inside the Taxi page's rectangle, in a corner it leaves blank:
-# the Facility Interior page draws the room
-[[boss.maps]]
-image = "terror_from_beyond__map_asation_facility_interior.webp"
-label = "Asation Facility Interior"
-min_x = -210.07
-max_x = 227.96
-min_y = -483.04
-max_y = -45.01
-min_z = -0.56
-max_z = 49.79
 
 [[boss.entities]]
 name = "The Writhing Horror"
@@ -151,7 +139,6 @@ parsely_slug = "dread-guards"
 name = "The Dread Guard"
 difficulties = ["story", "veteran", "master"]
 map_pages = [
-    "terror_from_beyond__map_asation_temple.webp",
     "terror_from_beyond__map_asation_ruins.webp",
 ]
 
