@@ -7,6 +7,7 @@ mod misc;
 mod personal;
 mod raid;
 mod settings;
+mod step;
 mod style_preset;
 mod timers;
 
@@ -17,5 +18,6 @@ pub use misc::*;
 pub use personal::*;
 pub use raid::*;
 pub use settings::*;
+pub use step::OverlayStepPatch;
 pub use style_preset::StylePreset;
 pub use timers::*;

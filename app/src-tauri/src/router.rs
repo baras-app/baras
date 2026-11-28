@@ -26,6 +26,8 @@ pub fn spawn_overlay_router(
     // Create async channel for registry actions (bridges sync overlay thread → async router)
     let (registry_tx, mut registry_rx) = mpsc::channel::<RaidRegistryAction>(32);
 
+    crate::overlay::steps::spawn_handler(overlay_state.clone(), service_handle.clone());
+
     // Spawn registry action bridge task
     let overlay_state_clone = overlay_state.clone();
     tauri::async_runtime::spawn(async move {
