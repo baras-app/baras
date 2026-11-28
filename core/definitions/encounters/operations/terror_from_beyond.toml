@@ -1059,7 +1059,7 @@ triggers_encounter = true
 # Phase 2 - triggers victory at ~4% HP but doesn't actually die
 [[boss.entities]]
 name = "Terror (P2)"
-ids = [3025233229381632, 2978340776443904, 302523752434898, 3025241819316224]
+ids = [3025233229381632, 2978340776443904, 3025237524348928, 3025241819316224]
 is_boss = true
 
 # -- HP markers
@@ -1104,7 +1104,7 @@ is_boss = false
 
 [[boss.entities]]
 name = "Hypergate Beacon"
-ids = [3025194574675968, 3025405028073472]
+ids = [3025194574675968, 3025203164610560]
 is_boss = false
 
 [[boss.entities]]

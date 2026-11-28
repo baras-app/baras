@@ -18,12 +18,12 @@ difficulties = ["story", "veteran", "master"]
 
 [[boss.entities]]
 name = "Captain Shivanek"
-ids = [2513870128152576]
+ids = [2513870128152576, 748179007995904]
 is_boss = true
 
 [[boss.entities]]
 name = "Ripper"
-ids = [2513865833185280]
+ids = [2513865833185280, 747891245187072]
 is_boss = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -36,7 +36,7 @@ difficulties = ["story", "veteran", "master"]
 
 [[boss.entities]]
 name = "PD-44"
-ids = [2513861538217984]
+ids = [2513861538217984, 748196187865088]
 is_boss = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -50,7 +50,7 @@ is_final_boss = true
 
 [[boss.entities]]
 name = "General Edikar"
-ids = [2531994890141696]
+ids = [2531994890141696, 748187597930496]
 is_boss = true
 is_kill_target = true
 
