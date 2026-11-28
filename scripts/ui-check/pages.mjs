@@ -41,6 +41,6 @@ export const PAGES = [
   { id: "settings", steps: [{ click: ".header-meta .header-files-btn:has(> i.fa-gear)" }] },
   // The drawer ignores Escape: only its own button closes it again
   { id: "files-drawer", steps: [{ click: FILES_BUTTON }], cleanup: [{ click: `${FILES_BUTTON}.active` }] },
-  { id: "more-menu", steps: [{ click: tab("fa-ellipsis") }] },
+  { id: "more-menu", steps: [{ click: ".header-meta .header-files-btn:has(> i.fa-ellipsis-vertical)" }] },
   ...DATA,
 ];

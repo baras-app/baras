@@ -582,7 +582,7 @@ pub fn App() -> Element {
                         h1 { "BARAS" }
                         img { class: "header-logo", src: LOGO, alt: "BARAS mascot" }
                     }
-                    // Navigation: live view and overlays as tabs, the editors and everything else behind menus
+                    // Navigation: the views as tabs, statistics behind a menu
                     div { class: "header-nav",
                         div { class: "header-tabs",
                             button {
@@ -634,42 +634,9 @@ pub fn App() -> Element {
                                     span { class: "tab-label", " {label}" }
                                 }
                             }
-                            NavMenu {
-                                label: "More",
-                                icon: "fa-solid fa-ellipsis",
-                                icon_only: true,
-                                items: vec![],
-                                actions: vec![
-                                    if light_theme() {
-                                        ("fa-solid fa-moon", "Dark Theme".into(), "Switch to the dark theme",
-                                            EventHandler::new(move |_| set_light_theme(light_theme, false)))
-                                    } else {
-                                        ("fa-solid fa-sun", "Light Theme".into(), "Switch to the light theme",
-                                            EventHandler::new(move |_| set_light_theme(light_theme, true)))
-                                    },
-                                    ("fa-solid fa-circle-question", "Documentation".into(), "Documentation & Help",
-                                        EventHandler::new(|_| { spawn(api::open_url("https://baras-app.github.io/features/overview")); })),
-                                    ("fa-brands fa-discord", "Discord".into(), "Questions, bugs, or feedback",
-                                        EventHandler::new(|_| { spawn(api::open_url("https://discord.gg/zmtkYkhSM4")); })),
-                                    ("fa-brands fa-github", "GitHub".into(), "Source code",
-                                        EventHandler::new(|_| { spawn(api::open_url("https://github.com/baras-app/baras")); })),
-                                    ("fa-solid fa-heart", "Contributors".into(), "The people behind BARAS",
-                                        EventHandler::new(move |_| contributors_open.set(true))),
-                                    ("fa-solid fa-scroll", format!("Changelog (v{})", app_version()), "Release notes for every version",
-                                        EventHandler::new(move |_| {
-                                            spawn(async move {
-                                                if let Some(html) = api::get_changelog(true).await.and_then(|r| r.html) {
-                                                    changelog_html.set(html);
-                                                }
-                                                changelog_open.set(true);
-                                            });
-                                        })),
-                                ],
-                                state: ui_state,
-                            }
                         }
                     }
-                    // Update notice, the log files drawer and Settings
+                    // Update notice, the log files drawer, Settings and the More menu
                     div { class: "header-meta",
                         div { class: "header-version-group",
                             // Only an available update earns header space; the version and
@@ -725,6 +692,42 @@ pub fn App() -> Element {
                                 title: "Settings: log directory, hotkeys, audio and application options",
                                 onclick: move |_| ui_state.write().active_tab = MainTab::Settings,
                                 i { class: "fa-solid fa-gear" }
+                            }
+                            // Everything else: theme, help links, contributors, changelog
+                            NavMenu {
+                                label: "More",
+                                icon: "fa-solid fa-ellipsis-vertical",
+                                icon_only: true,
+                                button_class: "header-files-btn",
+                                align_right: true,
+                                items: vec![],
+                                actions: vec![
+                                    if light_theme() {
+                                        ("fa-solid fa-moon", "Dark Theme".into(), "Switch to the dark theme",
+                                            EventHandler::new(move |_| set_light_theme(light_theme, false)))
+                                    } else {
+                                        ("fa-solid fa-sun", "Light Theme".into(), "Switch to the light theme",
+                                            EventHandler::new(move |_| set_light_theme(light_theme, true)))
+                                    },
+                                    ("fa-solid fa-circle-question", "Documentation".into(), "Documentation & Help",
+                                        EventHandler::new(|_| { spawn(api::open_url("https://baras-app.github.io/features/overview")); })),
+                                    ("fa-brands fa-discord", "Discord".into(), "Questions, bugs, or feedback",
+                                        EventHandler::new(|_| { spawn(api::open_url("https://discord.gg/zmtkYkhSM4")); })),
+                                    ("fa-brands fa-github", "GitHub".into(), "Source code",
+                                        EventHandler::new(|_| { spawn(api::open_url("https://github.com/baras-app/baras")); })),
+                                    ("fa-solid fa-heart", "Contributors".into(), "The people behind BARAS",
+                                        EventHandler::new(move |_| contributors_open.set(true))),
+                                    ("fa-solid fa-scroll", format!("Changelog (v{})", app_version()), "Release notes for every version",
+                                        EventHandler::new(move |_| {
+                                            spawn(async move {
+                                                if let Some(html) = api::get_changelog(true).await.and_then(|r| r.html) {
+                                                    changelog_html.set(html);
+                                                }
+                                                changelog_open.set(true);
+                                            });
+                                        })),
+                                ],
+                                state: ui_state,
                             }
                         }
                     }
