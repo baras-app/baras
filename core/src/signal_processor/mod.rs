@@ -12,6 +12,8 @@ mod pvp_combat_state;
 
 #[cfg(test)]
 mod processor_tests;
+#[cfg(test)]
+mod pylons_tests;
 
 pub use combat_state::tick_combat_state;
 pub use counter::{check_counter_signal_triggers, check_counter_timer_triggers};

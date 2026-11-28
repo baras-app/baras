@@ -172,6 +172,12 @@ difficulties = ["veteran"]
 id = "pylons"
 name = "Pylons"
 difficulties = ["story", "veteran"]
+# Completing the pylons teleports the raid to the door and spawns a loot vault that
+# dies instantly: the vault appearing is the real end of the fight (leftover trash can
+# keep the raid in combat after it, which shouldn't count) and the only win signal.
+# Keyed on it appearing, not its death: the death can land ~20ms after the final
+# ExitCombat, past the end of the encounter.
+victory_trigger = { type = "npc_appears", selector = ["Temple Vault"] }
 map_pages = [
     "eternity_vault__map_eternity_infernal_prison.webp",
     "eternity_vault__map_eternity_vault_jungle.webp",
@@ -199,6 +205,13 @@ ids = [
   2021035515838464,
 ]
 
+# Loot vault, one per difficulty/size. Logs confirm Story 8 (...581367939072) and
+# Veteran 8 (...585662906368); the other two are the 16-man versions.
+[[boss.entities]]
+name = "Temple Vault"
+ids = [3604581367939072, 3604585662906368, 3604589957873664, 3604594252840960]
+show_on_hp_overlay = false
+
 [[boss.timer]]
 id = "pylons_next_wave"
 name = "Next Wave"
@@ -219,9 +232,29 @@ map_pages = [
     "eternity_vault__map_eternity_infernal_prison.webp",
 ]
 
+# Every council member has a unique ID per difficulty/size (8 in 8-man, 16 in 16-man).
+# Kill = every council member present in the pull is dead.
 [[boss.entities]]
 name = "Infernal Council"
-ids = [2290145281703936, 2098327747297280, 2289690015170560, 2289887583666176]
+ids = [
+  # Story 8: Kahesh, Jael, Serrod, Yshaar, Za'heen, Luthro, Alarii, Fahren
+  1977669231050752, 2098319157362688, 2098323452329984, 1977660641116160,
+  2098306272460800, 1977664936083456, 2098327747297280, 2098332042264576,
+  # Story 16: the same 8, then Doruk, Kyyrah, Wei'val the Lesser, Jekhop,
+  # R'hoteb, Cyrisop, Keryha, Wei'val the Elder
+  2017230174814208, 2289642770530304, 2289647065497600, 2017238764748800,
+  2289681425235968, 2017243059716096, 2289690015170560, 2289694310137856,
+  2512152141234176, 2512165026136064, 2512169321103360, 2512190795939840,
+  2512195090907136, 2512238040580096, 2512242335547392, 2512246630514688,
+  # Veteran 8
+  2289840339025920, 2289844633993216, 2289848928960512, 2289853223927808,
+  2289861813862400, 2289878993731584, 2289887583666176, 2289891878633472,
+  # Veteran 16
+  2290106626998272, 2290110921965568, 2290123806867456, 2290132396802048,
+  2290136691769344, 2290140986736640, 2290145281703936, 2290149576671232,
+  2512263810383872, 2512268105351168, 2512272400318464, 2512276695285760,
+  2512280990253056, 2512285285220352, 2512298170122240, 2512306760056832,
+]
 show_on_hp_overlay = false
 is_boss = true
 is_kill_target = true
