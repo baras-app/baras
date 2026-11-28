@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::Instant;
 
-use super::samples::rows_that_fit;
+use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -82,10 +82,10 @@ const BASE_FONT_SIZE: f32 = 12.0;
 fn sample_casts(n: usize) -> VecDeque<AbilityCastEntry> {
     (0..n)
         .map(|i| AbilityCastEntry {
-            ability_id: 0,
+            ability_id: SAMPLE_ICON_ID,
             name: format!("Ability {}", i + 1),
             cast_at: Instant::now(),
-            icon: None,
+            icon: Some(sample_icon()),
         })
         .collect()
 }
