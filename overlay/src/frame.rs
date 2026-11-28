@@ -266,10 +266,7 @@ impl OverlayFrame {
     /// Draw the steppers and make their area clickable, if they fit in the window
     fn draw_move_mode_steppers(&mut self) {
         if !self.is_in_move_mode() || self.steppers.is_empty() {
-            // A stored layout means this frame set the region, so only then clear it
-            if self.stepper_layout.take().is_some() {
-                self.set_interactive_region(None);
-            }
+            self.clear_stepper_region();
             return;
         }
         let steppers = std::mem::take(&mut self.steppers);
@@ -281,10 +278,16 @@ impl OverlayFrame {
             self.set_interactive_region(Some((b.x as i32, b.y as i32, b.w.ceil() as u32, b.h.ceil() as u32)));
             self.stepper_layout = Some(layout);
         } else {
-            self.set_interactive_region(None);
-            self.stepper_layout = None;
+            self.clear_stepper_region();
         }
         self.steppers = steppers;
+    }
+
+    /// A stored layout means the frame set the region, so only then clear it
+    fn clear_stepper_region(&mut self) {
+        if self.stepper_layout.take().is_some() {
+            self.set_interactive_region(None);
+        }
     }
 
     /// Draw the resize grip indicator in the bottom-right corner
@@ -645,6 +648,10 @@ impl OverlayFrame {
 
     /// Enable or disable click-through mode
     pub fn set_click_through(&mut self, enabled: bool) {
+        // Don't wait for the next draw: a region left on a click-through window swallows game clicks
+        if enabled {
+            self.clear_stepper_region();
+        }
         self.window.set_click_through(enabled);
     }
 

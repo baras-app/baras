@@ -628,6 +628,7 @@ impl RaidOverlay {
 
         // Establish correct initial state for Normal mode (background_alpha = 0)
         overlay.set_interaction_mode(InteractionMode::Normal);
+        overlay.set_grid_steppers();
 
         Ok(overlay)
     }
@@ -857,31 +858,35 @@ impl RaidOverlay {
         while self.frames.len() < capacity {
             self.frames.push(RaidFrame::empty(self.frames.len() as u8));
         }
+        self.set_grid_steppers();
         self.refresh_interactive_region();
         self.needs_render = true;
+    }
+
+    /// The frame only shows them in move mode
+    fn set_grid_steppers(&mut self) {
+        self.frame.set_steppers(vec![
+            Stepper {
+                id: StepperId::RaidRows,
+                label: format!("Rows {}", self.layout.rows),
+            },
+            Stepper {
+                id: StepperId::RaidColumns,
+                label: format!("Columns {}", self.layout.columns),
+            },
+        ]);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // Interaction Mode
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Keep clicks around the button out of the window drag handler; move mode gets the grid steppers.
+    /// Keep clicks around the button out of the window drag handler. Move mode
+    /// leaves the region to the frame, which owns it for the grid steppers
     fn refresh_interactive_region(&mut self) {
-        let steppers = if self.interaction_mode == InteractionMode::Move {
-            vec![
-                Stepper {
-                    id: StepperId::RaidRows,
-                    label: format!("Rows {}", self.layout.rows),
-                },
-                Stepper {
-                    id: StepperId::RaidColumns,
-                    label: format!("Columns {}", self.layout.columns),
-                },
-            ]
-        } else {
-            Vec::new()
-        };
-        self.frame.set_steppers(steppers);
+        if self.interaction_mode == InteractionMode::Move {
+            return;
+        }
         let region = if self.interaction_mode.shows_detect_button() {
             let (x, y, w, h) = self.detect_button_hit_bounds();
             Some((
@@ -994,6 +999,8 @@ impl RaidOverlay {
                 self.frame.set_drag_enabled(true);
                 self.frame.set_background_alpha(120); // Semi-transparent so overlay bounds are visible
                 self.swap_state.cancel();
+                // Drop the detect button's region; the frame sets the steppers' on its next draw
+                self.frame.set_interactive_region(None);
             }
             InteractionMode::Rearrange => {
                 // Rearrange mode: transparent container, clicks go to overlay for swapping
