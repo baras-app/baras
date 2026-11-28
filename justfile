@@ -15,6 +15,12 @@ dev:
   cargo build -p baras-parse-worker && \
   cd app && BARAS_CONFIG_DIR="{{dev_config}}" BARAS_MAPS_DIR="{{maps_repo}}" DEBUG_LOGGING=1 {{tauri_dev}} 2>&1 | tee /tmp/baras.log
 
+# Same as `dev`, in a 1280x650 window: what a 1080p monitor at 150% display scaling gives the app (docs/ui-sizing.md)
+dev-small:
+  cargo build -p baras-parse-worker && \
+  cd app && BARAS_CONFIG_DIR="{{dev_config}}" BARAS_MAPS_DIR="{{maps_repo}}" BARAS_SKIP_WINDOW_STATE=1 DEBUG_LOGGING=1 \
+    cargo tauri dev --config '{"bundle":{"externalBin":[]},"app":{"windows":[{"title":"BARAS (1280x650)","width":1280,"height":650,"minWidth":960,"minHeight":600}]}}' 2>&1 | tee /tmp/baras.log
+
 # Same as `dev`, but on the installed app's own config directory
 dev-live:
   cargo build -p baras-parse-worker && \
