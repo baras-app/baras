@@ -211,7 +211,7 @@ window.BarasReplay = (() => {
     // Nameless NPCs are invisible helpers that mechanics are scripted on
     let showUnnamed = false;
     // Range rings round the selected entities, and a cone in front of bosses
-    let showRings = false;
+    let showRings = { left: false, right: false };
     let showCones = false;
     // Size of everything drawn on the map, as a multiple of the default: for small screens and tired eyes
     let ui = 1;
@@ -713,7 +713,10 @@ window.BarasReplay = (() => {
           if (e.is_boss && visible(i) && !states[i].dead) drawCone(e, states[i], v);
         });
       }
-      if (showRings) for (const i of picked) drawRings(entities[i], states[i], v);
+      for (const i of picked) {
+        const on = entities[i].id === rightPick ? showRings.right : showRings.left;
+        if (on) drawRings(entities[i], states[i], v);
+      }
       if (picked.length === 2) drawGap(v, entities[picked[0]], entities[picked[1]], states[picked[0]], states[picked[1]]);
       // NPCs under players, the highlighted entities on top
       for (const pass of ["Npc", "Companion", "Player"]) {
@@ -880,8 +883,9 @@ window.BarasReplay = (() => {
         ui = x;
         requestDraw();
       },
-      setRings(on) {
-        showRings = on;
+      // Rings round the selection of the left column, and of the right
+      setRings(left, right) {
+        showRings = { left, right };
         requestDraw();
       },
       setCones(on) {

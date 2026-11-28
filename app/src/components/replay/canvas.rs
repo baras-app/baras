@@ -37,7 +37,7 @@ extern "C" {
     #[wasm_bindgen(method, js_name = setUiScale)]
     fn set_ui_scale(this: &Handle, scale: f64);
     #[wasm_bindgen(method, js_name = setRings)]
-    fn set_rings(this: &Handle, on: bool);
+    fn set_rings(this: &Handle, left: bool, right: bool);
     #[wasm_bindgen(method, js_name = setCones)]
     fn set_cones(this: &Handle, on: bool);
     #[wasm_bindgen(method, js_name = resetView)]
@@ -176,9 +176,9 @@ impl Player {
         self.handle.set_ui_scale(scale);
     }
 
-    /// Range rings round the highlighted entities
-    pub fn set_rings(&self, on: bool) {
-        self.handle.set_rings(on);
+    /// Range rings round the highlighted entity of the left column, and of the right
+    pub fn set_rings(&self, (left, right): (bool, bool)) {
+        self.handle.set_rings(left, right);
     }
 
     /// A cone in front of each boss

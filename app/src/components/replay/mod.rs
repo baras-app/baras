@@ -75,8 +75,9 @@ struct ReplayState {
     crowded: Signal<bool>,
     /// Whether NPCs with no name (invisible mechanic helpers) are shown
     show_unnamed: Signal<bool>,
-    /// Range rings round the highlighted entities, and a cone in front of bosses
-    show_rings: Signal<bool>,
+    /// Range rings round the highlighted entity of the left column and of the
+    /// right, and a cone in front of bosses
+    show_rings: Signal<(bool, bool)>,
     show_cones: Signal<bool>,
     /// Which meter boxes are over the map, in the order of `Metric::ALL`
     meters: Signal<[bool; 4]>,
