@@ -264,6 +264,31 @@
   font-weight: 600;
 }
 
+/* Dims the entity on the map: shown on hover, and always while it is on */
+.replay-card-dim {
+  padding: 0 0.125rem;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.replay-card:hover .replay-card-dim,
+.replay-card.map-dim .replay-card-dim,
+.replay-card-dim:focus-visible {
+  opacity: 1;
+}
+
+.replay-card-dim:hover {
+  color: var(--text-primary);
+}
+
+.replay-card.map-dim .replay-card-name {
+  color: var(--text-muted);
+}
+
 .replay-card-tag {
   color: var(--text-muted);
   font-size: 0.7em;
