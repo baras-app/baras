@@ -4,7 +4,7 @@
 //! Positions only exist on log lines an entity takes part in, so a track is a
 //! sparse series of observations, not a fixed-rate recording.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use baras_types::{ReplayData, ReplayEntity, ReplayEntityKind, ReplayTrack};
 
@@ -28,6 +28,8 @@ struct Builder {
     order: usize,
     last_bucket: i64,
     died_at: Option<f32>,
+    /// Seen on a line of the fight itself, not only on the lines leading up to it
+    in_fight: bool,
 }
 
 impl Builder {
@@ -57,6 +59,7 @@ impl Builder {
             order,
             last_bucket: i64::MIN,
             died_at: None,
+            in_fight: false,
         }
     }
 
@@ -156,14 +159,15 @@ impl EncounterQuery<'_> {
                 ));
             }
             for i in 0..batch.num_rows() {
-                // Lines before the pull count from 0; lines with no combat
-                // time after it (post-combat) are not part of the fight
-                let t = match times[i] {
+                // Lines with no combat time are outside the fight: those after
+                // it are skipped, those before it (the previous fight winding
+                // down, the walk here) only say who had whom targeted
+                let (t, before) = match times[i] {
                     Some(t) => {
                         started |= t > 0.0;
-                        t.max(0.0)
+                        (t.max(0.0), false)
                     }
-                    None if !started => 0.0,
+                    None if !started => (0.0, true),
                     None => continue,
                 };
                 duration = duration.max(t);
@@ -180,6 +184,10 @@ impl EncounterQuery<'_> {
                     let b = builders
                         .entry(id)
                         .or_insert_with(|| Builder::new(id, &names[i], kind, classes[i], order));
+                    if before {
+                        continue;
+                    }
+                    b.in_fight = true;
                     if let (Some(x), Some(y), Some(z), Some(facing)) = (pos[0][i], pos[1][i], pos[2][i], pos[3][i]) {
                         b.observe(
                             t,
@@ -203,6 +211,8 @@ impl EncounterQuery<'_> {
                             b.entity.targets.push((t, new));
                         }
                     }
+                } else if before {
+                    continue;
                 } else if effect == effect_id::DEATH {
                     if let Some(b) = builders.get_mut(&target)
                         && b.died_at.is_none()
@@ -229,6 +239,8 @@ impl EncounterQuery<'_> {
 
         let mut builders: Vec<Builder> = builders
             .into_values()
+            // Whoever is only on the lines before the pull is not in this fight
+            .filter(|b| b.in_fight)
             // An NPC never seen with a position cannot be placed
             .filter(|b| b.entity.kind == ReplayEntityKind::Player || !b.entity.track.t.is_empty())
             .collect();
@@ -253,7 +265,10 @@ impl EncounterQuery<'_> {
             })
             .collect();
 
-        let (activations, mut casts, effects) = self.replay_spans(duration).await?;
+        let (activations, mut casts, mut effects) = self.replay_spans(duration).await?;
+        // Effects from before the pull carry over, but only onto who is here
+        let present: HashSet<i64> = entities.iter().map(|e| e.id).collect();
+        effects.retain(|e| present.contains(&e.target_id));
         // Dying ends a cast
         let deaths: HashMap<i64, &[(f32, f32)]> = entities.iter().map(|e| (e.id, e.dead.as_slice())).collect();
         for cast in &mut casts {

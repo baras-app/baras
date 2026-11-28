@@ -68,15 +68,19 @@ impl EncounterQuery<'_> {
             let (targets, target_types) = (col_i64(batch, 8)?, col_strings(batch, 9)?);
             let charges = col_i32(batch, 10)?;
             for i in 0..batch.num_rows() {
-                let t = match times[i] {
+                // Before the pull only effects count: they are still up when it starts
+                let (t, before) = match times[i] {
                     Some(t) => {
                         started |= t > 0.0;
-                        t.max(0.0)
+                        (t.max(0.0), false)
                     }
-                    None if !started => 0.0,
+                    None if !started => (0.0, true),
                     None => continue,
                 };
                 let (id, source, target) = (ids[i], sources[i], targets[i]);
+                if before && (id == activate || id == interrupt || id == cancel) {
+                    continue;
+                }
 
                 // ─── Casts ───────────────────────────────────────────────────
                 if id == activate {
