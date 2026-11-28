@@ -73,10 +73,7 @@ fn label_slots(phases: &[PhaseSegment], duration: f32, bar_px: f32, now: f32) ->
 pub(super) fn Timeline() -> Element {
     let state = use_context::<ReplayState>();
     let ReplayState {
-        time,
-        player,
-        range,
-        ..
+        time, player, range, ..
     } = state.clone();
     let duration = state.loaded.data.duration_secs.max(0.001);
     let pct = move |t: f32| (t / duration * 100.0).clamp(0.0, 100.0);
