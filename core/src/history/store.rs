@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 
 use super::record::PullRecord;
+use super::trash::{TrashRecord, trash_records};
 use super::{history_dir, is_recordable};
 use crate::context::parse_log_filename;
 use crate::encounter::summary::EncounterSummary;
@@ -22,7 +23,7 @@ use crate::state::ipc::WorkerPlayerDiscipline;
 
 /// Bump whenever `PullRecord` gains a field that old files cannot default
 /// sensibly. Files below this version are "stale" and need a re-scan.
-pub const HISTORY_VERSION: u32 = 8;
+pub const HISTORY_VERSION: u32 = 9;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LogHistory {
@@ -47,6 +48,9 @@ pub struct LogHistory {
     #[serde(default)]
     pub source_mtime: i64,
     pub pulls: Vec<PullRecord>,
+    /// Non-boss fights inside instances (see `trash_records`)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trash: Vec<TrashRecord>,
     /// Operation timer start crossings in this log (see `TimerStart`)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub timer_starts: Vec<TimerStart>,
@@ -58,6 +62,26 @@ pub struct LogHistory {
     /// Every distinct area + difficulty the log entered, in order
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub areas: Vec<AreaSeen>,
+}
+
+/// The visits as recorded, with a still-open last visit closed at the log's
+/// last combat end (a log that ends inside the instance logs no exit), or at
+/// its own entry when no fight came after it
+fn close_open_visit(visits: &[InstanceVisit], summaries: &[EncounterSummary]) -> Vec<InstanceVisit> {
+    let mut out = visits.to_vec();
+    if let Some(last) = out.last_mut()
+        && last.left.is_empty()
+    {
+        // No fight after entering: the stay ends where it began
+        last.left = summaries
+            .iter()
+            .filter_map(|s| s.end_time.as_deref())
+            .max()
+            .filter(|end| *end >= last.entered.as_str())
+            .unwrap_or(&last.entered)
+            .to_string();
+    }
+    out
 }
 
 /// Just enough of a history file to decide whether it needs a re-scan,
@@ -164,8 +188,9 @@ impl LogHistory {
                 .filter(|s| is_recordable(s))
                 .map(PullRecord::from)
                 .collect(),
+            trash: trash_records(summaries),
             timer_starts: timer_starts.to_vec(),
-            visits: visits.to_vec(),
+            visits: close_open_visit(visits, summaries),
             continuity,
             areas: areas.to_vec(),
         })
@@ -202,6 +227,7 @@ impl LogHistory {
                 source_len: 0,
                 source_mtime: 0,
                 pulls,
+                trash: Vec::new(),
                 timer_starts: Vec::new(),
                 visits: Vec::new(),
                 continuity: LogContinuity::default(),
@@ -234,5 +260,36 @@ impl LogHistory {
 
     pub fn modified(history_file: &Path) -> std::io::Result<SystemTime> {
         std::fs::metadata(history_file)?.modified()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn open_visit_left_falls_back_to_last_combat_end() {
+        let visit = |entered: &str, left: &str| InstanceVisit {
+            entered: entered.into(),
+            left: left.into(),
+            ..Default::default()
+        };
+        let fight = |end: &str| EncounterSummary {
+            end_time: Some(end.into()),
+            ..Default::default()
+        };
+        let summaries = [fight("2026-11-27T20:30:00"), fight("2026-11-27T21:10:00")];
+        let out = close_open_visit(
+            &[
+                visit("2026-11-27T19:00:00", "2026-11-27T19:50:00"),
+                visit("2026-11-27T20:00:00", ""),
+            ],
+            &summaries,
+        );
+        assert_eq!(out[0].left, "2026-11-27T19:50:00");
+        assert_eq!(out[1].left, "2026-11-27T21:10:00");
+        // A visit entered after the last fight is closed at its own entry
+        let out = close_open_visit(&[visit("2026-11-27T22:00:00", "")], &summaries);
+        assert_eq!(out[0].left, "2026-11-27T22:00:00");
     }
 }

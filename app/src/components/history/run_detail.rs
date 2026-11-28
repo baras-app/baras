@@ -1,98 +1,36 @@
-//! One operation run: headline cards, bosses in order, per-player deaths and
-//! averages, the user's tags and note, and the pull list.
+//! One operation run: headline cards (time in the instance kept apart from
+//! the timed-run clock), the timeline, the user's tags and note, players over
+//! the whole run, and bosses in order with their pulls.
 
 use dioxus::prelude::*;
 
 use baras_types::formatting;
 use baras_types::history::{PullRow, RunDetail, RunMeta};
 
+use super::clears::TierClears;
 use super::operations::{tier_class, tier_label};
 use super::overview::{result_badge, short_ts};
+use super::run_players::{DeathsByBoss, RunPlayers};
+use super::run_timeline::RunTimeline;
 use crate::api;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::{ToastSeverity, use_file_opener, use_toast};
 
 pub(super) fn fmt_secs(secs: i64) -> String {
     formatting::format_duration(secs.max(0))
 }
 
-fn clock(iso: &str) -> &str {
-    iso.get(11..16).unwrap_or(iso)
-}
-
-/// Where the time went: one bar from the clock start (timer line, else first
-/// pull) to the last pull's end. Pulls are coloured by result; the gaps
-/// between them are the muted stretches (trash, breaks, running back).
-#[component]
-fn RunTimeline(detail: RunDetail) -> Element {
-    let run = &detail.run;
-    // The clock's own start only when a start line was crossed
-    let timed = (!run.timer.from_first_pull).then_some(&run.timer);
-    let start_ms = timed
-        .and_then(|t| baras_types::history::iso_to_ms(&t.started))
-        .unwrap_or(run.start_ms);
-    let end_ms = detail
-        .pulls
-        .iter()
-        .map(|p| p.start_ms + p.duration_seconds * 1000)
-        .max()
-        .unwrap_or(start_ms);
-    let total = (end_ms - start_ms).max(1) as f64;
-    let pct = move |ms: i64| ms as f64 * 100.0 / total;
-
-    // Alternate gap / pull segments, chronological
-    let mut segs: Vec<(f64, &'static str, String)> = Vec::new();
-    let mut cursor = start_ms;
-    for p in &detail.pulls {
-        if p.start_ms > cursor {
-            let gap = p.start_ms - cursor;
-            segs.push((pct(gap), "gap", format!("Between pulls · {}", fmt_secs(gap / 1000))));
-        }
-        let dur = p.duration_seconds * 1000;
-        let class = if p.success { "kill" } else { "wipe" };
-        let what = if p.success { "Kill" } else { "Wipe" };
-        segs.push((
-            pct(dur),
-            class,
-            format!("{} · {what} · {}", p.boss, fmt_secs(p.duration_seconds)),
-        ));
-        cursor = (p.start_ms + dur).max(cursor);
-    }
-
-    // Elapsed-time ticks: the coarsest step that still gives a few labels.
-    // A span past the largest step (bad timestamps) still gets ~8 ticks.
-    let total_secs = (end_ms - start_ms) / 1000;
-    let step = [60, 300, 600, 900, 1800, 3600, 7200]
-        .into_iter()
-        .find(|s| total_secs / s <= 8)
-        .unwrap_or_else(|| (total_secs / 8).max(1));
-    let ticks: Vec<(f64, String)> = (0..=total_secs / step)
-        .map(|i| (pct(i * step * 1000), fmt_secs(i * step)))
-        .collect();
-    let clock_start = timed.map_or(run.started.as_str(), |t| t.started.as_str());
-
-    rsx! {
-        div { class: "run-timeline",
-            div { class: "run-timeline-bar",
-                for (i, (w, class, title)) in segs.iter().enumerate() {
-                    div { key: "{i}", class: "run-seg {class}", style: "flex-basis: {w}%", title: "{title}" }
-                }
-            }
-            div { class: "run-timeline-ticks",
-                for (left, label) in ticks.iter() {
-                    span { class: "run-tick", style: "left: {left}%", "{label}" }
-                }
-            }
-            div { class: "run-timeline-axis",
-                span { "{clock(clock_start)} → {clock(&run.ended)} · {fmt_secs(total_secs)} total" }
-                span { class: "run-timeline-legend",
-                    span { class: "run-seg kill" } " kill "
-                    span { class: "run-seg wipe" } " wipe "
-                    span { class: "run-seg gap" } " between pulls"
-                }
-            }
-        }
-    }
+/// "−2:10 vs median" with a faster / slower class
+fn vs_median(secs: i64, median: Option<i64>) -> Option<(String, &'static str)> {
+    let d = secs - median?;
+    let sign = if d < 0 { "−" } else { "+" };
+    let class = if d < 0 {
+        "sub faster"
+    } else if d > 0 {
+        "sub slower"
+    } else {
+        "sub"
+    };
+    Some((format!("{sign}{} vs median", fmt_secs(d.abs())), class))
 }
 
 #[component]
@@ -100,6 +38,8 @@ pub fn RunDetailView(
     detail: Resource<Option<RunDetail>>,
     european: bool,
     known_tags: Vec<String>,
+    /// The run's tier in the clears summary, for the median deltas
+    tier: Option<TierClears>,
     on_change: EventHandler<()>,
 ) -> Element {
     let eu = european;
@@ -154,19 +94,31 @@ pub fn RunDetailView(
         }
     };
 
-    let between = run.span_secs - run.pull_secs;
-    let pull_pct = if run.span_secs > 0 {
-        run.pull_secs * 100 / run.span_secs
-    } else {
-        0
+    let trash_secs: i64 = d.trash.iter().map(|t| t.secs).sum();
+    // Downtime is out-of-combat time on the clock: setting up before the
+    // start line (or the first pull) doesn't count against the run
+    let downtime_secs = {
+        let start = baras_types::history::iso_to_ms(&run.timer.started).unwrap_or(run.start_ms);
+        let end = start + run.timer.elapsed_secs * 1000;
+        let on_clock = |at: i64, secs: i64| ((at + secs * 1000).min(end) - at.max(start)).max(0);
+        let combat: i64 = d
+            .pulls
+            .iter()
+            .map(|p| on_clock(p.start_ms, p.duration_seconds))
+            .sum::<i64>()
+            + d.trash.iter().map(|t| on_clock(t.start_ms, t.secs)).sum::<i64>();
+        (run.timer.elapsed_secs - combat / 1000).max(0)
     };
-    let fmt_opt = move |n: i64| {
-        if n > 0 {
-            formatting::format_compact(n, eu)
-        } else {
-            "-".into()
-        }
-    };
+    // Medians are over cleared runs, so only a cleared run is held to them
+    let tier = tier.filter(|_| run.cleared);
+    let instance_delta = run
+        .instance_secs
+        .and_then(|s| vs_median(s, tier.as_ref().and_then(|t| t.instance_median)));
+    let timer_delta = tier
+        .as_ref()
+        .and_then(|t| t.median)
+        .filter(|m| m.approx == (run.timer.from_first_pull && run.timer.limit_secs.is_some()))
+        .and_then(|m| vs_median(run.timer.elapsed_secs, Some(m.secs)));
     let fmt_pct = move |p: f32| formatting::format_decimal(p, 1, eu);
     let date = short_ts(&run.started);
 
@@ -237,20 +189,24 @@ pub fn RunDetailView(
                 " This log's history predates area ids, so boss order, clear status and the timed run are unknown. Re-scan it from the Logs tab."
             }
         }
+        if run.instance_secs.is_none() && run.area_id != 0 {
+            div { class: "history-pick",
+                i { class: "fa-solid fa-rotate" }
+                " This log's history predates trash fights and instance exits, so time in the instance and trash totals are unknown. Re-scan it from the Logs tab."
+            }
+        }
         div { class: "history-cards",
-            div { class: "history-card", div { class: "k", "Pulls" } div { class: "v", "{run.pulls}" } }
-            div { class: "history-card", div { class: "k", "Bosses killed" }
-                div { class: if run.cleared { "v ok" } else { "v" },
-                    if run.bosses_total > 0 { "{run.kills}/{run.bosses_total}" } else { "{run.kills}" }
+            // A flashpoint's clock starts on entry, so the Timer card already says this
+            if let Some(secs) = run.instance_secs.filter(|_| !run.is_flashpoint) {
+                div { class: "history-card", title: "From entering the instance to the final kill (or leaving, when not cleared)",
+                    div { class: "k", i { class: "fa-solid fa-door-open" } " In instance" }
+                    div { class: "v", {fmt_secs(secs)} }
+                    if let Some((text, class)) = &instance_delta {
+                        div { class: "{class}", "{text}" }
+                    } else {
+                        div { class: "sub", if run.cleared { "entry to final kill" } else { "entry to exit" } }
+                    }
                 }
-                div { class: "sub", if run.cleared { "Cleared" } else { "Not cleared" } }
-            }
-            div { class: "history-card", div { class: "k", "In pulls" }
-                div { class: "v", {fmt_secs(run.pull_secs)} }
-                div { class: "sub", "{pull_pct} % of {fmt_secs(run.span_secs)}" }
-            }
-            div { class: "history-card", div { class: "k", "Between pulls" }
-                div { class: "v", {fmt_secs(between)} }
             }
             {
                 let t = &run.timer;
@@ -258,8 +214,8 @@ pub fn RunDetailView(
                 rsx! {
                     div {
                         class: if achieved { "history-card ok" } else { "history-card" },
-                        title: if t.from_first_pull { "No start line crossing was logged; the clock runs from the first pull" } else { "Clock from the timer start line" },
-                        div { class: "k", i { class: "fa-solid fa-stopwatch" } " Time" }
+                        title: if t.from_first_pull { "No start line crossing was logged; the clock runs from the first pull" } else { "Timed-run clock, from the timer start line" },
+                        div { class: "k", i { class: "fa-solid fa-stopwatch" } " Timer" }
                         div { class: if achieved { "v ok" } else { "v" }, {fmt_secs(t.elapsed_secs)} }
                         div { class: "sub",
                             match t.limit_secs {
@@ -270,8 +226,34 @@ pub fn RunDetailView(
                                 None => "to the last pull".to_string(),
                             }
                         }
+                        if let Some((text, class)) = &timer_delta {
+                            div { class: "{class}", "{text}" }
+                        }
                     }
                 }
+            }
+            div { class: "history-card", div { class: "k", "Boss combat" }
+                div { class: "v", {fmt_secs(run.pull_secs)} }
+                div { class: "sub", if run.pulls == 1 { "1 pull" } else { "{run.pulls} pulls" } }
+            }
+            if run.instance_secs.is_some() {
+                div { class: "history-card", div { class: "k", "Trash combat" }
+                    div { class: "v", {fmt_secs(trash_secs)} }
+                    div { class: "sub", if d.trash.len() == 1 { "1 fight" } else { "{d.trash.len()} fights" } }
+                }
+                div { class: "history-card", title: "Out of combat while the timer ran: running, looting, breaks. Setting up before the timer starts doesn't count.",
+                    div { class: "k", "Downtime" }
+                    div { class: "v", {fmt_secs(downtime_secs)} }
+                    if run.timer.elapsed_secs > 0 {
+                        div { class: "sub", "{downtime_secs * 100 / run.timer.elapsed_secs} % of the timer" }
+                    }
+                }
+            }
+            div { class: "history-card", div { class: "k", "Bosses killed" }
+                div { class: if run.cleared { "v ok" } else { "v" },
+                    if run.bosses_total > 0 { "{run.kills}/{run.bosses_total}" } else { "{run.kills}" }
+                }
+                div { class: "sub", if run.cleared { "Cleared" } else { "Not cleared" } }
             }
         }
 
@@ -338,42 +320,12 @@ pub fn RunDetailView(
             span { class: "run-note-count", "{run.note.chars().count()}/140" }
         }
 
-        div { class: "run-section",
-            h4 { "Players" }
-            div { class: "pull-history-table-wrap",
-                table { class: "pull-history-table",
-                    thead { tr { th { "Player" } th { "Pulls" } th { "Deaths" } th { title: "Died first in the pull", "First" } th { "Avg DPS" } th { "Avg HPS" } th { "Avg EHPS" } } }
-                    tbody {
-                        for p in d.players.iter() {
-                            tr { key: "{p.name}",
-                                class: if p.name == run.character { "run-player-me" } else { "" },
-                                td {
-                                    span { class: "pull-discipline",
-                                        // Every discipline played in the run, first played first
-                                        for spec in p.specs.iter() {
-                                            span { class: "run-player-spec", title: "{spec.discipline}",
-                                                if let Some(icon) = get_role_icon(&spec.role_icon) {
-                                                    img { class: "role-icon", src: *icon, alt: "" }
-                                                }
-                                                if let Some(icon) = get_class_icon(&spec.discipline_icon) {
-                                                    img { class: "discipline-icon", src: *icon, alt: "" }
-                                                }
-                                            }
-                                        }
-                                        "{p.name}"
-                                    }
-                                }
-                                td { "{p.pulls}" }
-                                td { "{p.deaths}" }
-                                td { "{p.first_deaths}" }
-                                td { {fmt_opt(p.avg_dps)} }
-                                td { {fmt_opt(p.avg_hps)} }
-                                td { {fmt_opt(p.avg_ehps)} }
-                            }
-                        }
-                    }
-                }
-            }
+        RunPlayers {
+            players: d.players.clone(),
+            me: run.character.clone(),
+            has_trash: run.instance_secs.is_some(),
+            combat_secs: run.pull_secs + trash_secs,
+            european: eu,
         }
 
         // Bosses in order; each one opens onto its pulls
@@ -480,5 +432,7 @@ pub fn RunDetailView(
                 }
             }
         }
+
+        DeathsByBoss { players: d.players.clone(), bosses: d.bosses.clone(), has_trash: run.instance_secs.is_some() }
     }
 }

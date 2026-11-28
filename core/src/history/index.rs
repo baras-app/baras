@@ -27,6 +27,15 @@ use super::{DUMMY_GROUP, difficulty_parts, history_dir};
 use crate::encounter::PhaseType;
 use crate::game_data::{game_version_at, server_name};
 
+/// A run with what its recap needs to load.
+pub struct FoundRun {
+    pub summary: RunSummary,
+    pub rows: Vec<PullRow>,
+    /// Filenames of every log the run touches, trash-only ones included
+    pub logs: Vec<String>,
+    pub window: Option<(i64, i64)>,
+}
+
 struct IndexedLog {
     modified: SystemTime,
     /// Where the log should be; existence is checked at query time
@@ -324,7 +333,7 @@ impl PullIndex {
         start_ms: i64,
         catalog: &AreaCatalog,
         meta: &LibraryMeta,
-    ) -> Option<(RunSummary, Vec<PullRow>)> {
+    ) -> Option<FoundRun> {
         let run = self
             .built_runs(catalog, meta)
             .into_iter()
@@ -342,7 +351,22 @@ impl PullIndex {
                 row
             })
             .collect();
-        Some((run.summary, rows))
+        // Sources in the same order `built_runs` built them from
+        let mut names: Vec<&String> = self.logs.keys().collect();
+        names.sort();
+        let logs = run
+            .srcs
+            .iter()
+            .filter_map(|&i| names.get(i))
+            .filter_map(|n| self.logs.get(n.as_str()))
+            .filter_map(|l| l.log_path.file_name()?.to_str().map(str::to_string))
+            .collect();
+        Some(FoundRun {
+            summary: run.summary,
+            rows,
+            logs,
+            window: run.window,
+        })
     }
 
     /// The run each pull of one log belongs to.
@@ -376,6 +400,7 @@ impl PullIndex {
                     timer_starts: &log.timer_starts,
                     path,
                     archived,
+                    character: &log.character,
                 }
             })
             .collect();

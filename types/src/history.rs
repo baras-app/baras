@@ -9,6 +9,7 @@ mod meta;
 mod progress;
 mod pvp;
 mod runs;
+mod totals;
 
 use std::collections::HashSet;
 
@@ -24,11 +25,12 @@ pub use progress::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
 pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound};
 pub use runs::{
     AreaSeen, InstanceVisit, LogContinuity, NPC_COUNTER_SPAN, PlayerSpec, RunBoss, RunDetail, RunLink, RunList,
-    RunMeta, RunPlayer, RunSummary, RunTimer, TimerStart, difficulty_parts, iso_to_ms, short_difficulty,
+    RunMeta, RunPlayer, RunSummary, RunTimer, TimerStart, TrashFight, difficulty_parts, iso_to_ms, short_difficulty,
 };
+pub use totals::Totals;
 
 /// One recorded pull, reduced to what the History table shows.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct PullRow {
     pub filename: String,
     /// Log path, present only when the file still exists on disk

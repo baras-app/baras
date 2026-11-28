@@ -11,20 +11,32 @@ use super::run_detail::fmt_secs;
 
 const TIERS: [&str; 3] = ["Story", "Veteran", "Master"];
 
-#[derive(Clone, PartialEq)]
-struct Best {
-    secs: i64,
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(super) struct Timing {
+    pub(super) secs: i64,
     /// A timed-run tier clocked from the first pull: no start region was logged
+    pub(super) approx: bool,
+}
+
+#[derive(Clone, PartialEq)]
+pub(super) struct Best {
+    pub(super) secs: i64,
     approx: bool,
-    key: RunKey,
+    pub(super) key: RunKey,
     character: String,
     date: String,
 }
 
 #[derive(Clone, PartialEq, Default)]
-struct TierClears {
+pub(super) struct TierClears {
     clears: u32,
-    best: Option<Best>,
+    pub(super) best: Option<Best>,
+    /// Over the clears of Best's basis: start-region clocked when any exist
+    pub(super) median: Option<Timing>,
+    /// Median time in the instance over clears that recorded one
+    pub(super) instance_median: Option<i64>,
+    times: Vec<Timing>,
+    instances: Vec<i64>,
     timed: u32,
     /// The timed-run achievement exists at this tier
     has_timer: bool,
@@ -68,6 +80,11 @@ pub(super) fn summarize(runs: &[&RunSummary]) -> Vec<OpClears> {
         tier.timed += u32::from(r.timer.achieved == Some(true));
         // A clear clocked from the start region beats any clocked from the first pull
         let approx = r.timer.from_first_pull && r.timer.limit_secs.is_some();
+        tier.times.push(Timing {
+            secs: r.timer.elapsed_secs,
+            approx,
+        });
+        tier.instances.extend(r.instance_secs);
         if tier
             .best
             .as_ref()
@@ -82,8 +99,45 @@ pub(super) fn summarize(runs: &[&RunSummary]) -> Vec<OpClears> {
             });
         }
     }
+    for tier in out.iter_mut().flat_map(|o| o.tiers.iter_mut()) {
+        tier.median = median(std::mem::take(&mut tier.times));
+        let instances = std::mem::take(&mut tier.instances);
+        tier.instance_median = median(
+            instances
+                .into_iter()
+                .map(|secs| Timing { secs, approx: false })
+                .collect(),
+        )
+        .map(|m| m.secs);
+    }
     out.sort_by(|a, b| (a.is_flashpoint, &a.operation).cmp(&(b.is_flashpoint, &b.operation)));
     out
+}
+
+/// Whether a run's time is clocked the way the clears summary times are
+pub(super) fn timing_of(r: &RunSummary) -> Timing {
+    Timing {
+        secs: r.timer.elapsed_secs,
+        approx: r.timer.from_first_pull && r.timer.limit_secs.is_some(),
+    }
+}
+
+/// The tier a run belongs to in the summary
+pub(super) fn tier_of<'a>(rows: &'a [OpClears], r: &RunSummary) -> Option<&'a TierClears> {
+    let t = TIERS.iter().position(|t| *t == r.tier)?;
+    rows.iter()
+        .find(|o| o.operation == r.operation && o.size == r.group_size)
+        .map(|o| &o.tiers[t])
+}
+
+/// Median over start-region timings when any exist, else over first-pull
+/// ones; the lower middle for an even count
+fn median(times: Vec<Timing>) -> Option<Timing> {
+    let approx = times.iter().all(|t| t.approx);
+    let mut secs: Vec<i64> = times.iter().filter(|t| t.approx == approx).map(|t| t.secs).collect();
+    secs.sort_unstable();
+    let mid = *secs.get((secs.len().max(1) - 1) / 2)?;
+    Some(Timing { secs: mid, approx })
 }
 
 /// A row opens the operation's run table; a best time opens that run
@@ -127,13 +181,14 @@ pub(super) fn ClearsTable(
                     tr {
                         th { rowspan: "2", class: "clears-op", "Operation" }
                         for t in TIERS {
-                            th { colspan: "2", class: "clears-group", span { class: "{tier_class(t)}", "{t}" } }
+                            th { colspan: "3", class: "clears-group", span { class: "{tier_class(t)}", "{t}" } }
                         }
                         th { rowspan: "2", class: "clears-timed", title: "Timed-run achievements earned", "Timed" }
                     }
                     tr {
                         for _ in TIERS {
                             th { class: "clears-count", "Clears" }
+                            th { class: "clears-median", title: "Median clear time", "Median" }
                             th { class: "clears-time", "Best" }
                         }
                     }
@@ -148,7 +203,15 @@ pub(super) fn ClearsTable(
                                     td { class: "clears-op", "{o.operation}" }
                                     for t in o.tiers.iter() {
                                         td { class: "clears-count",
-                                            if t.clears > 0 { "{t.clears}" } else { span { class: "clears-none", "—" } }
+                                            if t.clears > 0 { "{t.clears}" }
+                                        }
+                                        td { class: "clears-median",
+                                            if let Some(m) = t.median {
+                                                span { title: if m.approx { "Clocked from the first pull" } else { "" },
+                                                    if m.approx { "~" }
+                                                    {fmt_secs(m.secs)}
+                                                }
+                                            }
                                         }
                                         td { class: "clears-time",
                                             if let Some(b) = &t.best {
@@ -168,17 +231,13 @@ pub(super) fn ClearsTable(
                                                         }
                                                     }
                                                 }
-                                            } else {
-                                                span { class: "clears-none", "—" }
                                             }
                                         }
                                     }
                                     td { class: "clears-timed",
-                                        if !o.tiers.iter().any(|t| t.has_timer) {
-                                            span { class: "clears-none", "—" }
-                                        } else if timed > 0 {
+                                        if timed > 0 {
                                             span { class: "run-badge timer-ok", "{timed}" }
-                                        } else {
+                                        } else if o.tiers.iter().any(|t| t.has_timer) {
                                             "0"
                                         }
                                     }
@@ -189,5 +248,51 @@ pub(super) fn ClearsTable(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn t(secs: i64, approx: bool) -> Timing {
+        Timing { secs, approx }
+    }
+
+    #[test]
+    fn instance_median_over_clears() {
+        let run = |instance_secs, cleared| RunSummary {
+            operation: "Op".into(),
+            tier: "Master".into(),
+            group_size: 8,
+            cleared,
+            instance_secs,
+            ..Default::default()
+        };
+        let runs = [
+            run(Some(300), true),
+            run(Some(100), true),
+            run(None, true),
+            run(Some(50), false),
+        ];
+        let refs: Vec<&RunSummary> = runs.iter().collect();
+        let rows = summarize(&refs);
+        assert_eq!(rows[0].tiers[2].instance_median, Some(100));
+    }
+
+    #[test]
+    fn median_odd_even_and_basis() {
+        assert_eq!(median(vec![]), None);
+        assert_eq!(
+            median(vec![t(30, false), t(10, false), t(20, false)]),
+            Some(t(20, false))
+        );
+        assert_eq!(
+            median(vec![t(40, false), t(10, false), t(30, false), t(20, false)]),
+            Some(t(20, false))
+        );
+        // Start-region clears win over first-pull ones
+        assert_eq!(median(vec![t(5, true), t(50, false), t(1, true)]), Some(t(50, false)));
+        assert_eq!(median(vec![t(5, true), t(1, true)]), Some(t(1, true)));
     }
 }
