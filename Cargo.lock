@@ -879,6 +879,7 @@ name = "baras-validate"
 version = "0.1.0"
 dependencies = [
  "baras-core",
+ "baras-types",
  "chrono",
  "clap",
  "dirs",

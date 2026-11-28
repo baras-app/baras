@@ -22,7 +22,7 @@ MAP_PAGES = re.compile(r"^map_pages = \[.*?\]\n", re.DOTALL | re.MULTILINE)
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--validate", type=Path, required=True, help="baras-validate binary")
-    parser.add_argument("--index", type=Path, required=True, help="pages.toml of the maps repository")
+    parser.add_argument("--index", type=Path, required=True, help="pages.v2.toml of the maps repository")
     parser.add_argument("--encounters", type=Path, required=True, help="Folder of encounter TOMLs to write")
     parser.add_argument("--logs", type=Path, required=True, help="Folder of combat logs to replay")
     args = parser.parse_args()

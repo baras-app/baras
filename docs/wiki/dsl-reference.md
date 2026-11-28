@@ -107,7 +107,7 @@ countdown_voice = "Amy"
 
 The Replay tab draws a fight on the game's own map pages. Every operation's pages and the world area each one
 covers are extracted from the game client into the [baras-maps](https://github.com/baras-app/baras-maps)
-repository (`pages.toml` plus one image per page). The app downloads an operation's pages the first time one of
+repository (`pages.v2.toml` plus one image per page). The app downloads an operation's pages the first time one of
 its fights is replayed, so a boss normally needs nothing here.
 
 Bundled bosses carry `map_pages`, the images of the area's pages the boss is fought on. The replay and the

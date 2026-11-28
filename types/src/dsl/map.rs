@@ -13,7 +13,8 @@ pub struct MapRect {
 
 /// One map image and the world area it covers. A boss lists several when the
 /// fight spans floors or teleports. Entries may overlap: the replay shows the
-/// one containing most of the raid, the earliest on a tie.
+/// one containing most of the raid, the earliest on a tie. Stacked floors are
+/// told apart by height (`min_z`/`max_z`), see [`is_floor_known`].
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct MapDefinition {
     /// File name under a `maps/` definitions directory
@@ -43,9 +44,48 @@ impl MapRect {
     pub fn has_area(&self) -> bool {
         self.max_x > self.min_x && self.max_y > self.min_y
     }
+
+    /// Length of the longer side
+    pub fn size(&self) -> f32 {
+        (self.max_x - self.min_x).abs().max((self.max_y - self.min_y).abs())
+    }
+}
+
+/// An entry this many times wider than the smallest one under a position is an
+/// overview of the instance, not a floor
+const FLOOR_SCALE: f32 = 3.0;
+
+/// Whether height tells `maps` apart at a position: only when a floor (not an
+/// overview, which spans every height) holds it in all three dimensions.
+/// Thrown above or dropped below every floor, a position counts by footprint alone.
+pub fn is_floor_known<'a>(maps: impl IntoIterator<Item = &'a MapDefinition>, (x, y, z): (f32, f32, f32)) -> bool {
+    let (mut smallest, mut smallest_level) = (f32::MAX, f32::MAX);
+    for m in maps.into_iter().filter(|m| m.is_under(x, y)) {
+        smallest = smallest.min(m.bounds.size());
+        if m.is_level(z) {
+            smallest_level = smallest_level.min(m.bounds.size());
+        }
+    }
+    smallest_level <= smallest * FLOOR_SCALE
 }
 
 impl MapDefinition {
+    /// Whether the image is under or over a position, at any height
+    pub fn is_under(&self, x: f32, y: f32) -> bool {
+        let b = &self.bounds;
+        (b.min_x.min(b.max_x)..=b.min_x.max(b.max_x)).contains(&x)
+            && (b.min_y.min(b.max_y)..=b.min_y.max(b.max_y)).contains(&y)
+    }
+
+    pub fn is_level(&self, z: f32) -> bool {
+        self.min_z.is_none_or(|min| z >= min) && self.max_z.is_none_or(|max| z <= max)
+    }
+
+    /// Whether this entry covers a position; `floor_known` is [`is_floor_known`] of the entries it is among
+    pub fn covers(&self, at: (f32, f32, f32), floor_known: bool) -> bool {
+        self.is_under(at.0, at.1) && (!floor_known || self.is_level(at.2))
+    }
+
     /// Why the replay could not draw this entry, if it could not
     pub fn problem(&self) -> Option<&'static str> {
         if self.image.trim().is_empty() {

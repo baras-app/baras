@@ -26,6 +26,11 @@ window.BarasReplay = (() => {
   const EDGE_MARGIN = 0.25;
   // Playback seconds a different map must stay the best before it is shown
   const MAP_HOLD_SECS = 1;
+  // In place of a phase id: a map's phase limits are not checked
+  const ANY_PHASE = "*";
+  // A map this many times wider than the smallest one under a position is an
+  // overview of the instance, not a floor
+  const FLOOR_SCALE = 3;
   // Zoom range: far enough out to see a whole page from a framed fight, in to a few metres
   // Ranges the rings round a selected entity mark, in metres
   const RING_METRES = [4, 10, 30];
@@ -91,28 +96,23 @@ window.BarasReplay = (() => {
     return e.dead.some(([from, to]) => t >= from && t < to);
   }
 
-  // Whether a map entry covers a world position at a phase
-  function mapContains(m, x, y, z, phase) {
-    const [x0, x1] = m.min_x < m.max_x ? [m.min_x, m.max_x] : [m.max_x, m.min_x];
-    const [y0, y1] = m.min_y < m.max_y ? [m.min_y, m.max_y] : [m.max_y, m.min_y];
-    if (x < x0 || x > x1 || y < y0 || y > y1) return false;
-    if (m.min_z != null && z < m.min_z) return false;
-    if (m.max_z != null && z > m.max_z) return false;
-    return !(m.phases && m.phases.length) || m.phases.includes(phase);
+  // Whether a map entry is under or over a world position at a phase, at any
+  // height; `margin` reaches that share of its size past its edges
+  function mapUnder(m, x, y, phase, margin = 0) {
+    const dx = Math.abs(m.max_x - m.min_x) * margin;
+    const dy = Math.abs(m.max_y - m.min_y) * margin;
+    if (x < Math.min(m.min_x, m.max_x) - dx || x > Math.max(m.min_x, m.max_x) + dx) return false;
+    if (y < Math.min(m.min_y, m.max_y) - dy || y > Math.max(m.min_y, m.max_y) + dy) return false;
+    return phase === ANY_PHASE || !(m.phases && m.phases.length) || m.phases.includes(phase);
   }
 
-  // Whether a position is on a map's floor and on or just past its image
-  function mapNear(m, x, y, z, phase) {
-    const dx = Math.abs(m.max_x - m.min_x) * EDGE_MARGIN;
-    const dy = Math.abs(m.max_y - m.min_y) * EDGE_MARGIN;
-    const grown = {
-      ...m,
-      min_x: Math.min(m.min_x, m.max_x) - dx,
-      max_x: Math.max(m.min_x, m.max_x) + dx,
-      min_y: Math.min(m.min_y, m.max_y) - dy,
-      max_y: Math.max(m.min_y, m.max_y) + dy,
-    };
-    return mapContains(grown, x, y, z, phase);
+  function mapLevel(m, z) {
+    return (m.min_z == null || z >= m.min_z) && (m.max_z == null || z <= m.max_z);
+  }
+
+  // Length of a map's longer side
+  function mapSize(m) {
+    return Math.max(Math.abs(m.max_x - m.min_x), Math.abs(m.max_y - m.min_y));
   }
 
   // Position, facing and presence of an entity at t; null when it is not there.
@@ -262,6 +262,26 @@ window.BarasReplay = (() => {
       requestDraw();
     }
 
+    // Whether a map entry covers a world position at a phase. Stacked floors
+    // are told apart by height, but only where a floor (not an overview, which
+    // spans every height) holds the position in all three dimensions: thrown
+    // above or dropped below every floor, it counts by footprint alone.
+    function covers(m, x, y, z, phase, margin = 0) {
+      if (!mapUnder(m, x, y, phase, margin)) return false;
+      if (mapLevel(m, z)) return true;
+      let smallest = Infinity;
+      let smallestLevel = Infinity;
+      for (const o of maps) {
+        if (!mapUnder(o, x, y, phase)) continue;
+        smallest = Math.min(smallest, mapSize(o));
+        if (mapLevel(o, z)) smallestLevel = Math.min(smallestLevel, mapSize(o));
+      }
+      return smallestLevel > smallest * FLOOR_SCALE;
+    }
+
+    // Whether a position is on a map's floor and on or just past its image
+    const near = (m, x, y, z, phase) => covers(m, x, y, z, phase, EDGE_MARGIN);
+
     function phaseAt(t) {
       for (const p of phases) if (t >= p.start_secs && t < p.end_secs) return p.phase_id;
       return null;
@@ -276,12 +296,11 @@ window.BarasReplay = (() => {
       if (Math.max(px1 - px0, py1 - py0) <= FOCUS_MIN_PAGE) return null;
       const xs = [];
       const ys = [];
-      const page = { ...m, phases: null };
       for (const e of entities) {
         if (e.kind !== "Player" && !e.is_boss) continue;
         const tr = e.track;
         for (let i = 0; i < tr.t.length; i++) {
-          if (mapContains(page, tr.x[i], tr.y[i], tr.z[i], null)) {
+          if (covers(m, tr.x[i], tr.y[i], tr.z[i], ANY_PHASE)) {
             xs.push(tr.x[i]);
             ys.push(tr.y[i]);
           }
@@ -314,7 +333,7 @@ window.BarasReplay = (() => {
         const s = states[i];
         if (e.kind !== "Player" || !s || s.dead) return;
         alive++;
-        for (let m = 0; m < maps.length; m++) if (mapContains(maps[m], s.x, s.y, s.z, phase)) counts[m]++;
+        for (let m = 0; m < maps.length; m++) if (covers(maps[m], s.x, s.y, s.z, phase)) counts[m]++;
       });
       const current = Math.max(shownMap, 0);
       if (!alive) return current;
@@ -323,7 +342,7 @@ window.BarasReplay = (() => {
       if (homeMap >= 0 && (holds(homeMap, ENTER_SHARE) || (shownMap === homeMap && holds(homeMap, STAY_SHARE)))) {
         return homeMap;
       }
-      const size = (m) => Math.max(Math.abs(maps[m].max_x - maps[m].min_x), Math.abs(maps[m].max_y - maps[m].min_y));
+      const size = (m) => mapSize(maps[m]);
       const room = counts.findIndex((n, m) => holds(m, ENTER_SHARE));
       if (shownMap < 0) return room >= 0 ? room : current;
       if (holds(current, STAY_SHARE)) {
@@ -680,7 +699,7 @@ window.BarasReplay = (() => {
           pan = { x: 0, y: 0 };
           if (mapCb) mapCb(shownMap);
         }
-        onShown = (x, y, z) => mapNear(maps[shownMap], x, y, z, phase);
+        onShown = (x, y, z) => near(maps[shownMap], x, y, z, phase);
         states = entities.map((e) => stateAt(e, time, duration, onShown));
       }
 
@@ -692,7 +711,7 @@ window.BarasReplay = (() => {
       const visible = (i) =>
         states[i] &&
         (showUnnamed || entities[i].name) &&
-        (!maps.length || mapNear(maps[shownMap], states[i].x, states[i].y, states[i].z, phase));
+        (!maps.length || near(maps[shownMap], states[i].x, states[i].y, states[i].z, phase));
       // Who a boss is on, and who a highlighted entity is on
       entities.forEach((e, i) => {
         if ((e.is_boss || highlights.includes(e.id)) && visible(i) && !states[i].dead) {
@@ -918,14 +937,13 @@ window.BarasReplay = (() => {
           for (let i = 0; i < tr.t.length; i++) {
             total++;
             for (let m = 0; m < maps.length; m++) {
-              if (mapContains({ ...maps[m], phases: null }, tr.x[i], tr.y[i], tr.z[i], null)) covered[m]++;
+              if (covers(maps[m], tr.x[i], tr.y[i], tr.z[i], ANY_PHASE)) covered[m]++;
             }
           }
         }
         // A page far wider than the fight itself (the whole instance) is no home
         const reach = Math.max(fit.w, fit.h) * HOME_MAX_SIZE;
-        const size = (m) => Math.max(Math.abs(m.max_x - m.min_x), Math.abs(m.max_y - m.min_y));
-        homeMap = covered.findIndex((n, m) => total > 0 && n >= total * HOME_SHARE && size(maps[m]) <= reach);
+        homeMap = covered.findIndex((n, m) => total > 0 && n >= total * HOME_SHARE && mapSize(maps[m]) <= reach);
         // PvP shows the whole page: the match ranges over all of the zone
         focus = maps.map((m) => (teams ? null : fightArea(m)));
         settleMap = true;

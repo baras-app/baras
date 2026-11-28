@@ -17,7 +17,6 @@ parsely_slug = "bonethrasher"
 name = "Bonethrasher"
 difficulties = ["story", "veteran"]
 map_pages = [
-    "karaggas_palace__map_huttpalace_interior_north.webp",
     "karaggas_palace__map_huttpalace_rancor.webp",
 ]
 
@@ -46,7 +45,7 @@ name = "Jarg & Sorno"
 difficulties = ["story", "veteran"]
 map_pages = [
     "karaggas_palace__map_huttpalace_interior_north.webp",
-    "karaggas_palace__map_huttpalace_rancor.webp",
+    "karaggas_palace__map_huttpalace_interior.webp",
 ]
 
 [[boss.entities]]

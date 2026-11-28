@@ -1,7 +1,7 @@
 //! Map pages per boss (`--map-pages`).
 //!
 //! Replays a whole log and, for each boss fight in it, tallies which pages of
-//! the map index (`pages.toml` of the maps repository) the players stood on.
+//! the map index (`pages.v2.toml` of the maps repository) the players stood on.
 //! Prints one `boss id<TAB>image` line per page a fight really used, by the
 //! rule the Replay tab narrows an area's pages with: a position counts for the
 //! first (smallest) page containing it, and a page needs 1/20 of a fight's
@@ -22,6 +22,7 @@ use baras_core::combat_log::{EntityType, LogParser};
 use baras_core::context::{DefinitionLoader, ParsingSession, parse_log_filename};
 use baras_core::effects::DefinitionSet;
 use baras_core::encounter::EncounterState;
+use baras_types::{MapDefinition, is_floor_known};
 
 /// Same share as the Replay tab's `MAP_SHARE_DIVISOR`
 const SHARE_DIVISOR: u32 = 20;
@@ -36,27 +37,7 @@ struct Index {
 struct Area {
     id: i64,
     #[serde(default)]
-    maps: Vec<Page>,
-}
-
-#[derive(Deserialize)]
-struct Page {
-    image: String,
-    min_x: f32,
-    max_x: f32,
-    min_y: f32,
-    max_y: f32,
-    min_z: Option<f32>,
-    max_z: Option<f32>,
-}
-
-impl Page {
-    fn covers(&self, x: f32, y: f32, z: f32) -> bool {
-        (self.min_x.min(self.max_x)..=self.min_x.max(self.max_x)).contains(&x)
-            && (self.min_y.min(self.max_y)..=self.min_y.max(self.max_y)).contains(&y)
-            && self.min_z.is_none_or(|min| z >= min)
-            && self.max_z.is_none_or(|max| z <= max)
-    }
+    maps: Vec<MapDefinition>,
 }
 
 pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<(), Box<dyn std::error::Error>> {
@@ -113,7 +94,9 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
         let (total, pages) = fights.entry((enc.id, boss.id.clone())).or_default();
         for at in positions.into_iter().flatten() {
             *total += 1;
-            if let Some(page) = area.maps.iter().find(|p| p.covers(at.x, at.y, at.z)) {
+            let at = (at.x, at.y, at.z);
+            let known = is_floor_known(&area.maps, at);
+            if let Some(page) = area.maps.iter().find(|p| p.covers(at, known)) {
                 *pages.entry(page.image.as_str()).or_default() += 1;
             }
         }
