@@ -2,8 +2,6 @@
 
 use dioxus::prelude::*;
 
-use baras_types::formatting;
-
 use super::ReplayState;
 use super::timeline::Timeline;
 
@@ -40,114 +38,110 @@ pub(super) fn Controls() -> Element {
     let mut scale = state.scale;
     let mut compact_cards = state.compact;
     let mut show_unnamed = state.show_unnamed;
-    let mut show_dps = use_signal(|| false);
-    let mut show_hps = use_signal(|| false);
+    let mut show_meter = state.show_meter;
     let with_player = move |f: &dyn Fn(&super::Player)| {
         if let Some(player) = player.read().as_ref() {
             f(player);
         }
     };
-    let rates = (show_dps() || show_hps()).then(|| state.loaded.raid_rates(time()));
-    let compact = |v: f32| formatting::format_compact(v as i64, state.european);
 
     rsx! {
         div { class: "replay-controls",
-            button {
-                class: "btn btn-small",
-                title: "Play or pause (Space)",
-                "data-shortcut": "space",
-                onclick: move |_| with_player(&|p| if playing() { p.pause() } else { p.play() }),
-                if playing() { "Pause" } else { "Play" }
-            }
-            button {
-                class: "btn btn-small",
-                onclick: move |_| with_player(&|p| p.seek(0.0)),
-                "Restart"
-            }
-            button {
-                class: "btn btn-small",
-                title: "Back {STEP_SECS} seconds (Left arrow)",
-                "data-shortcut": "arrowleft",
-                onclick: move |_| with_player(&|p| p.seek((time() - STEP_SECS).max(0.0))),
-                "−{STEP_SECS}s"
-            }
-            button {
-                class: "btn btn-small",
-                title: "Forward {STEP_SECS} seconds (Right arrow)",
-                "data-shortcut": "arrowright",
-                onclick: move |_| with_player(&|p| p.seek(time() + STEP_SECS)),
-                "+{STEP_SECS}s"
-            }
-            select {
-                class: "replay-speed",
-                title: "Playback speed",
-                onchange: move |e| {
-                    if let Ok(v) = e.value().parse::<f64>() {
-                        speed.set(v);
-                        with_player(&|p| p.set_speed(v));
-                    }
-                },
-                for s in SPEEDS {
-                    option { value: "{s}", selected: speed() == s, "{s}×" }
-                }
-            }
-            span { class: "replay-clock", "{clock(time())}" }
             Timeline {}
-            span { class: "replay-clock", "{clock(duration)}" }
-            label { class: "replay-option", title: "Zoom (or use the mouse wheel over the map)",
-                "Scale"
-                input {
-                    r#type: "range",
-                    min: "0",
-                    max: "100",
-                    step: "1",
-                    value: "{scale_to_slider(scale())}",
-                    oninput: move |e| {
+            div { class: "replay-controls-row",
+                button {
+                    class: "btn btn-small replay-transport",
+                    title: "Back to the start",
+                    onclick: move |_| with_player(&|p| p.seek(0.0)),
+                    i { class: "fa-solid fa-backward-fast" }
+                }
+                button {
+                    class: "btn btn-small replay-transport",
+                    title: "Back {STEP_SECS} seconds (Left arrow)",
+                    "data-shortcut": "arrowleft",
+                    onclick: move |_| with_player(&|p| p.seek((time() - STEP_SECS).max(0.0))),
+                    i { class: "fa-solid fa-rotate-left" }
+                    "{STEP_SECS}"
+                }
+                button {
+                    class: "btn btn-small replay-transport",
+                    title: if playing() { "Pause (Space)" } else { "Play (Space)" },
+                    "data-shortcut": "space",
+                    onclick: move |_| with_player(&|p| if playing() { p.pause() } else { p.play() }),
+                    i { class: if playing() { "fa-solid fa-pause" } else { "fa-solid fa-play" } }
+                }
+                button {
+                    class: "btn btn-small replay-transport",
+                    title: "Forward {STEP_SECS} seconds (Right arrow)",
+                    "data-shortcut": "arrowright",
+                    onclick: move |_| with_player(&|p| p.seek(time() + STEP_SECS)),
+                    i { class: "fa-solid fa-rotate-right" }
+                    "{STEP_SECS}"
+                }
+                select {
+                    class: "replay-speed",
+                    title: "Playback speed",
+                    onchange: move |e| {
                         if let Ok(v) = e.value().parse::<f64>() {
-                            let next = slider_to_scale(v);
-                            scale.set(next);
-                            with_player(&|p| p.set_scale(next));
+                            speed.set(v);
+                            with_player(&|p| p.set_speed(v));
                         }
                     },
+                    for s in SPEEDS {
+                        option { value: "{s}", selected: speed() == s, "{s}×" }
+                    }
                 }
-            }
-            button {
-                class: "btn btn-small",
-                title: "Back to the default zoom, recentred",
-                onclick: move |_| {
-                    scale.set(1.0);
-                    with_player(&|p| p.reset_view());
-                },
-                "Reset view"
-            }
-            label { class: "replay-option", title: "Cards show only health, target and cast; the selected card stays full",
-                input {
-                    r#type: "checkbox",
-                    checked: compact_cards(),
-                    onchange: move |e| compact_cards.set(e.checked()),
+                span { class: "replay-clock", "{clock(time())} / {clock(duration)}" }
+                div { class: "replay-controls-gap" }
+                label { class: "replay-option", title: "Zoom (or use the mouse wheel over the map)",
+                    i { class: "fa-solid fa-magnifying-glass" }
+                    input {
+                        r#type: "range",
+                        min: "0",
+                        max: "100",
+                        step: "1",
+                        value: "{scale_to_slider(scale())}",
+                        oninput: move |e| {
+                            if let Ok(v) = e.value().parse::<f64>() {
+                                let next = slider_to_scale(v);
+                                scale.set(next);
+                                with_player(&|p| p.set_scale(next));
+                            }
+                        },
+                    }
                 }
-                "Compact cards"
-            }
-            label { class: "replay-option", title: "NPCs with no name: invisible helpers that boss mechanics are scripted on",
-                input {
-                    r#type: "checkbox",
-                    checked: show_unnamed(),
-                    onchange: move |e| show_unnamed.set(e.checked()),
+                button {
+                    class: "btn btn-small replay-transport",
+                    title: "Back to the default zoom, recentred",
+                    onclick: move |_| {
+                        scale.set(1.0);
+                        with_player(&|p| p.reset_view());
+                    },
+                    i { class: "fa-solid fa-expand" }
                 }
-                "Unnamed NPCs"
-            }
-            label { class: "replay-option",
-                input { r#type: "checkbox", checked: show_dps(), onchange: move |e| show_dps.set(e.checked()) }
-                "Raid DPS"
-            }
-            label { class: "replay-option",
-                input { r#type: "checkbox", checked: show_hps(), onchange: move |e| show_hps.set(e.checked()) }
-                "Raid HPS"
-            }
-            if let Some((dps, hps)) = rates {
-                span { class: "replay-rates",
-                    if show_dps() { span { "DPS {compact(dps)}" } }
-                    if show_hps() { span { "HPS {compact(hps)}" } }
+                label { class: "replay-option", title: "Cards show only health, target and cast; the selected card stays full",
+                    input {
+                        r#type: "checkbox",
+                        checked: compact_cards(),
+                        onchange: move |e| compact_cards.set(e.checked()),
+                    }
+                    "Compact cards"
+                }
+                label { class: "replay-option", title: "NPCs with no name: invisible helpers that boss mechanics are scripted on",
+                    input {
+                        r#type: "checkbox",
+                        checked: show_unnamed(),
+                        onchange: move |e| show_unnamed.set(e.checked()),
+                    }
+                    "Unnamed NPCs"
+                }
+                label { class: "replay-option", title: "A box on the map with each player's damage or healing per second so far",
+                    input {
+                        r#type: "checkbox",
+                        checked: show_meter(),
+                        onchange: move |e| show_meter.set(e.checked()),
+                    }
+                    "Meter"
                 }
             }
         }

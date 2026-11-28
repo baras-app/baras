@@ -5,10 +5,12 @@ mod canvas;
 mod card_view;
 mod controls;
 mod entity_card;
+mod floating;
 mod focus_card;
 mod loaded;
 mod map_prompt;
 mod map_tabs;
+mod meter;
 mod timeline;
 
 use std::rc::Rc;
@@ -23,10 +25,12 @@ use crate::components::enemy_views::{LoadFailed, loading};
 use canvas::{DotMeta, Player};
 use controls::Controls;
 use entity_card::EntityCard;
+use floating::WRAP_ID;
 use focus_card::FocusCard;
 use loaded::{Loaded, Role};
 pub use map_prompt::MapPrompt;
 use map_tabs::MapTabs;
+use meter::RaidMeter;
 
 const CANVAS_ID: &str = "replay-canvas";
 /// Wait before loading a newly selected encounter's fight
@@ -53,6 +57,8 @@ struct ReplayState {
     compact: Signal<bool>,
     /// Whether NPCs with no name (invisible mechanic helpers) are shown
     show_unnamed: Signal<bool>,
+    /// Whether the per-player damage and healing box is over the map
+    show_meter: Signal<bool>,
     /// The explorer's selected time range, played on a loop; None plays the whole fight
     range: Signal<Option<(f32, f32)>>,
     /// Opens the death recap of a player's death at a time
@@ -134,6 +140,7 @@ fn ReplayStage(
         scale: Signal::new(1.0),
         compact: Signal::new(false),
         show_unnamed: Signal::new(false),
+        show_meter: Signal::new(false),
         range: Signal::new(None),
         on_recap,
         phases: Rc::new(phases),
@@ -308,8 +315,18 @@ fn ReplayStage(
             }
             div { class: "replay-stage",
                 MapTabs {}
-                div { class: "replay-canvas-wrap",
+                div {
+                    id: WRAP_ID,
+                    class: "replay-canvas-wrap",
+                    // A box over the map being dragged follows the pointer
+                    onmousemove: move |e| {
+                        let at = e.client_coordinates();
+                        floating::drag_to(at.x, at.y);
+                    },
+                    onmouseup: move |_| floating::end_drag(),
+                    onmouseleave: move |_| floating::end_drag(),
                     canvas { id: CANVAS_ID, class: "replay-canvas" }
+                    RaidMeter {}
                     FocusCard {}
                 }
                 Controls {}
