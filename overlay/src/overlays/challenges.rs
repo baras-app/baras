@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use baras_core::context::{ChallengeColumns, ChallengeLayout, ChallengeOverlayConfig};
 use tiny_skia::Color;
 
+use super::samples::SAMPLE_PLAYERS;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::class_icons::{Role, get_discipline_icon, get_role_colored_class_icon, get_white_class_icon};
 use crate::frame::OverlayFrame;
@@ -810,16 +811,6 @@ fn sample_challenges(n: usize) -> Vec<ChallengeEntry> {
         ("Bulwark Damage", 120.0),
         ("Firebrand Damage", 120.0),
     ];
-    const PLAYERS: [(&str, f32, &str, &str, Role); 8] = [
-        ("Zas'kel", 1.00, "marauder", "annihilation", Role::Damage),
-        ("Vharowyn", 0.92, "sniper", "virulence", Role::Damage),
-        ("Ondorru", 0.84, "mercenary", "arsenal", Role::Damage),
-        ("Xal-vyr", 0.76, "assassin", "hatred", Role::Damage),
-        ("Miralei", 0.67, "sorcerer", "lightning", Role::Damage),
-        ("Teekay", 0.58, "operative", "medicine", Role::Healer),
-        ("Serapha", 0.49, "sorcerer", "corruption", Role::Healer),
-        ("Brontes'bane", 0.38, "juggernaut", "immortal", Role::Tank),
-    ];
 
     CARDS
         .iter()
@@ -827,8 +818,8 @@ fn sample_challenges(n: usize) -> Vec<ChallengeEntry> {
         .enumerate()
         .map(|(card_idx, &(name, duration))| {
             let base = 1_850_000.0 * (1.0 - card_idx as f32 * 0.07);
-            let total: f32 = PLAYERS.iter().map(|p| p.1 * base).sum();
-            let by_player = PLAYERS
+            let total: f32 = SAMPLE_PLAYERS.iter().map(|p| p.1 * base).sum();
+            let by_player = SAMPLE_PLAYERS
                 .iter()
                 .enumerate()
                 .map(|(i, &(pname, frac, class, disc, role))| {

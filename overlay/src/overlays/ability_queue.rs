@@ -5,7 +5,8 @@
 //! - Tier 2 (middle): Queued/ready entries — light blue border, "READY" label
 //! - Tier 3 (bottom): Active countdown entries — standard progress bar
 
-use super::{AbilityQueueData, Overlay, OverlayConfigUpdate, OverlayData};
+use super::samples::rows_that_fit;
+use super::{AbilityQueueData, AbilityQueueEntry, Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
@@ -100,6 +101,39 @@ struct RenderRow {
     group_id: Option<usize>,
 }
 
+fn sample_queue(n: usize) -> Vec<AbilityQueueEntry> {
+    const REMAINING: [f32; 3] = [4.5, 7.5, 2.5];
+    let entry = |i: usize| AbilityQueueEntry {
+        definition_id: format!("sample-{i}"),
+        name: format!("Ability {i}"),
+        remaining_secs: 0.0,
+        total_secs: 10.0,
+        color: [90, 140, 200, 255],
+        queue_priority: 250u8.saturating_sub(i as u8),
+        is_pinned: false,
+        is_queued: false,
+        is_blocked: false,
+        countdown_bar: false,
+        hide_from_next: false,
+        icon_ability_id: None,
+        icon: None,
+    };
+    let gcd = AbilityQueueEntry {
+        name: "GCD".to_string(),
+        remaining_secs: 0.9,
+        total_secs: 1.5,
+        is_pinned: true,
+        ..entry(0)
+    };
+    std::iter::once(gcd)
+        .chain((1..=n).map(|i| AbilityQueueEntry {
+            is_queued: i <= 2,
+            remaining_secs: REMAINING[i % REMAINING.len()],
+            ..entry(i)
+        }))
+        .collect()
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Overlay Implementation
 // ─────────────────────────────────────────────────────────────────────────────
@@ -137,125 +171,7 @@ impl AbilityQueueOverlay {
         self.data = data;
     }
 
-    fn render_preview(&mut self) {
-        let width = self.frame.width() as f32;
-        let padding = self.frame.edge_margin();
-        let gcd_h = self.frame.scaled(BASE_GCD_BAR_HEIGHT);
-        let bar_h = self.frame.scaled(BASE_BAR_HEIGHT);
-        let entry_spacing = BASE_ENTRY_SPACING;
-        let gcd_gap = self.frame.scaled(BASE_GCD_GAP);
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        let font_size = self.frame.scaled(BASE_FONT_SIZE * font_scale);
-        let font_color = color_from_rgba(self.config.font_color);
-        let gcd_fill = color_from_rgba(self.config.gcd_color);
-        let bar_radius = 3.0 * self.frame.scale_factor();
-        let content_width = width - padding * 2.0;
-        let accent = colors::effect_icon_bg();
-
-        self.frame.begin_frame();
-        let mut y = padding;
-
-        ProgressBar::new("", 0.45)
-            .with_fill_color(gcd_fill)
-            .with_bg_color(colors::dps_bar_bg())
-            .with_text_color(font_color)
-            .render(&mut self.frame, padding, y, content_width, gcd_h, font_size, bar_radius);
-        {
-            let text = "GCD  0.9";
-            let (tw, _) = self.frame.measure_text_styled(text, font_size, true, false);
-            let tx = padding + (content_width - tw).max(0.0) / 2.0;
-            let ty = y + gcd_h / 2.0 + font_size / 3.0;
-            self.frame
-                .draw_text_with_glow(text, tx, ty, font_size, font_color, true, false);
-        }
-        draw_bar_border(
-            &mut self.frame,
-            padding,
-            y,
-            content_width,
-            gcd_h,
-            bar_radius,
-            GCD_BORDER,
-        );
-        y += gcd_h + gcd_gap;
-
-        // Static "Next:" row — centered horizontally within the content area.
-        {
-            let label = "Next:";
-            let name = "Top Priority";
-            let gap = 6.0 * self.frame.scale_factor();
-            let (label_w, _) = self.frame.measure_text_styled(label, font_size, true, false);
-            let (name_w, _) = self.frame.measure_text_styled(name, font_size, true, false);
-            let total_w = label_w + gap + name_w;
-            let start_x = padding + (content_width - total_w).max(0.0) / 2.0;
-            let text_y = y + bar_h / 2.0 + font_size / 3.0;
-            self.frame
-                .draw_text_with_glow(label, start_x, text_y, font_size, font_color, true, false);
-            self.frame.draw_text_with_glow(
-                name,
-                start_x + label_w + gap,
-                text_y,
-                font_size,
-                font_color,
-                true,
-                false,
-            );
-        }
-        y += bar_h + entry_spacing;
-
-        // Static priority-ordered list. Top entry glows gold — it's the
-        // ability that would fire on the next GCD resolution. Rows below
-        // stay put regardless of cooldown state; their position reflects
-        // queue_priority desc, alphabetical tiebreak.
-        ProgressBar::new("Top Priority", 1.0)
-            .with_fill_color(accent)
-            .with_bg_color(colors::dps_bar_bg())
-            .with_text_color(font_color)
-            .with_right_text("READY")
-            .with_bold_text()
-            .with_text_glow()
-            .render(&mut self.frame, padding, y, content_width, bar_h, font_size, bar_radius);
-        draw_highlight_glow(&mut self.frame, padding, y, content_width, bar_h, bar_radius);
-        y += bar_h + entry_spacing;
-
-        ProgressBar::new("Mid Priority", 1.0)
-            .with_fill_color(accent)
-            .with_bg_color(colors::dps_bar_bg())
-            .with_text_color(font_color)
-            .with_right_text("READY")
-            .with_bold_text()
-            .with_text_glow()
-            .render(&mut self.frame, padding, y, content_width, bar_h, font_size, bar_radius);
-        draw_bar_border(
-            &mut self.frame,
-            padding,
-            y,
-            content_width,
-            bar_h,
-            bar_radius,
-            READY_BORDER,
-        );
-        y += bar_h + entry_spacing;
-
-        ProgressBar::new("Low Priority", 0.55)
-            .with_fill_color(accent)
-            .with_bg_color(colors::dps_bar_bg())
-            .with_text_color(font_color)
-            .with_right_text("4.2")
-            .with_bold_text()
-            .with_text_glow()
-            .render(&mut self.frame, padding, y, content_width, bar_h, font_size, bar_radius);
-
-        let _ = y;
-        self.frame.end_frame();
-    }
-
     pub fn render(&mut self) {
-        if self.frame.is_in_move_mode() {
-            self.render_preview();
-            return;
-        }
-
         let width = self.frame.width() as f32;
         let padding = self.frame.edge_margin();
         let gcd_h = self.frame.scaled(BASE_GCD_BAR_HEIGHT);
@@ -279,11 +195,21 @@ impl AbilityQueueOverlay {
         // descending, with name ascending as a stable tiebreak. Time remaining
         // is intentionally NOT a sort factor — positions should never shuffle
         // as cooldowns tick. Time only feeds the "what fires next" highlight.
+        let samples;
+        let entries: &[AbilityQueueEntry] = if self.frame.is_in_move_mode() && self.data.entries.is_empty() {
+            // Everything above the list: padding, GCD bar and gap, "Next:" row, spacer
+            let above = padding * 2.0 + gcd_h + gcd_gap + bar_h + entry_spacing;
+            let available = self.frame.height() as f32 - above;
+            samples = sample_queue(rows_that_fit(available, bar_h, entry_spacing, max.saturating_sub(1)));
+            &samples
+        } else {
+            &self.data.entries
+        };
         let rows: Vec<RenderRow> = {
-            let pinned: Vec<_> = self.data.entries.iter().filter(|e| e.is_pinned).collect();
+            let pinned: Vec<_> = entries.iter().filter(|e| e.is_pinned).collect();
             let gcd_remaining = pinned.first().map(|e| e.remaining_secs).unwrap_or(0.0);
 
-            let mut regular: Vec<_> = self.data.entries.iter().filter(|e| !e.is_pinned).collect();
+            let mut regular: Vec<_> = entries.iter().filter(|e| !e.is_pinned).collect();
             regular.sort_by(|x, y| {
                 y.queue_priority
                     .cmp(&x.queue_priority)
