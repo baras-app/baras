@@ -120,6 +120,7 @@ pub struct X11Overlay {
     cursor: ResizeCursor,
     position_dirty: bool,
     pending_click: Option<(f32, f32)>,
+    region_press_held: bool,
     interactive_region: Option<(i32, i32, u32, u32)>,
 
     // Drag tracking (root coordinates for stability)
@@ -437,6 +438,7 @@ impl OverlayPlatform for X11Overlay {
             cursor: ResizeCursor::Default,
             position_dirty: false,
             pending_click: None,
+            region_press_held: false,
             interactive_region: None,
             drag_start_root_x: 0,
             drag_start_root_y: 0,
@@ -556,6 +558,10 @@ impl OverlayPlatform for X11Overlay {
         self.pending_click.take()
     }
 
+    fn is_region_press_held(&self) -> bool {
+        self.region_press_held
+    }
+
     fn in_resize_corner(&self) -> bool {
         self.in_resize_corner
     }
@@ -622,6 +628,7 @@ impl OverlayPlatform for X11Overlay {
                             let edges = self.resize_edges_at(x, y);
                             if self.is_in_interactive_region(x, y) {
                                 self.pending_click = Some((x as f32, y as f32));
+                                self.region_press_held = true;
                             } else if edges.any() {
                                 self.is_resizing = true;
                                 self.resize_edges = edges;
@@ -642,6 +649,7 @@ impl OverlayPlatform for X11Overlay {
                     }
                 }
                 x11rb::protocol::Event::ButtonRelease(e) if e.detail == 1 => {
+                    self.region_press_held = false;
                     self.is_dragging = false;
                     self.is_resizing = false;
                     self.hover(self.resize_edges_at(e.event_x as i32, e.event_y as i32));

@@ -1,7 +1,13 @@
 //! Move-mode stepper clicks: forwarded from overlay threads to one handler that edits the saved config
+//!
+//! A held button repeats, so steps arrive in bursts. Each step applies live (the
+//! overlay, the preview, the settings window); the config is saved once the burst
+//! settles, instead of a disk write per step.
 
 use std::sync::OnceLock;
+use std::time::Duration;
 
+use baras_core::context::AppConfig;
 use baras_overlay::{StepRequest, StepperId};
 use baras_types::{MAX_LIST_SCALE, MIN_LIST_SCALE, OverlayStepPatch};
 use tauri::Emitter;
@@ -14,6 +20,8 @@ use crate::state::MutexExt;
 const SCALE_STEP: f32 = 0.05;
 const GRID_COLUMNS: std::ops::RangeInclusive<u8> = 1..=6;
 const GRID_ROWS: std::ops::RangeInclusive<u8> = 1..=24;
+/// Quiet time that ends a burst; longer than a held button's repeat delay
+const SETTLE: Duration = Duration::from_millis(500);
 
 static STEP_TX: OnceLock<UnboundedSender<(OverlayType, StepRequest)>> = OnceLock::new();
 
@@ -29,30 +37,75 @@ pub fn spawn_handler(overlay_state: SharedOverlayState, service: ServiceHandle) 
         return;
     }
     tauri::async_runtime::spawn(async move {
-        while let Some((kind, step)) = rx.recv().await {
-            match step.id {
-                StepperId::Scale => step_scale(kind, step.delta, &overlay_state, &service).await,
-                StepperId::RaidRows | StepperId::RaidColumns => step_raid_grid(step, &overlay_state, &service).await,
+        while let Some(first) = rx.recv().await {
+            // Steps in the burst read and write this copy; only the saved result touches the service
+            let mut config = service.config().await;
+            let mut patches: Vec<OverlayStepPatch> = Vec::new();
+            let mut raid_tx = None;
+
+            let mut next = Some(first);
+            while let Some((kind, step)) = next {
+                let patch = match step.id {
+                    StepperId::Scale => step_scale(kind, step.delta, &mut config, &overlay_state, &service).await,
+                    StepperId::RaidRows | StepperId::RaidColumns => {
+                        let applied = step_raid_grid(step, &mut config, &overlay_state, &service).await;
+                        applied.map(|(patch, tx)| {
+                            raid_tx = tx.or(raid_tx.take());
+                            patch
+                        })
+                    }
+                };
+                if let Some(patch) = patch {
+                    // Patches hold absolute values: the latest one per target is all that needs saving
+                    patches.retain(|p| !p.same_target(&patch));
+                    patches.push(patch);
+                }
+                next = tokio::time::timeout(SETTLE, rx.recv()).await.ok().flatten();
+            }
+
+            if patches.is_empty() {
+                continue;
+            }
+            // Re-read so edits made elsewhere during the burst survive
+            let mut saved = service.config().await;
+            for patch in &patches {
+                patch.apply(&mut saved.overlay_settings);
+            }
+            if service.update_config(saved).await.is_err() {
+                continue;
+            }
+            if let Some(tx) = raid_tx {
+                // Re-grown or re-placed slots start empty; refresh after the save sets the slot count
+                service.refresh_raid_frames().await;
+                OverlayManager::save_positions_delayed(
+                    vec![(OverlayType::Raid.config_key().to_string(), tx)],
+                    &service,
+                )
+                .await;
             }
         }
     });
 }
 
-async fn step_scale(kind: OverlayType, delta: i8, overlay_state: &SharedOverlayState, service: &ServiceHandle) {
+async fn step_scale(
+    kind: OverlayType,
+    delta: i8,
+    config: &mut AppConfig,
+    overlay_state: &SharedOverlayState,
+    service: &ServiceHandle,
+) -> Option<OverlayStepPatch> {
     let key = kind.config_key();
-    let mut config = service.config().await;
 
     let current = {
         let state = overlay_state.locked();
         state.preview.as_ref().and_then(|p| p.list_scale(key))
     }
-    .or_else(|| config.overlay_settings.list_scale(key));
-    let Some(current) = current else { return };
+    .or_else(|| config.overlay_settings.list_scale(key))?;
 
     let next =
         (((current + f32::from(delta) * SCALE_STEP) * 20.0).round() / 20.0).clamp(MIN_LIST_SCALE, MAX_LIST_SCALE);
     if (next - current).abs() < f32::EPSILON {
-        return;
+        return None;
     }
 
     let patch = OverlayStepPatch::Scale {
@@ -60,9 +113,6 @@ async fn step_scale(kind: OverlayType, delta: i8, overlay_state: &SharedOverlayS
         scale: next,
     };
     patch.apply(&mut config.overlay_settings);
-    if service.update_config(config).await.is_err() {
-        return;
-    }
 
     let tx = {
         let mut state = overlay_state.locked();
@@ -74,12 +124,17 @@ async fn step_scale(kind: OverlayType, delta: i8, overlay_state: &SharedOverlayS
     if let Some(tx) = tx {
         let _ = tx.send(OverlayCommand::SetScale(Some(next))).await;
     }
-    let _ = service.app_handle.emit("overlay-step", patch);
+    let _ = service.app_handle.emit("overlay-step", patch.clone());
+    Some(patch)
 }
 
-async fn step_raid_grid(step: StepRequest, overlay_state: &SharedOverlayState, service: &ServiceHandle) {
-    let mut config = service.config().await;
-
+/// The applied patch, and the raid overlay's sender for the post-burst refresh
+async fn step_raid_grid(
+    step: StepRequest,
+    config: &mut AppConfig,
+    overlay_state: &SharedOverlayState,
+    service: &ServiceHandle,
+) -> Option<(OverlayStepPatch, Option<tokio::sync::mpsc::Sender<OverlayCommand>>)> {
     let (mut columns, mut rows) = {
         let state = overlay_state.locked();
         let raid = state
@@ -97,17 +152,13 @@ async fn step_raid_grid(step: StepRequest, overlay_state: &SharedOverlayState, s
         .saturating_add_signed(step.delta)
         .clamp(*range.start(), *range.end());
     if next == *value {
-        return;
+        return None;
     }
     *value = next;
 
     let patch = OverlayStepPatch::RaidGrid { columns, rows };
     patch.apply(&mut config.overlay_settings);
     let eu = config.european_number_format;
-    let saved_update = OverlayManager::create_config_update(OverlayType::Raid, &config.overlay_settings, eu);
-    if service.update_config(config).await.is_err() {
-        return;
-    }
 
     // The overlay shows the preview when one is active, so its other unsaved raid edits stay
     let (tx, update) = {
@@ -117,15 +168,13 @@ async fn step_raid_grid(step: StepRequest, overlay_state: &SharedOverlayState, s
                 patch.apply(preview);
                 OverlayManager::create_config_update(OverlayType::Raid, preview, eu)
             }
-            None => saved_update,
+            None => OverlayManager::create_config_update(OverlayType::Raid, &config.overlay_settings, eu),
         };
         (state.get_tx(OverlayType::Raid).cloned(), update)
     };
-    if let Some(tx) = tx {
+    if let Some(tx) = &tx {
         let _ = tx.send(OverlayCommand::UpdateConfig(update)).await;
-        // Re-grown or re-placed slots start empty
-        service.refresh_raid_frames().await;
-        OverlayManager::save_positions_delayed(vec![(OverlayType::Raid.config_key().to_string(), tx)], service).await;
     }
-    let _ = service.app_handle.emit("overlay-step", patch);
+    let _ = service.app_handle.emit("overlay-step", patch.clone());
+    Some((patch, tx))
 }

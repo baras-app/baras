@@ -389,6 +389,9 @@ pub trait OverlayPlatform: Sized {
     /// The click is consumed (subsequent calls return None until next click).
     fn take_pending_click(&mut self) -> Option<(f32, f32)>;
 
+    /// Whether a press that landed in the interactive region is still held down
+    fn is_region_press_held(&self) -> bool;
+
     /// Check if pointer is in the resize corner (for visual feedback)
     fn in_resize_corner(&self) -> bool;
 
@@ -629,6 +632,13 @@ mod linux {
             match self {
                 Self::Wayland(w) => w.take_pending_click(),
                 Self::X11(x) => x.take_pending_click(),
+            }
+        }
+
+        fn is_region_press_held(&self) -> bool {
+            match self {
+                Self::Wayland(w) => w.is_region_press_held(),
+                Self::X11(x) => x.is_region_press_held(),
             }
         }
 
