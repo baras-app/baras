@@ -58,15 +58,26 @@ const FLOOR_SCALE: f32 = 3.0;
 /// Whether height tells `maps` apart at a position: only when a floor (not an
 /// overview, which spans every height) holds it in all three dimensions.
 /// Thrown above or dropped below every floor, a position counts by footprint alone.
-pub fn is_floor_known<'a>(maps: impl IntoIterator<Item = &'a MapDefinition>, (x, y, z): (f32, f32, f32)) -> bool {
-    let (mut smallest, mut smallest_level) = (f32::MAX, f32::MAX);
-    for m in maps.into_iter().filter(|m| m.is_under(x, y)) {
-        smallest = smallest.min(m.bounds.size());
-        if m.is_level(z) {
-            smallest_level = smallest_level.min(m.bounds.size());
-        }
-    }
-    smallest_level <= smallest * FLOOR_SCALE
+/// A wide entry is still a floor when it does not span the heights of the smaller
+/// ones under the position (TFB's surface over its hypergate, far below).
+pub fn is_floor_known<'a>(
+    maps: impl IntoIterator<Item = &'a MapDefinition, IntoIter: Clone>,
+    (x, y, z): (f32, f32, f32),
+) -> bool {
+    let under = maps.into_iter().filter(|m| m.is_under(x, y));
+    let smallest = under.clone().map(|m| m.bounds.size()).fold(f32::MAX, f32::min);
+    let Some(level) = under
+        .clone()
+        .filter(|m| m.is_level(z))
+        .min_by(|a, b| a.bounds.size().total_cmp(&b.bounds.size()))
+    else {
+        return false;
+    };
+    let size = level.bounds.size();
+    size <= smallest * FLOOR_SCALE
+        || under
+            .filter(|m| m.bounds.size() < size)
+            .any(|m| !level.spans_heights(m))
 }
 
 impl MapDefinition {
@@ -79,6 +90,12 @@ impl MapDefinition {
 
     pub fn is_level(&self, z: f32) -> bool {
         self.min_z.is_none_or(|min| z >= min) && self.max_z.is_none_or(|max| z <= max)
+    }
+
+    /// Whether this entry's height range holds all of `other`'s (open ends hold anything)
+    fn spans_heights(&self, other: &MapDefinition) -> bool {
+        self.min_z.is_none_or(|a| other.min_z.is_some_and(|b| a <= b))
+            && self.max_z.is_none_or(|a| other.max_z.is_some_and(|b| a >= b))
     }
 
     /// Whether this entry covers a position; `floor_known` is [`is_floor_known`] of the entries it is among

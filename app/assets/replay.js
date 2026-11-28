@@ -265,18 +265,32 @@ window.BarasReplay = (() => {
     // Whether a map entry covers a world position at a phase. Stacked floors
     // are told apart by height, but only where a floor (not an overview, which
     // spans every height) holds the position in all three dimensions: thrown
-    // above or dropped below every floor, it counts by footprint alone.
+    // above or dropped below every floor, it counts by footprint alone. A wide
+    // entry is still a floor when it does not span the heights of the smaller
+    // ones under the position (same rule as `is_floor_known` in baras-types).
     function covers(m, x, y, z, phase, margin = 0) {
       if (!mapUnder(m, x, y, phase, margin)) return false;
       if (mapLevel(m, z)) return true;
       let smallest = Infinity;
-      let smallestLevel = Infinity;
+      let level = null;
       for (const o of maps) {
         if (!mapUnder(o, x, y, phase)) continue;
         smallest = Math.min(smallest, mapSize(o));
-        if (mapLevel(o, z)) smallestLevel = Math.min(smallestLevel, mapSize(o));
+        if (mapLevel(o, z) && (!level || mapSize(o) < mapSize(level))) level = o;
       }
-      return smallestLevel > smallest * FLOOR_SCALE;
+      if (!level) return true;
+      const size = mapSize(level);
+      if (size <= smallest * FLOOR_SCALE) return false;
+      for (const o of maps) {
+        if (mapUnder(o, x, y, phase) && mapSize(o) < size && !spansHeights(level, o)) return false;
+      }
+      return true;
+    }
+
+    // Whether a map's height range holds all of another's (open ends hold anything)
+    function spansHeights(m, o) {
+      return (m.min_z == null || (o.min_z != null && m.min_z <= o.min_z))
+        && (m.max_z == null || (o.max_z != null && m.max_z >= o.max_z));
     }
 
     // Whether a position is on a map's floor and on or just past its image

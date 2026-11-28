@@ -1587,6 +1587,7 @@ parsely_slug = "dread-master-raptus"
 name = "Dread Master Raptus"
 area_type = "operation"
 map_pages = [
+    "the_dread_palace__map_room3.webp",
     "the_dread_palace__map_room8.webp",
 ]
 

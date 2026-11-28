@@ -204,9 +204,11 @@ impl Loaded {
     /// and pages that span all of it: each place the players stood counts for
     /// the smallest entry covering it, and entries left with too little are
     /// dropped. The whole-instance page stays only if a real share of the
-    /// fight happened outside every room page.
+    /// fight happened outside every room page. The page the players pulled on
+    /// always stays: an opening phase in its own room is short (Raptus).
     pub fn maps_in_use(&self, maps: &[MapDefinition]) -> Vec<MapDefinition> {
         let mut counts = vec![0usize; maps.len()];
+        let mut pulled = vec![0usize; maps.len()];
         let mut total = 0usize;
         // Phase limits are checked during playback, not here
         for e in self.data.entities.iter().filter(|e| e.kind == ReplayEntityKind::Player) {
@@ -217,13 +219,21 @@ impl Loaded {
                 let known = is_floor_known(maps, at);
                 if let Some(m) = maps.iter().position(|m| m.covers(at, known)) {
                     counts[m] += 1;
+                    pulled[m] += (i == 0) as usize;
                 }
             }
         }
+        let pull = pulled
+            .iter()
+            .enumerate()
+            .max_by_key(|(_, n)| **n)
+            .filter(|(_, n)| **n > 0)
+            .map(|(m, _)| m);
         maps.iter()
             .zip(counts)
-            .filter(|(_, n)| *n * MAP_SHARE_DIVISOR >= total.max(1))
-            .map(|(m, _)| m.clone())
+            .enumerate()
+            .filter(|(i, (_, n))| Some(*i) == pull || *n * MAP_SHARE_DIVISOR >= total.max(1))
+            .map(|(_, (m, _))| m.clone())
             .collect()
     }
 

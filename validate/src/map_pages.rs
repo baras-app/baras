@@ -5,10 +5,10 @@
 //! Prints one `boss id<TAB>image` line per page a fight really used, by the
 //! rule the Replay tab narrows an area's pages with: a position counts for the
 //! first (smallest) page containing it, and a page needs 1/20 of a fight's
-//! positions. `just bake-boss-maps` unions these over many logs into the
+//! positions, except the one the players pulled on (each player's first position). `just bake-boss-maps` unions these over many logs into the
 //! `map_pages` of the bundled boss definitions.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -40,6 +40,15 @@ struct Area {
     maps: Vec<MapDefinition>,
 }
 
+#[derive(Default)]
+struct Fight<'a> {
+    total: u32,
+    pages: BTreeMap<&'a str, u32>,
+    /// Players already seen, and the page each was first seen on
+    seen: HashSet<i64>,
+    pulled: BTreeMap<&'a str, u32>,
+}
+
 pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let root = definitions_root.map(Path::to_path_buf).unwrap_or_else(|| {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -69,15 +78,18 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
     });
     session.set_definition_loader(Arc::new(loader));
 
-    // (encounter, boss id) → positions in the fight, and per page image
-    let mut fights: BTreeMap<(u64, String), (u32, BTreeMap<&str, u32>)> = BTreeMap::new();
+    // (encounter, boss id) → positions in the fight, per page image, and players' first positions per page
+    let mut fights: BTreeMap<(u64, String), Fight> = BTreeMap::new();
     for event in content
         .lines()
         .enumerate()
         .filter_map(|(line_num, line)| parser.parse_line(line_num as u64, line))
     {
-        let positions = [&event.source_entity, &event.target_entity]
-            .map(|e| e.position.filter(|_| e.entity_type == EntityType::Player));
+        let positions = [&event.source_entity, &event.target_entity].map(|e| {
+            e.position
+                .filter(|_| e.entity_type == EntityType::Player)
+                .map(|at| (e.log_id, at))
+        });
         session.process_event(event);
         let Some(enc) = session.session_cache.as_ref().and_then(|c| c.current_encounter()) else {
             continue;
@@ -91,20 +103,24 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
         ) else {
             continue;
         };
-        let (total, pages) = fights.entry((enc.id, boss.id.clone())).or_default();
-        for at in positions.into_iter().flatten() {
-            *total += 1;
+        let fight = fights.entry((enc.id, boss.id.clone())).or_default();
+        for (player, at) in positions.into_iter().flatten() {
+            fight.total += 1;
             let at = (at.x, at.y, at.z);
             let known = is_floor_known(&area.maps, at);
             if let Some(page) = area.maps.iter().find(|p| p.covers(at, known)) {
-                *pages.entry(page.image.as_str()).or_default() += 1;
+                *fight.pages.entry(page.image.as_str()).or_default() += 1;
+                if fight.seen.insert(player) {
+                    *fight.pulled.entry(page.image.as_str()).or_default() += 1;
+                }
             }
         }
     }
 
-    for ((_, boss), (total, pages)) in &fights {
-        for (image, n) in pages {
-            if n * SHARE_DIVISOR >= (*total).max(1) {
+    for ((_, boss), fight) in &fights {
+        let pull = fight.pulled.iter().max_by_key(|(_, n)| **n).map(|(image, _)| *image);
+        for (image, n) in &fight.pages {
+            if Some(*image) == pull || n * SHARE_DIVISOR >= fight.total.max(1) {
                 println!("{boss}\t{image}");
             }
         }

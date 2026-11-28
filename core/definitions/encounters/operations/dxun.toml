@@ -168,6 +168,7 @@ victory_trigger = { type = "any_of", conditions = [
 ] }
 map_pages = [
     "dxun__holding_pens_power_shed.webp",
+    "dxun__holding_pens_entrance.webp",
     "dxun__holding_pens_exterior.webp",
 ]
 
