@@ -32,11 +32,11 @@ const fn theme(id: &'static str, label: &'static str, group: &'static str, light
 }
 
 const BARAS: &str = "BARAS";
-const GALAXY: &str = "Galaxy";
+const FACTION: &str = "Faction";
 const SOFT: &str = "Soft";
 const CLASSICS: &str = "Editor Classics";
 
-pub const GROUPS: &[&str] = &[BARAS, GALAXY, SOFT, CLASSICS];
+pub const GROUPS: &[&str] = &[BARAS, FACTION, SOFT, CLASSICS];
 
 /// The base theme: its tokens apply with no `data-theme` set
 pub const DEFAULT: &str = "dark";
@@ -49,10 +49,10 @@ pub const THEMES: &[Theme] = &[
     theme(DEFAULT, "Dark", BARAS, false),
     theme("light", "Light", BARAS, true),
     theme("high-contrast", "High Contrast", BARAS, false),
-    theme("republic", "Republic", GALAXY, true),
-    theme("empire", "Empire", GALAXY, false),
-    theme("mandalorian", "Mandalorian", GALAXY, false),
-    theme("hoth", "Hoth", GALAXY, true),
+    theme("republic", "Republic", FACTION, true),
+    theme("empire", "Empire", FACTION, false),
+    theme("mandalorian", "Mandalorian", FACTION, false),
+    theme("ice", "Ice", SOFT, true),
     theme("lavender", "Lavender", SOFT, true),
     theme("amethyst", "Amethyst", SOFT, false),
     theme("rose-pine-dawn", "Rosé Pine Dawn", SOFT, true),
