@@ -158,7 +158,9 @@ impl QueryContext {
         if let RegisteredSource::Parquet(ref registered_path) = state.current_source
             && registered_path == path
         {
-            return Ok(QueryContextGuard { guard: state.downgrade() });
+            return Ok(QueryContextGuard {
+                guard: state.downgrade(),
+            });
         }
 
         // Create a FRESH SessionContext to clear all internal DataFusion state
@@ -173,7 +175,9 @@ impl QueryContext {
             .map_err(|e| e.to_string())?;
 
         state.current_source = RegisteredSource::Parquet(path.to_path_buf());
-        Ok(QueryContextGuard { guard: state.downgrade() })
+        Ok(QueryContextGuard {
+            guard: state.downgrade(),
+        })
     }
 
     /// Point the context at the live event buffer.
@@ -185,7 +189,9 @@ impl QueryContext {
     pub async fn register_live(&self, writer: &EncounterWriter) -> Result<QueryContextGuard<'_>, String> {
         let mut state = self.state.write().await;
         Self::refresh_live(&mut state, writer)?;
-        Ok(QueryContextGuard { guard: state.downgrade() })
+        Ok(QueryContextGuard {
+            guard: state.downgrade(),
+        })
     }
 
     fn refresh_live(state: &mut QueryContextState, writer: &EncounterWriter) -> Result<(), String> {
