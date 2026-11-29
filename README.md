@@ -45,7 +45,7 @@ A Nix flake is available [here](https://github.com/Axiaaa/baras-flake).
 sudo apt-get install -y \
   libwebkit2gtk-4.1-dev \
   libjavascriptcoregtk-4.1-dev \
-  libappindicator3-dev \
+  libayatana-appindicator3-dev \
   librsvg2-dev \
   patchelf \
   libxdo-dev \
