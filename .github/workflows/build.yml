@@ -144,7 +144,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
+            libayatana-appindicator3-dev \
             librsvg2-dev \
             patchelf \
             libxdo-dev \
@@ -290,9 +290,12 @@ jobs:
         run: |
           set -euo pipefail
           # Fails if any signature is missing, rather than publishing a
-          # manifest no client can verify.
+          # manifest no client can verify. A .deb install looks up
+          # linux-x86_64-deb first; without it the updater falls back to the
+          # AppImage, which dpkg rejects.
           gh release download "v$VERSION" --dir "$RUNNER_TEMP/sigs" --pattern '*.sig'
           linux_sig=$(cat "$RUNNER_TEMP/sigs/BARAS_${VERSION}_amd64.AppImage.sig")
+          deb_sig=$(cat "$RUNNER_TEMP/sigs/BARAS_${VERSION}_amd64.deb.sig")
           windows_sig=$(cat "$RUNNER_TEMP/sigs/BARAS_${VERSION}_x64-setup.exe.sig")
           macos_sig=$(cat "$RUNNER_TEMP/sigs/BARAS_aarch64.app.tar.gz.sig")
 
@@ -302,6 +305,7 @@ jobs:
             --arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --arg base "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION" \
             --arg linux_sig "$linux_sig" \
+            --arg deb_sig "$deb_sig" \
             --arg windows_sig "$windows_sig" \
             --arg macos_sig "$macos_sig" '
             {
@@ -310,6 +314,7 @@ jobs:
               pub_date: $pub_date,
               platforms: {
                 "linux-x86_64": { signature: $linux_sig, url: "\($base)/BARAS_\($version)_amd64.AppImage" },
+                "linux-x86_64-deb": { signature: $deb_sig, url: "\($base)/BARAS_\($version)_amd64.deb" },
                 "windows-x86_64": { signature: $windows_sig, url: "\($base)/BARAS_\($version)_x64-setup.exe" },
                 "darwin-aarch64": { signature: $macos_sig, url: "\($base)/BARAS_aarch64.app.tar.gz" }
               }
