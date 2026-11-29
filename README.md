@@ -129,7 +129,7 @@ BARAS is a fan-made project and is not affiliated with, endorsed by, or connecte
 
 Star Wars: The Old Republic and all related properties, including logos, character names, and game assets, are trademarks or registered trademarks of Lucasfilm Ltd. and/or Electronic Arts Inc.
 
-This project is provided free of charge for personal, non-commercial use only.
+BARAS is free. Its source code is available under the MIT License, so you can use, modify and share it.
 
 ## License
 
