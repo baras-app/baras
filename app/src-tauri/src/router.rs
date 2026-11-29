@@ -798,6 +798,10 @@ async fn process_overlay_update(
                     channels.push((tx.clone(), OverlayData::EnemyFrames(Default::default())));
                 }
 
+                if let Some(tx) = state.get_tx(OverlayType::PvpScorecard) {
+                    channels.push((tx.clone(), OverlayData::PvpScorecard(None)));
+                }
+
                 // Timers A overlay
                 if let Some(tx) = state.get_tx(OverlayType::TimersA) {
                     channels.push((tx.clone(), OverlayData::TimersA(Default::default())));
