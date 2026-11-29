@@ -65,8 +65,8 @@ use baras_overlay::{
     AbilityCastConfig, AbilityCastOverlay, AbilityQueueConfig, AbilityQueueOverlay, AlertsOverlay, BossHealthOverlay,
     ChallengeOverlay, CombatTimeConfig, CombatTimeOverlay, CooldownConfig, CooldownOverlay, DotTrackerConfig,
     DotTrackerOverlay, EffectsABConfig, EffectsABOverlay, MetricOverlay, NotesConfig, NotesOverlay,
-    OperationTimerConfig, OperationTimerOverlay, Overlay, OverlayConfig, PersonalOverlay, PvpScorecardConfig,
-    PvpScorecardOverlay, RaidGridLayout, RaidOverlay, RaidOverlayConfig, RaidRegistryAction, TimerOverlay,
+    OperationTimerConfig, OperationTimerOverlay, Overlay, OverlayConfig, PersonalOverlay, PvpScorecardOverlay,
+    RaidGridLayout, RaidOverlay, RaidOverlayConfig, RaidRegistryAction, TimerOverlay,
 };
 use baras_types::{
     AbilityCastOverlayConfig as TypesAbilityCastConfig, AbilityQueueOverlayConfig as TypesAbilityQueueConfig,
@@ -985,7 +985,7 @@ pub fn create_pvp_scorecard_overlay(
     cfg: &baras_types::PvpScorecardOverlayConfig,
 ) -> Result<OverlayHandle, String> {
     let kind = OverlayType::PvpScorecard;
-    let overlay_config = PvpScorecardConfig::from(cfg);
+    let overlay_config = cfg.clone();
     let config = window_config(kind, &position);
     let factory = move || {
         PvpScorecardOverlay::new(config, overlay_config)
