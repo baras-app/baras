@@ -6657,6 +6657,12 @@ a.contributor-name:hover {
   gap: 0.1em;
 }
 
+/* Open-world areas: name and count share the line */
+.sidebar-section-header .section-lines.one-line {
+  flex-direction: row;
+  align-items: baseline;
+}
+
 .sidebar-section-header .section-meta {
   display: flex;
   align-items: baseline;
