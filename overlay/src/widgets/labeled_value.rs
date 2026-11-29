@@ -16,6 +16,8 @@ pub struct LabeledValue {
     pub value_color: Color,
     pub label_bold: bool,
     pub value_bold: bool,
+    /// Label font size relative to the value's
+    pub label_scale: f32,
 }
 
 impl LabeledValue {
@@ -27,6 +29,7 @@ impl LabeledValue {
             value_color: colors::white(),
             label_bold: true,
             value_bold: true,
+            label_scale: 1.0,
         }
     }
 
@@ -37,6 +40,11 @@ impl LabeledValue {
 
     pub fn with_value_color(mut self, color: Color) -> Self {
         self.value_color = color;
+        self
+    }
+
+    pub fn with_label_scale(mut self, scale: f32) -> Self {
+        self.label_scale = scale;
         self
     }
 
@@ -53,8 +61,9 @@ impl LabeledValue {
 
         let label_max = width - value_width - font_size * 0.4;
         if label_max > 0.0 {
-            let label = frame.truncate_to_width(&self.label, label_max, font_size, self.label_bold);
-            frame.draw_text_with_glow(&label, x, y, font_size, self.label_color, self.label_bold, false);
+            let label_fs = font_size * self.label_scale;
+            let label = frame.truncate_to_width(&self.label, label_max, label_fs, self.label_bold);
+            frame.draw_text_with_glow(&label, x, y, label_fs, self.label_color, self.label_bold, false);
         }
 
         frame.draw_text_with_glow(

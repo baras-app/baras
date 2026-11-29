@@ -9,7 +9,8 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
-use crate::widgets::{Header, LabeledValue};
+use crate::widgets::{Header, LabeledValue, colors};
+use tiny_skia::Color;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data & Config
@@ -22,18 +23,6 @@ pub struct PvpScorecardConfig {
     pub font_color: [u8; 4],
     pub label_color: [u8; 4],
     pub dynamic_background: bool,
-}
-
-impl Default for PvpScorecardConfig {
-    fn default() -> Self {
-        Self {
-            show_title: true,
-            font_scale: 1.0,
-            font_color: [255, 255, 255, 255],
-            label_color: [200, 200, 200, 255],
-            dynamic_background: false,
-        }
-    }
 }
 
 impl From<&baras_types::PvpScorecardOverlayConfig> for PvpScorecardConfig {
@@ -50,6 +39,8 @@ impl From<&baras_types::PvpScorecardOverlayConfig> for PvpScorecardConfig {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PvpScorecardData {
+    /// Header text, e.g. "Arena · Orbital Station"
+    pub title: String,
     pub medals: u32,
     pub damage: i64,
     pub healing: i64,
@@ -71,6 +62,8 @@ const BASE_PADDING: f32 = 6.0;
 const BASE_HEADER_SPACING: f32 = 3.0;
 const LINE_RATIO: f32 = 1.35;
 const ROW_COUNT: usize = 7;
+/// Labels are secondary: smaller and regular weight
+const LABEL_SCALE: f32 = 0.8;
 
 pub struct PvpScorecardOverlay {
     frame: OverlayFrame,
@@ -101,15 +94,20 @@ impl PvpScorecardOverlay {
         formatting::format_thousands_eu(&formatting::format_thousands(n), self.european_number_format)
     }
 
-    fn rows(&self, d: &PvpScorecardData) -> [(&'static str, String); ROW_COUNT] {
+    /// Label, value and value color, colored like the personal overlay's categories
+    fn rows(&self, d: &PvpScorecardData, plain: Color) -> [(&'static str, String, Color); ROW_COUNT] {
         [
-            ("Medals", d.medals.to_string()),
-            ("Damage", self.number(d.damage)),
-            ("Healing", self.number(d.healing)),
-            ("Protection", self.number(d.protection)),
-            ("Damage Taken", self.number(d.damage_taken)),
-            ("Kills", format!("{} / {}", d.killing_blows, d.participation_kills)),
-            ("Deaths", d.deaths.to_string()),
+            ("Medals", d.medals.to_string(), colors::yellow()),
+            ("Damage", self.number(d.damage), colors::stat_damage()),
+            ("Healing", self.number(d.healing), colors::stat_healing()),
+            ("Protection", self.number(d.protection), colors::stat_threat()),
+            ("Damage Taken", self.number(d.damage_taken), colors::stat_mitigation()),
+            (
+                "Kills",
+                format!("{} / {}", d.killing_blows, d.participation_kills),
+                plain,
+            ),
+            ("Deaths", d.deaths.to_string(), plain),
         ]
     }
 
@@ -120,12 +118,9 @@ impl PvpScorecardOverlay {
         let header_spacing = self.frame.scaled(BASE_HEADER_SPACING);
         let line_height = font_size * LINE_RATIO;
 
+        // Nothing to show: no background either (move mode still shows the bounds)
         let Some(data) = self.data.clone() else {
-            if self.config.dynamic_background {
-                self.frame.begin_frame_with_content_height(0.0);
-            } else {
-                self.frame.begin_frame();
-            }
+            self.frame.begin_frame_with_content_height(0.0);
             self.frame.end_frame();
             return;
         };
@@ -148,7 +143,7 @@ impl PvpScorecardOverlay {
 
         let mut y = padding;
         if self.config.show_title {
-            y = Header::new("PvP Scorecard").with_color(value_color).render(
+            y = Header::new(&data.title).with_color(value_color).render(
                 &mut self.frame,
                 padding,
                 y,
@@ -158,11 +153,13 @@ impl PvpScorecardOverlay {
             );
         }
 
-        for (label, value) in self.rows(&data) {
+        for (label, value, color) in self.rows(&data, value_color) {
             // y is the row's top edge; text draws at its baseline
             LabeledValue::new(label, value)
                 .with_label_color(label_color)
-                .with_value_color(value_color)
+                .with_label_bold(false)
+                .with_label_scale(LABEL_SCALE)
+                .with_value_color(color)
                 .render(&mut self.frame, padding, y + font_size, width, font_size);
             y += line_height;
         }

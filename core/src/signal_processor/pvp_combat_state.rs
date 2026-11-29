@@ -121,10 +121,7 @@ fn end_pvp_match(
     reason: &str,
 ) {
     let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
-    let medals = cache.pvp_medals;
-
     if let Some(enc) = cache.current_encounter_mut() {
-        enc.pvp_score.medals = medals;
         enc.exit_combat_time = Some(exit_time);
         enc.state = EncounterState::PostCombat { exit_time };
         let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
