@@ -33,12 +33,16 @@ fn icon_path(data: &Path) -> PathBuf {
     data.join("icons/hicolor/256x256/apps").join(format!("{ICON_NAME}.png"))
 }
 
-/// Exec value per the Desktop Entry spec: quoted, with `\`, `"`, `` ` `` and `$` escaped
+/// Exec value per the Desktop Entry spec: quoted, `%` doubled (field codes), and `\`, `"`, `` ` ``
+/// and `$` backslash-escaped, with that backslash itself escaped again for the string-value pass
 fn exec_value(appimage: &Path) -> String {
     let mut out = String::from("\"");
     for c in appimage.to_string_lossy().chars() {
-        if matches!(c, '\\' | '"' | '`' | '$') {
-            out.push('\\');
+        match c {
+            '%' => out.push('%'),
+            '\\' => out.push_str("\\\\\\"),
+            '"' | '`' | '$' => out.push_str("\\\\"),
+            _ => {}
         }
         out.push(c);
     }
