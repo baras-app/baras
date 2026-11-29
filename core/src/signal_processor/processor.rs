@@ -78,6 +78,7 @@ impl EventProcessor {
 
         // 1c. Area transitions
         self.handle_area_transition(&event, cache, &mut signals);
+        track_pvp_medals(&event, cache);
 
         // Detect missing area: if no AreaEntered has been seen after the first event,
         // the log file is incomplete (e.g., crash/disconnect caused SWTOR to resume
@@ -439,6 +440,7 @@ impl EventProcessor {
                 );
                 enc.check_all_players_dead();
                 enc.check_arena_round_outcome(local_player_id);
+                record_pvp_death(enc, event, local_player_id);
             }
 
             // Only emit signal if not already dead (prevents duplicate signals)
@@ -1808,5 +1810,35 @@ fn shield_signal_matches(
         | Trigger::ResourceSpent { .. }
         | Trigger::HealingDealt { .. }
         | Trigger::KillingBlow => false,
+    }
+}
+
+/// Scoreboard kills/deaths for the local player. Counted on the real Death line
+/// (one per death in PvP logs), not behind `already_dead`: the 0-HP synthetic
+/// death usually marks the target dead on the killing hit, before this line.
+fn record_pvp_death(enc: &mut crate::encounter::CombatEncounter, event: &CombatEvent, local_id: i64) {
+    if !enc.is_pvp() || enc.state != EncounterState::InCombat || event.target_entity.entity_type != EntityType::Player {
+        return;
+    }
+    let target_id = event.target_entity.log_id;
+    if target_id == local_id {
+        enc.pvp_score.record_local_death();
+    } else if enc.pvp_factions.faction_of(target_id, local_id) == Some(crate::encounter::PvpFaction::Enemy) {
+        enc.pvp_score
+            .record_enemy_death(target_id, event.source_entity.log_id, local_id, event.timestamp);
+    }
+}
+
+/// Medal count is a running value the game reports, not a sum, so it's read in
+/// every encounter state (awards can land right at round/match end).
+fn track_pvp_medals(event: &CombatEvent, cache: &mut SessionCache) {
+    if event.effect.type_id == effect_type_id::AREAENTERED && crate::game_data::is_pvp_area(event.effect.effect_id) {
+        cache.pvp_medals = 0;
+    } else if event.effect.effect_id == crate::game_data::MEDALS_EFFECT_ID
+        && event.target_entity.log_id == cache.player.id
+        && (event.effect.type_id == effect_type_id::APPLYEFFECT
+            || event.effect.type_id == effect_type_id::MODIFYCHARGES)
+    {
+        cache.pvp_medals = event.details.charges.max(0) as u32;
     }
 }

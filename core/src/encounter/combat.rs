@@ -163,6 +163,8 @@ pub struct CombatEncounter {
     pub arena_outcome: Option<PvpOutcome>,
     /// This arena round ended the match ("Rebirth" fired): best-of-3 grouping
     pub pvp_match_end: bool,
+    /// Local player's scoreboard counters (kills, deaths, medals)
+    pub pvp_score: super::PvpScore,
 
     // ─── Boss Shield State ────────────────────────────────────────────────
     /// Active boss shield state: (npc_log_id, entity_name, shield_def_index) → (remaining, effective_total)
@@ -276,6 +278,7 @@ impl CombatEncounter {
             pvp_factions: PvpFactionTracker::default(),
             arena_outcome: None,
             pvp_match_end: false,
+            pvp_score: super::PvpScore::default(),
 
             // Boss shields
             boss_shields: HashMap::new(),
