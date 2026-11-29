@@ -212,7 +212,7 @@
 
 .pull-history-table th,
 .pull-history-table td {
-  padding: 0.55em 0.8em;
+  padding: calc(0.55em * var(--row-k)) 0.8em;
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;
@@ -1689,7 +1689,7 @@
 }
 
 .pvp-board td {
-  padding: 0.3em 0.8em;
+  padding: calc(0.3em * var(--row-k)) 0.8em;
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
@@ -1933,7 +1933,7 @@ button.multi-select-group.pickable:hover {
 }
 
 .run-pull-subtable td {
-  padding: 0.35em 0.8em;
+  padding: calc(0.35em * var(--row-k)) 0.8em;
 }
 
 .run-pull-subtable tr:last-child td {

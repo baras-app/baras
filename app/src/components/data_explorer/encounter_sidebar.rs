@@ -271,8 +271,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                             span { class: "encounter-duration", title: "Fight duration", "{formatting::format_duration(enc.duration_seconds)}" }
                                                             if let Some(time) = &enc.start_time {
                                                                 {
-                                                                    // Format ISO timestamp "2026-03-07T21:30:31" → "21:30:31"
-                                                                    let display_time = time.split('T').nth(1).unwrap_or(time);
+                                                                    // ISO timestamp "2026-03-07T21:30:31" → "21:30:31" (or "9:30:31 PM")
+                                                                    let display_time = crate::display::clock_iso(crate::display::clock_12h(), time, true);
                                                                     // Inside an instance: time since it was entered, clock time on hover
                                                                     let since_entry = enc
                                                                         .instance_entered

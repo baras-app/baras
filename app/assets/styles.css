@@ -5,8 +5,11 @@
 :root {
   /* ─── Typography ─────────────────────────────────────────────────────────────── */
   --font-base: clamp(10px, 1.8vh, 16px);
-  --font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
-  --font-mono: "Consolas", "Monaco", monospace;
+  /* --ui-font / --numbers-font: the installed fonts picked in Settings, set inline */
+  --font-family: var(--ui-font, Inter), Avenir, Helvetica, Arial, sans-serif;
+  --font-mono: var(--numbers-font, "Consolas"), "Monaco", monospace;
+  /* Row spacing multiplier for tables and lists (Settings → Density) */
+  --row-k: 1;
 
   /* ─── Spacing ────────────────────────────────────────────────────────────────── */
   --space-xs: 0.25em;
@@ -70,6 +73,15 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
+}
+
+/* Density: tighter or roomier rows, via the vertical padding of the main tables and lists */
+:root[data-density="compact"] {
+  --row-k: 0.5;
+}
+
+:root[data-density="comfortable"] {
+  --row-k: 1.5;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -3100,7 +3112,7 @@ details[open] .collapsible-summary::before {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75em 1em;
+  padding: calc(0.75em * var(--row-k)) 1em;
   border-radius: var(--radius-lg);
   margin-bottom: 0.25em;
   background: rgba(0, 0, 0, calc(0.2 * var(--recess-k)));
@@ -6734,7 +6746,7 @@ a.contributor-name:hover {
 
 /* Encounter items in sidebar */
 .sidebar-encounter-item {
-  padding: 0.6em 0.75em;
+  padding: calc(0.6em * var(--row-k)) 0.75em;
   margin: 0.2em 0;
   cursor: pointer;
   border-radius: var(--radius-sm);
@@ -7024,7 +7036,7 @@ a.contributor-name:hover {
 }
 
 .entity-row {
-  padding: 0.5em 0.75em;
+  padding: calc(0.5em * var(--row-k)) 0.75em;
   cursor: pointer;
   border-bottom: 1px solid var(--border-subtle);
   transition: background var(--transition-normal);
@@ -7114,7 +7126,7 @@ a.contributor-name:hover {
 
 .ability-table th,
 .ability-table td {
-  padding: 0.5em 0.75em;
+  padding: calc(0.5em * var(--row-k)) 0.75em;
   text-align: left;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -8745,37 +8757,22 @@ a.contributor-name:hover {
   animation: fade-in var(--transition-normal);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  details.collapsible::details-content {
-    transition: none;
-  }
+/* Reduce motion: the Settings switch, or the system asking for it. Near-zero
+   durations rather than `none`, so every animation still lands on its end
+   state and its end events still fire */
+:root[data-motion="reduce"] :is(*, *::before, *::after) {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
 
-  /* One :is() list: naming another feature's class here must not claim it */
-  :is(
-    .modal-overlay,
-    .modal-backdrop,
-    .modal-overlay > *,
-    .modal-backdrop > *,
-    .nav-menu-list,
-    .log-context-menu,
-    .combat-log-host:not(.pending),
-    .tab-content > *,
-    .kept-page > *,
-    .overview-section,
-    .explorer-content > *,
-    .fade-in,
-    .pull-history-table tbody tr,
-    .sidebar-encounter-list > *,
-    .history-card,
-    .editor-drawer-body,
-    .save-status,
-    .profile-status,
-    .drawer,
-    .death-recap-drawer,
-    .toast,
-    [_echarts_instance_] > div:first-child
-  ) {
-    animation: none;
+@media (prefers-reduced-motion: reduce) {
+  :root :is(*, *::before, *::after) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

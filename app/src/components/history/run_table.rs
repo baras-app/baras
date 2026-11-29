@@ -144,7 +144,7 @@ pub(super) fn RunTable(
                                     onclick: move |_| on_pick.call(pick.clone()),
                                     td {
                                         if by_day {
-                                            {r.started.get(11..16).unwrap_or(&r.started)}
+                                            {crate::display::clock_iso(crate::display::clock_12h(), &r.started, false)}
                                         } else {
                                             {short_ts(&r.started)}
                                         }

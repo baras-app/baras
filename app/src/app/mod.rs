@@ -102,6 +102,7 @@ pub fn App() -> Element {
     // UI Session State - unified state that persists across tab switches
     let mut ui_state = use_signal(UiSessionState::default);
     let theme = crate::theme::use_theme();
+    let display = crate::display::use_display();
     crate::shortcuts::use_app_shortcuts(ui_state, theme);
     // Render reads only this, so explorer filter and sort writes to `ui_state` don't re-render App
     let active_tab = use_memo(move || ui_state.read().active_tab);
@@ -198,6 +199,7 @@ pub fn App() -> Element {
             european_number_format.set(config.european_number_format);
             ocr_enabled.set(config.ocr_enabled && !is_macos());
             theme.load(&config.display.theme, &config.display.color_vision);
+            display.load(config.display.clone());
             parsely_guilds.set(config.parsely.guilds);
             parsely_selected_guild.set(config.parsely.selected_guild);
             // UI preferences - now in unified state

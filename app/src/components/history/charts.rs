@@ -76,7 +76,7 @@ fn pull_label(iso: &str) -> String {
         .and_then(|m| m.parse::<usize>().ok())
         .and_then(|m| MONTHS.get(m.wrapping_sub(1)));
     let day = iso.get(8..10).and_then(|d| d.parse::<u32>().ok());
-    let time = iso.get(11..19).unwrap_or("");
+    let time = crate::display::clock_iso(crate::display::clock_12h(), iso, true);
     match (month, day) {
         (Some(m), Some(d)) => format!("{m} {d} {time}"),
         _ => iso.to_string(),

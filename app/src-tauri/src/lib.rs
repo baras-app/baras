@@ -322,6 +322,7 @@ pub fn run() {
             commands::toggle_move_mode,
             commands::toggle_raid_rearrange,
             commands::list_system_fonts,
+            commands::set_ui_zoom,
             commands::set_overlay_font_family,
             commands::set_overlay_fps,
             commands::get_overlay_status,
