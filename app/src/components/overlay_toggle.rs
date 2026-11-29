@@ -45,7 +45,6 @@ pub fn OverlayToggle(props: OverlayToggleProps) -> Element {
         div { class: if gear_open { "overlay-toggle editing" } else { "overlay-toggle" },
             button {
                 class: if active { "btn btn-overlay btn-active" } else { "btn btn-overlay" },
-                // A name the column cuts short is still readable on hover
                 title: if title.is_empty() { label } else { title },
                 onclick: move |_| on_toggle.call(()),
                 i { class: "{icon} overlay-btn-icon" }

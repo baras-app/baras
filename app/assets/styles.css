@@ -1332,9 +1332,6 @@ button:active:not(:disabled),
   letter-spacing: 0.1px;
   text-transform: none;
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   background: none;
   border: none;
   border-radius: 0;
@@ -1342,12 +1339,11 @@ button:active:not(:disabled),
   color: var(--text-tertiary);
   transition: color var(--transition-normal), box-shadow var(--transition-normal);
 }
-/* The name gives way inside its own box, so the state dot is never pushed out */
+/* A long name wraps inside its own box, so the state dot is never pushed out */
 .overlay-btn-label {
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 /* State dot */
 .overlay-toggle .btn-overlay::after {

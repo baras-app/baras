@@ -1779,8 +1779,9 @@ impl Overlay for RaidOverlay {
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
         if let OverlayConfigUpdate::Raid(raid_config, layout, european, resize) = config {
-            self.set_layout(layout, resize);
+            // Before the layout: a resize pads the new grid with the new spacing
             self.config = raid_config;
+            self.set_layout(layout, resize);
             // background_alpha is owned by the interaction mode (set_interaction_mode),
             // not by config — Normal/Rearrange = 0, Move = 120 (hardcoded).
             self.european_number_format = european;

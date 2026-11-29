@@ -66,16 +66,29 @@ fn window_state_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 /// a size saved on a bigger screen, is larger than a 1080p monitor at 150%
 /// scaling (1280x720 logical) and would open partly off it.
 fn fit_to_monitor(window: &tauri::WebviewWindow) {
-    let (Ok(Some(monitor)), Ok(size)) = (window.current_monitor(), window.outer_size()) else {
+    let (Ok(Some(monitor)), Ok(outer), Ok(inner)) =
+        (window.current_monitor(), window.outer_size(), window.inner_size())
+    else {
         return;
     };
-    let screen = monitor.size();
-    if size.width <= screen.width && size.height <= screen.height {
+    // The usable area (without the taskbar); `set_size` takes the inner size, so the
+    // title bar and borders come off it
+    let area = monitor.work_area();
+    if outer.width <= area.size.width && outer.height <= area.size.height {
         return;
     }
-    let fitted = tauri::PhysicalSize::new(size.width.min(screen.width), size.height.min(screen.height));
+    let fitted = tauri::PhysicalSize::new(
+        area.size
+            .width
+            .saturating_sub(outer.width.saturating_sub(inner.width))
+            .min(inner.width),
+        area.size
+            .height
+            .saturating_sub(outer.height.saturating_sub(inner.height))
+            .min(inner.height),
+    );
     let _ = window.set_size(fitted);
-    let _ = window.set_position(*monitor.position());
+    let _ = window.set_position(area.position);
 }
 
 /// Returns the window state flags to save/restore.
