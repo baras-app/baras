@@ -7,7 +7,7 @@ use crate::{
     ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsAConfig,
     EffectsBConfig, EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides,
     NotesOverlayConfig, OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig,
-    PersonalOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
+    PersonalOverlayConfig, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -138,6 +138,8 @@ pub struct OverlaySettings {
     pub enemy_frames: EnemyFramesConfig,
     #[serde(default)]
     pub ability_cast: AbilityCastOverlayConfig,
+    #[serde(default)]
+    pub pvp_scorecard: PvpScorecardOverlayConfig,
     // Pre-`frame_overrides` per-overlay opacities; read once by `migrate_legacy`
     #[serde(default, skip_serializing)]
     metric_opacity: Option<u8>,
@@ -250,6 +252,7 @@ impl Default for OverlaySettings {
             dot_tracker: DotTrackerConfig::default(),
             notes_overlay: NotesOverlayConfig::default(),
             combat_time: CombatTimeOverlayConfig::default(),
+            pvp_scorecard: PvpScorecardOverlayConfig::default(),
             operation_timer: OperationTimerOverlayConfig::default(),
             ability_queue: AbilityQueueOverlayConfig::default(),
             enemy_frames: EnemyFramesConfig::default(),

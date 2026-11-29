@@ -719,6 +719,7 @@ fn sync_enabled_with_running(config: &mut AppConfig, overlay_state: &crate::over
         OverlayType::Notes,
         OverlayType::CombatTime,
         OverlayType::AbilityCast,
+        OverlayType::PvpScorecard,
     ];
 
     for overlay_type in &fixed_types {

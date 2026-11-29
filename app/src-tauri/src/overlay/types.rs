@@ -188,11 +188,13 @@ pub enum OverlayType {
     EnemyFrames,
     /// Recently cast abilities (local player)
     AbilityCast,
+    /// Local player's PvP scoreboard line
+    PvpScorecard,
 }
 
 impl OverlayType {
     /// Every overlay that is not a metric
-    pub const FIXED: [OverlayType; 19] = [
+    pub const FIXED: [OverlayType; 20] = [
         Self::Personal,
         Self::Raid,
         Self::BossHealth,
@@ -212,6 +214,7 @@ impl OverlayType {
         Self::EnemyFrames,
         Self::AbilityCast,
         Self::AbilityQueue,
+        Self::PvpScorecard,
     ];
 
     pub fn all() -> impl Iterator<Item = OverlayType> {
@@ -270,6 +273,7 @@ impl OverlayType {
             OverlayType::AbilityQueue => "ability_queue",
             OverlayType::EnemyFrames => "enemy_frames",
             OverlayType::AbilityCast => "ability_cast",
+            OverlayType::PvpScorecard => "pvp_scorecard",
         }
     }
 
@@ -296,6 +300,7 @@ impl OverlayType {
             OverlayType::AbilityQueue => "baras-ability-queue".to_string(),
             OverlayType::EnemyFrames => "baras-enemy-frames".to_string(),
             OverlayType::AbilityCast => "baras-ability-cast".to_string(),
+            OverlayType::PvpScorecard => "baras-pvp-scorecard".to_string(),
         }
     }
 
@@ -322,6 +327,7 @@ impl OverlayType {
             OverlayType::AbilityQueue => (650, 850),
             OverlayType::EnemyFrames => (900, 200),
             OverlayType::AbilityCast => (50, 800),
+            OverlayType::PvpScorecard => (350, 620),
         }
     }
 }
