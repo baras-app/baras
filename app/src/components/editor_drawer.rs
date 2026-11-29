@@ -10,7 +10,8 @@ use dioxus::prelude::*;
 
 /// Width (px) the user dragged the drawer to; None = the CSS default
 static DRAWER_WIDTH: GlobalSignal<Option<f64>> = Signal::global(|| None);
-static DRAWER_COLLAPSED: GlobalSignal<bool> = Signal::global(|| false);
+/// Folded until an item is opened, so a page first shows its list alone
+static DRAWER_COLLAPSED: GlobalSignal<bool> = Signal::global(|| true);
 
 const MIN_WIDTH: f64 = 360.0;
 
@@ -160,6 +161,8 @@ pub fn EditorDrawer(
     let guard = use_drawer_guard();
     let mut flag = guard.dirty;
     use_effect(use_reactive!(|dirty| flag.set(dirty)));
+    // Opening an item unfolds the drawer
+    use_effect(|| *DRAWER_COLLAPSED.write() = false);
     // Unmounted with edits (boss or tab switch): nothing is left to guard
     // (try_: the panel owning the flag may already be gone)
     use_drop(move || {
