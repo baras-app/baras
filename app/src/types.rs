@@ -89,12 +89,9 @@ pub struct SessionInfo {
     pub area_name: Option<String>,
     pub in_combat: bool,
     pub encounter_count: usize,
-    /// Session start time formatted as "Jan 18, 3:45 PM"
+    /// Session start, `%Y-%m-%dT%H:%M:%S` local time (see `display::date_clock`)
     pub session_start: Option<String>,
-    /// Short start time for inline display (e.g., "3:45 PM")
-    #[serde(default)]
-    pub session_start_short: Option<String>,
-    /// Session end time for historical sessions (formatted as "Jan 18, 3:45 PM")
+    /// Session end for historical sessions, same format
     pub session_end: Option<String>,
     /// Duration formatted as short form (e.g., "47m" or "1h 23m") — always computed
     pub duration_formatted: Option<String>,

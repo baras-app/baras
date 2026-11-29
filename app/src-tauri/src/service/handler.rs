@@ -453,8 +453,9 @@ impl ServiceHandle {
             let (_, datetime) = baras_core::context::parse_log_filename(filename)?;
             Some(datetime)
         });
-        let session_start = start_datetime.map(|dt| dt.format("%b %d, %l:%M %p").to_string());
-        let session_start_short = start_datetime.map(|dt| dt.format("%l:%M %p").to_string());
+        // Plain local timestamps: the frontend formats them in the user's clock setting
+        const ISO: &str = "%Y-%m-%dT%H:%M:%S";
+        let session_start = start_datetime.map(|dt| dt.format(ISO).to_string());
 
         // Calculate end time (historical only) and duration (always)
         let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
@@ -483,7 +484,7 @@ impl ServiceHandle {
             None
         };
 
-        let session_end = end_naive.map(|dt| dt.format("%b %d, %l:%M %p").to_string());
+        let session_end = end_naive.map(|dt| dt.format(ISO).to_string());
 
         // Always compute duration: for live sessions use last log event time, for historical use end time
         let duration_formatted = start_datetime.and_then(|start| {
@@ -565,7 +566,6 @@ impl ServiceHandle {
                 .max()
                 .unwrap_or(0) as usize,
             session_start,
-            session_start_short,
             session_end,
             duration_formatted,
             stale_session,

@@ -106,6 +106,25 @@ pub fn clock(h12: bool, hour: u32, minute: u32, tail: &str) -> String {
     format!("{h}:{minute:02}{tail} {suffix}")
 }
 
+/// Short month names, January first
+pub const MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+/// "Jan 18, 3:45 PM" (or "Jan 18, 15:45") from a `YYYY-MM-DDTHH:MM:SS` stamp;
+/// the stamp unchanged when it isn't one
+pub fn date_clock(h12: bool, iso: &str) -> String {
+    let month = iso
+        .get(5..7)
+        .and_then(|m| m.parse::<usize>().ok())
+        .and_then(|m| MONTHS.get(m.wrapping_sub(1)));
+    let day = iso.get(8..10).and_then(|d| d.parse::<u32>().ok());
+    match (month, day) {
+        (Some(m), Some(d)) => format!("{m} {d}, {}", clock_iso(h12, iso, false)),
+        _ => iso.to_string(),
+    }
+}
+
 /// The clock part of a `YYYY-MM-DDTHH:MM:SS` stamp, with or without seconds;
 /// the stamp unchanged when it isn't one
 pub fn clock_iso(h12: bool, iso: &str, seconds: bool) -> String {
