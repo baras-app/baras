@@ -1450,6 +1450,9 @@ pub async fn update_boss_notes(
     file_path: String,
     notes: Option<String>,
 ) -> Result<(), String> {
+    // An absent key in the custom file means "keep the bundled note", so clearing one is stored as ""
+    let bundled = get_custom_path_if_bundled(&PathBuf::from(&file_path), &app_handle).is_some();
+    let notes = notes.or_else(|| bundled.then(String::new));
     patch_boss(&app_handle, &service, boss_id, file_path, |b| b.notes = notes.clone()).await
 }
 
