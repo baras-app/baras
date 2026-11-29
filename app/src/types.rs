@@ -303,6 +303,7 @@ pub enum OverlayType {
     AbilityQueue,
     EnemyFrames,
     AbilityCast,
+    PvpScorecard,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

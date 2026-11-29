@@ -22,6 +22,7 @@ mod operation_timer;
 mod overrides;
 mod personal;
 mod profiles;
+mod pvp_scorecard;
 mod raid;
 mod timers;
 mod widgets;
@@ -53,6 +54,7 @@ use operation_timer::OperationTimerTab;
 use overrides::OverridesSection;
 use personal::PersonalTab;
 use profiles::ProfilesSection;
+use pvp_scorecard::PvpScorecardTab;
 use raid::RaidTab;
 use timers::{TimerGroup, TimersTab};
 use widgets::TabButton;
@@ -99,7 +101,10 @@ const OVERLAY_GROUPS: &[(&str, &[(&str, &str)])] = &[
             ("DOT Tracker", "dot_tracker"),
         ],
     ),
-    ("PvP", &[("Enemy Frames", "enemy_frames")]),
+    (
+        "PvP",
+        &[("Enemy Frames", "enemy_frames"), ("PvP Scorecard", "pvp_scorecard")],
+    ),
 ];
 
 /// Every selectable overlay, with the metric overlays appended to their groups
@@ -209,6 +214,7 @@ pub fn SettingsPanel(
                 config.overlay_settings.operation_timer = new_settings.operation_timer.clone();
                 config.overlay_settings.ability_queue = new_settings.ability_queue.clone();
                 config.overlay_settings.enemy_frames = new_settings.enemy_frames.clone();
+                config.overlay_settings.pvp_scorecard = new_settings.pvp_scorecard.clone();
                 config.overlay_settings.ability_cast = new_settings.ability_cast.clone();
                 config.overlay_settings.positions = existing_positions;
                 config.overlay_settings.enabled = existing_enabled;
@@ -300,6 +306,7 @@ pub fn SettingsPanel(
             "challenges" => rsx! { ChallengesTab { draft, actions: reset_position } },
             "alerts" => rsx! { AlertsTab { draft, actions: reset_position } },
             "enemy_frames" => rsx! { EnemyFramesTab { draft, actions: reset_position } },
+            "pvp_scorecard" => rsx! { PvpScorecardTab { draft, actions: reset_position } },
             "raid" => rsx! { RaidTab { draft, actions: reset_position } },
             "personal" => rsx! { PersonalTab { draft, actions: reset_position } },
             _ => rsx! { MetricTab { draft, tab_key: tab.clone(), actions: reset_position } },
