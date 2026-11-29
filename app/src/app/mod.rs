@@ -579,8 +579,11 @@ pub fn App() -> Element {
         .count();
     let metrics_total = MetricType::all().len() - pvp_metrics.len();
     let enemy_frames_on = is_on("enemy_frames");
-    let pvp_on = usize::from(enemy_frames_on) + pvp_metrics.iter().filter(|m| is_on(m.config_key())).count();
-    let pvp_total = 1 + pvp_metrics.len();
+    let pvp_scorecard_on = is_on("pvp_scorecard");
+    let pvp_on = usize::from(enemy_frames_on)
+        + usize::from(pvp_scorecard_on)
+        + pvp_metrics.iter().filter(|m| is_on(m.config_key())).count();
+    let pvp_total = 2 + pvp_metrics.len();
 
     // Session status chip actions (shared by every session bar variant)
     let restart_watcher = move |_| {
@@ -1273,6 +1276,20 @@ pub fn App() -> Element {
                                         on_toggle: move |_| { spawn(async move {
                                             if api::toggle_overlay(OverlayType::EnemyFrames, enemy_frames_on).await {
                                                 set_overlay_enabled(&mut overlays_enabled, "enemy_frames", !enemy_frames_on);
+                                            }
+                                        }); },
+                                        on_settings: open_overlay_settings,
+                                        drawer_overlay: drawer_overlay.clone(),
+                                    }
+                                    OverlayToggle {
+                                        label: "PvP Scorecard",
+                                        icon: "fa-solid fa-medal",
+                                        title: "Your own scoreboard stats for the current or last match",
+                                        active: pvp_scorecard_on,
+                                        tab_key: "pvp_scorecard",
+                                        on_toggle: move |_| { spawn(async move {
+                                            if api::toggle_overlay(OverlayType::PvpScorecard, pvp_scorecard_on).await {
+                                                set_overlay_enabled(&mut overlays_enabled, "pvp_scorecard", !pvp_scorecard_on);
                                             }
                                         }); },
                                         on_settings: open_overlay_settings,
