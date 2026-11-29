@@ -813,7 +813,7 @@
 }
 
 .npc-health-table .npc-row td {
-  padding: 6px 10px;
+  padding: calc(6px * var(--row-k)) 10px;
   border-bottom: 1px solid var(--border-subtle);
   text-align: left;
 }
@@ -1113,7 +1113,7 @@
 
 .overview-table th,
 .overview-table td {
-  padding: 6px 8px;
+  padding: calc(6px * var(--row-k)) 8px;
   text-align: left;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -1712,7 +1712,7 @@
 
 .recap-table td {
   text-align: right;
-  padding: 4px 6px;
+  padding: calc(4px * var(--row-k)) 6px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--border-subtle);
@@ -2212,7 +2212,7 @@
 
 .effect-table th,
 .effect-table td {
-  padding: 4px 6px;
+  padding: calc(4px * var(--row-k)) 6px;
   text-align: left;
 }
 
@@ -3090,7 +3090,7 @@
 
 .usage-table tbody td,
 .analysis-table td {
-  padding: 6px 10px;
+  padding: calc(6px * var(--row-k)) 10px;
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }

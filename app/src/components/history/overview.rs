@@ -31,8 +31,13 @@ pub struct OverviewProps {
 /// Tree selection: (operation, boss)
 type BossKey = (String, String);
 
+/// "2026-11-27 21:05" (or "9:05 PM" on the 12-hour clock)
 pub(super) fn short_ts(iso: &str) -> String {
-    iso.get(..16).unwrap_or(iso).replacen('T', " ", 1)
+    let date = iso.get(..10).unwrap_or(iso);
+    format!(
+        "{date} {}",
+        crate::display::clock_iso(crate::display::clock_12h(), iso, false)
+    )
 }
 
 /// The boss to show: the user's pick while it still exists under the filter

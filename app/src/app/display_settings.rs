@@ -1,15 +1,48 @@
-//! Settings → Display: theme and color vision. Every control applies and
-//! saves as it changes.
+//! Settings → Display: theme, color vision, UI scale, fonts, row density,
+//! clock format and motion. Every control applies and saves as it changes.
 
 use dioxus::prelude::*;
 
+use baras_types::Density;
+
+use crate::api;
+use crate::components::form_fields::TogglePill;
+use crate::display::Display;
 use crate::theme::{self, ThemeCtl};
+
+// From 90%: smaller pushes table text under the 12px floor in docs/ui-sizing.md
+const UI_SCALES: [u16; 7] = [90, 100, 110, 125, 135, 150, 175];
+
+/// "Default" (the built-in stack) followed by the installed fonts
+#[component]
+fn FontSelect(label: &'static str, value: String, fonts: Vec<String>, on_change: EventHandler<String>) -> Element {
+    rsx! {
+        div { class: "setting-row",
+            label { "{label}" }
+            select {
+                onchange: move |e| on_change.call(e.value()),
+                option { value: "", selected: value.is_empty(), "Default" }
+                for font in fonts {
+                    // `selected` per option: the list arrives after the first render
+                    option { key: "{font}", value: "{font}", selected: font == value, "{font}" }
+                }
+            }
+        }
+    }
+}
 
 #[component]
 pub(super) fn DisplaySettingsSection() -> Element {
     let theme_ctl = use_context::<ThemeCtl>();
+    let display = use_context::<Display>();
     let choice = (theme_ctl.choice)();
     let vision = (theme_ctl.vision)();
+    let s = display.settings.read().clone();
+
+    let mut fonts = use_signal(Vec::<String>::new);
+    use_future(move || async move {
+        fonts.set(api::list_system_fonts().await);
+    });
 
     rsx! {
         div { class: "settings-section",
@@ -47,6 +80,69 @@ pub(super) fn DisplaySettingsSection() -> Element {
                 }
             }
             p { class: "hint", "Recolors damage, healing and other metric and status colors to stay distinct. Works with any theme." }
+
+            // ─── Size and text ─────────────────────────────────────────────
+            // Steps, not a slider: zooming mid-drag would move the slider under the pointer
+            div { class: "setting-row",
+                label { title: "Zooms the whole window, like browser zoom", "UI scale" }
+                select {
+                    onchange: move |e| {
+                        if let Ok(pct) = e.value().parse::<u16>() {
+                            display.update(move |d| d.ui_scale = pct);
+                        }
+                    },
+                    for pct in UI_SCALES {
+                        option { key: "{pct}", value: "{pct}", selected: pct == s.ui_scale, "{pct}%" }
+                    }
+                }
+            }
+            FontSelect {
+                label: "Interface font",
+                value: s.ui_font.clone(),
+                fonts: fonts(),
+                on_change: move |font: String| display.update(move |d| d.ui_font = font.clone()),
+            }
+            FontSelect {
+                label: "Numbers font",
+                value: s.numbers_font.clone(),
+                fonts: fonts(),
+                on_change: move |font: String| display.update(move |d| d.numbers_font = font.clone()),
+            }
+            div { class: "setting-row",
+                label { "Row density" }
+                for (label, density) in [("Compact", Density::Compact), ("Standard", Density::Standard), ("Comfortable", Density::Comfortable)] {
+                    TogglePill {
+                        label,
+                        active: s.density == density,
+                        on_click: move |_| display.update(move |d| d.density = density),
+                    }
+                }
+            }
+
+            // ─── Time and motion ───────────────────────────────────────────
+            label { class: "settings-check",
+                input {
+                    r#type: "checkbox",
+                    checked: s.clock_12h,
+                    onchange: move |e| {
+                        let on = e.checked();
+                        display.update(move |d| d.clock_12h = on);
+                    },
+                }
+                "12-hour clock"
+            }
+            label { class: "settings-check",
+                input {
+                    r#type: "checkbox",
+                    checked: s.reduce_motion,
+                    onchange: move |e| {
+                        let on = e.checked();
+                        display.update(move |d| d.reduce_motion = on);
+                    },
+                }
+                "Reduce motion"
+            }
+            p { class: "hint", "Turns off animations and transitions. Always on when your system asks for reduced motion." }
         }
     }
 }

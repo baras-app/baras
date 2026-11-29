@@ -299,6 +299,12 @@ pub async fn list_system_fonts() -> Vec<String> {
     from_js(result).unwrap_or_default()
 }
 
+/// Zoom the main window (Settings → UI scale; 1.0 is 100%)
+pub async fn set_ui_zoom(scale: f64) -> Result<(), String> {
+    try_invoke("set_ui_zoom", build_args("scale", &scale)).await?;
+    Ok(())
+}
+
 /// Set the countdown overlays' redraw rate, 5–30 FPS (persists + applies)
 pub async fn set_overlay_fps(fps: u8) -> Result<(), String> {
     try_invoke("set_overlay_fps", build_args("fps", &fps)).await?;

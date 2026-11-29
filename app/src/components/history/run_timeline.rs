@@ -11,8 +11,8 @@ use baras_types::history::{RunDetail, iso_to_ms};
 use super::run_detail::fmt_secs;
 
 fn clock_at(ms: i64) -> String {
-    let secs = ms.div_euclid(1000).rem_euclid(86_400);
-    format!("{:02}:{:02}", secs / 3600, secs / 60 % 60)
+    let secs = ms.div_euclid(1000).rem_euclid(86_400) as u32;
+    crate::display::clock(crate::display::clock_12h(), secs / 3600, secs / 60 % 60, "")
 }
 
 #[component]

@@ -14,6 +14,7 @@
 //! - `replay` - Boss maps and map images for the Replay tab
 //! - `url` - URL opening with portal support for Linux
 //! - `characters` - Character roster and store edits
+//! - `window` - Main window display (zoom)
 
 mod characters;
 mod effects;
@@ -26,6 +27,7 @@ mod replay;
 mod service;
 mod stream_overlay;
 mod url;
+mod window;
 
 // Re-export all commands for the invoke_handler
 pub use characters::*;
@@ -39,3 +41,4 @@ pub use replay::*;
 pub use service::*;
 pub use stream_overlay::*;
 pub use url::*;
+pub use window::*;

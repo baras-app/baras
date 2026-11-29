@@ -1,6 +1,7 @@
 mod api;
 mod app;
 mod components;
+mod display;
 mod shortcuts;
 mod theme;
 mod types;

@@ -96,7 +96,12 @@ fn format_time_absolute(timestamp_ms: i64) -> String {
     let secs = (total_secs % 60) as u32;
     let mins = ((total_secs / 60) % 60) as u32;
     let hours = ((total_secs / 3600) % 24) as u32;
-    format!("{hours:02}:{mins:02}:{secs:02}.{millis:03}")
+    crate::display::clock(
+        crate::display::clock_12h(),
+        hours,
+        mins,
+        &format!(":{secs:02}.{millis:03}"),
+    )
 }
 
 /// Get readable event type from effect_type_id and effect_id.
