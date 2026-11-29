@@ -64,7 +64,9 @@ pub fn NotesTab(
                 code { "1. numbered lists" }
                 ", "
                 code { "---" }
-                " dividers. Ctrl+S saves."
+                " dividers, "
+                code { "| a | b |" }
+                " tables. Ctrl+S saves."
             }
         }
         EditorDrawer {
