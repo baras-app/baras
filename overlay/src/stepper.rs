@@ -164,20 +164,25 @@ impl OverlayFrame {
         let button_pressed = Color::from_rgba8(255, 255, 255, 70);
         let text_color = Color::from_rgba8(240, 240, 240, 255);
 
-        // The bottom-left corner follows the window's rounding. The fill covers the
-        // window border there, so the panel's own left and bottom sides retrace it
-        // (same inset, width and radius as the frame's move-mode border), keeping
-        // the window outline unbroken with the panel inside it
+        // Flush left, the bottom-left corner follows the window's rounding. The fill
+        // covers the window border there, so the panel's own left and bottom sides
+        // retrace it (same inset, width and radius as the frame's move-mode border),
+        // keeping the window outline unbroken with the panel inside it. Centred, only
+        // the bottom edge is shared, so both bottom corners stay square
         let p = layout.bounds;
-        let corner = self.corner_radius();
-        self.fill_corner_rounded_rect(p.x, p.y, p.w, p.h, [0.0, PANEL_RADIUS, 0.0, corner], panel_bg);
+        let radii = if layout.center.is_some() {
+            [PANEL_RADIUS, PANEL_RADIUS, 0.0, 0.0]
+        } else {
+            [0.0, PANEL_RADIUS, 0.0, self.corner_radius()]
+        };
+        self.fill_corner_rounded_rect(p.x, p.y, p.w, p.h, radii, panel_bg);
         let inset = PANEL_BORDER / 2.0;
         self.stroke_corner_rounded_rect(
             p.x + inset,
             p.y + inset,
             p.w - PANEL_BORDER,
             p.h - PANEL_BORDER,
-            [0.0, PANEL_RADIUS - inset, 0.0, (corner - inset).max(0.0)],
+            radii.map(|r| (r - inset).max(0.0)),
             PANEL_BORDER,
             colors::frame_border(),
         );
