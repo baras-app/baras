@@ -182,6 +182,17 @@ map_pages = [
     "eternity_vault__map_eternity_infernal_prison.webp",
     "eternity_vault__map_eternity_vault_jungle.webp",
 ]
+notes = """
+## Keypad: side ↓ · middle →
+| Side | R | Y | G | B | P | W |
+|---|---|---|---|---|---|---|
+| **Red** | - | LR3 | R1 | R2 | L1 | L2 |
+| **Yellow** | LR3 | - | L2 | L1 | R2 | R1 |
+| **Green** | L1 | R2 | - | R1 | L2 | LR3 |
+| **Blue** | L2 | R1 | L1 | - | LR3 | R2 |
+| **Purple** | R1 | L2 | R2 | LR3 | - | L1 |
+| **White** | R2 | L1 | LR3 | L2 | R1 | - |
+"""
 
 [boss.encounter_trigger]
 type = "any_of"
