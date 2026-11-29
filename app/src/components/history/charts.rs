@@ -4,7 +4,8 @@
 //! table, so the charts follow the selection and filters for free. Clicking
 //! a point or bar publishes a `ChartPick` the table narrows itself to.
 
-use crate::utils::{LightTheme, css_var};
+use crate::theme::ActiveTheme;
+use crate::utils::css_var;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -387,10 +388,10 @@ pub fn PullCharts(pulls: Resource<Option<Vec<PullRow>>>, pick: Signal<Option<Cha
     // The effect keeps its first closure, so it rebuilds from the resource
     // itself rather than capturing this render's options. The chart divs
     // exist after this render; two frames give them a size.
-    let light_theme = try_use_context::<LightTheme>();
+    let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
         // Colours resolve from CSS when the options are built: rebuild on a theme flip
-        if let Some(LightTheme(t)) = light_theme {
+        if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }
         let charts = options(&chronological(&pulls), kills_only);

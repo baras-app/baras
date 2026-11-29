@@ -8,8 +8,9 @@ use crate::components::ability_icon::AbilityIcon;
 use crate::components::ability_naming::{AbilityNamingPills, DEFENSIVE_ONLY, DefensivePill};
 use crate::components::id_menu::{IdContextMenu, IdMenu};
 use crate::components::mirror_names::{display_id, display_name};
+use crate::theme::ActiveTheme;
 use crate::types::{SortDirection, UsageSortColumn};
-use crate::utils::{LightTheme, css_var, js_set};
+use crate::utils::{css_var, js_set};
 use baras_types::formatting;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -317,10 +318,10 @@ pub(super) fn UsageTab(
 
     // Update timeline chart when selections or data change.
     // All signal reads must be inside the closure so Dioxus tracks dependencies.
-    let light_theme = try_use_context::<LightTheme>();
+    let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
         // Colors resolve from CSS at build time, so redraw when the theme flips
-        if let Some(LightTheme(t)) = light_theme {
+        if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }
         let sel = selected_abilities.read().clone();

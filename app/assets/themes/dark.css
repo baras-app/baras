@@ -1,0 +1,162 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   DARK — the base theme. Defines every color token; other themes in this folder
+   override only what they change, applied via <html data-theme="id">.
+
+   Adding a theme: add a palette to `scripts/gen_themes.py` and run
+   `just gen-themes` (or hand-write a file like light.css), then register it
+   in `app/src/theme.rs`. color-vision.css remaps metric colors on top. Light themes also get <html data-scheme="light">, so
+   the component fixes in light.css apply to all of them. Tints, glows and
+   status backgrounds derive from --accent-rgb and the status colors.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  color-scheme: dark;
+
+  /* ─── Colors - Brand ─────────────────────────────────────────────────────────── */
+  /* Channels of the accent (--swtor-blue): accent borders and tints derive from it */
+  --accent-rgb: 74, 158, 255;
+  --swtor-blue: #4a9eff;
+  --swtor-blue-bright: #6ab0ff;
+  --swtor-blue-dim: #2d5a8a;
+  --swtor-blue-glow: var(--blue-alpha-20);
+  /* Solid fills that carry white text or icons (checked boxes, count badges):
+     its own token so a theme with a white accent can keep them readable */
+  --accent-fill: var(--swtor-blue);
+  --swtor-gold: #c9a227;
+  --swtor-gold-dim: #8a7020;
+  --swtor-gold-glow: color-mix(in srgb, var(--swtor-gold) 30%, transparent);
+  --accent-gold: #d4a843;
+  --swtor-red: #ff4a4a;
+  --swtor-orange: #ff8c42;
+  --swtor-orange-alpha-15: color-mix(in srgb, var(--swtor-orange) 15%, transparent);
+
+  /* ─── Colors - Semantic ──────────────────────────────────────────────────────── */
+  --color-success: #5fd98e;
+  --color-success-bg: color-mix(in srgb, var(--color-success) 15%, transparent);
+  --color-success-bg-hover: color-mix(in srgb, var(--color-success) 25%, transparent);
+  --color-success-border: color-mix(in srgb, var(--color-success) 40%, transparent);
+  --color-error: #e87575;
+  --color-error-bg: color-mix(in srgb, var(--color-error) 15%, transparent);
+  --color-error-bg-hover: color-mix(in srgb, var(--color-error) 25%, transparent);
+  --color-error-border: color-mix(in srgb, var(--color-error) 40%, transparent);
+  --color-warning: #d4a850;
+  --color-warning-bg: color-mix(in srgb, var(--color-warning) 20%, transparent);
+  --color-warning-bg-hover: color-mix(in srgb, var(--color-warning) 30%, transparent);
+  --color-warning-border: color-mix(in srgb, var(--color-warning) 40%, transparent);
+
+  /* ─── Colors - Text ──────────────────────────────────────────────────────────── */
+  --text-primary: #f6f6f6;
+  --text-secondary: #ccc;
+  --text-tertiary: #aaa;
+  --text-muted: #888;
+  --text-disabled: #666;
+
+  /* ─── Colors - Text hues ─────────────────────────────────────────────────────── */
+  /* One readable text shade per hue, all at the same perceived lightness
+     (OKLCH L 0.74, C 0.13) so no hue shouts over another. Status text, log
+     rows and metric columns use these; themes retune them as a set. */
+  --text-red: #f28881;
+  --text-orange: #e99355;
+  --text-yellow: #cba63a;
+  --text-green: #69c27e;
+  --text-teal: #2dc5a6;
+  --text-cyan: #3cbfd8;
+  --text-blue: #70adfb;
+
+  /* ─── Colors - Metrics ───────────────────────────────────────────────────────── */
+  /* What each combat metric is drawn in, everywhere it appears. Themes normally
+     leave these alone and retune the text hues above. */
+  --metric-damage: var(--text-red);
+  --metric-healing: var(--text-green);
+  --metric-effective-healing: var(--text-teal);
+  --metric-shield: var(--text-cyan);
+  --metric-taken: var(--text-orange);
+  --metric-threat: var(--text-violet);
+
+  /* ─── Colors - Backgrounds ───────────────────────────────────────────────────── */
+  --bg-body: #2f2f2f;
+  --bg-dark: #1a1a1f;
+  --bg-mid: #252530;
+  --bg-light: #2f2f38;
+  --bg-input: #2a2a2f;
+  --bg-elevated: rgba(40, 40, 45, 0.9);
+  /* Editor surfaces: the drawer is the darkest layer, cards and list rows
+     sit one quiet step above it, inputs are wells below the card */
+  --bg-drawer: #1b1b22;
+  --bg-card: #23232c;
+  --bg-card-header: #23232c;
+  --bg-card-input: #17171d;
+  --bg-deep: #18181d;
+  /* Same blue-violet hue as the surfaces: a neutral grey reads olive beside them */
+  --bg-raised: #3b3b47;
+  --btn-top: rgba(50, 50, 55, 0.9);
+  --btn-bottom: rgba(35, 35, 40, 0.95);
+  --btn-hover-top: rgba(60, 60, 65, 0.95);
+  --btn-hover-bottom: rgba(45, 45, 50, 0.95);
+
+  --text-gold: #e8c060;
+  --text-accent: #8cc4ff;
+  --text-violet: #c0a0dc;
+  --text-heading: #2d5a8a;
+
+  /* Foreground channel for translucent tints (white on dark, black on light) */
+  --fg-rgb: 255, 255, 255;
+  --bg-hover: rgba(var(--fg-rgb), 0.05);
+  /* Scales black recessed-well backgrounds (lighter wells on light theme) */
+  --recess-k: 1;
+  /* Card / table wells: recessed on dark, white cards on light */
+  --well-bg: rgba(0, 0, 0, 0.22);
+  /* Base lightness of phase timeline segments (hue/sat come from phase_color) */
+  --phase-l: 30%;
+  /* Plot surface: a recessed well on dark, a near-white card on light */
+  --chart-bg: rgba(0, 0, 0, 0.22);
+  /* Categorical chart series, in a fixed order */
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #e66767;
+  /* 9–16: extra hues for 16-player raids */
+  --series-9: #22b5c9;
+  --series-10: #8cb400;
+  --series-11: #c05ad0;
+  --series-12: #b07848;
+  --series-13: #8a9bb0;
+  --series-14: #e0c832;
+  --series-15: #b8406a;
+  --series-16: #7fd1b0;
+  /* Ability usage timeline series */
+  --usage-1: rgba(255, 200, 50, 0.85);
+  --usage-2: rgba(100, 200, 255, 0.85);
+  --usage-3: rgba(255, 100, 150, 0.85);
+  --usage-4: rgba(150, 255, 100, 0.85);
+  --usage-5: rgba(200, 150, 255, 0.85);
+  --usage-6: rgba(255, 180, 100, 0.85);
+
+  /* ─── Colors - Borders ───────────────────────────────────────────────────────── */
+  --border-subtle: rgba(var(--fg-rgb), 0.05);
+  --border-light: rgba(var(--fg-rgb), 0.1);
+  --border-medium: rgba(var(--fg-rgb), 0.15);
+  --border-strong: #4a4a4a;
+  --border-accent: rgba(var(--accent-rgb), 0.12);
+  --border-accent-medium: rgba(var(--accent-rgb), 0.2);
+  --border-accent-strong: rgba(var(--accent-rgb), 0.3);
+  --border-accent-heavy: rgba(var(--accent-rgb), 0.4);
+
+  /* ─── Blue Alpha Variants (for backgrounds, hovers, glows) ────────────────────── */
+  --blue-alpha-5: rgba(var(--accent-rgb), 0.05);
+  --blue-alpha-8: rgba(var(--accent-rgb), 0.08);
+  --blue-alpha-10: rgba(var(--accent-rgb), 0.1);
+  --blue-alpha-15: rgba(var(--accent-rgb), 0.15);
+  --blue-alpha-20: rgba(var(--accent-rgb), 0.2);
+  --blue-alpha-25: rgba(var(--accent-rgb), 0.25);
+
+  /* ─── Shadows ────────────────────────────────────────────────────────────────── */
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 4px 20px rgba(0, 0, 0, 0.4);
+  --shadow-glow-blue: 0 0 12px var(--blue-alpha-20);
+}

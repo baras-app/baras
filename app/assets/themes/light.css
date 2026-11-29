@@ -1,0 +1,186 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   LIGHT — overrides the dark base tokens (dark.css) for <html data-theme="light">.
+   The component fixes below key off data-scheme, so every light theme gets them.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --accent-rgb: 31, 111, 209;
+  --swtor-blue: #1f6fd1;
+  --swtor-blue-bright: #1a5fb4;
+  --swtor-blue-dim: #9cc3ef;
+  --swtor-gold: #806408;
+  --swtor-gold-dim: #c9a227;
+  --accent-gold: #8f6a10;
+  --swtor-red: #d03030;
+  --swtor-orange: #b54708;
+
+  --color-success: #1e8a4c;
+  --color-error: #b42318;
+  --color-warning: #8a5e00;
+
+  --text-primary: #1d1d22;
+  --text-secondary: #3c3c44;
+  --text-tertiary: #55555e;
+  --text-muted: #6e6e78;
+  --text-disabled: #9a9aa2;
+  --text-gold: #7a5800;
+  --text-accent: #1a5fb4;
+  --text-violet: #6a3fa0;
+  --text-heading: #1d5296;
+  /* Text hues: darkened for contrast on light surfaces */
+  --text-red: #b42318;
+  --text-orange: #b54708;
+  --text-yellow: #8a6400;
+  --text-green: #1a7f45;
+  --text-teal: #0f766e;
+  --text-cyan: #0e7490;
+  --text-blue: #1f5fa8;
+  --phase-l: 78%;
+  --chart-bg: #fbfbfc;
+  /* Categorical chart series, in a fixed order */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-7: #6250d6;
+  --series-8: #e34948;
+  --series-9: #0f8fa3;
+  --series-10: #6a8a00;
+  --series-11: #a23bb3;
+  --series-12: #8f5a2e;
+  --series-13: #5e6f85;
+  --series-14: #b39b00;
+  --series-15: #9a2a52;
+  --series-16: #3f9e7c;
+  --usage-1: #b7791f;
+  --usage-2: #1f7ab8;
+  --usage-3: #c2255c;
+  --usage-4: #2f8a3a;
+  --usage-5: #7048c0;
+  --usage-6: #c4581a;
+
+  /* Panels and sidebars darken inward like dark; inputs and card wells are white */
+  --bg-body: #f6f6f8;
+  --bg-dark: #d7d7de;
+  --bg-mid: #e0e0e6;
+  --bg-light: #f1f1f4;
+  --bg-input: #ffffff;
+  --bg-elevated: rgba(255, 255, 255, 0.96);
+  --bg-drawer: var(--bg-mid);
+  --bg-card: var(--bg-light);
+  --bg-card-header: #eaeaee;
+  --bg-card-input: #ffffff;
+  --bg-deep: #cfcfd7;
+  --bg-raised: #ffffff;
+  --btn-top: #ffffff;
+  --btn-bottom: #ececf0;
+  --btn-hover-top: #ffffff;
+  --btn-hover-bottom: #e4e4ea;
+
+  --fg-rgb: 0, 0, 0;
+  --recess-k: 0.4;
+  /* A faint top-to-bottom fall so wells aren't flat white */
+  --well-bg: linear-gradient(180deg, #ffffff 0%, #f5f5f8 100%);
+  --border-strong: #bdbdc6;
+  --border-accent: rgba(var(--accent-rgb), 0.18);
+  --border-accent-medium: rgba(var(--accent-rgb), 0.28);
+  --border-accent-strong: rgba(var(--accent-rgb), 0.38);
+  --border-accent-heavy: rgba(var(--accent-rgb), 0.5);
+
+  --blue-alpha-5: rgba(var(--accent-rgb), 0.05);
+  --blue-alpha-8: rgba(var(--accent-rgb), 0.08);
+  --blue-alpha-10: rgba(var(--accent-rgb), 0.1);
+  --blue-alpha-15: rgba(var(--accent-rgb), 0.14);
+  --blue-alpha-20: rgba(var(--accent-rgb), 0.18);
+  --blue-alpha-25: rgba(var(--accent-rgb), 0.22);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 3px 10px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 4px 18px rgba(0, 0, 0, 0.14);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   Component overrides — the few places a token swap alone doesn't read right
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ─── from styles.css ──────────────────────────────────────────────────────────── */
+:root[data-scheme="light"] .app-header .header-version.update-available {
+  background: rgba(255, 193, 7, 0.22);
+  border-color: var(--accent-gold);
+  animation: none;
+}
+
+/* Light mode: settings fields are white wells, not the dark-tinted recess */
+:root[data-scheme="light"] .settings-page input:is([type="text"], [type="password"], :not([type])),
+:root[data-scheme="light"] .hotkey-input:not(.hotkey-input--capturing),
+:root[data-scheme="light"] .directory-display {
+  background: var(--bg-input);
+  border: 1px solid var(--border-medium);
+}
+
+/* Light theme: the dark translucent fills above read as muddy grey on pale
+   cards, so each box gets a faint tint of its own accent instead */
+:root[data-scheme="light"] .condition-simple {
+  background: rgba(var(--fg-rgb), 0.025);
+  border-color: var(--border-light);
+}
+
+:root[data-scheme="light"] .composite-trigger,
+:root[data-scheme="light"] .composite-condition--any-of {
+  background: rgba(var(--accent-rgb), 0.04);
+  border-color: rgba(var(--accent-rgb), 0.25);
+}
+
+:root[data-scheme="light"] .composite-condition--all-of {
+  background: rgba(26, 127, 69, 0.04);
+  border-color: rgba(26, 127, 69, 0.28);
+}
+
+:root[data-scheme="light"] .condition-not {
+  background: rgba(180, 35, 24, 0.04);
+  border-color: rgba(180, 35, 24, 0.25);
+}
+
+:root[data-scheme="light"] .pct-text {
+  color: var(--text-primary);
+}
+
+/* ─── from replay.css ──────────────────────────────────────────────────────────── */
+/* The game's maps are drawn for a dark backdrop: the canvas and the strip over it keep the
+   dark theme's colours in light mode (the light theme's gold and blue are too dark on it) */
+:root[data-scheme="light"] .replay-canvas-wrap {
+  --border-light: rgba(255, 255, 255, 0.1);
+  --bg-dark: #1a1a1f;
+  --text-primary: #f6f6f6;
+  --text-secondary: #ccc;
+  --text-muted: #888;
+  --swtor-gold: #c9a227;
+  --swtor-blue: #4a9eff;
+  --swtor-red: #ff4a4a;
+  --swtor-orange: #ff8c42;
+  --color-success: #5fd98e;
+}
+
+/* The light theme's gold is a dark mustard: its blue reads as the main action */
+:root[data-scheme="light"] .replay-play {
+  background: var(--swtor-blue);
+  color: #fff;
+}
+
+/* ─── from characters.css ──────────────────────────────────────────────────────── */
+/* Light theme: deeper hues and a fainter fade so the circles read on pale tiles */
+:root[data-scheme="light"] .op-filter {
+  --tier-story: 30, 130, 60;
+  --tier-veteran: 170, 110, 0;
+  --tier-master: 190, 40, 40;
+  --tier-fill: 0.16;
+  --tier-none: 0.75;
+}
+
+:root[data-scheme="light"] .char-class-glyph {
+  filter: drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.4));
+}

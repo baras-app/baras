@@ -153,15 +153,6 @@
   background: rgba(var(--tier), var(--tier-fill));
 }
 
-/* Light theme: deeper hues and a fainter fade so the circles read on pale tiles */
-:root[data-theme="light"] .op-filter {
-  --tier-story: 30, 130, 60;
-  --tier-veteran: 170, 110, 0;
-  --tier-master: 190, 40, 40;
-  --tier-fill: 0.16;
-  --tier-none: 0.75;
-}
-
 .op-mode:hover {
   opacity: 1;
   box-shadow: 0 0 0 2px rgba(var(--fg-rgb), 0.15);
@@ -313,10 +304,6 @@
   filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.85));
 }
 
-:root[data-theme="light"] .char-class-glyph {
-  filter: drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.4));
-}
-
 .char-note {
   max-width: 16em;
   overflow: hidden;
@@ -466,7 +453,7 @@
   border-radius: 8px;
   font-family: var(--font-mono);
   font-size: 0.85em;
-  color: var(--lt-yellow, #d9a441);
+  color: var(--text-yellow);
   background: rgba(217, 164, 65, 0.15);
 }
 

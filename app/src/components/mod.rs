@@ -63,7 +63,7 @@ pub mod threat;
 pub mod toast;
 pub mod toggle_switch;
 
-pub use characters::{CharactersPanel, LockoutResetSetting};
+pub use characters::{CharactersPanel, FactionIcon, LockoutResetSetting};
 pub use contributors_modal::ContributorsModal;
 pub use data_explorer::DataExplorerPanel;
 pub use effect_editor::EffectEditorPanel;
@@ -79,4 +79,4 @@ pub use session_status::SessionStatusChip;
 pub use settings::{SettingsPanel, SettingsSection, use_profile_switch_guard};
 pub use slider::{NumberInput, Slider};
 pub use sound_picker::SoundPicker;
-pub use toast::{ToastFrame, ToastSeverity, use_toast, use_toast_provider};
+pub use toast::{ToastFrame, ToastManager, ToastSeverity, use_toast, use_toast_provider};

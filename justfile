@@ -42,6 +42,10 @@ check: css-check
   cargo check -p app
   cd app && cargo check --target wasm32-unknown-unknown
 
+# Regenerate the palette themes in app/assets/themes from scripts/gen_themes.py
+gen-themes:
+  python3 scripts/gen_themes.py
+
 # Fail on a CSS class name claimed by more than one feature (the stylesheets are one namespace), and on sizing that breaks small windows (docs/ui-sizing.md)
 css-check:
   python3 scripts/check_css_classes.py

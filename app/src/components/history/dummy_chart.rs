@@ -14,7 +14,8 @@ use super::overview::short_ts;
 use crate::components::echarts::{
     dispose_chart, escape, init_chart, json_to_js, next_animation_frame, set_js_fn, set_option_replace,
 };
-use crate::utils::{LightTheme, css_var};
+use crate::theme::ActiveTheme;
+use crate::utils::css_var;
 
 const CHART_ID: &str = "hist-dummy-trend";
 
@@ -92,10 +93,10 @@ pub(super) fn DummyTrend(rows: Vec<DummyRow>, european: bool) -> Element {
     // Props are plain values and the effect keeps its first closure, so it
     // reads them through a memo
     let data = use_memo(use_reactive!(|(rows, european)| (rows, european)));
-    let light_theme = try_use_context::<LightTheme>();
+    let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
         // Colours resolve from CSS when the option is built: rebuild on a theme flip
-        if let Some(LightTheme(t)) = light_theme {
+        if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }
         let (rows, european) = data();

@@ -11,21 +11,23 @@ use crate::components::history::scroll::use_paged;
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{
     AlacrityPill, BossNotesMenu, CharactersPanel, ContributorsModal, DataExplorerPanel, EffectEditorPanel,
-    EncounterEditorPanel, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayToggle, ParselyUploadModal,
-    SessionStatusChip, SettingsPanel, SettingsSection, ToastFrame, ToastSeverity, use_file_opener_provider,
-    use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard, use_toast, use_toast_provider,
+    EncounterEditorPanel, FactionIcon, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayToggle,
+    ParselyUploadModal, SessionStatusChip, SettingsPanel, SettingsSection, ToastFrame, ToastSeverity,
+    use_file_opener_provider, use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard, use_toast,
+    use_toast_provider,
 };
 use crate::types::{
     AreaVisitInfo, LogFileInfo, MainTab, MetricType, OverlaySettings, OverlayStepPatch, OverlayType, SessionInfo,
     UiSessionState, UpdateInfo,
 };
 
+mod display_settings;
 mod helpers;
 mod parsely_settings;
 mod replay_map_settings;
 mod settings_page;
 
-use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, set_light_theme, set_overlay_enabled};
+use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, set_overlay_enabled};
 use settings_page::SettingsPage;
 
 const FILE_LIST: &str = "file-browser-list";
@@ -42,6 +44,7 @@ static DATA_EXPLORER_CSS: Asset = asset!("/assets/data-explorer.css");
 static HISTORY_CSS: Asset = asset!("/assets/history.css");
 static REPLAY_CSS: Asset = asset!("/assets/replay.css");
 static CHARACTERS_CSS: Asset = asset!("/assets/characters.css");
+static THEMES_DIR: Asset = asset!("/assets/themes", AssetOptions::folder());
 /// Font Awesome 6.5.1 Free, shipped as a folder so its CSS finds `../webfonts/`
 static FONT_AWESOME: Asset = asset!("/assets/fontawesome", AssetOptions::folder());
 static LOGO: Asset = asset!("/assets/logo.png");
@@ -98,7 +101,8 @@ pub fn App() -> Element {
 
     // UI Session State - unified state that persists across tab switches
     let mut ui_state = use_signal(UiSessionState::default);
-    crate::shortcuts::use_app_shortcuts(ui_state);
+    let theme = crate::theme::use_theme();
+    crate::shortcuts::use_app_shortcuts(ui_state, theme);
     // Render reads only this, so explorer filter and sort writes to `ui_state` don't re-render App
     let active_tab = use_memo(move || ui_state.read().active_tab);
     // The statistics view to reopen from the header's Statistics tab
@@ -145,10 +149,8 @@ pub fn App() -> Element {
 
     // Application settings
     let mut european_number_format = use_signal(|| false);
-    let mut light_theme = use_signal(|| false);
     // Raid frame OCR name recognition, as set in Settings (never available on macOS)
     let mut ocr_enabled = use_signal(|| false);
-    use_context_provider(|| crate::utils::LightTheme(light_theme));
     let mut pending_steps = use_context_provider(|| Signal::new(Vec::<OverlayStepPatch>::new()));
     // An overlay's move-mode step button changed one setting; the backend already saved it
     api::use_tauri_payload("overlay-step", move |patch: OverlayStepPatch| {
@@ -194,9 +196,8 @@ pub fn App() -> Element {
             }
             hide_small_log_files.set(config.hide_small_log_files);
             european_number_format.set(config.european_number_format);
-            light_theme.set(config.light_theme);
             ocr_enabled.set(config.ocr_enabled && !is_macos());
-            crate::utils::apply_theme(config.light_theme);
+            theme.load(&config.display.theme, &config.display.color_vision);
             parsely_guilds.set(config.parsely.guilds);
             parsely_selected_guild.set(config.parsely.selected_guild);
             // UI preferences - now in unified state
@@ -609,6 +610,12 @@ pub fn App() -> Element {
         link { rel: "stylesheet", href: HISTORY_CSS }
         link { rel: "stylesheet", href: REPLAY_CSS }
         link { rel: "stylesheet", href: CHARACTERS_CSS }
+        // Themes after the components: a theme's component overrides win ties
+        for t in crate::theme::THEMES {
+            link { key: "{t.id}", rel: "stylesheet", href: "{THEMES_DIR}/{t.id}.css" }
+        }
+        link { rel: "stylesheet", href: "{THEMES_DIR}/factions.css" }
+        link { rel: "stylesheet", href: "{THEMES_DIR}/color-vision.css" }
         link { rel: "stylesheet", href: "{FONT_AWESOME}/css/all.min.css" }
         style { "@font-face {{ font-family: 'StarJedi'; src: url('{FONT}') format('truetype'); font-display: block; font-weight: normal; font-style: normal; }}" }
 
@@ -619,6 +626,9 @@ pub fn App() -> Element {
                     div { class: "header-content",
                         h1 { "BARAS" }
                         img { class: "header-logo", src: LOGO, alt: "BARAS mascot" }
+                        if let Some(faction) = crate::theme::faction((theme.choice)()) {
+                            span { class: "header-emblem", FactionIcon { faction } }
+                        }
                     }
                     // Navigation: the views as tabs, statistics behind a menu
                     div { class: "header-nav",
@@ -738,13 +748,9 @@ pub fn App() -> Element {
                                 align_right: true,
                                 items: vec![],
                                 actions: vec![
-                                    if light_theme() {
-                                        ("fa-solid fa-moon", "Dark Theme".into(), "Switch to the dark theme",
-                                            EventHandler::new(move |_| set_light_theme(light_theme, false)))
-                                    } else {
-                                        ("fa-solid fa-sun", "Light Theme".into(), "Switch to the light theme",
-                                            EventHandler::new(move |_| set_light_theme(light_theme, true)))
-                                    },
+                                    ("fa-solid fa-palette", format!("Theme: {}", crate::theme::label((theme.choice)())),
+                                        "Next theme (Ctrl+] / Ctrl+[ from anywhere; pick one in Settings)",
+                                        EventHandler::new(move |_| theme.step(true))),
                                     ("fa-solid fa-circle-question", "Documentation".into(), "Documentation & Help",
                                         EventHandler::new(|_| { spawn(api::open_url("https://baras-app.github.io/features/overview")); })),
                                     ("fa-brands fa-discord", "Discord".into(), "Questions, bugs, or feedback",
@@ -1328,7 +1334,6 @@ pub fn App() -> Element {
                         log_directory,
                         is_watching,
                         european_number_format,
-                        light_theme,
                         ocr_enabled,
                         parsely_guilds,
                         parsely_selected_guild,

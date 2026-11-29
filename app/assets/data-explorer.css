@@ -332,8 +332,8 @@
   border: 1px solid currentColor;
 }
 
-.enc-strip-result.kill { color: var(--lt-green, #2ecc71); }
-.enc-strip-result.wipe { color: var(--lt-red, #e74c3c); }
+.enc-strip-result.kill { color: var(--text-green); }
+.enc-strip-result.wipe { color: var(--text-red); }
 
 .enc-strip-meta {
   display: flex;
@@ -828,7 +828,7 @@
 }
 
 .npc-health-table .npc-row.dead .npc-hp-dead {
-  color: var(--lt-red, #e74c3c);
+  color: var(--text-red);
   font-size: 0.75rem;
 }
 
@@ -838,7 +838,7 @@
 }
 
 .npc-health-table .npc-row.alive td.num {
-  color: var(--lt-orange, #e67e22);
+  color: var(--text-orange);
 }
 
 .npc-health-table tbody tr:hover {
@@ -925,7 +925,7 @@
 }
 
 .npc-death-time {
-  color: var(--lt-red, #e74c3c);
+  color: var(--text-red);
   font-size: 0.75rem;
   margin-left: 5px;
 }
@@ -1235,9 +1235,9 @@
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
 
-.pct-badge.p25 { color: #5fbf6a; }
+.pct-badge.p25 { color: var(--text-green); }
 .pct-badge.p50 { color: var(--swtor-blue); }
-.pct-badge.p75 { color: #b47aff; }
+.pct-badge.p75 { color: var(--text-violet); }
 .pct-badge.p95 { color: var(--swtor-orange); }
 .pct-badge.p100 { color: var(--text-gold); }
 
@@ -1256,19 +1256,19 @@
 
 /* Color-coded columns */
 .overview-table .dmg {
-  --group: var(--lt-red, hsl(0, 70%, 65%));
+  --group: var(--metric-damage);
 }
 .overview-table .threat {
-  --group: var(--text-violet);
+  --group: var(--metric-threat);
 }
 .overview-table .taken {
-  --group: var(--lt-orange, hsl(30, 70%, 60%));
+  --group: var(--metric-taken);
 }
 .overview-table .heal {
-  --group: var(--lt-green, hsl(120, 50%, 60%));
+  --group: var(--metric-healing);
 }
 .overview-table .shield {
-  --group: var(--lt-cyan, hsl(190, 70%, 55%));
+  --group: var(--metric-shield);
 }
 
 /* Rates (DPS, EHPS, DTPS…) keep the full group colour; totals, percentages
@@ -1360,7 +1360,7 @@
 
 /* PvP: the local player landed a killing blow on this player */
 .overview-table .death-col.local-kill .death-badge {
-  border-color: color-mix(in srgb, var(--lt-green, #4caf50) 55%, transparent);
+  border-color: color-mix(in srgb, var(--text-green) 55%, transparent);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -1436,7 +1436,7 @@
 }
 
 .recap-header-skull {
-  color: var(--lt-red, #e74c3c);
+  color: var(--text-red);
   font-size: 16px;
 }
 
@@ -2013,16 +2013,16 @@
 }
 
 .toggle-dps {
-  color: var(--lt-red, #e74c3c);
+  color: var(--text-red);
 }
 .toggle-hps {
-  color: var(--lt-green, #2ecc71);
+  color: var(--text-green);
 }
 .toggle-dtps {
-  color: var(--lt-orange, #e67e22);
+  color: var(--text-orange);
 }
 .toggle-hp {
-  color: var(--lt-yellow, #f1c40f);
+  color: var(--text-yellow);
 }
 
 /* Charts area — takes up available space in the left column */
@@ -2563,24 +2563,24 @@
 
 /* Effect type colors */
 .log-apply {
-  color: var(--lt-green, hsl(120, 50%, 50%));
+  color: var(--text-green);
 }
 .log-type-damage {
-  color: var(--lt-orange, hsl(30, 90%, 55%));
+  color: var(--text-orange);
 }
 .log-remove {
-  color: var(--lt-red, hsl(0, 50%, 60%));
+  color: var(--text-red);
 }
 .log-event {
-  color: var(--lt-cyan, hsl(200, 50%, 60%));
+  color: var(--text-cyan);
 }
 
 /* Row type colors */
 .log-damage .log-value {
-  color: var(--lt-red, hsl(0, 70%, 60%));
+  color: var(--text-red);
 }
 .log-heal .log-value {
-  color: var(--lt-green, hsl(120, 70%, 50%));
+  color: var(--text-green);
 }
 .log-crit .log-value {
   font-weight: 700;
@@ -2626,7 +2626,7 @@
   width: 3.75rem;
   flex-shrink: 0;
   text-align: center;
-  color: var(--lt-violet, hsl(280, 60%, 70%));
+  color: var(--text-violet);
   font-size: 0.75rem;
   text-transform: uppercase;
 }
@@ -2858,11 +2858,11 @@
 }
 
 .cycle-stat.heal {
-  color: var(--lt-green, #6ec86e);
+  color: var(--text-green);
 }
 
 .cycle-stat.crit {
-  color: var(--lt-yellow, #e8c84a);
+  color: var(--text-yellow);
 }
 
 .cycle-stat.cycle-duration {

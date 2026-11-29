@@ -89,6 +89,9 @@ impl AppConfigExt for AppConfig {
                 if config.log_directory.is_empty() {
                     config.log_directory = default_log_directory();
                 }
+                if config.light_theme && config.display.theme.is_empty() {
+                    config.display.theme = "light".into();
+                }
                 config.parsely.migrate_legacy();
                 config.overlay_settings.migrate_legacy();
                 for profile in &mut config.profiles {

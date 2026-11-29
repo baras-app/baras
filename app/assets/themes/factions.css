@@ -1,0 +1,160 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   FACTIONS — the structural touches that make Republic and Empire more than a
+   palette (their colors are generated into republic.css / empire.css). Static
+   only: no motion, so the data stays the focus. Nothing here applies to any
+   other theme.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ═══ REPUBLIC: white field, crest-blue band and framed panels ════════════════ */
+
+/* The top navigation row is a solid band of crest blue with white on it.
+   Tokens are re-scoped inside it so every control there follows; tokens
+   derived at the root (borders, tints) are restated, since they don't
+   re-derive here. The controls row below stays on the page's own light
+   colors: its popovers (alacrity, profiles) are white panels */
+:root[data-theme="republic"] .app-header .header-bar {
+  --text-primary: #ffffff;
+  --text-secondary: #e4eef5;
+  --text-tertiary: #c4d8e6;
+  --text-muted: #a9c4d8;
+  --fg-rgb: 255, 255, 255;
+  --swtor-blue: #ffffff;
+  --swtor-blue-dim: rgba(255, 255, 255, 0.45);
+  --bg-raised: #ffffff;
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --border-light: rgba(255, 255, 255, 0.2);
+  --border-medium: rgba(255, 255, 255, 0.28);
+  background: linear-gradient(180deg, #2f73a0 0%, #245d84 100%);
+  border-bottom: none;
+}
+
+:root[data-theme="republic"] .app-header {
+  border-radius: 0;
+}
+
+/* Active header tab: a white plate with crest-blue text */
+:root[data-theme="republic"] .app-header .tab-btn.active {
+  color: #1d4b6a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+:root[data-theme="republic"] .app-header .tab-btn.active > i {
+  color: #2a6a93;
+}
+
+/* Dropdowns open on white, so they take the page's ink back */
+:root[data-theme="republic"] .app-header .nav-menu-list {
+  --text-primary: #14202b;
+  --text-secondary: #33424f;
+  --text-muted: #5b6b78;
+  --fg-rgb: 20, 32, 43;
+  --swtor-blue: #2a6a93;
+  --swtor-blue-bright: #1d4b6a;
+}
+
+/* Framed panels: thin crest-blue corner brackets, like a holo-plate border */
+:root[data-theme="republic"] :is(.form-card, .explorer-sidebar, .overview-table-box) {
+  --frame: rgba(42, 106, 147, 0.55);
+  background-image:
+    linear-gradient(var(--frame), var(--frame)), linear-gradient(var(--frame), var(--frame)),
+    linear-gradient(var(--frame), var(--frame)), linear-gradient(var(--frame), var(--frame)),
+    linear-gradient(var(--frame), var(--frame)), linear-gradient(var(--frame), var(--frame)),
+    linear-gradient(var(--frame), var(--frame)), linear-gradient(var(--frame), var(--frame));
+  background-size:
+    12px 2px, 2px 12px, 12px 2px, 2px 12px,
+    12px 2px, 2px 12px, 12px 2px, 2px 12px;
+  background-position:
+    top left, top left, top right, top right,
+    bottom left, bottom left, bottom right, bottom right;
+  background-repeat: no-repeat;
+  /* The brackets replace any gradient these had, so give them a solid ground */
+  background-color: var(--bg-card);
+  border-color: #d3dde6;
+}
+
+/* Card titles: small caps-style labels on a faint blue rule */
+:root[data-theme="republic"] .form-card-header {
+  background: linear-gradient(180deg, #f2f7fb 0%, #e8f0f6 100%);
+  border-bottom: 1px solid #c9dae7;
+  color: #1d4b6a;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+}
+
+:root[data-theme="republic"] .form-card-header i {
+  color: #2a6a93;
+}
+
+/* Table heads: a pale crest-blue strip */
+:root[data-theme="republic"] :is(.overview-table, .analysis-table) thead th {
+  background: #e6eff6;
+  color: #1d4b6a;
+}
+
+/* The page under it all: a faint wash of crest blue from the top */
+:root[data-theme="republic"] body {
+  background: linear-gradient(180deg, #e4edf4 0%, #f5f7f9 40%) fixed;
+}
+
+/* ═══ EMPIRE: black, crimson edges, hard angles ═══════════════════════════════ */
+
+/* Header: pure black */
+:root[data-theme="empire"] .app-header {
+  background: linear-gradient(180deg, #0b0b0c 0%, #050505 100%);
+  border-radius: 0;
+}
+
+:root[data-theme="empire"] .app-header h1 {
+  color: #ececec;
+  text-shadow: 0 0 18px rgba(216, 48, 62, 0.45);
+}
+
+/* Header tabs: angled plates; the active one carries a crimson bar */
+:root[data-theme="empire"] .app-header .tab-btn {
+  border-radius: 0;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+
+:root[data-theme="empire"] .app-header .tab-btn.active {
+  background: linear-gradient(180deg, #24191a 0%, #1a1213 100%);
+  box-shadow: inset 0 -2px 0 #d8303e;
+}
+
+/* Square everything: the Empire doesn't round its corners */
+:root[data-theme="empire"] {
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+}
+
+/* Panels: a crimson corner chip at the top left, like a hull marking */
+:root[data-theme="empire"] :is(.form-card-header, .explorer-sidebar, .overview-table-box) {
+  background-image: linear-gradient(135deg, #d8303e 0 9px, transparent 9px);
+  background-repeat: no-repeat;
+  background-color: var(--bg-card);
+}
+
+:root[data-theme="empire"] .form-card-header {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.78rem;
+  padding-left: calc(var(--space-md) + 6px);
+}
+
+:root[data-theme="empire"] .form-card-header i {
+  color: #d8303e;
+}
+
+/* Table heads: uppercase over a crimson rule */
+:root[data-theme="empire"] :is(.overview-table, .analysis-table) thead th {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom-color: rgba(216, 48, 62, 0.55);
+}
+
+/* The page: black with a faint red falloff from the top */
+:root[data-theme="empire"] body {
+  background: radial-gradient(ellipse 80% 40% at 50% -5%, #2a0c10 0%, #050505 70%) fixed;
+}

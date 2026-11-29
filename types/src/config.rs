@@ -1,7 +1,7 @@
 //! Hotkeys, Parsely, alacrity presets and AppConfig
 
 use crate::serde_defaults::{default_lockout_tiers, default_true};
-use crate::{AudioSettings, OverlayProfile, OverlaySettings, history};
+use crate::{AudioSettings, DisplaySettings, OverlayProfile, OverlaySettings, history};
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -189,8 +189,12 @@ pub struct AppConfig {
     #[serde(default = "default_true")]
     pub parsely_percentiles: bool,
 
-    /// Use the light color theme in the main app window (overlays are unaffected).
+    /// Main window theme, text, spacing and motion (overlays are unaffected)
     #[serde(default)]
+    pub display: DisplaySettings,
+
+    /// Pre-theme-picker light switch: read once on load to seed `theme`, never written
+    #[serde(default, skip_serializing)]
     pub light_theme: bool,
 
     /// Raid Summaries "Include flashpoints" switch, remembered across restarts
@@ -284,6 +288,7 @@ impl AppConfig {
             last_viewed_changelog_version: None,
             european_number_format: false,
             parsely_percentiles: true,
+            display: DisplaySettings::default(),
             light_theme: false,
             raid_summaries_include_flashpoints: false,
             lockout_tiers: [true; 3],
