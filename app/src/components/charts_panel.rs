@@ -14,7 +14,7 @@ use crate::components::echarts::{
     register_brush_handler, set_chart_option,
 };
 use crate::components::mirror_names::{display_id, display_name};
-use crate::utils::{css_var, css_var_or, js_set};
+use crate::utils::{css_var, js_set};
 use baras_types::formatting;
 
 /// Sort column for the effects table.
@@ -492,11 +492,7 @@ fn build_hp_chart_option(
     js_set(&y_axis_left, "min", &JsValue::from_f64(0.0));
     js_set(&y_axis_left, "max", &JsValue::from_f64(100.0));
     let y_label_left = js_sys::Object::new();
-    js_set(
-        &y_label_left,
-        "color",
-        &JsValue::from_str(&css_var_or("--lt-yellow", "#f1c40f")),
-    );
+    js_set(&y_label_left, "color", &JsValue::from_str(&css_var("--text-yellow")));
     js_set(&y_axis_left, "axisLabel", &y_label_left);
     let y_split_left = js_sys::Object::new();
     js_set(&y_split_left, "show", &JsValue::FALSE);
@@ -509,11 +505,7 @@ fn build_hp_chart_option(
     js_set(&y_axis_right, "name", &JsValue::from_str("EHT"));
     js_set(&y_axis_right, "position", &JsValue::from_str("right"));
     let y_label_right = js_sys::Object::new();
-    js_set(
-        &y_label_right,
-        "color",
-        &JsValue::from_str(&css_var_or("--lt-green", "#2ecc71")),
-    );
+    js_set(&y_label_right, "color", &JsValue::from_str(&css_var("--text-green")));
     js_set(&y_axis_right, "axisLabel", &y_label_right);
     let y_split_right = js_sys::Object::new();
     js_set(&y_split_right, "show", &JsValue::FALSE);

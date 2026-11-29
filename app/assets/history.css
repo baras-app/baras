@@ -392,7 +392,7 @@
 .history-more-count {
   padding: 0 0.45em;
   border-radius: 8px;
-  background: var(--swtor-blue);
+  background: var(--accent-fill);
   color: #fff;
   font-size: 0.85em;
   font-weight: 600;
@@ -709,11 +709,11 @@
   color: var(--text-secondary);
 }
 
-.lib-tag.nim { color: var(--lt-red, #f08080); background: rgba(220, 60, 60, 0.12); }
+.lib-tag.nim { color: var(--text-red); background: rgba(220, 60, 60, 0.12); }
 .lib-tag.hm { color: var(--text-gold); background: rgba(220, 160, 40, 0.12); }
 .lib-tag.sm { color: var(--color-success); background: var(--color-success-bg); }
 .lib-tag.pvp { color: var(--swtor-blue-bright); background: rgba(74, 158, 255, 0.15); }
-.lib-tag.wb { color: var(--lt-violet, #c58ee8); background: rgba(170, 110, 230, 0.14); }
+.lib-tag.wb { color: var(--text-violet); background: rgba(170, 110, 230, 0.14); }
 .lib-tag.misc { color: var(--text-muted); }
 .lib-tag.dc { color: var(--text-gold); background: none; border: 1px solid rgba(220, 160, 40, 0.35); }
 
@@ -999,14 +999,10 @@
 .run-players-table td.run-deaths-part { color: var(--text-secondary); }
 .run-players-table td.run-active { color: var(--text-secondary); }
 /* One colour per metric; light theme gets deeper shades for contrast */
-.run-m-damage { --metric: #e8875c; }
-.run-m-healing { --metric: #5fd98e; }
-.run-m-taken { --metric: #c58ee8; }
-.run-m-received { --metric: #8cc4ff; }
-:root[data-theme="light"] .run-m-damage { --metric: #b4501f; }
-:root[data-theme="light"] .run-m-healing { --metric: #1e8a4c; }
-:root[data-theme="light"] .run-m-taken { --metric: #7f3fb0; }
-:root[data-theme="light"] .run-m-received { --metric: #1f6fc4; }
+.run-m-damage { --metric: var(--metric-damage); }
+.run-m-healing { --metric: var(--metric-healing); }
+.run-m-taken { --metric: var(--metric-taken); }
+.run-m-received { --metric: var(--text-blue); }
 .run-players-table th.run-metric { color: var(--metric); }
 /* The bar grows from the left, against the top player in the metric */
 .run-m-damage, .run-m-healing, .run-m-taken, .run-m-received {
@@ -1335,7 +1331,7 @@
 
 .subset-chip.tier-story { color: var(--color-success); background: rgba(46, 204, 113, 0.18); }
 .subset-chip.tier-veteran { color: var(--text-gold); background: rgba(220, 160, 40, 0.15); }
-.subset-chip.tier-master { color: var(--lt-red, #f08080); background: rgba(220, 60, 60, 0.15); }
+.subset-chip.tier-master { color: var(--text-red); background: rgba(220, 60, 60, 0.15); }
 .subset-chip.size { color: var(--swtor-blue-bright); background: rgba(74, 158, 255, 0.18); }
 .subset-chip.any { color: var(--text-muted); background: rgba(var(--fg-rgb), 0.06); font-weight: 500; }
 
@@ -1945,7 +1941,7 @@ button.multi-select-group.pickable:hover {
 }
 
 .run-first-death {
-  color: var(--lt-red, hsl(0, 70%, 70%));
+  color: var(--text-red);
 }
 
 .run-player-spec {

@@ -44,32 +44,6 @@ pub fn copy_to_clipboard(text: &str) {
     let _ = js_sys::eval(&format!("navigator.clipboard.writeText(`{escaped}`)"));
 }
 
-/// `css_var`, or `fallback` when the property is unset (the `--lt-*` text
-/// colors exist only in the light theme; dark keeps the original hue).
-pub fn css_var_or(name: &str, fallback: &str) -> String {
-    let v = css_var(name);
-    if v.is_empty() { fallback.to_string() } else { v }
-}
-
-/// Switch the app's color theme by toggling `data-theme` on the root element.
-/// App-wide light theme flag, provided as context so ECharts views (which
-/// resolve CSS vars when they build options) can redraw on toggle
-#[derive(Clone, Copy)]
-pub struct LightTheme(pub dioxus::prelude::Signal<bool>);
-
-pub fn apply_theme(light: bool) {
-    if let Some(root) = web_sys::window()
-        .and_then(|w| w.document())
-        .and_then(|d| d.document_element())
-    {
-        let _ = if light {
-            root.set_attribute("data-theme", "light")
-        } else {
-            root.remove_attribute("data-theme")
-        };
-    }
-}
-
 /// Parse a hex color string (e.g., "#ff0000") to RGBA bytes
 pub fn parse_hex_color(hex: &str) -> Option<Color> {
     let hex = hex.trim_start_matches('#');

@@ -6,14 +6,16 @@
 //! `data-shortcut="<key>"` (also `space`, `arrowleft`, `arrowright`), so buttons own their actions. Up/Down step through
 //! the Analysis encounter list and digits pick its view tab. Shortcuts are
 //! ignored while typing, with a modifier held, or inside a
-//! `data-no-shortcuts` element (hotkey capture). The exception is Ctrl+S,
+//! `data-no-shortcuts` element (hotkey capture). The exceptions are Ctrl+S,
 //! which clicks the open editor form's `data-shortcut-save` button from
-//! anywhere, including its own fields.
+//! anywhere, including its own fields, and Ctrl+[ / Ctrl+], which step
+//! through color themes.
 
 use dioxus::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
 use web_sys::{Document, HtmlElement, KeyboardEvent};
 
+use crate::theme::ThemeCtl;
 use crate::types::{MainTab, UiSessionState};
 
 /// Click-to-dismiss layers, which always sit above drawers
@@ -39,7 +41,7 @@ const TAB_ORDER: [MainTab; 11] = [
     MainTab::Settings,
 ];
 
-pub fn use_app_shortcuts(ui_state: Signal<UiSessionState>) {
+pub fn use_app_shortcuts(ui_state: Signal<UiSessionState>, theme: ThemeCtl) {
     use_hook(move || {
         let Some(document) = web_sys::window().and_then(|w| w.document()) else {
             return;
@@ -51,6 +53,11 @@ pub fn use_app_shortcuts(ui_state: Signal<UiSessionState>) {
             }
             let target = e.target().and_then(|t| t.dyn_into::<HtmlElement>().ok());
             if e.ctrl_key() {
+                if let key @ ("[" | "]") = e.key().as_str() {
+                    theme.request_step(key == "]");
+                    e.prevent_default();
+                    return;
+                }
                 if e.key().eq_ignore_ascii_case("s")
                     && let Some(save) = last_visible(&doc, SAVE)
                 {

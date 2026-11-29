@@ -5,7 +5,8 @@
 
 use dioxus::prelude::*;
 
-use super::helpers::{is_linux, is_macos, save_setting, set_light_theme};
+use super::display_settings::DisplaySettingsSection;
+use super::helpers::{is_linux, is_macos, save_setting};
 use super::parsely_settings::ParselySettings;
 use super::replay_map_settings::ReplayMapSettings;
 use crate::api;
@@ -20,7 +21,6 @@ pub(super) fn SettingsPage(
     mut log_directory: Signal<String>,
     mut is_watching: Signal<bool>,
     mut european_number_format: Signal<bool>,
-    light_theme: Signal<bool>,
     /// Raid frame OCR name recognition is on (always false on macOS)
     mut ocr_enabled: Signal<bool>,
     parsely_guilds: Signal<Vec<String>>,
@@ -171,14 +171,6 @@ pub(super) fn SettingsPage(
                 label { class: "settings-check",
                     input {
                         r#type: "checkbox",
-                        checked: light_theme(),
-                        onchange: move |e| set_light_theme(light_theme, e.checked()),
-                    }
-                    "Light theme"
-                }
-                label { class: "settings-check",
-                    input {
-                        r#type: "checkbox",
                         checked: web_overlay_enabled(),
                         onchange: move |e| {
                             let checked = e.checked();
@@ -238,6 +230,8 @@ pub(super) fn SettingsPage(
                 }
                 p { class: "hint", "Rates each player against their discipline on operation boss kills in the Data Explorer. Downloads the boss's rating table from parsely.io at most once a day." }
             }
+
+            DisplaySettingsSection {}
 
             div { class: "settings-section",
                 h4 { "Global Hotkeys" }

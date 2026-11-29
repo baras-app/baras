@@ -55,6 +55,11 @@ impl ToastManager {
     /// closed so it can't be missed. Maximum 5 toasts are shown at once -
     /// oldest is removed if exceeded.
     pub fn show(&mut self, message: impl Into<String>, severity: ToastSeverity) {
+        self.show_id(message, severity);
+    }
+
+    /// `show`, returning the toast's id for `dismiss`
+    pub fn show_id(&mut self, message: impl Into<String>, severity: ToastSeverity) -> u32 {
         let id = *self.next_id.peek();
         *self.next_id.write() += 1;
 
@@ -77,6 +82,7 @@ impl ToastManager {
         if matches!(severity, ToastSeverity::Success | ToastSeverity::Info) {
             self.dismiss_after(id, 5000);
         }
+        id
     }
 
     /// Auto-dismiss on a plain browser task rather than a Dioxus `spawn`: toasts

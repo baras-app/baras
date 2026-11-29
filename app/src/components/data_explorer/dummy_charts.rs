@@ -21,7 +21,8 @@ use crate::components::echarts::{
     set_js_fn, set_option_replace,
 };
 use crate::components::mirror_names::{display_id, display_name};
-use crate::utils::{LightTheme, css_var};
+use crate::theme::ActiveTheme;
+use crate::utils::css_var;
 
 const TIMELINE_ID: &str = "dummy-gcd-timeline";
 const DENSITY_ID: &str = "dummy-gcd-density";
@@ -171,7 +172,7 @@ pub(super) fn PressTimeline(
     european: bool,
 ) -> Element {
     let handler: Rc<RefCell<Option<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(None)));
-    let light_theme = try_use_context::<LightTheme>();
+    let active_theme = try_use_context::<ActiveTheme>();
     // Icons for the tooltip, looked up once per parse and naming preference
     use_effect(move || {
         let ids: BTreeSet<i64> = parse
@@ -196,7 +197,7 @@ pub(super) fn PressTimeline(
         });
     });
     use_effect(move || {
-        if let Some(LightTheme(t)) = light_theme {
+        if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }
         let Some(option) = parse
@@ -424,9 +425,9 @@ pub(super) fn IntervalDensity(
     hovered: ReadSignal<Option<i64>>,
     european: bool,
 ) -> Element {
-    let light_theme = try_use_context::<LightTheme>();
+    let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
-        if let Some(LightTheme(t)) = light_theme {
+        if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }
         let hover = hovered();

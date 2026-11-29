@@ -1,0 +1,64 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   COLOR VISION — remaps metric and status colors for <html data-vision="…">,
+   on top of whichever theme is active (this file loads after the themes).
+
+   Red/green carries most meaning in a parse (damage vs healing, wipe vs kill),
+   so protanopia and deuteranopia move it onto the orange/blue axis (Okabe-Ito
+   palette); tritanopia keeps red/teal and drops blue vs yellow. Metrics that
+   would still collide are separated by lightness. Light themes get darker
+   shades of the same hues for contrast on pale surfaces.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Protanopia and deuteranopia: orange vs blue ───────────────────────────── */
+:root:is([data-vision="protanopia"], [data-vision="deuteranopia"]) {
+  --metric-damage: #e8a33a;
+  --metric-healing: #62b8ec;
+  --metric-effective-healing: #a8d8f4;
+  --metric-shield: #8f9cff;
+  --metric-taken: #e48cbc;
+  --metric-threat: #ece070;
+  --text-red: #ef8a3c;
+  --text-green: #62b8ec;
+  --color-error: #ef8a3c;
+  --color-success: #62b8ec;
+}
+
+:root:is([data-vision="protanopia"], [data-vision="deuteranopia"])[data-scheme="light"] {
+  --metric-damage: #a96200;
+  --metric-healing: #0068a8;
+  --metric-effective-healing: #2f8cc4;
+  --metric-shield: #4a52c8;
+  --metric-taken: #a5427c;
+  --metric-threat: #7a6d00;
+  --text-red: #b04f00;
+  --text-green: #0068a8;
+  --color-error: #b04f00;
+  --color-success: #0068a8;
+}
+
+/* ─── Tritanopia: red vs teal ───────────────────────────────────────────────── */
+:root[data-vision="tritanopia"] {
+  --metric-damage: #f2706e;
+  --metric-healing: #3ccac4;
+  --metric-effective-healing: #a2e6e2;
+  --metric-shield: #e6e6e6;
+  --metric-taken: #f7a8c8;
+  --metric-threat: #9aa6ae;
+  --text-red: #f2706e;
+  --text-green: #3ccac4;
+  --color-error: #f2706e;
+  --color-success: #3ccac4;
+}
+
+:root[data-vision="tritanopia"][data-scheme="light"] {
+  --metric-damage: #c0352b;
+  --metric-healing: #00807c;
+  --metric-effective-healing: #2a9e99;
+  --metric-shield: #3d3d3d;
+  --metric-taken: #b0306e;
+  --metric-threat: #6f7a82;
+  --text-red: #c0352b;
+  --text-green: #00807c;
+  --color-error: #c0352b;
+  --color-success: #00807c;
+}

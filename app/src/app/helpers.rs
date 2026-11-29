@@ -35,13 +35,6 @@ pub(super) fn is_linux() -> bool {
 // Parsely Guild Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Apply the theme now and persist it (header toggle and Settings checkbox)
-pub(super) fn set_light_theme(mut light_theme: Signal<bool>, on: bool) {
-    light_theme.set(on);
-    crate::utils::apply_theme(on);
-    save_setting("settings", move |cfg| cfg.light_theme = on);
-}
-
 /// Persist guild fields (`guilds` + `selected_guild`) to the config without
 /// touching unrelated parsely settings. Used by add/remove handlers so the
 /// chip list stays in sync with what the upload modal sees.

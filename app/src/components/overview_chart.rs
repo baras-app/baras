@@ -17,7 +17,8 @@ use crate::components::echarts::{
 use baras_types::OverviewColumn;
 
 use crate::components::overview_columns::{Group, column};
-use crate::utils::{LightTheme, css_var};
+use crate::theme::ActiveTheme;
+use crate::utils::css_var;
 
 const CHART_ID: &str = "overview-group-chart";
 /// Categorical slots (validated order); past sixteen players the rest fold
@@ -217,9 +218,7 @@ fn build_option(
         })
         .collect();
     if !marks.is_empty() {
-        let red = Some(css_var("--lt-red"))
-            .filter(|c| !c.is_empty())
-            .unwrap_or_else(|| "#e74c3c".into());
+        let red = css_var("--text-red");
         series.push(json!({
             "type": "line", "id": DEATHS_ID, "data": [],
             "markLine": {
@@ -276,7 +275,7 @@ pub fn OverviewGroupChart(
     let roster: Vec<String> = rows.iter().map(|r| r.name.clone()).collect();
     // Colours resolve from CSS when the option is built; reading the theme
     // subscribes this render, so a theme flip rebuilds the option
-    if let Some(LightTheme(t)) = try_use_context::<LightTheme>() {
+    if let Some(ActiveTheme(t)) = try_use_context::<ActiveTheme>() {
         let _ = t();
     }
 
@@ -493,8 +492,8 @@ fn build_alive_option(data: &GroupTimeSeries, roster: &[String], deaths: &[Playe
         })
         .collect();
 
-    let green = css_var("--lt-green");
-    let red = css_var("--lt-red");
+    let green = css_var("--text-green");
+    let red = css_var("--text-red");
     let highlight = css_var("--text-primary");
     let max_spans = spans.iter().map(Vec::len).max().unwrap_or(0);
     let series: Vec<Value> = (0..max_spans)
