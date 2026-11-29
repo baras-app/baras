@@ -140,6 +140,14 @@ HUE_CONTRAST = 4.5
 MUTED_CONTRAST = 4.0
 
 
+# Series 9-16 (16-player charts) aren't palette hues; dark themes inherit dark.css's,
+# light themes need light.css's darker set to stay readable on a pale plot
+LIGHT_SERIES_TAIL = {
+    f"series-{i + 9}": c for i, c in enumerate(
+        ("#0f8fa3", "#6a8a00", "#a23bb3", "#8f5a2e", "#5e6f85", "#b39b00", "#9a2a52", "#3f9e7c"))
+}
+
+
 def tokens(light, bg, fg, muted, accent, gold, hues, extras):
     b0, b1, b2, b3 = bg
     surface = b2 if light else mix(b1, b2, 0.4)
@@ -208,6 +216,7 @@ def tokens(light, bg, fg, muted, accent, gold, hues, extras):
         "text-accent": mix(accent, fg, 0.15),
         "text-heading": mix(accent, fg, 0.3),
         "text-disabled": mix(muted, b1, 0.4),
+        **LIGHT_SERIES_TAIL,
         "phase-l": "78%",
         "chart-bg": mix(b0, b1, 0.3),
         "bg-body": b1,
