@@ -863,16 +863,18 @@ impl RaidOverlay {
         self.needs_render = true;
     }
 
-    /// The frame only shows them in move mode
+    /// The frame only shows them in move mode, bottom-centre so the corners
+    /// stay free for lining up with the game's raid frame
     fn set_grid_steppers(&mut self) {
+        self.frame.set_steppers_centered(true);
         self.frame.set_steppers(vec![
             Stepper {
                 id: StepperId::RaidRows,
-                label: format!("Rows {}", self.layout.rows),
+                label: format!("R {}", self.layout.rows),
             },
             Stepper {
                 id: StepperId::RaidColumns,
-                label: format!("Columns {}", self.layout.columns),
+                label: format!("C {}", self.layout.columns),
             },
         ]);
     }
