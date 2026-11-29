@@ -651,6 +651,7 @@ impl EventProcessor {
         }
 
         self.update_area_from_event(event, cache);
+        cache.pvp_match_over = false;
 
         // Flashpoint run clocks start on entry rather than at the first pull
         // (the game logs entry twice; the first line carries no difficulty)

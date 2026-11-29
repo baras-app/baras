@@ -121,7 +121,10 @@ fn handle_not_started(
     // Still in combat from leftover adds, so no EnterCombat will come for this pull
     let boss_pulled = cache.current_encounter().is_some_and(|e| e.detect_boss_pull(event));
 
-    if effect_id == effect_id::ENTERCOMBAT || pvp_round_started || boss_pulled {
+    // Combat on the scoreboard screen after the match ended isn't a fight
+    let after_pvp_match = cache.pvp_match_over && cache.current_encounter().is_some_and(|e| e.is_pvp());
+
+    if (effect_id == effect_id::ENTERCOMBAT || pvp_round_started || boss_pulled) && !after_pvp_match {
         if let Some(enc) = cache.current_encounter_mut() {
             enc.state = EncounterState::InCombat;
             enc.enter_combat_time = Some(timestamp);
