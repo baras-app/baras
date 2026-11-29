@@ -25,6 +25,7 @@ mod metric_values;
 mod notes;
 mod operation_timer;
 mod personal;
+mod pvp_scorecard;
 mod raid;
 mod raid_grid;
 mod samples;
@@ -44,6 +45,7 @@ pub use metric::{MetricData, MetricEntry, MetricOverlay};
 pub use notes::{NotesConfig, NotesData, NotesOverlay};
 pub use operation_timer::{OperationTimerConfig, OperationTimerData, OperationTimerOverlay};
 pub use personal::{PersonalOverlay, PersonalStats};
+pub use pvp_scorecard::{PvpScorecardConfig, PvpScorecardData, PvpScorecardOverlay};
 pub use raid::{
     // Effect config bounds (for UI sliders, validation, etc.)
     EFFECT_OFFSET_DEFAULT,
@@ -143,6 +145,8 @@ pub enum OverlayData {
     AbilityQueue(AbilityQueueData),
     /// Enemy HP frames (PvP)
     EnemyFrames(EnemyFramesData),
+    /// Local player's PvP scorecard (None = nothing to show)
+    PvpScorecard(Option<PvpScorecardData>),
     /// Recently cast abilities (local player)
     AbilityCast(AbilityCastData),
 }
@@ -205,6 +209,8 @@ pub enum OverlayConfigUpdate {
     EnemyFrames(EnemyFramesConfig, bool),
     /// Config for ability cast overlay
     AbilityCast(AbilityCastConfig),
+    /// Config for PvP scorecard overlay (+ european)
+    PvpScorecard(PvpScorecardConfig, bool),
 }
 
 /// Position information for an overlay
