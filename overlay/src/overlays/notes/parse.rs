@@ -69,16 +69,14 @@ pub(super) fn parse_lines(text: &str) -> Vec<NotesLine> {
         // Table rows: | a | b |
         if let Some(inner) = trimmed.strip_prefix('|').and_then(|t| t.strip_suffix('|')) {
             let raw: Vec<&str> = inner.split('|').map(str::trim).collect();
-            // |---|:--:| separator: the row above it is the table header
-            if raw
-                .iter()
-                .all(|c| !c.is_empty() && c.chars().all(|ch| matches!(ch, '-' | ':')))
+            // |---|:--:| separator right under a table's first row makes that row the header
+            let above_is_row = |back: usize| lines.len().checked_sub(back).is_some_and(|i| lines[i].is_table_row());
+            if raw.iter().all(|c| is_separator_cell(c))
+                && above_is_row(1)
+                && !above_is_row(2)
+                && let Some(prev) = lines.last_mut()
             {
-                if let Some(prev) = lines.last_mut()
-                    && prev.is_table_row()
-                {
-                    prev.cells.iter_mut().flatten().for_each(|s| s.bold = true);
-                }
+                prev.cells.iter_mut().flatten().for_each(|s| s.bold = true);
                 continue;
             }
             let cells = raw.into_iter().map(parse_inline_spans).collect();
@@ -119,6 +117,11 @@ pub(super) fn parse_lines(text: &str) -> Vec<NotesLine> {
     }
 
     lines
+}
+
+/// `---`, `:--`, `:-:`: three or more of `-`/`:`, so a lone `-` stays a data cell
+fn is_separator_cell(cell: &str) -> bool {
+    cell.len() >= 3 && cell.contains('-') && cell.bytes().all(|b| matches!(b, b'-' | b':'))
 }
 
 fn prefixed(prefix: String, content: &str) -> NotesLine {
