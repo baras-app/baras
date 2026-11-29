@@ -178,6 +178,10 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                         .cloned()
                                 });
 
+                                let instance_secs = crate::components::encounter_types::time_in_instance(area_encounters);
+                                // Open world has neither: the count joins the name on one line
+                                let one_line = difficulty.is_none() && instance_secs.is_none();
+
                                 rsx! {
                                     // Area header (collapsible)
                                     div {
@@ -193,19 +197,23 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                         },
                                         i { class: "fa-solid {chevron_class} collapse-icon" }
                                         // Name on its own line so the meta and button never squeeze it
-                                        div { class: "section-lines",
+                                        div { class: if one_line { "section-lines one-line" } else { "section-lines" },
                                             span { class: "section-area", title: "{area_name}", "{area_name}" }
+                                            if one_line {
+                                                span { class: "section-count", " ({area_encounters.len()})" }
+                                            } else {
                                             div { class: "section-meta",
                                                 if let Some(diff) = difficulty {
                                                     span { class: "section-difficulty", title: "{diff}", "{baras_types::history::short_difficulty(&diff)} • " }
                                                 }
-                                                if let Some(secs) = crate::components::encounter_types::time_in_instance(area_encounters) {
+                                                if let Some(secs) = instance_secs {
                                                     span { class: "section-difficulty", title: "Time in this instance",
                                                         i { class: "fa-regular fa-clock" }
                                                         " {formatting::format_duration(secs)}"
                                                     }
                                                 }
                                                 span { class: "section-count", " ({area_encounters.len()})" }
+                                            }
                                             }
                                         }
                                         if let Some(link) = run_link {
