@@ -6484,10 +6484,12 @@ a.contributor-name:hover {
   color: var(--text-primary);
 }
 
+/* Tinted like .btn-primary, not a solid accent fill: a full-strength fill
+   glares in themes with a pale accent */
 .toggle-btn.active {
-  background: var(--swtor-blue);
-  border-color: var(--swtor-blue);
-  color: #fff;
+  background: var(--blue-alpha-20);
+  border-color: var(--border-accent-heavy);
+  color: var(--text-accent);
   font-weight: 600;
 }
 
@@ -8076,6 +8078,12 @@ a.contributor-name:hover {
   margin-top: var(--space-md);
   padding-top: var(--space-md);
   border-top: 1px solid var(--border-subtle);
+}
+
+/* A plain field after a sub-section (Refresh Scope under "Refreshed by"):
+   spaced off it, without a rule of its own */
+.form-subsection + .field {
+  margin-top: var(--space-md);
 }
 
 .form-subsection-title {
