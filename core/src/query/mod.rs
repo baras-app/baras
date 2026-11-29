@@ -134,17 +134,20 @@ impl QueryContext {
         }
     }
 
-    /// Register a parquet file for querying.
+    /// Register a parquet file and hold it for querying.
     /// - If same file is already registered: no-op (fast path)
     /// - If different file: creates a FRESH SessionContext to clear all caches
-    pub async fn register_parquet(&self, path: &Path) -> Result<(), String> {
+    ///
+    /// The returned guard keeps this file registered until it is dropped, so a
+    /// concurrent query for another source can't swap the table mid-query.
+    pub async fn register_parquet(&self, path: &Path) -> Result<QueryContextGuard<'_>, String> {
         // Fast path: check if already registered (read lock only)
         {
             let state = self.state.read().await;
             if let RegisteredSource::Parquet(ref registered_path) = state.current_source
                 && registered_path == path
             {
-                return Ok(());
+                return Ok(QueryContextGuard { guard: state });
             }
         }
 
@@ -155,7 +158,7 @@ impl QueryContext {
         if let RegisteredSource::Parquet(ref registered_path) = state.current_source
             && registered_path == path
         {
-            return Ok(());
+            return Ok(QueryContextGuard { guard: state.downgrade() });
         }
 
         // Create a FRESH SessionContext to clear all internal DataFusion state
@@ -170,7 +173,7 @@ impl QueryContext {
             .map_err(|e| e.to_string())?;
 
         state.current_source = RegisteredSource::Parquet(path.to_path_buf());
-        Ok(())
+        Ok(QueryContextGuard { guard: state.downgrade() })
     }
 
     /// Point the context at the live event buffer.
@@ -178,10 +181,14 @@ impl QueryContext {
     /// A poll fires several queries against a buffer that only ever grows, so
     /// this converts just the rows added since the previous call and does
     /// nothing at all when there are none.
-    pub async fn register_live(&self, writer: &EncounterWriter) -> Result<(), String> {
+    /// Like [`Self::register_parquet`], the guard holds the live table until dropped.
+    pub async fn register_live(&self, writer: &EncounterWriter) -> Result<QueryContextGuard<'_>, String> {
         let mut state = self.state.write().await;
-        let state = &mut *state;
+        Self::refresh_live(&mut state, writer)?;
+        Ok(QueryContextGuard { guard: state.downgrade() })
+    }
 
+    fn refresh_live(state: &mut QueryContextState, writer: &EncounterWriter) -> Result<(), String> {
         // A cleared buffer is a new encounter: nothing converted so far applies.
         if state
             .live
@@ -231,17 +238,9 @@ impl QueryContext {
         state.current_source = RegisteredSource::None;
         state.live = None;
     }
-
-    /// Create an EncounterQuery that uses the current context.
-    /// Acquires a read lock for the duration of the query.
-    pub async fn query(&self) -> QueryContextGuard<'_> {
-        QueryContextGuard {
-            guard: self.state.read().await,
-        }
-    }
 }
 
-/// RAII guard that holds a read lock on the QueryContext
+/// Read lock on the QueryContext, obtained by registering the source to query
 pub struct QueryContextGuard<'a> {
     guard: tokio::sync::RwLockReadGuard<'a, QueryContextState>,
 }

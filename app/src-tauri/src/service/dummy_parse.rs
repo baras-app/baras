@@ -41,9 +41,8 @@ impl ServiceHandle {
             )
         };
 
-        self.register_encounter(Some(encounter_idx)).await?;
         {
-            let ctx = self.shared.query_context.query().await;
+            let ctx = self.register_encounter(Some(encounter_idx)).await?;
             let query = ctx.query();
             (parse.crit_pct, parse.crit_damage_pct) = query.query_crit_shares(&source_name).await?;
             parse.gcd = query.query_gcd_analysis(&source_name).await?;
