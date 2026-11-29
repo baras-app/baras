@@ -69,6 +69,9 @@ pub struct EncounterSummary {
     /// Arena round that ended its best-of-3 match
     #[serde(default)]
     pub pvp_match_end: bool,
+    /// Local player's scoreboard counters (PvP only)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pvp_score: Option<super::PvpScore>,
     /// Local player's damage taken per source (rate = encounter-wide DTPS here)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incoming_damage: Vec<super::metrics::IncomingDamageRow>,
@@ -743,6 +746,7 @@ pub fn create_encounter_summary(
             .then(|| encounter.arena_outcome.unwrap_or(PvpOutcome::Unknown)),
         is_warzone: pvp_area_kind(area_id_for_classification) == Some(PvpAreaKind::Warzone),
         pvp_match_end: encounter.pvp_match_end,
+        pvp_score: encounter.is_pvp().then(|| encounter.pvp_score.clone()),
         incoming_damage,
         area_name: encounter_area_name,
         area_id: area_id_for_classification,

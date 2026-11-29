@@ -7,8 +7,8 @@
 
 use chrono::NaiveDateTime;
 
-use crate::combat_log::CombatEvent;
-use crate::encounter::EncounterState;
+use crate::combat_log::{CombatEvent, EntityType};
+use crate::encounter::{EncounterState, PvpFaction};
 use crate::game_data::{ARENA_ROUND_END_ABILITY_IDS, REBIRTH_ABILITY_ID, effect_id, effect_type_id};
 use crate::state::SessionCache;
 
@@ -121,8 +121,10 @@ fn end_pvp_match(
     reason: &str,
 ) {
     let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
+    let medals = cache.pvp_medals;
 
     if let Some(enc) = cache.current_encounter_mut() {
+        enc.pvp_score.medals = medals;
         enc.exit_combat_time = Some(exit_time);
         enc.state = EncounterState::PostCombat { exit_time };
         let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
@@ -157,6 +159,13 @@ fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool
 
     if event.effect.effect_id == effect_id::DAMAGE {
         enc.last_damage_time = Some(event.timestamp);
+        let target_id = event.target_entity.log_id;
+        if event.source_entity.log_id == local_player_id
+            && event.target_entity.entity_type == EntityType::Player
+            && enc.pvp_factions.faction_of(target_id, local_player_id) == Some(PvpFaction::Enemy)
+        {
+            enc.pvp_score.record_hit(target_id, event.timestamp);
+        }
     } else if event.effect.effect_id == effect_id::EXITCOMBAT {
         // Doesn't end the match, but becomes the backdate anchor when the
         // player zones out (warzone end, arena early-quit).

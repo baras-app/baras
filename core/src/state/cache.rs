@@ -87,6 +87,10 @@ pub struct SessionCache {
     /// True if the log file started without an AreaEntered event
     /// (e.g., crash/disconnect caused SWTOR to resume logging without area context)
     pub missing_area: bool,
+
+    // PvP
+    /// Local player's "Medals Earned This Match" charges; reset on entering a PvP area
+    pub pvp_medals: u32,
 }
 
 /// The instance being played, as its visits in this log have shown it.
@@ -133,6 +137,7 @@ impl SessionCache {
             last_combat_exit_time: None,
             character_mismatch: false,
             missing_area: false,
+            pvp_medals: 0,
         };
         cache.push_new_encounter();
         cache

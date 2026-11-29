@@ -6,6 +6,7 @@ pub mod effect_instance;
 pub mod entity_info;
 pub mod metrics;
 pub mod pvp_faction;
+pub mod pvp_score;
 pub mod shielding;
 pub mod summary;
 
@@ -13,6 +14,7 @@ pub use challenge::{ChallengeTracker, ChallengeValue};
 pub use combat::{ActiveBoss, CombatEncounter, ProcessingMode};
 pub use effect_instance::EffectInstance;
 pub use pvp_faction::{PvpFaction, PvpFactionMap, PvpFactionTracker, PvpOutcome};
+pub use pvp_score::PvpScore;
 pub use shielding::ShieldContext;
 
 use chrono::NaiveDateTime;

@@ -58,6 +58,10 @@ pub const ARENA_ROUND_END_ABILITY_IDS: [i64; 2] = [
     813707324030976,    // Heal Target (every round end)
 ];
 
+/// "Medals Earned This Match": its charges are the local player's running
+/// medal count for the whole match (keeps counting across arena rounds).
+pub const MEDALS_EFFECT_ID: i64 = 832699669413888;
+
 /// Display label for a PvP area's match type
 pub fn pvp_match_label(area_id: i64) -> &'static str {
     match pvp_area_kind(area_id) {
