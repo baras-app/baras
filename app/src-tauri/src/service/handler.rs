@@ -15,8 +15,8 @@ use baras_core::history::{now_iso, start_ms_of};
 use baras_core::query::{
     AbilityBreakdown, BreakdownMode, CombatLogFilters, CombatLogFindMatch, CombatLogRow, CombatLogSortColumn,
     DamageTakenSummary, DataTab, EffectChartData, EffectUptimeCell, EffectWindow, EncounterTimeline, EntityBreakdown,
-    GroupMetric, GroupTimeSeries, HpPoint, NpcHealthRow, PlayerDeath, RaidDebuffReport, RaidOverviewRow, ReplayData,
-    SortDirection, ThreatReport, TimeRange, TimeSeriesPoint,
+    GroupMetric, GroupTimeSeries, HpPoint, NpcHealthRow, PlayerDeath, QueryContextGuard, RaidDebuffReport,
+    RaidOverviewRow, ReplayData, SortDirection, ThreatReport, TimeRange, TimeSeriesPoint,
 };
 use baras_types::ReplayEntityKind;
 use baras_types::history::{
@@ -1020,14 +1020,10 @@ impl ServiceHandle {
         breakdown_mode: Option<BreakdownMode>,
         duration_secs: Option<f32>,
     ) -> Result<Vec<AbilityBreakdown>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
         let types_ref: Option<Vec<&str>> = entity_types.as_ref().map(|v| v.iter().map(|s| s.as_str()).collect());
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .query_breakdown(
                 tab,
                 entity_name.as_deref(),
@@ -1049,14 +1045,10 @@ impl ServiceHandle {
         time_range: Option<TimeRange>,
         entity_types: Option<Vec<String>>,
     ) -> Result<DamageTakenSummary, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
         let types_ref: Option<Vec<&str>> = entity_types.as_ref().map(|v| v.iter().map(|s| s.as_str()).collect());
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .query_damage_taken_summary(&entity_name, entity_id, time_range.as_ref(), types_ref.as_deref())
             .await
     }
@@ -1068,15 +1060,9 @@ impl ServiceHandle {
         encounter_idx: Option<u32>,
         time_range: Option<TimeRange>,
     ) -> Result<Vec<EntityBreakdown>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
-            .breakdown_by_entity(tab, time_range.as_ref())
-            .await
+        ctx.query().breakdown_by_entity(tab, time_range.as_ref()).await
     }
 
     /// Query raid overview - aggregated stats per player.
@@ -1100,7 +1086,7 @@ impl ServiceHandle {
         // PvP encounters get friend/enemy faction classification
         let mut is_pvp = false;
 
-        if let Some(idx) = encounter_idx {
+        let ctx = if let Some(idx) = encounter_idx {
             // Historical query: get discipline info from that encounter's summary
             // This captures the discipline each player had AT THAT TIME
             if let Some(cache) = session.session_cache.as_ref()
@@ -1132,7 +1118,7 @@ impl ServiceHandle {
             if !path.exists() {
                 return Err(format!("Encounter file not found: {:?}", path));
             }
-            self.shared.query_context.register_parquet(&path).await?;
+            self.shared.query_context.register_parquet(&path).await?
         } else {
             // Live query: use session-level registry (current disciplines)
             if let Some(cache) = session.session_cache.as_ref() {
@@ -1154,14 +1140,10 @@ impl ServiceHandle {
             }
 
             let writer = session.encounter_writer().ok_or("No live encounter buffer")?;
-            self.shared.query_context.register_live(writer).await?;
-        }
+            self.shared.query_context.register_live(writer).await?
+        };
 
-        let mut results = self
-            .shared
-            .query_context
-            .query()
-            .await
+        let mut results = ctx
             .query()
             .query_raid_overview(time_range.as_ref(), duration_secs, is_pvp)
             .await?;
@@ -1190,13 +1172,9 @@ impl ServiceHandle {
         source_name: Option<String>,
         time_range: Option<TimeRange>,
     ) -> Result<Vec<TimeSeriesPoint>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .dps_over_time(bucket_ms, source_name.as_deref(), time_range.as_ref())
             .await
     }
@@ -1209,12 +1187,8 @@ impl ServiceHandle {
         metric: GroupMetric,
         time_range: Option<TimeRange>,
     ) -> Result<GroupTimeSeries, String> {
-        self.register_encounter(encounter_idx).await?;
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        let ctx = self.register_encounter(encounter_idx).await?;
+        ctx.query()
             .group_over_time(bucket_ms, metric, time_range.as_ref())
             .await
     }
@@ -1227,12 +1201,8 @@ impl ServiceHandle {
         time_range: Option<TimeRange>,
         duration_secs: f32,
     ) -> Result<Vec<EffectUptimeCell>, String> {
-        self.register_encounter(encounter_idx).await?;
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        let ctx = self.register_encounter(encounter_idx).await?;
+        ctx.query()
             .effect_uptime_by_target(&source, time_range.as_ref(), duration_secs)
             .await
     }
@@ -1243,21 +1213,15 @@ impl ServiceHandle {
         encounter_idx: Option<u32>,
         time_range: Option<TimeRange>,
     ) -> Result<RaidDebuffReport, String> {
-        self.register_encounter(encounter_idx).await?;
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
-            .raid_debuffs(time_range.as_ref())
-            .await
+        let ctx = self.register_encounter(encounter_idx).await?;
+        ctx.query().raid_debuffs(time_range.as_ref()).await
     }
 
     /// Movement, casts and effects of the whole fight (Replay tab), with each
     /// player's icons from the encounter's summary.
     pub async fn query_replay(&self, encounter_idx: Option<u32>) -> Result<ReplayData, String> {
-        self.register_encounter(encounter_idx).await?;
-        let mut data = self.shared.query_context.query().await.query().replay().await?;
+        // Guard dropped before the session lock below is taken
+        let mut data = self.register_encounter(encounter_idx).await?.query().replay().await?;
 
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
@@ -1296,13 +1260,17 @@ impl ServiceHandle {
 
     /// Enemy and player targets over the whole fight, taunts and threat drops (Aggro tab).
     pub async fn query_threat_report(&self, encounter_idx: Option<u32>) -> Result<ThreatReport, String> {
-        self.register_encounter(encounter_idx).await?;
-        self.shared.query_context.query().await.query().threat_report().await
+        self.register_encounter(encounter_idx)
+            .await?
+            .query()
+            .threat_report()
+            .await
     }
 
     /// Point the query context at an encounter's parquet file, or at the live
     /// buffer when `encounter_idx` is None.
-    pub(super) async fn register_encounter(&self, encounter_idx: Option<u32>) -> Result<(), String> {
+    /// Register the encounter's events and hold them for the query run on the guard.
+    pub(super) async fn register_encounter(&self, encounter_idx: Option<u32>) -> Result<QueryContextGuard<'_>, String> {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
@@ -1321,15 +1289,9 @@ impl ServiceHandle {
 
     /// Query encounter timeline with phase segments.
     pub async fn query_encounter_timeline(&self, encounter_idx: Option<u32>) -> Result<EncounterTimeline, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
-            .encounter_timeline()
-            .await
+        ctx.query().encounter_timeline().await
     }
 
     /// Query HPS over time for a specific encounter.
@@ -1340,13 +1302,9 @@ impl ServiceHandle {
         source_name: Option<String>,
         time_range: Option<TimeRange>,
     ) -> Result<Vec<TimeSeriesPoint>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .hps_over_time(bucket_ms, source_name.as_deref(), time_range.as_ref())
             .await
     }
@@ -1359,13 +1317,9 @@ impl ServiceHandle {
         source_name: Option<String>,
         time_range: Option<TimeRange>,
     ) -> Result<Vec<TimeSeriesPoint>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .ehps_over_time(bucket_ms, source_name.as_deref(), time_range.as_ref())
             .await
     }
@@ -1378,13 +1332,9 @@ impl ServiceHandle {
         target_name: Option<String>,
         time_range: Option<TimeRange>,
     ) -> Result<Vec<TimeSeriesPoint>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .eht_over_time(bucket_ms, target_name.as_deref(), time_range.as_ref())
             .await
     }
@@ -1397,13 +1347,9 @@ impl ServiceHandle {
         target_name: Option<String>,
         time_range: Option<TimeRange>,
     ) -> Result<Vec<TimeSeriesPoint>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .dtps_over_time(bucket_ms, target_name.as_deref(), time_range.as_ref())
             .await
     }
@@ -1416,13 +1362,9 @@ impl ServiceHandle {
         target_name: Option<String>,
         time_range: Option<TimeRange>,
     ) -> Result<Vec<HpPoint>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .hp_over_time(bucket_ms, target_name.as_deref(), time_range.as_ref())
             .await
     }
@@ -1436,13 +1378,9 @@ impl ServiceHandle {
         duration_secs: f32,
         source_filter: Option<String>,
     ) -> Result<Vec<EffectChartData>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .query_effect_uptime(
                 target_name.as_deref(),
                 time_range.as_ref(),
@@ -1462,13 +1400,9 @@ impl ServiceHandle {
         duration_secs: f32,
         source_filter: Option<String>,
     ) -> Result<Vec<EffectWindow>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .query_effect_windows(
                 effect_id,
                 target_name.as_deref(),
@@ -1493,13 +1427,9 @@ impl ServiceHandle {
         sort_column: CombatLogSortColumn,
         sort_direction: SortDirection,
     ) -> Result<Vec<CombatLogRow>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .query_combat_log(
                 offset,
                 limit,
@@ -1524,13 +1454,9 @@ impl ServiceHandle {
         time_range: Option<TimeRange>,
         event_filters: Option<CombatLogFilters>,
     ) -> Result<u64, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .query_combat_log_count(
                 source_filter.as_deref(),
                 target_filter.as_deref(),
@@ -1554,13 +1480,9 @@ impl ServiceHandle {
         sort_column: CombatLogSortColumn,
         sort_direction: SortDirection,
     ) -> Result<Vec<CombatLogFindMatch>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        let result = self
-            .shared
-            .query_context
-            .query()
-            .await
+        let result = ctx
             .query()
             .query_combat_log_find(
                 &find_text,
@@ -1585,15 +1507,9 @@ impl ServiceHandle {
         &self,
         encounter_idx: Option<u32>,
     ) -> Result<baras_types::GroupedEntityNames, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
-            .query_source_names()
-            .await
+        ctx.query().query_source_names().await
     }
 
     /// Get distinct target names for combat log filter dropdown, grouped by entity type.
@@ -1601,15 +1517,9 @@ impl ServiceHandle {
         &self,
         encounter_idx: Option<u32>,
     ) -> Result<baras_types::GroupedEntityNames, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
-            .query_target_names()
-            .await
+        ctx.query().query_target_names().await
     }
 
     /// Query player deaths in an encounter.
@@ -1621,7 +1531,7 @@ impl ServiceHandle {
         // PvP encounters get friend/enemy death classification
         let mut is_pvp = false;
 
-        if let Some(idx) = encounter_idx {
+        let ctx = if let Some(idx) = encounter_idx {
             if let Some(cache) = session.session_cache.as_ref() {
                 is_pvp = cache
                     .encounter_history
@@ -1635,7 +1545,7 @@ impl ServiceHandle {
             if !path.exists() {
                 return Err(format!("Encounter file not found: {:?}", path));
             }
-            self.shared.query_context.register_parquet(&path).await?;
+            self.shared.query_context.register_parquet(&path).await?
         } else {
             if let Some(cache) = session.session_cache.as_ref() {
                 is_pvp = cache
@@ -1644,16 +1554,10 @@ impl ServiceHandle {
                     .is_some_and(baras_core::game_data::is_pvp_area);
             }
             let writer = session.encounter_writer().ok_or("No live encounter buffer")?;
-            self.shared.query_context.register_live(writer).await?;
-        }
+            self.shared.query_context.register_live(writer).await?
+        };
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
-            .query_player_deaths(is_pvp)
-            .await
+        ctx.query().query_player_deaths(is_pvp).await
     }
 
     /// Query a death recap for one player death in an encounter.
@@ -1663,15 +1567,9 @@ impl ServiceHandle {
         player_name: String,
         death_time_secs: f32,
     ) -> Result<baras_types::DeathRecap, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
-            .query_death_recap(&player_name, death_time_secs)
-            .await
+        ctx.query().query_death_recap(&player_name, death_time_secs).await
     }
 
     /// Query final health state of all NPCs in an encounter.
@@ -1680,15 +1578,9 @@ impl ServiceHandle {
         encounter_idx: Option<u32>,
         time_range: Option<TimeRange>,
     ) -> Result<Vec<NpcHealthRow>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
-            .query_npc_health(time_range.as_ref())
-            .await
+        ctx.query().query_npc_health(time_range.as_ref()).await
     }
 
     /// Query rotation analysis for a player in an encounter.
@@ -1699,13 +1591,9 @@ impl ServiceHandle {
         anchor_ability_id: i64,
         time_range: Option<TimeRange>,
     ) -> Result<baras_core::query::RotationAnalysis, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
+        ctx.query()
             .query_rotation(&source_name, anchor_ability_id, time_range.as_ref())
             .await
     }
@@ -1717,15 +1605,9 @@ impl ServiceHandle {
         encounter_idx: Option<u32>,
         time_range: Option<TimeRange>,
     ) -> Result<Vec<baras_core::query::AbilityUsageRow>, String> {
-        self.register_encounter(encounter_idx).await?;
+        let ctx = self.register_encounter(encounter_idx).await?;
 
-        self.shared
-            .query_context
-            .query()
-            .await
-            .query()
-            .query_ability_usage(&source_name, time_range.as_ref())
-            .await
+        ctx.query().query_ability_usage(&source_name, time_range.as_ref()).await
     }
 
     // ─────────────────────────────────────────────────────────────────────────
