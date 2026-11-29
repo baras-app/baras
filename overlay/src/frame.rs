@@ -40,6 +40,8 @@ pub struct OverlayFrame {
     stepper_layout: Option<StepperLayout>,
     /// Whether the frame set the interactive region for the steppers
     stepper_region: bool,
+    /// Steppers sit bottom-centre instead of bottom-left
+    steppers_centered: bool,
     pending_steps: Vec<StepRequest>,
     /// A held stepper button and when it next repeats
     held_step: Option<(StepRequest, Instant)>,
@@ -73,6 +75,7 @@ impl OverlayFrame {
             steppers: Vec::new(),
             stepper_layout: None,
             stepper_region: false,
+            steppers_centered: false,
             pending_steps: Vec::new(),
             held_step: None,
             stepper_dirty: false,
@@ -133,6 +136,12 @@ impl OverlayFrame {
                 label: format!("{:.0}%", s * 100.0),
             }]);
         }
+    }
+
+    /// Put the steppers at the bottom centre, keeping the corners free
+    pub fn set_steppers_centered(&mut self, centered: bool) {
+        self.steppers_centered = centered;
+        self.stepper_layout = None;
     }
 
     /// Replace the move-mode steppers
@@ -305,10 +314,11 @@ impl OverlayFrame {
         let edge = RESIZE_EDGE_SIZE as f32;
         // Flush with the bottom edge: the panel's region wins over the resize band beneath it
         let bottom = self.height() as f32;
+        let center = self.steppers_centered.then(|| self.width() as f32 / 2.0);
         let layout = match self.stepper_layout.take() {
-            Some(l) if l.bottom == bottom => l,
-            Some(l) => StepperLayout::new(&l.label_widths, bottom),
-            None => self.measure_stepper_layout(&steppers, bottom),
+            Some(l) if l.bottom == bottom && l.center == center => l,
+            Some(l) => StepperLayout::new(&l.label_widths, bottom, center),
+            None => self.measure_stepper_layout(&steppers, bottom, center),
         };
         let b = layout.bounds;
         if layout.fits(self.width() as f32 - edge) {

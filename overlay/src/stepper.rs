@@ -69,34 +69,37 @@ pub(crate) struct StepperLayout {
     pub label_widths: Vec<f32>,
     /// The panel's bottom edge this layout was anchored to
     pub bottom: f32,
+    /// Horizontal centre it was anchored to (`None` = flush left)
+    pub center: Option<f32>,
 }
 
 impl StepperLayout {
-    /// The panel sits flush in the bottom-left corner, its bottom edge at `bottom`,
-    /// clear of the headers that fill the top. Rows stack downward inside it; every label gets
-    /// the widest label's width.
-    pub fn new(label_widths: &[f32], bottom: f32) -> Self {
+    /// The panel sits on the bottom edge at `bottom`, clear of the headers that fill the top:
+    /// flush left, or centred on `center` (keeps the corners free for aligning to game UI).
+    /// Rows stack downward inside it; every label gets the widest label's width.
+    pub fn new(label_widths: &[f32], bottom: f32, center: Option<f32>) -> Self {
         let label_width = label_widths.iter().copied().fold(0.0, f32::max);
         let width = BUTTON * 2.0 + GAP * 2.0 + label_width;
         let height = label_widths.len() as f32 * (BUTTON + ROW_GAP) - ROW_GAP;
         let panel_y = bottom - height - PANEL_PAD * 2.0;
+        let left = center.map_or(0.0, |c| (c - width / 2.0 - PANEL_PAD).round());
         let rows = (0..label_widths.len())
             .map(|i| {
                 let y = panel_y + PANEL_PAD + i as f32 * (BUTTON + ROW_GAP);
                 StepperRow {
                     minus: Rect {
-                        x: PANEL_PAD,
+                        x: left + PANEL_PAD,
                         y,
                         w: BUTTON,
                         h: BUTTON,
                     },
                     plus: Rect {
-                        x: PANEL_PAD + BUTTON + GAP * 2.0 + label_width,
+                        x: left + PANEL_PAD + BUTTON + GAP * 2.0 + label_width,
                         y,
                         w: BUTTON,
                         h: BUTTON,
                     },
-                    label_x: PANEL_PAD + BUTTON + GAP,
+                    label_x: left + PANEL_PAD + BUTTON + GAP,
                     label_width,
                 }
             })
@@ -105,19 +108,20 @@ impl StepperLayout {
         Self {
             rows,
             bounds: Rect {
-                x: 0.0,
+                x: left,
                 y: panel_y,
                 w: width + PANEL_PAD * 2.0,
                 h: height + PANEL_PAD * 2.0,
             },
             label_widths: label_widths.to_vec(),
             bottom,
+            center,
         }
     }
 
-    /// Whether the panel clears the top edge and the right edge `right`
+    /// Whether the panel clears the top and left edges and the right edge `right`
     pub fn fits(&self, right: f32) -> bool {
-        self.bounds.y >= 0.0 && self.bounds.x + self.bounds.w <= right
+        self.bounds.y >= 0.0 && self.bounds.x >= 0.0 && self.bounds.x + self.bounds.w <= right
     }
 
     /// The request for a click at (x, y), if it lands on a − or + button
@@ -136,12 +140,17 @@ impl StepperLayout {
 }
 
 impl OverlayFrame {
-    pub(crate) fn measure_stepper_layout(&mut self, steppers: &[Stepper], bottom: f32) -> StepperLayout {
+    pub(crate) fn measure_stepper_layout(
+        &mut self,
+        steppers: &[Stepper],
+        bottom: f32,
+        center: Option<f32>,
+    ) -> StepperLayout {
         let widths: Vec<f32> = steppers
             .iter()
             .map(|s| self.measure_text(&s.label, FONT_SIZE).0)
             .collect();
-        StepperLayout::new(&widths, bottom)
+        StepperLayout::new(&widths, bottom, center)
     }
 
     /// `held` lights the button being pressed
