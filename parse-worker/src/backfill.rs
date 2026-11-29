@@ -6,6 +6,7 @@
 //! The child's JSON summary is turned into a `LogHistory` file exactly as the
 //! app does after a historical open.
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -14,11 +15,11 @@ use baras_core::library::{ArchivedLog, archived_logs};
 use baras_core::state::ParseWorkerOutput;
 use baras_types::history::BackfillEvent;
 
-/// Machine-readable progress for the app; humans get stderr.
-fn emit(event: &BackfillEvent) {
-    if let Ok(json) = serde_json::to_string(event) {
-        println!("{json}");
-    }
+/// Machine-readable progress for the app; humans get stderr. False once the
+/// app has closed its end of the pipe (it exited or restarted), so the run
+/// stops instead of `println!` panicking on the broken pipe.
+fn emit(event: &BackfillEvent) -> bool {
+    serde_json::to_string(event).map_or(true, |json| writeln!(std::io::stdout(), "{json}").is_ok())
 }
 
 /// `stale_only` skips logs whose history file was written by the current
@@ -50,13 +51,15 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> 
         let name = source.name();
         if stale_only && source.is_current() {
             skipped += 1;
-            emit(&BackfillEvent::Progress {
+            if !emit(&BackfillEvent::Progress {
                 current: (i + 1) as u32,
                 total: total as u32,
                 file: name.to_string(),
                 pulls: 0,
                 skipped: true,
-            });
+            }) {
+                break;
+            }
             continue;
         }
         // An archive is inflated next to the worker's scratch output and
@@ -138,13 +141,15 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> 
                     recorded_pulls += pulls;
                 }
                 eprintln!("[{}/{total}] {name}: {pulls} pulls ({} ms)", i + 1, parsed.elapsed_ms);
-                emit(&BackfillEvent::Progress {
+                if !emit(&BackfillEvent::Progress {
                     current: (i + 1) as u32,
                     total: total as u32,
                     file: name.to_string(),
                     pulls: pulls as u32,
                     skipped: false,
-                });
+                }) {
+                    break;
+                }
             }
             Err(e) => {
                 failed += 1;
