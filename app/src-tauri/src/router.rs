@@ -480,6 +480,18 @@ async fn process_overlay_update(
                 let _ = tx.send(OverlayCommand::UpdateData(OverlayData::Personal(stats))).await;
             }
 
+            // PvP scorecard: None (last fight wasn't PvP) clears it
+            let scorecard_tx = overlay_state
+                .lock()
+                .ok()
+                .and_then(|s| s.get_tx(OverlayType::PvpScorecard).cloned());
+            if let Some(tx) = scorecard_tx {
+                let card = data.pvp_scorecard.clone();
+                let _ = tx
+                    .send(OverlayCommand::UpdateData(OverlayData::PvpScorecard(card)))
+                    .await;
+            }
+
             // Send challenges data to challenges overlay
             let (challenges_tx, enemy_frames_tx) = {
                 let state = match overlay_state.lock() {

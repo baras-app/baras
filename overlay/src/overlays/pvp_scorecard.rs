@@ -36,6 +36,18 @@ impl Default for PvpScorecardConfig {
     }
 }
 
+impl From<&baras_types::PvpScorecardOverlayConfig> for PvpScorecardConfig {
+    fn from(c: &baras_types::PvpScorecardOverlayConfig) -> Self {
+        Self {
+            show_title: c.show_title,
+            font_scale: c.font_scale,
+            font_color: c.font_color,
+            label_color: c.label_color,
+            dynamic_background: c.dynamic_background,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PvpScorecardData {
     pub medals: u32,

@@ -3,10 +3,10 @@
 use crate::state::SharedState;
 use baras_core::context::{ChallengeColumns, resolve};
 use baras_core::encounter::summary::classify_encounter;
-use baras_core::encounter::{EncounterState, PhaseType};
+use baras_core::encounter::{EncounterState, PhaseType, PvpScore};
 use baras_core::game_data::{Difficulty, Discipline};
 use baras_core::{EntityType, IncomingDamageRow, PlayerMetrics};
-use baras_overlay::{ChallengeData, ChallengeEntry, Color, PersonalStats, PlayerContribution};
+use baras_overlay::{ChallengeData, ChallengeEntry, Color, PersonalStats, PlayerContribution, PvpScorecardData};
 use std::sync::Arc;
 
 /// Calculate unified combat data for all overlays
@@ -330,6 +330,20 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
             .map(|(start, now)| (now - start).num_milliseconds() as f32 / 1000.0)
             .unwrap_or(0.0);
 
+        // The live round's medal count is the session's running value; a
+        // finished one keeps the count frozen at its end
+        let pvp_scorecard = encounter
+            .is_pvp()
+            .then(|| {
+                let medals = if encounter.state == EncounterState::InCombat {
+                    cache.pvp_medals
+                } else {
+                    encounter.pvp_score.medals
+                };
+                pvp_scorecard(&metrics, player_entity_id, &encounter.pvp_score, medals)
+            })
+            .flatten();
+
         Some(CombatData {
             metrics,
             player_entity_id,
@@ -344,6 +358,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
             incoming_damage,
             is_warzone: encounter.is_warzone(),
             enemy_frames,
+            pvp_scorecard,
         })
     } else if let Some(summary) = cache.encounter_history.summaries().last() {
         // Fallback to historical summary for initial hydration when no live encounter exists
@@ -355,6 +370,10 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
             summary.difficulty.as_deref().unwrap_or_default(),
         );
         let metrics = summary.player_metrics.clone();
+        let pvp_scorecard = summary
+            .pvp_score
+            .as_ref()
+            .and_then(|s| pvp_scorecard(&metrics, player_entity_id, s, s.medals));
 
         // Lookup map for class/discipline icons from the persisted player
         // metrics — same as the live path — so historical loads render icons
@@ -447,6 +466,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
             is_warzone: summary.is_warzone,
             // Historical hydration: the match is over, enemy frames are stale
             enemy_frames: Vec::new(),
+            pvp_scorecard,
         })
     } else {
         None
@@ -455,6 +475,22 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
 
 /// Difficulty label for overlays: "Master 8" when the id is known, else the
 /// raw game string, `None` when that's empty (open world).
+/// Scoreboard totals for the local player. Existing healing totals include
+/// shields, which the scoreboard shows separately as protection.
+fn pvp_scorecard(metrics: &[PlayerMetrics], player_id: i64, score: &PvpScore, medals: u32) -> Option<PvpScorecardData> {
+    let me = metrics.iter().find(|m| m.entity_id == player_id)?;
+    Some(PvpScorecardData {
+        medals,
+        damage: me.total_damage,
+        healing: me.total_healing_effective - me.total_shielding,
+        protection: me.total_shielding,
+        damage_taken: me.total_damage_taken,
+        killing_blows: score.killing_blows,
+        participation_kills: score.participation_kills,
+        deaths: score.deaths,
+    })
+}
+
 fn short_difficulty(difficulty_id: i64, fallback: &str) -> Option<String> {
     Difficulty::from_difficulty_id(difficulty_id)
         .map(|d| d.short_label().to_string())
@@ -490,6 +526,8 @@ pub struct CombatData {
     pub is_warzone: bool,
     /// Enemy player frames (PvP enemy HP overlay); empty outside PvP
     pub enemy_frames: Vec<baras_overlay::EnemyFrame>,
+    /// Local player's scorecard when the last fight was PvP
+    pub pvp_scorecard: Option<PvpScorecardData>,
 }
 
 impl CombatData {
