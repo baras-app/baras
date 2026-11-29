@@ -3,7 +3,7 @@
 //! The local player's own scoreboard line for the current/last warzone match
 //! or arena round, as raw totals in the in-game scoreboard's order.
 
-use baras_types::formatting;
+use baras_types::{PvpScorecardOverlayConfig, formatting};
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
@@ -15,27 +15,6 @@ use tiny_skia::Color;
 // ─────────────────────────────────────────────────────────────────────────────
 // Data & Config
 // ─────────────────────────────────────────────────────────────────────────────
-
-#[derive(Debug, Clone)]
-pub struct PvpScorecardConfig {
-    pub show_title: bool,
-    pub font_scale: f32,
-    pub font_color: [u8; 4],
-    pub label_color: [u8; 4],
-    pub dynamic_background: bool,
-}
-
-impl From<&baras_types::PvpScorecardOverlayConfig> for PvpScorecardConfig {
-    fn from(c: &baras_types::PvpScorecardOverlayConfig) -> Self {
-        Self {
-            show_title: c.show_title,
-            font_scale: c.font_scale,
-            font_color: c.font_color,
-            label_color: c.label_color,
-            dynamic_background: c.dynamic_background,
-        }
-    }
-}
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PvpScorecardData {
@@ -67,14 +46,14 @@ const LABEL_SCALE: f32 = 0.8;
 
 pub struct PvpScorecardOverlay {
     frame: OverlayFrame,
-    config: PvpScorecardConfig,
+    config: PvpScorecardOverlayConfig,
     /// None = no PvP fight to show (before any PvP, or after a PvE fight)
     data: Option<PvpScorecardData>,
     european_number_format: bool,
 }
 
 impl PvpScorecardOverlay {
-    pub fn new(window_config: OverlayConfig, config: PvpScorecardConfig) -> Result<Self, PlatformError> {
+    pub fn new(window_config: OverlayConfig, config: PvpScorecardOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("PvP Scorecard");
         Ok(Self {
@@ -85,7 +64,7 @@ impl PvpScorecardOverlay {
         })
     }
 
-    pub fn set_config(&mut self, config: PvpScorecardConfig) {
+    pub fn set_config(&mut self, config: PvpScorecardOverlayConfig) {
         self.config = config;
     }
 

@@ -118,7 +118,6 @@ pub use overlays::{
     PlayerContribution,
     PlayerRole,
     // PvP scorecard overlay
-    PvpScorecardConfig,
     PvpScorecardData,
     PvpScorecardOverlay,
     RaidEffect,

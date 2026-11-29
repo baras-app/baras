@@ -492,7 +492,7 @@ impl OverlayManager {
                 OverlayConfigUpdate::CombatTime(ct_config, eu)
             }
             OverlayType::AbilityCast => OverlayConfigUpdate::AbilityCast(ability_cast_config(&settings.ability_cast)),
-            OverlayType::PvpScorecard => OverlayConfigUpdate::PvpScorecard((&settings.pvp_scorecard).into(), eu),
+            OverlayType::PvpScorecard => OverlayConfigUpdate::PvpScorecard(settings.pvp_scorecard.clone(), eu),
             OverlayType::OperationTimer => {
                 use baras_overlay::OperationTimerConfig;
                 let cfg = &settings.operation_timer;

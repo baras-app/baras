@@ -45,7 +45,7 @@ pub use metric::{MetricData, MetricEntry, MetricOverlay};
 pub use notes::{NotesConfig, NotesData, NotesOverlay};
 pub use operation_timer::{OperationTimerConfig, OperationTimerData, OperationTimerOverlay};
 pub use personal::{PersonalOverlay, PersonalStats};
-pub use pvp_scorecard::{PvpScorecardConfig, PvpScorecardData, PvpScorecardOverlay};
+pub use pvp_scorecard::{PvpScorecardData, PvpScorecardOverlay};
 pub use raid::{
     // Effect config bounds (for UI sliders, validation, etc.)
     EFFECT_OFFSET_DEFAULT,
@@ -210,7 +210,7 @@ pub enum OverlayConfigUpdate {
     /// Config for ability cast overlay
     AbilityCast(AbilityCastConfig),
     /// Config for PvP scorecard overlay (+ european)
-    PvpScorecard(PvpScorecardConfig, bool),
+    PvpScorecard(baras_types::PvpScorecardOverlayConfig, bool),
 }
 
 /// Position information for an overlay
