@@ -4,6 +4,7 @@
 //! table, so the charts follow the selection and filters for free. Clicking
 //! a point or bar publishes a `ChartPick` the table narrows itself to.
 
+use crate::display::MONTHS;
 use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 use std::cell::RefCell;
@@ -68,9 +69,6 @@ const NO_KILL_COLOR: &str = "#6c7a89";
 /// (seconds keep same-minute pulls apart); the axis label formatter shows
 /// only the day, the tooltip shows all of it.
 fn pull_label(iso: &str) -> String {
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
     let month = iso
         .get(5..7)
         .and_then(|m| m.parse::<usize>().ok())
@@ -141,9 +139,6 @@ fn pull_axis(labels: Vec<String>) -> Value {
 /// while they fit, then quarters, then years. The points themselves stay
 /// evenly spaced and unlabelled; the tooltip has their time.
 pub(super) fn period_ticks(timestamps: &[&str]) -> Value {
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
     let ym = |ts: &str| -> Option<(u32, u32)> { Some((ts.get(..4)?.parse().ok()?, ts.get(5..7)?.parse().ok()?)) };
     let month = |(y, m): (u32, u32)| format!("{} {y}", MONTHS[(m as usize).saturating_sub(1).min(11)]);
     let quarter = |(y, m): (u32, u32)| format!("Q{} {y}", m.div_ceil(3));

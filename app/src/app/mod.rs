@@ -554,18 +554,23 @@ pub fn App() -> Element {
     // Amber treatment for the whole status row when the view is not live
     let status_historical = !live_tailing || session_ended() || session.as_ref().is_some_and(|s| s.stale_session);
     // When the session ran: shown at the end of the collapsible row
+    let h12 = crate::display::clock_12h();
     let session_time_text = session.as_ref().and_then(|s| {
-        if session_ended() || s.stale_session {
-            s.session_start.clone()
+        let start = s.session_start.as_deref()?;
+        Some(if session_ended() || s.stale_session {
+            crate::display::date_clock(h12, start)
         } else if live_tailing {
-            s.session_start_short.as_ref().map(|t| format!("since {t}"))
+            format!("since {}", crate::display::clock_iso(h12, start, false))
         } else {
-            match (&s.session_start, &s.session_end) {
-                (Some(start), Some(end)) => Some(format!("{start} – {end}")),
-                (Some(start), None) => Some(start.clone()),
-                _ => None,
+            match &s.session_end {
+                Some(end) => format!(
+                    "{} – {}",
+                    crate::display::date_clock(h12, start),
+                    crate::display::date_clock(h12, end)
+                ),
+                None => crate::display::date_clock(h12, start),
             }
-        }
+        })
     });
 
     // Enabled counts for the category card headers on the Overlays page
