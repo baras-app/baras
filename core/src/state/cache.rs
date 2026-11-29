@@ -91,6 +91,9 @@ pub struct SessionCache {
     // PvP
     /// Local player's "Medals Earned This Match" charges; reset on entering a PvP area
     pub pvp_medals: u32,
+    /// The match on this map ended ("Rebirth"): no new PvP encounter starts
+    /// until the next AreaEntered (post-match combat would be an empty phantom)
+    pub pvp_match_over: bool,
 }
 
 /// The instance being played, as its visits in this log have shown it.
@@ -138,6 +141,7 @@ impl SessionCache {
             character_mismatch: false,
             missing_area: false,
             pvp_medals: 0,
+            pvp_match_over: false,
         };
         cache.push_new_encounter();
         cache

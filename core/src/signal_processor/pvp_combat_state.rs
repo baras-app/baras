@@ -28,6 +28,7 @@ pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut SessionCache) -
 
     let match_ended = event.effect.effect_id == effect_id::HEAL && event.action.action_id == REBIRTH_ABILITY_ID;
     if match_ended {
+        cache.pvp_match_over = true;
         end_pvp_match(cache, &mut signals, timestamp, true, "Warzone match ended");
         return (signals, false);
     }
@@ -80,6 +81,7 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
             && let Some(enc) = cache.current_encounter_mut()
         {
             enc.pvp_match_end = true;
+            cache.pvp_match_over = true;
         }
         end_pvp_match(cache, &mut signals, timestamp, success, "Arena round ended");
         return (signals, false);
