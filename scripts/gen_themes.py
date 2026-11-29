@@ -32,7 +32,7 @@ PALETTES = {
                       {"accent-rgb": "255, 212, 0", "border-subtle": "rgba(255, 255, 255, 0.22)",
                        "border-light": "rgba(255, 255, 255, 0.38)", "border-medium": "rgba(255, 255, 255, 0.55)",
                        "border-strong": "#9a9a9a", "text-secondary": "#f0f0f0", "text-tertiary": "#e0e0e0"}),
-    # ─── Galaxy ──────────────────────────────────────────────────────────────
+    # ─── Faction ──────────────────────────────────────────────────────────────
     # White field, the crest's steel blue as the accent
     "republic": ("Republic", True, ("#ffffff", "#f5f7f9", "#e8edf1", "#d9e1e8"), "#14202b", "#5b6b78",
                  "#2a6a93", "#1d4b6a",
@@ -44,10 +44,10 @@ PALETTES = {
     "mandalorian": ("Mandalorian", False, ("#111310", "#171a16", "#20241e", "#2b3029"), "#e4e2d6", "#9a9886",
                     "#86a05e", "#c04f40",
                     ("#e88a7c", "#e3a06a", "#d6bb6c", "#9cc27a", "#7fbfa4", "#82b6c0", "#93a8cc", "#b9a0c8")),
-    "hoth": ("Hoth", True, ("#ffffff", "#f2f6f9", "#e3ebf1", "#d3dee7"), "#1b2733", "#5f7182",
-             "#2f7fb5", "#b05a1a",
-             ("#b03a35", "#b0561c", "#836609", "#2f7d4a", "#1d7a72", "#1572a0", "#2c5fa8", "#6a4ca0")),
     # ─── Soft ───────────────────────────────────────────────────────────────
+    "ice": ("Ice", True, ("#ffffff", "#f2f6f9", "#e3ebf1", "#d3dee7"), "#1b2733", "#5f7182",
+            "#2f7fb5", "#b05a1a",
+            ("#b03a35", "#b0561c", "#836609", "#2f7d4a", "#1d7a72", "#1572a0", "#2c5fa8", "#6a4ca0")),
     "lavender": ("Lavender", True, ("#ffffff", "#f6f3fb", "#ece6f6", "#dfd6ee"), "#2d2640", "#6f6585",
                  "#7c4dcc", "#b4497a",
                  ("#b03a4a", "#b0561c", "#866409", "#2f7d4a", "#1d7a72", "#1572a0", "#3a5fb8", "#7c4dcc")),
