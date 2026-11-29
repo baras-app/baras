@@ -336,6 +336,16 @@ impl SessionCache {
     }
 
     pub fn push_new_encounter(&mut self) -> u64 {
+        // A PvP round keeps the match's running medal count (a round without
+        // awards still shows the count carried from earlier rounds)
+        let medals = self.pvp_medals;
+        if let Some(enc) = self.encounters.back_mut()
+            && enc.is_pvp()
+            && enc.state != EncounterState::NotStarted
+        {
+            enc.pvp_score.medals = enc.pvp_score.medals.max(medals);
+        }
+
         // Finalize the current encounter before creating a new one
         self.finalize_current_encounter();
 

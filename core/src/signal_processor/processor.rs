@@ -77,8 +77,8 @@ impl EventProcessor {
         self.handle_zero_hp_deaths(&event, cache, &mut signals);
 
         // 1c. Area transitions
-        self.handle_area_transition(&event, cache, &mut signals);
         track_pvp_medals(&event, cache);
+        self.handle_area_transition(&event, cache, &mut signals);
 
         // Detect missing area: if no AreaEntered has been seen after the first event,
         // the log file is incomplete (e.g., crash/disconnect caused SWTOR to resume
@@ -1830,15 +1830,28 @@ fn record_pvp_death(enc: &mut crate::encounter::CombatEncounter, event: &CombatE
 }
 
 /// Medal count is a running value the game reports, not a sum, so it's read in
-/// every encounter state (awards can land right at round/match end).
+/// every encounter state (awards can land right at round/match end). Runs
+/// before `handle_area_transition` so `current_area` is still the old area.
 fn track_pvp_medals(event: &CombatEvent, cache: &mut SessionCache) {
-    if event.effect.type_id == effect_type_id::AREAENTERED && crate::game_data::is_pvp_area(event.effect.effect_id) {
-        cache.pvp_medals = 0;
+    if event.effect.type_id == effect_type_id::AREAENTERED {
+        // A new match; re-entering the same area (Voidstar round swap) continues it
+        if crate::game_data::is_pvp_area(event.effect.effect_id) && event.effect.effect_id != cache.current_area.area_id
+        {
+            cache.pvp_medals = 0;
+        }
     } else if event.effect.effect_id == crate::game_data::MEDALS_EFFECT_ID
         && event.target_entity.log_id == cache.player.id
         && (event.effect.type_id == effect_type_id::APPLYEFFECT
             || event.effect.type_id == effect_type_id::MODIFYCHARGES)
     {
-        cache.pvp_medals = event.details.charges.max(0) as u32;
+        let medals = event.details.charges.max(0) as u32;
+        cache.pvp_medals = medals;
+        // Also on the fight itself, so it survives an area change before it ends
+        if let Some(enc) = cache.current_encounter_mut()
+            && enc.is_pvp()
+            && enc.state == EncounterState::InCombat
+        {
+            enc.pvp_score.medals = medals;
+        }
     }
 }

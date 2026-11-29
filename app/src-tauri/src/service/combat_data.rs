@@ -340,7 +340,14 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                 } else {
                     encounter.pvp_score.medals
                 };
-                pvp_scorecard(&metrics, player_entity_id, &encounter.pvp_score, medals)
+                pvp_scorecard(
+                    &metrics,
+                    player_entity_id,
+                    &encounter.pvp_score,
+                    medals,
+                    area_id_for_classification,
+                    encounter.area_name.as_deref().unwrap_or_default(),
+                )
             })
             .flatten();
 
@@ -370,10 +377,16 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
             summary.difficulty.as_deref().unwrap_or_default(),
         );
         let metrics = summary.player_metrics.clone();
-        let pvp_scorecard = summary
-            .pvp_score
-            .as_ref()
-            .and_then(|s| pvp_scorecard(&metrics, player_entity_id, s, s.medals));
+        let pvp_scorecard = summary.pvp_score.as_ref().and_then(|s| {
+            pvp_scorecard(
+                &metrics,
+                player_entity_id,
+                s,
+                s.medals,
+                summary.area_id,
+                &summary.area_name,
+            )
+        });
 
         // Lookup map for class/discipline icons from the persisted player
         // metrics — same as the live path — so historical loads render icons
@@ -473,13 +486,23 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
     }
 }
 
-/// Difficulty label for overlays: "Master 8" when the id is known, else the
-/// raw game string, `None` when that's empty (open world).
 /// Scoreboard totals for the local player. Existing healing totals include
 /// shields, which the scoreboard shows separately as protection.
-fn pvp_scorecard(metrics: &[PlayerMetrics], player_id: i64, score: &PvpScore, medals: u32) -> Option<PvpScorecardData> {
+fn pvp_scorecard(
+    metrics: &[PlayerMetrics],
+    player_id: i64,
+    score: &PvpScore,
+    medals: u32,
+    area_id: i64,
+    area_name: &str,
+) -> Option<PvpScorecardData> {
     let me = metrics.iter().find(|m| m.entity_id == player_id)?;
+    let kind = match baras_core::game_data::pvp_area_kind(area_id) {
+        Some(baras_core::game_data::PvpAreaKind::Arena) => "Arena",
+        _ => "Warzone",
+    };
     Some(PvpScorecardData {
+        title: format!("{kind} · {area_name}"),
         medals,
         damage: me.total_damage,
         healing: me.total_healing_effective - me.total_shielding,
@@ -491,6 +514,8 @@ fn pvp_scorecard(metrics: &[PlayerMetrics], player_id: i64, score: &PvpScore, me
     })
 }
 
+/// Difficulty label for overlays: "Master 8" when the id is known, else the
+/// raw game string, `None` when that's empty (open world).
 fn short_difficulty(difficulty_id: i64, fallback: &str) -> Option<String> {
     Difficulty::from_difficulty_id(difficulty_id)
         .map(|d| d.short_label().to_string())
