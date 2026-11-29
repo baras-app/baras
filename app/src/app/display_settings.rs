@@ -10,8 +10,10 @@ use crate::components::form_fields::TogglePill;
 use crate::display::Display;
 use crate::theme::{self, ThemeCtl};
 
-// From 90%: smaller pushes table text under the 12px floor in docs/ui-sizing.md
-const UI_SCALES: [u16; 7] = [90, 100, 110, 125, 135, 150, 175];
+// Zoom multiplies the system's display scaling, so small steps suit a high
+// system scale; large ones need a big window (175% of 1280×650 lays the page
+// out below the 960×600 minimum in docs/ui-sizing.md)
+const UI_SCALES: [u16; 9] = [75, 80, 90, 100, 110, 125, 135, 150, 175];
 
 /// "Default" (the built-in stack) followed by the installed fonts
 #[component]
@@ -84,7 +86,7 @@ pub(super) fn DisplaySettingsSection() -> Element {
             // ─── Size and text ─────────────────────────────────────────────
             // Steps, not a slider: zooming mid-drag would move the slider under the pointer
             div { class: "setting-row",
-                label { title: "Zooms the whole window, like browser zoom", "UI scale" }
+                label { title: "Zooms the whole window, like browser zoom, on top of your system scaling. Large scales need a large window.", "UI scale" }
                 select {
                     onchange: move |e| {
                         if let Ok(pct) = e.value().parse::<u16>() {
