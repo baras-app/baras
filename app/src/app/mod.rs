@@ -11,10 +11,9 @@ use crate::components::history::scroll::use_paged;
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{
     AlacrityPill, BossNotesMenu, CharactersPanel, ContributorsModal, DataExplorerPanel, EffectEditorPanel,
-    EncounterEditorPanel, FactionIcon, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayToggle,
-    ParselyUploadModal, SessionStatusChip, SettingsPanel, SettingsSection, ToastFrame, ToastSeverity,
-    use_file_opener_provider, use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard, use_toast,
-    use_toast_provider,
+    EncounterEditorPanel, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayToggle, ParselyUploadModal,
+    SessionStatusChip, SettingsPanel, SettingsSection, ToastFrame, ToastSeverity, use_file_opener_provider,
+    use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard, use_toast, use_toast_provider,
 };
 use crate::types::{
     AreaVisitInfo, LogFileInfo, MainTab, MetricType, OverlaySettings, OverlayStepPatch, OverlayType, SessionInfo,
@@ -633,8 +632,8 @@ pub fn App() -> Element {
                     div { class: "header-content",
                         h1 { "BARAS" }
                         img { class: "header-logo", src: LOGO, alt: "BARAS mascot" }
-                        if let Some(faction) = crate::theme::faction((theme.choice)()) {
-                            span { class: "header-emblem", FactionIcon { faction } }
+                        if let Some(src) = crate::theme::emblem((theme.choice)()) {
+                            img { class: "header-emblem", src, alt: "" }
                         }
                     }
                     // Navigation: the views as tabs, statistics behind a menu
