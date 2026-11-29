@@ -63,7 +63,7 @@ pub mod threat;
 pub mod toast;
 pub mod toggle_switch;
 
-pub use characters::{CharactersPanel, FactionIcon, LockoutResetSetting};
+pub use characters::{CharactersPanel, LockoutResetSetting};
 pub use contributors_modal::ContributorsModal;
 pub use data_explorer::DataExplorerPanel;
 pub use effect_editor::EffectEditorPanel;

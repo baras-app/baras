@@ -10,7 +10,7 @@ color are nudged toward the text color where a palette's original is too dim
 to read on the panel surface (see HUE_CONTRAST).
 
 Hand-written files (dark, light, factions, color-vision) are not touched; factions.css
-adds the structural touches of Republic and Empire on top of their palettes. Register a new id
+adds the structural touches of Republic, Empire and Mandalorian on top of their palettes. Register a new id
 in app/src/theme.rs.
 
 Usage: gen_themes.py
@@ -40,6 +40,10 @@ PALETTES = {
     "empire": ("Empire", False, ("#050505", "#0b0b0c", "#121213", "#1c1c1e"), "#ececec", "#8e8e92",
                "#d8303e", "#e05560",
                ("#ee8a86", "#e99f6a", "#d8b462", "#93c48a", "#74c2ae", "#7ab8d0", "#8eaae6", "#bb98dc")),
+    # Worn armor green on dark iron, crimson trim, like a Mandalorian warrior's kit
+    "mandalorian": ("Mandalorian", False, ("#111310", "#171a16", "#20241e", "#2b3029"), "#e4e2d6", "#9a9886",
+                    "#86a05e", "#c04f40",
+                    ("#e88a7c", "#e3a06a", "#d6bb6c", "#9cc27a", "#7fbfa4", "#82b6c0", "#93a8cc", "#b9a0c8")),
     "hoth": ("Hoth", True, ("#ffffff", "#f2f6f9", "#e3ebf1", "#d3dee7"), "#1b2733", "#5f7182",
              "#2f7fb5", "#b05a1a",
              ("#b03a35", "#b0561c", "#836609", "#2f7d4a", "#1d7a72", "#1572a0", "#2c5fa8", "#6a4ca0")),

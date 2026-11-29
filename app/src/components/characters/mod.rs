@@ -20,7 +20,6 @@ use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 
 pub use settings::LockoutResetSetting;
-pub use table::FactionIcon;
 
 use editor::{CharacterEditor, EditTarget};
 use filter::{LockFilter, lock_filter_block};

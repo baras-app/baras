@@ -9,8 +9,6 @@
 use dioxus::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
 
-use baras_types::characters::Faction;
-
 use crate::components::{ToastManager, ToastSeverity, use_toast};
 use crate::types::AppConfig;
 
@@ -53,6 +51,7 @@ pub const THEMES: &[Theme] = &[
     theme("high-contrast", "High Contrast", BARAS, false),
     theme("republic", "Republic", GALAXY, true),
     theme("empire", "Empire", GALAXY, false),
+    theme("mandalorian", "Mandalorian", GALAXY, false),
     theme("hoth", "Hoth", GALAXY, true),
     theme("lavender", "Lavender", SOFT, true),
     theme("amethyst", "Amethyst", SOFT, false),
@@ -96,11 +95,16 @@ pub fn resolve_vision(id: &str) -> &'static str {
     VISIONS.iter().find(|(v, _)| *v == id).map_or("", |(v, _)| v)
 }
 
-/// The faction whose emblem the header shows next to the logo
-pub fn faction(id: &str) -> Option<Faction> {
+static EMBLEM_REPUBLIC: Asset = asset!("/assets/icons/faction/republic.png");
+static EMBLEM_EMPIRE: Asset = asset!("/assets/icons/faction/empire.png");
+static EMBLEM_MANDALORIAN: Asset = asset!("/assets/icons/faction/mandalorian.png");
+
+/// The emblem the header shows beside the logo in a faction theme
+pub fn emblem(id: &str) -> Option<Asset> {
     match id {
-        "republic" => Some(Faction::Republic),
-        "empire" => Some(Faction::Empire),
+        "republic" => Some(EMBLEM_REPUBLIC),
+        "empire" => Some(EMBLEM_EMPIRE),
+        "mandalorian" => Some(EMBLEM_MANDALORIAN),
         _ => None,
     }
 }
