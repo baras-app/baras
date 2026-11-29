@@ -41,6 +41,7 @@ use parquet::basic::Compression;
 use parquet::file::properties::WriterProperties;
 use rayon::prelude::*;
 use std::fs::{self, File};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 use tracing_subscriber::filter::EnvFilter;
@@ -531,6 +532,12 @@ fn init_logging() {
 fn main() {
     // Initialize tracing subscriber (parse-worker is separate process, needs its own)
     init_logging();
+    // The app discards stderr, so panic text goes to the log too
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        tracing::error!(%info, "Parse worker panicked");
+        default_hook(info);
+    }));
 
     let raw_args: Vec<String> = std::env::args().collect();
 
@@ -615,9 +622,10 @@ fn main() {
             let mut output = output;
             output.elapsed_ms = timer.elapsed().as_millis();
 
-            // Output JSON to stdout for main process
+            // Output JSON to stdout for main process; a closed pipe means the
+            // app is gone and nobody is left to read it
             if let Ok(json) = serde_json::to_string(&output) {
-                println!("{}", json);
+                let _ = writeln!(std::io::stdout(), "{json}");
             }
         }
         Err(e) => {
