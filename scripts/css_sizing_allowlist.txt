@@ -9,7 +9,6 @@ data-explorer.css|fixed-wide|.effects-panel|min-width|17.5rem
 data-explorer.css|fixed-wide|.effects-panel|width|20.3125rem
 data-explorer.css|fixed-wide|.entity-picker-list|min-width|16em
 data-explorer.css|fixed-wide|.overview-column|min-width|18.75rem
-data-explorer.css|fixed-wide|.rotation-anchor-select|width|16.25rem
 data-explorer.css|font-px|.chart-empty|font-size|12px
 data-explorer.css|font-px|.chart-toggles label|font-size|12px
 data-explorer.css|font-px|.charts-loading|font-size|18px
