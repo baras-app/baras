@@ -56,6 +56,9 @@ pub struct PhaseTimelineProps {
     pub range: TimeRange,
     /// Callback when range changes
     pub on_range_change: EventHandler<TimeRange>,
+    /// Extra controls at the right end of the controls row
+    #[props(default)]
+    pub children: Element,
 }
 
 #[component]
@@ -521,6 +524,8 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                         }
                     }
                 }
+
+                {props.children}
             }
         }
     }

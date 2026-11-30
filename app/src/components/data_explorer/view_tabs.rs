@@ -75,7 +75,6 @@ pub(super) fn encounter_strip(ctx: ExplorerCtx) -> Element {
 pub(super) fn view_tab_bar(ctx: ExplorerCtx) -> Element {
     let ExplorerCtx {
         mut view_mode,
-        mut overview_fullscreen,
         mut death_target_filter,
         selected_encounter,
         ..
@@ -99,14 +98,20 @@ pub(super) fn view_tab_bar(ctx: ExplorerCtx) -> Element {
                     "{label}"
                 }
             }
-            button {
-                class: "tab-fullscreen-btn",
-                title: if overview_fullscreen() { "Exit fullscreen (F / Esc)" } else { "Fullscreen (F)" },
-                "data-shortcut": "f",
-                "data-esc-close": overview_fullscreen().then_some("true"),
-                onclick: move |_| overview_fullscreen.toggle(),
-                i { class: if overview_fullscreen() { "fa-solid fa-down-left-and-up-right-to-center" } else { "fa-solid fa-up-right-and-down-left-from-center" } }
-            }
+        }
+    }
+}
+
+/// Fullscreen toggle, at the end of the phase timeline's controls row
+pub(super) fn fullscreen_button(mut overview_fullscreen: Signal<bool>) -> Element {
+    rsx! {
+        button {
+            class: "tab-fullscreen-btn",
+            title: if overview_fullscreen() { "Exit fullscreen (F / Esc)" } else { "Fullscreen (F)" },
+            "data-shortcut": "f",
+            "data-esc-close": overview_fullscreen().then_some("true"),
+            onclick: move |_| overview_fullscreen.toggle(),
+            i { class: if overview_fullscreen() { "fa-solid fa-down-left-and-up-right-to-center" } else { "fa-solid fa-up-right-and-down-left-from-center" } }
         }
     }
 }
