@@ -13,6 +13,9 @@ use crate::game_data::{PvpAreaKind, game_version_at, pvp_area_kind, server_name}
 /// well under two minutes); a longer gap is a new match on the same map.
 const ROUND_GAP_MS: i64 = 10 * 60 * 1000;
 
+/// First store version recording warzone ends and backfill joins
+const WARZONE_END_VERSION: u32 = 10;
+
 pub(super) fn pvp_rows(log: &LogHistory) -> Vec<PvpMatchRow> {
     let mut rounds: Vec<&PullRecord> = log.pulls.iter().filter(|p| p.kind == PhaseType::PvP).collect();
     rounds.sort_by_key(|p| p.start_ms);
@@ -111,6 +114,12 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
     } else {
         None
     };
+    // Warzones from before the store recorded the facts count as full
+    let full = if arena {
+        won.is_some()
+    } else {
+        log.version < WARZONE_END_VERSION || (group.last().is_some_and(|p| p.pvp_match_end) && !first.pvp_joined_late)
+    };
 
     PvpMatchRow {
         filename: log.filename.clone(),
@@ -125,6 +134,7 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
         map: first.area_name.clone(),
         arena,
         won,
+        full,
         duration_seconds: rounds.iter().map(|r| r.duration_seconds).sum(),
         rounds,
         discipline: me.and_then(|m| m.discipline_name.clone()),

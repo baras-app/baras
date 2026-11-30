@@ -51,6 +51,10 @@ pub struct PvpMatchRow {
     /// Arenas: two round wins decide it; `None` when the rounds did not
     /// (timeouts, a quit) and for every warzone (no objective score in the log)
     pub won: Option<bool>,
+    /// Whole match: a decided arena, or a warzone joined at the start and
+    /// run to its end (not a backfill, not left early)
+    #[serde(default = "crate::serde_defaults::default_true")]
+    pub full: bool,
     pub rounds: Vec<PvpRound>,
     /// Combat time across the rounds
     pub duration_seconds: i64,

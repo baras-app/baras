@@ -19,7 +19,9 @@ use super::overview::short_ts;
 use super::scroll::use_paged;
 use crate::api;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
-use crate::components::use_file_opener;
+use crate::components::toggle_switch::ToggleSwitch;
+use crate::components::{ToastSeverity, use_file_opener, use_toast};
+use crate::types::UiSessionState;
 
 const TABLE_ID: &str = "hist-pvp-table";
 /// Rows shown on the people boards
@@ -170,8 +172,10 @@ enum PvpSort {
 }
 
 #[component]
-pub fn PvpTab(european: bool, backfill: Backfill) -> Element {
+pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>) -> Element {
     let opener = use_file_opener();
+    let mut toast = use_toast();
+    let mut state = state;
     let mut arena = use_signal(|| true);
     let mut filter = use_signal(PvpFilter::default);
     let day_range: Signal<Option<DayRange>> = use_signal(|| None);
@@ -192,11 +196,14 @@ pub fn PvpTab(european: bool, backfill: Backfill) -> Element {
     let is_arena = *arena.read();
     let f = filter.read().clone();
     let range = day_range.read().clone();
+    let full_only = state.read().history.pvp_full_only;
     // The mode scopes everything, filters narrow within it
     let pool: Vec<&PvpMatchRow> = all.iter().filter(|r| r.arena == is_arena).collect();
     let mut rows: Vec<PvpMatchRow> = pool
         .iter()
-        .filter(|r| f.matches(r) && range.as_ref().is_none_or(|rg| in_range(&r.timestamp, rg)))
+        .filter(|r| {
+            (!full_only || r.full) && f.matches(r) && range.as_ref().is_none_or(|rg| in_range(&r.timestamp, rg))
+        })
         .map(|r| (*r).clone())
         .collect();
     rows.sort_by(|a, b| {
@@ -352,6 +359,21 @@ pub fn PvpTab(european: bool, backfill: Backfill) -> Element {
                             button { class: "btn btn-xs btn-ghost", title: "Every player again", onclick: move |_| set(|f, v| f.person = v, String::new()), i { class: "fa-solid fa-xmark" } }
                         }
                     }
+                    ToggleSwitch {
+                        label: "Full matches only",
+                        title: "Hide warzones joined in progress or left early, and arenas without a result; remembered across restarts",
+                        class: "history-switch",
+                        checked: full_only,
+                        on_change: move |checked: bool| {
+                            state.write().history.pvp_full_only = checked;
+                            paged.show_all("");
+                            spawn(async move {
+                                if let Err(err) = api::patch_config(|cfg| cfg.pvp_full_matches_only = checked).await {
+                                    toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
+                                }
+                            });
+                        },
+                    }
                     button {
                         class: if f.active() > 0 { "btn btn-xs history-clear active" } else { "btn btn-xs history-clear" },
                         disabled: f.active() == 0,
@@ -413,6 +435,7 @@ pub fn PvpTab(european: bool, backfill: Backfill) -> Element {
                                 th { class: sort_class(PvpSort::Duration), onclick: move |_| on_sort(PvpSort::Duration), "Duration" }
                                 th { class: sort_class(PvpSort::Character), onclick: move |_| on_sort(PvpSort::Character), "Character" }
                                 th { "Discipline" }
+                                th { title: "Whole match: not joined in progress, not left early, and (arenas) decided", "Full" }
                                 th { "With" }
                                 th { "Against" }
                                 th {}
@@ -452,6 +475,13 @@ pub fn PvpTab(european: bool, backfill: Backfill) -> Element {
                                                         img { class: "discipline-icon", src: *icon, alt: "" }
                                                     }
                                                     {r.discipline.clone().unwrap_or_else(|| "-".into())}
+                                                }
+                                            }
+                                            td {
+                                                if r.full {
+                                                    span { class: "pull-result kill", title: "Whole match", i { class: "fa-solid fa-check" } }
+                                                } else {
+                                                    span { class: "pvp-no-result", title: "Joined in progress, left early, or undecided", "Partial" }
                                                 }
                                             }
                                             td { class: "people", title: "{with}", "{with}" }
