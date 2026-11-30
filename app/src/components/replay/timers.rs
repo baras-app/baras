@@ -12,27 +12,40 @@ use crate::api;
 use crate::components::ability_icon::AbilityIcon;
 
 /// How long an alert stays up
-const ALERT_SECS: f32 = 3.0;
+pub(super) const ALERT_SECS: f32 = 3.0;
 /// How long a timer that ran out or was canceled stays listed, with the time it ended at
 const ENDED_SECS: f32 = 3.0;
 
-fn rgb([r, g, b, _]: [u8; 4]) -> String {
+pub(super) fn rgb([r, g, b, _]: [u8; 4]) -> String {
     format!("rgb({r}, {g}, {b})")
+}
+
+/// Asks for the fight's timers the first time the box or the drawer is shown:
+/// its lines are replayed for them
+pub(super) fn use_timer_replay(state: &ReplayState) {
+    let (show_box, show_log, mut timers) = (state.show_timers, state.show_timer_log, state.timers);
+    let encounter_idx = state.encounter_idx;
+    let mut asked = use_signal(|| false);
+    use_effect(move || {
+        if !(show_box() || show_log()) || *asked.peek() {
+            return;
+        }
+        asked.set(true);
+        spawn(async move {
+            let replayed = match encounter_idx {
+                Some(idx) => api::query_replay_timers(idx).await,
+                None => Default::default(),
+            };
+            timers.set(Some(replayed));
+        });
+    });
 }
 
 #[component]
 pub(super) fn TimerBox() -> Element {
     let state = use_context::<ReplayState>();
-    let encounter_idx = state.encounter_idx;
-    // Asked for once the box is shown: the fight's lines are replayed for it
-    let replayed = use_resource(move || async move {
-        match encounter_idx {
-            Some(idx) => api::query_replay_timers(idx).await,
-            None => Default::default(),
-        }
-    });
     let t = (state.time)();
-    let replayed = replayed.read();
+    let replayed = state.timers.read();
     let Some(replayed) = replayed.as_ref() else {
         return rsx! {};
     };

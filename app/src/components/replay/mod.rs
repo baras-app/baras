@@ -13,13 +13,14 @@ mod map_tabs;
 mod meter;
 mod prefs;
 mod timeline;
+mod timer_log;
 mod timers;
 
 use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use baras_types::{MapDefinition, PhaseSegment, PvpFaction, ReplayEntityKind};
+use baras_types::{MapDefinition, PhaseSegment, PvpFaction, ReplayEntityKind, ReplayTimers};
 
 use crate::api;
 use crate::components::class_icons::get_class_icon;
@@ -34,7 +35,8 @@ pub use map_prompt::MapPrompt;
 use map_tabs::MapTabs;
 use meter::{Metric, RaidMeter};
 use prefs::PREFS;
-use timers::TimerBox;
+use timer_log::TimerLog;
+use timers::{TimerBox, use_timer_replay};
 
 const CANVAS_ID: &str = "replay-canvas";
 /// Wait before loading a newly selected encounter's fight
@@ -89,6 +91,10 @@ struct ReplayState {
     recent: Signal<bool>,
     /// The box of encounter timers and alerts is over the map
     show_timers: Signal<bool>,
+    /// The drawer listing every timer run and alert of the fight is open
+    show_timer_log: Signal<bool>,
+    /// The fight's timers and alerts, replayed once the box or the drawer is first shown
+    timers: Signal<Option<ReplayTimers>>,
     /// None while the fight is still being fought
     encounter_idx: Option<u32>,
     /// The explorer's selected time range, played on a loop; None plays the whole fight
@@ -272,6 +278,8 @@ fn ReplayStage(
             meters: Signal::new(prefs.meters),
             recent: Signal::new(prefs.recent),
             show_timers: Signal::new(prefs.timers),
+            show_timer_log: Signal::new(false),
+            timers: Signal::new(None),
             encounter_idx,
             range: Signal::new(None),
             on_recap,
@@ -280,6 +288,7 @@ fn ReplayStage(
         }
     });
     use_context_provider(|| state.clone());
+    use_timer_replay(&state);
     let ReplayState {
         time,
         playing,
@@ -492,6 +501,9 @@ fn ReplayStage(
         // Shown instead of the stage when the tab is too narrow for it (CSS)
         div { class: "replay-too-narrow uptime-empty", "Widen the window to watch the replay" }
         div { class: "replay-layout fade-in",
+            if (state.show_timer_log)() {
+                TimerLog {}
+            }
             div {
                 class: "replay-cards",
                 onresize: move |e| {
