@@ -274,12 +274,13 @@ pub(super) fn match_click(chart: &JsValue, mut clicked: Signal<Option<(String, u
 }
 
 #[component]
-pub(super) fn PvpTrends(rows: Vec<PvpMatchRow>, european: bool) -> Element {
+pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>, european: bool) -> Element {
     let clicked = use_match_opener();
-    let has_data = rows.iter().filter(|r| r.stats.is_some()).count() >= 2;
+    let has_data = rows.read().iter().filter(|r| r.stats.is_some()).count() >= 2;
     // Props are plain values and the effect keeps its first closure, so it
     // reads them through a memo
-    let data = use_memo(use_reactive!(|(rows, european)| (rows, european)));
+    // The effect keeps its first closure: read the plain prop through a memo
+    let eu = use_memo(use_reactive!(|european| european));
     let handlers: Rc<RefCell<Vec<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(Vec::new())));
     // The chart shown enlarged, by index into METRICS
     let mut zoomed = use_signal(|| None::<usize>);
@@ -289,7 +290,8 @@ pub(super) fn PvpTrends(rows: Vec<PvpMatchRow>, european: bool) -> Element {
         if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }
-        let (rows, european) = data();
+        let european = eu();
+        let rows = rows.read();
         let matches = chronological(&rows);
         let options: Vec<(&'static str, Option<Value>)> = METRICS
             .iter()
@@ -339,7 +341,7 @@ pub(super) fn PvpTrends(rows: Vec<PvpMatchRow>, european: bool) -> Element {
                 }
             }
             if let Some(i) = zoomed() {
-                PvpChartZoom { rows: data().0, european, metric: i, on_close: move |_| zoomed.set(None) }
+                PvpChartZoom { rows, european, metric: i, on_close: move |_| zoomed.set(None) }
             }
         }
     }

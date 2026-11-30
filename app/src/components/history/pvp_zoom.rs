@@ -21,16 +21,18 @@ const ZOOM_ID: &str = "hist-pvp-zoom";
 
 #[component]
 pub(super) fn PvpChartZoom(
-    rows: Vec<PvpMatchRow>,
+    rows: ReadSignal<Vec<PvpMatchRow>>,
     european: bool,
     metric: usize,
     on_close: EventHandler<()>,
 ) -> Element {
     let clicked = use_match_opener();
-    let data = use_memo(use_reactive!(|(rows, european, metric)| (rows, european, metric)));
+    // The effect keeps its first closure: read the plain props through a memo
+    let props = use_memo(use_reactive!(|(european, metric)| (european, metric)));
     let handler: Rc<RefCell<Option<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(None)));
     use_effect(move || {
-        let (rows, european, metric) = data();
+        let (european, metric) = props();
+        let rows = rows.read();
         let matches = chronological(&rows);
         let mut opt = option(&METRICS[metric], &matches, european);
         // Room for larger text, and wheel/drag zoom along the matches

@@ -1604,11 +1604,10 @@
   flex-shrink: 0;
 }
 
-/* Mode switch (Warzones | Arenas) and the filters on one row */
+/* Navigation: mode switch (Warzones | Arenas) with the match count at the end */
 .pvp-head {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-sm);
 }
 
@@ -1626,22 +1625,26 @@
   margin-right: 0.4em;
 }
 
-.pvp-head .history-toolbar {
-  flex: 1;
-  min-width: 0;
+/* Filters: their own bar under the navigation, wrapping within it */
+.pvp-filters {
+  padding: 0.45em 0.6em;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
 }
 
-.pvp-head .history-toolbar select {
+.pvp-filters select {
   min-width: 0;
 }
 
 .pvp-head .pull-history-count {
   margin-left: auto;
+  white-space: nowrap;
   font-size: 0.85em;
   color: var(--text-muted);
 }
 
-/* Value boxes stacked beside the calendar, which takes the rest */
+/* Arenas: value boxes stacked beside the win rate chart */
 .pvp-top {
   display: flex;
   align-items: stretch;

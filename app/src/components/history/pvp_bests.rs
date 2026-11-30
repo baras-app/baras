@@ -12,13 +12,14 @@ use crate::components::use_file_opener;
 
 #[component]
 pub(super) fn PvpBests(
-    rows: Vec<PvpMatchRow>,
+    rows: ReadSignal<Vec<PvpMatchRow>>,
     european: bool,
     /// Cards that open the row (the warzone match count)
     #[props(default)]
     children: Element,
 ) -> Element {
     let opener = use_file_opener();
+    let rows = rows.read();
     let has_stats = rows.iter().any(|r| r.stats.is_some());
     rsx! {
         div { class: "history-cards pvp-bests",
@@ -46,7 +47,8 @@ pub(super) fn PvpBests(
                                     },
                                     div { class: "k", "Best {m.title}" }
                                     div { class: "v", {shown(v, m.compact, european)} }
-                                    div { class: "sub", "{r.map} · {short_ts(&r.timestamp)}" }
+                                    div { class: "sub", "{r.map}" }
+                                    div { class: "sub", {short_ts(&r.timestamp)} }
                                 }
                             }
                         }

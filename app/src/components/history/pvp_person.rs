@@ -11,9 +11,10 @@ use super::overview::short_ts;
 /// name from the list picks that player; the box then clears, and the
 /// toolbar chip shows who is picked.
 #[component]
-pub(super) fn PersonSearch(names: Vec<String>, on_pick: EventHandler<String>) -> Element {
+pub(super) fn PersonSearch(names: ReadSignal<Vec<String>>, on_pick: EventHandler<String>) -> Element {
     let mut text = use_signal(String::new);
-    let mut commit = move |names: &[String]| {
+    let mut commit = move || {
+        let names = names.read();
         let typed = text.peek().trim().to_string();
         // Exact name first, else the one name the text uniquely starts
         let lower = typed.to_lowercase();
@@ -39,21 +40,15 @@ pub(super) fn PersonSearch(names: Vec<String>, on_pick: EventHandler<String>) ->
                 title: "Show only matches with this player, on either side",
                 value: "{text}",
                 oninput: move |e| text.set(e.value()),
-                onchange: {
-                    let names = names.clone();
-                    move |_| commit(&names)
-                },
-                onkeydown: {
-                    let names = names.clone();
-                    move |e: KeyboardEvent| {
-                        if e.key() == Key::Enter {
-                            commit(&names);
-                        }
+                onchange: move |_| commit(),
+                onkeydown: move |e: KeyboardEvent| {
+                    if e.key() == Key::Enter {
+                        commit();
                     }
                 },
             }
             datalist { id: "pvp-person-names",
-                for n in names.iter() {
+                for n in names.read().iter() {
                     option { key: "{n}", value: "{n}" }
                 }
             }
@@ -65,7 +60,8 @@ pub(super) fn PersonSearch(names: Vec<String>, on_pick: EventHandler<String>) ->
 /// and the disciplines they played. `rows` are the matches already narrowed
 /// to this player.
 #[component]
-pub(super) fn HeadToHead(person: String, rows: Vec<PvpMatchRow>, arena: bool) -> Element {
+pub(super) fn HeadToHead(person: String, rows: ReadSignal<Vec<PvpMatchRow>>, arena: bool) -> Element {
+    let rows = rows.read();
     let side = |friendly: bool| {
         let mut n = 0;
         let (mut w, mut l) = (0, 0);

@@ -83,10 +83,9 @@ fn option(rows: &[PvpMatchRow]) -> Option<Value> {
 }
 
 #[component]
-pub(super) fn WinRateChart(rows: Vec<PvpMatchRow>) -> Element {
+pub(super) fn WinRateChart(rows: ReadSignal<Vec<PvpMatchRow>>) -> Element {
     let clicked = use_match_opener();
-    let has_data = rows.iter().filter(|r| r.won.is_some()).count() >= 2;
-    let data = use_memo(use_reactive!(|rows| rows));
+    let has_data = rows.read().iter().filter(|r| r.won.is_some()).count() >= 2;
     let handler: Rc<RefCell<Option<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(None)));
     let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
@@ -94,7 +93,7 @@ pub(super) fn WinRateChart(rows: Vec<PvpMatchRow>) -> Element {
         if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }
-        let option = option(&data());
+        let option = option(&rows.read());
         let handler = handler.clone();
         spawn(async move {
             // The host exists after this render; two frames give it a size
