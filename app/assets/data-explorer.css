@@ -1956,24 +1956,6 @@
   container-type: inline-size;
 }
 
-/* Too narrow for readable charts (about 26rem) beside the effects panel:
-   the panel goes under them and the view scrolls */
-@container (max-width: 47rem) {
-  .charts-layout {
-    flex-direction: column;
-    overflow-y: auto;
-  }
-  .charts-layout > .charts-column,
-  .charts-layout > .effects-panel {
-    flex: 0 0 auto;
-    width: auto;
-    min-width: 0;
-    /* Grows to its content downward; sideways it still clips */
-    overflow-x: clip;
-    overflow-y: visible;
-  }
-}
-
 /* Horizontal split: charts on the left, effects panel on the right */
 .charts-layout {
   display: flex;
@@ -2134,6 +2116,25 @@
   flex-direction: column;
   gap: var(--space-sm);
   overflow: hidden;
+}
+
+/* Too narrow for readable charts (about 26rem) beside the effects panel:
+   the panel goes under them and the view scrolls. Must follow the base
+   .charts-layout / .effects-panel rules, which would otherwise win */
+@container (max-width: 47rem) {
+  .charts-layout {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .charts-layout > .charts-column,
+  .charts-layout > .effects-panel {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    /* Grows to its content downward; sideways it still clips */
+    overflow-x: clip;
+    overflow-y: visible;
+  }
 }
 
 /* Source filter (All / Self / Player / NPC) */
