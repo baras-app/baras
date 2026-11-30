@@ -71,13 +71,16 @@ fn extra_active(f: &PullFilter, runs: bool) -> usize {
             .filter(|v| !v.is_empty())
             .count()
         + usize::from(f.kills_only)
+        // A remembered preference, but still narrowing: keep it visible on the badge
+        + usize::from(!runs && f.min_pull_secs > 0)
         + usize::from(runs && f.timed_only)
         + usize::from(f.show_hidden)
 }
 
 /// Everything narrowing the view, segmented toggles included (Clear button)
 fn active_count(f: &PullFilter, runs: bool) -> usize {
-    extra_active(f, runs)
+    // Clear keeps the pull threshold, so it is not something Clear would undo
+    extra_active(f, runs) - usize::from(!runs && f.min_pull_secs > 0)
         + [&f.tier, &f.group_size, &f.role]
             .iter()
             .filter(|v| !v.is_empty())

@@ -519,10 +519,13 @@ impl CombatEncounter {
 
     /// Set the area context for this encounter (including AreaEntered line number)
     pub fn set_area(&mut self, area_id: Option<i64>, area_name: Option<String>, area_entered_line: Option<u64>) {
+        // Re-entering the same area (Voidstar round swap) keeps the join decision
+        if self.area_id != area_id {
+            self.pvp_joined_late = None;
+        }
         self.area_id = area_id;
         self.area_name = area_name;
         self.area_entered_line = area_entered_line;
-        self.pvp_joined_late = None;
     }
 
     // ═══════════════════════════════════════════════════════════════════════
