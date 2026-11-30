@@ -1496,8 +1496,8 @@
   gap: var(--space-sm);
 }
 
-/* In the drawer the effects and the ledger split the height evenly, each
-   capped at its own rows (a short list hands its leftover to the other) and
+/* In the drawer the effects and the ledger share the leftover height: the
+   effects take their rows up to half of it, the ledger the rest, each
    scrolling inside. At their minimums the content overflows and the body
    scrolls instead. */
 .death-recap-body .recap-content {
@@ -1509,16 +1509,25 @@
   flex-shrink: 0;
 }
 
-.death-recap-body .recap-content > .recap-effects-wrap,
-.death-recap-body .recap-content > .recap-ledger-wrap {
-  flex: 1 1 0;
-  max-height: max-content;
+.recap-split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.death-recap-body .recap-content > .recap-split {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.death-recap-body .recap-split > .recap-effects-wrap,
+.death-recap-body .recap-split > .recap-ledger-wrap {
   display: flex;
   flex-direction: column;
 }
-.death-recap-body .recap-content > .recap-effects-wrap { min-height: 9em; }
-.death-recap-body .recap-content > .recap-effects-wrap.few { flex: 0 0 auto; min-height: 0; }
-.death-recap-body .recap-content > .recap-ledger-wrap { min-height: 12em; }
+.death-recap-body .recap-split > .recap-effects-wrap { flex: 0 1 auto; max-height: 50%; min-height: 9em; }
+.death-recap-body .recap-split > .recap-effects-wrap.few { flex-shrink: 0; max-height: none; min-height: 0; }
+.death-recap-body .recap-split > .recap-ledger-wrap { flex: 1 1 0; min-height: 12em; }
 
 .death-recap-body .recap-effects,
 .death-recap-body .recap-ledger {
