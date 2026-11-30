@@ -7,6 +7,8 @@ use serde::Serialize;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
+use baras_types::history::OpenOutcome;
+
 use crate::types::{AppConfig, MirrorAbility, OverlayStatus, OverlayType, SessionInfo};
 use crate::utils::js_set;
 
@@ -532,19 +534,19 @@ pub async fn refresh_file_sizes() {
 
 /// Open a historical log file (pauses live tailing)
 /// Queue a historical open. `Ok(false)` means that file is already being opened.
-pub async fn open_historical_file(path: &str) -> Result<bool, String> {
+pub async fn open_historical_file(path: &str) -> Result<OpenOutcome, String> {
     let result = try_invoke("open_historical_file", build_args("path", &path)).await?;
-    Ok(result.as_bool().unwrap_or(true))
+    Ok(from_js(result).unwrap_or(OpenOutcome::Parsing))
 }
 
 /// Open a historical log and focus `encounter_id` in the Data Explorer once loaded
 /// (backend emits `select-encounter` after the parse completes).
-pub async fn open_historical_encounter(path: &str, encounter_id: u64) -> Result<bool, String> {
+pub async fn open_historical_encounter(path: &str, encounter_id: u64) -> Result<OpenOutcome, String> {
     let args = js_sys::Object::new();
     js_set(&args, "path", &JsValue::from_str(path));
     js_set(&args, "selectEncounter", &JsValue::from_f64(encounter_id as f64));
     let result = try_invoke("open_historical_file", args.into()).await?;
-    Ok(result.as_bool().unwrap_or(true))
+    Ok(from_js(result).unwrap_or(OpenOutcome::Parsing))
 }
 
 /// Resume live tailing mode

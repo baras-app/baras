@@ -29,6 +29,18 @@ pub use runs::{
 };
 pub use totals::Totals;
 
+/// What opening a log from the History tab did
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OpenOutcome {
+    /// Queued a parse; `FileLoaded` follows
+    Parsing,
+    /// That log is already being parsed
+    AlreadyParsing,
+    /// The pull's log is already loaded: the encounter was selected without a parse
+    AlreadyOpen,
+}
+
 /// One recorded pull, reduced to what the History table shows.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct PullRow {

@@ -3,6 +3,7 @@
 //! opener remembers what is loading, the buttons disable, and a banner shows
 //! the file until the backend reports the parse finished.
 
+use baras_types::history::OpenOutcome;
 use dioxus::prelude::*;
 
 use crate::api;
@@ -33,6 +34,8 @@ impl FileOpener {
                 None => api::open_historical_file(&path).await,
             };
             match result {
+                // No parse, so no `FileLoaded` to clear the banner; tailing is untouched
+                Ok(OpenOutcome::AlreadyOpen) => loading.set(None),
                 Ok(_) => is_live_tailing.set(false),
                 Err(err) => {
                     toast.show(format!("Failed to open log file: {err}"), ToastSeverity::Normal);

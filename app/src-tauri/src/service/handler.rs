@@ -20,8 +20,8 @@ use baras_core::query::{
 };
 use baras_types::ReplayEntityKind;
 use baras_types::history::{
-    CleanupPlan, CleanupReport, ContentTag, HistoryStatus, LibraryRow, LogStatus, ParselyUpload, PullFilter,
-    PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
+    CleanupPlan, CleanupReport, ContentTag, HistoryStatus, LibraryRow, LogStatus, OpenOutcome, ParselyUpload,
+    PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
 };
 use tauri::{AppHandle, Emitter};
 
@@ -979,14 +979,29 @@ impl ServiceHandle {
     /// Open a historical file (pauses live tailing)
     /// Queue a historical open. Returns `Ok(false)` when the same file is
     /// already queued or being parsed, so the click is a no-op.
-    pub async fn open_historical_file(&self, path: PathBuf, select_encounter: Option<u64>) -> Result<bool, String> {
+    pub async fn open_historical_file(
+        &self,
+        path: PathBuf,
+        select_encounter: Option<u64>,
+    ) -> Result<OpenOutcome, String> {
+        if self.shared.pending_opens.locked().contains(&path) {
+            return Ok(OpenOutcome::AlreadyParsing);
+        }
+        // A pull of the log already loaded (historical or live): just focus it.
+        // Whole-log opens still re-parse, since only the select event switches tabs.
+        if let Some(id) = select_encounter
+            && self.active_file_path().await.as_ref() == Some(&path)
+        {
+            let _ = self.app_handle.emit("select-encounter", id);
+            return Ok(OpenOutcome::AlreadyOpen);
+        }
         if !self.shared.pending_opens.locked().insert(path.clone()) {
-            return Ok(false);
+            return Ok(OpenOutcome::AlreadyParsing);
         }
         self.cmd_tx
             .send(ServiceCommand::OpenHistoricalFile { path, select_encounter })
             .await
-            .map(|()| true)
+            .map(|()| OpenOutcome::Parsing)
             .map_err(|e| e.to_string())
     }
 
