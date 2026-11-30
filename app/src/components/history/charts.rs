@@ -93,6 +93,7 @@ fn pull_point(r: &PullRow, value: i64, shown: String) -> Value {
     json!({
         "value": value,
         "pick": ChartPick::Pull { filename: r.filename.clone(), start_ms: r.start_ms },
+        "when": pull_label(&r.timestamp),
         // Invisible until hovered (the series' emphasis), but still a click target
         "itemStyle": { "color": result_color, "opacity": 0 },
         "who": escape(&r.character),
@@ -104,14 +105,16 @@ fn pull_point(r: &PullRow, value: i64, shown: String) -> Value {
     })
 }
 
-/// Tooltip body for pull charts (axis trigger); reads the `pull_point` fields
-/// of the series that has a point at this pull (one role line per pull)
-const PULL_TOOLTIP: &str = "var p = params.filter(function (x) { return x.data && x.data.who; })[0] || params[0], d = p.data || {};\
-    var img = function (u) { return u ? '<img src=\"' + u + '\" style=\"width:16px;height:16px;vertical-align:-3px;margin-right:4px\">' : ''; };\
-    return '<div style=\"font-size:11px;opacity:.7;margin-bottom:2px\">' + p.name + '</div>'\
-      + '<div>' + img(d.role) + img(d.disc) + '<b>' + (d.who || '') + '</b></div>'\
-      + '<div>' + p.marker + p.seriesName + ': <b>' + (d.shown || p.value) + '</b></div>'\
-      + '<div style=\"color:' + d.rc + ';font-weight:600\">' + (d.result || '') + '</div>';";
+/// Tooltip body for pull charts (axis trigger); reads the `pull_point` fields.
+/// Role lines count their own pulls, so a column can hold one pull per role:
+/// each gets its own block.
+const PULL_TOOLTIP: &str = "var img = function (u) { return u ? '<img src=\"' + u + '\" style=\"width:16px;height:16px;vertical-align:-3px;margin-right:4px\">' : ''; };\
+    return params.filter(function (x) { return x.data && x.data.who; }).map(function (p) { var d = p.data;\
+      return '<div style=\"font-size:11px;opacity:.7;margin-bottom:2px\">' + d.when + '</div>'\
+        + '<div>' + img(d.role) + img(d.disc) + '<b>' + d.who + '</b></div>'\
+        + '<div>' + p.marker + p.seriesName + ': <b>' + (d.shown || p.value) + '</b></div>'\
+        + '<div style=\"color:' + d.rc + ';font-weight:600\">' + (d.result || '') + '</div>';\
+    }).join('<div style=\"height:6px\"></div>');";
 
 fn base_option(title: &str) -> Value {
     json!({
@@ -188,33 +191,27 @@ const ROLE_SERIES: [(Option<&str>, &str, &str); 4] = [
     (None, "Unknown role", "#9a9aa2"),
 ];
 
-/// One point per pull where the logging character has the metric, in
-/// chronological order, one line per role played (gaps between a role's
-/// pulls are bridged); the tooltip says who played and whether it was a kill.
+/// One point per pull where the logging character has the metric, one line
+/// per role played. Each role numbers its own pulls from 1 in chronological
+/// order, so the lines overlay as progressions: a shared order would stretch
+/// one role's line across months of another's. The tooltip has the date.
 fn metric_option(rows: &[PullRow], title: &str, pick: impl Fn(&PullRow) -> Option<i64>) -> Option<Value> {
-    let points: Vec<(&PullRow, i64)> = rows
-        .iter()
-        .filter_map(|r| pick(r).filter(|v| *v > 0).map(|v| (r, v)))
-        .collect();
-    if points.is_empty() {
-        return None;
-    }
-    let labels: Vec<String> = points.iter().map(|(r, _)| pull_label(&r.timestamp)).collect();
-    let ticks = period_ticks(&points.iter().map(|(r, _)| r.timestamp.as_str()).collect::<Vec<_>>());
     let series: Vec<Value> = ROLE_SERIES
         .iter()
         .filter_map(|(role, name, color)| {
-            let data: Vec<Value> = points
+            let data: Vec<Value> = rows
                 .iter()
-                .map(|(r, v)| match r.role.as_deref() == *role {
-                    true => pull_point(r, *v, formatting::format_compact(*v, false)),
-                    false => Value::Null,
+                .filter(|r| r.role.as_deref() == *role)
+                .filter_map(|r| {
+                    pick(r)
+                        .filter(|v| *v > 0)
+                        .map(|v| pull_point(r, v, formatting::format_compact(v, false)))
                 })
                 .collect();
-            data.iter().any(|d| !d.is_null()).then(|| {
+            (!data.is_empty()).then(|| {
                 json!({
                     // No markers; the hover dot takes the pull's kill / wipe colour
-                    "type": "line", "name": name, "data": data, "connectNulls": true,
+                    "type": "line", "name": name, "data": data,
                     "symbol": "circle", "symbolSize": 9, "showAllSymbol": true,
                     "emphasis": { "itemStyle": { "opacity": 1 } },
                     "itemStyle": { "color": color },
@@ -223,22 +220,22 @@ fn metric_option(rows: &[PullRow], title: &str, pick: impl Fn(&PullRow) -> Optio
             })
         })
         .collect();
+    let count = series.iter().filter_map(|s| s["data"].as_array()).map(Vec::len).max()?;
     let mut opt = base_option(title);
     opt["_pull_tooltip"] = json!(true);
-    opt["xAxis"] = pull_axis(labels);
-    // Read by the effect to install the boundary-only label/tick/gridline functions
-    opt["_ticks"] = ticks;
-    // A boundary label reads as "from here on", so it hangs to the right of its tick
-    opt["xAxis"]["axisLabel"]["align"] = json!("left");
-    opt["xAxis"]["splitLine"] =
-        json!({ "show": true, "lineStyle": { "color": css_var("--border-light"), "type": "dashed" } });
+    opt["xAxis"] = pull_axis((1..=count).map(|i| i.to_string()).collect());
+    opt["xAxis"]["name"] = json!("Pull #");
+    opt["xAxis"]["nameLocation"] = json!("middle");
+    opt["xAxis"]["nameGap"] = json!(22);
+    opt["xAxis"]["nameTextStyle"] = json!({ "color": css_var("--text-muted"), "fontSize": 10 });
+    opt["grid"]["bottom"] = json!(40);
     opt["yAxis"] = json!({ "type": "value", "axisLabel": { "color": css_var("--text-muted") }, "splitLine": { "lineStyle": { "color": css_var("--border-light") } }, "scale": true });
     opt["dataZoom"] = json!([{ "type": "inside", "zoomOnMouseWheel": true, "moveOnMouseMove": true }]);
     // Legend only when more than one role shows; clicking an entry hides that line.
     // Under the axis labels, so it never runs into the title
     if series.len() > 1 {
         opt["legend"] = json!({ "bottom": 0, "left": "center", "itemWidth": 14, "itemHeight": 8, "textStyle": { "color": css_var("--text-muted"), "fontSize": 10 } });
-        opt["grid"]["bottom"] = json!(48);
+        opt["grid"]["bottom"] = json!(58);
     }
     opt["series"] = Value::Array(series);
     Some(opt)
