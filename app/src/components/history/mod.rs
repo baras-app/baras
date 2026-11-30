@@ -181,17 +181,19 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
             status.restart();
         }
     });
-    // The bar earns its space only while a scan runs or when there is no
-    // history at all; a few logs missing from the statistics are the
-    // Library's business, not a banner on every view
-    let no_history = status
+    // The bar earns its space only while a scan runs, when there is no
+    // history at all, or when some history is out of date (an older store
+    // version gets numbers wrong that the views already show, e.g. every
+    // warzone counting as full). A few logs merely missing from the
+    // statistics are the Library's business, not a banner on every view.
+    let needs_scan = status
         .read()
         .as_ref()
-        .is_some_and(|s| s.pulls == 0 && s.stale + s.unscanned > 0);
+        .is_some_and(|s| s.stale > 0 || (s.pulls == 0 && s.unscanned > 0));
 
     let tab = props.view;
     let scan_bar = rsx! {
-        if tab != HistorySubTab::Library && (backfill.running() || no_history) {
+        if tab != HistorySubTab::Library && (backfill.running() || needs_scan) {
             ScanBar { backfill, status }
         }
     };
@@ -288,8 +290,9 @@ pub(super) fn StatsViews(state: Signal<UiSessionState>, children: Element) -> El
     }
 }
 
-/// One line under the toolbar while a scan runs, or when nothing has been
-/// scanned yet, with the scan controls the Library has.
+/// One line under the toolbar while a scan runs, when nothing has been
+/// scanned yet, or when history is out of date, with the scan controls the
+/// Library has.
 #[component]
 fn ScanBar(backfill: Backfill, status: Resource<HistoryStatus>) -> Element {
     let read = status.read();
@@ -309,7 +312,9 @@ fn ScanBar(backfill: Backfill, status: Resource<HistoryStatus>) -> Element {
                 button { class: "btn btn-xs btn-ghost", onclick: move |_| backfill.cancel(), i { class: "fa-solid fa-stop" } " Cancel" }
             } else {
                 i { class: "fa-solid fa-circle-info" }
-                span { "{what}; scan them to fill in these statistics." }
+                span {
+                    if s.stale > 0 { "{what}; scan them to bring these statistics up to date." } else { "{what}; scan them to fill in these statistics." }
+                }
                 button { class: "btn btn-xs", onclick: move |_| backfill.start(true), i { class: "fa-solid fa-rotate" } " Scan now" }
             }
         }
