@@ -2076,6 +2076,8 @@
   flex: 1;
   display: flex;
   min-height: 150px;
+  /* Charts share the column but never stretch past a readable height when others are off */
+  max-height: 22rem;
 }
 
 .chart-container {
