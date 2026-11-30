@@ -872,32 +872,9 @@ difficulties = ["story", "veteran"]
 show_at_secs = 30.0
 
 [[boss.timer]]
-id = "huntmaster_shotroll_cs"
-name = "1st Shotroll"
-display_text = "Powershot OR Scatter"
-trigger = { type = "combat_start" }
-cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
-duration_secs = 54.0
-color = [18, 116, 26, 255]
-icon_ability_id = 4336065838055424
-difficulties = ["master"]
-show_at_secs = 30.0
-
-[[boss.timer]]
-id = "huntmaster_shotroll_cs_vm"
-name = "1st Shotroll VM"
-display_text = "Powershot OR Scatter"
-trigger = { type = "combat_start" }
-cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
-duration_secs = 48.0
-color = [18, 116, 26, 255]
-icon_ability_id = 4336065838055424
-difficulties = ["story", "veteran"]
-show_at_secs = 30.0
-
-[[boss.timer]]
 id = "huntmaster_fortress_1st"
 name = "1st Fortress"
+display_text = "Fortress"
 trigger = { type = "combat_start" }
 cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 75.0
@@ -912,7 +889,6 @@ name = "Powershot Volley SM"
 display_text = "Powershot Volley"
 trigger = { type = "counter_reaches", counter_id = "huntmaster_powershot_hit_counter", value = 3 }
 cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4336065838055424] },
   { type = "effect_removed", effects = [4271405105414144] },
   { type = "damage_taken", abilities = [
     4274896913825792, 4274914093694976, 4270159564898304] },
@@ -932,7 +908,6 @@ name = "Powershot Volley VM"
 display_text = "Powershot Volley"
 trigger = { type = "counter_reaches", counter_id = "huntmaster_powershot_hit_counter", value = 5 }
 cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4336065838055424] },
   { type = "effect_removed", effects = [4271405105414144] },
   { type = "damage_taken", abilities = [
     4274896913825792, 4274914093694976, 4270159564898304] },
@@ -952,7 +927,6 @@ name = "Powershot Volley Nim"
 display_text = "Powershot Volley"
 trigger = { type = "counter_reaches", counter_id = "huntmaster_powershot_hit_counter", value = 8 }
 cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4336065838055424] },
   { type = "effect_removed", effects = [4271405105414144] },
   { type = "damage_taken", abilities = [
     4274896913825792, 4274914093694976, 4270159564898304] },
@@ -973,7 +947,6 @@ name = "Powershot Volley 16 Nim"
 display_text = "Powershot Volley"
 trigger = { type = "counter_reaches", counter_id = "huntmaster_powershot_hit_counter", value = 12 }
 cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4336065838055424] },
   { type = "effect_removed", effects = [4271405105414144] },
   { type = "damage_taken", abilities = [
     4274896913825792, 4274914093694976, 4270159564898304] },
@@ -1001,7 +974,6 @@ duration_secs = 32.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["story", "veteran", "master"]
-show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_penetrating_shot"
@@ -1023,7 +995,6 @@ duration_secs = 32.0
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
 difficulties = ["story", "veteran", "master"]
-show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_scatterblast"
@@ -1034,7 +1005,6 @@ trigger = { type = "any_of", conditions = [
     "immune", "resist", "shield", "absorbed"] },
 ] }
 cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4336065838055424] },
   { type = "phase_entered", phase_id = "huntmaster_fortress" },
   { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
   { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
@@ -1043,7 +1013,7 @@ duration_secs = 48.0
 color = [205, 200, 43, 255]
 icon_ability_id = 4335125240217600
 difficulties = ["story", "veteran", "master"]
-show_at_secs = 30.0
+show_at_secs = 32.0
 
 [[boss.timer]]
 id = "huntmaster_primal_fear"
@@ -1073,37 +1043,6 @@ duration_secs = 30.0
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["story", "veteran"]
-
-[[boss.timer]]
-id = "huntmaster_shotroll"
-name = "Shotroll"
-display_text = "Powershot OR Scatter"
-trigger = { type = "ability_cast", abilities = [4336065838055424] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "phase_entered", phase_id = "huntmaster_fortress" },
-  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
-  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
-] }
-duration_secs = 32.0
-color = [18, 116, 26, 255]
-icon_ability_id = 4336065838055424
-difficulties = ["story", "veteran", "master"]
-show_at_secs = 30.0
-
-[[boss.timer]]
-id = "huntmaster_shotroll_second_shot"
-name = "Shotroll"
-display_text = "Scatter OR Powershot"
-trigger = { type = "timer_started", timer_id = "huntmaster_shotroll" }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "phase_entered", phase_id = "huntmaster_fortress" },
-  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
-  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
-] }
-duration_secs = 16.0
-color = [18, 116, 26, 255]
-icon_ability_id = 4336065838055424
-difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
 id = "huntmaster_p3_jump"
@@ -1192,12 +1131,13 @@ cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_tran
 duration_secs = 43.0
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
-difficulties = ["story", "veteran", "master"]
+difficulties = ["master"]
 show_at_secs = 30.0
 
 [[boss.timer]]
 id = "huntmaster_fortress"
 name = "Fortress After Holdout"
+display_text = "Fortress"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
 cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 75.0
