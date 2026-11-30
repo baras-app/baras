@@ -8836,8 +8836,15 @@ a.contributor-name:hover {
 }
 
 /* ── Sound picker (timer/effect editors) ───────────────────────────────── */
+/* Sized like the selects beside it in the editor rows */
+.field-control > .sound-picker {
+  flex: 1 1 12em;
+  min-width: 0;
+  max-width: 24em;
+}
+
 .sound-picker-trigger {
-  width: min(18rem, 100%);
+  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
