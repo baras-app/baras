@@ -2799,7 +2799,27 @@
 .rotation-anchor-select {
   /* Everything else from the base select, which themes it (and keeps its chevron).
      Fixed width: auto-sizing to the longest option grows it as the list loads */
-  width: 16.25rem;
+  width: min(16.25rem, 100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  text-align: left;
+}
+
+.rotation-anchor-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Long ability lists scroll inside the menu */
+.rotation-anchor-list {
+  max-height: min(24rem, 60vh);
+  overflow-y: auto;
+}
+
+.rotation-anchor-list > .nav-menu-item {
+  flex-shrink: 0;
 }
 
 .rotation-placeholder {
