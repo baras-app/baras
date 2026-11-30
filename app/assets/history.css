@@ -1401,6 +1401,16 @@
   color: var(--text-muted);
 }
 
+/* Year paging: back through older years, forward to the rolling window */
+.log-heatmap-years {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  font-size: 0.78em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
 .log-heatmap-legend {
   margin-left: auto;
   display: inline-flex;
@@ -1649,24 +1659,132 @@
   flex: 1 1 0;
 }
 
-.pvp-top .log-heatmap {
+/* Arenas: win rate over time beside the record cards, the rest of the row */
+.pvp-winrate {
   flex: 1;
+  min-width: 0;
+  min-height: 150px;
+  background: var(--chart-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.pvp-winrate.chart-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+/* Personal bests: a card opens its match */
+.pvp-best {
+  cursor: pointer;
+}
+
+.pvp-best:hover {
+  border-color: var(--border-strong);
+}
+
+.pvp-bests .history-card .k,
+.pvp-bests .history-card .sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Scoreboard numbers over matches: four small charts across, two rows */
+.pvp-trends {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.pvp-trend {
+  height: 150px;
+  min-width: 0;
+  background: var(--chart-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+/* Expand button in each chart's corner, quiet until the tile is hovered */
+.pvp-trend-tile {
+  position: relative;
   min-width: 0;
 }
 
-/* Arena days: tinted by the day's net result */
-.heatmap-cell.win.l1 { background: rgba(80, 200, 120, 0.3); }
-.heatmap-cell.win.l2 { background: rgba(80, 200, 120, 0.5); }
-.heatmap-cell.win.l3 { background: rgba(90, 210, 130, 0.75); }
-.heatmap-cell.win.l4 { background: #6fd98a; }
-.heatmap-cell.loss.l1 { background: rgba(220, 60, 60, 0.3); }
-.heatmap-cell.loss.l2 { background: rgba(220, 60, 60, 0.5); }
-.heatmap-cell.loss.l3 { background: rgba(230, 80, 80, 0.75); }
-.heatmap-cell.loss.l4 { background: #f08080; }
-.heatmap-cell.even.l1 { background: rgba(220, 160, 40, 0.3); }
-.heatmap-cell.even.l2 { background: rgba(220, 160, 40, 0.5); }
-.heatmap-cell.even.l3 { background: rgba(230, 180, 70, 0.75); }
-.heatmap-cell.even.l4 { background: #e8c060; }
+.pvp-trend-expand {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  opacity: 0.45;
+}
+
+.pvp-trend-tile:hover .pvp-trend-expand {
+  opacity: 1;
+}
+
+/* One chart enlarged in a dialog */
+.modal-content.pvp-zoom {
+  width: min(75rem, 92vw);
+}
+
+.pvp-zoom-chart {
+  height: min(60vh, 40rem);
+  min-height: 18rem;
+  background: var(--chart-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+
+.pvp-zoom .modal-footer {
+  justify-content: space-between;
+}
+
+/* Player search in the filter row */
+.pvp-person-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--text-muted);
+}
+
+.pvp-person-search input {
+  width: 11em;
+  padding: 4px 10px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85em;
+}
+
+/* Head-to-head line for the picked player, above the match table */
+.pvp-h2h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em 1.4em;
+  padding: 0.5em 0.8em;
+  background: var(--gradient-panel);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-sm);
+  font-size: 0.9em;
+}
+
+.pvp-h2h-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pvp-h2h-item .k {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 
 /* Maps, disciplines, teammates, opponents: four boards in a row */
 .pvp-boards {

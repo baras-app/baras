@@ -1,12 +1,12 @@
-//! PvP Statistics: warzones and arenas kept apart, each with its match
-//! calendar, record (arenas only: two round wins take the match; warzone
-//! outcomes are not in the log), and boards for maps, your disciplines, and
-//! the people you play with and against. One fetch of compact match rows;
+//! PvP Statistics: warzones and arenas kept apart, each with its record and
+//! win rate over time (arenas only: two round wins take the match; warzone
+//! outcomes are not in the log), personal bests, scoreboard trends, and
+//! boards for maps, your disciplines, and the people you play with and
+//! against. One fetch of compact match rows;
 //! everything here is derived from them locally.
 
 use crate::components::multi_select::{MultiSelect, discipline_entries, plain_entries, toggle_value};
 use baras_types::history::keeps;
-use std::collections::HashMap;
 
 use dioxus::prelude::*;
 
@@ -14,8 +14,12 @@ use baras_types::formatting;
 use baras_types::history::{BackfillEvent, PvpMatchRow};
 
 use super::Backfill;
-use super::heatmap::{DayRange, HeatDay, Heatmap, day_of, in_range, level};
+use super::heatmap::MONTHS;
 use super::overview::short_ts;
+use super::pvp_bests::PvpBests;
+use super::pvp_person::{HeadToHead, PersonSearch};
+use super::pvp_trends::PvpTrends;
+use super::pvp_winrate::WinRateChart;
 use super::scroll::use_paged;
 use crate::api;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
@@ -35,6 +39,8 @@ struct PvpFilter {
     /// Discipline names to keep (mirror pairs together); empty = any
     disciplines: Vec<String>,
     servers: Vec<String>,
+    /// `YYYY-MM` months to keep; empty = any time
+    months: Vec<String>,
     /// Only matches this player was in, on either side
     person: String,
 }
@@ -45,16 +51,41 @@ impl PvpFilter {
             && keeps(&self.maps, &r.map)
             && (self.disciplines.is_empty() || r.discipline.as_ref().is_some_and(|d| self.disciplines.contains(d)))
             && keeps(&self.servers, &r.server)
+            && (self.months.is_empty() || r.timestamp.get(..7).is_some_and(|m| self.months.iter().any(|x| x == m)))
             && (self.person.is_empty() || r.players.iter().any(|p| p.name == self.person))
     }
 
     fn active(&self) -> usize {
-        [&self.characters, &self.maps, &self.disciplines, &self.servers]
-            .iter()
-            .filter(|v| !v.is_empty())
-            .count()
+        [
+            &self.characters,
+            &self.maps,
+            &self.disciplines,
+            &self.servers,
+            &self.months,
+        ]
+        .iter()
+        .filter(|v| !v.is_empty())
+        .count()
             + usize::from(!self.person.is_empty())
     }
+}
+
+/// Months with matches, newest first: ("Nov 2026", ["2026-11"])
+fn month_entries(rows: &[&PvpMatchRow]) -> Vec<(String, Vec<String>)> {
+    let mut months = distinct(rows.iter().filter_map(|r| r.timestamp.get(..7)));
+    months.reverse();
+    months
+        .into_iter()
+        .map(|ym| {
+            let name = ym
+                .get(5..7)
+                .and_then(|m| m.parse::<usize>().ok())
+                .and_then(|m| MONTHS.get(m.wrapping_sub(1)))
+                .copied()
+                .unwrap_or("?");
+            (format!("{name} {}", &ym[..4]), vec![ym])
+        })
+        .collect()
 }
 
 fn distinct<'a>(it: impl Iterator<Item = &'a str>) -> Vec<String> {
@@ -107,37 +138,6 @@ fn win_rate(wins: u32, losses: u32) -> Option<u32> {
     (wins + losses > 0).then(|| wins * 100 / (wins + losses))
 }
 
-/// Calendar cells: shade by matches that day; arena days tint by net result
-fn heat_days(rows: &[PvpMatchRow], arena: bool) -> Vec<HeatDay> {
-    let mut days: HashMap<i64, (u32, u32, u32)> = HashMap::new(); // matches, wins, losses
-    for r in rows {
-        let Some(day) = day_of(&r.timestamp) else { continue };
-        let d = days.entry(day).or_default();
-        d.0 += 1;
-        d.1 += u32::from(r.won == Some(true));
-        d.2 += u32::from(r.won == Some(false));
-    }
-    let max = days.values().map(|d| d.0).max().unwrap_or(1) as f64;
-    days.into_iter()
-        .map(|(day, (n, w, l))| HeatDay {
-            day,
-            mark: "",
-            level: level(f64::from(n), max),
-            tone: match (arena, w.cmp(&l)) {
-                (false, _) => "pvp",
-                (true, std::cmp::Ordering::Greater) => "win",
-                (true, std::cmp::Ordering::Less) => "loss",
-                (true, std::cmp::Ordering::Equal) => "even",
-            },
-            title: if arena {
-                format!("{n} match{} · {w}–{l}", if n == 1 { "" } else { "es" })
-            } else {
-                format!("{n} match{}", if n == 1 { "" } else { "es" })
-            },
-        })
-        .collect()
-}
-
 /// Result cell: arenas carry the round score; warzones have no outcome
 fn result(r: &PvpMatchRow) -> (String, &'static str) {
     if !r.arena {
@@ -178,10 +178,10 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
     let mut state = state;
     let mut arena = use_signal(|| true);
     let mut filter = use_signal(PvpFilter::default);
-    let day_range: Signal<Option<DayRange>> = use_signal(|| None);
     let paged = use_paged("pvp");
     let mut sort_key = use_signal(|| PvpSort::Date);
     let mut sort_desc = use_signal(|| true);
+    let mut show_hidden = use_signal(|| false);
 
     let mut matches = use_resource(|| async move { api::get_pvp_matches().await.unwrap_or_default() });
     // A live match just ended, or a re-scan finished
@@ -195,18 +195,28 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
     let loaded = matches.read().is_some();
     let is_arena = *arena.read();
     let f = filter.read().clone();
-    let range = day_range.read().clone();
-    let full_only = state.read().history.pvp_full_only;
+    // An arena is whole once either side has its two rounds; warzones have no such signal
+    let full_only = is_arena && state.read().history.pvp_full_only;
+    // Arena matches are short by nature; the floor is for warzones the game cut short
+    let min_secs = if is_arena {
+        0
+    } else {
+        i64::from(state.read().history.pvp_min_secs)
+    };
     // The mode scopes everything, filters narrow within it
     let pool: Vec<&PvpMatchRow> = all.iter().filter(|r| r.arena == is_arena).collect();
-    let mut rows: Vec<PvpMatchRow> = pool
+    // Hidden matches are listed (dimmed) on request but never counted
+    let (hidden_rows, rows): (Vec<PvpMatchRow>, Vec<PvpMatchRow>) = pool
         .iter()
-        .filter(|r| {
-            (!full_only || r.full) && f.matches(r) && range.as_ref().is_none_or(|rg| in_range(&r.timestamp, rg))
-        })
+        .filter(|r| (!full_only || r.won.is_some()) && r.duration_seconds >= min_secs && f.matches(r))
         .map(|r| (*r).clone())
-        .collect();
-    rows.sort_by(|a, b| {
+        .partition(|r| r.hidden);
+    let mut listed = rows.clone();
+    if show_hidden() {
+        listed.extend(hidden_rows);
+    }
+    let listed_total = listed.len();
+    listed.sort_by(|a, b| {
         let ord = match *sort_key.read() {
             PvpSort::Date => a.timestamp.cmp(&b.timestamp),
             PvpSort::Map => a.map.cmp(&b.map),
@@ -238,6 +248,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
     let maps = distinct(pool.iter().map(|r| r.map.as_str()));
     let disciplines = distinct(pool.iter().filter_map(|r| r.discipline.as_deref()));
     let servers = distinct(pool.iter().map(|r| r.server.as_str()));
+    let people = distinct(pool.iter().flat_map(|r| r.players.iter().map(|p| p.name.as_str())));
     let (wz_count, arena_count) = all
         .iter()
         .fold((0, 0), |(w, a), r| if r.arena { (w, a + 1) } else { (w + 1, a) });
@@ -263,13 +274,6 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
         .map(|p| format!("{p} %"))
         .unwrap_or_else(|| "—".into());
 
-    let heat = heat_days(&rows, is_arena);
-    // Literal branches inside rsx props become formatted Strings; these are &'static str
-    let (heat_title, heat_legend) = if is_arena {
-        ("Arena matches", "win")
-    } else {
-        ("Warzone matches", "pvp")
-    };
     let limit = paged.limit("pvp");
 
     let mut set = move |apply: fn(&mut PvpFilter, String), v: String| {
@@ -346,33 +350,67 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                             on_change: move |v| pick(|f| &mut f.servers, v),
                         }
                     }
-                    if let Some((from, to)) = range.clone() {
-                        span { class: "library-day-pick",
-                            i { class: "fa-solid fa-calendar-day" }
-                            if from == to { " {from}" } else { " {from} – {to}" }
-                            button { class: "btn btn-xs btn-ghost", title: "Show every day again", onclick: move |_| { let mut d = day_range; d.set(None) }, i { class: "fa-solid fa-xmark" } }
-                        }
+                    MultiSelect {
+                        any_label: "Any time",
+                        noun: "months",
+                        title: "Only matches in these months",
+                        entries: month_entries(&pool),
+                        picked: f.months.clone(),
+                        on_change: move |v| pick(|f| &mut f.months, v),
                     }
+                    PersonSearch { names: people, on_pick: move |name: String| set(|f, v| f.person = v, name) }
                     if !f.person.is_empty() {
                         span { class: "library-day-pick", title: "Only matches with this player on either side",
                             i { class: "fa-solid fa-user" } " {f.person}"
                             button { class: "btn btn-xs btn-ghost", title: "Every player again", onclick: move |_| set(|f, v| f.person = v, String::new()), i { class: "fa-solid fa-xmark" } }
                         }
                     }
+                    if is_arena {
+                        ToggleSwitch {
+                            label: "Full matches only",
+                            title: "Hide arenas neither side won two rounds of (timeouts, a quit); remembered across restarts",
+                            class: "history-switch",
+                            checked: full_only,
+                            on_change: move |checked: bool| {
+                                state.write().history.pvp_full_only = checked;
+                                paged.show_all("");
+                                spawn(async move {
+                                    if let Err(err) = api::patch_config(|cfg| cfg.pvp_full_matches_only = checked).await {
+                                        toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
+                                    }
+                                });
+                            },
+                        }
+                    }
+                    if !is_arena {
+                        label { class: "history-min-secs", title: "Leave out short warzones, such as ones the game ended early (0 = keep all); remembered across restarts",
+                            "Ignore matches under"
+                            input {
+                                r#type: "number",
+                                class: "pull-history-date",
+                                min: "0",
+                                step: "30",
+                                value: "{min_secs}",
+                                onchange: move |e| {
+                                    let secs = e.value().trim().parse::<u32>().unwrap_or(0);
+                                    state.write().history.pvp_min_secs = secs;
+                                    paged.show_all("");
+                                    spawn(async move {
+                                        if let Err(err) = api::patch_config(|cfg| cfg.pvp_min_match_secs = secs).await {
+                                            toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
+                                        }
+                                    });
+                                },
+                            }
+                            "s"
+                        }
+                    }
                     ToggleSwitch {
-                        label: "Full matches only",
-                        title: "Hide warzones joined in progress or left early, and arenas without a result; remembered across restarts",
+                        label: "Show hidden",
+                        title: "List the matches you hid (dimmed); they stay out of the numbers",
                         class: "history-switch",
-                        checked: full_only,
-                        on_change: move |checked: bool| {
-                            state.write().history.pvp_full_only = checked;
-                            paged.show_all("");
-                            spawn(async move {
-                                if let Err(err) = api::patch_config(|cfg| cfg.pvp_full_matches_only = checked).await {
-                                    toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
-                                }
-                            });
-                        },
+                        checked: show_hidden(),
+                        on_change: move |checked: bool| show_hidden.set(checked),
                     }
                     button {
                         class: if f.active() > 0 { "btn btn-xs history-clear active" } else { "btn btn-xs history-clear" },
@@ -396,10 +434,12 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                     }
                 }
             } else {
-                div { class: "pvp-top",
-                    div { class: "history-cards pvp-stats",
-                        div { class: "history-card", div { class: "k", "Matches" } div { class: "v", "{total}" } }
-                        if is_arena {
+                // Arenas lead with the record beside the win rate over time;
+                // warzones have no result, so their match count opens the bests row
+                if is_arena {
+                    div { class: "pvp-top",
+                        div { class: "history-cards pvp-stats",
+                            div { class: "history-card", div { class: "k", "Matches" } div { class: "v", "{total}" } }
                             div { class: "history-card", title: "Two round wins take the match; matches the rounds did not decide count for neither side",
                                 div { class: "k", "Record" }
                                 div { class: "v", "{wins}–{losses}" }
@@ -408,15 +448,16 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                                 div { class: "k", "Win rate" }
                                 div { class: "v", "{record_rate}" }
                             }
-                        } else {
-                            div { class: "history-card", title: "Distinct maps played",
-                                div { class: "k", "Maps" }
-                                div { class: "v", "{map_board.len()}" }
-                            }
                         }
+                        WinRateChart { rows: rows.clone() }
                     }
-                    Heatmap { days: heat, selected: day_range, title: heat_title, hint: "", legend: heat_legend }
+                    PvpBests { rows: rows.clone(), european }
+                } else {
+                    PvpBests { rows: rows.clone(), european,
+                        div { class: "history-card", div { class: "k", "Matches" } div { class: "v", "{total}" } }
+                    }
                 }
+                PvpTrends { rows: rows.clone(), european }
 
                 div { class: "pvp-boards",
                     Board { title: "Maps", icon: "fa-solid fa-map", rows: map_board.clone(), record: is_arena, active: f.maps.clone(), on_pick: pick_map }
@@ -425,7 +466,11 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                     Board { title: "Played against most", icon: "fa-solid fa-skull-crossbones", rows: foes, record: is_arena, active: vec![f.person.clone()], on_pick: pick_person }
                 }
 
-                div { id: TABLE_ID, class: "pull-history-table-wrap", onscroll: move |_| paged.on_scroll(TABLE_ID, "pvp", total),
+                if !f.person.is_empty() {
+                    HeadToHead { person: f.person.clone(), rows: rows.clone(), arena: is_arena }
+                }
+
+                div { id: TABLE_ID, class: "pull-history-table-wrap", onscroll: move |_| paged.on_scroll(TABLE_ID, "pvp", listed_total),
                     table { class: "pull-history-table",
                         thead {
                             tr {
@@ -435,23 +480,31 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                                 th { class: sort_class(PvpSort::Duration), onclick: move |_| on_sort(PvpSort::Duration), "Duration" }
                                 th { class: sort_class(PvpSort::Character), onclick: move |_| on_sort(PvpSort::Character), "Character" }
                                 th { "Discipline" }
-                                th { title: "Whole match: not joined in progress, not left early, and (arenas) decided", "Full" }
+                                if is_arena {
+                                    th { title: "Whole match: either side won two rounds", "Full" }
+                                }
                                 th { "With" }
                                 th { "Against" }
                                 th {}
                             }
                         }
                         tbody {
-                            for r in rows.iter().take(limit) {
+                            for r in listed.iter().take(limit) {
                                 {
                                     let (label, class) = result(r);
                                     let path = r.path.clone();
                                     let encounter_id = r.encounter_id;
                                     let with = names(r, true).join(", ");
+                                    let (filename, start_ms, is_hidden) = (r.filename.clone(), r.start_ms, r.hidden);
                                     let against = names(r, false).join(", ");
                                     rsx! {
                                         tr { key: "{r.filename}:{r.encounter_id}",
-                                            class: if path.is_some() { "run-row" } else { "" },
+                                            class: match (path.is_some(), is_hidden) {
+                                                (true, true) => "run-row pull-hidden",
+                                                (true, false) => "run-row",
+                                                (false, true) => "pull-hidden",
+                                                (false, false) => "",
+                                            },
                                             // The whole row opens the match; the action cell keeps its own clicks
                                             onclick: {
                                                 let path = path.clone();
@@ -477,11 +530,13 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                                                     {r.discipline.clone().unwrap_or_else(|| "-".into())}
                                                 }
                                             }
-                                            td {
-                                                if r.full {
-                                                    span { class: "pull-result kill", title: "Whole match", i { class: "fa-solid fa-check" } }
-                                                } else {
-                                                    span { class: "pvp-no-result", title: "Joined in progress, left early, or undecided", "Partial" }
+                                            if is_arena {
+                                                td {
+                                                    if r.won.is_some() {
+                                                        span { class: "pull-result kill", title: "Whole match", i { class: "fa-solid fa-check" } }
+                                                    } else {
+                                                        span { class: "pvp-no-result", title: "Neither side won two rounds", "Partial" }
+                                                    }
                                                 }
                                             }
                                             td { class: "people", title: "{with}", "{with}" }
@@ -498,6 +553,19 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                                                 } else {
                                                     span { class: "pull-log-missing", title: "Log file no longer on disk", i { class: "fa-solid fa-file-circle-xmark" } }
                                                 }
+                                                button {
+                                                    class: "btn btn-xs btn-ghost",
+                                                    title: if is_hidden { "Count this match again" } else { "Hide this match (bugged or misdetected) from the numbers" },
+                                                    onclick: move |_| {
+                                                        let filename = filename.clone();
+                                                        spawn(async move {
+                                                            if api::set_pull_hidden(&filename, start_ms, !is_hidden).await.is_ok() {
+                                                                matches.restart();
+                                                            }
+                                                        });
+                                                    },
+                                                    i { class: if is_hidden { "fa-solid fa-eye" } else { "fa-solid fa-eye-slash" } }
+                                                }
                                             }
                                         }
                                     }
@@ -505,9 +573,9 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                             }
                         }
                     }
-                    if limit < total {
+                    if limit < listed_total {
                         div { class: "history-more",
-                            span { class: "history-more-count", "Showing {limit} of {total}" }
+                            span { class: "history-more-count", "Showing {limit} of {listed_total}" }
                             button { class: "btn btn-xs", onclick: move |_| paged.show_all("pvp"), "Show all" }
                         }
                     }

@@ -25,6 +25,20 @@ pub struct PvpRound {
     pub duration_seconds: i64,
 }
 
+/// The logging character's in-game scoreboard totals for one match (arena
+/// rounds summed). Healing excludes absorbs, which count as protection.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub struct PvpStats {
+    pub damage: i64,
+    pub healing: i64,
+    pub protection: i64,
+    pub taken: i64,
+    pub killing_blows: u32,
+    pub participation_kills: u32,
+    pub deaths: u32,
+    pub medals: u32,
+}
+
 /// One warzone match or best-of-3 arena match, from the logging character's
 /// point of view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -51,10 +65,6 @@ pub struct PvpMatchRow {
     /// Arenas: two round wins decide it; `None` when the rounds did not
     /// (timeouts, a quit) and for every warzone (no objective score in the log)
     pub won: Option<bool>,
-    /// Whole match: a decided arena, or a warzone joined at the start and
-    /// run to its end (not a backfill, not left early)
-    #[serde(default = "crate::serde_defaults::default_true")]
-    pub full: bool,
     pub rounds: Vec<PvpRound>,
     /// Combat time across the rounds
     pub duration_seconds: i64,
@@ -66,6 +76,14 @@ pub struct PvpMatchRow {
     pub discipline_icon: Option<String>,
     /// Everyone else seen in the match, teammates and opponents
     pub players: Vec<PvpPlayer>,
+    /// Scoreboard totals; None in history from before they were recorded
+    #[serde(default)]
+    pub stats: Option<PvpStats>,
+    /// User-hidden (bugged or misdetected match): out of every number, keyed
+    /// as a pull by the first round's `start_ms`; filled in from the library
+    /// meta when served
+    #[serde(default)]
+    pub hidden: bool,
 }
 
 impl PvpMatchRow {

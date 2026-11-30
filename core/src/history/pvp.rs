@@ -2,7 +2,7 @@
 //! into their best-of-3 matches.
 
 use baras_types::PvpFaction;
-use baras_types::history::{PvpMatchRow, PvpPlayer, PvpRound};
+use baras_types::history::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 
 use super::record::PullRecord;
 use super::store::LogHistory;
@@ -12,9 +12,6 @@ use crate::game_data::{PvpAreaKind, game_version_at, pvp_area_kind, server_name}
 /// Rounds of one match are never this far apart (queue pop to next round is
 /// well under two minutes); a longer gap is a new match on the same map.
 const ROUND_GAP_MS: i64 = 10 * 60 * 1000;
-
-/// First store version recording warzone ends and backfill joins
-const WARZONE_END_VERSION: u32 = 10;
 
 pub(super) fn pvp_rows(log: &LogHistory) -> Vec<PvpMatchRow> {
     let mut rounds: Vec<&PullRecord> = log.pulls.iter().filter(|p| p.kind == PhaseType::PvP).collect();
@@ -114,13 +111,8 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
     } else {
         None
     };
-    // Warzones from before the store recorded the facts count as full
-    let full = if arena {
-        won.is_some()
-    } else {
-        log.version < WARZONE_END_VERSION || (group.last().is_some_and(|p| p.pvp_match_end) && !first.pvp_joined_late)
-    };
 
+    let stats = stats_of(group, &character);
     PvpMatchRow {
         filename: log.filename.clone(),
         path: None,
@@ -134,7 +126,6 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
         map: first.area_name.clone(),
         arena,
         won,
-        full,
         duration_seconds: rounds.iter().map(|r| r.duration_seconds).sum(),
         rounds,
         discipline: me.and_then(|m| m.discipline_name.clone()),
@@ -142,5 +133,31 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
         role_icon: me.and_then(|m| m.discipline.map(|d| d.role().icon_name().to_string())),
         discipline_icon: me.and_then(|m| m.discipline.map(|d| d.icon_name().to_string())),
         players,
+        stats,
+        hidden: false,
     }
+}
+
+/// Scoreboard totals across the rounds, as the scorecard overlay shows them:
+/// healing without absorbs (those are protection). Medals count up through
+/// the whole match, so the match has the highest round's count. None when
+/// no round recorded the counters (history from before they were kept).
+fn stats_of(group: &[&PullRecord], character: &str) -> Option<PvpStats> {
+    let mut stats: Option<PvpStats> = None;
+    for p in group {
+        let (Some(score), Some(me)) = (&p.pvp_score, p.roster.iter().find(|m| m.name == character)) else {
+            continue;
+        };
+        let s = stats.get_or_insert_default();
+        let t = &me.totals;
+        s.damage += t.damage;
+        s.healing += t.healing - t.shielding;
+        s.protection += t.shielding;
+        s.taken += t.taken;
+        s.killing_blows += score.killing_blows;
+        s.participation_kills += score.participation_kills;
+        s.deaths += score.deaths;
+        s.medals = s.medals.max(score.medals);
+    }
+    stats
 }

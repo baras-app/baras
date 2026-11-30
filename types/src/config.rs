@@ -207,9 +207,13 @@ pub struct AppConfig {
     #[serde(default)]
     pub history_min_pull_secs: u32,
 
-    /// PvP Statistics "Full matches only" switch, remembered across restarts
+    /// PvP Statistics "Decided matches only" switch (arenas), remembered across restarts
     #[serde(default)]
     pub pvp_full_matches_only: bool,
+
+    /// PvP Statistics "Ignore warzones under N s", remembered across restarts
+    #[serde(default)]
+    pub pvp_min_match_secs: u32,
 
     /// Characters tab: Story / Veteran / Master columns shown in the lockout matrix
     #[serde(default = "default_lockout_tiers")]
@@ -302,6 +306,7 @@ impl AppConfig {
             raid_summaries_include_flashpoints: false,
             history_min_pull_secs: 0,
             pvp_full_matches_only: false,
+            pvp_min_match_secs: 0,
             lockout_tiers: [true; 3],
             data_explorer_auto_live: false,
             overview_columns: Default::default(),

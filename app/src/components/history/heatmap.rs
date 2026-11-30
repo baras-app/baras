@@ -1,4 +1,5 @@
-//! Calendar heatmap: one cell per day over the last year, shaded by a level
+//! Calendar heatmap: one cell per day over the last year (or, paged back,
+//! one calendar year), shaded by a level
 //! and tinted by a tone class. Clicking a day (or a month label) selects a
 //! day range the caller filters on. `LogHeatmap` is the Log Management
 //! flavour (bytes logged, hardest content); PvP Statistics builds its own
@@ -197,11 +198,34 @@ pub fn Heatmap(
     archive_legend: bool,
 ) -> Element {
     let by_day: HashMap<i64, &HeatDay> = days.iter().map(|s| (s.day, s)).collect();
-    // Window: the last 53 weeks, columns starting on a Monday
-    let end = today();
-    let start = end - weekday(end) - 7 * (WEEKS - 1);
-    let columns = WEEKS as usize;
+    // None: the last 53 weeks; Some(year): that calendar year
+    let mut year = use_signal(|| None::<i64>);
+    let now = today();
+    let this_year = civil(now).0;
+    let shown_year = *year.read();
+    let (first_day, end) = match shown_year {
+        Some(y) => (
+            day_of(&format!("{y:04}-01-01")).unwrap_or(now),
+            day_of(&format!("{y:04}-12-31")).unwrap_or(now).min(now),
+        ),
+        None => (now - weekday(now) - 7 * (WEEKS - 1), now),
+    };
+    // Columns start on the Monday of the first day's week
+    let start = first_day - weekday(first_day);
+    let columns = ((end - start) / 7 + 1) as usize;
     let range = selected.read().clone();
+    // Paging appears once there is data before the window; a year past the
+    // last full one goes back to the rolling window
+    let earliest = days.iter().map(|d| d.day).min();
+    let can_back = earliest.is_some_and(|e| e < first_day);
+    let back = move |_| {
+        let y = year().map_or(this_year - 1, |y| y - 1);
+        year.set(Some(y));
+    };
+    let forward = move |_| {
+        let y = year().map(|y| y + 1).filter(|y| *y < this_year);
+        year.set(y);
+    };
 
     // Month label on the first column whose week holds the 1st
     let months: Vec<(usize, &str)> = (0..columns)
@@ -219,6 +243,17 @@ pub fn Heatmap(
             div { class: "log-heatmap-head",
                 span { class: "log-heatmap-title", i { class: "fa-solid fa-calendar-days" } " {title}" }
                 if !hint.is_empty() { span { class: "hint", "{hint}" } }
+                if can_back || shown_year.is_some() {
+                    span { class: "log-heatmap-years",
+                        button { class: "btn btn-xs btn-ghost", title: "Previous year", disabled: !can_back, onclick: back,
+                            i { class: "fa-solid fa-chevron-left" }
+                        }
+                        span { if let Some(y) = shown_year { "{y}" } else { "Last 12 months" } }
+                        button { class: "btn btn-xs btn-ghost", title: "Next year", disabled: shown_year.is_none(), onclick: forward,
+                            i { class: "fa-solid fa-chevron-right" }
+                        }
+                    }
+                }
                 div { class: "log-heatmap-legend",
                     if archive_legend {
                         span { class: "heatmap-cell {legend} l3 archived" }

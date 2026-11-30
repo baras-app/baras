@@ -22,7 +22,7 @@ pub use library::{
 };
 pub use meta::{LogMeta, ParselyUpload, PullMeta};
 pub use progress::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
-pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound};
+pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 pub use runs::{
     AreaSeen, InstanceVisit, LogContinuity, NPC_COUNTER_SPAN, PlayerSpec, RunBoss, RunDetail, RunLink, RunList,
     RunMeta, RunPlayer, RunSummary, RunTimer, TimerStart, TrashFight, difficulty_parts, iso_to_ms, short_difficulty,
@@ -292,8 +292,10 @@ pub struct HistoryState {
     /// Boss Statistics and Raid Summaries: the selection sidebar is folded
     /// to its toggle
     pub sidebar_collapsed: bool,
-    /// PvP Statistics: only complete matches (seeded from `AppConfig`)
+    /// PvP Statistics: only decided arena matches (seeded from `AppConfig`)
     pub pvp_full_only: bool,
+    /// PvP Statistics: warzones shorter than this are left out (seeded from `AppConfig`)
+    pub pvp_min_secs: u32,
 }
 
 impl Default for HistoryState {
@@ -314,6 +316,7 @@ impl Default for HistoryState {
             library_favorites: false,
             sidebar_collapsed: false,
             pvp_full_only: false,
+            pvp_min_secs: 0,
         }
     }
 }

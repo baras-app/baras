@@ -683,9 +683,15 @@ impl ServiceHandle {
 
     /// Every recorded warzone match and arena round, newest first.
     pub async fn pvp_matches(&self) -> Vec<baras_types::history::PvpMatchRow> {
-        self.with_pull_index(|index| index.pvp_matches())
+        let mut rows = self
+            .with_pull_index(|index| index.pvp_matches())
             .await
-            .unwrap_or_default()
+            .unwrap_or_default();
+        let meta = self.shared.library_meta.locked();
+        for r in &mut rows {
+            r.hidden = meta.is_pull_hidden(&r.filename, r.start_ms);
+        }
+        rows
     }
 
     /// Every recorded training dummy kill, newest first, rated on Parsely.

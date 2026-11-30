@@ -54,14 +54,14 @@ pub struct PullRecord {
     pub challenges: Vec<ChallengeLine>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pvp_outcome: Option<PvpOutcome>,
+    /// Logging character's scoreboard counters (PvP only)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pvp_score: Option<crate::encounter::PvpScore>,
     #[serde(default)]
     pub is_warzone: bool,
-    /// Arena round that ended its best-of-3 match, or warzone run to its end
+    /// Arena round that ended its best-of-3 match
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub pvp_match_end: bool,
-    /// Warzone joined in progress (backfill)
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
-    pub pvp_joined_late: bool,
     /// Max HP of the dummy (dummy parses only)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dummy_hp: Option<i64>,
@@ -168,9 +168,9 @@ impl From<&EncounterSummary> for PullRecord {
                 .collect(),
             challenges: s.challenges.iter().map(ChallengeLine::from).collect(),
             pvp_outcome: s.pvp_outcome,
+            pvp_score: s.pvp_score.clone(),
             is_warzone: s.is_warzone,
             pvp_match_end: s.pvp_match_end,
-            pvp_joined_late: s.pvp_joined_late,
             dummy_hp: s.dummy_hp,
         }
     }

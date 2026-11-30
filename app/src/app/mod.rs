@@ -207,6 +207,7 @@ pub fn App() -> Element {
             ui_state.write().history.filter.flashpoints = config.raid_summaries_include_flashpoints;
             ui_state.write().history.filter.min_pull_secs = config.history_min_pull_secs;
             ui_state.write().history.pvp_full_only = config.pvp_full_matches_only;
+            ui_state.write().history.pvp_min_secs = config.pvp_min_match_secs;
             ui_state.write().data_explorer.auto_live = config.data_explorer_auto_live;
             ui_state.write().data_explorer.overview_columns = config.overview_columns.clone();
             ui_state.write().combat_log.show_ids = config.show_log_ids;
