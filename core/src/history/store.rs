@@ -24,7 +24,8 @@ use crate::state::ipc::WorkerPlayerDiscipline;
 /// Bump whenever `PullRecord` gains a field that old files cannot default
 /// sensibly. Files below this version are "stale" and need a re-scan.
 /// 10: warzone Rebirth end (`pvp_match_end`) and backfill joins (`pvp_joined_late`).
-pub const HISTORY_VERSION: u32 = 10;
+/// 11: a fight cut off by the end of the log (quit warzone, crash) is recorded.
+pub const HISTORY_VERSION: u32 = 11;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LogHistory {

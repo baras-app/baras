@@ -812,31 +812,16 @@ impl ParsingSession {
     /// historical opens so a truncated encounter reads as completed instead
     /// of ticking forever as live combat.
     pub fn finalize_open_encounter(&mut self) {
-        use crate::encounter::EncounterState;
-        use crate::encounter::summary::determine_success;
-
         let Some(exit_time) = self.last_event_time else {
             return;
         };
-        let Some(cache) = &mut self.session_cache else {
+        let Some((encounter_id, success)) = self
+            .session_cache
+            .as_mut()
+            .and_then(|c| c.close_open_encounter(exit_time))
+        else {
             return;
         };
-        let Some(enc) = cache.current_encounter_mut() else {
-            return;
-        };
-        if enc.state != EncounterState::InCombat {
-            return;
-        }
-        let encounter_id = enc.id;
-
-        enc.exit_combat_time = Some(exit_time);
-        enc.state = EncounterState::PostCombat { exit_time };
-        let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-        enc.challenge_tracker.finalize(exit_time, duration);
-
-        let success = cache.current_encounter().map(determine_success).unwrap_or(false);
-        // Summarizes the truncated encounter into history and starts a fresh one
-        cache.push_new_encounter();
 
         let signals = [GameSignal::CombatEnded {
             timestamp: exit_time,
