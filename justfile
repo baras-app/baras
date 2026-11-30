@@ -137,7 +137,7 @@ run-app-image *args:
   echo "▶ ${img##*/}"
   exec "$img" {{args}}
 
-# Replay a log against a boss definition, e.g. `just validate revan test-log-files/operations/hm_tos_revan.txt`
+# DEPRECATED, drifts from the app's timer pipeline: use the Replay tab's Timers box. Replay a log against a boss definition, e.g. `just validate revan test-log-files/operations/hm_tos_revan.txt`
 validate boss log *args:
   cargo run --bin baras-validate -- --boss {{boss}} --log {{log}} {{args}}
 

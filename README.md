@@ -106,6 +106,9 @@ cd app && cargo tauri build
 
 ### Validate Definitions
 
+> **Deprecated.** This tool drives timers with its own copy of the app's loop and drifts from it.
+> Check timers in the app instead: Data Explorer → Replay → Timers.
+
 The `baras-validate` CLI tool replays combat logs against encounter definitions:
 
 ```
