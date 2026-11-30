@@ -1,6 +1,5 @@
 //! Lockout matrix: characters down, operations across, one segment per
 //! boss in each cell. Filled segments are locked until the next reset.
-//! Only actual lockouts show: characters and operations without one drop out.
 
 use dioxus::prelude::*;
 
@@ -21,22 +20,28 @@ fn lock_at<'a>(row: &'a CharacterRow, op_key: &str, tier: &str) -> Option<&'a Lo
         .find(|l| operation_key(l.area_id, &l.operation) == op_key && l.tier == tier)
 }
 
-/// One mode's lockout: a segment per boss, filled where locked
+/// One mode's bar: a segment per boss, filled while locked
 #[component]
-fn LockBar(operation: String, tier: &'static str, bosses: usize, lock: Lockout) -> Element {
-    let total = if lock.total > 0 { lock.total as usize } else { bosses };
-    let locked = lock.locked.len();
-    let title = format!(
-        "{operation} · {}{}\n{locked}/{} locked: {}\nResets in {}",
-        tier_short(tier),
-        if lock.manual { " (marked by hand)" } else { "" },
-        if total > 0 { total.to_string() } else { "?".into() },
-        lock.locked.join(", "),
-        until(lock.expires_ms)
-    );
+fn LockBar(operation: String, tier: &'static str, bosses: usize, lock: Option<Lockout>, label: bool) -> Element {
+    let total = lock
+        .as_ref()
+        .filter(|l| l.total > 0)
+        .map_or(bosses, |l| l.total as usize);
+    let locked = lock.as_ref().map_or(0, |l| l.locked.len());
+    let title = match &lock {
+        Some(l) => format!(
+            "{operation} · {}{}\n{locked}/{} locked: {}\nResets in {}",
+            tier_short(tier),
+            if l.manual { " (marked by hand)" } else { "" },
+            if total > 0 { total.to_string() } else { "?".into() },
+            l.locked.join(", "),
+            until(l.expires_ms)
+        ),
+        None => format!("{operation} · {} · free", tier_short(tier)),
+    };
     rsx! {
         div { class: "lock-bar tier-{tier.to_lowercase()}", class: if locked > 0 { "locked" }, title: "{title}",
-            span { class: "lock-bar-tier", {tier_short(tier)} }
+            if label { span { class: "lock-bar-tier", {tier_short(tier)} } }
             if total == 0 {
                 span { class: "matrix-unknown", if locked > 0 { "{locked}" } else { "·" } }
             } else {
@@ -86,7 +91,7 @@ pub fn LockoutMatrix(
     on_edit: EventHandler<CharacterRow>,
 ) -> Element {
     let picked: Vec<&'static str> = TIERS.iter().zip(tiers).filter(|(_, on)| *on).map(|(t, _)| *t).collect();
-    // Only actual lockouts: characters locked out of something at a shown mode
+    // Only characters locked out of something at a shown mode; columns stay put
     let rows: Vec<CharacterRow> = rows
         .into_iter()
         .filter(|r| r.lockouts.iter().any(|l| picked.contains(&l.tier.as_str())))
@@ -101,17 +106,21 @@ pub fn LockoutMatrix(
         .into_iter()
         .filter_map(|o| {
             let k = operation_key(o.area_id, &o.name);
-            // Picked modes someone is locked at; boss count from the area's list when known
-            let modes: Vec<(&'static str, usize)> = picked
-                .iter()
-                .copied()
-                .filter(|t| rows.iter().any(|r| lock_at(r, &k, t).is_some()))
-                .map(|t| {
-                    let bosses = o.tiers.iter().find(|tb| tb.tier == t).map_or(0, |tb| tb.bosses.len());
-                    (t, bosses)
-                })
-                .collect();
-            (!modes.is_empty()).then_some((o, (k, modes)))
+            let modes: Vec<(&'static str, usize)> = if o.tiers.is_empty() {
+                picked
+                    .iter()
+                    .copied()
+                    .filter(|t| rows.iter().any(|r| lock_at(r, &k, t).is_some()))
+                    .map(|t| (t, 0))
+                    .collect()
+            } else {
+                picked
+                    .iter()
+                    .copied()
+                    .filter_map(|t| o.tiers.iter().find(|tb| tb.tier == t).map(|tb| (t, tb.bosses.len())))
+                    .collect()
+            };
+            (o.tiers.is_empty() || !modes.is_empty()).then_some((o, (k, modes)))
         })
         .unzip();
     // How many characters each column locks out at a shown mode, for the header
@@ -170,14 +179,17 @@ pub fn LockoutMatrix(
                                     }
                                     for ((o, key), modes) in ops.iter().zip(keys.iter()).zip(shown.iter()) {
                                         td { class: "matrix-cell",
-                                            div { class: "lock-bars",
-                                                for (t, bosses) in modes.iter() {
-                                                    if let Some(lock) = lock_at(row, key, t) {
+                                            if modes.is_empty() {
+                                                span { class: "matrix-unknown", title: "No lockouts recorded here", "—" }
+                                            } else {
+                                                div { class: "lock-bars",
+                                                    for (t, bosses) in modes.iter() {
                                                         LockBar {
                                                             operation: o.name.clone(),
                                                             tier: *t,
                                                             bosses: *bosses,
-                                                            lock: lock.clone(),
+                                                            lock: lock_at(row, key, t).cloned(),
+                                                            label: true,
                                                         }
                                                     }
                                                 }
