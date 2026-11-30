@@ -1128,11 +1128,22 @@ name = "Shotroll After Holdout"
 display_text = "Powershot OR Scatter"
 trigger = { type = "timer_started", timer_id = "huntmaster_p3_jump" }
 cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
-duration_secs = 43.0
+duration_secs = 44.6
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
 difficulties = ["master"]
 show_at_secs = 30.0
+
+[[boss.timer]]
+id = "huntmaster_shotroll_2nd_shot_after_holdout"
+name = "Shotroll 2nd Shot"
+display_text = "Scatter OR Powershot"
+trigger = { type = "timer_expires", timer_id = "huntmaster_shotroll_after_holdout"}
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
+duration_secs = 16.0
+color = [18, 116, 26, 255]
+icon_ability_id = 4336065838055424
+difficulties = ["master"]
 
 [[boss.timer]]
 id = "huntmaster_fortress"
@@ -1159,8 +1170,8 @@ show_at_secs = 60.0
 
 [[boss.timer]]
 id = "huntmaster_flying_fortress_shots"
-name = "Powershot Into Penetratingshot"
-display_text = "Powershot Into PenShot"
+name = "Penetratingshot OR Powershot"
+display_text = "PenShot OR Powershot"
 trigger = { type = "ability_cast", abilities = [4387871733579776] }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_entered", phase_id = "huntmaster_fortress" },
