@@ -307,7 +307,8 @@ pub fn RotationView(props: RotationViewProps) -> Element {
 }
 
 /// The cycle-start ability: a select-looking button over a list with each
-/// ability's icon (a native select cannot show images)
+/// ability's icon (a native select cannot show images). Picks are logged
+/// ids; icons follow the mirror naming preference like the names do
 #[component]
 fn AnchorPicker(abilities: Vec<(i64, String)>, selected: Option<i64>, on_pick: EventHandler<i64>) -> Element {
     let mut open = use_signal(|| false);
@@ -319,7 +320,7 @@ fn AnchorPicker(abilities: Vec<(i64, String)>, selected: Option<i64>, on_pick: E
                 onclick: move |_| open.toggle(),
                 match current {
                     Some((id, name)) => rsx! {
-                        AbilityIcon { ability_id: id, size: 18 }
+                        AbilityIcon { ability_id: display_id(id), size: 18 }
                         span { class: "rotation-anchor-name", "{name}" }
                     },
                     None => rsx! { "-- Select Ability --" },
@@ -336,7 +337,7 @@ fn AnchorPicker(abilities: Vec<(i64, String)>, selected: Option<i64>, on_pick: E
                                 open.set(false);
                                 on_pick.call(id);
                             },
-                            AbilityIcon { ability_id: id, size: 20 }
+                            AbilityIcon { ability_id: display_id(id), size: 20 }
                             "{name}"
                         }
                     }
