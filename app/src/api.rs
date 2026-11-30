@@ -1549,6 +1549,13 @@ pub async fn query_replay(encounter_idx: Option<u32>) -> Option<ReplayData> {
     from_js(invoke_query("query_replay", obj.into()).await)
 }
 
+/// Timers and alerts of a boss fight, replayed from its log lines (Replay tab).
+pub async fn query_replay_timers(encounter_idx: u32) -> baras_types::ReplayTimers {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "encounterIdx", &JsValue::from_f64(encounter_idx as f64));
+    from_js(invoke("query_replay_timers", obj.into()).await).unwrap_or_default()
+}
+
 /// Replay maps of the boss fought in an encounter, downloaded when needed.
 /// `allow` records the user's agreement to map downloads.
 pub async fn get_replay_maps(encounter_idx: u32, allow: bool) -> baras_types::ReplayMaps {

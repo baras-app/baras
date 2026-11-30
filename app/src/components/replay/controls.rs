@@ -46,6 +46,7 @@ pub(super) fn Controls() -> Element {
     let mut show_rings = state.show_rings;
     let mut show_cones = state.show_cones;
     let mut meters = state.meters;
+    let mut show_timers = state.show_timers;
     let mut recent = state.recent;
     let with_player = move |f: &dyn Fn(&super::Player)| {
         if let Some(player) = player.read().as_ref() {
@@ -179,6 +180,12 @@ pub(super) fn Controls() -> Element {
                         onclick: move |_| show_cones.set(!show_cones()),
                         "Cones"
                     }
+                }
+                button {
+                    class: if show_timers() { "replay-toggle active" } else { "replay-toggle" },
+                    title: "A box on the map with the encounter timers and alerts of the fight, as the definitions in use now run them",
+                    onclick: move |_| show_timers.set(!show_timers()),
+                    "Timers"
                 }
                 div { class: "replay-option", title: "Boxes on the map listing every player",
                     "Meters"

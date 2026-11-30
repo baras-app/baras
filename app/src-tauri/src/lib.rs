@@ -455,6 +455,7 @@ pub fn run() {
             commands::query_effect_uptime_by_target,
             commands::query_raid_debuffs,
             commands::query_replay,
+            commands::query_replay_timers,
             commands::get_replay_maps,
             commands::get_replay_map_image,
             commands::get_boss_map_pages,

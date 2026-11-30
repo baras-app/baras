@@ -14,6 +14,8 @@ pub(super) struct Prefs {
     pub meters: [bool; 4],
     /// Meters show the last seconds instead of the whole fight so far
     pub recent: bool,
+    /// The box of encounter timers and alerts is over the map
+    pub timers: bool,
     pub speed: f64,
     /// Size of everything on the map (dots, names, boxes), as a multiple of the default
     pub ui_scale: f64,
@@ -32,6 +34,7 @@ pub(super) static PREFS: GlobalSignal<Prefs> = Signal::global(|| Prefs {
     show_cones: false,
     meters: [false; 4],
     recent: false,
+    timers: true,
     speed: 1.0,
     ui_scale: 1.0,
     pick_left: None,

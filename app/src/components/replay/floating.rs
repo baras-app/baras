@@ -14,6 +14,7 @@ pub(super) enum FloatBox {
     MeterHps,
     MeterDtps,
     MeterHtps,
+    Timers,
 }
 
 type Spot = Option<(f64, f64)>;
@@ -26,6 +27,7 @@ static DPS_AT: GlobalSignal<Spot> = Signal::global(|| None);
 static HPS_AT: GlobalSignal<Spot> = Signal::global(|| None);
 static DTPS_AT: GlobalSignal<Spot> = Signal::global(|| None);
 static HTPS_AT: GlobalSignal<Spot> = Signal::global(|| None);
+static TIMERS_AT: GlobalSignal<Spot> = Signal::global(|| None);
 /// The box being dragged and where in it the pointer holds it
 static DRAG: GlobalSignal<Option<(FloatBox, f64, f64)>> = Signal::global(|| None);
 
@@ -38,6 +40,7 @@ impl FloatBox {
             Self::MeterHps => "replay-float-hps",
             Self::MeterDtps => "replay-float-dtps",
             Self::MeterHtps => "replay-float-htps",
+            Self::Timers => "replay-float-timers",
         }
     }
 
@@ -49,6 +52,7 @@ impl FloatBox {
             Self::MeterHps => &HPS_AT,
             Self::MeterDtps => &DTPS_AT,
             Self::MeterHtps => &HTPS_AT,
+            Self::Timers => &TIMERS_AT,
         }
     }
 }

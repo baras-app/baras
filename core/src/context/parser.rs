@@ -162,6 +162,34 @@ impl ParsingSession {
         }
     }
 
+    /// A throwaway session that runs timers on the log's own clock, to replay
+    /// the lines of one encounter (see `timers::replay_timers`)
+    pub fn timer_replay(timer_manager: TimerManager) -> Self {
+        Self {
+            timer_manager: Some(Arc::new(Mutex::new(timer_manager))),
+            ..Self::historical()
+        }
+    }
+
+    /// Tick the timers at an explicit game time, between two events of a replay
+    pub fn tick_timers_at(&mut self, game_time: NaiveDateTime) {
+        if let Some(cache) = &mut self.session_cache
+            && let Some(enc) = cache.current_encounter_mut()
+            && enc.enter_combat_time.is_some()
+            && matches!(enc.state, crate::encounter::EncounterState::InCombat)
+        {
+            enc.update_combat_time(game_time);
+        }
+        if let Some(timer_mgr) = &self.timer_manager {
+            let encounter = self.session_cache.as_ref().and_then(|c| c.current_encounter());
+            timer_mgr
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .tick_at(game_time, encounter);
+        }
+        self.process_timer_feedback_loop(game_time);
+    }
+
     /// Create a new Live mode parsing session for a log file.
     ///
     /// This is the primary constructor for live file tailing with effect and timer tracking.

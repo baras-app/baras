@@ -121,6 +121,9 @@ pub struct TimerManager {
     /// Disabled for historical replay, where game time is the event timestamp.
     interpolate_game_time: bool,
 
+    /// Whether timers outside the local player's role are hidden
+    filter_roles: bool,
+
     // ─── Entity Filter State ─────────────────────────────────────────────────
     /// Local player's entity ID (for LocalPlayer filter)
     pub(super) local_player_id: Option<i64>,
@@ -189,6 +192,12 @@ impl TimerManager {
         self
     }
 
+    /// Start every timer visible, whatever the local player's role
+    pub fn without_role_filtering(mut self) -> Self {
+        self.filter_roles = false;
+        self
+    }
+
     pub fn new() -> Self {
         Self {
             definitions: HashMap::new(),
@@ -212,6 +221,7 @@ impl TimerManager {
             last_timestamp: None,
             last_timestamp_instant: None,
             interpolate_game_time: true,
+            filter_roles: true,
             local_player_id: None,
             current_target_id: None,
             current_role: None,
@@ -549,7 +559,19 @@ impl TimerManager {
     /// Uses interpolated game time (game clock + monotonic elapsed) to determine
     /// which timers have expired, avoiding cross-clock comparison with the system clock.
     pub fn tick(&mut self, encounter: Option<&crate::encounter::CombatEncounter>) {
-        if let Some(ts) = self.last_timestamp {
+        if let Some(now) = self.interpolated_game_time() {
+            self.tick_at(now, encounter);
+        }
+    }
+
+    /// Tick at an explicit game time. Live code goes through `tick()`; a replay
+    /// on event timestamps steps its own clock between events.
+    pub fn tick_at(&mut self, interp_time: NaiveDateTime, encounter: Option<&crate::encounter::CombatEncounter>) {
+        if let Some(mut ts) = self.last_timestamp {
+            if !self.interpolate_game_time {
+                ts = ts.max(interp_time);
+                self.last_timestamp = Some(ts);
+            }
             // Clear per-signal and batch vectors (tick is a standalone entry point)
             self.started_this_tick.clear();
             self.canceled_this_tick.clear();
@@ -565,9 +587,6 @@ impl TimerManager {
             // Evaluate combat-time triggers (CombatStart + TimeElapsed) so they
             // fire even during idle periods (no combat events arriving).
             signal_handlers::handle_combat_time_triggers(self, encounter);
-
-            // Use interpolated game time to check expirations
-            let interp_time = self.interpolated_game_time().unwrap_or(ts);
 
             // Prune expired GCD
             if let Some(ref gcd) = self.active_gcd
@@ -882,7 +901,7 @@ impl TimerManager {
         let color = def.color;
         let audio_enabled = self.preferences.is_audio_enabled(def);
         let audio_file = def.audio.file.clone();
-        let role_hidden = !self.preferences.is_role_visible(def, self.current_role);
+        let role_hidden = self.filter_roles && !self.preferences.is_role_visible(def, self.current_role);
 
         // Determine if we should fire an alert on start
         let should_alert_on_start =

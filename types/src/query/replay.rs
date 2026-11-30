@@ -139,3 +139,45 @@ pub struct BossMapPages {
     /// The repository's index is on disk, so the area's pages are known
     pub has_index: bool,
 }
+
+/// Encounter timers and alerts of one fight, replayed from its log lines
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct ReplayTimers {
+    pub timers: Vec<ReplayTimer>,
+    pub alerts: Vec<ReplayAlert>,
+}
+
+/// One run of a timer, from its start (or restart) until it left the list
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReplayTimer {
+    pub name: String,
+    pub start: f32,
+    /// When the countdown reaches zero
+    pub end: f32,
+    /// When it left the list: before `end` if canceled or restarted, after it
+    /// while it was held as ready
+    pub stop: f32,
+    pub ended: ReplayTimerEnd,
+    /// Shown only once this little is left; 0 = always
+    pub show_at_secs: f32,
+    pub color: [u8; 4],
+    pub icon_ability_id: Option<u64>,
+}
+
+/// Why a timer left the list
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum ReplayTimerEnd {
+    /// Ran out, or was cleared after being held as ready
+    #[default]
+    Expired,
+    Canceled,
+    /// Started again while still running: the next run takes its place
+    Restarted,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReplayAlert {
+    pub t: f32,
+    pub text: String,
+    pub color: Option<[u8; 4]>,
+}

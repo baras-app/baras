@@ -13,6 +13,7 @@ mod map_tabs;
 mod meter;
 mod prefs;
 mod timeline;
+mod timers;
 
 use std::rc::Rc;
 
@@ -33,6 +34,7 @@ pub use map_prompt::MapPrompt;
 use map_tabs::MapTabs;
 use meter::{Metric, RaidMeter};
 use prefs::PREFS;
+use timers::TimerBox;
 
 const CANVAS_ID: &str = "replay-canvas";
 /// Wait before loading a newly selected encounter's fight
@@ -85,6 +87,10 @@ struct ReplayState {
     meters: Signal<[bool; 4]>,
     /// Meters show the last seconds instead of the whole fight so far
     recent: Signal<bool>,
+    /// The box of encounter timers and alerts is over the map
+    show_timers: Signal<bool>,
+    /// None while the fight is still being fought
+    encounter_idx: Option<u32>,
     /// The explorer's selected time range, played on a loop; None plays the whole fight
     range: Signal<Option<(f32, f32)>>,
     /// Opens the death recap of a player's death at a time
@@ -203,7 +209,7 @@ pub fn ReplayView(
     let loaded = fight.read();
     match loaded.as_ref() {
         Some(Some(loaded)) => rsx! {
-            ReplayStage { loaded: loaded.clone(), is_pvp, phases, maps, european, jump, range, on_recap }
+            ReplayStage { loaded: loaded.clone(), encounter_idx, is_pvp, phases, maps, european, jump, range, on_recap }
         },
         Some(None) => rsx! { LoadFailed { on_retry: move |_| fight.restart() } },
         None => loading(),
@@ -213,6 +219,7 @@ pub fn ReplayView(
 #[component]
 fn ReplayStage(
     loaded: LoadedProp,
+    encounter_idx: Option<u32>,
     is_pvp: bool,
     phases: Vec<PhaseSegment>,
     maps: Vec<MapDefinition>,
@@ -264,6 +271,8 @@ fn ReplayStage(
             ),
             meters: Signal::new(prefs.meters),
             recent: Signal::new(prefs.recent),
+            show_timers: Signal::new(prefs.timers),
+            encounter_idx,
             range: Signal::new(None),
             on_recap,
             phases: Rc::new(phases),
@@ -399,13 +408,13 @@ fn ReplayStage(
         }
     });
     // Remembered for the next pull
-    let (compact, meters, recent) = (state.compact, state.meters, state.recent);
+    let (compact, meters, recent, show_timers) = (state.compact, state.meters, state.recent, state.show_timers);
     use_effect(move || {
         let (compact, unnamed, speed) = (compact(), show_unnamed(), speed());
         let (meters, recent) = (meters(), recent());
         let mut prefs = PREFS.write();
         (prefs.compact, prefs.show_unnamed, prefs.speed) = (compact, unnamed, speed);
-        (prefs.meters, prefs.recent) = (meters, recent);
+        (prefs.meters, prefs.recent, prefs.timers) = (meters, recent, show_timers());
     });
     let mut state_range = state.range;
     use_effect(use_reactive!(|range| {
@@ -516,6 +525,9 @@ fn ReplayStage(
                         if shown {
                             RaidMeter { key: "{metric.label()}", metric }
                         }
+                    }
+                    if show_timers() {
+                        TimerBox {}
                     }
                     FocusCard { on_left: true }
                     FocusCard { on_left: false }

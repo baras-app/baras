@@ -728,8 +728,36 @@
   padding: 6px;
 }
 
-.replay-meter .replay-float-body {
+.replay-meter .replay-float-body,
+.replay-timers .replay-float-body {
   gap: 2px;
+}
+
+/* Encounter timers and alerts: top centre, between the focus boxes */
+.replay-timers {
+  --float-w: 210px;
+  left: calc(50% - var(--float-w) * var(--replay-ui) / 2);
+  padding: 6px;
+}
+
+.replay-timers .replay-meter-bar {
+  opacity: 0.45;
+}
+
+/* Ran out or canceled: stays a moment with the time it ended at */
+.replay-timer-ended {
+  opacity: 0.55;
+}
+
+.replay-timer-ended.canceled .replay-meter-name {
+  text-decoration: line-through;
+}
+
+.replay-timer-alert {
+  padding: 0 3px;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-align: center;
 }
 
 .replay-meter.dps {
