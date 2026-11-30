@@ -161,8 +161,12 @@ pub struct CombatEncounter {
     /// Arena round outcome, set at the death that wipes a full team
     /// (None = undetermined: round in progress or ended without a team wipe)
     pub arena_outcome: Option<PvpOutcome>,
-    /// This arena round ended the match ("Rebirth" fired): best-of-3 grouping
+    /// "Rebirth" fired: this arena round ended its best-of-3 match, or this
+    /// warzone ran to its end (absent = the player left early)
     pub pvp_match_end: bool,
+    /// Warzones: the player joined a match already in progress (backfill).
+    /// Decided once, at the first player-vs-player damage in the area
+    pub pvp_joined_late: Option<bool>,
     /// Local player's scoreboard counters (kills, deaths, medals)
     pub pvp_score: super::PvpScore,
 
@@ -278,6 +282,7 @@ impl CombatEncounter {
             pvp_factions: PvpFactionTracker::default(),
             arena_outcome: None,
             pvp_match_end: false,
+            pvp_joined_late: None,
             pvp_score: super::PvpScore::default(),
 
             // Boss shields
@@ -517,6 +522,7 @@ impl CombatEncounter {
         self.area_id = area_id;
         self.area_name = area_name;
         self.area_entered_line = area_entered_line;
+        self.pvp_joined_late = None;
     }
 
     // ═══════════════════════════════════════════════════════════════════════

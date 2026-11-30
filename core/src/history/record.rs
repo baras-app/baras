@@ -56,9 +56,12 @@ pub struct PullRecord {
     pub pvp_outcome: Option<PvpOutcome>,
     #[serde(default)]
     pub is_warzone: bool,
-    /// Arena round that ended its best-of-3 match
+    /// Arena round that ended its best-of-3 match, or warzone run to its end
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub pvp_match_end: bool,
+    /// Warzone joined in progress (backfill)
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
+    pub pvp_joined_late: bool,
     /// Max HP of the dummy (dummy parses only)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dummy_hp: Option<i64>,
@@ -167,6 +170,7 @@ impl From<&EncounterSummary> for PullRecord {
             pvp_outcome: s.pvp_outcome,
             is_warzone: s.is_warzone,
             pvp_match_end: s.pvp_match_end,
+            pvp_joined_late: s.pvp_joined_late,
             dummy_hp: s.dummy_hp,
         }
     }

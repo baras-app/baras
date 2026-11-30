@@ -66,9 +66,12 @@ pub struct EncounterSummary {
     /// True for 8-player warzone matches (metric overlays hide totals)
     #[serde(default)]
     pub is_warzone: bool,
-    /// Arena round that ended its best-of-3 match
+    /// Arena round that ended its best-of-3 match, or warzone run to its end
     #[serde(default)]
     pub pvp_match_end: bool,
+    /// Warzone joined in progress (backfill)
+    #[serde(default)]
+    pub pvp_joined_late: bool,
     /// Local player's scoreboard counters (PvP only)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pvp_score: Option<super::PvpScore>,
@@ -746,6 +749,7 @@ pub fn create_encounter_summary(
             .then(|| encounter.arena_outcome.unwrap_or(PvpOutcome::Unknown)),
         is_warzone: pvp_area_kind(area_id_for_classification) == Some(PvpAreaKind::Warzone),
         pvp_match_end: encounter.pvp_match_end,
+        pvp_joined_late: encounter.pvp_joined_late == Some(true),
         pvp_score: encounter.is_pvp().then(|| encounter.pvp_score.clone()),
         incoming_damage,
         area_name: encounter_area_name,

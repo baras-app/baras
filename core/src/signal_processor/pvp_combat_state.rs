@@ -9,7 +9,7 @@ use chrono::NaiveDateTime;
 
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::encounter::{EncounterState, PvpFaction};
-use crate::game_data::{ARENA_ROUND_END_ABILITY_IDS, REBIRTH_ABILITY_ID, effect_id, effect_type_id};
+use crate::game_data::{ARENA_ROUND_END_ABILITY_IDS, PvpAreaKind, REBIRTH_ABILITY_ID, effect_id, effect_type_id};
 use crate::state::SessionCache;
 
 use super::GameSignal;
@@ -29,6 +29,9 @@ pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut SessionCache) -
     let match_ended = event.effect.effect_id == effect_id::HEAL && event.action.action_id == REBIRTH_ABILITY_ID;
     if match_ended {
         cache.pvp_match_over = true;
+        if let Some(enc) = cache.current_encounter_mut() {
+            enc.pvp_match_end = true;
+        }
         end_pvp_match(cache, &mut signals, timestamp, true, "Warzone match ended");
         return (signals, false);
     }
@@ -44,6 +47,35 @@ pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut SessionCache) -
 
     let was_accumulated = accumulate_match_event(event, cache);
     (signals, was_accumulated)
+}
+
+/// A warzone's gates hold everyone back after loading in: across 48 logs the
+/// first player-vs-player damage came 62 s or later after AreaEntered on a
+/// normal start, and 0.3–25 s on a backfill into a match in progress.
+const JOINED_LATE_WINDOW_SECS: i64 = 45;
+
+/// Decide, at the first player-vs-player damage in a warzone, whether the
+/// player joined it in progress. Runs in every encounter state: a backfilled
+/// player is often out of combat while the others already fight.
+pub fn note_pvp_join(event: &CombatEvent, cache: &mut SessionCache) {
+    if event.effect.effect_id != effect_id::DAMAGE
+        || event.source_entity.entity_type != EntityType::Player
+        || event.target_entity.entity_type != EntityType::Player
+        || event.source_entity.log_id == event.target_entity.log_id
+    {
+        return;
+    }
+    let area_id = cache.current_area.area_id;
+    let Some(entered_at) = cache.current_area.entered_at else {
+        return;
+    };
+    if let Some(enc) = cache.current_encounter_mut()
+        && enc.pvp_joined_late.is_none()
+        && enc.area_id == Some(area_id)
+        && enc.pvp_kind() == Some(PvpAreaKind::Warzone)
+    {
+        enc.pvp_joined_late = Some((event.timestamp - entered_at).num_seconds() < JOINED_LATE_WINDOW_SECS);
+    }
 }
 
 /// Advance an InCombat arena encounter (best-of-3 rounds).

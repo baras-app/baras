@@ -54,6 +54,7 @@ fn within_grace_window(cache: &SessionCache, timestamp: NaiveDateTime) -> bool {
 pub fn advance_combat_state(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameSignal>, bool) {
     // Track effect applications/removals for shield absorption
     track_encounter_effects(event, cache);
+    super::pvp_combat_state::note_pvp_join(event, cache);
 
     let effect_id = event.effect.effect_id;
     let effect_type_id = event.effect.type_id;
