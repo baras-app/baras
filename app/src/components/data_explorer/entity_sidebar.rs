@@ -9,6 +9,15 @@ use crate::components::class_icons::get_class_icon;
 use crate::types::{DataTab, ViewMode};
 use baras_types::formatting;
 
+/// Up to two initials ("Dread Master Bestia" → "DM") for rows without a class icon
+fn initials(name: &str) -> String {
+    name.split_whitespace()
+        .filter_map(|w| w.chars().next())
+        .take(2)
+        .collect::<String>()
+        .to_uppercase()
+}
+
 pub(super) fn entity_sidebar(
     ctx: ExplorerCtx,
     shown: ViewMode,
@@ -177,6 +186,8 @@ pub(super) fn entity_sidebar(
                             rsx! {
                                 div {
                                     class: "{row_class}",
+                                    // The name, for the narrow icon-strip layout
+                                    title: "{head.source_name}",
                                     onclick: {
                                         let name = name.clone();
                                         move |_| on_source_click(name.clone(), click_id)
@@ -206,16 +217,16 @@ pub(super) fn entity_sidebar(
                                                 i { class: "fa-solid fa-chevron-right" }
                                             }
                                         }
-                                        if let Some(icon_name) = &class_icon {
-                                            if let Some(icon_asset) = get_class_icon(icon_name) {
-                                                img {
-                                                    class: "entity-class-icon",
-                                                    src: *icon_asset,
-                                                    alt: ""
-                                                }
+                                        if let Some(icon_asset) = class_icon.as_deref().and_then(get_class_icon) {
+                                            img {
+                                                class: "entity-class-icon",
+                                                src: *icon_asset,
+                                                alt: ""
                                             }
+                                        } else {
+                                            span { class: "entity-initials", {initials(&head.source_name)} }
                                         }
-                                        "{head.source_name}"
+                                        span { class: "entity-label", "{head.source_name}" }
                                         if is_group {
                                             span { class: "entity-group-count", "×{members.len()}" }
                                         }

@@ -7012,6 +7012,7 @@ a.contributor-name:hover {
   gap: 1em;
   flex: 1;
   min-height: 0;
+  container: explorer-content / inline-size;
 }
 
 .entity-section {
@@ -7108,6 +7109,51 @@ a.contributor-name:hover {
 .entity-row .entity-abilities {
   font-size: 0.75em;
   color: var(--text-muted);
+}
+
+/* Shown only in the icon strip, for rows without a class icon */
+.entity-initials {
+  display: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: rgba(var(--fg-rgb), 0.08);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Too narrow for names beside the content: sources drop to an icon strip,
+   the name in each row's tooltip */
+@container explorer-content (max-width: 46rem) {
+  .entity-section:not(.collapsed) {
+    width: 4.5rem;
+    min-width: 0;
+  }
+  .entity-section h4,
+  .entity-section .entity-label,
+  .entity-section .entity-group-count,
+  .entity-section .entity-caret,
+  .entity-row .entity-value,
+  .entity-row .entity-abilities {
+    display: none;
+  }
+  .entity-section .entity-initials {
+    display: inline-flex;
+  }
+  .entity-section .entity-filter-tabs {
+    flex-direction: column;
+  }
+  .entity-row {
+    padding: 0.3em;
+  }
+  .entity-row .entity-name {
+    justify-content: center;
+    margin-bottom: 0;
+  }
 }
 
 .ability-section {
