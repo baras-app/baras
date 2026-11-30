@@ -373,6 +373,8 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
 
             // Controls row: range inputs + phase chips inline
             div { class: "phase-timeline-controls",
+                // Range and chips wrap among themselves; the extra controls keep their corner
+                div { class: "phase-timeline-controls-main",
                 // Range inputs
                 div { class: "phase-timeline-range",
                     input {
@@ -523,6 +525,8 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                             }
                         }
                     }
+                }
+
                 }
 
                 {props.children}

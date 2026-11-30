@@ -119,9 +119,17 @@
 /* Controls row: range inputs + phase chips inline */
 .phase-timeline-controls {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-sm);
   padding-top: 4px;
+}
+
+.phase-timeline-controls-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
   flex-wrap: wrap;
 }
 
@@ -3170,7 +3178,7 @@
 /* Fullscreen toggle closing the tab bar */
 .tab-fullscreen-btn {
   margin-left: auto;
-  align-self: center;
+  flex-shrink: 0;
   padding: 4px 10px;
   background: none;
   border: none;
