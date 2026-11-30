@@ -1488,9 +1488,10 @@
   gap: var(--space-sm);
 }
 
-/* In the drawer the effects and the ledger are sized to their rows and give
-   up height together when it runs short, each scrolling inside. At their
-   minimums the content overflows and the body scrolls instead. */
+/* In the drawer the effects and the ledger split the height evenly, each
+   capped at its own rows (a short list hands its leftover to the other) and
+   scrolling inside. At their minimums the content overflows and the body
+   scrolls instead. */
 .death-recap-body .recap-content {
   flex: 1;
   min-height: 0;
@@ -1502,12 +1503,13 @@
 
 .death-recap-body .recap-content > .recap-effects-wrap,
 .death-recap-body .recap-content > .recap-ledger-wrap {
-  flex: 0 1 auto;
+  flex: 1 1 0;
+  max-height: max-content;
   display: flex;
   flex-direction: column;
 }
 .death-recap-body .recap-content > .recap-effects-wrap { min-height: 9em; }
-.death-recap-body .recap-content > .recap-effects-wrap.few { flex-shrink: 0; min-height: 0; }
+.death-recap-body .recap-content > .recap-effects-wrap.few { flex: 0 0 auto; min-height: 0; }
 .death-recap-body .recap-content > .recap-ledger-wrap { min-height: 12em; }
 
 .death-recap-body .recap-effects,
