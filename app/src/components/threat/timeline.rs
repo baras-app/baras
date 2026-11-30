@@ -13,6 +13,9 @@ pub struct AggroMark {
     pub time: f32,
     /// Chart series of the taunter; 0 for the plain colour
     pub series: u8,
+    /// Legend labels the mark belongs to: its taunter's, or on a player's
+    /// lane the enemies it reached. Lit while one of them is focused.
+    pub keys: Vec<String>,
     pub text: String,
 }
 
@@ -92,7 +95,7 @@ pub fn AggroTimeline(
                         LaneHighlight { lane: lane.label.clone(), highlight, range_start, range_end }
                         for m in lane.marks.iter() {
                             span {
-                                class: "aggro-mark",
+                                class: if lit.as_ref().is_some_and(|f| !m.keys.contains(f)) { "aggro-mark dim" } else { "aggro-mark" },
                                 style: "left: {pos(m.time)}%; {series_color(m.series)}",
                                 title: "{m.text}",
                             }

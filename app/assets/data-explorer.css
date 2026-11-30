@@ -3800,7 +3800,8 @@ button.aggro-key:hover {
 }
 
 .aggro-key.dim,
-.aggro-timeline .uptime-bar.dim {
+.aggro-timeline .uptime-bar.dim,
+.aggro-timeline .aggro-mark.dim {
   opacity: 0.15;
 }
 
