@@ -47,17 +47,6 @@
 }
 
 /* Time axis below the track: start / mid / end */
-.phase-timeline-axis {
-  display: flex;
-  justify-content: space-between;
-  padding: 2px 2px 0;
-  font-size: 0.75rem;
-  line-height: 12px;
-  font-family: var(--font-mono);
-  color: rgba(var(--fg-rgb), 0.5);
-  pointer-events: none;
-}
-
 /* Phase segment blocks */
 .phase-segment {
   position: absolute;

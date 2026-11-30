@@ -368,13 +368,6 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                 }
             }
 
-            // Time axis below the track (kept out of the track so labels never collide)
-            div { class: "phase-timeline-axis",
-                span { "0:00" }
-                span { "{format_time(duration / 2.0)}" }
-                span { "{format_time(duration)}" }
-            }
-
             // Controls row: range inputs + phase chips inline
             div { class: "phase-timeline-controls",
                 // Range inputs
