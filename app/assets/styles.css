@@ -8834,3 +8834,50 @@ a.contributor-name:hover {
   flex-wrap: wrap;
   gap: 0.25em;
 }
+
+/* ── Sound picker (timer/effect editors) ───────────────────────────────── */
+.sound-picker-trigger {
+  width: min(18rem, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+/* Searches every category; long lists scroll inside the menu */
+.sound-picker-list {
+  width: min(22rem, 90vw);
+  max-height: min(24rem, 60vh);
+  overflow-y: auto;
+}
+
+.sound-picker-list > * {
+  flex-shrink: 0;
+}
+
+.sound-picker-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: 0.2em;
+}
+
+.sound-picker-group {
+  padding: 0.55em 0.8em 0.2em;
+  color: var(--text-muted);
+  font-size: 0.75em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.sound-picker-item {
+  justify-content: space-between;
+  padding-top: 0.2em;
+  padding-bottom: 0.2em;
+}
+
+.sound-picker-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
