@@ -9,6 +9,7 @@ use dioxus::prelude::*;
 use baras_types::history::{RunDetail, iso_to_ms};
 
 use super::run_detail::fmt_secs;
+use crate::components::use_file_opener;
 
 fn clock_at(ms: i64) -> String {
     let secs = ms.div_euclid(1000).rem_euclid(86_400) as u32;
@@ -17,6 +18,7 @@ fn clock_at(ms: i64) -> String {
 
 #[component]
 pub(super) fn RunTimeline(detail: RunDetail) -> Element {
+    let opener = use_file_opener();
     let run = &detail.run;
     let timer_ms = (!run.timer.from_first_pull)
         .then(|| iso_to_ms(&run.timer.started))
@@ -34,14 +36,23 @@ pub(super) fn RunTimeline(detail: RunDetail) -> Element {
     let total = (end_ms - start_ms).max(1) as f64;
     let pct = move |ms: i64| ms as f64 * 100.0 / total;
 
-    // Pulls and trash fights in time order, downtime between them
-    let mut fights: Vec<(i64, i64, &'static str, String)> = detail
+    // Pulls and trash fights in time order, downtime between them. A pull
+    // whose log is on disk or archived carries its index, so it can be opened.
+    let mut fights: Vec<(i64, i64, &'static str, String, Option<usize>)> = detail
         .pulls
         .iter()
-        .map(|p| {
+        .enumerate()
+        .map(|(i, p)| {
             let (class, what) = if p.success { ("kill", "Kill") } else { ("wipe", "Wipe") };
-            let title = format!("{} · {what} · {}", p.boss, fmt_secs(p.duration_seconds));
-            (p.start_ms, p.duration_seconds * 1000, class, title)
+            let (open, hint) = if p.path.is_some() {
+                (Some(i), " · click to open")
+            } else if p.archived {
+                (Some(i), " · click to restore & open")
+            } else {
+                (None, "")
+            };
+            let title = format!("{} · {what} · {}{hint}", p.boss, fmt_secs(p.duration_seconds));
+            (p.start_ms, p.duration_seconds * 1000, class, title, open)
         })
         .chain(detail.trash.iter().map(|t| {
             let deaths = if t.deaths > 0 {
@@ -54,6 +65,7 @@ pub(super) fn RunTimeline(detail: RunDetail) -> Element {
                 t.secs * 1000,
                 "trash",
                 format!("Trash · {}{deaths}", fmt_secs(t.secs)),
+                None,
             )
         }))
         .collect();
@@ -63,10 +75,11 @@ pub(super) fn RunTimeline(detail: RunDetail) -> Element {
     let clock_ms = timer_ms.unwrap_or(run.start_ms);
     // The clock stops at the final kill (or the last pull's end)
     let clock_end = clock_ms + run.timer.elapsed_secs * 1000;
-    let mut segs: Vec<(f64, &'static str, String)> = Vec::new();
+    type Seg = (f64, &'static str, String, Option<usize>);
+    let mut segs: Vec<Seg> = Vec::new();
     // Out-of-combat stretches: only those while the clock ran are downtime,
     // matching the Downtime card
-    let gap = |segs: &mut Vec<(f64, &'static str, String)>, from: i64, to: i64| {
+    let gap = |segs: &mut Vec<Seg>, from: i64, to: i64| {
         let a = clock_ms.clamp(from, to);
         let b = clock_end.clamp(a, to);
         for (x, y, class, what) in [
@@ -75,12 +88,17 @@ pub(super) fn RunTimeline(detail: RunDetail) -> Element {
             (b, to, "gap pre", "After the timer"),
         ] {
             if y > x {
-                segs.push((pct(y - x), class, format!("{what} · {}", fmt_secs((y - x) / 1000))));
+                segs.push((
+                    pct(y - x),
+                    class,
+                    format!("{what} · {}", fmt_secs((y - x) / 1000)),
+                    None,
+                ));
             }
         }
     };
     let mut cursor = start_ms;
-    for (at, dur, class, title) in fights {
+    for (at, dur, class, title, open) in fights {
         // Clipped to the bar so the segments never add past its width
         let end = (at + dur).min(end_ms);
         let at = at.max(cursor);
@@ -90,7 +108,7 @@ pub(super) fn RunTimeline(detail: RunDetail) -> Element {
         if at > cursor {
             gap(&mut segs, cursor, at);
         }
-        segs.push((pct(end - at), class, title));
+        segs.push((pct(end - at), class, title, open));
         cursor = end;
     }
     if end_ms > cursor {
@@ -130,8 +148,27 @@ pub(super) fn RunTimeline(detail: RunDetail) -> Element {
                 }
             }
             div { class: "run-timeline-bar",
-                for (i, (w, class, title)) in segs.iter().enumerate() {
-                    div { key: "{i}", class: "run-seg {class}", style: "flex-basis: {w}%", title: "{title}" }
+                for (i, (w, class, title, open)) in segs.iter().enumerate() {
+                    if let Some(row) = open.and_then(|idx| detail.pulls.get(idx)) {
+                        {
+                            let (path, filename, id) = (row.path.clone(), row.filename.clone(), row.encounter_id);
+                            rsx! {
+                                div { key: "{i}", class: "run-seg {class} openable", style: "flex-basis: {w}%", title: "{title}",
+                                    onclick: move |_| {
+                                        if opener.busy() {
+                                            return;
+                                        }
+                                        match path.clone() {
+                                            Some(p) => opener.open(p, Some(id)),
+                                            None => opener.restore_and_open(filename.clone(), Some(id)),
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    } else {
+                        div { key: "{i}", class: "run-seg {class}", style: "flex-basis: {w}%", title: "{title}" }
+                    }
                 }
                 if let Some((left, title)) = &marker {
                     div { class: "run-timer-mark", style: "left: {left}%", title: "{title}" }

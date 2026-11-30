@@ -1145,6 +1145,8 @@
 /* Trash fights: a quieter tone than the boss pulls */
 .run-seg.trash { background: rgba(var(--fg-rgb), 0.38); }
 .run-seg.kill:hover, .run-seg.wipe:hover, .run-seg.trash:hover { filter: brightness(1.25); }
+/* A pull whose log can be opened */
+.run-seg.openable { cursor: pointer; }
 
 /* Where the timed-run clock started: a gold line over the bar */
 .run-timer-mark {
