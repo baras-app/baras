@@ -25,6 +25,8 @@ pub struct OperationsProps {
     pub state: Signal<UiSessionState>,
     pub filter: Signal<PullFilter>,
     pub backfill: Backfill,
+    /// The panel's scan bar, placed under this page's own view switch
+    pub scan_bar: Element,
 }
 
 /// Rail key: (filename, first pull start_ms)
@@ -194,6 +196,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                 }
             }
         }
+        {props.scan_bar}
         div { class: "pull-history-body",
             aside { class: if collapsed { "explorer-sidebar collapsed" } else { "explorer-sidebar" },
                 super::SidebarHeader { state: props.state, icon: "fa-solid fa-dungeon", title: "Runs" }

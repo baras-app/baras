@@ -190,14 +190,18 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
         .is_some_and(|s| s.pulls == 0 && s.stale + s.unscanned > 0);
 
     let tab = props.view;
+    let scan_bar = rsx! {
+        if tab != HistorySubTab::Library && (backfill.running() || no_history) {
+            ScanBar { backfill, status }
+        }
+    };
     rsx! {
         div { class: "history-panel",
-            // Raid Summaries renders the row itself: it adds its own button to it
+            // Raid Summaries renders the row (and the scan bar under it)
+            // itself: it adds its own button to the row
             if !matches!(tab, HistorySubTab::Library | HistorySubTab::Operations) {
                 StatsViews { state: props.state }
-            }
-            if tab != HistorySubTab::Library && (backfill.running() || no_history) {
-                ScanBar { backfill, status }
+                {scan_bar.clone()}
             }
             match tab {
                 HistorySubTab::Overview => rsx! {
@@ -214,6 +218,7 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
                         state: props.state,
                         filter,
                         backfill,
+                        scan_bar,
                     }
                 },
                 HistorySubTab::Library => rsx! {
