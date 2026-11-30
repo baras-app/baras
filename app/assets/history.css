@@ -74,6 +74,19 @@
   font-family: var(--font-mono);
 }
 
+.history-min-secs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.9em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.history-min-secs .pull-history-date {
+  width: 4.5em;
+}
+
 .pull-history-date::placeholder {
   color: var(--text-disabled);
   font-family: var(--font-family);

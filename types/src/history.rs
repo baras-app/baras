@@ -204,6 +204,10 @@ pub struct PullFilter {
     /// always lists them). Seeded from and saved to `AppConfig`
     #[serde(default)]
     pub flashpoints: bool,
+    /// Boss Statistics: pulls shorter than this are left out (0 = off).
+    /// Seeded from and saved to `AppConfig`
+    #[serde(default)]
+    pub min_pull_secs: u32,
     pub kills_only: bool,
     /// Inclusive day bounds as `YYYY-MM-DD`; empty = open-ended
     pub date_from: String,
@@ -276,6 +280,8 @@ pub struct HistoryState {
     /// Boss Statistics and Raid Summaries: the selection sidebar is folded
     /// to its toggle
     pub sidebar_collapsed: bool,
+    /// PvP Statistics: only complete matches (seeded from `AppConfig`)
+    pub pvp_full_only: bool,
 }
 
 impl Default for HistoryState {
@@ -295,6 +301,7 @@ impl Default for HistoryState {
             library_kills: false,
             library_favorites: false,
             sidebar_collapsed: false,
+            pvp_full_only: false,
         }
     }
 }

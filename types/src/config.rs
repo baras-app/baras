@@ -202,6 +202,15 @@ pub struct AppConfig {
     #[serde(default)]
     pub raid_summaries_include_flashpoints: bool,
 
+    /// Boss Statistics: pulls shorter than this are left out (0 = off);
+    /// seeds `PullFilter::min_pull_secs`
+    #[serde(default)]
+    pub history_min_pull_secs: u32,
+
+    /// PvP Statistics "Full matches only" switch, remembered across restarts
+    #[serde(default)]
+    pub pvp_full_matches_only: bool,
+
     /// Characters tab: Story / Veteran / Master columns shown in the lockout matrix
     #[serde(default = "default_lockout_tiers")]
     pub lockout_tiers: [bool; 3],
@@ -291,6 +300,8 @@ impl AppConfig {
             display: DisplaySettings::default(),
             light_theme: false,
             raid_summaries_include_flashpoints: false,
+            history_min_pull_secs: 0,
+            pvp_full_matches_only: false,
             lockout_tiers: [true; 3],
             data_explorer_auto_live: false,
             overview_columns: Default::default(),
