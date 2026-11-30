@@ -119,6 +119,28 @@ fn apply_effect_markareas(chart: &JsValue, effect_windows: &[(i64, EffectWindow,
 }
 
 /// Axis tooltip in the theme's colours (ECharts' default is a white box)
+/// Time x-axis over the plotted range, labelled M:SS without gridlines.
+/// Labels that would collide on a narrow chart are dropped.
+fn time_x_axis(min_secs: f64, max_secs: f64) -> js_sys::Object {
+    let x_axis = js_sys::Object::new();
+    js_set(&x_axis, "type", &JsValue::from_str("value"));
+    js_set(&x_axis, "min", &JsValue::from_f64(min_secs));
+    js_set(&x_axis, "max", &JsValue::from_f64(max_secs));
+    let axis_label = js_sys::Object::new();
+    js_set(&axis_label, "color", &JsValue::from_str(&css_var("--text-muted")));
+    js_set(&axis_label, "hideOverlap", &JsValue::TRUE);
+    let formatter = js_sys::Function::new_with_args(
+        "v",
+        "var m = Math.floor(v / 60); var s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;",
+    );
+    js_set(&axis_label, "formatter", &formatter);
+    js_set(&x_axis, "axisLabel", &axis_label);
+    let x_split = js_sys::Object::new();
+    js_set(&x_split, "show", &JsValue::FALSE);
+    js_set(&x_axis, "splitLine", &x_split);
+    x_axis
+}
+
 fn axis_tooltip() -> js_sys::Object {
     let tooltip = js_sys::Object::new();
     js_set(&tooltip, "trigger", &JsValue::from_str("axis"));
@@ -191,26 +213,7 @@ fn build_time_series_option(
     let min_time_secs = min_time_ms as f64 / 1000.0;
     let max_time_secs = max_time_ms as f64 / 1000.0;
 
-    // X-Axis (time in seconds) - format as M:SS
-    let x_axis = js_sys::Object::new();
-    js_set(&x_axis, "type", &JsValue::from_str("value"));
-    // Set explicit min/max to match data range (only draw x-axis for selected period)
-    js_set(&x_axis, "min", &JsValue::from_f64(min_time_secs));
-    js_set(&x_axis, "max", &JsValue::from_f64(max_time_secs));
-    let axis_label = js_sys::Object::new();
-    js_set(&axis_label, "color", &JsValue::from_str(&css_var("--text-muted")));
-    // Formatter function to display M:SS
-    let formatter = js_sys::Function::new_with_args(
-        "v",
-        "var m = Math.floor(v / 60); var s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;",
-    );
-    js_set(&axis_label, "formatter", &formatter);
-    js_set(&x_axis, "axisLabel", &axis_label);
-    // Hide gridlines
-    let x_split = js_sys::Object::new();
-    js_set(&x_split, "show", &JsValue::FALSE);
-    js_set(&x_axis, "splitLine", &x_split);
-    js_set(&obj, "xAxis", &x_axis);
+    js_set(&obj, "xAxis", &time_x_axis(min_time_secs, max_time_secs));
 
     // Dual Y-Axes: Left = raw damage, Right = rate (DPS/HPS)
     let y_axis_arr = js_sys::Array::new();
@@ -463,23 +466,7 @@ fn build_hp_chart_option(
     let min_time_secs = min_time_ms as f64 / 1000.0;
     let max_time_secs = max_time_ms as f64 / 1000.0;
 
-    // X-Axis
-    let x_axis = js_sys::Object::new();
-    js_set(&x_axis, "type", &JsValue::from_str("value"));
-    js_set(&x_axis, "min", &JsValue::from_f64(min_time_secs));
-    js_set(&x_axis, "max", &JsValue::from_f64(max_time_secs));
-    let axis_label = js_sys::Object::new();
-    js_set(&axis_label, "color", &JsValue::from_str(&css_var("--text-muted")));
-    let formatter = js_sys::Function::new_with_args(
-        "v",
-        "var m = Math.floor(v / 60); var s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;",
-    );
-    js_set(&axis_label, "formatter", &formatter);
-    js_set(&x_axis, "axisLabel", &axis_label);
-    let x_split = js_sys::Object::new();
-    js_set(&x_split, "show", &JsValue::FALSE);
-    js_set(&x_axis, "splitLine", &x_split);
-    js_set(&obj, "xAxis", &x_axis);
+    js_set(&obj, "xAxis", &time_x_axis(min_time_secs, max_time_secs));
 
     // Dual Y-Axes: Left = HP% (0–100%), Right = EHT (auto-scaled)
     let y_axis_arr = js_sys::Array::new();

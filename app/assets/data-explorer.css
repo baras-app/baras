@@ -1948,9 +1948,9 @@
   container-type: inline-size;
 }
 
-/* Too narrow for charts beside the effects panel: the panel goes under them
-   and the view scrolls */
-@container (max-width: 40rem) {
+/* Too narrow for readable charts (about 26rem) beside the effects panel:
+   the panel goes under them and the view scrolls */
+@container (max-width: 47rem) {
   .charts-layout {
     flex-direction: column;
     overflow-y: auto;
