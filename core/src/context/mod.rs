@@ -5,11 +5,13 @@ mod error;
 mod failed_scans;
 mod interner;
 mod log_files;
+mod onedrive;
 mod parser;
 pub mod watcher;
 
 pub use error::{ConfigError, WatcherError};
 pub use failed_scans::FailedScans;
+pub use onedrive::{is_under_onedrive, onedrive_roots};
 
 pub use area_index::{
     FileAreaEntry, FileAreaIndex, LogAreaCache, SCAN_VERSION, default_cache_path, extract_areas_from_file,

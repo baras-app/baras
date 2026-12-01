@@ -127,6 +127,10 @@ pub async fn apply(
     archive: &[PathBuf],
     delete: &[PathBuf],
 ) -> CleanupReport {
+    if shared.archive_busy.load(std::sync::atomic::Ordering::SeqCst) {
+        tracing::info!("Log cleanup skipped: archives are moving to another folder");
+        return CleanupReport::default();
+    }
     let total = (archive.len() + delete.len()) as u32;
     let progress = |current: u32, path: &Path| {
         let file = path.file_name().and_then(|f| f.to_str()).unwrap_or("").to_string();

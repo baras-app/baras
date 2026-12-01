@@ -13,9 +13,11 @@
 //! - `parsely` - Parsely.io log upload
 //! - `replay` - Boss maps and map images for the Replay tab
 //! - `url` - URL opening with portal support for Linux
+//! - `archive` - Archive folder choice and move, OneDrive detection
 //! - `characters` - Character roster and store edits
 //! - `window` - Main window display (zoom)
 
+mod archive;
 mod characters;
 mod effects;
 mod encounters;
@@ -30,6 +32,7 @@ mod url;
 mod window;
 
 // Re-export all commands for the invoke_handler
+pub use archive::*;
 pub use characters::*;
 pub use effects::*;
 pub use encounters::*;

@@ -21,7 +21,7 @@ use baras_types::history::{CleanupCandidate, CleanupPlan, ContentTag, DeleteRepo
 
 pub use archive::{
     ArchivedLog, Compressed, archive_dir, archive_path, archive_reachable, archived_log, archived_logs, commit,
-    compress_log, restore, set_archive_dir, sweep_partial,
+    compress_log, default_archive_path, restore, set_archive_dir, sweep_partial,
 };
 pub use relocate::{copy_replace, move_archives, validate_archive_dir};
 

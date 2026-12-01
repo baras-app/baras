@@ -30,7 +30,8 @@ pub fn set_archive_dir(dir: Option<PathBuf>) {
     *ARCHIVE_DIR.write().unwrap_or_else(|p| p.into_inner()) = dir;
 }
 
-fn default_archive_path() -> PathBuf {
+/// `<config dir>/archive`, where archives live unless the user chose a folder
+pub fn default_archive_path() -> PathBuf {
     crate::paths::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("archive")

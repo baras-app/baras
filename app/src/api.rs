@@ -1386,6 +1386,33 @@ pub async fn pick_log_directory() -> Option<String> {
     from_js(result).unwrap_or(None)
 }
 
+pub async fn pick_archive_directory() -> Option<String> {
+    let result = invoke("pick_archive_directory", JsValue::NULL).await;
+    from_js(result).unwrap_or(None)
+}
+
+/// The archive folder in use (the default one when none is chosen)
+pub async fn get_archive_directory() -> Option<String> {
+    from_js(invoke("get_archive_directory", JsValue::NULL).await)
+}
+
+/// Switch the archive folder (None = default) and move every archive there
+pub async fn set_archive_directory(path: Option<&str>) -> Result<baras_types::history::ArchiveMoveReport, String> {
+    let result = try_invoke("set_archive_directory", build_args("path", &path)).await?;
+    from_js(result).ok_or_else(|| "Failed to parse response".to_string())
+}
+
+/// Move archives a previous move left in `from`
+pub async fn retry_archive_move(from: &str) -> Result<baras_types::history::ArchiveMoveReport, String> {
+    let result = try_invoke("retry_archive_move", build_args("from", from)).await?;
+    from_js(result).ok_or_else(|| "Failed to parse response".to_string())
+}
+
+/// Whether the folder is inside OneDrive (always false off Windows)
+pub async fn is_onedrive_path(path: &str) -> bool {
+    from_js(invoke("is_onedrive_path", build_args("path", path)).await).unwrap_or(false)
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Updater Commands
 // ─────────────────────────────────────────────────────────────────────────────

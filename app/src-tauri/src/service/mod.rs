@@ -4,6 +4,7 @@
 //! - SharedState: Arc-wrapped state readable by Tauri commands (in crate::state)
 //! - ServiceHandle: For sending commands + accessing shared state
 //! - CombatService: Background task that processes commands and updates shared state
+mod archive_move;
 mod boss_health;
 mod characters;
 mod cleanup;
@@ -229,6 +230,8 @@ impl CombatService {
         let (cmd_tx, cmd_rx) = mpsc::channel(32);
 
         let config = AppConfig::load();
+        // Archives live where the user chose; set before anything lists them
+        baras_core::library::set_archive_dir(config.archive_directory.as_deref().map(PathBuf::from));
         // Start with an empty index — start_watcher() will quick-load the newest file
         // then backfill the rest from a disk cache in the background.
         let directory_index = DirectoryIndex::new();
