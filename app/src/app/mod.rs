@@ -48,7 +48,17 @@ static THEMES_DIR: Asset = asset!("/assets/themes", AssetOptions::folder());
 /// Font Awesome 6.5.1 Free, shipped as a folder so its CSS finds `../webfonts/`
 static FONT_AWESOME: Asset = asset!("/assets/fontawesome", AssetOptions::folder());
 static LOGO: Asset = asset!("/assets/logo.png");
+static LOGO_SANTA: Asset = asset!("/assets/logo-santa.png");
 static FONT: Asset = asset!("/assets/StarJedi.ttf");
+
+/// The header mascot: wears a Santa hat through December (local time)
+fn header_logo() -> Asset {
+    if js_sys::Date::new_0().get_month() == 11 {
+        LOGO_SANTA
+    } else {
+        LOGO
+    }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // App Component
@@ -639,7 +649,7 @@ pub fn App() -> Element {
                 div { class: "header-bar",
                     div { class: "header-content",
                         h1 { "BARAS" }
-                        img { class: "header-logo", src: LOGO, alt: "BARAS mascot" }
+                        img { class: "header-logo", src: header_logo(), alt: "BARAS mascot" }
                         if let Some(src) = crate::theme::emblem((theme.choice)()) {
                             img { class: "header-emblem", src, alt: "" }
                         }
