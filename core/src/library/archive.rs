@@ -26,6 +26,20 @@ pub(super) const EXT: &str = "zst";
 /// at startup and when the setting changes.
 static ARCHIVE_DIR: RwLock<Option<PathBuf>> = RwLock::new(None);
 
+/// Hands the user's archive folder to the parse worker, a separate process
+pub const ARCHIVE_DIR_ENV: &str = "BARAS_ARCHIVE_DIR";
+
+/// Adopt the archive folder the app passed in `ARCHIVE_DIR_ENV`, if any
+pub fn set_archive_dir_from_env() {
+    if let Some(dir) = archive_dir_from_env_value(std::env::var_os(ARCHIVE_DIR_ENV)) {
+        set_archive_dir(Some(dir));
+    }
+}
+
+fn archive_dir_from_env_value(value: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    value.filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
 pub fn set_archive_dir(dir: Option<PathBuf>) {
     *ARCHIVE_DIR.write().unwrap_or_else(|p| p.into_inner()) = dir;
 }

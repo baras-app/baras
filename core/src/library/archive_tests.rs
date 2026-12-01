@@ -147,3 +147,13 @@ fn existing_custom_archive_folder_is_used() {
         root.path()
     );
 }
+
+#[test]
+fn archive_dir_override_reads_env_value() {
+    assert_eq!(archive_dir_from_env_value(None), None);
+    assert_eq!(archive_dir_from_env_value(Some("".into())), None);
+    assert_eq!(
+        archive_dir_from_env_value(Some("/mnt/big/archive".into())),
+        Some(PathBuf::from("/mnt/big/archive"))
+    );
+}

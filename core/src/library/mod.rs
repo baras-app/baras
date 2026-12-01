@@ -20,8 +20,9 @@ use chrono::NaiveDate;
 use baras_types::history::{CleanupCandidate, CleanupPlan, ContentTag, DeleteReport, LogCleanup, PullRow};
 
 pub use archive::{
-    ArchivedLog, Compressed, archive_dir, archive_path, archive_reachable, archived_log, archived_logs, commit,
-    compress_log, default_archive_path, restore, set_archive_dir, sweep_partial,
+    ARCHIVE_DIR_ENV, ArchivedLog, Compressed, archive_dir, archive_path, archive_reachable, archived_log,
+    archived_logs, commit, compress_log, default_archive_path, restore, set_archive_dir, set_archive_dir_from_env,
+    sweep_partial,
 };
 pub use relocate::{copy_replace, move_archives, validate_archive_dir};
 
