@@ -3309,6 +3309,12 @@
   z-index: 2;
 }
 
+/* One 2px line under the whole header: the shared style gives it only to the
+   name column, which leaves the other cells at 1px */
+.uptime-table thead tr:last-child th {
+  border-bottom: 2px solid var(--border-subtle);
+}
+
 /* Always room for two lines of target name (12px × 1.2 line-height, plus the
    span's 2px margin and the cell padding), so the header keeps one height
    whichever targets the source hit */
