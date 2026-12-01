@@ -104,6 +104,7 @@ pub fn resolve_vision(id: &str) -> &'static str {
 static EMBLEM_REPUBLIC: Asset = asset!("/assets/icons/faction/republic.png");
 static EMBLEM_EMPIRE: Asset = asset!("/assets/icons/faction/empire.png");
 static EMBLEM_MANDALORIAN: Asset = asset!("/assets/icons/faction/mandalorian.png");
+static EMBLEM_CHISS: Asset = asset!("/assets/icons/faction/chiss.png");
 
 /// The emblem the header shows beside the logo in a faction theme
 pub fn emblem(id: &str) -> Option<Asset> {
@@ -111,6 +112,7 @@ pub fn emblem(id: &str) -> Option<Asset> {
         "republic" => Some(EMBLEM_REPUBLIC),
         "empire" => Some(EMBLEM_EMPIRE),
         "mandalorian" => Some(EMBLEM_MANDALORIAN),
+        "chiss" => Some(EMBLEM_CHISS),
         _ => None,
     }
 }
