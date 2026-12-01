@@ -4019,6 +4019,13 @@ button.aggro-key:hover {
   width: 100%;
 }
 
+/* One 2px line under the whole header: the shared style gives it only to the
+   name column and sub-header row, which leaves the other cells at 1px */
+.dcd-table thead tr:last-child th,
+.dcd-table thead th[rowspan] {
+  border-bottom: 2px solid var(--border-subtle);
+}
+
 /* Grouped Up | None columns: a divider before each group */
 .dcd-table .dcd-group {
   border-left: 1px solid var(--border-subtle);
