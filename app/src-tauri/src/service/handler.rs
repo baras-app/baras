@@ -20,8 +20,8 @@ use baras_core::query::{
 };
 use baras_types::ReplayEntityKind;
 use baras_types::history::{
-    CleanupPlan, CleanupReport, ContentTag, HistoryStatus, LibraryRow, LogStatus, OpenOutcome, ParselyUpload,
-    PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
+    ArchiveMoveReport, CleanupPlan, CleanupReport, ContentTag, HistoryStatus, LibraryRow, LogStatus, OpenOutcome,
+    ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
 };
 use tauri::{AppHandle, Emitter};
 
@@ -322,6 +322,9 @@ impl ServiceHandle {
 
     /// Decompress an archived log back into the log directory.
     pub async fn restore_log(&self, filename: String) -> Result<PathBuf, String> {
+        if self.shared.archive_busy.load(Ordering::SeqCst) {
+            return Err("Archives are being moved or cleaned up; try again when that finishes".into());
+        }
         let log_dir = PathBuf::from(self.config().await.log_directory);
         let mut directory = self.shared.directory_index.write().await;
         let mut areas = self.shared.area_cache.write().await;
@@ -368,10 +371,19 @@ impl ServiceHandle {
         cleanup::apply(&self.shared, &self.app_handle, &paths, &[]).await
     }
 
-    /// Refresh file sizes in the directory index (fast stat-only, no re-parsing)
+    pub async fn set_archive_directory(&self, path: Option<String>) -> Result<ArchiveMoveReport, String> {
+        super::archive_move::change_folder(&self.shared, &self.app_handle, path).await
+    }
+
+    pub async fn retry_archive_move(&self, from: String) -> Result<ArchiveMoveReport, String> {
+        super::archive_move::retry(&self.shared, &self.app_handle, from).await
+    }
+
+    /// Re-stat the live log: it is the only one still growing
     pub async fn refresh_file_sizes(&self) {
-        let mut index = self.shared.directory_index.write().await;
-        index.refresh_file_sizes();
+        if let Some(live) = super::cleanup::live_path(&self.shared).await {
+            self.shared.directory_index.write().await.refresh_file_size(&live);
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -387,6 +399,7 @@ impl ServiceHandle {
     pub async fn update_config(&self, mut config: AppConfig) -> Result<(), String> {
         config.sync_active_profile();
         let old_config = self.shared.config.read().await.clone();
+        config.keep_backend_owned(&old_config);
         let old_dir = old_config.log_directory.clone();
         let new_dir = config.log_directory.clone();
 

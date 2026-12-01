@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 
 pub use dummy::DummyRow;
 pub use library::{
-    ArchiveReport, CleanupCandidate, CleanupPlan, CleanupReport, ContentTag, DeleteReport, HistoryStatus, LOG_NOTE_MAX,
-    LibraryRow, LogCleanup, LogLink, LogStatus,
+    ArchiveMoveReport, ArchiveReport, CleanupCandidate, CleanupPlan, CleanupReport, ContentTag, DeleteReport,
+    HistoryStatus, LOG_NOTE_MAX, LibraryRow, LogCleanup, LogLink, LogStatus,
 };
 pub use meta::{LogMeta, ParselyUpload, PullMeta};
 pub use progress::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};

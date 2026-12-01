@@ -40,6 +40,8 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> 
         })
         .map(Source::Raw)
         .collect();
+    // The app passes a user-chosen archive folder; without it this is the default
+    baras_core::library::set_archive_dir_from_env();
     files.extend(archived_logs().into_iter().map(Source::Archived));
     files.sort_by(|a, b| a.name().cmp(b.name()));
 

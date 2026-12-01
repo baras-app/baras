@@ -22,6 +22,7 @@ use crate::types::{
 
 mod display_settings;
 mod helpers;
+mod onedrive_note;
 mod parsely_settings;
 mod replay_map_settings;
 mod settings_page;

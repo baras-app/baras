@@ -4,6 +4,7 @@
 //! - SharedState: Arc-wrapped state readable by Tauri commands (in crate::state)
 //! - ServiceHandle: For sending commands + accessing shared state
 //! - CombatService: Background task that processes commands and updates shared state
+mod archive_move;
 mod boss_health;
 mod characters;
 mod cleanup;
@@ -41,6 +42,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::mpsc;
+use watcher::LOG_RESCAN_INTERVAL;
 
 use baras_core::DefinitionSet;
 pub use baras_core::IncomingDamageRow;
@@ -230,6 +232,8 @@ impl CombatService {
         let config = AppConfig::load();
         baras_overlay::colors::set_color_vision(&config.display.color_vision);
         baras_overlay::animation::set_enabled(config.overlay_settings.animations);
+        // Archives live where the user chose; set before anything lists them
+        baras_core::library::set_archive_dir(config.archive_directory.as_deref().map(PathBuf::from));
         // Start with an empty index — start_watcher() will quick-load the newest file
         // then backfill the rest from a disk cache in the background.
         let directory_index = DirectoryIndex::new();
@@ -254,7 +258,6 @@ impl CombatService {
         let icon_cache = Self::init_icon_cache(&app_handle);
 
         // Clone area_index before moving it into the service (needed for background indexer)
-        let area_index_for_scanner = area_index.clone();
 
         let service = Self {
             app_handle: app_handle.clone(),
@@ -282,9 +285,6 @@ impl CombatService {
             app_handle: app_handle.clone(),
         };
 
-        // Spawn background area indexer to populate file area cache
-        Self::spawn_area_indexer(shared, area_index_for_scanner, app_handle);
-
         // Clone icon_cache for the router (router needs it to resolve alert icons)
         let icon_cache_for_router = service.icon_cache.clone();
 
@@ -293,6 +293,11 @@ impl CombatService {
 
     /// Run the service event loop
     pub async fn run(mut self) {
+        // An archive move cut short by a quit or crash finishes in the background
+        {
+            let (shared, app) = (self.shared.clone(), self.app_handle.clone());
+            tokio::spawn(async move { archive_move::resume(&shared, &app).await });
+        }
         self.start_watcher().await;
 
         // Scan new and out-of-date logs into the history store (worker subprocess, off the loop)
@@ -309,6 +314,10 @@ impl CombatService {
         // Operation timer tick interval - 1 second precision
         let mut op_timer_interval = tokio::time::interval(std::time::Duration::from_secs(1));
         op_timer_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+
+        // Folder rescan: catches logs whose watcher events were lost
+        let mut rescan_interval = tokio::time::interval(LOG_RESCAN_INTERVAL);
+        rescan_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
         loop {
             tokio::select! {
@@ -520,6 +529,9 @@ impl CombatService {
                     }
                 } => {
                     self.check_pending_file().await;
+                }
+                _ = rescan_interval.tick() => {
+                    self.rescan_log_dir().await;
                 }
                 // Operation timer tick: emit current time every second while running
                 // Only emit in live mode - historical replays should not drive the timer

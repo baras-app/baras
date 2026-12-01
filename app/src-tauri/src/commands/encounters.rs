@@ -1235,7 +1235,8 @@ area_type = "{}"
             .replace("s", "")
     );
 
-    std::fs::write(&file_path, content).map_err(|e| format!("Failed to write area file: {}", e))?;
+    baras_core::atomic_write::write_atomic(&file_path, content.as_bytes())
+        .map_err(|e| format!("Failed to write area file: {}", e))?;
 
     Ok(file_path.to_string_lossy().to_string())
 }
@@ -1602,7 +1603,7 @@ pub async fn save_export_file(path: String, content: String) -> Result<(), Strin
     if let Some(parent) = p.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
     }
-    std::fs::write(&p, content).map_err(|e| format!("Failed to write file: {}", e))
+    baras_core::atomic_write::write_atomic(&p, content.as_bytes()).map_err(|e| format!("Failed to write file: {}", e))
 }
 
 /// Preview item for import diff
@@ -1900,7 +1901,8 @@ pub async fn import_encounter_toml(
             let file_path = user_dir.join(format!("{}.toml", filename));
 
             let content = toml::to_string(&config).map_err(|e| format!("Failed to serialize: {}", e))?;
-            std::fs::write(&file_path, content).map_err(|e| format!("Failed to write file: {}", e))?;
+            baras_core::atomic_write::write_atomic(&file_path, content.as_bytes())
+                .map_err(|e| format!("Failed to write file: {}", e))?;
         }
         Some(ref tp) => {
             let file_path = PathBuf::from(tp);
