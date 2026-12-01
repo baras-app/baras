@@ -9,7 +9,7 @@ use crate::widgets::colors;
 /// and a clear icon means ready
 pub fn draw_icon_wipe(frame: &mut OverlayFrame, x: f32, y: f32, size: f32, dimmed: f32) {
     let veil = size * dimmed.clamp(0.0, 1.0);
-    if veil <= 1.0 {
+    if veil <= 1.0 || !crate::animation::is_icon_wipe_enabled() {
         return;
     }
     frame.fill_rect(x, y, size, veil, colors::icon_wipe_tint());
