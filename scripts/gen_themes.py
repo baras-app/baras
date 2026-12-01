@@ -25,13 +25,24 @@ HUES = ("red", "orange", "yellow", "green", "teal", "cyan", "blue", "violet")
 # fmt: id: (label, light, surfaces bg0..bg3, fg, muted, accent, gold, hues in HUES order[, token overrides])
 PALETTES = {
     # ─── BARAS ───────────────────────────────────────────────────────────────
-    "high-contrast": ("High Contrast", False, ("#000000", "#050505", "#0f0f0f", "#1c1c1c"), "#ffffff", "#cfcfcf",
+    "high-contrast": ("High Contrast Dark", False, ("#000000", "#050505", "#0f0f0f", "#1c1c1c"), "#ffffff", "#cfcfcf",
                       "#ffd400", "#ffd400",
                       ("#ff7070", "#ffad5c", "#ffe066", "#6fe07f", "#3ee0b0", "#66ddee", "#7cc4ff", "#e08cff"),
                       # Full-strength accent and firm borders: separation by line, not by shade
                       {"accent-rgb": "255, 212, 0", "border-subtle": "rgba(255, 255, 255, 0.22)",
                        "border-light": "rgba(255, 255, 255, 0.38)", "border-medium": "rgba(255, 255, 255, 0.55)",
                        "border-strong": "#9a9a9a", "text-secondary": "#f0f0f0", "text-tertiary": "#e0e0e0"}),
+    # Black on white; hues hand-picked for 7:1 on the panel surface (the generator only ensures 4.5)
+    "high-contrast-light": ("High Contrast Light", True, ("#ffffff", "#ffffff", "#f4f4f4", "#e4e4e4"), "#000000",
+                            "#3d3d3d", "#0038c8", "#6b4a00",
+                            ("#9c0c1c", "#853a00", "#624c00", "#0f5c2a", "#005a55", "#005478", "#1640b0", "#6a1fb0"),
+                            {"accent-rgb": "0, 56, 200", "border-subtle": "rgba(0, 0, 0, 0.25)",
+                             "border-light": "rgba(0, 0, 0, 0.42)", "border-medium": "rgba(0, 0, 0, 0.6)",
+                             "border-strong": "#5a5a5a", "text-secondary": "#1a1a1a", "text-tertiary": "#2b2b2b",
+                             # Darker 16-player chart tail than the shared light one
+                             **{f"series-{i + 9}": c for i, c in enumerate(
+                                 ("#006878", "#4d6600", "#80258f", "#70401a", "#414e61", "#7a6400", "#8a1f47",
+                                  "#1f6e52"))}}),
     # ─── Faction ──────────────────────────────────────────────────────────────
     # White field, the crest's steel blue as the accent
     "republic": ("Republic", True, ("#ffffff", "#f5f7f9", "#e8edf1", "#d9e1e8"), "#14202b", "#5b6b78",
@@ -44,6 +55,10 @@ PALETTES = {
     "mandalorian": ("Mandalorian", False, ("#111310", "#171a16", "#20241e", "#2b3029"), "#e4e2d6", "#9a9886",
                     "#86a05e", "#c04f40",
                     ("#e88a7c", "#e3a06a", "#d6bb6c", "#9cc27a", "#7fbfa4", "#82b6c0", "#93a8cc", "#b9a0c8")),
+    # Blue skin, red eyes; the red hue leans orange so errors don't read as the accent
+    "chiss": ("Chiss", False, ("#081220", "#0c182a", "#122238", "#1a2e4a"), "#dfe8f6", "#8296b4",
+              "#ff4a5a", "#7fb4ff",
+              ("#ff9070", "#f0b264", "#e6d070", "#8fd09a", "#70ccba", "#78c4e6", "#8cacf4", "#b89cec")),
     # ─── Soft ───────────────────────────────────────────────────────────────
     "ice": ("Ice", True, ("#ffffff", "#f2f6f9", "#e3ebf1", "#d3dee7"), "#1b2733", "#5f7182",
             "#2f7fb5", "#b05a1a",
@@ -54,6 +69,23 @@ PALETTES = {
     "amethyst": ("Amethyst", False, ("#15111d", "#1b1625", "#241d31", "#30273f"), "#ebe4f5", "#968cab",
                  "#b79cf0", "#f0b8d0",
                  ("#f08aa0", "#eba57c", "#dcc283", "#9fd0a8", "#8ad0c4", "#8cc6e0", "#9db0f0", "#c9a8f0")),
+    # A magenta lightsaber in the dark: plum-charcoal surfaces, temple bronze as the gold; red leans
+    # vermilion and violet leans blue so neither reads as the accent
+    "kyber-rose": ("Kyber Rose", False, ("#140f14", "#1a141a", "#231b23", "#2f2530"), "#f4e6ee", "#a58d9c",
+                   "#ff6fb1", "#e8c48f",
+                   ("#ff8a70", "#f0a868", "#e2c878", "#9fd49a", "#7fd0bc", "#86c8e2", "#96aef0", "#b79cf0")),
+    # Kyber Rose's recipe with a green blade; the green hue leans lime to stay apart from the accent
+    "kyber-green": ("Kyber Green", False, ("#0e130f", "#131914", "#1a221c", "#243026"), "#e6f2e8", "#8ca092",
+                    "#5fe07a", "#e8c48f",
+                    ("#f08a80", "#f0a868", "#e2c878", "#b4d870", "#70d0c0", "#86c8e2", "#96aef0", "#c0a0f0")),
+    # ...and a blue blade; the blue hue leans indigo
+    "kyber-blue": ("Kyber Blue", False, ("#0c1016", "#10151d", "#171e29", "#202a38"), "#e4ecf6", "#8a98ac",
+                   "#4fb0ff", "#e8c48f",
+                   ("#f08a80", "#f0a868", "#e2c878", "#9fd49a", "#7fd0bc", "#78d2dc", "#929cf4", "#c0a0f0")),
+    # Kyber Rose by daylight: blush paper, the blade deepened to a rose that reads on white
+    "kyber-blush": ("Kyber Blush", True, ("#ffffff", "#fbf3f7", "#f5e6ee", "#ecd5e1"), "#3a2230", "#84687a",
+                    "#c8347f", "#a3691a",
+                    ("#b53a2a", "#b0561c", "#836609", "#2f7d4a", "#1d7a72", "#1572a0", "#3a5fb8", "#6250b0")),
     "rose-pine-dawn": ("Rosé Pine Dawn", True, ("#fffaf3", "#faf4ed", "#f2e9e1", "#e6ddd5"), "#575279",
                        "#797593", "#907aa9", "#b8721b",
                        ("#b4637a", "#c26a38", "#a66d10", "#5a8a5a", "#3f8a8a", "#56949f", "#286983", "#907aa9")),
