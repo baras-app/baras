@@ -635,6 +635,14 @@ fn main() {
     }
 }
 
+/// A log written to in the last few minutes may still be open in the game
+fn is_being_written(path: &Path) -> bool {
+    const RECENT: std::time::Duration = std::time::Duration::from_secs(300);
+    fs::metadata(path)
+        .and_then(|m| m.modified())
+        .is_ok_and(|t| t.elapsed().is_ok_and(|age| age < RECENT))
+}
+
 fn parse_file(
     file_path: &Path,
     _session_id: &str,
@@ -716,8 +724,11 @@ fn parse_file(
     cache.resumed_from = resumed_from;
     // Summary-only (history scans) has no live parser to hand an open fight
     // to: close it at the last event so a log cut off mid-fight (a quit
-    // warzone, a crash) still records it, as opening the log does
+    // warzone, a crash) still records it, as opening the log does. Not in a
+    // log the game may still be writing: its fight is still going, and the
+    // live session records it when it ends
     if summary_only
+        && !is_being_written(file_path)
         && let Some(at) = last_event_time
         && cache.close_open_encounter(at).is_some()
     {

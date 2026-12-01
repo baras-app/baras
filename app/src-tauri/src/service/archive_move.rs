@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use baras_core::context::AppConfigExt;
+use baras_core::context::{AppConfigExt, LogAreaCache};
 use baras_core::library::{archive_path, default_archive_path, move_archives, set_archive_dir, validate_archive_dir};
 use baras_types::history::ArchiveMoveReport;
 use tauri::{AppHandle, Emitter};
@@ -39,10 +39,18 @@ pub async fn change_folder(
     app: &AppHandle,
     new: Option<String>,
 ) -> Result<ArchiveMoveReport, String> {
-    let (log_dir, previous) = {
+    let (log_dir, previous, pending) = {
         let config = shared.config.read().await;
-        (PathBuf::from(&config.log_directory), config.archive_directory.clone())
+        (
+            PathBuf::from(&config.log_directory),
+            config.archive_directory.clone(),
+            config.archive_move_from.clone(),
+        )
     };
+    // A new move would overwrite the record of what the last one left behind
+    if pending.is_some() {
+        return Err("Archives from the last move are still in the old folder; use Retry first".into());
+    }
     let from = archive_path();
     let to = new.as_deref().map_or_else(default_archive_path, PathBuf::from);
     let data_dir = baras_core::storage::data_dir().map_err(|e| e.to_string())?;
@@ -107,11 +115,29 @@ async fn run_move(
         .await
         .map_err(|e| e.to_string())?;
     if !moved.is_empty() {
+        // The area indexer may not have loaded the cache yet: rekey the saved
+        // entries rather than an empty cache
+        {
+            let mut areas = shared.area_cache.write().await;
+            if areas.is_empty()
+                && let Some(path) = baras_core::context::default_cache_path()
+            {
+                *areas = LogAreaCache::load_from_disk(&path);
+            }
+        }
         let live = cleanup::live_path(shared).await;
         cleanup::with_library(shared, live.as_deref(), |lib| lib.areas.rekey(&moved)).await;
         let directory = shared.directory_index.read().await;
         let areas = shared.area_cache.read().await;
-        cleanup::save_log_caches(app, &directory, &areas);
+        // Before the full index is built the directory cache holds only the
+        // newest log, so only the areas are saved then
+        if shared.index_ready.load(Ordering::SeqCst) {
+            cleanup::save_log_caches(app, &directory, &areas);
+        } else if let Some(path) = baras_core::context::default_cache_path()
+            && let Err(e) = areas.save_to_disk(&path)
+        {
+            tracing::warn!(error = %e, "Failed to save area cache");
+        }
     }
     let pending = pending_after(&report);
     {

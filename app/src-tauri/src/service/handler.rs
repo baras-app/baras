@@ -322,9 +322,8 @@ impl ServiceHandle {
 
     /// Decompress an archived log back into the log directory.
     pub async fn restore_log(&self, filename: String) -> Result<PathBuf, String> {
-        if self.shared.archive_busy.load(Ordering::SeqCst) {
-            return Err("Archives are being moved or cleaned up; try again when that finishes".into());
-        }
+        // Held for the whole restore, so a move or cleanup can't start mid-way
+        let _busy = super::archive_move::Busy::take(&self.shared.archive_busy)?;
         let log_dir = PathBuf::from(self.config().await.log_directory);
         let mut directory = self.shared.directory_index.write().await;
         let mut areas = self.shared.area_cache.write().await;
@@ -348,6 +347,13 @@ impl ServiceHandle {
     /// Delete logs (raw or archived) with everything they own, favorites
     /// included: a deliberate delete outranks the favorite guard.
     pub async fn delete_logs(&self, paths: Vec<PathBuf>) -> baras_types::history::DeleteReport {
+        // An archive deleted while a move copies it would reappear in the new folder
+        let Ok(_busy) = super::archive_move::Busy::take(&self.shared.archive_busy) else {
+            return baras_types::history::DeleteReport {
+                failed: paths.iter().map(|p| p.display().to_string()).collect(),
+                ..Default::default()
+            };
+        };
         let live = self.active_file_path().await;
         let report = cleanup::with_library(&self.shared, live.as_deref(), |lib| {
             for name in paths.iter().filter_map(|p| p.file_name().and_then(|f| f.to_str())) {
@@ -399,7 +405,6 @@ impl ServiceHandle {
     pub async fn update_config(&self, mut config: AppConfig) -> Result<(), String> {
         config.sync_active_profile();
         let old_config = self.shared.config.read().await.clone();
-        config.keep_backend_owned(&old_config);
         let old_dir = old_config.log_directory.clone();
         let new_dir = config.log_directory.clone();
 
@@ -416,7 +421,13 @@ impl ServiceHandle {
         baras_overlay::colors::set_color_vision(&config.display.color_vision);
         baras_overlay::animation::set_enabled(config.overlay_settings.animations);
 
-        *self.shared.config.write().await = config.clone();
+        {
+            // Against the config in the lock: a move may have changed the
+            // archive folder since `old_config` was read
+            let mut current = self.shared.config.write().await;
+            config.keep_backend_owned(&current);
+            *current = config.clone();
+        }
         if let Err(e) = config.save() {
             tracing::error!(error = %e, "Failed to save configuration");
         }

@@ -330,6 +330,9 @@ impl CombatService {
                     info!("Background index backfill complete");
                     // The index is complete and the live log known: apply the cleanup rules
                     baras_core::library::sweep_partial(&backfill_dir);
+                    // A move cut short by a quit or crash finishes after the
+                    // sweep (which would delete its temp copies) and before cleanup
+                    rt.block_on(super::archive_move::resume(&shared, &app_handle));
                     rt.block_on(cleanup::run(&shared, &app_handle));
                 }
                 Err(e) => {
