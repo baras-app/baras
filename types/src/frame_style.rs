@@ -18,6 +18,9 @@ pub struct FrameStyle {
     pub background_color: Color,
     /// Background alpha (0-255)
     pub opacity: u8,
+    /// Alpha (0-255) of what is drawn inside the window: bars, fills,
+    /// outlines and icons. Text stays opaque so it remains readable
+    pub content_opacity: u8,
     pub border_color: Color,
     /// Border thickness in pixels; 0 = no border
     pub border_width: f32,
@@ -33,6 +36,7 @@ impl Default for FrameStyle {
         Self {
             background_color: [30, 30, 30, 255],
             opacity: 180,
+            content_opacity: 255,
             border_color: [128, 128, 128, 255],
             border_width: 0.0,
             corner_radius: 6.0,
@@ -49,6 +53,8 @@ pub struct FrameStyleOverride {
     pub background_color: Option<Color>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub opacity: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_opacity: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub border_color: Option<Color>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -72,6 +78,7 @@ impl FrameStyle {
         Self {
             background_color: o.background_color.unwrap_or(self.background_color),
             opacity: o.opacity.unwrap_or(self.opacity),
+            content_opacity: o.content_opacity.unwrap_or(self.content_opacity),
             border_color: o.border_color.unwrap_or(self.border_color),
             border_width: o.border_width.unwrap_or(self.border_width),
             corner_radius: o.corner_radius.unwrap_or(self.corner_radius),

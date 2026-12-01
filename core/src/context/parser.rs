@@ -162,6 +162,34 @@ impl ParsingSession {
         }
     }
 
+    /// A throwaway session that runs timers on the log's own clock, to replay
+    /// the lines of one encounter (see `timers::replay_timers`)
+    pub fn timer_replay(timer_manager: TimerManager) -> Self {
+        Self {
+            timer_manager: Some(Arc::new(Mutex::new(timer_manager))),
+            ..Self::historical()
+        }
+    }
+
+    /// Tick the timers at an explicit game time, between two events of a replay
+    pub fn tick_timers_at(&mut self, game_time: NaiveDateTime) {
+        if let Some(cache) = &mut self.session_cache
+            && let Some(enc) = cache.current_encounter_mut()
+            && enc.enter_combat_time.is_some()
+            && matches!(enc.state, crate::encounter::EncounterState::InCombat)
+        {
+            enc.update_combat_time(game_time);
+        }
+        if let Some(timer_mgr) = &self.timer_manager {
+            let encounter = self.session_cache.as_ref().and_then(|c| c.current_encounter());
+            timer_mgr
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .tick_at(game_time, encounter);
+        }
+        self.process_timer_feedback_loop(game_time);
+    }
+
     /// Create a new Live mode parsing session for a log file.
     ///
     /// This is the primary constructor for live file tailing with effect and timer tracking.
@@ -784,31 +812,16 @@ impl ParsingSession {
     /// historical opens so a truncated encounter reads as completed instead
     /// of ticking forever as live combat.
     pub fn finalize_open_encounter(&mut self) {
-        use crate::encounter::EncounterState;
-        use crate::encounter::summary::determine_success;
-
         let Some(exit_time) = self.last_event_time else {
             return;
         };
-        let Some(cache) = &mut self.session_cache else {
+        let Some((encounter_id, success)) = self
+            .session_cache
+            .as_mut()
+            .and_then(|c| c.close_open_encounter(exit_time))
+        else {
             return;
         };
-        let Some(enc) = cache.current_encounter_mut() else {
-            return;
-        };
-        if enc.state != EncounterState::InCombat {
-            return;
-        }
-        let encounter_id = enc.id;
-
-        enc.exit_combat_time = Some(exit_time);
-        enc.state = EncounterState::PostCombat { exit_time };
-        let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-        enc.challenge_tracker.finalize(exit_time, duration);
-
-        let success = cache.current_encounter().map(determine_success).unwrap_or(false);
-        // Summarizes the truncated encounter into history and starts a fresh one
-        cache.push_new_encounter();
 
         let signals = [GameSignal::CombatEnded {
             timestamp: exit_time,

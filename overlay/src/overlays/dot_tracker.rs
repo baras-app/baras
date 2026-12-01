@@ -11,7 +11,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors};
+use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors, draw_icon_wipe};
 
 /// A single DOT entry on a target
 #[derive(Debug, Clone)]
@@ -427,22 +427,24 @@ impl DotTrackerOverlay {
 
             for (i, line) in name_lines.iter().enumerate() {
                 if i == 1 && total_lines > 2 {
-                    self.frame.draw_text_glowed(
+                    self.frame.draw_text_heavy(
                         &format!("{}...", line),
                         x,
                         text_start_y + i as f32 * line_height,
                         font_size,
                         colors::white(),
+                        false,
                     );
                     break;
                 }
 
-                self.frame.draw_text_glowed(
+                self.frame.draw_text_heavy(
                     line,
                     x,
                     text_start_y + i as f32 * line_height,
                     font_size,
                     colors::white(),
+                    false,
                 );
             }
 
@@ -484,22 +486,16 @@ impl DotTrackerOverlay {
                         .fill_rounded_rect(icon_x, y, icon_size, icon_size, 2.0, bg_color);
                 }
 
-                // Clock wipe - dark overlay grows from top as time runs out
-                // progress = remaining/total: 1 at start (bright), 0 when expired (dark)
-                let progress = dot.progress();
-                let overlay_height = icon_size * (1.0 - progress);
-                if overlay_height > 1.0 {
-                    self.frame
-                        .fill_rect(icon_x, y, icon_size, overlay_height, color_from_rgba([0, 0, 0, 140]));
-                }
+                draw_icon_wipe(&mut self.frame, icon_x, y, icon_size, dot.progress());
 
                 // Border; colored squares use the DOT's own color so identity
-                // survives the wipe darkening
+                // survives the wipe
                 let border = if has_icon {
                     colors::white()
                 } else {
                     color_from_rgba([dot.color[0], dot.color[1], dot.color[2], 255])
                 };
+                self.frame.stroke_icon_outline(icon_x, y, icon_size, 2.0, 1.0);
                 self.frame
                     .stroke_rounded_rect(icon_x, y, icon_size, icon_size, 2.0, 1.0, border);
 
@@ -509,17 +505,13 @@ impl DotTrackerOverlay {
                 // Countdown text centered (if enabled)
                 if self.config.show_countdown {
                     let time_text = dot.format_time(self.european_number_format);
-                    let text_width = self.frame.measure_text(&time_text, time_font_size).0;
+                    let text_width = self.frame.measure_icon_text(&time_text, time_font_size);
                     let text_x = icon_x + (icon_size - text_width) / 2.0;
                     let text_y = y + icon_size / 2.0 + time_font_size * 0.4;
 
-                    let time_color = if dot.remaining_secs <= 3.0 {
-                        colors::effect_debuff()
-                    } else {
-                        colors::white()
-                    };
+                    let time_color = colors::countdown(dot.remaining_secs);
                     self.frame
-                        .draw_text_glowed(&time_text, text_x, text_y, time_font_size, time_color);
+                        .draw_icon_text(&time_text, text_x, text_y, time_font_size, time_color);
                 }
 
                 icon_x += icon_size + icon_spacing;

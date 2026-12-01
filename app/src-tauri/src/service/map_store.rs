@@ -7,7 +7,6 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -248,17 +247,7 @@ async fn fetch(path: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
 /// Write through a sibling file, so an interrupted download never leaves a half-written one
 /// behind. Each write gets its own sibling: two pulls of one boss may download an image at once.
 fn store(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    static NEXT_PART: AtomicU32 = AtomicU32::new(0);
-    let failed = |e: std::io::Error| format!("Failed to write {}: {e}", path.display());
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(failed)?;
-    }
-    let part = path.with_extension(format!("{}.part", NEXT_PART.fetch_add(1, Ordering::Relaxed)));
-    std::fs::write(&part, bytes).map_err(failed)?;
-    std::fs::rename(&part, path).map_err(|e| {
-        let _ = std::fs::remove_file(&part);
-        failed(e)
-    })
+    baras_core::atomic_write::write_atomic(path, bytes).map_err(|e| format!("Failed to write {}: {e}", path.display()))
 }
 
 /// Download the index when there is none or the one on disk is a day old.

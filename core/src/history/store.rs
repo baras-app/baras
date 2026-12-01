@@ -23,7 +23,10 @@ use crate::state::ipc::WorkerPlayerDiscipline;
 
 /// Bump whenever `PullRecord` gains a field that old files cannot default
 /// sensibly. Files below this version are "stale" and need a re-scan.
-pub const HISTORY_VERSION: u32 = 9;
+/// 10: warzone end and backfill-join flags (since removed).
+/// 11: a fight cut off by the end of the log (quit warzone, crash) is recorded.
+/// 12: PvP scoreboard counters (`pvp_score`) and absorbs (`Totals::shielding`).
+pub const HISTORY_VERSION: u32 = 12;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LogHistory {
@@ -251,11 +254,12 @@ impl LogHistory {
     /// gets a file: the header is what marks it scanned, otherwise it would
     /// count as unscanned after every scan.
     pub fn save(&self) -> std::io::Result<()> {
-        let path = self.file()?;
-        let tmp = path.with_extension("json.tmp");
+        self.save_to(&self.file()?)
+    }
+
+    fn save_to(&self, path: &Path) -> std::io::Result<()> {
         let bytes = serde_json::to_vec(self).map_err(std::io::Error::other)?;
-        std::fs::write(&tmp, bytes)?;
-        std::fs::rename(&tmp, &path)
+        crate::atomic_write::write_atomic(path, &bytes)
     }
 
     pub fn modified(history_file: &Path) -> std::io::Result<SystemTime> {
@@ -266,6 +270,31 @@ impl LogHistory {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn history_save_roundtrips() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("combat_x.json");
+        let history: LogHistory = serde_json::from_value(serde_json::json!({
+            "version": HISTORY_VERSION,
+            "filename": "combat_2026-09-29_02_20_23_294905.txt",
+            "character_name": "Tester",
+            "started_at": null,
+            "source_len": 1234,
+            "source_mtime": 1700000000,
+            "pulls": []
+        }))
+        .unwrap();
+        history.save_to(&path).unwrap();
+        let loaded = LogHistory::load(&path).unwrap().history;
+        assert_eq!(
+            serde_json::to_value(&loaded).unwrap(),
+            serde_json::to_value(&history).unwrap()
+        );
+        let header = HistoryHeader::read(&path).unwrap();
+        assert!(header.matches(1234, 1700000000));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
 
     #[test]
     fn open_visit_left_falls_back_to_last_combat_end() {

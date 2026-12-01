@@ -41,6 +41,7 @@ pub fn totals_of(m: &PlayerMetrics) -> Totals {
         taken: m.total_damage_taken,
         received: m.total_healing_received_effective,
         received_raw: m.total_healing_received,
+        shielding: m.total_shielding,
     }
 }
 
@@ -145,7 +146,8 @@ mod tests {
                 healing_raw: 50,
                 taken: 0,
                 received: 8,
-                received_raw: 9
+                received_raw: 9,
+                shielding: 0
             }
         );
     }

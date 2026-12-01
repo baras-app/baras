@@ -107,6 +107,20 @@ pub async fn query_effect_uptime_by_target(
         .await
 }
 
+/// What landed on a player while their own defensives were up.
+#[tauri::command]
+pub async fn query_defensive_windows(
+    handle: State<'_, ServiceHandle>,
+    encounter_idx: Option<u32>,
+    player: String,
+    time_range: Option<TimeRange>,
+    duration_secs: f32,
+) -> Result<baras_types::DefensiveReport, String> {
+    handle
+        .query_defensive_windows(encounter_idx, player, time_range, duration_secs)
+        .await
+}
+
 /// Movement, casts and effects of the whole fight (Replay tab).
 #[tauri::command]
 pub async fn query_replay(handle: State<'_, ServiceHandle>, encounter_idx: Option<u32>) -> Result<ReplayData, String> {

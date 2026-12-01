@@ -48,13 +48,19 @@ pub const AUTO_LABEL: &str = "Auto (system)";
 pub const THEMES: &[Theme] = &[
     theme(DEFAULT, "Dark", BARAS, false),
     theme("light", "Light", BARAS, true),
-    theme("high-contrast", "High Contrast", BARAS, false),
+    theme("high-contrast", "High Contrast Dark", BARAS, false),
+    theme("high-contrast-light", "High Contrast Light", BARAS, true),
     theme("republic", "Republic", FACTION, true),
     theme("empire", "Empire", FACTION, false),
     theme("mandalorian", "Mandalorian", FACTION, false),
+    theme("chiss", "Chiss", FACTION, false),
     theme("ice", "Ice", SOFT, true),
     theme("lavender", "Lavender", SOFT, true),
     theme("amethyst", "Amethyst", SOFT, false),
+    theme("kyber-rose", "Kyber Rose", SOFT, false),
+    theme("kyber-blush", "Kyber Blush", SOFT, true),
+    theme("kyber-green", "Kyber Green", SOFT, false),
+    theme("kyber-blue", "Kyber Blue", SOFT, false),
     theme("rose-pine-dawn", "Rosé Pine Dawn", SOFT, true),
     theme("gruvbox", "Gruvbox", CLASSICS, false),
     theme("tokyo-night", "Tokyo Night", CLASSICS, false),
@@ -190,13 +196,23 @@ impl ThemeCtl {
     pub fn set(mut self, id: &'static str) {
         self.choice.set(id);
         self.apply();
-        self.save("theme", move |cfg| cfg.display.theme = id.to_string());
+        let toast = self.toast;
+        spawn(async move {
+            save(toast, "theme", move |cfg| cfg.display.theme = id.to_string()).await;
+        });
     }
 
+    /// Overlays read the mode from the saved config, so redraw them once it lands
     pub fn set_vision(mut self, id: &'static str) {
         self.vision.set(id);
         self.apply();
-        self.save("color vision", move |cfg| cfg.display.color_vision = id.to_string());
+        let toast = self.toast;
+        spawn(async move {
+            let change = move |cfg: &mut AppConfig| cfg.display.color_vision = id.to_string();
+            if save(toast, "color vision", change).await {
+                crate::api::refresh_overlay_settings().await;
+            }
+        });
     }
 
     /// `step` from a raw DOM listener (no component runtime to save from)
@@ -249,13 +265,13 @@ impl ThemeCtl {
         };
         *self.rev.write() += 1;
     }
+}
 
-    fn save(self, what: &'static str, change: impl FnOnce(&mut AppConfig) + 'static) {
-        let mut toast = self.toast;
-        spawn(async move {
-            if let Err(err) = crate::api::patch_config(change).await {
-                toast.show(format!("Failed to save {what}: {err}"), ToastSeverity::Normal);
-            }
-        });
+/// Persist a display choice, toasting on failure; true once it saved
+async fn save(mut toast: ToastManager, what: &str, change: impl FnOnce(&mut AppConfig)) -> bool {
+    let result = crate::api::patch_config(change).await;
+    if let Err(err) = &result {
+        toast.show(format!("Failed to save {what}: {err}"), ToastSeverity::Normal);
     }
+    result.is_ok()
 }

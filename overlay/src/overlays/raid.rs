@@ -10,7 +10,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData, RaidRegistryAction};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::stepper::{Stepper, StepperId};
-use crate::widgets::colors;
+use crate::widgets::{colors, draw_icon_wipe};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Player Role
@@ -366,7 +366,7 @@ impl Default for RaidGridLayout {
 /// Effect size bounds (in pixels before scaling)
 pub const EFFECT_SIZE_MIN: f32 = 8.0;
 pub const EFFECT_SIZE_MAX: f32 = 36.0;
-pub const EFFECT_SIZE_DEFAULT: f32 = 14.0;
+pub const EFFECT_SIZE_DEFAULT: f32 = 24.0;
 
 /// Effect vertical offset bounds (relative to frame top)
 /// Negative = above frame, Positive = further into frame
@@ -1540,14 +1540,8 @@ impl RaidOverlay {
                 }
             }
 
-            // Wipedown overlay (works for both icon and colored square)
-            // Shows remaining duration as darkened area from top
-            let progress = effect.fill_percent();
-            let overlay_height = effect_size * (1.0 - progress);
-            if overlay_height > 1.0 {
-                self.frame
-                    .fill_rect(ex, ey, effect_size, overlay_height, Color::from_rgba8(0, 0, 0, 140));
-            }
+            // Wipedown (icon or colored square): time left tinted, clearing from the top
+            draw_icon_wipe(&mut self.frame, ex, ey, effect_size, effect.fill_percent());
 
             // Thin border outline for visibility; opt-in colored borders use the
             // effect's own color (full alpha) on squares so identity survives
@@ -1570,27 +1564,14 @@ impl RaidOverlay {
                 let count = format!("{}", effect.charges);
                 let stack_font = (effect_size * 0.7).max(8.0);
 
-                // Measure text for proper centering (bold for readability)
-                let (text_w, _) = self.frame.measure_text_styled(&count, stack_font, true, false);
-
                 // Center horizontally, position in lower portion of square
+                let text_w = self.frame.measure_icon_text(&count, stack_font);
                 let text_x = ex + (effect_size - text_w) / 2.0;
                 let text_y = ey + effect_size * 0.78;
 
-                // Draw shadow (subtle drop shadow for readability)
-                self.frame.draw_text_styled(
-                    &count,
-                    text_x + 1.0,
-                    text_y + 1.0,
-                    stack_font,
-                    colors::text_shadow(),
-                    true,
-                    false,
-                );
-
-                // Draw text on top
+                // Thin outline, no plate: the squares are small and the frames already busy
                 self.frame
-                    .draw_text_styled(&count, text_x, text_y, stack_font, colors::white(), true, false);
+                    .draw_icon_text_thin(&count, text_x, text_y, stack_font, colors::white());
             }
         }
 

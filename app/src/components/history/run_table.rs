@@ -28,7 +28,7 @@ enum Row<'a> {
 }
 
 /// "Fri Nov 27", with the year when it is not this one
-fn day_label(day: i64) -> String {
+pub(super) fn day_label(day: i64) -> String {
     let (y, m, d) = civil(day);
     let wd = WEEKDAYS[weekday(day) as usize];
     let mon = MONTHS[m as usize - 1];

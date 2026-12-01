@@ -1,4 +1,39 @@
+use std::sync::atomic::{AtomicU8, Ordering};
+
 use tiny_skia::Color;
+
+// ─────────────────────────────────────────────────────────────────────────
+// Color Vision
+// ─────────────────────────────────────────────────────────────────────────
+
+/// The app's color vision mode, shared by every overlay thread. Remaps the
+/// colors below that carry meaning (damage vs healing, alerts) to the same
+/// hues as the main window's `color-vision.css`
+static VISION: AtomicU8 = AtomicU8::new(STANDARD);
+const STANDARD: u8 = 0;
+const RED_GREEN: u8 = 1;
+const TRITAN: u8 = 2;
+
+/// Set from `DisplaySettings::color_vision`; unknown or empty is standard
+pub fn set_color_vision(mode: &str) {
+    let vision = match mode {
+        "protanopia" | "deuteranopia" => RED_GREEN,
+        "tritanopia" => TRITAN,
+        _ => STANDARD,
+    };
+    VISION.store(vision, Ordering::Relaxed);
+}
+
+/// An opaque color: `standard`, or its remap under the active vision mode
+#[inline]
+fn by_vision(standard: [u8; 3], red_green: [u8; 3], tritan: [u8; 3]) -> Color {
+    let [r, g, b] = match VISION.load(Ordering::Relaxed) {
+        RED_GREEN => red_green,
+        TRITAN => tritan,
+        _ => standard,
+    };
+    Color::from_rgba8(r, g, b, 255)
+}
 
 #[inline]
 pub fn transparent() -> Color {
@@ -86,7 +121,7 @@ pub fn guard_blue() -> Color {
 /// "Targeting you" alert text (enemy frames target line)
 #[inline]
 pub fn targeting_you_red() -> Color {
-    Color::from_rgba8(235, 80, 80, 255)
+    by_vision([235, 80, 80], [239, 138, 60], [242, 112, 110])
 }
 
 /// Dimmed label color for secondary text
@@ -102,25 +137,25 @@ pub fn label_dim() -> Color {
 /// Damage stat value color (red)
 #[inline]
 pub fn stat_damage() -> Color {
-    Color::from_rgba8(220, 80, 80, 255)
+    by_vision([220, 80, 80], [232, 163, 58], [242, 112, 110])
 }
 
 /// Healing stat value color (green)
 #[inline]
 pub fn stat_healing() -> Color {
-    Color::from_rgba8(80, 200, 80, 255)
+    by_vision([80, 200, 80], [98, 184, 236], [60, 202, 196])
 }
 
 /// Mitigation/DTPS stat value color (brownish orange)
 #[inline]
 pub fn stat_mitigation() -> Color {
-    Color::from_rgba8(210, 150, 60, 255)
+    by_vision([210, 150, 60], [228, 140, 188], [247, 168, 200])
 }
 
 /// Threat stat value color (blue)
 #[inline]
 pub fn stat_threat() -> Color {
-    Color::from_rgba8(80, 140, 220, 255)
+    by_vision([80, 140, 220], [236, 224, 112], [154, 166, 174])
 }
 
 /// Separator line color (subtle)
@@ -136,7 +171,7 @@ pub fn separator_line() -> Color {
 /// Debuff effect color - red
 #[inline]
 pub fn effect_debuff() -> Color {
-    Color::from_rgba8(200, 60, 60, 255)
+    by_vision([200, 60, 60], [239, 138, 60], [242, 112, 110])
 }
 
 /// Cooldown ready state - bright light-blue
@@ -252,10 +287,60 @@ pub fn text_shadow() -> Color {
     Color::from_rgba8(0, 0, 0, 160)
 }
 
+/// Heavy outline for text with no solid backing: over icons, or floating over
+/// the game (alerts, timers, labels beside icons)
+#[inline]
+pub fn text_outline_heavy() -> Color {
+    Color::from_rgba8(0, 0, 0, 235)
+}
+
+/// Plate behind corner counts on icons (stacks, charges, budgets)
+#[inline]
+pub fn icon_badge_bg() -> Color {
+    Color::from_rgba8(0, 0, 0, 165)
+}
+
+/// Countdown wipe over the time-left part of an icon: a pale cyan wash, as in
+/// game, that lightens the icon rather than darkening it so its art stays visible
+#[inline]
+pub fn icon_wipe_tint() -> Color {
+    Color::from_rgba8(160, 215, 245, 95)
+}
+
+/// Line at the wipe front, so remaining time reads at a glance
+#[inline]
+pub fn icon_wipe_edge() -> Color {
+    Color::from_rgba8(235, 248, 255, 235)
+}
+
 /// Yellow countdown/charge text for icons (SWTOR style)
 #[inline]
 pub fn icon_countdown() -> Color {
     Color::from_rgba8(255, 210, 0, 255)
+}
+
+/// Countdowns turn yellow at or below this many seconds left
+const COUNTDOWN_SOON_SECS: f32 = 10.0;
+/// ...and urgent at or below this many
+const COUNTDOWN_URGENT_SECS: f32 = 3.0;
+
+/// Last-seconds countdown color: red, or a hue that stays apart from the
+/// yellow stage under the color vision mode
+#[inline]
+fn countdown_urgent() -> Color {
+    by_vision([245, 85, 85], [235, 130, 190], [242, 112, 110])
+}
+
+/// Countdown text by time left (effects, DoT tracker, alerts): white, then
+/// yellow, then urgent
+pub fn countdown(remaining_secs: f32) -> Color {
+    if remaining_secs <= COUNTDOWN_URGENT_SECS {
+        countdown_urgent()
+    } else if remaining_secs <= COUNTDOWN_SOON_SECS {
+        icon_countdown()
+    } else {
+        white()
+    }
 }
 
 /// Muted/inactive text

@@ -304,7 +304,7 @@ impl OverlayWindow {
         self.renderer.measure_text_styled(text, font_size, bold, italic)
     }
 
-    /// Draw an RGBA image at the specified position with scaling
+    /// Draw an RGBA image at the specified position with scaling, its alpha scaled by `opacity`
     pub fn draw_image(
         &mut self,
         image_data: &[u8],
@@ -314,6 +314,7 @@ impl OverlayWindow {
         dest_y: f32,
         dest_width: f32,
         dest_height: f32,
+        opacity: u8,
     ) {
         let width = self.platform.width();
         let height = self.platform.height();
@@ -329,6 +330,7 @@ impl OverlayWindow {
                 dest_y,
                 dest_width,
                 dest_height,
+                opacity,
             );
         }
     }

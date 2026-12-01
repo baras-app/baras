@@ -71,6 +71,8 @@ pub struct ProgressBar {
     pub center_text: Option<String>,
     /// Optional text displayed on right (e.g., per-second rate)
     pub right_text: Option<String>,
+    /// Color of the right text; `None` uses `text_color`
+    pub right_text_color: Option<Color>,
     /// Optional split progress for boss/add visualization (0.0-1.0 relative to total progress)
     /// When set, draws primary portion first, then secondary portion
     pub split_progress: Option<f32>,
@@ -101,6 +103,7 @@ impl ProgressBar {
             text_color: colors::white(),
             center_text: None,
             right_text: None,
+            right_text_color: None,
             split_progress: None,
             split_color: None,
             label_offset: 0.0,
@@ -165,6 +168,12 @@ impl ProgressBar {
     /// Set right text (e.g., per-second rate)
     pub fn with_right_text(mut self, text: impl Into<String>) -> Self {
         self.right_text = Some(text.into());
+        self
+    }
+
+    /// Color the right text differently from the label (e.g. a countdown)
+    pub fn with_right_text_color(mut self, color: Color) -> Self {
+        self.right_text_color = Some(color);
         self
     }
 
@@ -307,8 +316,7 @@ impl ProgressBar {
 
         // Helper: draw text with either full glow or simple drop shadow
         let use_glow = self.text_glow;
-        let text_color = self.text_color;
-        let draw_bar_text = |frame: &mut OverlayFrame, text: &str, tx: f32, ty: f32| {
+        let draw_bar_text = |frame: &mut OverlayFrame, text: &str, tx: f32, ty: f32, text_color: Color| {
             if use_glow {
                 frame.draw_text_with_glow(text, tx, ty, effective_font_size, text_color, bold, false);
             } else {
@@ -331,13 +339,19 @@ impl ProgressBar {
         let available_for_label = name_width - text_padding * 2.0 - self.label_offset;
         let display_label =
             frame.truncate_to_width(&self.label, available_for_label.max(0.0), effective_font_size, bold);
-        draw_bar_text(frame, &display_label, label_start, text_y);
+        draw_bar_text(frame, &display_label, label_start, text_y, self.text_color);
 
         // Draw right text (rightmost position)
         if let Some(ref right) = self.right_text {
             let (text_width, _) = frame.measure_text_styled(right, effective_font_size, bold, false);
             let right_x = x + width - text_width - 8.0 * frame.scale_factor();
-            draw_bar_text(frame, right, right_x, text_y);
+            draw_bar_text(
+                frame,
+                right,
+                right_x,
+                text_y,
+                self.right_text_color.unwrap_or(self.text_color),
+            );
         }
 
         // Draw center text
@@ -346,12 +360,12 @@ impl ProgressBar {
                 // In 3-column mode, position center text right-aligned within its column
                 let (center_width, _) = frame.measure_text_styled(center, effective_font_size, bold, false);
                 let center_x = right_start - center_width - text_padding;
-                draw_bar_text(frame, center, center_x, text_y);
+                draw_bar_text(frame, center, center_x, text_y, self.text_color);
             } else {
                 // In 2-column mode (center only), right-align it
                 let (center_width, _) = frame.measure_text_styled(center, effective_font_size, bold, false);
                 let center_pos = x + width - center_width - text_padding;
-                draw_bar_text(frame, center, center_pos, text_y);
+                draw_bar_text(frame, center, center_pos, text_y, self.text_color);
             }
         }
     }

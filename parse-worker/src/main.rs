@@ -635,6 +635,14 @@ fn main() {
     }
 }
 
+/// A log written to in the last few minutes may still be open in the game
+fn is_being_written(path: &Path) -> bool {
+    const RECENT: std::time::Duration = std::time::Duration::from_secs(300);
+    fs::metadata(path)
+        .and_then(|m| m.modified())
+        .is_ok_and(|t| t.elapsed().is_ok_and(|age| age < RECENT))
+}
+
 fn parse_file(
     file_path: &Path,
     _session_id: &str,
@@ -708,11 +716,24 @@ fn parse_file(
     }
 
     let event_count = events.len();
+    let last_event_time = events.last().map(|e| e.timestamp);
 
     // Process events and write encounters (definitions loaded lazily on AreaEntered)
-    let (mut cache, incomplete_line) =
+    let (mut cache, mut incomplete_line) =
         process_and_write_encounters(events, output_dir, area_index, user_dir, summary_only)?;
     cache.resumed_from = resumed_from;
+    // Summary-only (history scans) has no live parser to hand an open fight
+    // to: close it at the last event so a log cut off mid-fight (a quit
+    // warzone, a crash) still records it, as opening the log does. Not in a
+    // log the game may still be writing: its fight is still going, and the
+    // live session records it when it ends
+    if summary_only
+        && !is_being_written(file_path)
+        && let Some(at) = last_event_time
+        && cache.close_open_encounter(at).is_some()
+    {
+        incomplete_line = None;
+    }
 
     // If there's an incomplete encounter, set end_pos to the byte position of its first line
     // and line_count to match that line number for correct tailing

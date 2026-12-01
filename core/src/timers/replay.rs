@@ -1,0 +1,253 @@
+//! Replays the log lines of one encounter through the timers, on the log's own
+//! clock, and records every timer run and alert in combat seconds.
+//!
+//! Timers are scoped to their encounter, so its lines (with the `AreaEntered`
+//! line before them, for the area and difficulty) are all the replay needs.
+
+use std::path::Path;
+
+use chrono::{Duration, NaiveDateTime};
+use encoding_rs::WINDOWS_1252;
+use hashbrown::HashMap;
+use memchr::memchr_iter;
+use memmap2::Mmap;
+
+use baras_types::{ReplayAlert, ReplayTimer, ReplayTimerEnd, ReplayTimers};
+
+use super::{TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
+use crate::combat_log::LogParser;
+use crate::context::ParsingSession;
+use crate::dsl::BossEncounterDefinition;
+use crate::encounter::EncounterState;
+
+/// How far the replayed start of the fight may be from the one first parsed
+const START_SLACK_MS: i64 = 1000;
+
+/// Longest the clock moves between two looks at the timers, as the live tick does
+const STEP_MS: i64 = 100;
+
+/// The lines of a log an encounter was parsed from (1-based, inclusive)
+pub struct ReplayLines<'a> {
+    pub path: &'a Path,
+    pub session_date: NaiveDateTime,
+    pub area_entered: Option<u64>,
+    pub start: u64,
+    pub end: u64,
+    /// When the fight began as first parsed; a replay that begins it elsewhere is dropped
+    pub fight_start: Option<NaiveDateTime>,
+}
+
+struct OpenTimer {
+    index: usize,
+    started_at: NaiveDateTime,
+    expires_at: NaiveDateTime,
+    queued: bool,
+}
+
+#[derive(Default)]
+struct Recorder {
+    /// The fight's enter-combat time and encounter id, once it has started
+    fight: Option<(NaiveDateTime, u64)>,
+    open: HashMap<TimerKey, OpenTimer>,
+    out: ReplayTimers,
+}
+
+impl Recorder {
+    fn secs(&self, at: NaiveDateTime) -> f32 {
+        self.fight
+            .map_or(0.0, |(start, _)| (at - start).num_milliseconds() as f32 / 1000.0)
+    }
+
+    fn close(&mut self, timer: OpenTimer, now: NaiveDateTime, restarted: bool) {
+        // A timer that ran out was dropped on the first look after it
+        let stop = if timer.queued { now } else { now.min(timer.expires_at) };
+        let stop = self.secs(stop);
+        let out = &mut self.out.timers[timer.index];
+        out.ended = match (restarted, timer.queued || now >= timer.expires_at) {
+            (true, _) => ReplayTimerEnd::Restarted,
+            (false, true) => ReplayTimerEnd::Expired,
+            (false, false) => ReplayTimerEnd::Canceled,
+        };
+        out.stop = stop;
+    }
+
+    /// Looks at the timers after the clock moved to `now`. False once the
+    /// fight is over: nothing after it belongs to the replay.
+    fn observe(&mut self, session: &ParsingSession, now: NaiveDateTime) -> bool {
+        let (Some(timers), Some(enc)) = (
+            session.timer_manager(),
+            session.session_cache.as_ref().and_then(|c| c.current_encounter()),
+        ) else {
+            return true;
+        };
+        let mut timers = timers.lock().unwrap_or_else(|p| p.into_inner());
+        let in_combat = matches!(enc.state, EncounterState::InCombat);
+        match (self.fight, enc.enter_combat_time) {
+            (None, Some(start)) if in_combat => self.fight = Some((start, enc.id)),
+            // Downtime before the pull is not part of the fight
+            (None, _) => {
+                timers.take_fired_alerts();
+                return true;
+            }
+            _ => {}
+        }
+        let over = !in_combat || self.fight.is_some_and(|(_, id)| id != enc.id);
+
+        for alert in timers.take_fired_alerts() {
+            // A countdown alert repeats every tick: its timer's bar shows the same
+            if alert.alert_text_enabled && alert.remaining_secs.is_none() && !over {
+                let t = self.secs(alert.timestamp).max(0.0);
+                self.out.alerts.push(ReplayAlert {
+                    t,
+                    text: alert.text,
+                    color: alert.color,
+                });
+            }
+        }
+
+        let active = if over { Vec::new() } else { timers.active_timers() };
+        let mut seen = Vec::with_capacity(active.len());
+        for timer in active {
+            let listed = [
+                TimerDisplayTarget::TimersA,
+                TimerDisplayTarget::TimersB,
+                TimerDisplayTarget::AbilityQueue,
+            ]
+            .into_iter()
+            .any(|target| timer.displays_on(target));
+            if !listed {
+                continue;
+            }
+            let key = TimerKey::new(&timer.definition_id, timer.target_entity_id);
+            match self.open.get_mut(&key) {
+                Some(open) if open.started_at == timer.started_at => open.queued |= timer.is_queued,
+                _ => {
+                    if let Some(restarted) = self.open.remove(&key) {
+                        self.close(restarted, timer.started_at.min(now), true);
+                    }
+                    let (start, end) = (self.secs(timer.started_at), self.secs(timer.expires_at));
+                    self.open.insert(
+                        key.clone(),
+                        OpenTimer {
+                            index: self.out.timers.len(),
+                            started_at: timer.started_at,
+                            expires_at: timer.expires_at,
+                            queued: timer.is_queued,
+                        },
+                    );
+                    self.out.timers.push(ReplayTimer {
+                        name: timer.name.clone(),
+                        start: start.max(0.0),
+                        end,
+                        stop: end,
+                        ended: ReplayTimerEnd::default(),
+                        show_at_secs: timer.show_at_secs,
+                        color: timer.color,
+                        icon_ability_id: timer.icon_ability_id,
+                    });
+                }
+            }
+            seen.push(key);
+        }
+        drop(timers);
+
+        let gone: Vec<TimerKey> = self.open.keys().filter(|key| !seen.contains(key)).cloned().collect();
+        for key in gone {
+            if let Some(timer) = self.open.remove(&key) {
+                self.close(timer, now, false);
+            }
+        }
+        !over
+    }
+
+    /// When the timers next need a look before `until`: the next one to run
+    /// out, or a step of the clock
+    fn next_step(&self, now: NaiveDateTime, until: NaiveDateTime) -> Option<NaiveDateTime> {
+        let step = now + Duration::milliseconds(STEP_MS);
+        let next = self
+            .open
+            .values()
+            .filter(|timer| !timer.queued && timer.expires_at > now)
+            .map(|timer| timer.expires_at)
+            .min()
+            .map_or(step, |expiry| expiry.min(step));
+        (next < until).then_some(next)
+    }
+}
+
+/// Runs an encounter's lines through the timers of its area's bosses.
+/// Every timer starts visible, whatever the local player's role.
+pub fn replay_timers(
+    lines: ReplayLines,
+    bosses: Vec<BossEncounterDefinition>,
+    preferences: TimerPreferences,
+    local_player_id: Option<i64>,
+) -> std::io::Result<ReplayTimers> {
+    let file = std::fs::File::open(lines.path)?;
+    let mmap = unsafe { Mmap::map(&file)? };
+    let bytes = mmap.as_ref();
+
+    let mut manager = TimerManager::new()
+        .without_game_time_interpolation()
+        .without_role_filtering();
+    manager.set_preferences(preferences);
+    // A log resumed after a disconnect has no entry line to learn the player from
+    if let Some(id) = local_player_id {
+        manager.set_local_player_id(id);
+    }
+    let mut session = ParsingSession::timer_replay(manager);
+    session.load_boss_definitions(bosses, false);
+
+    let parser = LogParser::for_file(lines.path, lines.session_date);
+    let mut recorder = Recorder::default();
+    let mut clock: Option<NaiveDateTime> = None;
+    let mut start = 0usize;
+    let ends = memchr_iter(b'\n', bytes).chain((!bytes.ends_with(b"\n")).then_some(bytes.len()));
+    for (number, end) in (1u64..).zip(ends) {
+        let raw = &bytes[start..end];
+        start = end + 1;
+        if number > lines.end {
+            break;
+        }
+        if number < lines.start && Some(number) != lines.area_entered {
+            continue;
+        }
+        let (line, _, _) = WINDOWS_1252.decode(raw);
+        let Some(event) = parser.parse_line(number, line.trim_end_matches('\r')) else {
+            continue;
+        };
+        let at = event.timestamp;
+        // Timers run out, repeat and chain between two lines
+        while recorder.fight.is_some()
+            && let Some(now) = clock
+            && let Some(step) = recorder.next_step(now, at)
+        {
+            session.tick_timers_at(step);
+            clock = Some(step);
+            if !recorder.observe(&session, step) {
+                return Ok(recorder.out);
+            }
+        }
+        session.process_event(event);
+        clock = Some(clock.map_or(at, |now| now.max(at)));
+        let live = recorder.observe(&session, at);
+        // Split differently than the fight on the map: its times would not line up
+        if let (Some((began, _)), Some(expected)) = (recorder.fight, lines.fight_start)
+            && (began - expected).num_milliseconds().abs() > START_SLACK_MS
+        {
+            tracing::warn!(%began, %expected, "Replayed timers start a different fight, dropped");
+            return Ok(ReplayTimers::default());
+        }
+        if !live {
+            break;
+        }
+    }
+    // The log ended mid-fight: what is still running runs out
+    if let Some(now) = clock {
+        for timer in std::mem::take(&mut recorder.open).into_values() {
+            let stop = if timer.queued { now } else { timer.expires_at };
+            recorder.out.timers[timer.index].stop = recorder.secs(stop);
+        }
+    }
+    Ok(recorder.out)
+}

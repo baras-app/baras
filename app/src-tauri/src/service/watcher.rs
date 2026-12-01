@@ -5,12 +5,58 @@ use super::{CombatService, OverlayUpdate, cleanup, directory, history, process_m
 use baras_core::context::DirectoryIndex;
 use baras_core::directory_watcher;
 use baras_core::directory_watcher::DirectoryWatcher;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use tauri::Emitter;
 use tracing::{debug, error, info, warn};
 
+/// Whether a log that was already indexed when reported still needs the
+/// switch-to-newest check: it is the newest, and neither tailed nor pending.
+fn needs_rotation_check(path: &Path, newest: Option<&Path>, active: Option<&Path>, pending: Option<&Path>) -> bool {
+    newest == Some(path) && active != Some(path) && pending != Some(path)
+}
+
+/// How often the log folder is re-listed behind the watcher. Listing names
+/// is cheap and reads no file, so cloud-only logs stay in the cloud.
+pub(super) const LOG_RESCAN_INTERVAL: std::time::Duration = std::time::Duration::from_secs(30);
+
 impl CombatService {
+    /// Re-list the log folder and act on any log the watcher missed: a
+    /// dropped event, a sync client that renamed a file in, a network drive
+    /// that never notifies. A failed listing changes nothing.
+    pub(super) async fn rescan_log_dir(&mut self) {
+        let ready = self.shared.index_ready.load(Ordering::SeqCst);
+        if !ready {
+            return;
+        }
+        let dir = PathBuf::from(&self.shared.config.read().await.log_directory);
+        let listing = tokio::task::spawn_blocking(move || {
+            std::fs::read_dir(&dir).and_then(|read| read.map(|e| e.map(|e| e.path())).collect::<Result<Vec<_>, _>>())
+        })
+        .await;
+        let listing = match listing {
+            Ok(Ok(listing)) => listing,
+            Ok(Err(e)) => {
+                debug!(error = %e, "Log folder rescan skipped: listing failed");
+                return;
+            }
+            Err(_) => return,
+        };
+        let (new, gone) = self.shared.directory_index.read().await.diff_listing(&listing, ready);
+        // New first, so a log seen under another path form is switched to
+        // before anything is dropped
+        for path in new {
+            info!(path = %path.display(), "Rescan: found log the watcher missed");
+            self.file_detected(path).await;
+        }
+        // Only what is really gone: a path that still exists is the same
+        // file under another form, never a deletion
+        for path in gone.into_iter().filter(|p| !p.exists()) {
+            info!(path = %path.display(), "Rescan: log no longer in folder");
+            self.file_removed(path).await;
+        }
+    }
+
     pub(super) async fn on_directory_changed(&mut self) {
         // Stop existing watcher
         if let Some(handle) = self.directory_handle.take() {
@@ -21,6 +67,7 @@ impl CombatService {
 
         // Stop any active tailing
         self.stop_tailing().await;
+        self.shared.index_ready.store(false, Ordering::SeqCst);
 
         // Resume live tailing mode (restart means we want to watch for new files)
         self.shared.is_live_tailing.store(true, Ordering::SeqCst);
@@ -32,10 +79,28 @@ impl CombatService {
         self.start_watcher().await;
     }
     pub(super) async fn file_detected(&mut self, path: PathBuf) {
-        // Always update the index
-        {
+        // A log already indexed was reported again (watcher and rescan both
+        // saw it, or a sync client re-announced it): nothing new to act on,
+        // unless an index refresh listed the new log before its event came
+        // and the switch to it has not happened yet
+        let (added, newest) = {
             let mut index = self.shared.directory_index.write().await;
-            index.add_file(&path);
+            let added = index.add_file(&path);
+            (added, index.newest_file().map(|f| f.path.clone()))
+        };
+        if !added {
+            let active = match self.shared.session.read().await.as_ref() {
+                Some(session) => session.read().await.active_file.clone(),
+                None => None,
+            };
+            if !needs_rotation_check(
+                &path,
+                newest.as_deref(),
+                active.as_deref(),
+                self.pending_file.as_deref(),
+            ) {
+                return;
+            }
         }
 
         // Trigger area indexer to scan any files that aren't indexed yet
@@ -107,19 +172,15 @@ impl CombatService {
 
     /// Handle file modification - re-check character data for files that were missing it
     pub(super) async fn file_modified(&mut self, path: PathBuf) {
-        let updated = {
-            let mut index = self.shared.directory_index.write().await;
-            // Check if this specific file needs character re-extraction
-            if index.is_missing_character(&path) {
-                // Re-run character extraction since file may now have content
-                index.refresh_missing_characters()
-            } else {
-                0
-            }
-        };
+        let updated = self
+            .shared
+            .directory_index
+            .write()
+            .await
+            .refresh_missing_character(&path);
 
-        if updated > 0 {
-            debug!(updated, "Re-read character names from modified files");
+        if updated {
+            debug!(path = %path.display(), "Re-read character name from modified file");
             // Notify frontend that file list changed (display names may have updated)
             let _ = self.app_handle.emit("log-files-changed", ());
         }
@@ -144,12 +205,11 @@ impl CombatService {
         };
 
         // Re-stat the file and try to extract character data
-        {
-            let mut index = self.shared.directory_index.write().await;
-            if index.is_missing_character(&path) {
-                index.refresh_missing_characters();
-            }
-        }
+        self.shared
+            .directory_index
+            .write()
+            .await
+            .refresh_missing_character(&path);
 
         let has_content = {
             let index = self.shared.directory_index.read().await;
@@ -248,6 +308,7 @@ impl CombatService {
         let backfill_dir = dir.clone();
         let backfill_shared = self.shared.clone();
         let backfill_app_handle = self.app_handle.clone();
+        let backfill_area_index = self.area_index.clone();
         tokio::task::spawn_blocking(move || {
             let cache_path =
                 DirectoryIndex::default_cache_path().unwrap_or_else(|| PathBuf::from("directory_cache.json"));
@@ -262,10 +323,16 @@ impl CombatService {
                         let mut index_guard = shared.directory_index.write().await;
                         index_guard.merge_from(full_index);
                     });
+                    shared.index_ready.store(true, Ordering::SeqCst);
+                    // Every log is known now: classify the ones not scanned yet
+                    CombatService::spawn_area_indexer(shared.clone(), backfill_area_index, app_handle.clone());
                     let _ = app_handle.emit("log-files-changed", ());
                     info!("Background index backfill complete");
                     // The index is complete and the live log known: apply the cleanup rules
                     baras_core::library::sweep_partial(&backfill_dir);
+                    // A move cut short by a quit or crash finishes after the
+                    // sweep (which would delete its temp copies) and before cleanup
+                    rt.block_on(super::archive_move::resume(&shared, &app_handle));
                     rt.block_on(cleanup::run(&shared, &app_handle));
                 }
                 Err(e) => {
@@ -336,6 +403,12 @@ impl CombatService {
         }
 
         let ended = self.shared.session.write().await.take();
+        // The log is finished: record its final size for the Library
+        if let Some(session) = &ended
+            && let Some(path) = session.read().await.active_file.clone()
+        {
+            self.shared.directory_index.write().await.refresh_file_size(&path);
+        }
         if let Some(session) = ended
             && self.shared.is_live_tailing.load(Ordering::SeqCst)
         {
@@ -400,8 +473,45 @@ impl CombatService {
     pub(super) async fn refresh_index(&mut self) {
         let log_dir = self.shared.config.read().await.log_directory.clone();
         let cache_path = DirectoryIndex::default_cache_path().unwrap_or_else(|| PathBuf::from("directory_cache.json"));
-        if let Ok(index) = DirectoryIndex::build_index_cached(&PathBuf::from(&log_dir), &cache_path) {
+        let built = tokio::task::spawn_blocking(move || {
+            DirectoryIndex::build_index_cached(&PathBuf::from(&log_dir), &cache_path)
+        })
+        .await;
+        if let Ok(Ok(index)) = built {
             *self.shared.directory_index.write().await = index;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const OLD: &str = "/logs/combat_2026-11-01_10_00_00_000001.txt";
+    const NEW: &str = "/logs/combat_2026-11-01_11_00_00_000001.txt";
+
+    fn p(s: &str) -> Option<&Path> {
+        Some(Path::new(s))
+    }
+
+    #[test]
+    fn known_newest_log_not_tailed_still_switches() {
+        // An index refresh listed the new log before its watcher event
+        assert!(needs_rotation_check(Path::new(NEW), p(NEW), p(OLD), None));
+    }
+
+    #[test]
+    fn known_log_already_tailed_is_ignored() {
+        assert!(!needs_rotation_check(Path::new(NEW), p(NEW), p(NEW), None));
+    }
+
+    #[test]
+    fn known_log_already_pending_is_ignored() {
+        assert!(!needs_rotation_check(Path::new(NEW), p(NEW), p(OLD), p(NEW)));
+    }
+
+    #[test]
+    fn known_older_log_is_ignored() {
+        assert!(!needs_rotation_check(Path::new(OLD), p(NEW), p(NEW), None));
     }
 }

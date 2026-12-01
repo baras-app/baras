@@ -153,13 +153,8 @@ impl LogAreaCache {
 
     /// Save cache to disk
     pub fn save_to_disk(&self, cache_path: &Path) -> IoResult<()> {
-        // Ensure parent directory exists
-        if let Some(parent) = cache_path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-
-        let content = serde_json::to_string_pretty(self)?;
-        fs::write(cache_path, content)
+        let content = serde_json::to_vec(self)?;
+        crate::atomic_write::write_atomic(cache_path, &content)
     }
 
     /// Get cached areas for a file path
@@ -191,9 +186,27 @@ impl LogAreaCache {
         self.entries.remove(path);
     }
 
-    /// Remove entries for files that no longer exist
-    pub fn prune_missing(&mut self) {
-        self.entries.retain(|path, _| path.exists());
+    /// Remove entries for files that no longer exist. With `keep_archives`,
+    /// archive entries stay regardless: an archive folder that is unplugged
+    /// or mid-move must not lose classifications that can't be rebuilt.
+    pub fn prune_missing(&mut self, keep_archives: bool) {
+        self.entries
+            .retain(|path, _| path.exists() || (keep_archives && path.extension().is_some_and(|x| x == "zst")));
+    }
+
+    /// Take in one indexing pass's results, leaving every other entry as it
+    /// is now (a rekey or archive may have landed during the pass)
+    pub fn absorb(&mut self, scanned: Vec<(PathBuf, FileAreaIndex)>) {
+        self.entries.extend(scanned);
+    }
+
+    /// Follow archives that moved to another folder
+    pub fn rekey(&mut self, moved: &[(PathBuf, PathBuf)]) {
+        for (old, new) in moved {
+            if let Some(entry) = self.entries.remove(old) {
+                self.entries.insert(new.clone(), entry);
+            }
+        }
     }
 
     /// Get the number of cached entries
@@ -467,3 +480,7 @@ mod scan_tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "area_cache_tests.rs"]
+mod cache_tests;

@@ -22,6 +22,7 @@ use crate::types::{
 
 mod display_settings;
 mod helpers;
+mod onedrive_note;
 mod parsely_settings;
 mod replay_map_settings;
 mod settings_page;
@@ -47,7 +48,17 @@ static THEMES_DIR: Asset = asset!("/assets/themes", AssetOptions::folder());
 /// Font Awesome 6.5.1 Free, shipped as a folder so its CSS finds `../webfonts/`
 static FONT_AWESOME: Asset = asset!("/assets/fontawesome", AssetOptions::folder());
 static LOGO: Asset = asset!("/assets/logo.png");
+static LOGO_SANTA: Asset = asset!("/assets/logo-santa.png");
 static FONT: Asset = asset!("/assets/StarJedi.ttf");
+
+/// The header mascot: wears a Santa hat through December (local time)
+fn header_logo() -> Asset {
+    if js_sys::Date::new_0().get_month() == 11 {
+        LOGO_SANTA
+    } else {
+        LOGO
+    }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // App Component
@@ -79,7 +90,8 @@ pub fn App() -> Element {
     let mut log_directory = use_signal(String::new);
     let mut active_file = use_signal(String::new);
     let mut is_watching = use_signal(|| false);
-    let mut is_live_tailing = use_signal(|| true);
+    // Root-owned: the file opener's `spawn_forever` task writes it
+    let mut is_live_tailing = use_hook(|| Signal::new_in_scope(true, ScopeId::ROOT));
     let opener = use_file_opener_provider(is_live_tailing);
     let mut session_info = use_signal(|| None::<SessionInfo>);
     let mut session_ended = use_signal(|| false); // True when player logged out but data preserved
@@ -205,6 +217,9 @@ pub fn App() -> Element {
             ui_state.write().data_explorer.show_only_bosses = config.show_only_bosses;
             ui_state.write().data_explorer.hide_percentiles = config.hide_percentiles;
             ui_state.write().history.filter.flashpoints = config.raid_summaries_include_flashpoints;
+            ui_state.write().history.filter.min_pull_secs = config.history_min_pull_secs;
+            ui_state.write().history.pvp_full_only = config.pvp_full_matches_only;
+            ui_state.write().history.pvp_min_secs = config.pvp_min_match_secs;
             ui_state.write().data_explorer.auto_live = config.data_explorer_auto_live;
             ui_state.write().data_explorer.overview_columns = config.overview_columns.clone();
             ui_state.write().combat_log.show_ids = config.show_log_ids;
@@ -634,7 +649,7 @@ pub fn App() -> Element {
                 div { class: "header-bar",
                     div { class: "header-content",
                         h1 { "BARAS" }
-                        img { class: "header-logo", src: LOGO, alt: "BARAS mascot" }
+                        img { class: "header-logo", src: header_logo(), alt: "BARAS mascot" }
                         if let Some(src) = crate::theme::emblem((theme.choice)()) {
                             img { class: "header-emblem", src, alt: "" }
                         }

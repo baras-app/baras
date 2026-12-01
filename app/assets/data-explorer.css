@@ -47,17 +47,6 @@
 }
 
 /* Time axis below the track: start / mid / end */
-.phase-timeline-axis {
-  display: flex;
-  justify-content: space-between;
-  padding: 2px 2px 0;
-  font-size: 0.75rem;
-  line-height: 12px;
-  font-family: var(--font-mono);
-  color: rgba(var(--fg-rgb), 0.5);
-  pointer-events: none;
-}
-
 /* Phase segment blocks */
 .phase-segment {
   position: absolute;
@@ -130,9 +119,17 @@
 /* Controls row: range inputs + phase chips inline */
 .phase-timeline-controls {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-sm);
   padding-top: 4px;
+}
+
+.phase-timeline-controls-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
   flex-wrap: wrap;
 }
 
@@ -1499,9 +1496,10 @@
   gap: var(--space-sm);
 }
 
-/* In the drawer the effects and the ledger are sized to their rows and give
-   up height together when it runs short, each scrolling inside. At their
-   minimums the content overflows and the body scrolls instead. */
+/* In the drawer the effects and the ledger share the leftover height: the
+   effects take their rows up to half of it, the ledger the rest, each
+   scrolling inside. At their minimums the content overflows and the body
+   scrolls instead. */
 .death-recap-body .recap-content {
   flex: 1;
   min-height: 0;
@@ -1511,15 +1509,25 @@
   flex-shrink: 0;
 }
 
-.death-recap-body .recap-content > .recap-effects-wrap,
-.death-recap-body .recap-content > .recap-ledger-wrap {
-  flex: 0 1 auto;
+.recap-split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.death-recap-body .recap-content > .recap-split {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.death-recap-body .recap-split > .recap-effects-wrap,
+.death-recap-body .recap-split > .recap-ledger-wrap {
   display: flex;
   flex-direction: column;
 }
-.death-recap-body .recap-content > .recap-effects-wrap { min-height: 9em; }
-.death-recap-body .recap-content > .recap-effects-wrap.few { flex-shrink: 0; min-height: 0; }
-.death-recap-body .recap-content > .recap-ledger-wrap { min-height: 12em; }
+.death-recap-body .recap-split > .recap-effects-wrap { flex: 0 1 auto; max-height: 50%; min-height: 9em; }
+.death-recap-body .recap-split > .recap-effects-wrap.few { flex-shrink: 0; max-height: none; min-height: 0; }
+.death-recap-body .recap-split > .recap-ledger-wrap { flex: 1 1 0; min-height: 12em; }
 
 .death-recap-body .recap-effects,
 .death-recap-body .recap-ledger {
@@ -1957,24 +1965,6 @@
   container-type: inline-size;
 }
 
-/* Too narrow for charts beside the effects panel: the panel goes under them
-   and the view scrolls */
-@container (max-width: 40rem) {
-  .charts-layout {
-    flex-direction: column;
-    overflow-y: auto;
-  }
-  .charts-layout > .charts-column,
-  .charts-layout > .effects-panel {
-    flex: 0 0 auto;
-    width: auto;
-    min-width: 0;
-    /* Grows to its content downward; sideways it still clips */
-    overflow-x: clip;
-    overflow-y: visible;
-  }
-}
-
 /* Horizontal split: charts on the left, effects panel on the right */
 .charts-layout {
   display: flex;
@@ -2087,6 +2077,8 @@
   flex: 1;
   display: flex;
   min-height: 150px;
+  /* Charts share the column but never stretch past a readable height when others are off */
+  max-height: 22rem;
 }
 
 .chart-container {
@@ -2133,6 +2125,25 @@
   flex-direction: column;
   gap: var(--space-sm);
   overflow: hidden;
+}
+
+/* Too narrow for readable charts (about 26rem) beside the effects panel:
+   the panel goes under them and the view scrolls. Must follow the base
+   .charts-layout / .effects-panel rules, which would otherwise win */
+@container (max-width: 47rem) {
+  .charts-layout {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .charts-layout > .charts-column,
+  .charts-layout > .effects-panel {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    /* Grows to its content downward; sideways it still clips */
+    overflow-x: clip;
+    overflow-y: visible;
+  }
 }
 
 /* Source filter (All / Self / Player / NPC) */
@@ -2797,7 +2808,27 @@
 .rotation-anchor-select {
   /* Everything else from the base select, which themes it (and keeps its chevron).
      Fixed width: auto-sizing to the longest option grows it as the list loads */
-  width: 16.25rem;
+  width: min(16.25rem, 100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  text-align: left;
+}
+
+.rotation-anchor-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Long ability lists scroll inside the menu */
+.rotation-anchor-list {
+  max-height: min(24rem, 60vh);
+  overflow-y: auto;
+}
+
+.rotation-anchor-list > .nav-menu-item {
+  flex-shrink: 0;
 }
 
 .rotation-placeholder {
@@ -3177,7 +3208,7 @@
 /* Fullscreen toggle closing the tab bar */
 .tab-fullscreen-btn {
   margin-left: auto;
-  align-self: center;
+  flex-shrink: 0;
   padding: 4px 10px;
   background: none;
   border: none;
@@ -3276,6 +3307,12 @@
 
 .uptime-table thead th.name-col {
   z-index: 2;
+}
+
+/* One 2px line under the whole header: the shared style gives it only to the
+   name column, which leaves the other cells at 1px */
+.uptime-table thead tr:last-child th {
+  border-bottom: 2px solid var(--border-subtle);
 }
 
 /* Always room for two lines of target name (12px × 1.2 line-height, plus the
@@ -3769,7 +3806,8 @@ button.aggro-key:hover {
 }
 
 .aggro-key.dim,
-.aggro-timeline .uptime-bar.dim {
+.aggro-timeline .uptime-bar.dim,
+.aggro-timeline .aggro-mark.dim {
   opacity: 0.15;
 }
 
@@ -3947,4 +3985,115 @@ button.aggro-key:hover {
 
 .debuff-coverage tr.debuff-absent .name-text {
   color: var(--text-muted);
+}
+
+/* Damage Taken → Defensives: hits by the set of defensives up.
+   Sized to content (the shared table splits fixed equal columns), so full
+   names show and the numbers sit together */
+.dcd-table {
+  table-layout: auto;
+  width: auto;
+  min-width: 100%;
+}
+
+.dcd-table .name-col {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.dcd-table .name-with-icon {
+  max-width: none;
+}
+
+.dcd-table th,
+.dcd-table td {
+  padding-left: 14px;
+  padding-right: 14px;
+  white-space: nowrap;
+}
+
+.dcd-table td.num,
+.dcd-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The name column takes the slack, so the numbers pack together at the right */
+.dcd-table td.name-col,
+.dcd-table th.name-col {
+  width: 100%;
+}
+
+/* One 2px line under the whole header: the shared style gives it only to the
+   name column and sub-header row, which leaves the other cells at 1px */
+.dcd-table thead tr:last-child th,
+.dcd-table thead th[rowspan] {
+  border-bottom: 2px solid var(--border-subtle);
+}
+
+/* Grouped Up | None columns: a divider before each group */
+.dcd-table .dcd-group {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.dcd-table thead th.dcd-group {
+  text-align: center;
+}
+
+.dcd-table tr.sub-header th.dcd-group,
+.dcd-table tr.sub-header th.num {
+  text-align: right;
+}
+
+.dcd-table .dcd-row:not(.base):not(.total) .name-col {
+  cursor: pointer;
+}
+
+.dcd-table .dcd-row.picked td {
+  background: rgba(var(--fg-rgb), 0.06);
+}
+
+.dcd-table .dcd-row.picked .name-col {
+  color: var(--swtor-blue);
+}
+
+/* The baseline every other row is read against */
+.dcd-table .dcd-row.base td {
+  background: rgba(var(--fg-rgb), 0.03);
+}
+
+.dcd-table .dcd-row.low td {
+  opacity: 0.55;
+}
+
+.dcd-table .dcd-row.total td {
+  font-weight: 600;
+  border-top: 1px solid var(--border-medium);
+}
+
+.dcd-kind {
+  color: var(--text-secondary);
+}
+
+.dcd-none {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.dcd-plus {
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.dcd-base {
+  color: var(--text-muted);
+}
+
+.dcd-better {
+  color: var(--color-success);
+}
+
+.dcd-worse {
+  color: var(--color-error);
 }

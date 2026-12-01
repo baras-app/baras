@@ -40,7 +40,7 @@ use detailed_view::detailed_view;
 use dummy_view::{DummyParseView, dummy_target};
 use encounter_sidebar::encounter_sidebar;
 use overview_view::overview_view;
-use view_tabs::{encounter_strip, view_tab_bar};
+use view_tabs::{encounter_strip, fullscreen_button, view_tab_bar};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct DataExplorerProps {
@@ -106,7 +106,8 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                                 range: time_range(),
                                 on_range_change: move |new_range: TimeRange| {
                                     time_range.set(new_range);
-                                }
+                                },
+                                {fullscreen_button(overview_fullscreen)}
                             }
                         }
                     }

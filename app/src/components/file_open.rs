@@ -3,6 +3,8 @@
 //! opener remembers what is loading, the buttons disable, and a banner shows
 //! the file until the backend reports the parse finished.
 
+use baras_types::history::OpenOutcome;
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 
 use crate::api;
@@ -26,13 +28,17 @@ impl FileOpener {
         let mut loading = self.loading;
         let mut is_live_tailing = self.is_live_tailing;
         let mut toast = self.toast;
-        spawn(async move {
+        // Root scope: an already-open log switches tabs before the reply lands,
+        // unmounting the caller, and its task would die before clearing the banner
+        spawn_forever(async move {
             loading.set(Some(path.clone()));
             let result = match encounter {
                 Some(id) => api::open_historical_encounter(&path, id).await,
                 None => api::open_historical_file(&path).await,
             };
             match result {
+                // No parse, so no `FileLoaded` to clear the banner; tailing is untouched
+                Ok(OpenOutcome::AlreadyOpen) => loading.set(None),
                 Ok(_) => is_live_tailing.set(false),
                 Err(err) => {
                     toast.show(format!("Failed to open log file: {err}"), ToastSeverity::Normal);
@@ -47,7 +53,7 @@ impl FileOpener {
         let opener = *self;
         let mut loading = self.loading;
         let mut toast = self.toast;
-        spawn(async move {
+        spawn_forever(async move {
             // Hold the buttons while the archive inflates; `open` takes over the banner
             loading.set(Some(filename.clone()));
             match api::restore_log(&filename).await {
@@ -73,7 +79,7 @@ impl FileOpener {
 pub fn use_file_opener_provider(is_live_tailing: Signal<bool>) -> FileOpener {
     let toast = use_toast();
     use_context_provider(|| FileOpener {
-        loading: Signal::new(None),
+        loading: Signal::new_in_scope(None, ScopeId::ROOT),
         is_live_tailing,
         toast,
     })

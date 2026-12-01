@@ -13,12 +13,14 @@ mod map_tabs;
 mod meter;
 mod prefs;
 mod timeline;
+mod timer_log;
+mod timers;
 
 use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use baras_types::{MapDefinition, PhaseSegment, PvpFaction, ReplayEntityKind};
+use baras_types::{MapDefinition, PhaseSegment, PvpFaction, ReplayEntityKind, ReplayTimers};
 
 use crate::api;
 use crate::components::class_icons::get_class_icon;
@@ -33,6 +35,8 @@ pub use map_prompt::MapPrompt;
 use map_tabs::MapTabs;
 use meter::{Metric, RaidMeter};
 use prefs::PREFS;
+use timer_log::TimerLog;
+use timers::{TimerBox, use_timer_replay};
 
 const CANVAS_ID: &str = "replay-canvas";
 /// Wait before loading a newly selected encounter's fight
@@ -85,6 +89,14 @@ struct ReplayState {
     meters: Signal<[bool; 4]>,
     /// Meters show the last seconds instead of the whole fight so far
     recent: Signal<bool>,
+    /// The box of encounter timers and alerts is over the map
+    show_timers: Signal<bool>,
+    /// The drawer listing every timer run and alert of the fight is open
+    show_timer_log: Signal<bool>,
+    /// The fight's timers and alerts, replayed once the box or the drawer is first shown
+    timers: Signal<Option<ReplayTimers>>,
+    /// None while the fight is still being fought
+    encounter_idx: Option<u32>,
     /// The explorer's selected time range, played on a loop; None plays the whole fight
     range: Signal<Option<(f32, f32)>>,
     /// Opens the death recap of a player's death at a time
@@ -203,7 +215,7 @@ pub fn ReplayView(
     let loaded = fight.read();
     match loaded.as_ref() {
         Some(Some(loaded)) => rsx! {
-            ReplayStage { loaded: loaded.clone(), is_pvp, phases, maps, european, jump, range, on_recap }
+            ReplayStage { loaded: loaded.clone(), encounter_idx, is_pvp, phases, maps, european, jump, range, on_recap }
         },
         Some(None) => rsx! { LoadFailed { on_retry: move |_| fight.restart() } },
         None => loading(),
@@ -213,6 +225,7 @@ pub fn ReplayView(
 #[component]
 fn ReplayStage(
     loaded: LoadedProp,
+    encounter_idx: Option<u32>,
     is_pvp: bool,
     phases: Vec<PhaseSegment>,
     maps: Vec<MapDefinition>,
@@ -264,6 +277,10 @@ fn ReplayStage(
             ),
             meters: Signal::new(prefs.meters),
             recent: Signal::new(prefs.recent),
+            show_timers: Signal::new(prefs.timers),
+            show_timer_log: Signal::new(false),
+            timers: Signal::new(None),
+            encounter_idx,
             range: Signal::new(None),
             on_recap,
             phases: Rc::new(phases),
@@ -271,6 +288,7 @@ fn ReplayStage(
         }
     });
     use_context_provider(|| state.clone());
+    use_timer_replay(&state);
     let ReplayState {
         time,
         playing,
@@ -399,13 +417,13 @@ fn ReplayStage(
         }
     });
     // Remembered for the next pull
-    let (compact, meters, recent) = (state.compact, state.meters, state.recent);
+    let (compact, meters, recent, show_timers) = (state.compact, state.meters, state.recent, state.show_timers);
     use_effect(move || {
         let (compact, unnamed, speed) = (compact(), show_unnamed(), speed());
         let (meters, recent) = (meters(), recent());
         let mut prefs = PREFS.write();
         (prefs.compact, prefs.show_unnamed, prefs.speed) = (compact, unnamed, speed);
-        (prefs.meters, prefs.recent) = (meters, recent);
+        (prefs.meters, prefs.recent, prefs.timers) = (meters, recent, show_timers());
     });
     let mut state_range = state.range;
     use_effect(use_reactive!(|range| {
@@ -483,6 +501,9 @@ fn ReplayStage(
         // Shown instead of the stage when the tab is too narrow for it (CSS)
         div { class: "replay-too-narrow uptime-empty", "Widen the window to watch the replay" }
         div { class: "replay-layout fade-in",
+            if (state.show_timer_log)() {
+                TimerLog {}
+            }
             div {
                 class: "replay-cards",
                 onresize: move |e| {
@@ -516,6 +537,9 @@ fn ReplayStage(
                         if shown {
                             RaidMeter { key: "{metric.label()}", metric }
                         }
+                    }
+                    if show_timers() {
+                        TimerBox {}
                     }
                     FocusCard { on_left: true }
                     FocusCard { on_left: false }

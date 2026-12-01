@@ -67,13 +67,8 @@ impl CharacterStore {
     /// Atomic write (tmp + rename)
     pub fn save(&mut self) -> std::io::Result<()> {
         self.version = CHARACTERS_VERSION;
-        let path = store_path();
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?)?;
-        std::fs::rename(&tmp, &path)
+        let bytes = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
+        crate::atomic_write::write_atomic(&store_path(), &bytes)
     }
 
     /// Normalize and store a record; `previous_key` is the entry it replaces

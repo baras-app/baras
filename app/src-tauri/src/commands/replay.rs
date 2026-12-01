@@ -5,10 +5,73 @@ use tauri::{AppHandle, State};
 
 use baras_core::boss::{build_area_index, load_area_config, load_bosses_with_custom};
 use baras_core::game_data::is_pvp_area;
-use baras_types::{BossMapPages, MapDefinition, MapPage, ReplayMapStatus, ReplayMaps};
+use baras_core::timers::{ReplayLines, replay_timers};
+use baras_types::{BossMapPages, MapDefinition, MapPage, ReplayMapStatus, ReplayMaps, ReplayTimers};
 
 use super::encounters::{get_bundled_encounters_dir, get_user_encounters_dir};
 use crate::service::{ServiceHandle, map_store};
+
+/// Timers and alerts of a boss fight, replayed from its log lines with the
+/// definitions and timer preferences in use now. Empty for anything else.
+#[tauri::command]
+pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx: u32) -> Result<ReplayTimers, String> {
+    let (path, session_date, lines, bosses, preferences, local_player_id) = {
+        let session_guard = handle.shared.session.read().await;
+        let session = session_guard.as_ref().ok_or("No active session")?;
+        let session = session.read().await;
+        let summary = session
+            .session_cache
+            .as_ref()
+            .and_then(|cache| {
+                cache
+                    .encounter_history
+                    .summaries()
+                    .iter()
+                    .find(|s| s.encounter_id == encounter_idx as u64)
+            })
+            .ok_or("Encounter not found")?;
+        let (Some(_), Some(start), Some(end)) = (&summary.boss_name, summary.event_start_line, summary.event_end_line)
+        else {
+            return Ok(ReplayTimers::default());
+        };
+        let Some(bosses) = session.load_area_definitions(summary.area_id) else {
+            return Ok(ReplayTimers::default());
+        };
+        let fight_start = summary.start_time.as_deref().and_then(|t| t.parse().ok());
+        let local_player_id = session
+            .session_cache
+            .as_ref()
+            .filter(|cache| cache.player_initialized)
+            .map(|cache| cache.player.id);
+        let preferences = session
+            .timer_manager()
+            .map(|mgr| mgr.lock().unwrap_or_else(|p| p.into_inner()).preferences().clone())
+            .unwrap_or_default();
+        (
+            session.active_file.clone().ok_or("No active log file")?,
+            session.game_session_date.ok_or("Log has no date")?,
+            (summary.area_entered_line, start, end, fight_start),
+            bosses,
+            preferences,
+            local_player_id,
+        )
+    };
+    tokio::task::spawn_blocking(move || {
+        let (area_entered, start, end, fight_start) = lines;
+        let lines = ReplayLines {
+            path: &path,
+            session_date,
+            area_entered,
+            start,
+            end,
+            fight_start,
+        };
+        replay_timers(lines, bosses, preferences, local_player_id)
+            .map_err(|e| format!("Failed to read {}: {e}", path.display()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
 
 /// Maps of the boss or PvP zone of an encounter, downloading the images that are
 /// not on disk yet. `allow` records the user's agreement to those downloads.

@@ -27,7 +27,7 @@ fn scale_to_slider(scale: f64) -> f64 {
 }
 
 /// A combat time as mm:ss.s
-fn clock(secs: f32) -> String {
+pub(super) fn clock(secs: f32) -> String {
     format!("{:02}:{:04.1}", (secs / 60.0) as u32, secs % 60.0)
 }
 
@@ -46,6 +46,8 @@ pub(super) fn Controls() -> Element {
     let mut show_rings = state.show_rings;
     let mut show_cones = state.show_cones;
     let mut meters = state.meters;
+    let mut show_timers = state.show_timers;
+    let mut show_timer_log = state.show_timer_log;
     let mut recent = state.recent;
     let with_player = move |f: &dyn Fn(&super::Player)| {
         if let Some(player) = player.read().as_ref() {
@@ -178,6 +180,21 @@ pub(super) fn Controls() -> Element {
                         title: "A cone in front of each boss, where a frontal attack would land (a guide, not any one ability's shape)",
                         onclick: move |_| show_cones.set(!show_cones()),
                         "Cones"
+                    }
+                }
+                div { class: "replay-option",
+                    "Timers"
+                    button {
+                        class: if show_timers() { "replay-toggle active" } else { "replay-toggle" },
+                        title: "A box on the map with the encounter timers and alerts of the fight, as the definitions in use now run them",
+                        onclick: move |_| show_timers.set(!show_timers()),
+                        "Map"
+                    }
+                    button {
+                        class: if show_timer_log() { "replay-toggle active" } else { "replay-toggle" },
+                        title: "A table of every timer start, stop and cancel and every alert of the fight; a row jumps to its time",
+                        onclick: move |_| show_timer_log.set(!show_timer_log()),
+                        "Log"
                     }
                 }
                 div { class: "replay-option", title: "Boxes on the map listing every player",

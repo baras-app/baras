@@ -10,6 +10,7 @@
 use std::fs::{self, File};
 use std::io::{self, BufReader, BufWriter};
 use std::path::{Path, PathBuf};
+use std::sync::RwLock;
 
 use baras_types::history::ArchiveReport;
 
@@ -19,14 +20,72 @@ use crate::history::{HistoryHeader, mtime_secs};
 /// Combat logs are repetitive text; this level roughly matches 9 on size at
 /// half the time, and an archive is a one-off.
 const LEVEL: i32 = 6;
-const EXT: &str = "zst";
+pub(super) const EXT: &str = "zst";
 
-pub fn archive_dir() -> io::Result<PathBuf> {
-    let dir = crate::paths::config_dir()
+/// The user's archive folder; None = `<config dir>/archive`. Set from config
+/// at startup and when the setting changes.
+static ARCHIVE_DIR: RwLock<Option<PathBuf>> = RwLock::new(None);
+
+/// Hands the user's archive folder to the parse worker, a separate process
+pub const ARCHIVE_DIR_ENV: &str = "BARAS_ARCHIVE_DIR";
+
+/// Adopt the archive folder the app passed in `ARCHIVE_DIR_ENV`, if any
+pub fn set_archive_dir_from_env() {
+    if let Some(dir) = archive_dir_from_env_value(std::env::var_os(ARCHIVE_DIR_ENV)) {
+        set_archive_dir(Some(dir));
+    }
+}
+
+fn archive_dir_from_env_value(value: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    value.filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+pub fn set_archive_dir(dir: Option<PathBuf>) {
+    *ARCHIVE_DIR.write().unwrap_or_else(|p| p.into_inner()) = dir;
+}
+
+/// `<config dir>/archive`, where archives live unless the user chose a folder
+pub fn default_archive_path() -> PathBuf {
+    crate::paths::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("archive");
-    fs::create_dir_all(&dir)?;
-    Ok(dir)
+        .join("archive")
+}
+
+/// Where archives live, without creating it
+pub fn archive_path() -> PathBuf {
+    ARCHIVE_DIR
+        .read()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone()
+        .unwrap_or_else(default_archive_path)
+}
+
+/// False when the folder is gone, e.g. on a drive that is unplugged
+pub fn archive_reachable() -> bool {
+    archive_path().is_dir()
+}
+
+/// The archive folder, ready for use
+pub fn archive_dir() -> io::Result<PathBuf> {
+    let custom = ARCHIVE_DIR.read().unwrap_or_else(|p| p.into_inner()).clone();
+    resolve_archive_dir(custom.as_deref(), default_archive_path())
+}
+
+/// The default folder is created on demand. A folder the user chose must
+/// already exist (moving archives there creates it): recreating it would put
+/// archives on the wrong disk when its drive is not mounted.
+fn resolve_archive_dir(custom: Option<&Path>, default: PathBuf) -> io::Result<PathBuf> {
+    match custom {
+        Some(dir) if dir.is_dir() => Ok(dir.to_path_buf()),
+        Some(dir) => Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("archive folder {} is not available", dir.display()),
+        )),
+        None => {
+            fs::create_dir_all(&default)?;
+            Ok(default)
+        }
+    }
 }
 
 /// One compressed log on disk.
@@ -78,6 +137,12 @@ impl ArchivedLog {
 /// archive and `.restoring` in `log_dir`. Call at startup, before any
 /// archive or restore is in flight.
 pub fn sweep_partial(log_dir: &Path) {
+    if let Ok(dir) = archive_dir() {
+        sweep_partial_in(&dir, log_dir);
+    }
+}
+
+fn sweep_partial_in(archive: &Path, log_dir: &Path) {
     let stray = |dir: PathBuf, ext: &str| {
         let Ok(read) = fs::read_dir(dir) else { return };
         for e in read.flatten() {
@@ -87,9 +152,7 @@ pub fn sweep_partial(log_dir: &Path) {
             }
         }
     };
-    if let Ok(dir) = archive_dir() {
-        stray(dir, "tmp");
-    }
+    stray(archive.to_path_buf(), "tmp");
     stray(log_dir.to_path_buf(), "restoring");
 }
 
@@ -108,9 +171,10 @@ fn frame_content_size(path: &Path) -> Option<u64> {
 
 /// Every log in the archive directory, unsorted.
 pub fn archived_logs() -> Vec<ArchivedLog> {
-    let Ok(dir) = archive_dir() else {
-        return Vec::new();
-    };
+    archive_dir().map(|dir| archived_logs_in(&dir)).unwrap_or_default()
+}
+
+fn archived_logs_in(dir: &Path) -> Vec<ArchivedLog> {
     let Ok(read) = fs::read_dir(dir) else {
         return Vec::new();
     };
@@ -172,7 +236,11 @@ pub fn commit(lib: &mut LibraryMut<'_>, c: Compressed, report: &mut ArchiveRepor
 /// Decompress `filename` from the archive into `log_dir` and drop the archive
 /// copy. Refuses to overwrite an existing log.
 pub fn restore(lib: &mut LibraryMut<'_>, log_dir: &Path, filename: &str) -> io::Result<PathBuf> {
-    let src = archive_dir()?.join(format!("{filename}.{EXT}"));
+    restore_in(lib, &archive_dir()?, log_dir, filename)
+}
+
+fn restore_in(lib: &mut LibraryMut<'_>, archive: &Path, log_dir: &Path, filename: &str) -> io::Result<PathBuf> {
+    let src = archive.join(format!("{filename}.{EXT}"));
     let dest = log_dir.join(filename);
     if dest.exists() {
         return Err(io::Error::new(io::ErrorKind::AlreadyExists, "log already in directory"));
@@ -229,3 +297,7 @@ fn compress(src: &Path, dest: &Path) -> io::Result<(u64, u64)> {
     let after = fs::metadata(dest).map(|m| m.len()).unwrap_or(0);
     Ok((meta.len(), after))
 }
+
+#[cfg(test)]
+#[path = "archive_tests.rs"]
+mod tests;

@@ -42,6 +42,15 @@ pub struct TimerOverlayConfig {
     /// Fade each bar's fill from its color (left) to a darkened version (right).
     #[serde(default)]
     pub bar_gradient: bool,
+    /// In a timer's last this-many seconds its bar flashes, then stays brighter; 0 = off
+    #[serde(default = "default_emphasize_under_secs")]
+    pub emphasize_under_secs: f32,
+}
+
+pub const MAX_TIMER_EMPHASIS_SECS: f32 = 15.0;
+
+fn default_emphasize_under_secs() -> f32 {
+    5.0
 }
 
 fn default_timer_bar_color() -> Color {
@@ -71,6 +80,7 @@ impl Default for TimerOverlayConfig {
             show_border: true,
             border_color: default_timer_border_color(),
             bar_gradient: false,
+            emphasize_under_secs: default_emphasize_under_secs(),
         }
     }
 }

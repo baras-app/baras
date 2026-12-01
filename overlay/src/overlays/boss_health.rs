@@ -16,7 +16,7 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::colors;
-use crate::widgets::{ProgressBar, draw_icon_placeholder};
+use crate::widgets::{ProgressBar, draw_icon_placeholder, draw_icon_wipe};
 use baras_types::formatting;
 
 /// A single effect icon to render beneath a boss HP bar.
@@ -944,33 +944,24 @@ impl BossHealthOverlay {
                         );
                     }
 
-                    // Clock wipe — dark overlay from top, shrinks as time remains
-                    let overlay_h = icon_size * (1.0 - icon_entry.progress());
-                    if overlay_h > 1.0 {
-                        self.frame
-                            .fill_rect(icon_x, icon_y, icon_size, overlay_h, color_from_rgba([0, 0, 0, 140]));
-                    }
+                    draw_icon_wipe(&mut self.frame, icon_x, icon_y, icon_size, icon_entry.progress());
 
                     self.frame
                         .stroke_rounded_rect(icon_x, icon_y, icon_size, icon_size, 2.0, 1.0, colors::white());
 
                     let time_text = icon_entry.format_time(self.european_number_format);
-                    // Direct frame calls: `self.data` is borrowed by the icon
-                    // loop, so the `self` bold wrappers can't be used here.
-                    let (tw, _) = self.frame.measure_text_styled(&time_text, time_font_size, true, false);
+                    let tw = self.frame.measure_icon_text(&time_text, time_font_size);
                     let time_color = if icon_entry.remaining_secs <= 3.0 {
                         colors::effect_debuff()
                     } else {
                         colors::white()
                     };
-                    self.frame.draw_text_with_glow(
+                    self.frame.draw_icon_text(
                         &time_text,
                         icon_x + (icon_size - tw) / 2.0,
                         icon_y + icon_size / 2.0 + time_font_size * 0.4,
                         time_font_size,
                         time_color,
-                        true,
-                        false,
                     );
 
                     icon_x += advance;

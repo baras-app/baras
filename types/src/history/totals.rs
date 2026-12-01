@@ -20,10 +20,15 @@ pub struct Totals {
     pub received: i64,
     #[serde(default)]
     pub received_raw: i64,
+    /// Absorbs done, already inside `healing` (the PvP scoreboard shows them
+    /// apart as protection)
+    #[serde(default)]
+    pub shielding: i64,
 }
 
 impl AddAssign for Totals {
     fn add_assign(&mut self, o: Self) {
+        self.shielding += o.shielding;
         self.damage += o.damage;
         self.healing += o.healing;
         self.healing_raw += o.healing_raw;

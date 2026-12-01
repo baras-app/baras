@@ -70,6 +70,12 @@ pub async fn plan(shared: &Arc<SharedState>, app: &AppHandle, live: Option<&Path
         let config = shared.config.read().await;
         (config.log_cleanup.clone(), PathBuf::from(&config.log_directory))
     };
+    // Sizes recorded while a log was live are stale once it is finished;
+    // the small-log rule must judge each log by its size on disk now
+    {
+        let mut directory = shared.directory_index.write().await;
+        tokio::task::block_in_place(|| directory.refresh_file_sizes());
+    }
     let directory = shared.directory_index.read().await;
     let areas = shared.area_cache.read().await;
     // The area indexer may still be running at startup; the on-disk copy is
@@ -121,6 +127,12 @@ pub async fn apply(
     archive: &[PathBuf],
     delete: &[PathBuf],
 ) -> CleanupReport {
+    // Held for the whole run: a move must not list the archive folder while
+    // this run is still writing archives into it
+    let Ok(_busy) = super::archive_move::Busy::take(&shared.archive_busy) else {
+        tracing::info!("Log cleanup skipped: archives are moving or another cleanup is running");
+        return CleanupReport::default();
+    };
     let total = (archive.len() + delete.len()) as u32;
     let progress = |current: u32, path: &Path| {
         let file = path.file_name().and_then(|f| f.to_str()).unwrap_or("").to_string();

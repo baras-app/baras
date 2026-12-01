@@ -259,6 +259,8 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
                 european: eu,
             }
 
+            // Effects and final events share what is left of the drawer's height
+            div { class: "recap-split",
             // Effects on the player, on the sparkline's time axis
             super::death_recap_effects::RecapEffects {
                 effects: r.effects.clone(),
@@ -286,6 +288,7 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
                         {event_row(&ev, r.death_time_secs, eu)}
                     }
                 }
+            }
             }
         }
     }

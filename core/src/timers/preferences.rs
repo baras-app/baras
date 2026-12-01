@@ -125,7 +125,8 @@ impl TimerPreferences {
 
         let content = toml::to_string_pretty(&cleaned).map_err(PreferencesError::Serialize)?;
 
-        std::fs::write(path, content).map_err(|e| PreferencesError::Io(path.to_path_buf(), e))
+        crate::atomic_write::write_atomic(path, content.as_bytes())
+            .map_err(|e| PreferencesError::Io(path.to_path_buf(), e))
     }
 
     /// Get preference for a timer by key

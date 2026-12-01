@@ -150,11 +150,12 @@ fn is_taunt(e: &&ThreatEvent) -> bool {
 }
 
 /// A taunt's mark, in the chart series of the player who pressed it
-fn mark(e: &ThreatEvent, series: u8) -> AggroMark {
+fn mark(e: &ThreatEvent, series: u8, keys: Vec<String>) -> AggroMark {
     let targets: Vec<&str> = e.targets.iter().map(|t| t.name.as_str()).collect();
     AggroMark {
         time: e.time_secs,
         series,
+        keys,
         text: format!(
             "{} {}: {} → {}",
             mmss(e.time_secs),
@@ -229,7 +230,8 @@ pub fn ThreatView(
 
     let (palette, lanes, title) = if by_player {
         // Each lane is the taunter's own and the colours belong to targets,
-        // so the marks keep the plain colour
+        // so the marks keep the plain colour and follow the enemies they reached
+        let palette = Palette::by_target(&report.players);
         let lanes = report
             .players
             .iter()
@@ -241,15 +243,14 @@ pub fn ThreatView(
                     .iter()
                     .filter(is_taunt)
                     .filter(|e| e.source == p.name)
-                    .map(|e| mark(e, 0))
+                    .map(|e| {
+                        let keys = e.targets.iter().map(|t| palette.key(&t.name).0.to_string()).collect();
+                        mark(e, 0, keys)
+                    })
                     .collect(),
             })
             .collect();
-        (
-            Palette::by_target(&report.players),
-            lanes,
-            "Who each player was targeting".to_string(),
-        )
+        (palette, lanes, "Who each player was targeting".to_string())
     } else {
         let palette = Palette::by_role(&holders, &roster);
         let lanes: Vec<AggroLane> = enemies
@@ -263,7 +264,10 @@ pub fn ThreatView(
                     .iter()
                     .filter(is_taunt)
                     .filter(|e| e.targets.iter().any(|t| t.name == r.name))
-                    .map(|e| mark(e, palette.key(&e.source).1))
+                    .map(|e| {
+                        let (key, series) = palette.key(&e.source);
+                        mark(e, series, vec![key.to_string()])
+                    })
                     .collect(),
             })
             .collect();

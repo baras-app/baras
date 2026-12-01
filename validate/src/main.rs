@@ -1,8 +1,11 @@
-//! Timer validation CLI for boss encounters
+//! Dev CLI over combat logs: effect-tracker timelines (`--effects-timeline`),
+//! boss map pages (`--map-pages`) and a boss timer replay (`--boss`).
 //!
-//! Replays combat logs through boss definitions and validates timer behavior:
-//! - Realtime mode (1x): Debug timer display issues
-//! - Accelerated mode: Fast CI validation with checkpoints
+//! DEPRECATED: the boss timer replay. It drives the timers with its own copy
+//! of the live loop (`ParsingSession`), which has drifted: no shield triggers
+//! on timer events, no ticks between log lines. The app's Replay tab runs the
+//! real pipeline (`baras_core::timers::replay_timers`); use that instead and
+//! do not extend this path.
 
 mod effects_timeline;
 mod map_pages;
@@ -203,6 +206,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(index) = &args.map_pages {
         return map_pages::run(&args.log, args.definitions.as_deref(), index);
     }
+    eprintln!(
+        "warning: the boss timer replay is deprecated and prone to drift from the app; \
+         use the Replay tab's Timers box instead"
+    );
     let boss_id = args.boss.clone().unwrap_or_default();
 
     // Determine output level

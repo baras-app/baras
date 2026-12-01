@@ -790,6 +790,7 @@ dependencies = [
  "phf_codegen 0.14.0",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "toml 1.2.1+spec-1.1.0",

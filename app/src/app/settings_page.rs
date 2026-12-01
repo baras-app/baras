@@ -7,6 +7,7 @@ use dioxus::prelude::*;
 
 use super::display_settings::DisplaySettingsSection;
 use super::helpers::{is_linux, is_macos, save_setting};
+use super::onedrive_note::OneDriveNote;
 use super::parsely_settings::ParselySettings;
 use super::replay_map_settings::ReplayMapSettings;
 use crate::api;
@@ -138,6 +139,7 @@ pub(super) fn SettingsPage(
                         " Browse"
                     }
                 }
+                OneDriveNote { dir: current_dir.clone() }
                 {
                     let count = log_file_count();
                     let size_mb = log_dir_size() as f64 / 1_000_000.0;

@@ -144,23 +144,14 @@ pub fn RotationView(props: RotationViewProps) -> Element {
             // Controls row
             div { class: "rotation-controls",
                 label { title: "Each cast of this ability starts a new row", "Rotation cycle starts with:" }
-                select {
-                    class: "rotation-anchor-select",
-                    value: selected_anchor().map(|id| id.to_string()).unwrap_or_default(),
-                    onchange: move |evt: Event<FormData>| {
-                        let anchor = evt.value().parse::<i64>().ok();
-                        selected_anchor.set(anchor);
+                AnchorPicker {
+                    abilities: abilities.clone(),
+                    selected: selected_anchor(),
+                    on_pick: move |anchor: i64| {
+                        selected_anchor.set(Some(anchor));
                         rotation.set(None);
-                        rotation_active.set(anchor.is_some());
+                        rotation_active.set(true);
                     },
-                    option { value: "", "-- Select Ability --" }
-                    for (id, name) in &abilities {
-                        option {
-                            key: "{id}",
-                            value: "{id}",
-                            "{name}"
-                        }
-                    }
                 }
                 AbilityNamingPills {}
             }
@@ -307,6 +298,47 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                 context_menu_pos.set(None);
                             },
                             "Set as range end"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The cycle-start ability: a select-looking button over a list with each
+/// ability's icon (a native select cannot show images). Picks are logged
+/// ids; icons follow the mirror naming preference like the names do
+#[component]
+fn AnchorPicker(abilities: Vec<(i64, String)>, selected: Option<i64>, on_pick: EventHandler<i64>) -> Element {
+    let mut open = use_signal(|| false);
+    let current = selected.and_then(|id| abilities.iter().find(|(a, _)| *a == id).cloned());
+    rsx! {
+        div { class: "nav-menu rotation-anchor",
+            button {
+                class: "select-trigger rotation-anchor-select",
+                onclick: move |_| open.toggle(),
+                match current {
+                    Some((id, name)) => rsx! {
+                        AbilityIcon { ability_id: display_id(id), size: 18 }
+                        span { class: "rotation-anchor-name", "{name}" }
+                    },
+                    None => rsx! { "-- Select Ability --" },
+                }
+            }
+            if open() {
+                div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
+                div { class: "nav-menu-list rotation-anchor-list",
+                    for (id, name) in abilities {
+                        button {
+                            key: "{id}",
+                            class: if Some(id) == selected { "nav-menu-item active" } else { "nav-menu-item" },
+                            onclick: move |_| {
+                                open.set(false);
+                                on_pick.call(id);
+                            },
+                            AbilityIcon { ability_id: display_id(id), size: 20 }
+                            "{name}"
                         }
                     }
                 }

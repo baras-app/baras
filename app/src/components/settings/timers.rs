@@ -1,7 +1,9 @@
 //! Timer overlay settings tab, shared by groups A and B.
 
+use baras_types::MAX_TIMER_EMPHASIS_SECS;
 use dioxus::prelude::*;
 
+use crate::components::Slider;
 use crate::types::{OverlaySettings, TimerOverlayConfig};
 
 use super::draft::SettingsDraft;
@@ -50,6 +52,17 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
             }
             Section { group: Group::Layout,
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
+            }
+            Section { group: Group::Content,
+                Slider {
+                    label: "Emphasize Last",
+                    tooltip: "In a timer's final seconds its bar flashes and stays brighter. 0 turns it off.",
+                    value: cfg.emphasize_under_secs as f64,
+                    min: 0.0,
+                    max: MAX_TIMER_EMPHASIS_SECS as f64,
+                    suffix: "s",
+                    on_change: move |v: f64| draft.edit(|s| group.config_mut(s).emphasize_under_secs = v as f32),
+                }
             }
             Section { group: Group::Text,
                 FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| group.config_mut(s).font_scale = v) }

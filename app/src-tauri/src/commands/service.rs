@@ -72,7 +72,7 @@ pub async fn open_historical_file(
     path: PathBuf,
     select_encounter: Option<u64>,
     handle: State<'_, ServiceHandle>,
-) -> Result<bool, String> {
+) -> Result<baras_types::history::OpenOutcome, String> {
     handle.open_historical_file(path, select_encounter).await
 }
 

@@ -3,7 +3,7 @@ use crate::context::resolve;
 use crate::game_data::effect_type_id;
 use chrono::{NaiveDate, NaiveDateTime};
 use encoding_rs::WINDOWS_1252;
-use hashbrown::HashMap;
+use hashbrown::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Result;
@@ -67,11 +67,10 @@ impl DirectoryCache {
     }
 
     fn save(&self, cache_path: &Path) {
-        if let Some(parent) = cache_path.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
-        if let Ok(data) = serde_json::to_string(self) {
-            let _ = fs::write(cache_path, data);
+        if let Ok(data) = serde_json::to_vec(self)
+            && let Err(e) = crate::atomic_write::write_atomic(cache_path, &data)
+        {
+            tracing::warn!(error = %e, "Failed to save directory cache");
         }
     }
 }
@@ -144,6 +143,7 @@ impl DirectoryIndex {
             .collect();
         files.sort_by_key(|e| e.file_name());
 
+        let mut hits = 0usize;
         for entry in &files {
             let path = entry.path();
             let filename = match path.file_name().and_then(|f| f.to_str()) {
@@ -153,7 +153,7 @@ impl DirectoryIndex {
 
             // Try to use cached data if file size hasn't changed
             if let Some(ce) = cached.get(&filename) {
-                let current_size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                let current_size = entry.metadata().map(|m| m.len()).unwrap_or(0);
                 if current_size == ce.file_size {
                     // Cache hit - reconstruct entry without opening the file
                     let session_number =
@@ -170,6 +170,7 @@ impl DirectoryIndex {
                         last_event_time: ce.last_event_time,
                     };
                     index.add_entry(log_entry);
+                    hits += 1;
                     continue;
                 }
             }
@@ -180,8 +181,10 @@ impl DirectoryIndex {
             }
         }
 
-        // Save updated cache
-        index.save_cache(cache_path);
+        // Rewrite only when something changed: a miss, or a cached log gone
+        if hits != files.len() || hits != cached.len() {
+            index.save_cache(cache_path);
+        }
 
         Ok(index)
     }
@@ -301,11 +304,19 @@ impl DirectoryIndex {
         self.entries.insert(entry.path.clone(), entry);
     }
 
-    pub fn add_file(&mut self, path: &Path) -> Option<()> {
-        let entry = self.create_entry(path)?;
-        let path_key = entry.path.clone();
-        self.entries.insert(path_key, entry);
-        Some(())
+    /// Index a log the watcher or a rescan reported. True only when it was
+    /// not indexed yet: a repeat report (watcher and rescan, or a sync client
+    /// re-announcing a file) refreshes its size and keeps its session number.
+    pub fn add_file(&mut self, path: &Path) -> bool {
+        if self.entries.contains_key(path) {
+            self.refresh_file_size(path);
+            return false;
+        }
+        let Some(entry) = self.create_entry(path) else {
+            return false;
+        };
+        self.entries.insert(entry.path.clone(), entry);
+        true
     }
 
     pub fn remove_file(&mut self, path: &Path) {
@@ -367,7 +378,33 @@ impl DirectoryIndex {
         self.entries.values().map(|e| e.file_size).sum()
     }
 
-    /// Update file sizes for all entries without re-parsing content (fast stat-only)
+    /// What a folder listing says changed: (logs not indexed yet, indexed logs
+    /// no longer listed). Nothing until the full index is `ready` (before
+    /// that, every log but the newest would look new), and nothing for an
+    /// empty listing while logs are indexed (a mount or sync hiccup, not
+    /// every log deleted at once).
+    pub fn diff_listing(&self, listing: &[PathBuf], ready: bool) -> (Vec<PathBuf>, Vec<PathBuf>) {
+        let logs: Vec<&PathBuf> = listing.iter().filter(|p| super::watcher::is_combat_log(p)).collect();
+        if !ready || (logs.is_empty() && !self.entries.is_empty()) {
+            return (Vec::new(), Vec::new());
+        }
+        let new = logs
+            .iter()
+            .filter(|p| !self.entries.contains_key(p.as_path()))
+            .map(|p| (*p).clone())
+            .collect();
+        let listed: HashSet<&Path> = logs.iter().map(|p| p.as_path()).collect();
+        let gone = self
+            .entries
+            .keys()
+            .filter(|p| !listed.contains(p.as_path()))
+            .cloned()
+            .collect();
+        (new, gone)
+    }
+
+    /// Re-stat every log. Cleanup calls this before planning: its small-log
+    /// rule must never judge a finished log by a size read while it grew.
     pub fn refresh_file_sizes(&mut self) {
         for entry in self.entries.values_mut() {
             if let Ok(metadata) = fs::metadata(&entry.path) {
@@ -377,44 +414,40 @@ impl DirectoryIndex {
         }
     }
 
-    /// Check if a specific file is missing character data
-    pub fn is_missing_character(&self, path: &Path) -> bool {
-        self.entries
-            .get(path)
-            .map(|e| e.character_name.is_none())
-            .unwrap_or(false)
+    /// Re-stat one log (the live one grows; the rest are finished)
+    pub fn refresh_file_size(&mut self, path: &Path) {
+        if let Some(entry) = self.entries.get_mut(path)
+            && let Ok(metadata) = fs::metadata(path)
+        {
+            entry.file_size = metadata.len();
+            entry.is_empty = entry.file_size == 0;
+        }
     }
 
-    /// Re-attempt character extraction for files missing character data.
-    /// Returns the number of files updated with character names.
-    /// Should be called periodically when a session is waiting for character login.
-    pub fn refresh_missing_characters(&mut self) -> usize {
-        let mut updated = 0;
-        for entry in self.entries.values_mut() {
-            // Only retry if character_name is None and file now has content
-            if entry.character_name.is_none() {
-                // Check current file size
-                if let Ok(metadata) = fs::metadata(&entry.path) {
-                    let current_size = metadata.len();
-                    // File grew or was previously empty
-                    if current_size > 0 && (entry.is_empty || current_size > entry.file_size) {
-                        entry.file_size = current_size;
-                        entry.is_empty = false;
-                        // Try to extract character name now that file has content
-                        if let Ok(Some(name)) = extract_character_name(&entry.path, entry.created_at) {
-                            tracing::debug!(
-                                path = %entry.path.display(),
-                                character = %name,
-                                "Re-read character name from file"
-                            );
-                            entry.character_name = Some(name);
-                            updated += 1;
-                        }
-                    }
-                }
-            }
+    /// Re-attempt character extraction for one log that had none, once it
+    /// has grown. True when a name was found.
+    pub fn refresh_missing_character(&mut self, path: &Path) -> bool {
+        let Some(entry) = self.entries.get_mut(path) else {
+            return false;
+        };
+        if entry.character_name.is_some() {
+            return false;
         }
-        updated
+        let Ok(metadata) = fs::metadata(path) else {
+            return false;
+        };
+        let current_size = metadata.len();
+        if current_size == 0 || !(entry.is_empty || current_size > entry.file_size) {
+            return false;
+        }
+        entry.file_size = current_size;
+        entry.is_empty = false;
+        let Ok(Some(name)) = extract_character_name(&entry.path, entry.created_at) else {
+            return false;
+        };
+        tracing::debug!(path = %entry.path.display(), character = %name, "Re-read character name from file");
+        entry.character_name = Some(name);
+        true
     }
 }
 
@@ -499,3 +532,7 @@ pub fn extract_last_event_time(path: &Path, session_date: NaiveDateTime) -> Resu
     }
     Ok(None)
 }
+
+#[cfg(test)]
+#[path = "log_files_tests.rs"]
+mod tests;

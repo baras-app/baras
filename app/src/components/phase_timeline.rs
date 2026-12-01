@@ -56,6 +56,9 @@ pub struct PhaseTimelineProps {
     pub range: TimeRange,
     /// Callback when range changes
     pub on_range_change: EventHandler<TimeRange>,
+    /// Extra controls at the right end of the controls row
+    #[props(default)]
+    pub children: Element,
 }
 
 #[component]
@@ -368,15 +371,10 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                 }
             }
 
-            // Time axis below the track (kept out of the track so labels never collide)
-            div { class: "phase-timeline-axis",
-                span { "0:00" }
-                span { "{format_time(duration / 2.0)}" }
-                span { "{format_time(duration)}" }
-            }
-
             // Controls row: range inputs + phase chips inline
             div { class: "phase-timeline-controls",
+                // Range and chips wrap among themselves; the extra controls keep their corner
+                div { class: "phase-timeline-controls-main",
                 // Range inputs
                 div { class: "phase-timeline-range",
                     input {
@@ -528,6 +526,10 @@ pub fn PhaseTimelineFilter(props: PhaseTimelineProps) -> Element {
                         }
                     }
                 }
+
+                }
+
+                {props.children}
             }
         }
     }

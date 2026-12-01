@@ -10,7 +10,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors};
+use crate::widgets::{Header, IconBarRow, ProgressBar, ReadyPulses, RowIcon, colors, draw_icon_wipe, lighten_color};
 
 /// A single cooldown entry for display
 #[derive(Debug, Clone)]
@@ -48,6 +48,24 @@ pub struct CooldownEntry {
 }
 
 impl CooldownEntry {
+    /// Identifies this one entry: the same ability can be tracked for several
+    /// sources or targets, so its ID alone would mix their ready pulses up
+    fn key(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (self.ability_id, &self.source_name, &self.target_name).hash(&mut h);
+        h.finish()
+    }
+
+    /// Countdown text color: light blue in the ready window, otherwise `base`
+    fn time_color(&self, base: tiny_skia::Color) -> tiny_skia::Color {
+        if self.is_in_ready_state {
+            colors::cooldown_ready()
+        } else {
+            base
+        }
+    }
+
     /// Source/target annotation, if any flag is set and the name is known
     fn entity_label(&self) -> Option<String> {
         super::entity_label(
@@ -132,6 +150,11 @@ impl Default for CooldownConfig {
 const BASE_WIDTH: f32 = 180.0;
 const BASE_HEIGHT: f32 = 300.0;
 const BASE_ROW_SPACING: f32 = 2.0;
+/// A cooldown last seen this close to done that then disappears is treated as
+/// having finished (not cleared early), so it gets a ready pulse
+const FINISH_WINDOW_SECS: f32 = 1.0;
+/// Peak lightening of a bar's fill as its ready flash starts (bar layout)
+const READY_FLASH_LIGHTEN: f32 = 0.85;
 const BASE_FONT_SIZE: f32 = 11.0;
 
 /// Bar mode dimensions (matches effects bar mode)
@@ -174,6 +197,11 @@ pub struct CooldownOverlay {
     /// Last rendered state for dirty checking (bar mode): (ability_id, time_string, charges, is_ready_state, remaining_bits)
     last_rendered_bar: Vec<(u64, String, u8, bool, u32)>,
     european_number_format: bool,
+    /// Cooldowns that just came off cooldown: a glow around the icon, or a
+    /// flash of the bar in bar layout
+    ready_pulses: ReadyPulses,
+    /// Cooldowns that ran out and were dropped, shown as Ready while they pulse
+    held_ready: Vec<CooldownEntry>,
 }
 
 impl CooldownOverlay {
@@ -189,6 +217,8 @@ impl CooldownOverlay {
             last_rendered: Vec::new(),
             last_rendered_bar: Vec::new(),
             european_number_format: false,
+            ready_pulses: ReadyPulses::default(),
+            held_ready: Vec::new(),
         })
     }
 
@@ -224,6 +254,10 @@ impl CooldownOverlay {
             }
         }
 
+        if crate::animation::is_enabled() {
+            self.track_ready(&mut data);
+        }
+
         // Sort by remaining time if configured
         if self.config.sort_by_remaining {
             data.entries.sort_by(|a, b| {
@@ -233,6 +267,62 @@ impl CooldownOverlay {
             });
         }
         self.data = data;
+    }
+
+    /// Start ready pulses. A cooldown that reaches its ready state
+    /// pulses in place; one that runs out and is dropped without a ready window
+    /// (no `cooldown_ready_secs`, or a preview) is held as Ready while it pulses
+    fn track_ready(&mut self, data: &mut CooldownData) {
+        let prev = &self.data.entries;
+        let in_new = |key: u64| data.entries.iter().any(|e| e.key() == key);
+        let mut started: Vec<u64> = data
+            .entries
+            .iter()
+            .filter(|e| e.is_in_ready_state)
+            .filter(|e| prev.iter().any(|p| p.key() == e.key() && !p.is_in_ready_state))
+            .map(|e| e.key())
+            .collect();
+        for p in prev {
+            if !p.is_in_ready_state && p.remaining_secs <= FINISH_WINDOW_SECS && !in_new(p.key()) {
+                let mut held = p.clone();
+                held.remaining_secs = 0.0;
+                held.is_in_ready_state = true;
+                started.push(held.key());
+                self.held_ready.push(held);
+            }
+        }
+        self.ready_pulses.start(started);
+
+        let pulses = &self.ready_pulses;
+        self.held_ready.retain(|h| pulses.is_playing(h.key()));
+        let held: Vec<_> = self
+            .held_ready
+            .iter()
+            .filter(|h| !data.entries.iter().any(|e| e.key() == h.key()))
+            .cloned()
+            .collect();
+        data.entries.extend(held);
+    }
+
+    /// Drop held Ready entries once their pulse ends, even with no new data
+    fn release_finished_ready(&mut self) {
+        if self.held_ready.is_empty() {
+            return;
+        }
+        let pulses = &self.ready_pulses;
+        let done: Vec<u64> = self
+            .held_ready
+            .iter()
+            .filter(|h| !pulses.is_playing(h.key()))
+            .map(|h| h.key())
+            .collect();
+        if done.is_empty() {
+            return;
+        }
+        self.held_ready.retain(|h| !done.contains(&h.key()));
+        self.data
+            .entries
+            .retain(|e| !(e.is_in_ready_state && e.remaining_secs <= 0.0 && done.contains(&e.key())));
     }
 
     /// Render the overlay
@@ -286,6 +376,12 @@ impl CooldownOverlay {
     }
 
     fn render_layout(&mut self) {
+        // A pulse that just ended left its last frame on screen: repaint it away
+        if self.ready_pulses.prune() {
+            self.last_rendered.clear();
+            self.last_rendered_bar.clear();
+        }
+        self.release_finished_ready();
         if self.config.layout_bar {
             self.render_bar_mode();
             return;
@@ -311,8 +407,9 @@ impl CooldownOverlay {
             })
             .collect();
 
-        // Skip render if nothing changed (but always render at least once)
-        if current_state == self.last_rendered && !self.last_rendered.is_empty() {
+        // Skip render if nothing changed (but always render at least once, and
+        // keep drawing while a ready pulse plays)
+        if current_state == self.last_rendered && !self.last_rendered.is_empty() && !self.ready_pulses.is_animating() {
             return;
         }
         self.last_rendered = current_state;
@@ -418,15 +515,8 @@ impl CooldownOverlay {
                 self.frame.fill_rounded_rect(x, y, icon_size, icon_size, 3.0, bg_color);
             }
 
-            // Decreasing clock wipe - overlay shrinks from top, revealing icon
-            // progress: 0 = just used, 1 = ready
-            // Overlay starts full (when progress=0), shrinks as progress→1
-            let progress = entry.progress();
-            let overlay_height = icon_size * (1.0 - progress);
-            if overlay_height > 1.0 {
-                self.frame
-                    .fill_rect(x, y, icon_size, overlay_height, color_from_rgba([0, 0, 0, 140]));
-            }
+            // Tint is the cooldown left (progress: 0 = just used, 1 = ready)
+            draw_icon_wipe(&mut self.frame, x, y, icon_size, 1.0 - entry.progress());
 
             // Border - use light-blue when in "ready" state
             let border_color = if entry.is_in_ready_state {
@@ -434,17 +524,20 @@ impl CooldownOverlay {
             } else {
                 colors::white()
             };
+            self.frame.stroke_icon_outline(x, y, icon_size, 3.0, 1.0);
             self.frame
                 .stroke_rounded_rect(x, y, icon_size, icon_size, 3.0, 1.0, border_color);
+            self.ready_pulses
+                .draw(&mut self.frame, entry.key(), x, y, icon_size, 3.0);
 
             // Charge count in corner (if > 1 or showing max charges)
             if entry.charges > 1 || (entry.max_charges > 1 && entry.charges > 0) {
                 let charge_text = format!("{}", entry.charges);
                 let charge_font_size = font_size * 1.0;
-                let charge_x = x + icon_size - self.frame.measure_text(&charge_text, charge_font_size).0 - 2.0;
+                let charge_x = x + icon_size - self.frame.measure_icon_text(&charge_text, charge_font_size) - 2.0;
                 let charge_y = y + charge_font_size + 2.0;
 
-                self.frame.draw_text_glowed(
+                self.frame.draw_icon_badge(
                     &charge_text,
                     charge_x,
                     charge_y,
@@ -457,60 +550,52 @@ impl CooldownOverlay {
             let text_x = x + icon_size + padding;
             let text_y = y + icon_size / 2.0;
 
-            // Determine text color based on state
-            let ready_text_color = if entry.is_in_ready_state {
-                colors::cooldown_ready() // Light-blue for ready state
-            } else {
-                colors::white()
-            };
+            let time_color = entry.time_color(colors::white());
 
             if self.config.show_ability_names {
                 // Ability name on top
                 let name_y = text_y - font_size * 0.3;
                 self.frame
-                    .draw_text_glowed(&entry.name, text_x, name_y, font_size, colors::white());
+                    .draw_text_heavy(&entry.name, text_x, name_y, font_size, colors::white(), false);
 
                 // Countdown below
                 let time_text = entry.format_time(self.european_number_format);
                 let time_font_size = font_size * 0.9;
                 let time_y = name_y + font_size + 2.0;
                 self.frame
-                    .draw_text_glowed(&time_text, text_x, time_y, time_font_size, ready_text_color);
+                    .draw_text_heavy(&time_text, text_x, time_y, time_font_size, time_color, false);
 
                 // Source/target label inline to the right of countdown
                 if let Some(label) = entry.entity_label() {
                     let source_font_size = font_size * 0.8;
                     let time_width = self.frame.measure_text(&time_text, time_font_size).0;
-                    self.frame.draw_text_glowed(
+                    self.frame.draw_text_heavy(
                         &label,
                         text_x + time_width + padding,
                         time_y,
                         source_font_size,
                         colors::white(),
+                        false,
                     );
                 }
             } else {
                 // Just countdown centered
                 let time_text = entry.format_time(self.european_number_format);
-                let time_color = if entry.is_ready() {
-                    ready_text_color
-                } else {
-                    colors::white()
-                };
                 let time_y = text_y + font_size / 3.0;
                 self.frame
-                    .draw_text_glowed(&time_text, text_x, time_y, font_size, time_color);
+                    .draw_text_heavy(&time_text, text_x, time_y, font_size, time_color, false);
 
                 // Source/target label inline to the right of countdown
                 if let Some(label) = entry.entity_label() {
                     let source_font_size = font_size * 0.8;
                     let time_width = self.frame.measure_text(&time_text, font_size).0;
-                    self.frame.draw_text_glowed(
+                    self.frame.draw_text_heavy(
                         &label,
                         text_x + time_width + padding,
                         time_y,
                         source_font_size,
                         colors::white(),
+                        false,
                     );
                 }
             }
@@ -547,7 +632,10 @@ impl CooldownOverlay {
             })
             .collect();
 
-        if current_state == self.last_rendered_bar && !self.last_rendered_bar.is_empty() {
+        if current_state == self.last_rendered_bar
+            && !self.last_rendered_bar.is_empty()
+            && !self.ready_pulses.is_animating()
+        {
             return;
         }
         self.last_rendered_bar = current_state;
@@ -645,13 +733,16 @@ impl CooldownOverlay {
             }
 
             let right_text = entry.format_time(self.european_number_format);
-            let bar_color = color_from_rgba(entry.color);
+            // Flashes bright as it comes off cooldown, then fades back
+            let flash = self.ready_pulses.flash(entry.key());
+            let bar_color = lighten_color(color_from_rgba(entry.color), READY_FLASH_LIGHTEN * flash);
 
             let bar = ProgressBar::new(&label, entry.progress())
                 .with_fill_color(bar_color)
                 .with_bg_color(colors::dps_bar_bg())
                 .with_text_color(font_color)
                 .with_right_text(&right_text)
+                .with_right_text_color(entry.time_color(font_color))
                 .with_bold_text()
                 .with_gradient(self.config.bar_gradient)
                 .with_text_glow();
@@ -697,6 +788,12 @@ impl Overlay for CooldownOverlay {
     fn invalidate(&mut self) {
         self.last_rendered.clear();
         self.last_rendered_bar.clear();
+    }
+
+    /// Keep redrawing while a ready pulse plays, and once more to drop held
+    /// Ready entries when it ends, between data updates
+    fn needs_render(&self) -> bool {
+        self.ready_pulses.is_animating() || !self.held_ready.is_empty()
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {

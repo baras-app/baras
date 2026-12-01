@@ -125,6 +125,17 @@ pub struct AppConfig {
     /// Scan new and out-of-date logs into the history store at startup
     #[serde(default = "default_true")]
     pub auto_scan_history: bool,
+    /// Where archived logs are kept; None = `<config dir>/archive`. Changed
+    /// only by the archive move command, never by a settings save.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive_directory: Option<String>,
+    /// The folder an unfinished archive move still holds archives in; the
+    /// move resumes from it at startup. Backend-owned like `archive_directory`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive_move_from: Option<String>,
+    /// The OneDrive note under the log folder setting was dismissed
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    pub onedrive_note_dismissed: bool,
     #[serde(default = "default_true")]
     pub minimize_to_tray: bool,
     /// Agreed to downloading replay map images from the maps repository
@@ -202,6 +213,19 @@ pub struct AppConfig {
     #[serde(default)]
     pub raid_summaries_include_flashpoints: bool,
 
+    /// Boss Statistics: pulls shorter than this are left out (0 = off);
+    /// seeds `PullFilter::min_pull_secs`
+    #[serde(default)]
+    pub history_min_pull_secs: u32,
+
+    /// PvP Statistics "Decided matches only" switch (arenas), remembered across restarts
+    #[serde(default)]
+    pub pvp_full_matches_only: bool,
+
+    /// PvP Statistics "Ignore warzones under N s", remembered across restarts
+    #[serde(default)]
+    pub pvp_min_match_secs: u32,
+
     /// Characters tab: Story / Veteran / Master columns shown in the lockout matrix
     #[serde(default = "default_lockout_tiers")]
     pub lockout_tiers: [bool; 3],
@@ -262,6 +286,14 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
+    /// Settings saves send the whole config back, possibly from a page that
+    /// loaded before the backend changed something it owns. Keep the
+    /// backend's copy of those fields.
+    pub fn keep_backend_owned(&mut self, current: &AppConfig) {
+        self.archive_directory = current.archive_directory.clone();
+        self.archive_move_from = current.archive_move_from.clone();
+    }
+
     /// Create a new AppConfig with the specified log directory.
     /// Other fields use their default values.
     pub fn with_log_directory(log_directory: String) -> Self {
@@ -269,6 +301,9 @@ impl AppConfig {
             log_directory,
             log_cleanup: history::LogCleanup::default(),
             auto_scan_history: true,
+            archive_directory: None,
+            archive_move_from: None,
+            onedrive_note_dismissed: false,
             minimize_to_tray: false,
             replay_map_downloads: false,
             web_overlay_enabled: false,
@@ -291,6 +326,9 @@ impl AppConfig {
             display: DisplaySettings::default(),
             light_theme: false,
             raid_summaries_include_flashpoints: false,
+            history_min_pull_secs: 0,
+            pvp_full_matches_only: false,
+            pvp_min_match_secs: 0,
             lockout_tiers: [true; 3],
             data_explorer_auto_live: false,
             overview_columns: Default::default(),
@@ -300,5 +338,32 @@ impl AppConfig {
             ocr_debug_max_dumps: 100,
             log_limits_seen: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod archive_setting_tests {
+    use super::*;
+
+    #[test]
+    fn backend_owned_fields_survive_update() {
+        let mut old = AppConfig::with_log_directory("/logs".into());
+        old.archive_directory = Some("/mnt/big/archive".into());
+        // A settings page that loaded before the move sends its stale copy
+        let mut incoming = AppConfig::with_log_directory("/logs".into());
+        incoming.archive_directory = None;
+        old.archive_move_from = Some("/old/archive".into());
+        incoming.keep_backend_owned(&old);
+        assert_eq!(incoming.archive_directory.as_deref(), Some("/mnt/big/archive"));
+        assert_eq!(incoming.archive_move_from.as_deref(), Some("/old/archive"));
+    }
+
+    #[test]
+    fn old_config_without_new_fields_loads() {
+        let cfg: AppConfig = toml::from_str("log_directory = \"/logs\"\n").unwrap();
+        assert_eq!(cfg.archive_directory, None);
+        assert!(!cfg.onedrive_note_dismissed);
+        assert_eq!(cfg.archive_move_from, None);
+        assert_eq!(cfg.log_directory, "/logs");
     }
 }

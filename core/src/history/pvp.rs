@@ -2,7 +2,7 @@
 //! into their best-of-3 matches.
 
 use baras_types::PvpFaction;
-use baras_types::history::{PvpMatchRow, PvpPlayer, PvpRound};
+use baras_types::history::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 
 use super::record::PullRecord;
 use super::store::LogHistory;
@@ -112,6 +112,7 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
         None
     };
 
+    let stats = stats_of(group, &character);
     PvpMatchRow {
         filename: log.filename.clone(),
         path: None,
@@ -132,5 +133,31 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
         role_icon: me.and_then(|m| m.discipline.map(|d| d.role().icon_name().to_string())),
         discipline_icon: me.and_then(|m| m.discipline.map(|d| d.icon_name().to_string())),
         players,
+        stats,
+        hidden: false,
     }
+}
+
+/// Scoreboard totals across the rounds, as the scorecard overlay shows them:
+/// healing without absorbs (those are protection). Medals count up through
+/// the whole match, so the match has the highest round's count. None when
+/// no round recorded the counters (history from before they were kept).
+fn stats_of(group: &[&PullRecord], character: &str) -> Option<PvpStats> {
+    let mut stats: Option<PvpStats> = None;
+    for p in group {
+        let (Some(score), Some(me)) = (&p.pvp_score, p.roster.iter().find(|m| m.name == character)) else {
+            continue;
+        };
+        let s = stats.get_or_insert_default();
+        let t = &me.totals;
+        s.damage += t.damage;
+        s.healing += t.healing - t.shielding;
+        s.protection += t.shielding;
+        s.taken += t.taken;
+        s.killing_blows += score.killing_blows;
+        s.participation_kills += score.participation_kills;
+        s.deaths += score.deaths;
+        s.medals = s.medals.max(score.medals);
+    }
+    stats
 }

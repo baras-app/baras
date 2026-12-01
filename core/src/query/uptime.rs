@@ -1,15 +1,13 @@
 //! Effect Uptime tab: every effect one source applied, per target.
 //!
-//! Windows are rebuilt from the source's apply/remove events in log order:
-//! an apply opens a window on (effect, target instance) unless one is open
-//! (a refresh), a remove closes it, a remove with nothing open means it was
-//! applied before combat (counted from 0), and a window still open at the end
-//! runs to the end of the fight. Same-named targets (adds) share a row: their
-//! windows are merged, so the row reads "on at least one of them".
+//! Windows are rebuilt per (effect, target instance) by `WindowBuilder`.
+//! Same-named targets (adds) share a row: their windows are merged, so the
+//! row reads "on at least one of them".
 
 use std::collections::HashMap;
 
 use super::effects::{APPLY_EFFECT, DAMAGE_EFFECT, HEAL_EFFECT, REMOVE_EFFECT};
+use super::windows::{WindowBuilder, merge};
 use super::*;
 use crate::game_data::is_defensive_effect;
 
@@ -46,8 +44,7 @@ impl EncounterQuery<'_> {
             ))
             .await?;
 
-        let mut open: HashMap<(i64, i64), f32> = HashMap::new();
-        let mut seen: std::collections::HashSet<(i64, i64)> = std::collections::HashSet::new();
+        let mut builder = WindowBuilder::new();
         // Instance → its row key, to close windows still open at the end
         let mut row_of: HashMap<(i64, i64), (String, i64)> = HashMap::new();
         let mut rows: HashMap<(String, i64), Acc> = HashMap::new();
@@ -81,19 +78,15 @@ impl EncounterQuery<'_> {
                     if t >= start && t <= end {
                         acc.count += 1;
                     }
-                    open.entry(inst).or_insert(t);
-                } else if let Some(from) = open.remove(&inst) {
-                    acc.windows.push((from, t));
-                } else if !seen.contains(&inst) {
-                    // Removed before any apply: it was up when the fight began
-                    acc.windows.push((0.0, t));
+                    builder.apply(inst, t);
+                } else if let Some(window) = builder.remove(inst, t) {
+                    acc.windows.push(window);
                 }
-                seen.insert(inst);
             }
         }
-        for (inst, from) in open {
+        for (inst, window) in builder.finish(duration) {
             if let Some(acc) = row_of.get(&inst).and_then(|k| rows.get_mut(k)) {
-                acc.windows.push((from, duration));
+                acc.windows.push(window);
             }
         }
 
@@ -118,21 +111,4 @@ impl EncounterQuery<'_> {
         out.sort_by(|a, b| b.uptime_pct.total_cmp(&a.uptime_pct));
         Ok(out)
     }
-}
-
-/// The windows' union, clipped to [start, end], in order
-pub(super) fn merge(windows: &mut [(f32, f32)], start: f32, end: f32) -> Vec<(f32, f32)> {
-    windows.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let mut out: Vec<(f32, f32)> = Vec::new();
-    for &(a, b) in windows.iter() {
-        let (a, b) = (a.max(start), b.min(end));
-        if b <= a {
-            continue;
-        }
-        match out.last_mut() {
-            Some(last) if a <= last.1 => last.1 = last.1.max(b),
-            _ => out.push((a, b)),
-        }
-    }
-    out
 }

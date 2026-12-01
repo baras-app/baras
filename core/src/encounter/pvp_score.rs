@@ -23,6 +23,18 @@ pub struct PvpScore {
 }
 
 impl PvpScore {
+    /// The scoreboard counters alone, for summaries and history: the hit
+    /// tracking only matters while the fight runs and is never saved
+    pub fn counters(&self) -> Self {
+        Self {
+            killing_blows: self.killing_blows,
+            participation_kills: self.participation_kills,
+            deaths: self.deaths,
+            medals: self.medals,
+            last_hit: HashMap::new(),
+        }
+    }
+
     pub fn record_hit(&mut self, target_id: i64, at: NaiveDateTime) {
         self.last_hit.insert(target_id, at);
     }

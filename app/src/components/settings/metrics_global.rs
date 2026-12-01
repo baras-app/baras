@@ -58,6 +58,13 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
                 Check { label: "Show Background Bar", checked: s.metric_show_background_bar, on_change: move |v| draft.edit(|s| s.metric_show_background_bar = v) }
                 PercentSlider { label: "Gradient Intensity", value: s.metric_gradient_intensity, min: 0.0, max: 60.0, step: 2.0, on_change: move |v| draft.edit(|s| s.metric_gradient_intensity = v) }
                 Slider {
+                    label: "Content Opacity",
+                    value: s.metric_content_opacity.unwrap_or(s.frame_style.content_opacity) as f64,
+                    min: 0.0,
+                    max: 255.0,
+                    on_change: move |v: f64| draft.edit(|s| s.metric_content_opacity = Some(v.round() as u8)),
+                }
+                Slider {
                     label: "Bar Corner Radius",
                     value: s.metric_bar_radius as f64,
                     min: 0.0,

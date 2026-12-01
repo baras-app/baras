@@ -91,6 +91,11 @@ pub fn LockoutMatrix(
     on_edit: EventHandler<CharacterRow>,
 ) -> Element {
     let picked: Vec<&'static str> = TIERS.iter().zip(tiers).filter(|(_, on)| *on).map(|(t, _)| *t).collect();
+    // Only characters locked out of something at a shown mode; columns stay put
+    let rows: Vec<CharacterRow> = rows
+        .into_iter()
+        .filter(|r| r.lockouts.iter().any(|l| picked.contains(&l.tier.as_str())))
+        .collect();
     // Columns: operations with a known boss list first, then the rest
     let mut sorted: Vec<&OperationRef> = operations.iter().collect();
     sorted.sort_by_key(|o| (o.tiers.is_empty(), o.name.clone()));
@@ -150,7 +155,7 @@ pub fn LockoutMatrix(
                 }
                 tbody {
                     if rows.is_empty() {
-                        tr { td { colspan: "{ops.len() + 1}", class: "library-empty", "No characters match." } }
+                        tr { td { colspan: "{ops.len() + 1}", class: "library-empty", "No lockouts right now." } }
                     }
                     for row in rows.iter() {
                         {

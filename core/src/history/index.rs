@@ -598,6 +598,7 @@ fn matches(r: &PullRow, f: &PullFilter) -> bool {
         && (f.tier.is_empty() || tier == f.tier)
         && (f.group_size.is_empty() || r.is_flashpoint || size.to_string() == f.group_size)
         && (!f.kills_only || r.success)
+        && r.duration_seconds >= i64::from(f.min_pull_secs)
         && keeps(&f.servers, &r.server)
         && keeps(&f.game_versions, &r.game_version)
         && in_date_range(&r.timestamp, f)

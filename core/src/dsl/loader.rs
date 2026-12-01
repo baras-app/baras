@@ -268,7 +268,8 @@ pub fn save_bosses_to_file_with_area(
         fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory {}: {}", parent.display(), e))?;
     }
 
-    fs::write(path, content).map_err(|e| format!("Failed to write {}: {}", path.display(), e))?;
+    crate::atomic_write::write_atomic(path, content.as_bytes())
+        .map_err(|e| format!("Failed to write {}: {}", path.display(), e))?;
 
     Ok(())
 }

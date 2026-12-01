@@ -107,7 +107,8 @@ impl UserEffects {
             entries: self.entries.clone(),
         };
         let content = toml::to_string_pretty(&file)?;
-        std::fs::write(path, content).map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))
+        crate::atomic_write::write_atomic(path, content.as_bytes())
+            .map_err(|e| UserEffectsError::Io(path.to_path_buf(), e))
     }
 
     /// v1 entries were full definitions: diff the bundled ones (missing keys become `reset`)

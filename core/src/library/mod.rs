@@ -11,6 +11,7 @@
 //! `compress_log` + `commit` per archive, `delete` for the rest.
 
 mod archive;
+mod relocate;
 
 use std::path::{Path, PathBuf};
 
@@ -19,8 +20,11 @@ use chrono::NaiveDate;
 use baras_types::history::{CleanupCandidate, CleanupPlan, ContentTag, DeleteReport, LogCleanup, PullRow};
 
 pub use archive::{
-    ArchivedLog, Compressed, archive_dir, archived_log, archived_logs, commit, compress_log, restore, sweep_partial,
+    ARCHIVE_DIR_ENV, ArchivedLog, Compressed, archive_dir, archive_path, archive_reachable, archived_log,
+    archived_logs, commit, compress_log, default_archive_path, restore, set_archive_dir, set_archive_dir_from_env,
+    sweep_partial,
 };
+pub use relocate::{copy_replace, move_archives, validate_archive_dir};
 
 use crate::context::{DirectoryIndex, FileAreaEntry, FileAreaIndex, LogAreaCache, parse_log_filename};
 use crate::game_data::{Difficulty, is_pvp_area};

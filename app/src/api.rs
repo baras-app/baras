@@ -7,6 +7,8 @@ use serde::Serialize;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
+use baras_types::history::OpenOutcome;
+
 use crate::types::{AppConfig, MirrorAbility, OverlayStatus, OverlayType, SessionInfo};
 use crate::utils::js_set;
 
@@ -532,19 +534,19 @@ pub async fn refresh_file_sizes() {
 
 /// Open a historical log file (pauses live tailing)
 /// Queue a historical open. `Ok(false)` means that file is already being opened.
-pub async fn open_historical_file(path: &str) -> Result<bool, String> {
+pub async fn open_historical_file(path: &str) -> Result<OpenOutcome, String> {
     let result = try_invoke("open_historical_file", build_args("path", &path)).await?;
-    Ok(result.as_bool().unwrap_or(true))
+    Ok(from_js(result).unwrap_or(OpenOutcome::Parsing))
 }
 
 /// Open a historical log and focus `encounter_id` in the Data Explorer once loaded
 /// (backend emits `select-encounter` after the parse completes).
-pub async fn open_historical_encounter(path: &str, encounter_id: u64) -> Result<bool, String> {
+pub async fn open_historical_encounter(path: &str, encounter_id: u64) -> Result<OpenOutcome, String> {
     let args = js_sys::Object::new();
     js_set(&args, "path", &JsValue::from_str(path));
     js_set(&args, "selectEncounter", &JsValue::from_f64(encounter_id as f64));
     let result = try_invoke("open_historical_file", args.into()).await?;
-    Ok(result.as_bool().unwrap_or(true))
+    Ok(from_js(result).unwrap_or(OpenOutcome::Parsing))
 }
 
 /// Resume live tailing mode
@@ -1384,6 +1386,33 @@ pub async fn pick_log_directory() -> Option<String> {
     from_js(result).unwrap_or(None)
 }
 
+pub async fn pick_archive_directory() -> Option<String> {
+    let result = invoke("pick_archive_directory", JsValue::NULL).await;
+    from_js(result).unwrap_or(None)
+}
+
+/// The archive folder in use (the default one when none is chosen)
+pub async fn get_archive_directory() -> Option<String> {
+    from_js(invoke("get_archive_directory", JsValue::NULL).await)
+}
+
+/// Switch the archive folder (None = default) and move every archive there
+pub async fn set_archive_directory(path: Option<&str>) -> Result<baras_types::history::ArchiveMoveReport, String> {
+    let result = try_invoke("set_archive_directory", build_args("path", &path)).await?;
+    from_js(result).ok_or_else(|| "Failed to parse response".to_string())
+}
+
+/// Move archives a previous move left in `from`
+pub async fn retry_archive_move(from: &str) -> Result<baras_types::history::ArchiveMoveReport, String> {
+    let result = try_invoke("retry_archive_move", build_args("from", from)).await?;
+    from_js(result).ok_or_else(|| "Failed to parse response".to_string())
+}
+
+/// Whether the folder is inside OneDrive (always false off Windows)
+pub async fn is_onedrive_path(path: &str) -> bool {
+    from_js(invoke("is_onedrive_path", build_args("path", path)).await).unwrap_or(false)
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Updater Commands
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1401,11 +1430,11 @@ pub async fn install_update() -> Result<(), String> {
 // Re-export query types from shared types crate
 pub use baras_types::{
     AbilityBreakdown, AbilityUsageRow, BreakdownMode, CombatLogFilters, CombatLogFindMatch, CombatLogRow,
-    CombatLogSortColumn, DamageTakenSummary, DataTab, DeathRecap, DeathRecapEventKind, EffectChartData,
-    EffectUptimeCell, EffectWindow, EncounterRatings, EncounterTimeline, EntityBreakdown, GroupMetric, GroupTimeSeries,
-    GroupedEntityNames, HpPoint, NpcHealthRow, NpcSpawn, PhaseSegment, PlayerDeath, PvpFaction, RaidDebuffCell,
-    RaidDebuffReport, RaidOverviewRow, ReplayData, RotationAnalysis, SortDirection, ThreatReport, TimeRange,
-    TimeSeriesPoint,
+    CombatLogSortColumn, DamageTakenSummary, DataTab, DeathRecap, DeathRecapEventKind, DefensiveReport,
+    EffectChartData, EffectUptimeCell, EffectWindow, EncounterRatings, EncounterTimeline, EntityBreakdown, GroupMetric,
+    GroupTimeSeries, GroupedEntityNames, HpPoint, NpcHealthRow, NpcSpawn, PhaseSegment, PlayerDeath, PvpFaction,
+    RaidDebuffCell, RaidDebuffReport, RaidOverviewRow, ReplayData, RotationAnalysis, SortDirection, ThreatReport,
+    TimeRange, TimeSeriesPoint,
 };
 
 /// Query ability breakdown for an encounter and data tab.
@@ -1547,6 +1576,13 @@ pub async fn query_replay(encounter_idx: Option<u32>) -> Option<ReplayData> {
         &encounter_idx.map_or(JsValue::NULL, |i| JsValue::from_f64(i as f64)),
     );
     from_js(invoke_query("query_replay", obj.into()).await)
+}
+
+/// Timers and alerts of a boss fight, replayed from its log lines (Replay tab).
+pub async fn query_replay_timers(encounter_idx: u32) -> baras_types::ReplayTimers {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "encounterIdx", &JsValue::from_f64(encounter_idx as f64));
+    from_js(invoke("query_replay_timers", obj.into()).await).unwrap_or_default()
 }
 
 /// Replay maps of the boss fought in an encounter, downloaded when needed.
@@ -1906,6 +1942,21 @@ pub async fn query_damage_taken_summary(
     js_set(&obj, "entityTypes", &to_js(&entity_types));
     let result = invoke_query("query_damage_taken_summary", obj.into()).await;
     from_js(result)
+}
+
+/// What landed on a player while their own defensives were up.
+pub async fn query_defensive_windows(
+    encounter_idx: Option<u32>,
+    player: &str,
+    time_range: Option<&TimeRange>,
+    duration_secs: f32,
+) -> Option<DefensiveReport> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "player", &JsValue::from_str(player));
+    js_set(&obj, "timeRange", &to_js(&time_range));
+    js_set(&obj, "durationSecs", &JsValue::from_f64(duration_secs as f64));
+    from_js(invoke_query("query_defensive_windows", obj.into()).await)
 }
 
 /// Query rotation analysis for a player in an encounter.

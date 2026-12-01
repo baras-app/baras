@@ -198,9 +198,11 @@ pub async fn next_animation_frame() {
 }
 
 /// Click anywhere in the plot area (not just on a drawn item) → `handler`
-/// gets the first non-null data item of the x-axis column under the cursor,
-/// i.e. what an axis-trigger tooltip shows there. Needs a category x-axis
-/// with series data aligned to it. Replaces the chart's previous handler.
+/// gets the data item in the x-axis column under the cursor whose value is
+/// nearest the cursor's height (several series can share a column). Series
+/// marked `silent` (decoration such as an average line) are skipped. Needs a
+/// category x-axis with series data aligned to it. Replaces the chart's
+/// previous handler.
 pub fn on_column_click(chart: &JsValue, handler: &Closure<dyn FnMut(JsValue)>) {
     const INSTALL: &str = "var zr = chart.getZr();\
         if (chart.__columnClick) zr.off('click', chart.__columnClick);\
@@ -208,11 +210,16 @@ pub fn on_column_click(chart: &JsValue, handler: &Closure<dyn FnMut(JsValue)>) {
           var pt = [e.offsetX, e.offsetY];\
           if (!chart.containPixel('grid', pt)) return;\
           var i = Math.round(chart.convertFromPixel({ xAxisIndex: 0 }, e.offsetX));\
-          var series = chart.getOption().series || [];\
+          var y = chart.convertFromPixel({ yAxisIndex: 0 }, e.offsetY);\
+          var series = chart.getOption().series || [], best = null, gap = Infinity;\
           for (var k = 0; k < series.length; k++) {\
+            if (series[k].silent) continue;\
             var d = (series[k].data || [])[i];\
-            if (d !== null && d !== undefined) { cb(d); return; }\
+            if (d === null || d === undefined) continue;\
+            var v = typeof d === 'object' ? d.value : d, g = Math.abs(v - y);\
+            if (best === null || g < gap) { best = d; gap = g; }\
           }\
+          if (best !== null) cb(best);\
         };\
         zr.on('click', chart.__columnClick);";
     let install = js_sys::Function::new_with_args("chart, cb", INSTALL);

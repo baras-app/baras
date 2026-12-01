@@ -251,15 +251,10 @@ fn read_cache_file(path: &str) -> Option<RatingTable> {
 
 fn write_cache_file(path: &str, table: &RatingTable) {
     let Some(file) = cache_file(path) else { return };
-    let written = file
-        .parent()
-        .map_or(Ok(()), std::fs::create_dir_all)
-        .and_then(|_| serde_json::to_vec(table).map_err(std::io::Error::other))
-        // Whole file or nothing, so a crash can't leave half a table behind
-        .and_then(|json| {
-            let tmp = file.with_extension("tmp");
-            std::fs::write(&tmp, json).and_then(|_| std::fs::rename(&tmp, &file))
-        });
+    // Whole file or nothing, so a crash can't leave half a table behind
+    let written = serde_json::to_vec(table)
+        .map_err(std::io::Error::other)
+        .and_then(|json| baras_core::atomic_write::write_atomic(&file, &json));
     // The table still serves from memory; it is fetched again next launch
     if let Err(e) = written {
         warn!("Could not cache Parsely ratings at {}: {e}", file.display());

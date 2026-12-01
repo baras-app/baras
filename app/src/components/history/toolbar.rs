@@ -12,6 +12,7 @@ use baras_types::history::PullFilter;
 
 use crate::api;
 use crate::components::class_icons::get_role_icon;
+use crate::components::{ToastSeverity, use_toast};
 
 /// Roles: filter value, label, role icon file (see `class_icons::get_role_icon`)
 const ROLES: [(&str, &str, &str); 3] = [
@@ -70,13 +71,16 @@ fn extra_active(f: &PullFilter, runs: bool) -> usize {
             .filter(|v| !v.is_empty())
             .count()
         + usize::from(f.kills_only)
+        // A remembered preference, but still narrowing: keep it visible on the badge
+        + usize::from(!runs && f.min_pull_secs > 0)
         + usize::from(runs && f.timed_only)
         + usize::from(f.show_hidden)
 }
 
 /// Everything narrowing the view, segmented toggles included (Clear button)
 fn active_count(f: &PullFilter, runs: bool) -> usize {
-    extra_active(f, runs)
+    // Clear keeps the pull threshold, so it is not something Clear would undo
+    extra_active(f, runs) - usize::from(!runs && f.min_pull_secs > 0)
         + [&f.tier, &f.group_size, &f.role]
             .iter()
             .filter(|v| !v.is_empty())
@@ -87,6 +91,7 @@ fn active_count(f: &PullFilter, runs: bool) -> usize {
 /// across a night and "kills only" means fully cleared runs.
 #[component]
 pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
+    let mut toast = use_toast();
     // Option lists are unfiltered, so they only need fetching once per mount
     let options = use_resource(move || async move {
         api::get_pull_history_overview(&PullFilter::default())
@@ -166,10 +171,17 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                     disabled: active == 0,
                     title: "Show everything: any difficulty, size and role, and nothing under More filters (X)",
                     "data-shortcut": "x",
-                    // The flashpoints switch is a remembered preference, not a filter to clear
+                    // Remembered preferences, not filters to clear
                     onclick: move |_| {
-                        let flashpoints = filter.peek().flashpoints;
-                        filter.set(PullFilter { flashpoints, ..PullFilter::default() });
+                        let (flashpoints, min_pull_secs) = {
+                            let f = filter.peek();
+                            (f.flashpoints, f.min_pull_secs)
+                        };
+                        filter.set(PullFilter {
+                            flashpoints,
+                            min_pull_secs,
+                            ..PullFilter::default()
+                        });
                     },
                     i { class: "fa-solid fa-filter-circle-xmark" }
                     " Clear filters"
@@ -202,6 +214,27 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                         class: "history-switch",
                         checked: f.show_hidden,
                         on_change: move |checked: bool| filter.write().show_hidden = checked,
+                    }
+                }
+                if !runs {
+                    label { class: "history-min-secs", title: "Leave out short pulls (0 = keep all); remembered across restarts",
+                        "Ignore pulls under"
+                        input {
+                            r#type: "number",
+                            class: "pull-history-date",
+                            min: "0",
+                            value: "{f.min_pull_secs}",
+                            onchange: move |e| {
+                                let secs = e.value().trim().parse::<u32>().unwrap_or(0);
+                                filter.write().min_pull_secs = secs;
+                                spawn(async move {
+                                    if let Err(err) = api::patch_config(|cfg| cfg.history_min_pull_secs = secs).await {
+                                        toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
+                                    }
+                                });
+                            },
+                        }
+                        "s"
                     }
                 }
                 MultiSelect {

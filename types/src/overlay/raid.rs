@@ -50,7 +50,7 @@ fn default_max_effects() -> u8 {
     4
 }
 fn default_effect_size() -> f32 {
-    14.0
+    24.0
 }
 fn default_effect_offset() -> f32 {
     3.0
@@ -71,7 +71,7 @@ impl Default for RaidOverlaySettings {
             grid_columns: 2,
             grid_rows: 4,
             max_effects_per_frame: 4,
-            effect_size: 14.0,
+            effect_size: default_effect_size(),
             effect_vertical_offset: 3.0,
             effect_horizontal_offset: 3.0,
             frame_bg_color: overlay_colors::FRAME_BG,

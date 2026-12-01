@@ -11,7 +11,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors};
+use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors, draw_icon_wipe};
 
 /// Layout direction for effects display
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -453,16 +453,10 @@ impl EffectsABOverlay {
             // Draw icon
             let has_icon = self.draw_icon(effect, x, y, icon_size, icon_size_u32);
 
-            // Clock wipe overlay
-            let progress = effect.progress();
-            let overlay_height = icon_size * (1.0 - progress);
-            if overlay_height > 1.0 {
-                self.frame
-                    .fill_rect(x, y, icon_size, overlay_height, color_from_rgba([0, 0, 0, 140]));
-            }
+            draw_icon_wipe(&mut self.frame, x, y, icon_size, effect.progress());
 
             // Border (after wipe so it stays bright); colored squares use the
-            // effect's own color so identity survives the wipe darkening
+            // effect's own color so identity survives the wipe
             let border = if effect.inactive {
                 color_from_rgba([160, 160, 160, 160])
             } else if has_icon {
@@ -470,6 +464,7 @@ impl EffectsABOverlay {
             } else {
                 color_from_rgba([effect.color[0], effect.color[1], effect.color[2], 255])
             };
+            self.frame.stroke_icon_outline(x, y, icon_size, 3.0, 1.0);
             self.frame
                 .stroke_rounded_rect(x, y, icon_size, icon_size, 3.0, 1.0, border);
 
@@ -493,7 +488,7 @@ impl EffectsABOverlay {
                 let name_y = y + icon_size + name_font_size + 2.0;
 
                 self.frame
-                    .draw_text_glowed(&name, name_x, name_y, name_font_size, colors::white());
+                    .draw_text_heavy(&name, name_x, name_y, name_font_size, colors::white(), false);
                 text_y_offset = name_font_size + 2.0;
             }
 
@@ -506,7 +501,7 @@ impl EffectsABOverlay {
                 let source_y = y + icon_size + source_font_size + 2.0 + text_y_offset;
 
                 self.frame
-                    .draw_text_glowed(&source, source_x, source_y, source_font_size, colors::white());
+                    .draw_text_heavy(&source, source_x, source_y, source_font_size, colors::white(), false);
             }
 
             x += icon_size + spacing;
@@ -632,16 +627,10 @@ impl EffectsABOverlay {
             // Draw icon
             let has_icon = self.draw_icon(effect, x, y, icon_size, icon_size_u32);
 
-            // Clock wipe overlay
-            let progress = effect.progress();
-            let overlay_height = icon_size * (1.0 - progress);
-            if overlay_height > 1.0 {
-                self.frame
-                    .fill_rect(x, y, icon_size, overlay_height, color_from_rgba([0, 0, 0, 140]));
-            }
+            draw_icon_wipe(&mut self.frame, x, y, icon_size, effect.progress());
 
             // Border; colored squares use the effect's own color so identity
-            // survives the wipe darkening
+            // survives the wipe
             let border = if effect.inactive {
                 color_from_rgba([160, 160, 160, 160])
             } else if has_icon {
@@ -649,6 +638,7 @@ impl EffectsABOverlay {
             } else {
                 color_from_rgba([effect.color[0], effect.color[1], effect.color[2], 255])
             };
+            self.frame.stroke_icon_outline(x, y, icon_size, 3.0, 1.0);
             self.frame
                 .stroke_rounded_rect(x, y, icon_size, icon_size, 3.0, 1.0, border);
 
@@ -669,18 +659,19 @@ impl EffectsABOverlay {
                 let name_y = text_y - font_size * 0.3;
                 let name = self.frame.truncate_to_width(&effect.name, text_max, font_size, false);
                 self.frame
-                    .draw_text_glowed(&name, text_x, name_y, font_size, colors::white());
+                    .draw_text_heavy(&name, text_x, name_y, font_size, colors::white(), false);
 
                 // Source/target label below effect name
                 if let Some(label) = effect.entity_label() {
                     let source_font_size = font_size * 0.8;
                     let label = self.frame.truncate_to_width(&label, text_max, source_font_size, false);
-                    self.frame.draw_text_glowed(
+                    self.frame.draw_text_heavy(
                         &label,
                         text_x,
                         name_y + font_size + 2.0,
                         source_font_size,
                         colors::white(),
+                        false,
                     );
                 }
             } else {
@@ -688,12 +679,13 @@ impl EffectsABOverlay {
                 if let Some(label) = effect.entity_label() {
                     let source_font_size = font_size * 0.8;
                     let label = self.frame.truncate_to_width(&label, text_max, source_font_size, false);
-                    self.frame.draw_text_glowed(
+                    self.frame.draw_text_heavy(
                         &label,
                         text_x,
                         text_y + font_size / 3.0,
                         source_font_size,
                         colors::white(),
+                        false,
                     );
                 }
             }
@@ -942,22 +934,27 @@ impl EffectsABOverlay {
     fn draw_stack_priority(&mut self, effect: &EffectABEntry, x: f32, y: f32, icon_size: f32, font_size: f32) {
         let stack_text = format!("{}", effect.stacks);
         let stack_font_size = font_size * 1.9;
-        let text_width = self.frame.measure_text(&stack_text, stack_font_size).0;
+        let text_width = self.frame.measure_icon_text(&stack_text, stack_font_size);
         let text_x = x + (icon_size - text_width) / 2.0;
         let text_y = y + icon_size / 2.0 + stack_font_size / 3.0;
 
         self.frame
-            .draw_text_glowed(&stack_text, text_x, text_y, stack_font_size, colors::white());
+            .draw_icon_text(&stack_text, text_x, text_y, stack_font_size, colors::white());
 
         // Timer small in top-right corner
         if self.config.show_countdown && effect.show_countdown && effect.total_secs > 0.0 {
             let time_text = effect.format_time(self.european_number_format);
             let time_font_size = font_size * 0.9;
-            let time_x = x + icon_size - self.frame.measure_text(&time_text, time_font_size).0 - 2.0;
+            let time_x = x + icon_size - self.frame.measure_icon_text(&time_text, time_font_size) - 2.0;
             let time_y = y + time_font_size + 2.0;
 
-            self.frame
-                .draw_text_glowed(&time_text, time_x, time_y, time_font_size, colors::icon_countdown());
+            self.frame.draw_icon_badge(
+                &time_text,
+                time_x,
+                time_y,
+                time_font_size,
+                colors::countdown(effect.remaining_secs),
+            );
         }
 
         // Budget text top-left corner (top-right has timer in stack priority)
@@ -966,7 +963,7 @@ impl EffectsABOverlay {
             let bx = x + 2.0;
             let by = y + budget_size + 2.0;
             self.frame
-                .draw_text_glowed(&budget, bx, by, budget_size, colors::white());
+                .draw_icon_badge(&budget, bx, by, budget_size, colors::white());
         }
     }
 
@@ -974,33 +971,38 @@ impl EffectsABOverlay {
     fn draw_normal_mode(&mut self, effect: &EffectABEntry, x: f32, y: f32, icon_size: f32, font_size: f32) {
         if self.config.show_countdown && effect.show_countdown && effect.total_secs > 0.0 {
             let time_text = effect.format_time(self.european_number_format);
-            let text_width = self.frame.measure_text(&time_text, font_size).0;
+            let text_width = self.frame.measure_icon_text(&time_text, font_size);
             let text_x = x + (icon_size - text_width) / 2.0;
             let text_y = y + icon_size / 2.0 + font_size * 0.4;
 
-            self.frame
-                .draw_text_glowed(&time_text, text_x, text_y, font_size, colors::icon_countdown());
+            self.frame.draw_icon_text(
+                &time_text,
+                text_x,
+                text_y,
+                font_size,
+                colors::countdown(effect.remaining_secs),
+            );
         }
 
         // Budget text (elapsed/max) top-right corner
         if let Some(budget) = effect.format_budget() {
             let budget_size = font_size * 0.7;
-            let bw = self.frame.measure_text(&budget, budget_size).0;
+            let bw = self.frame.measure_icon_text(&budget, budget_size);
             let bx = x + icon_size - bw - 2.0;
             let by = y + budget_size + 2.0;
             self.frame
-                .draw_text_glowed(&budget, bx, by, budget_size, colors::white());
+                .draw_icon_badge(&budget, bx, by, budget_size, colors::white());
         }
 
         // Stack count in bottom-right corner
         if effect.stacks >= 1 {
             let stack_text = format!("{}", effect.stacks);
             let stack_font_size = font_size * 0.9;
-            let stack_x = x + icon_size - self.frame.measure_text(&stack_text, stack_font_size).0 - 2.0;
+            let stack_x = x + icon_size - self.frame.measure_icon_text(&stack_text, stack_font_size) - 2.0;
             let stack_y = y + icon_size - 3.0;
 
             self.frame
-                .draw_text_glowed(&stack_text, stack_x, stack_y, stack_font_size, colors::white());
+                .draw_icon_badge(&stack_text, stack_x, stack_y, stack_font_size, colors::white());
         }
     }
 }

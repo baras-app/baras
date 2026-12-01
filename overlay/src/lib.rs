@@ -28,6 +28,7 @@
 //! └─────────────────────────────────────────────────────┘
 //! ```
 
+pub mod animation;
 pub mod capture;
 pub mod class_icons;
 pub mod frame;

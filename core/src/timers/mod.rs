@@ -22,6 +22,7 @@ mod error;
 mod manager;
 mod matching;
 mod preferences;
+mod replay;
 mod signal_handlers;
 
 #[cfg(test)]
@@ -39,6 +40,7 @@ pub use preferences::{
     CounterPreference, PhasePreference, PreferencesError, TimerPreference, TimerPreferences, boss_counter_key,
     boss_phase_key, boss_timer_key, standalone_timer_key,
 };
+pub use replay::{ReplayLines, replay_timers};
 
 use std::path::Path;
 

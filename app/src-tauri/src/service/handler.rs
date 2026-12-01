@@ -20,8 +20,8 @@ use baras_core::query::{
 };
 use baras_types::ReplayEntityKind;
 use baras_types::history::{
-    CleanupPlan, CleanupReport, ContentTag, HistoryStatus, LibraryRow, LogStatus, ParselyUpload, PullFilter,
-    PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
+    ArchiveMoveReport, CleanupPlan, CleanupReport, ContentTag, HistoryStatus, LibraryRow, LogStatus, OpenOutcome,
+    ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
 };
 use tauri::{AppHandle, Emitter};
 
@@ -322,6 +322,8 @@ impl ServiceHandle {
 
     /// Decompress an archived log back into the log directory.
     pub async fn restore_log(&self, filename: String) -> Result<PathBuf, String> {
+        // Held for the whole restore, so a move or cleanup can't start mid-way
+        let _busy = super::archive_move::Busy::take(&self.shared.archive_busy)?;
         let log_dir = PathBuf::from(self.config().await.log_directory);
         let mut directory = self.shared.directory_index.write().await;
         let mut areas = self.shared.area_cache.write().await;
@@ -345,6 +347,13 @@ impl ServiceHandle {
     /// Delete logs (raw or archived) with everything they own, favorites
     /// included: a deliberate delete outranks the favorite guard.
     pub async fn delete_logs(&self, paths: Vec<PathBuf>) -> baras_types::history::DeleteReport {
+        // An archive deleted while a move copies it would reappear in the new folder
+        let Ok(_busy) = super::archive_move::Busy::take(&self.shared.archive_busy) else {
+            return baras_types::history::DeleteReport {
+                failed: paths.iter().map(|p| p.display().to_string()).collect(),
+                ..Default::default()
+            };
+        };
         let live = self.active_file_path().await;
         let report = cleanup::with_library(&self.shared, live.as_deref(), |lib| {
             for name in paths.iter().filter_map(|p| p.file_name().and_then(|f| f.to_str())) {
@@ -368,10 +377,19 @@ impl ServiceHandle {
         cleanup::apply(&self.shared, &self.app_handle, &paths, &[]).await
     }
 
-    /// Refresh file sizes in the directory index (fast stat-only, no re-parsing)
+    pub async fn set_archive_directory(&self, path: Option<String>) -> Result<ArchiveMoveReport, String> {
+        super::archive_move::change_folder(&self.shared, &self.app_handle, path).await
+    }
+
+    pub async fn retry_archive_move(&self, from: String) -> Result<ArchiveMoveReport, String> {
+        super::archive_move::retry(&self.shared, &self.app_handle, from).await
+    }
+
+    /// Re-stat the live log: it is the only one still growing
     pub async fn refresh_file_sizes(&self) {
-        let mut index = self.shared.directory_index.write().await;
-        index.refresh_file_sizes();
+        if let Some(live) = super::cleanup::live_path(&self.shared).await {
+            self.shared.directory_index.write().await.refresh_file_size(&live);
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -400,8 +418,16 @@ impl ServiceHandle {
         let latency_changed = old_config.latency_ms != config.latency_ms;
         let new_alacrity = config.alacrity_percent;
         let new_latency = config.latency_ms;
+        baras_overlay::colors::set_color_vision(&config.display.color_vision);
+        baras_overlay::animation::set_enabled(config.overlay_settings.animations);
 
-        *self.shared.config.write().await = config.clone();
+        {
+            // Against the config in the lock: a move may have changed the
+            // archive folder since `old_config` was read
+            let mut current = self.shared.config.write().await;
+            config.keep_backend_owned(&current);
+            *current = config.clone();
+        }
         if let Err(e) = config.save() {
             tracing::error!(error = %e, "Failed to save configuration");
         }
@@ -683,9 +709,15 @@ impl ServiceHandle {
 
     /// Every recorded warzone match and arena round, newest first.
     pub async fn pvp_matches(&self) -> Vec<baras_types::history::PvpMatchRow> {
-        self.with_pull_index(|index| index.pvp_matches())
+        let mut rows = self
+            .with_pull_index(|index| index.pvp_matches())
             .await
-            .unwrap_or_default()
+            .unwrap_or_default();
+        let meta = self.shared.library_meta.locked();
+        for r in &mut rows {
+            r.hidden = meta.is_pull_hidden(&r.filename, r.start_ms);
+        }
+        rows
     }
 
     /// Every recorded training dummy kill, newest first, rated on Parsely.
@@ -979,14 +1011,29 @@ impl ServiceHandle {
     /// Open a historical file (pauses live tailing)
     /// Queue a historical open. Returns `Ok(false)` when the same file is
     /// already queued or being parsed, so the click is a no-op.
-    pub async fn open_historical_file(&self, path: PathBuf, select_encounter: Option<u64>) -> Result<bool, String> {
+    pub async fn open_historical_file(
+        &self,
+        path: PathBuf,
+        select_encounter: Option<u64>,
+    ) -> Result<OpenOutcome, String> {
+        if self.shared.pending_opens.locked().contains(&path) {
+            return Ok(OpenOutcome::AlreadyParsing);
+        }
+        // A pull of the log already loaded (historical or live): just focus it.
+        // Whole-log opens still re-parse, since only the select event switches tabs.
+        if let Some(id) = select_encounter
+            && self.active_file_path().await.as_ref() == Some(&path)
+        {
+            let _ = self.app_handle.emit("select-encounter", id);
+            return Ok(OpenOutcome::AlreadyOpen);
+        }
         if !self.shared.pending_opens.locked().insert(path.clone()) {
-            return Ok(false);
+            return Ok(OpenOutcome::AlreadyParsing);
         }
         self.cmd_tx
             .send(ServiceCommand::OpenHistoricalFile { path, select_encounter })
             .await
-            .map(|()| true)
+            .map(|()| OpenOutcome::Parsing)
             .map_err(|e| e.to_string())
     }
 
@@ -1204,6 +1251,20 @@ impl ServiceHandle {
         let ctx = self.register_encounter(encounter_idx).await?;
         ctx.query()
             .effect_uptime_by_target(&source, time_range.as_ref(), duration_secs)
+            .await
+    }
+
+    /// What landed on a player while their own defensives were up (Damage Taken tab).
+    pub async fn query_defensive_windows(
+        &self,
+        encounter_idx: Option<u32>,
+        player: String,
+        time_range: Option<TimeRange>,
+        duration_secs: f32,
+    ) -> Result<baras_types::DefensiveReport, String> {
+        let ctx = self.register_encounter(encounter_idx).await?;
+        ctx.query()
+            .defensive_windows(&player, time_range.as_ref(), duration_secs)
             .await
     }
 

@@ -21,6 +21,9 @@ use tiny_skia::Color;
 /// Flat margin list overlays keep inside the window border
 const EDGE_MARGIN: f32 = 2.0;
 
+/// Heavy-outline text at or above this size (px) gets a second outline ring
+const HEAVY_TEXT_THICK_OUTLINE_SIZE: f32 = 14.0;
+
 /// A frame wrapper around an overlay window that handles common rendering
 pub struct OverlayFrame {
     window: OverlayWindow,
@@ -90,6 +93,15 @@ impl OverlayFrame {
     /// Set the background colour, border and corner radius
     pub fn set_style(&mut self, style: FrameStyle) {
         self.style = style;
+    }
+
+    /// A content color with its alpha scaled by the style's content opacity
+    #[inline]
+    fn fade(&self, mut color: Color) -> Color {
+        if self.style.content_opacity < 255 {
+            color.apply_opacity(f32::from(self.style.content_opacity) / 255.0);
+        }
+        color
     }
 
     /// Set the overlay label (shown in move mode)
@@ -322,7 +334,10 @@ impl OverlayFrame {
         };
         let b = layout.bounds;
         if layout.fits(self.width() as f32 - edge) {
+            // Controls, not content: drawn at full opacity
+            let content_opacity = std::mem::replace(&mut self.style.content_opacity, 255);
             self.draw_steppers(&steppers, &layout, self.held_step.map(|(step, _)| step));
+            self.style.content_opacity = content_opacity;
             self.set_interactive_region(Some((b.x as i32, b.y as i32, b.w.ceil() as u32, b.h.ceil() as u32)));
             self.stepper_region = true;
         } else {
@@ -401,19 +416,114 @@ impl OverlayFrame {
         bold: bool,
         italic: bool,
     ) {
-        let shadow_color = crate::widgets::colors::text_shadow();
-        let d = 1.0_f32;
-        for &(dx, dy) in &[
-            (-d, -d),
-            (0.0, -d),
-            (d, -d),
-            (-d, 0.0),
-            (d, 0.0),
-            (-d, d),
-            (0.0, d),
-            (d, d),
-        ] {
-            self.draw_text_styled(text, x + dx, y + dy, font_size, shadow_color, bold, italic);
+        self.draw_text_outlined(text, x, y, font_size, color, bold, italic, colors::text_shadow(), 1);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Heavy outline: text over icons or floating over the game world
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// Text with a near-opaque outline that gains a second ring at larger
+    /// sizes, for text with no solid backing (over icons, or over the game
+    /// when the background is transparent). Doesn't change layout; the outline
+    /// fades with the text's own alpha. `x`/`y` are left and baseline
+    pub fn draw_text_heavy(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color, bold: bool) {
+        let rings = if font_size >= HEAVY_TEXT_THICK_OUTLINE_SIZE {
+            2
+        } else {
+            1
+        };
+        self.draw_text_heavy_rings(text, x, y, font_size, color, bold, rings);
+    }
+
+    fn draw_text_heavy_rings(
+        &mut self,
+        text: &str,
+        x: f32,
+        y: f32,
+        font_size: f32,
+        color: Color,
+        bold: bool,
+        rings: u8,
+    ) {
+        let mut shadow = colors::text_outline_heavy();
+        shadow.apply_opacity(color.alpha());
+        self.draw_text_outlined(text, x, y, font_size, color, bold, false, shadow, rings);
+    }
+
+    /// Width of icon text, which is drawn bold
+    pub fn measure_icon_text(&mut self, text: &str, font_size: f32) -> f32 {
+        self.measure_text_styled(text, font_size, true, false).0
+    }
+
+    /// Text over an icon (countdowns, stacks, charges): bold with the heavy outline
+    pub fn draw_icon_text(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
+        self.draw_text_heavy(text, x, y, font_size, color, true);
+    }
+
+    /// `draw_icon_text` with a single outline ring at any size, for dense
+    /// layouts of small squares (raid frames) where a thick halo adds clutter
+    pub fn draw_icon_text_thin(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
+        self.draw_text_heavy_rings(text, x, y, font_size, color, true, 1);
+    }
+
+    /// Dark ring just outside an icon so it stands out on bright game scenes,
+    /// matching the heavy text outline. Leaves room for the icon's own inner
+    /// border. `radius` is the icon's corner radius; `alpha` fades the ring (0-1)
+    pub fn stroke_icon_outline(&mut self, x: f32, y: f32, size: f32, radius: f32, alpha: f32) {
+        let ring = (size / 16.0).max(1.0);
+        let mut color = colors::text_outline_heavy();
+        color.apply_opacity(alpha);
+        let half = ring / 2.0;
+        self.stroke_rounded_rect(x - half, y - half, size + ring, size + ring, radius + half, ring, color);
+    }
+
+    /// Icon text on a dark rounded plate, for corner counts (stacks, charges,
+    /// budgets) that must read on any icon. Same position arguments as `draw_icon_text`
+    pub fn draw_icon_badge(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
+        let width = self.measure_icon_text(text, font_size);
+        // Digits sit on the baseline with no descenders: the plate covers cap height
+        let cap = font_size * 0.75;
+        let pad = (font_size * 0.15).max(1.0);
+        self.fill_rounded_rect(
+            x - pad,
+            y - cap - pad,
+            width + pad * 2.0,
+            cap + pad * 2.0,
+            pad,
+            colors::icon_badge_bg(),
+        );
+        self.draw_icon_text(text, x, y, font_size, color);
+    }
+
+    /// Text drawn over copies of itself in `shadow_color`, offset in all 8
+    /// directions at 1..=`rings` pixels
+    fn draw_text_outlined(
+        &mut self,
+        text: &str,
+        x: f32,
+        y: f32,
+        font_size: f32,
+        color: Color,
+        bold: bool,
+        italic: bool,
+        shadow_color: Color,
+        rings: u8,
+    ) {
+        for ring in 1..=rings {
+            let d = f32::from(ring);
+            for (dx, dy) in [
+                (-d, -d),
+                (0.0, -d),
+                (d, -d),
+                (-d, 0.0),
+                (d, 0.0),
+                (-d, d),
+                (0.0, d),
+                (d, d),
+            ] {
+                self.draw_text_styled(text, x + dx, y + dy, font_size, shadow_color, bold, italic);
+            }
         }
         self.draw_text_styled(text, x, y, font_size, color, bold, italic);
     }
@@ -484,6 +594,7 @@ impl OverlayFrame {
             dest_y,
             dest_width,
             dest_height,
+            self.style.content_opacity,
         );
     }
 
@@ -538,22 +649,23 @@ impl OverlayFrame {
 
     /// Draw a filled rectangle
     pub fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Color) {
-        self.window.fill_rect(x, y, w, h, color);
+        self.window.fill_rect(x, y, w, h, self.fade(color));
+    }
+
+    /// Draw a filled diamond centered at (cx, cy)
+    pub fn fill_diamond(&mut self, cx: f32, cy: f32, radius: f32, color: Color) {
+        self.window.fill_diamond(cx, cy, radius, self.fade(color));
     }
 
     /// Draw a filled rounded rectangle
-    /// Draw a filled diamond centered at (cx, cy)
-    pub fn fill_diamond(&mut self, cx: f32, cy: f32, radius: f32, color: Color) {
-        self.window.fill_diamond(cx, cy, radius, color);
-    }
-
     pub fn fill_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
-        self.window.fill_rounded_rect(x, y, w, h, radius, color);
+        self.window.fill_rounded_rect(x, y, w, h, radius, self.fade(color));
     }
 
     /// Draw a filled rectangle with per-corner radii
     pub fn fill_corner_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radii: CornerRadii, color: Color) {
-        self.window.fill_corner_rounded_rect(x, y, w, h, radii, color);
+        self.window
+            .fill_corner_rounded_rect(x, y, w, h, radii, self.fade(color));
     }
 
     /// Draw a filled rounded rectangle with a horizontal linear gradient
@@ -571,6 +683,7 @@ impl OverlayFrame {
         start_color: Color,
         end_color: Color,
     ) {
+        let (start_color, end_color) = (self.fade(start_color), self.fade(end_color));
         self.window
             .fill_rounded_rect_gradient(x, y, w, h, radius, grad_x0, grad_x1, start_color, end_color);
     }
@@ -586,7 +699,8 @@ impl OverlayFrame {
         stroke_width: f32,
         color: Color,
     ) {
-        self.window.stroke_rounded_rect(x, y, w, h, radius, stroke_width, color);
+        self.window
+            .stroke_rounded_rect(x, y, w, h, radius, stroke_width, self.fade(color));
     }
 
     /// Stroke a rectangle outline with per-corner radii
@@ -601,12 +715,13 @@ impl OverlayFrame {
         color: Color,
     ) {
         self.window
-            .stroke_corner_rounded_rect(x, y, w, h, radii, stroke_width, color);
+            .stroke_corner_rounded_rect(x, y, w, h, radii, stroke_width, self.fade(color));
     }
 
     /// Stroke an open folder-tab outline (rounded top + sides, open bottom)
     pub fn stroke_tab_outline(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, stroke_width: f32, color: Color) {
-        self.window.stroke_tab_outline(x, y, w, h, radius, stroke_width, color);
+        self.window
+            .stroke_tab_outline(x, y, w, h, radius, stroke_width, self.fade(color));
     }
 
     /// Draw a dashed rounded rectangle outline (useful for alignment guides)

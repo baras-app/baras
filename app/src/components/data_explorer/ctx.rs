@@ -112,6 +112,8 @@ pub(super) struct ExplorerCtx {
     /// Replay maps of the selected encounter's boss, with the encounter they are for
     pub replay_maps: Signal<(Option<u32>, baras_types::ReplayMaps)>,
     pub dt_summary: Signal<Option<DamageTakenSummary>>,
+    /// Damage Taken shows the Defensives view instead of the ability table
+    pub dt_defensives: Signal<bool>,
     pub overview_table_data: Memo<OverviewTableData>,
     pub filtered_history: Memo<Vec<EncounterSummary>>,
     pub sections: Memo<AreaSections>,
@@ -232,6 +234,7 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
 
     // DamageTaken summary (shown above the ability table for a selected source)
     let dt_summary: Signal<Option<DamageTakenSummary>> = use_signal(|| None);
+    let dt_defensives = use_signal(|| false);
 
     // Memoized overview table data (rows + totals) - prevents recomputation on every render
     let overview_table_data = use_memo(move || {
@@ -355,6 +358,7 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
         replay_maps,
         replay_jump,
         dt_summary,
+        dt_defensives,
         overview_table_data,
         filtered_history,
         sections,

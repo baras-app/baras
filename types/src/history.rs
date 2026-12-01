@@ -17,17 +17,29 @@ use serde::{Deserialize, Serialize};
 
 pub use dummy::DummyRow;
 pub use library::{
-    ArchiveReport, CleanupCandidate, CleanupPlan, CleanupReport, ContentTag, DeleteReport, HistoryStatus, LOG_NOTE_MAX,
-    LibraryRow, LogCleanup, LogLink, LogStatus,
+    ArchiveMoveReport, ArchiveReport, CleanupCandidate, CleanupPlan, CleanupReport, ContentTag, DeleteReport,
+    HistoryStatus, LOG_NOTE_MAX, LibraryRow, LogCleanup, LogLink, LogStatus,
 };
 pub use meta::{LogMeta, ParselyUpload, PullMeta};
 pub use progress::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
-pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound};
+pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 pub use runs::{
     AreaSeen, InstanceVisit, LogContinuity, NPC_COUNTER_SPAN, PlayerSpec, RunBoss, RunDetail, RunLink, RunList,
     RunMeta, RunPlayer, RunSummary, RunTimer, TimerStart, TrashFight, difficulty_parts, iso_to_ms, short_difficulty,
 };
 pub use totals::Totals;
+
+/// What opening a log from the History tab did
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OpenOutcome {
+    /// Queued a parse; `FileLoaded` follows
+    Parsing,
+    /// That log is already being parsed
+    AlreadyParsing,
+    /// The pull's log is already loaded: the encounter was selected without a parse
+    AlreadyOpen,
+}
 
 /// One recorded pull, reduced to what the History table shows.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -204,6 +216,10 @@ pub struct PullFilter {
     /// always lists them). Seeded from and saved to `AppConfig`
     #[serde(default)]
     pub flashpoints: bool,
+    /// Boss Statistics: pulls shorter than this are left out (0 = off).
+    /// Seeded from and saved to `AppConfig`
+    #[serde(default)]
+    pub min_pull_secs: u32,
     pub kills_only: bool,
     /// Inclusive day bounds as `YYYY-MM-DD`; empty = open-ended
     pub date_from: String,
@@ -276,6 +292,10 @@ pub struct HistoryState {
     /// Boss Statistics and Raid Summaries: the selection sidebar is folded
     /// to its toggle
     pub sidebar_collapsed: bool,
+    /// PvP Statistics: only decided arena matches (seeded from `AppConfig`)
+    pub pvp_full_only: bool,
+    /// PvP Statistics: warzones shorter than this are left out (seeded from `AppConfig`)
+    pub pvp_min_secs: u32,
 }
 
 impl Default for HistoryState {
@@ -295,6 +315,8 @@ impl Default for HistoryState {
             library_kills: false,
             library_favorites: false,
             sidebar_collapsed: false,
+            pvp_full_only: false,
+            pvp_min_secs: 0,
         }
     }
 }

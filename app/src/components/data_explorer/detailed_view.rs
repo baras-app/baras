@@ -9,6 +9,7 @@ use super::usage_tab::UsageTab;
 use crate::api::TimeRange;
 use crate::components::ability_naming::AbilityNamingPills;
 use crate::components::charts_panel::ChartsPanel;
+use crate::components::defensive_windows::DefensivesView;
 use crate::components::dt_summary::DtSummaryTable;
 use crate::components::effect_uptime::EffectUptimeView;
 use crate::components::entity_picker::EntityPicker;
@@ -35,6 +36,7 @@ pub(super) fn detailed_view(
         mut time_range,
         timeline,
         dt_summary,
+        mut dt_defensives,
         entity_list,
         class_icon_lookup,
         ..
@@ -45,6 +47,7 @@ pub(super) fn detailed_view(
     } else {
         None
     };
+    let defensives_shown = current_tab == Some(DataTab::DamageTaken) && dt_defensives();
 
     rsx! {
         div { class: "explorer-content",
@@ -207,9 +210,21 @@ pub(super) fn detailed_view(
                 }
                 // Header with breakdown controls only
                 div { class: "ability-header",
+                    if current_tab == DataTab::DamageTaken {
+                        div { class: "filter-pills", title: "What the table below shows",
+                            for (label, on) in [("Abilities", false), ("Defensives", true)] {
+                                button {
+                                    class: if dt_defensives() == on { "seg active" } else { "seg" },
+                                    onclick: move |_| dt_defensives.set(on),
+                                    "{label}"
+                                }
+                            }
+                        }
+                    }
                     // Breakdown mode toggles (nested hierarchy)
                     // Labels change based on tab: outgoing uses "Target", incoming uses "Source"
                     // Instance mode only makes sense for damage tabs (NPCs have multiple spawns)
+                    if !defensives_shown {
                     {
                         let tab = current_tab;
                         let is_outgoing = tab.is_outgoing();
@@ -285,10 +300,21 @@ pub(super) fn detailed_view(
                             }
                         }
                     }
+                    }
                     AbilityNamingPills {}
                 }
-                // Table with dynamic columns (sortable)
-                {ability_table(ctx, current_tab, european)}
+                if defensives_shown {
+                    DefensivesView {
+                        encounter_idx: shown_encounter(),
+                        time_range: time_range(),
+                        duration_secs: timeline.read().as_ref().map_or(0.0, |t| t.duration_secs),
+                        player: selected_source.read().clone(),
+                        european: eu,
+                    }
+                } else {
+                    // Table with dynamic columns (sortable)
+                    {ability_table(ctx, current_tab, european)}
+                }
             }
             }
         }

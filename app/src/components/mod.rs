@@ -14,6 +14,7 @@ pub mod data_explorer;
 pub mod death_recap_drawer;
 mod death_recap_effects;
 pub mod def_list;
+pub mod defensive_windows;
 pub mod discipline_selector;
 pub mod dt_summary;
 pub mod echarts;
