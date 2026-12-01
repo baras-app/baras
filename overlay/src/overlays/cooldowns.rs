@@ -48,6 +48,15 @@ pub struct CooldownEntry {
 }
 
 impl CooldownEntry {
+    /// Identifies this one entry: the same ability can be tracked for several
+    /// sources or targets, so its ID alone would mix their ready pulses up
+    fn key(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (self.ability_id, &self.source_name, &self.target_name).hash(&mut h);
+        h.finish()
+    }
+
     /// Countdown text color: light blue in the ready window, otherwise `base`
     fn time_color(&self, base: tiny_skia::Color) -> tiny_skia::Color {
         if self.is_in_ready_state {
@@ -265,34 +274,31 @@ impl CooldownOverlay {
     /// (no `cooldown_ready_secs`, or a preview) is held as Ready while it pulses
     fn track_ready(&mut self, data: &mut CooldownData) {
         let prev = &self.data.entries;
-        let in_new = |id: u64| data.entries.iter().any(|e| e.ability_id == id);
+        let in_new = |key: u64| data.entries.iter().any(|e| e.key() == key);
         let mut started: Vec<u64> = data
             .entries
             .iter()
             .filter(|e| e.is_in_ready_state)
-            .filter(|e| {
-                prev.iter()
-                    .any(|p| p.ability_id == e.ability_id && !p.is_in_ready_state)
-            })
-            .map(|e| e.ability_id)
+            .filter(|e| prev.iter().any(|p| p.key() == e.key() && !p.is_in_ready_state))
+            .map(|e| e.key())
             .collect();
         for p in prev {
-            if !p.is_in_ready_state && p.remaining_secs <= FINISH_WINDOW_SECS && !in_new(p.ability_id) {
+            if !p.is_in_ready_state && p.remaining_secs <= FINISH_WINDOW_SECS && !in_new(p.key()) {
                 let mut held = p.clone();
                 held.remaining_secs = 0.0;
                 held.is_in_ready_state = true;
-                started.push(held.ability_id);
+                started.push(held.key());
                 self.held_ready.push(held);
             }
         }
         self.ready_pulses.start(started);
 
         let pulses = &self.ready_pulses;
-        self.held_ready.retain(|h| pulses.is_playing(h.ability_id));
+        self.held_ready.retain(|h| pulses.is_playing(h.key()));
         let held: Vec<_> = self
             .held_ready
             .iter()
-            .filter(|h| !data.entries.iter().any(|e| e.ability_id == h.ability_id))
+            .filter(|h| !data.entries.iter().any(|e| e.key() == h.key()))
             .cloned()
             .collect();
         data.entries.extend(held);
@@ -307,16 +313,16 @@ impl CooldownOverlay {
         let done: Vec<u64> = self
             .held_ready
             .iter()
-            .filter(|h| !pulses.is_playing(h.ability_id))
-            .map(|h| h.ability_id)
+            .filter(|h| !pulses.is_playing(h.key()))
+            .map(|h| h.key())
             .collect();
         if done.is_empty() {
             return;
         }
-        self.held_ready.retain(|h| !done.contains(&h.ability_id));
+        self.held_ready.retain(|h| !done.contains(&h.key()));
         self.data
             .entries
-            .retain(|e| !(e.is_in_ready_state && e.remaining_secs <= 0.0 && done.contains(&e.ability_id)));
+            .retain(|e| !(e.is_in_ready_state && e.remaining_secs <= 0.0 && done.contains(&e.key())));
     }
 
     /// Render the overlay
@@ -522,7 +528,7 @@ impl CooldownOverlay {
             self.frame
                 .stroke_rounded_rect(x, y, icon_size, icon_size, 3.0, 1.0, border_color);
             self.ready_pulses
-                .draw(&mut self.frame, entry.ability_id, x, y, icon_size, 3.0);
+                .draw(&mut self.frame, entry.key(), x, y, icon_size, 3.0);
 
             // Charge count in corner (if > 1 or showing max charges)
             if entry.charges > 1 || (entry.max_charges > 1 && entry.charges > 0) {
@@ -728,7 +734,7 @@ impl CooldownOverlay {
 
             let right_text = entry.format_time(self.european_number_format);
             // Flashes bright as it comes off cooldown, then fades back
-            let flash = self.ready_pulses.flash(entry.ability_id);
+            let flash = self.ready_pulses.flash(entry.key());
             let bar_color = lighten_color(color_from_rgba(entry.color), READY_FLASH_LIGHTEN * flash);
 
             let bar = ProgressBar::new(&label, entry.progress())
