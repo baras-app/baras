@@ -11,6 +11,7 @@ use baras_types::history::PvpMatchRow;
 use super::heatmap::day_of;
 use super::overview::short_ts;
 use super::pvp_boards::names;
+use super::pvp_trends::shown;
 use super::run_table::day_label;
 use super::scroll::Paged;
 use crate::api;
@@ -25,6 +26,8 @@ enum PvpSort {
     Map,
     Duration,
     Character,
+    Damage,
+    Healing,
 }
 
 /// A table line: a day divider, or a match
@@ -53,6 +56,7 @@ pub(super) fn PvpTable(
     filtered: ReadSignal<Vec<PvpMatchRow>>,
     arena: bool,
     show_hidden: bool,
+    european: bool,
     paged: Paged,
     on_hidden: EventHandler<()>,
 ) -> Element {
@@ -70,6 +74,8 @@ pub(super) fn PvpTable(
             PvpSort::Map => a.map.cmp(&b.map),
             PvpSort::Duration => a.duration_seconds.cmp(&b.duration_seconds),
             PvpSort::Character => a.character.cmp(&b.character),
+            PvpSort::Damage => a.stats.map(|s| s.damage).cmp(&b.stats.map(|s| s.damage)),
+            PvpSort::Healing => a.stats.map(|s| s.healing).cmp(&b.stats.map(|s| s.healing)),
         };
         if desc { ord.reverse() } else { ord }
     });
@@ -78,8 +84,8 @@ pub(super) fn PvpTable(
             sort_desc.toggle();
         } else {
             sort_key.set(k);
-            // Names read A–Z first, dates and durations largest first
-            sort_desc.set(matches!(k, PvpSort::Date | PvpSort::Duration));
+            // Names read A–Z first, dates and numbers largest first
+            sort_desc.set(!matches!(k, PvpSort::Map | PvpSort::Character));
         }
     };
     let sort_class = move |k: PvpSort| {
@@ -93,7 +99,7 @@ pub(super) fn PvpTable(
     };
     let limit = paged.limit("pvp");
     let by_day = key == PvpSort::Date;
-    let cols = if arena { 10 } else { 8 };
+    let cols = if arena { 12 } else { 10 };
     // A day divider before each date's first match when sorted by date
     let mut items: Vec<Row> = Vec::with_capacity(limit.min(listed_total) + 16);
     let mut last_day = None;
@@ -120,6 +126,8 @@ pub(super) fn PvpTable(
                         th { class: sort_class(PvpSort::Duration), onclick: move |_| on_sort(PvpSort::Duration), "Duration" }
                         th { class: sort_class(PvpSort::Character), onclick: move |_| on_sort(PvpSort::Character), "Character" }
                         th { "Discipline" }
+                        th { class: sort_class(PvpSort::Damage), title: "Your scoreboard damage", onclick: move |_| on_sort(PvpSort::Damage), "Damage" }
+                        th { class: sort_class(PvpSort::Healing), title: "Your scoreboard healing", onclick: move |_| on_sort(PvpSort::Healing), "Healing" }
                         if arena {
                             th { title: "Whole match: either side won two rounds", "Full" }
                         }
@@ -182,6 +190,8 @@ pub(super) fn PvpTable(
                                             {r.discipline.clone().unwrap_or_else(|| "-".into())}
                                         }
                                     }
+                                    td { {r.stats.map_or_else(|| "—".into(), |s| shown(s.damage, true, european))} }
+                                    td { {r.stats.map_or_else(|| "—".into(), |s| shown(s.healing, true, european))} }
                                     if arena {
                                         td {
                                             if r.won.is_some() {

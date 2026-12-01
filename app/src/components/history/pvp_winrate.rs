@@ -14,7 +14,7 @@ use wasm_bindgen::prelude::Closure;
 use baras_types::history::PvpMatchRow;
 
 use super::overview::short_ts;
-use super::pvp_trends::{match_click, use_match_opener};
+use super::pvp_trends::{match_click, set_match_labels, use_match_opener};
 use crate::components::echarts::{
     dispose_chart, escape, init_chart, json_to_js, next_animation_frame, set_js_fn, set_option_replace,
 };
@@ -104,6 +104,7 @@ pub(super) fn WinRateChart(rows: ReadSignal<Vec<PvpMatchRow>>) -> Element {
             };
             if let (Some(chart), Some(js)) = (init_chart(CHART_ID), json_to_js(&option)) {
                 set_js_fn(&js, &["tooltip", "formatter"], "params", TOOLTIP);
+                set_match_labels(&js, &option, 8);
                 set_option_replace(&chart, &js);
                 *handler.borrow_mut() = Some(match_click(&chart, clicked));
             }

@@ -12,7 +12,9 @@ use wasm_bindgen::prelude::Closure;
 
 use baras_types::history::PvpMatchRow;
 
-use super::pvp_trends::{AXIS_COMPACT, METRICS, TOOLTIP, chronological, match_click, option, use_match_opener};
+use super::pvp_trends::{
+    AXIS_COMPACT, METRICS, TOOLTIP, chronological, match_click, option, set_match_labels, use_match_opener,
+};
 use crate::components::echarts::{
     dispose_chart, init_chart, json_to_js, next_animation_frame, set_js_fn, set_option_replace,
 };
@@ -50,6 +52,7 @@ pub(super) fn PvpChartZoom(
             if let (Some(chart), Some(js)) = (init_chart(ZOOM_ID), json_to_js(&opt)) {
                 set_js_fn(&js, &["tooltip", "formatter"], "params", TOOLTIP);
                 set_js_fn(&js, &["yAxis", "axisLabel", "formatter"], "v", AXIS_COMPACT);
+                set_match_labels(&js, &opt, 12);
                 set_option_replace(&chart, &js);
                 *handler.borrow_mut() = Some(match_click(&chart, clicked));
             }

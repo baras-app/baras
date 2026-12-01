@@ -6,7 +6,6 @@ use dioxus::prelude::*;
 
 use baras_types::history::PvpMatchRow;
 
-use super::overview::short_ts;
 use super::pvp_trends::{METRICS, shown};
 use crate::components::use_file_opener;
 
@@ -48,7 +47,7 @@ pub(super) fn PvpBests(
                                     div { class: "k", "Best {m.title}" }
                                     div { class: "v", {shown(v, m.compact, european)} }
                                     div { class: "sub", "{r.map}" }
-                                    div { class: "sub", {short_ts(&r.timestamp)} }
+                                    div { class: "sub", {crate::display::date_short(&r.timestamp)} }
                                 }
                             }
                         }

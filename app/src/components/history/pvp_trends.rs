@@ -144,6 +144,23 @@ fn running_average(values: &[i64], window: usize) -> Vec<f64> {
 /// Large numbers as 1.2M / 340K on the axis
 pub(super) const AXIS_COMPACT: &str = "return v >= 1e6 ? (v / 1e6) + 'M' : v >= 1e3 ? (v / 1e3) + 'K' : v;";
 
+/// Label the match axis at round match numbers only (every 5th, 10th,
+/// 20th…), at most `max_labels` of them: ECharts' own spacing packs in every
+/// label that fits
+pub(super) fn set_match_labels(js: &JsValue, option: &Value, max_labels: usize) {
+    let matches = option["xAxis"]["data"].as_array().map_or(0, Vec::len);
+    let step = (0..)
+        .flat_map(|e| [1, 2, 5].map(|m| m * 10usize.pow(e)))
+        .find(|s| matches / s <= max_labels)
+        .unwrap_or(1);
+    set_js_fn(
+        js,
+        &["xAxis", "axisLabel", "interval"],
+        "i",
+        &format!("return (i + 1) % {step} === 0;"),
+    );
+}
+
 /// Matches with recorded scoreboard numbers, oldest first
 pub(super) fn chronological(rows: &[PvpMatchRow]) -> Vec<(&PvpMatchRow, PvpStats)> {
     let mut v: Vec<(&PvpMatchRow, PvpStats)> = rows.iter().filter_map(|r| r.stats.map(|s| (r, s))).collect();
@@ -313,6 +330,7 @@ pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>, european: bool) -> E
                 };
                 set_js_fn(&js, &["tooltip", "formatter"], "params", TOOLTIP);
                 set_js_fn(&js, &["yAxis", "axisLabel", "formatter"], "v", AXIS_COMPACT);
+                set_match_labels(&js, option, 5);
                 set_option_replace(&chart, &js);
                 // A click anywhere in a match's column opens it
                 let handler = match_click(&chart, clicked);

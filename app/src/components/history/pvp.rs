@@ -384,7 +384,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                     HeadToHead { person: f.person.clone(), rows, arena: is_arena }
                 }
 
-                PvpTable { filtered, arena: is_arena, show_hidden: show_hidden(), paged, on_hidden: move |_| matches.restart() }
+                PvpTable { filtered, arena: is_arena, show_hidden: show_hidden(), european, paged, on_hidden: move |_| matches.restart() }
             }
         }
     }

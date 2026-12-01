@@ -5,8 +5,6 @@ use dioxus::prelude::*;
 
 use baras_types::history::PvpMatchRow;
 
-use super::overview::short_ts;
-
 /// Name box with suggestions from every player seen in the current mode. A
 /// name from the list picks that player; the box then clears, and the
 /// toolbar chip shows who is picked.
@@ -77,7 +75,11 @@ pub(super) fn HeadToHead(person: String, rows: ReadSignal<Vec<PvpMatchRow>>, are
     };
     let (with, with_w, with_l) = side(true);
     let (against, vs_w, vs_l) = side(false);
-    let last = rows.iter().map(|r| r.timestamp.as_str()).max().map(short_ts);
+    let last = rows
+        .iter()
+        .map(|r| r.timestamp.as_str())
+        .max()
+        .map(crate::display::date_short);
     let mut disciplines: Vec<&str> = rows
         .iter()
         .flat_map(|r| r.players.iter())

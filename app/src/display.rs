@@ -125,6 +125,20 @@ pub fn date_clock(h12: bool, iso: &str) -> String {
     }
 }
 
+/// "Jan 18, 2026" from a `YYYY-MM-DD…` stamp; the stamp unchanged when it
+/// isn't one
+pub fn date_short(iso: &str) -> String {
+    let month = iso
+        .get(5..7)
+        .and_then(|m| m.parse::<usize>().ok())
+        .and_then(|m| MONTHS.get(m.wrapping_sub(1)));
+    let day = iso.get(8..10).and_then(|d| d.parse::<u32>().ok());
+    match (iso.get(..4), month, day) {
+        (Some(y), Some(m), Some(d)) => format!("{m} {d}, {y}"),
+        _ => iso.to_string(),
+    }
+}
+
 /// The clock part of a `YYYY-MM-DDTHH:MM:SS` stamp, with or without seconds;
 /// the stamp unchanged when it isn't one
 pub fn clock_iso(h12: bool, iso: &str, seconds: bool) -> String {
