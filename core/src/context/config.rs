@@ -49,6 +49,13 @@ fn default_log_directory() -> String {
     }
 }
 
+/// Write `cfg` as confy's TOML, atomically: a crash mid-save keeps the old
+/// file instead of leaving a truncated one
+pub fn write_config(path: &std::path::Path, cfg: &AppConfig) -> Result<(), ConfigError> {
+    let text = toml::to_string_pretty(cfg).map_err(|e| ConfigError::Write(std::io::Error::other(e)))?;
+    crate::atomic_write::write_atomic(path, text.as_bytes()).map_err(ConfigError::Write)
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // AppConfig Extensions
 // ─────────────────────────────────────────────────────────────────────────────
@@ -126,9 +133,8 @@ impl AppConfigExt for AppConfig {
     }
 
     fn save(self) -> Result<(), ConfigError> {
-        crate::paths::config_file()
-            .and_then(|path| confy::store_path(path, self))
-            .map_err(ConfigError::Save)?;
+        let path = crate::paths::config_file().map_err(ConfigError::Save)?;
+        write_config(&path, &self)?;
         tracing::debug!("Configuration saved successfully");
         Ok(())
     }
@@ -239,5 +245,40 @@ impl AppConfigExt for AppConfig {
 
     fn is_profile_name_available(&self, name: &str) -> bool {
         !self.profiles.iter().any(|p| p.name == name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample() -> AppConfig {
+        let mut cfg = AppConfig::with_log_directory("/logs/CombatLogs".into());
+        cfg.alacrity_percent = 4.5;
+        cfg
+    }
+
+    fn as_json(cfg: &AppConfig) -> serde_json::Value {
+        serde_json::to_value(cfg).unwrap()
+    }
+
+    #[test]
+    fn config_roundtrips_through_confy_format() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let cfg = sample();
+        confy::store_path(&path, cfg.clone()).unwrap();
+        let loaded: AppConfig = confy::load_path(&path).unwrap();
+        assert_eq!(as_json(&loaded), as_json(&cfg));
+    }
+
+    #[test]
+    fn config_written_by_us_loads_with_confy() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let cfg = sample();
+        write_config(&path, &cfg).unwrap();
+        let loaded: AppConfig = confy::load_path(&path).unwrap();
+        assert_eq!(as_json(&loaded), as_json(&cfg));
     }
 }

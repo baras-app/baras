@@ -61,13 +61,8 @@ impl LibraryMeta {
         self.logs.retain(|_, m| !m.is_empty());
         self.pulls.retain(|_, m| !m.is_empty());
         self.runs.retain(|_, m| !m.is_empty());
-        let path = meta_path();
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?)?;
-        std::fs::rename(&tmp, &path)
+        let bytes = serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?;
+        crate::atomic_write::write_atomic(&meta_path(), &bytes)
     }
 
     pub fn log(&self, filename: &str) -> Option<&LogMeta> {

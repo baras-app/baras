@@ -67,11 +67,10 @@ impl DirectoryCache {
     }
 
     fn save(&self, cache_path: &Path) {
-        if let Some(parent) = cache_path.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
-        if let Ok(data) = serde_json::to_string(self) {
-            let _ = fs::write(cache_path, data);
+        if let Ok(data) = serde_json::to_vec(self)
+            && let Err(e) = crate::atomic_write::write_atomic(cache_path, &data)
+        {
+            tracing::warn!(error = %e, "Failed to save directory cache");
         }
     }
 }
@@ -144,6 +143,7 @@ impl DirectoryIndex {
             .collect();
         files.sort_by_key(|e| e.file_name());
 
+        let mut hits = 0usize;
         for entry in &files {
             let path = entry.path();
             let filename = match path.file_name().and_then(|f| f.to_str()) {
@@ -153,7 +153,7 @@ impl DirectoryIndex {
 
             // Try to use cached data if file size hasn't changed
             if let Some(ce) = cached.get(&filename) {
-                let current_size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                let current_size = entry.metadata().map(|m| m.len()).unwrap_or(0);
                 if current_size == ce.file_size {
                     // Cache hit - reconstruct entry without opening the file
                     let session_number =
@@ -170,6 +170,7 @@ impl DirectoryIndex {
                         last_event_time: ce.last_event_time,
                     };
                     index.add_entry(log_entry);
+                    hits += 1;
                     continue;
                 }
             }
@@ -180,8 +181,10 @@ impl DirectoryIndex {
             }
         }
 
-        // Save updated cache
-        index.save_cache(cache_path);
+        // Rewrite only when something changed: a miss, or a cached log gone
+        if hits != files.len() || hits != cached.len() {
+            index.save_cache(cache_path);
+        }
 
         Ok(index)
     }
@@ -499,3 +502,7 @@ pub fn extract_last_event_time(path: &Path, session_date: NaiveDateTime) -> Resu
     }
     Ok(None)
 }
+
+#[cfg(test)]
+#[path = "log_files_tests.rs"]
+mod tests;

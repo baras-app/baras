@@ -1,3 +1,4 @@
+pub mod atomic_write;
 pub mod characters;
 pub mod combat_log;
 pub mod context;

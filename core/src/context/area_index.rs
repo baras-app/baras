@@ -153,13 +153,8 @@ impl LogAreaCache {
 
     /// Save cache to disk
     pub fn save_to_disk(&self, cache_path: &Path) -> IoResult<()> {
-        // Ensure parent directory exists
-        if let Some(parent) = cache_path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-
-        let content = serde_json::to_string_pretty(self)?;
-        fs::write(cache_path, content)
+        let content = serde_json::to_vec(self)?;
+        crate::atomic_write::write_atomic(cache_path, &content)
     }
 
     /// Get cached areas for a file path
