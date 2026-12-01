@@ -945,7 +945,7 @@ impl BossHealthOverlay {
                     }
 
                     if icon_entry.total_secs > 0.0 {
-                        draw_icon_wipe(&mut self.frame, icon_x, icon_y, icon_size, icon_entry.progress());
+                        draw_icon_wipe(&mut self.frame, icon_x, icon_y, icon_size, 1.0 - icon_entry.progress());
                     }
 
                     self.frame

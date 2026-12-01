@@ -454,7 +454,7 @@ impl EffectsABOverlay {
             let has_icon = self.draw_icon(effect, x, y, icon_size, icon_size_u32);
 
             if effect.total_secs > 0.0 {
-                draw_icon_wipe(&mut self.frame, x, y, icon_size, effect.progress());
+                draw_icon_wipe(&mut self.frame, x, y, icon_size, 1.0 - effect.progress());
             }
 
             // Border (after wipe so it stays bright); colored squares use the
@@ -630,7 +630,7 @@ impl EffectsABOverlay {
             let has_icon = self.draw_icon(effect, x, y, icon_size, icon_size_u32);
 
             if effect.total_secs > 0.0 {
-                draw_icon_wipe(&mut self.frame, x, y, icon_size, effect.progress());
+                draw_icon_wipe(&mut self.frame, x, y, icon_size, 1.0 - effect.progress());
             }
 
             // Border; colored squares use the effect's own color so identity

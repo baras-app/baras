@@ -515,7 +515,7 @@ impl CooldownOverlay {
                 self.frame.fill_rounded_rect(x, y, icon_size, icon_size, 3.0, bg_color);
             }
 
-            // Tint is the cooldown left (progress: 0 = just used, 1 = ready)
+            // Dimmed part is the cooldown left (progress: 0 = just used, 1 = ready)
             draw_icon_wipe(&mut self.frame, x, y, icon_size, 1.0 - entry.progress());
 
             // Border - use light-blue when in "ready" state

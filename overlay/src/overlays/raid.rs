@@ -1540,9 +1540,9 @@ impl RaidOverlay {
                 }
             }
 
-            // Wipedown (icon or colored square): time left tinted, clearing from the top
+            // Wipedown (icon or colored square): dims from the top as time runs out
             if effect.duration.is_some() && effect.expires_at.is_some() {
-                draw_icon_wipe(&mut self.frame, ex, ey, effect_size, effect.fill_percent());
+                draw_icon_wipe(&mut self.frame, ex, ey, effect_size, 1.0 - effect.fill_percent());
             }
 
             // Thin border outline for visibility; opt-in colored borders use the
