@@ -322,19 +322,33 @@ impl CombatService {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// One pass of the area indexer. Blocking: call from a blocking thread.
+/// Results merge into the shared cache rather than replacing it, so a rekey,
+/// archive or restore that lands during the pass is kept.
 fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaIndex, app_handle: &AppHandle) {
     use baras_core::context::{FileAreaIndex, LogAreaCache, SCAN_VERSION, default_cache_path, extract_areas_from_file};
     use std::collections::HashSet;
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
     const NEWEST_FILE_SETTLE: Duration = Duration::from_secs(600);
+    const SAVE_EVERY: usize = 25;
 
     let Some(cache_path) = default_cache_path() else {
         warn!("Could not determine area cache path");
         return;
     };
-    let mut cache = LogAreaCache::load_from_disk(&cache_path);
-    debug!(cached_files = cache.len(), "Loaded area cache from disk");
-    *shared.area_cache.blocking_write() = cache.clone();
+    // First pass of the run: the shared cache starts from disk
+    {
+        let mut cache = shared.area_cache.blocking_write();
+        if cache.is_empty() {
+            *cache = LogAreaCache::load_from_disk(&cache_path);
+            debug!(cached_files = cache.len(), "Loaded area cache from disk");
+        }
+    }
+    let save = || {
+        let cache = shared.area_cache.blocking_read();
+        if let Err(e) = cache.save_to_disk(&cache_path) {
+            warn!(error = %e, "Failed to save area cache to disk");
+        }
+    };
 
     // Get known area IDs from boss definitions
     let mut known_area_ids: HashSet<i64> = area_index.keys().copied().collect();
@@ -347,9 +361,10 @@ fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaInde
 
     let secs = |t: SystemTime| t.duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
 
-    // Collect file paths to scan, then release the lock
+    // Collect file paths to scan, then release the locks
     let files_to_scan: Vec<(PathBuf, u64, u64)> = {
         let index = shared.directory_index.blocking_read();
+        let cache = shared.area_cache.blocking_read();
         let failed = shared.area_index_failed.locked();
         let newest_path = index.newest_file().map(|f| f.path.clone());
         index
@@ -373,23 +388,23 @@ fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaInde
             .collect()
     };
 
-    let mut scanned = 0;
     if !files_to_scan.is_empty() {
         debug!(files_to_scan = files_to_scan.len(), "Starting background area indexing");
     }
-    let mut last_saved = 0;
+    let mut scanned = 0;
+    let mut batch = Vec::new();
     for (path, len, modified_secs) in files_to_scan {
         match extract_areas_from_file(&path, &known_area_ids) {
             Ok(areas) => {
                 shared.area_index_failed.locked().clear(&path);
-                cache.insert(
+                batch.push((
                     path,
                     FileAreaIndex {
                         modified_secs,
                         areas,
                         scanned_with: SCAN_VERSION,
                     },
-                );
+                ));
                 scanned += 1;
             }
             Err(e) => {
@@ -400,35 +415,30 @@ fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaInde
 
         // Persist progress now and then: a restart resumes instead of
         // starting over, and the Library sees areas as they land
-        if scanned - last_saved >= 25 {
-            last_saved = scanned;
-            *shared.area_cache.blocking_write() = cache.clone();
-            if let Err(e) = cache.save_to_disk(&cache_path) {
-                warn!(error = %e, "Failed to save area cache to disk");
-            }
+        if batch.len() >= SAVE_EVERY {
+            shared.area_cache.blocking_write().absorb(std::mem::take(&mut batch));
+            save();
             let _ = app_handle.emit("log-files-changed", ());
         }
     }
 
-    // Prune entries for deleted files, except archives whose folder is
-    // mid-move or unreachable: their classifications can't be rebuilt
-    let archive = baras_core::library::archive_path();
-    let keep_under = (shared.archive_busy.load(Ordering::SeqCst) || !baras_core::library::archive_reachable())
-        .then_some(archive.as_path());
-    let cache_size_before = cache.len();
-    cache.prune_missing(keep_under);
-    let pruned = cache_size_before - cache.len();
+    // Prune entries for deleted files, except archives while their folder is
+    // moving or unreachable: their classifications can't be rebuilt
+    let keep_archives = shared.archive_busy.load(Ordering::SeqCst) || !baras_core::library::archive_reachable();
+    let pruned = {
+        let mut cache = shared.area_cache.blocking_write();
+        cache.absorb(batch);
+        let before = cache.len();
+        cache.prune_missing(keep_archives);
+        before - cache.len()
+    };
     if pruned > 0 {
         debug!(pruned, "Pruned stale entries from area cache");
     }
 
     if scanned > 0 || pruned > 0 {
-        *shared.area_cache.blocking_write() = cache.clone();
-        if let Err(e) = cache.save_to_disk(&cache_path) {
-            warn!(error = %e, "Failed to save area cache to disk");
-        } else {
-            info!(scanned, pruned, "Area indexing complete, cache saved");
-        }
+        save();
+        info!(scanned, pruned, "Area indexing complete, cache saved");
         let _ = app_handle.emit("log-files-changed", ());
     }
 }

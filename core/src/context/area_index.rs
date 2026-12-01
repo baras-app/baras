@@ -186,12 +186,18 @@ impl LogAreaCache {
         self.entries.remove(path);
     }
 
-    /// Remove entries for files that no longer exist. Entries under
-    /// `keep_under` stay regardless: an archive folder on a drive that is
-    /// unplugged, or mid-move, must not lose classifications it can't rebuild.
-    pub fn prune_missing(&mut self, keep_under: Option<&Path>) {
+    /// Remove entries for files that no longer exist. With `keep_archives`,
+    /// archive entries stay regardless: an archive folder that is unplugged
+    /// or mid-move must not lose classifications that can't be rebuilt.
+    pub fn prune_missing(&mut self, keep_archives: bool) {
         self.entries
-            .retain(|path, _| path.exists() || keep_under.is_some_and(|k| path.starts_with(k)));
+            .retain(|path, _| path.exists() || (keep_archives && path.extension().is_some_and(|x| x == "zst")));
+    }
+
+    /// Take in one indexing pass's results, leaving every other entry as it
+    /// is now (a rekey or archive may have landed during the pass)
+    pub fn absorb(&mut self, scanned: Vec<(PathBuf, FileAreaIndex)>) {
+        self.entries.extend(scanned);
     }
 
     /// Follow archives that moved to another folder

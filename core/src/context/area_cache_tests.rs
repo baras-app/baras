@@ -32,21 +32,37 @@ fn prune_drops_missing_without_guard() {
     let mut cache = LogAreaCache::new();
     cache.insert(present.clone(), entry());
     cache.insert(dir.path().join("gone.txt"), entry());
-    cache.prune_missing(None);
+    cache.prune_missing(false);
     assert_eq!(cache.len(), 1);
     assert!(cache.get(&present).is_some());
 }
 
 #[test]
-fn prune_keeps_entries_under_unreachable_archive() {
+fn prune_keeps_archive_entries_when_asked() {
+    // Mid-move, or after a move cut short, archive entries are keyed under a
+    // folder the archives have left: they must survive until re-keyed
     let dir = tempfile::tempdir().unwrap();
-    let archive = dir.path().join("unplugged-drive/archive");
     let mut cache = LogAreaCache::new();
-    cache.insert(archive.join("a.txt.zst"), entry());
+    let old_archive = dir.path().join("old-archive/a.txt.zst");
+    cache.insert(old_archive.clone(), entry());
     cache.insert(dir.path().join("gone.txt"), entry());
-    cache.prune_missing(Some(&archive));
+    cache.prune_missing(true);
     assert_eq!(cache.len(), 1);
-    assert!(cache.get(&archive.join("a.txt.zst")).is_some());
+    assert!(cache.get(&old_archive).is_some());
+    cache.prune_missing(false);
+    assert_eq!(cache.len(), 0);
+}
+
+#[test]
+fn absorb_keeps_entries_changed_during_a_pass() {
+    // The indexer scans from a snapshot; a rekey or archive that landed in
+    // the shared cache meanwhile must survive the pass's results
+    let mut shared = LogAreaCache::new();
+    let rekeyed = PathBuf::from("/new-archive/a.txt.zst");
+    shared.insert(rekeyed.clone(), entry());
+    shared.absorb(vec![(PathBuf::from("/logs/b.txt"), entry())]);
+    assert!(shared.get(&rekeyed).is_some());
+    assert!(shared.get(Path::new("/logs/b.txt")).is_some());
 }
 
 #[test]
