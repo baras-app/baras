@@ -320,18 +320,18 @@ pub fn icon_countdown() -> Color {
 }
 
 /// Countdowns turn yellow at or below this many seconds left
-pub const COUNTDOWN_SOON_SECS: f32 = 10.0;
+const COUNTDOWN_SOON_SECS: f32 = 10.0;
 /// ...and urgent at or below this many
-pub const COUNTDOWN_URGENT_SECS: f32 = 3.0;
+const COUNTDOWN_URGENT_SECS: f32 = 3.0;
 
 /// Last-seconds countdown color: red, or a hue that stays apart from the
 /// yellow stage under the color vision mode
 #[inline]
-pub fn countdown_urgent() -> Color {
+fn countdown_urgent() -> Color {
     by_vision([245, 85, 85], [235, 130, 190], [242, 112, 110])
 }
 
-/// Countdown text by time left, one rule for every overlay: white, then
+/// Countdown text by time left (effects, DoT tracker, alerts): white, then
 /// yellow, then urgent
 pub fn countdown(remaining_secs: f32) -> Color {
     if remaining_secs <= COUNTDOWN_URGENT_SECS {

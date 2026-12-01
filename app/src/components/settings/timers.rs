@@ -56,7 +56,7 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
             Section { group: Group::Content,
                 Slider {
                     label: "Emphasize Last",
-                    tooltip: "In a timer's final seconds its bar flashes and stays brighter, and its time turns yellow, then red. 0 turns it off.",
+                    tooltip: "In a timer's final seconds its bar flashes and stays brighter. 0 turns it off.",
                     value: cfg.emphasize_under_secs as f64,
                     min: 0.0,
                     max: MAX_TIMER_EMPHASIS_SECS as f64,

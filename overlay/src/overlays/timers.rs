@@ -263,11 +263,9 @@ impl TimerOverlay {
 
         let emphasis_secs = self.config.emphasize_under_secs;
         for entry in visible {
-            // Last seconds: the bar flashes bright on entering the window, then
-            // stays lightened, and the time turns yellow, then red
-            let emphasized = entry.remaining_secs > 0.0 && entry.remaining_secs <= emphasis_secs;
-            let bar_color = color_from_rgba(entry.color);
-            let (bar_color, time_color) = if emphasized {
+            // Last seconds: the bar flashes bright on entering the window, then stays lightened
+            let mut bar_color = color_from_rgba(entry.color);
+            if entry.remaining_secs > 0.0 && entry.remaining_secs <= emphasis_secs {
                 // 1 on entering the window, 0 once the flash is over (or animations are off)
                 let flash = if crate::animation::is_enabled() {
                     1.0 - ((emphasis_secs - entry.remaining_secs) / EMPHASIS_FLASH_SECS).min(1.0)
@@ -275,15 +273,8 @@ impl TimerOverlay {
                     0.0
                 };
                 let lighten = EMPHASIS_LIGHTEN + (EMPHASIS_FLASH_LIGHTEN - EMPHASIS_LIGHTEN) * flash;
-                let time_color = if entry.remaining_secs <= colors::COUNTDOWN_URGENT_SECS {
-                    colors::countdown_urgent()
-                } else {
-                    colors::icon_countdown()
-                };
-                (lighten_color(bar_color, lighten), time_color)
-            } else {
-                (bar_color, font_color)
-            };
+                bar_color = lighten_color(bar_color, lighten);
+            }
             let time_text = entry.format_time(self.european_number_format);
 
             let icon = match entry.icon_ability_id {
@@ -295,7 +286,6 @@ impl TimerOverlay {
                 .with_bg_color(colors::dps_bar_bg())
                 .with_text_color(font_color)
                 .with_right_text(time_text)
-                .with_right_text_color(time_color)
                 .with_bold_text()
                 .with_gradient(self.config.bar_gradient)
                 .with_text_glow();

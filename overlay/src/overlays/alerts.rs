@@ -13,6 +13,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
+use crate::widgets::colors;
 
 /// A single alert entry for display
 #[derive(Debug, Clone)]
@@ -296,9 +297,24 @@ impl AlertsOverlay {
                 group_x
             };
 
-            // Heavy outline (fades with the alert): alerts float over the game world
-            self.frame
-                .draw_text_heavy(&entry.text, text_x, y, font_size, color_from_rgba(color), true);
+            // Heavy outline (fades with the alert): alerts float over the game world.
+            // A countdown's trailing " (secs)" takes the shared countdown colors
+            let color = color_from_rgba(color);
+            if let Some(remaining) = entry.remaining_secs
+                && let Some(split) = entry.text.rfind(" (")
+            {
+                let (label, countdown) = entry.text.split_at(split);
+                self.frame.draw_text_heavy(label, text_x, y, font_size, color, true);
+                let (label_width, _) = self.frame.measure_text_styled(label, font_size, true, false);
+                let left = remaining - entry.created_at.elapsed().as_secs_f32();
+                let mut countdown_color = colors::countdown(left);
+                countdown_color.apply_opacity(opacity);
+                self.frame
+                    .draw_text_heavy(countdown, text_x + label_width, y, font_size, countdown_color, true);
+            } else {
+                self.frame
+                    .draw_text_heavy(&entry.text, text_x, y, font_size, color, true);
+            }
 
             y += line_height + entry_spacing;
         }

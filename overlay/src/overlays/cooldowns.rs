@@ -48,15 +48,12 @@ pub struct CooldownEntry {
 }
 
 impl CooldownEntry {
-    /// Countdown text color: light blue in the ready window, white once ready,
-    /// otherwise the shared countdown colors
-    fn time_color(&self) -> tiny_skia::Color {
+    /// Countdown text color: light blue in the ready window, otherwise `base`
+    fn time_color(&self, base: tiny_skia::Color) -> tiny_skia::Color {
         if self.is_in_ready_state {
             colors::cooldown_ready()
-        } else if self.is_ready() {
-            colors::white()
         } else {
-            colors::countdown(self.remaining_secs)
+            base
         }
     }
 
@@ -547,7 +544,7 @@ impl CooldownOverlay {
             let text_x = x + icon_size + padding;
             let text_y = y + icon_size / 2.0;
 
-            let time_color = entry.time_color();
+            let time_color = entry.time_color(colors::white());
 
             if self.config.show_ability_names {
                 // Ability name on top
@@ -739,7 +736,7 @@ impl CooldownOverlay {
                 .with_bg_color(colors::dps_bar_bg())
                 .with_text_color(font_color)
                 .with_right_text(&right_text)
-                .with_right_text_color(entry.time_color())
+                .with_right_text_color(entry.time_color(font_color))
                 .with_bold_text()
                 .with_gradient(self.config.bar_gradient)
                 .with_text_glow();
