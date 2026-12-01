@@ -17,6 +17,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
     let mut hide_when_not_live = use_signal(|| current_settings.hide_when_not_live);
     let mut hide_during_conversations = use_signal(|| current_settings.hide_during_conversations);
     let mut animations = use_signal(|| current_settings.animations);
+    let mut icon_wipe = use_signal(|| current_settings.icon_wipe);
     let mut toast = use_toast();
 
     rsx! {
@@ -101,6 +102,25 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                 "Animations"
             }
             p { class: "hint", "A glow when a cooldown comes off cooldown, and a flash when a timer enters its final seconds." }
+            label { class: "settings-check",
+                input {
+                    r#type: "checkbox",
+                    checked: icon_wipe(),
+                    onchange: move |e: Event<FormData>| {
+                        let enabled = e.checked();
+                        icon_wipe.set(enabled);
+                        spawn(async move {
+                            if let Err(err) = api::patch_config(|cfg| {
+                                cfg.overlay_settings.icon_wipe = enabled;
+                            }).await {
+                                toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
+                            }
+                        });
+                    },
+                }
+                "Icon countdown wipe"
+            }
+            p { class: "hint", "Dim icons from the top down as an effect runs out; cooldowns start dimmed and clear as they come ready." }
         }
 
         h4 { class: "overlay-options-title", "Overlay Defaults" }

@@ -1,5 +1,6 @@
 //! Global on/off for one-shot overlay animations (cooldown ready pulse, timer
-//! emphasis flash), set from `OverlaySettings::animations` on every config save
+//! emphasis flash) and the icon countdown wipe, set from `OverlaySettings` on
+//! every config save
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -11,4 +12,14 @@ pub fn set_enabled(enabled: bool) {
 
 pub fn is_enabled() -> bool {
     ENABLED.load(Ordering::Relaxed)
+}
+
+static ICON_WIPE: AtomicBool = AtomicBool::new(true);
+
+pub fn set_icon_wipe(enabled: bool) {
+    ICON_WIPE.store(enabled, Ordering::Relaxed);
+}
+
+pub fn is_icon_wipe_enabled() -> bool {
+    ICON_WIPE.load(Ordering::Relaxed)
 }

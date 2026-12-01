@@ -420,6 +420,7 @@ impl ServiceHandle {
         let new_latency = config.latency_ms;
         baras_overlay::colors::set_color_vision(&config.display.color_vision);
         baras_overlay::animation::set_enabled(config.overlay_settings.animations);
+        baras_overlay::animation::set_icon_wipe(config.overlay_settings.icon_wipe);
 
         {
             // Against the config in the lock: a move may have changed the

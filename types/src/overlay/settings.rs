@@ -197,6 +197,10 @@ pub struct OverlaySettings {
     /// emphasis flash. Off unless the user opts in
     #[serde(default)]
     pub animations: bool,
+    /// Countdown dimming over icons with a duration (effects, cooldowns, DoT
+    /// tracker, boss health, raid frames)
+    #[serde(default = "default_true")]
+    pub icon_wipe: bool,
     /// Per-archetype bar colors used when `use_class_color` is enabled on a metric overlay.
     #[serde(default)]
     pub class_colors: ClassColorConfig,
@@ -290,6 +294,7 @@ impl Default for OverlaySettings {
             hide_during_conversations: false,
             hide_when_not_live: false,
             animations: false,
+            icon_wipe: true,
         };
         settings.freeze_list_scales();
         settings

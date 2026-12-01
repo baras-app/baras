@@ -232,6 +232,7 @@ impl CombatService {
         let config = AppConfig::load();
         baras_overlay::colors::set_color_vision(&config.display.color_vision);
         baras_overlay::animation::set_enabled(config.overlay_settings.animations);
+        baras_overlay::animation::set_icon_wipe(config.overlay_settings.icon_wipe);
         // Archives live where the user chose; set before anything lists them
         baras_core::library::set_archive_dir(config.archive_directory.as_deref().map(PathBuf::from));
         // Start with an empty index — start_watcher() will quick-load the newest file
