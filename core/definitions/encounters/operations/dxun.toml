@@ -967,6 +967,8 @@ cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_entered", phase_id = "huntmaster_fortress" },
   { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
   { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+  { type = "timer_started", timer_id = "huntmaster_firestorm_grenade_p3_vm" },
+  { type = "timer_started", timer_id = "huntmaster_firestorm_grenade_p3" },
 ] }
 duration_secs = 32.0
 color = [255, 150, 0, 255]
@@ -1085,6 +1087,15 @@ color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["master"]
 
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "huntmaster_firestorm_grenade"
+operator = "gte"
+value = 12.0
+
 [[boss.timer]]
 id = "huntmaster_firestorm_grenade_p3_vm"
 name = "Firestorm Grenade After Holdout VM"
@@ -1095,6 +1106,15 @@ duration_secs = 16.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["story", "veteran"]
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "huntmaster_firestorm_grenade"
+operator = "gte"
+value = 16.0
 
 [[boss.timer]]
 id = "huntmaster_egg_snipe_p3"
