@@ -929,8 +929,8 @@ cancel_trigger = { type = "any_of", conditions = [
   { type = "damage_taken", abilities = [
     4274896913825792, 4274914093694976, 4270159564898304] },
   { type = "phase_entered", phase_id = "huntmaster_holdout" },
-  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
   { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+  { type = "timer_started", timer_id = "huntmaster_flying_fortress_powershot" },
 ] }
 duration_secs = 48.0
 color = [26, 95, 180, 255]
@@ -949,8 +949,8 @@ cancel_trigger = { type = "any_of", conditions = [
   { type = "damage_taken", abilities = [
     4274896913825792, 4274914093694976, 4270159564898304] },
   { type = "phase_entered", phase_id = "huntmaster_holdout" },
-  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
   { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+  { type = "timer_started", timer_id = "huntmaster_flying_fortress_powershot" },
 ] }
 duration_secs = 48.0
 color = [26, 95, 180, 255]
@@ -988,8 +988,8 @@ cancel_trigger = { type = "any_of", conditions = [
   { type = "damage_taken", abilities = [
     4274896913825792, 4274914093694976, 4270159564898304] },
   { type = "phase_entered", phase_id = "huntmaster_holdout" },
-  { type = "phase_entered", phase_id = "huntmaster_flying_fortress" },
   { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+  { type = "timer_started", timer_id = "huntmaster_flying_fortress_penetrating_shot" },
 ] }
 duration_secs = 32.0
 color = [255, 100, 100, 255]
@@ -1185,17 +1185,81 @@ difficulties = ["master"]
 show_at_secs = 60.0
 
 [[boss.timer]]
-id = "huntmaster_flying_fortress_shots"
-name = "Penetratingshot OR Powershot"
-display_text = "PenShot OR Powershot"
+id = "huntmaster_flying_fortress_powershot"
+name = "Powershot After Flying Fortress"
+display_text = "Powershot Volley"
 trigger = { type = "ability_cast", abilities = [4387871733579776] }
 cancel_trigger = { type = "any_of", conditions = [
-  { type = "phase_entered", phase_id = "huntmaster_fortress" },
+  { type = "damage_taken", abilities = [
+    4274896913825792, 4274914093694976, 4270159564898304] },
+  { type = "phase_entered", phase_id = "huntmaster_holdout" },
   { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
 ] }
 duration_secs = 25.0
-color = [175, 0, 0, 255]
+color = [26, 95, 180, 255]
+icon_ability_id = 4269773017841664
 difficulties = ["master"]
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "huntmaster_powershot_volley_sm"
+operator = "gte"
+value = 25.0
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "huntmaster_powershot_volley_vm"
+operator = "gte"
+value = 25.0
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "huntmaster_powershot_volley_nim"
+operator = "gte"
+value = 25.0
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "huntmaster_powershot_volley_16_nim"
+operator = "gte"
+value = 25.0
+
+[[boss.timer]]
+id = "huntmaster_flying_fortress_penetrating_shot"
+name = "Penetrating Shot After Flying Fortress"
+display_text = "Penetrating Shot"
+trigger = { type = "ability_cast", abilities = [4387871733579776] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "damage_taken", abilities = [
+    4274896913825792, 4274914093694976, 4270159564898304] },
+  { type = "phase_entered", phase_id = "huntmaster_holdout" },
+  { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" },
+] }
+duration_secs = 25.0
+color = [255, 100, 100, 255]
+icon_ability_id = 4269777312808960
+difficulties = ["master"]
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "huntmaster_penetrating_shot"
+operator = "gte"
+value = 25.0
 
 [[boss.timer]]
 id = "huntmaster_grenade"
