@@ -1,7 +1,7 @@
 //! Area, boss, timer and effect definition loading
 
 use super::{CombatService, OverlayUpdate};
-use crate::state::SharedState;
+use crate::state::{MutexExt, SharedState};
 use baras_core::context::{AppConfigExt, ParsingSession, resolve};
 use baras_core::effects::UserEffects;
 use baras_core::{BossEncounterDefinition, DefinitionSet};
@@ -65,160 +65,36 @@ impl CombatService {
         index
     }
 
-    /// Spawn a background task to index areas in log files.
-    /// This scans files that aren't already in the cache (except the newest file).
-    /// Runs silently in background without blocking normal app operations.
+    /// Index the areas of every log not in the area cache yet, on a blocking
+    /// thread (whole-log reads must not hold an async worker, least of all
+    /// while a cloud-only log downloads). One run at a time: a trigger during
+    /// a run queues exactly one more pass.
     pub(super) fn spawn_area_indexer(
         shared: Arc<SharedState>,
         area_index: Arc<baras_core::boss::AreaIndex>,
         app_handle: AppHandle,
     ) {
-        use baras_core::context::{
-            FileAreaIndex, LogAreaCache, SCAN_VERSION, default_cache_path, extract_areas_from_file,
-        };
-        use std::collections::HashSet;
-        const NEWEST_FILE_SETTLE: std::time::Duration = std::time::Duration::from_secs(600);
-
-        tauri::async_runtime::spawn(async move {
-            // Small delay to let app finish initializing - don't block startup
-            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-
-            // Load existing cache from disk
-            let cache_path = match default_cache_path() {
-                Some(p) => p,
-                None => {
-                    warn!("Could not determine area cache path");
-                    return;
-                }
-            };
-
-            let mut cache = LogAreaCache::load_from_disk(&cache_path);
-            debug!(cached_files = cache.len(), "Loaded area cache from disk");
-
-            // Update shared state with loaded cache (brief write lock)
-            // Don't prune here - stale entries are harmless and pruning is slow
-            {
-                let mut area_cache = shared.area_cache.write().await;
-                *area_cache = cache.clone();
-            }
-            // Don't emit event here - let frontend use its initial load
-
-            // Get known area IDs from boss definitions
-            let mut known_area_ids: HashSet<i64> = area_index.keys().copied().collect();
-            if known_area_ids.is_empty() {
-                debug!("No area definitions found, skipping area indexing");
-                return;
-            }
-            // Warzones and arenas have no definitions but are content too
-            known_area_ids.extend(baras_core::game_data::pvp_area_ids());
-
-            // Collect file paths to scan quickly, then release lock
-            let files_to_scan: Vec<(PathBuf, std::time::SystemTime)> = {
-                let index = shared.directory_index.read().await;
-                let newest_path = index.newest_file().map(|f| f.path.clone());
-                index
-                    .entries()
-                    .iter()
-                    .filter_map(|e| {
-                        // Skip empty files
-                        if e.is_empty {
-                            return None;
-                        }
-                        // Get modification time
-                        let modified = std::fs::metadata(&e.path)
-                            .and_then(|m| m.modified())
-                            .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
-                        // Skip the newest file only while the game is still
-                        // writing it; a finished one indexes like any other
-                        if Some(&e.path) == newest_path.as_ref()
-                            && modified.elapsed().is_ok_and(|age| age < NEWEST_FILE_SETTLE)
-                        {
-                            return None;
-                        }
-                        // Check if needs update
-                        if cache.needs_update(&e.path, modified) {
-                            Some((e.path.clone(), modified))
-                        } else {
-                            None
-                        }
-                    })
-                    .collect()
-            };
-            // Lock released here
-
-            if files_to_scan.is_empty() {
-                debug!("All files already indexed, nothing to scan");
-                return;
-            }
-
-            debug!(files_to_scan = files_to_scan.len(), "Starting background area indexing");
-
-            // Scan files without holding any locks
-            let mut scanned = 0;
-            let mut last_saved = 0;
-            for (path, modified) in files_to_scan {
-                let modified_secs = modified
-                    .duration_since(std::time::SystemTime::UNIX_EPOCH)
-                    .map(|d| d.as_secs())
-                    .unwrap_or(0);
-
-                match extract_areas_from_file(&path, &known_area_ids) {
-                    Ok(areas) => {
-                        cache.insert(
-                            path.clone(),
-                            FileAreaIndex {
-                                modified_secs,
-                                areas,
-                                scanned_with: SCAN_VERSION,
-                            },
-                        );
-                        scanned += 1;
-                    }
-                    Err(e) => {
-                        debug!(path = %path.display(), error = %e, "Failed to extract areas from file");
+        if shared.area_indexing.swap(true, Ordering::SeqCst) {
+            shared.area_index_rerun.store(true, Ordering::SeqCst);
+            return;
+        }
+        tauri::async_runtime::spawn_blocking(move || {
+            loop {
+                loop {
+                    index_log_areas(&shared, &area_index, &app_handle);
+                    if !shared.area_index_rerun.swap(false, Ordering::SeqCst) {
+                        break;
                     }
                 }
-
-                // Persist progress now and then: a restart resumes instead of
-                // starting over, and the Library sees areas as they land
-                if scanned - last_saved >= 25 {
-                    last_saved = scanned;
-                    *shared.area_cache.write().await = cache.clone();
-                    if let Err(e) = cache.save_to_disk(&cache_path) {
-                        warn!(error = %e, "Failed to save area cache to disk");
-                    }
-                    let _ = app_handle.emit("log-files-changed", ());
-                }
-                // Yield periodically to avoid starving other tasks
-                if scanned % 10 == 0 {
-                    tokio::task::yield_now().await;
-                }
-            }
-
-            // Prune entries for deleted files (lazy cleanup)
-            let cache_size_before = cache.len();
-            cache.prune_missing(None);
-            let pruned = cache_size_before - cache.len();
-            if pruned > 0 {
-                debug!(pruned, "Pruned stale entries from area cache");
-            }
-
-            // Save updated cache and notify frontend if anything changed
-            if scanned > 0 || pruned > 0 {
-                // Brief write lock to update shared state
+                shared.area_indexing.store(false, Ordering::SeqCst);
+                // A trigger that landed between the last check and the store
+                // above found the flag still held; pick it up unless another
+                // run already did
+                if !shared.area_index_rerun.swap(false, Ordering::SeqCst)
+                    || shared.area_indexing.swap(true, Ordering::SeqCst)
                 {
-                    let mut area_cache = shared.area_cache.write().await;
-                    *area_cache = cache.clone();
+                    break;
                 }
-
-                if let Err(e) = cache.save_to_disk(&cache_path) {
-                    warn!(error = %e, "Failed to save area cache to disk");
-                } else {
-                    info!(scanned, pruned, "Area indexing complete, cache saved");
-                }
-
-                // Notify frontend that area data is now available
-                let _ = app_handle.emit("log-files-changed", ());
             }
         });
     }
@@ -438,5 +314,121 @@ impl CombatService {
         let _ = self
             .overlay_tx
             .try_send(OverlayUpdate::NotesUpdated(NotesData::default()));
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Area indexing pass
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// One pass of the area indexer. Blocking: call from a blocking thread.
+fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaIndex, app_handle: &AppHandle) {
+    use baras_core::context::{FileAreaIndex, LogAreaCache, SCAN_VERSION, default_cache_path, extract_areas_from_file};
+    use std::collections::HashSet;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+    const NEWEST_FILE_SETTLE: Duration = Duration::from_secs(600);
+
+    let Some(cache_path) = default_cache_path() else {
+        warn!("Could not determine area cache path");
+        return;
+    };
+    let mut cache = LogAreaCache::load_from_disk(&cache_path);
+    debug!(cached_files = cache.len(), "Loaded area cache from disk");
+    *shared.area_cache.blocking_write() = cache.clone();
+
+    // Get known area IDs from boss definitions
+    let mut known_area_ids: HashSet<i64> = area_index.keys().copied().collect();
+    if known_area_ids.is_empty() {
+        debug!("No area definitions found, skipping area indexing");
+        return;
+    }
+    // Warzones and arenas have no definitions but are content too
+    known_area_ids.extend(baras_core::game_data::pvp_area_ids());
+
+    let secs = |t: SystemTime| t.duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+
+    // Collect file paths to scan, then release the lock
+    let files_to_scan: Vec<(PathBuf, u64, u64)> = {
+        let index = shared.directory_index.blocking_read();
+        let failed = shared.area_index_failed.locked();
+        let newest_path = index.newest_file().map(|f| f.path.clone());
+        index
+            .entries()
+            .iter()
+            .filter(|e| !e.is_empty)
+            .filter_map(|e| {
+                let meta = std::fs::metadata(&e.path).ok();
+                let modified = meta.as_ref().and_then(|m| m.modified().ok()).unwrap_or(UNIX_EPOCH);
+                let len = meta.map_or(e.file_size, |m| m.len());
+                // Skip the newest file only while the game is still writing
+                // it; a finished one indexes like any other
+                if Some(&e.path) == newest_path.as_ref() && modified.elapsed().is_ok_and(|age| age < NEWEST_FILE_SETTLE)
+                {
+                    return None;
+                }
+                let modified_secs = secs(modified);
+                (cache.needs_update(&e.path, modified) && !failed.should_skip(&e.path, len, modified_secs))
+                    .then(|| (e.path.clone(), len, modified_secs))
+            })
+            .collect()
+    };
+
+    let mut scanned = 0;
+    if !files_to_scan.is_empty() {
+        debug!(files_to_scan = files_to_scan.len(), "Starting background area indexing");
+    }
+    let mut last_saved = 0;
+    for (path, len, modified_secs) in files_to_scan {
+        match extract_areas_from_file(&path, &known_area_ids) {
+            Ok(areas) => {
+                shared.area_index_failed.locked().clear(&path);
+                cache.insert(
+                    path,
+                    FileAreaIndex {
+                        modified_secs,
+                        areas,
+                        scanned_with: SCAN_VERSION,
+                    },
+                );
+                scanned += 1;
+            }
+            Err(e) => {
+                debug!(path = %path.display(), error = %e, "Failed to extract areas from file");
+                shared.area_index_failed.locked().record(&path, len, modified_secs);
+            }
+        }
+
+        // Persist progress now and then: a restart resumes instead of
+        // starting over, and the Library sees areas as they land
+        if scanned - last_saved >= 25 {
+            last_saved = scanned;
+            *shared.area_cache.blocking_write() = cache.clone();
+            if let Err(e) = cache.save_to_disk(&cache_path) {
+                warn!(error = %e, "Failed to save area cache to disk");
+            }
+            let _ = app_handle.emit("log-files-changed", ());
+        }
+    }
+
+    // Prune entries for deleted files, except archives whose folder is
+    // mid-move or unreachable: their classifications can't be rebuilt
+    let archive = baras_core::library::archive_path();
+    let keep_under = (shared.archive_busy.load(Ordering::SeqCst) || !baras_core::library::archive_reachable())
+        .then_some(archive.as_path());
+    let cache_size_before = cache.len();
+    cache.prune_missing(keep_under);
+    let pruned = cache_size_before - cache.len();
+    if pruned > 0 {
+        debug!(pruned, "Pruned stale entries from area cache");
+    }
+
+    if scanned > 0 || pruned > 0 {
+        *shared.area_cache.blocking_write() = cache.clone();
+        if let Err(e) = cache.save_to_disk(&cache_path) {
+            warn!(error = %e, "Failed to save area cache to disk");
+        } else {
+            info!(scanned, pruned, "Area indexing complete, cache saved");
+        }
+        let _ = app_handle.emit("log-files-changed", ());
     }
 }

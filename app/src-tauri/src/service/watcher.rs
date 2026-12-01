@@ -280,6 +280,7 @@ impl CombatService {
         let backfill_dir = dir.clone();
         let backfill_shared = self.shared.clone();
         let backfill_app_handle = self.app_handle.clone();
+        let backfill_area_index = self.area_index.clone();
         tokio::task::spawn_blocking(move || {
             let cache_path =
                 DirectoryIndex::default_cache_path().unwrap_or_else(|| PathBuf::from("directory_cache.json"));
@@ -295,6 +296,8 @@ impl CombatService {
                         index_guard.merge_from(full_index);
                     });
                     shared.index_ready.store(true, Ordering::SeqCst);
+                    // Every log is known now: classify the ones not scanned yet
+                    CombatService::spawn_area_indexer(shared.clone(), backfill_area_index, app_handle.clone());
                     let _ = app_handle.emit("log-files-changed", ());
                     info!("Background index backfill complete");
                     // The index is complete and the live log known: apply the cleanup rules

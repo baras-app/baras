@@ -253,7 +253,6 @@ impl CombatService {
         let icon_cache = Self::init_icon_cache(&app_handle);
 
         // Clone area_index before moving it into the service (needed for background indexer)
-        let area_index_for_scanner = area_index.clone();
 
         let service = Self {
             app_handle: app_handle.clone(),
@@ -280,9 +279,6 @@ impl CombatService {
             shared: shared.clone(),
             app_handle: app_handle.clone(),
         };
-
-        // Spawn background area indexer to populate file area cache
-        Self::spawn_area_indexer(shared, area_index_for_scanner, app_handle);
 
         // Clone icon_cache for the router (router needs it to resolve alert icons)
         let icon_cache_for_router = service.icon_cache.clone();

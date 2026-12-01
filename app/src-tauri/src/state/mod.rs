@@ -160,6 +160,14 @@ pub struct SharedState {
     /// The full directory index is loaded (not just the newest log), so a
     /// folder rescan can trust its diff
     pub index_ready: AtomicBool,
+    /// The area indexer is running / was asked to run again meanwhile
+    pub area_indexing: AtomicBool,
+    pub area_index_rerun: AtomicBool,
+    /// Logs the area indexer failed to read, skipped until they change
+    pub area_index_failed: Mutex<baras_core::context::FailedScans>,
+    /// Archives are moving to another folder: cleanup waits, pruning keeps
+    /// archive entries
+    pub archive_busy: AtomicBool,
     /// Set to stop a running backfill; cleared when it starts
     pub history_backfill_cancel: AtomicBool,
     /// Historical opens queued on the service channel but not finished yet,
@@ -244,6 +252,10 @@ impl SharedState {
             area_catalog: std::sync::OnceLock::new(),
             history_backfill_running: AtomicBool::new(false),
             index_ready: AtomicBool::new(false),
+            area_indexing: AtomicBool::new(false),
+            area_index_rerun: AtomicBool::new(false),
+            area_index_failed: Mutex::new(Default::default()),
+            archive_busy: AtomicBool::new(false),
             history_backfill_cancel: AtomicBool::new(false),
             pending_opens: Mutex::new(HashSet::new()),
             ability_roster: Mutex::new(baras_core::raid_detect::CandidateSet::new()),
