@@ -197,7 +197,7 @@ impl CombatService {
 
             // Prune entries for deleted files (lazy cleanup)
             let cache_size_before = cache.len();
-            cache.prune_missing();
+            cache.prune_missing(None);
             let pruned = cache_size_before - cache.len();
             if pruned > 0 {
                 debug!(pruned, "Pruned stale entries from area cache");

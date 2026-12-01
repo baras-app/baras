@@ -186,9 +186,21 @@ impl LogAreaCache {
         self.entries.remove(path);
     }
 
-    /// Remove entries for files that no longer exist
-    pub fn prune_missing(&mut self) {
-        self.entries.retain(|path, _| path.exists());
+    /// Remove entries for files that no longer exist. Entries under
+    /// `keep_under` stay regardless: an archive folder on a drive that is
+    /// unplugged, or mid-move, must not lose classifications it can't rebuild.
+    pub fn prune_missing(&mut self, keep_under: Option<&Path>) {
+        self.entries
+            .retain(|path, _| path.exists() || keep_under.is_some_and(|k| path.starts_with(k)));
+    }
+
+    /// Follow archives that moved to another folder
+    pub fn rekey(&mut self, moved: &[(PathBuf, PathBuf)]) {
+        for (old, new) in moved {
+            if let Some(entry) = self.entries.remove(old) {
+                self.entries.insert(new.clone(), entry);
+            }
+        }
     }
 
     /// Get the number of cached entries
@@ -462,3 +474,7 @@ mod scan_tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "area_cache_tests.rs"]
+mod cache_tests;

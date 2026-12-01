@@ -146,6 +146,17 @@ pub struct ArchiveReport {
     pub bytes_after: u64,
 }
 
+/// What moving the archive to another folder did. `from` is the folder the
+/// archives came from, so failures can be retried from it.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct ArchiveMoveReport {
+    pub from: String,
+    pub moved: u32,
+    /// Already present in the new folder: left in place, never overwritten
+    pub skipped: Vec<String>,
+    pub failed: Vec<String>,
+}
+
 /// History store health for the Library header and the re-scan button.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct HistoryStatus {
