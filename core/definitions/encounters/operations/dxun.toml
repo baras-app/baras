@@ -1139,6 +1139,30 @@ icon_ability_id = 4335425887928320
 difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
+id = "huntmaster_scatterblast_after_holdout_vm"
+name = "Scatterblast After Holdout VM"
+display_text = "Scatterblast"
+trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
+duration_secs = 48.0
+color = [205, 200, 43, 255]
+icon_ability_id = 4335125240217600
+difficulties = ["story", "veteran"]
+show_at_secs = 32.0
+
+[[boss.timer]]
+id = "huntmaster_powershot_after_holdout_vm"
+name = "Powershot After Holdout VM"
+display_text = "Powershot Volley"
+trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
+cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
+duration_secs = 48.1
+color = [26, 95, 180, 255]
+icon_ability_id = 4269773017841664
+difficulties = ["story", "veteran"]
+show_at_secs = 32.0
+
+[[boss.timer]]
 id = "huntmaster_shotroll_after_holdout"
 name = "Shotroll After Holdout"
 display_text = "Powershot OR Scatter"
