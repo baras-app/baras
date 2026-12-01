@@ -486,7 +486,9 @@ impl DotTrackerOverlay {
                         .fill_rounded_rect(icon_x, y, icon_size, icon_size, 2.0, bg_color);
                 }
 
-                draw_icon_wipe(&mut self.frame, icon_x, y, icon_size, dot.progress());
+                if dot.total_secs > 0.0 {
+                    draw_icon_wipe(&mut self.frame, icon_x, y, icon_size, dot.progress());
+                }
 
                 // Border; colored squares use the DOT's own color so identity
                 // survives the wipe

@@ -1541,7 +1541,9 @@ impl RaidOverlay {
             }
 
             // Wipedown (icon or colored square): time left tinted, clearing from the top
-            draw_icon_wipe(&mut self.frame, ex, ey, effect_size, effect.fill_percent());
+            if effect.duration.is_some() && effect.expires_at.is_some() {
+                draw_icon_wipe(&mut self.frame, ex, ey, effect_size, effect.fill_percent());
+            }
 
             // Thin border outline for visibility; opt-in colored borders use the
             // effect's own color (full alpha) on squares so identity survives
