@@ -13,13 +13,14 @@ use tauri::{AppHandle, Emitter};
 use super::cleanup;
 use crate::state::SharedState;
 
-/// Holds `archive_busy` for one move; released on every exit path
-struct Busy<'a>(&'a AtomicBool);
+/// Holds `archive_busy` for one archive move or cleanup run, so the two
+/// never overlap; released on every exit path
+pub(super) struct Busy<'a>(&'a AtomicBool);
 
 impl<'a> Busy<'a> {
-    fn take(flag: &'a AtomicBool) -> Result<Self, String> {
+    pub(super) fn take(flag: &'a AtomicBool) -> Result<Self, String> {
         if flag.swap(true, Ordering::SeqCst) {
-            return Err("Archives are already being moved".into());
+            return Err("Archives are being moved or cleaned up; try again when that finishes".into());
         }
         Ok(Busy(flag))
     }

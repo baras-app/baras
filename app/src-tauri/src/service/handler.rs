@@ -323,7 +323,7 @@ impl ServiceHandle {
     /// Decompress an archived log back into the log directory.
     pub async fn restore_log(&self, filename: String) -> Result<PathBuf, String> {
         if self.shared.archive_busy.load(Ordering::SeqCst) {
-            return Err("Archives are moving to another folder; try again when it finishes".into());
+            return Err("Archives are being moved or cleaned up; try again when that finishes".into());
         }
         let log_dir = PathBuf::from(self.config().await.log_directory);
         let mut directory = self.shared.directory_index.write().await;
