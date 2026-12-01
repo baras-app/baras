@@ -291,6 +291,11 @@ impl CombatService {
 
     /// Run the service event loop
     pub async fn run(mut self) {
+        // An archive move cut short by a quit or crash finishes in the background
+        {
+            let (shared, app) = (self.shared.clone(), self.app_handle.clone());
+            tokio::spawn(async move { archive_move::resume(&shared, &app).await });
+        }
         self.start_watcher().await;
 
         // Scan new and out-of-date logs into the history store (worker subprocess, off the loop)

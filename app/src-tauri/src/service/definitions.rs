@@ -424,7 +424,9 @@ fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaInde
 
     // Prune entries for deleted files, except archives while their folder is
     // moving or unreachable: their classifications can't be rebuilt
-    let keep_archives = shared.archive_busy.load(Ordering::SeqCst) || !baras_core::library::archive_reachable();
+    let keep_archives = shared.archive_busy.load(Ordering::SeqCst)
+        || shared.config.blocking_read().archive_move_from.is_some()
+        || !baras_core::library::archive_reachable();
     let pruned = {
         let mut cache = shared.area_cache.blocking_write();
         cache.absorb(batch);

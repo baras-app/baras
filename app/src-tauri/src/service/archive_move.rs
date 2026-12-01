@@ -48,15 +48,20 @@ pub async fn change_folder(
     validate_archive_dir(&to, &from, &log_dir, &data_dir)?;
     let _busy = Busy::take(&shared.archive_busy)?;
 
+    // The new folder and the move's source are saved together: a quit or
+    // crash mid-move resumes from `from` at the next startup
     set_archive_dir(new.as_deref().map(PathBuf::from));
     let saved = {
         let mut config = shared.config.write().await;
         config.archive_directory = new;
+        config.archive_move_from = Some(from.to_string_lossy().into_owned());
         config.clone().save()
     };
     if let Err(e) = saved {
         set_archive_dir(previous.as_deref().map(PathBuf::from));
-        shared.config.write().await.archive_directory = previous;
+        let mut config = shared.config.write().await;
+        config.archive_directory = previous;
+        config.archive_move_from = None;
         return Err(format!("Couldn't save the archive folder: {e}"));
     }
     tracing::info!(from = %from.display(), to = %to.display(), "Moving archive folder");
@@ -66,7 +71,29 @@ pub async fn change_folder(
 /// Move what a previous move left behind in `from` into the current folder
 pub async fn retry(shared: &Arc<SharedState>, app: &AppHandle, from: String) -> Result<ArchiveMoveReport, String> {
     let _busy = Busy::take(&shared.archive_busy)?;
-    run_move(shared, app, PathBuf::from(from), archive_path()).await
+    // The first move created the folder; missing now means its drive is not
+    // mounted, and recreating it would put archives on the wrong disk
+    let to = archive_path();
+    if !to.is_dir() {
+        return Err(format!("The archive folder {} is not available", to.display()));
+    }
+    run_move(shared, app, PathBuf::from(from), to).await
+}
+
+/// The folder still holding archives after a move, if any failed
+fn pending_after(report: &ArchiveMoveReport) -> Option<String> {
+    (!report.failed.is_empty()).then(|| report.from.clone())
+}
+
+/// Finish a move a quit or crash cut short, from the folder it recorded
+pub async fn resume(shared: &Arc<SharedState>, app: &AppHandle) {
+    let Some(from) = shared.config.read().await.archive_move_from.clone() else {
+        return;
+    };
+    tracing::info!(from = %from, "Resuming unfinished archive move");
+    if let Err(e) = retry(shared, app, from).await {
+        tracing::warn!(error = %e, "Could not resume archive move");
+    }
 }
 
 async fn run_move(
@@ -85,6 +112,16 @@ async fn run_move(
         let areas = shared.area_cache.read().await;
         cleanup::save_log_caches(app, &directory, &areas);
     }
+    let pending = pending_after(&report);
+    {
+        let mut config = shared.config.write().await;
+        if config.archive_move_from != pending {
+            config.archive_move_from = pending;
+            if let Err(e) = config.clone().save() {
+                tracing::warn!(error = %e, "Failed to record archive move state");
+            }
+        }
+    }
     let _ = app.emit("log-files-changed", ());
     tracing::info!(
         moved = report.moved,
@@ -93,4 +130,37 @@ async fn run_move(
         "Archive move finished"
     );
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn report(failed: &[&str]) -> ArchiveMoveReport {
+        ArchiveMoveReport {
+            from: "/old".into(),
+            moved: 3,
+            skipped: Vec::new(),
+            failed: failed.iter().map(|s| s.to_string()).collect(),
+        }
+    }
+
+    #[test]
+    fn complete_move_leaves_nothing_pending() {
+        assert_eq!(pending_after(&report(&[])), None);
+    }
+
+    #[test]
+    fn partial_move_stays_pending_from_source() {
+        assert_eq!(pending_after(&report(&["a.txt.zst"])), Some("/old".to_string()));
+    }
+
+    #[test]
+    fn busy_excludes_second_taker_until_dropped() {
+        let flag = AtomicBool::new(false);
+        let first = Busy::take(&flag).unwrap();
+        assert!(Busy::take(&flag).is_err());
+        drop(first);
+        assert!(Busy::take(&flag).is_ok());
+    }
 }

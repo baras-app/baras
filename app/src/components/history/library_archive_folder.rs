@@ -33,6 +33,7 @@ pub fn ArchiveFolder() -> Element {
         if let Some((dir, cfg)) = loaded.read().as_ref() {
             folder.set(dir.clone().unwrap_or_default());
             is_custom.set(cfg.as_ref().is_some_and(|c| c.archive_directory.is_some()));
+            leftover.set(cfg.as_ref().and_then(|c| c.archive_move_from.clone()));
         }
     });
 

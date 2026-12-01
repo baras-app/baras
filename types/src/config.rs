@@ -129,6 +129,10 @@ pub struct AppConfig {
     /// only by the archive move command, never by a settings save.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archive_directory: Option<String>,
+    /// The folder an unfinished archive move still holds archives in; the
+    /// move resumes from it at startup. Backend-owned like `archive_directory`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive_move_from: Option<String>,
     /// The OneDrive note under the log folder setting was dismissed
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
     pub onedrive_note_dismissed: bool,
@@ -287,6 +291,7 @@ impl AppConfig {
     /// backend's copy of those fields.
     pub fn keep_backend_owned(&mut self, current: &AppConfig) {
         self.archive_directory = current.archive_directory.clone();
+        self.archive_move_from = current.archive_move_from.clone();
     }
 
     /// Create a new AppConfig with the specified log directory.
@@ -297,6 +302,7 @@ impl AppConfig {
             log_cleanup: history::LogCleanup::default(),
             auto_scan_history: true,
             archive_directory: None,
+            archive_move_from: None,
             onedrive_note_dismissed: false,
             minimize_to_tray: false,
             replay_map_downloads: false,
@@ -346,8 +352,10 @@ mod archive_setting_tests {
         // A settings page that loaded before the move sends its stale copy
         let mut incoming = AppConfig::with_log_directory("/logs".into());
         incoming.archive_directory = None;
+        old.archive_move_from = Some("/old/archive".into());
         incoming.keep_backend_owned(&old);
         assert_eq!(incoming.archive_directory.as_deref(), Some("/mnt/big/archive"));
+        assert_eq!(incoming.archive_move_from.as_deref(), Some("/old/archive"));
     }
 
     #[test]
@@ -355,6 +363,7 @@ mod archive_setting_tests {
         let cfg: AppConfig = toml::from_str("log_directory = \"/logs\"\n").unwrap();
         assert_eq!(cfg.archive_directory, None);
         assert!(!cfg.onedrive_note_dismissed);
+        assert_eq!(cfg.archive_move_from, None);
         assert_eq!(cfg.log_directory, "/logs");
     }
 }
