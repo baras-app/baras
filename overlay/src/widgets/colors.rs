@@ -300,11 +300,11 @@ pub fn icon_badge_bg() -> Color {
     Color::from_rgba8(0, 0, 0, 165)
 }
 
-/// Countdown wipe over the time-left part of an icon: a pale cyan wash, as in
-/// game, that lightens the icon rather than darkening it so its art stays visible
+/// Countdown wipe over the dimmed part of an icon: a black veil, which dims
+/// every pixel by the same factor so light and dark art both keep their contrast
 #[inline]
 pub fn icon_wipe_tint() -> Color {
-    Color::from_rgba8(160, 215, 245, 95)
+    Color::from_rgba8(0, 0, 0, 105)
 }
 
 /// Line at the wipe front, so remaining time reads at a glance
