@@ -3,7 +3,7 @@ use crate::context::resolve;
 use crate::game_data::effect_type_id;
 use chrono::{NaiveDate, NaiveDateTime};
 use encoding_rs::WINDOWS_1252;
-use hashbrown::HashMap;
+use hashbrown::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Result;
@@ -376,6 +376,31 @@ impl DirectoryIndex {
     /// Get total size of all indexed files in bytes
     pub fn total_size(&self) -> u64 {
         self.entries.values().map(|e| e.file_size).sum()
+    }
+
+    /// What a folder listing says changed: (logs not indexed yet, indexed logs
+    /// no longer listed). Nothing until the full index is `ready` (before
+    /// that, every log but the newest would look new), and nothing for an
+    /// empty listing while logs are indexed (a mount or sync hiccup, not
+    /// every log deleted at once).
+    pub fn diff_listing(&self, listing: &[PathBuf], ready: bool) -> (Vec<PathBuf>, Vec<PathBuf>) {
+        let logs: Vec<&PathBuf> = listing.iter().filter(|p| super::watcher::is_combat_log(p)).collect();
+        if !ready || (logs.is_empty() && !self.entries.is_empty()) {
+            return (Vec::new(), Vec::new());
+        }
+        let new = logs
+            .iter()
+            .filter(|p| !self.entries.contains_key(p.as_path()))
+            .map(|p| (*p).clone())
+            .collect();
+        let listed: HashSet<&Path> = logs.iter().map(|p| p.as_path()).collect();
+        let gone = self
+            .entries
+            .keys()
+            .filter(|p| !listed.contains(p.as_path()))
+            .cloned()
+            .collect();
+        (new, gone)
     }
 
     /// Re-stat every log. Cleanup calls this before planning: its small-log

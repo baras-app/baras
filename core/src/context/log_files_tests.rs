@@ -194,3 +194,66 @@ fn refresh_file_sizes_updates_every_entry() {
         assert!(!e.is_empty);
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Rescan diffing
+// ─────────────────────────────────────────────────────────────────────────────
+
+fn indexed(paths: &[&Path]) -> DirectoryIndex {
+    let mut index = DirectoryIndex::new();
+    for p in paths {
+        assert!(index.add_file(p));
+    }
+    index
+}
+
+#[test]
+fn diff_skips_when_not_ready() {
+    let logs = tempfile::tempdir().unwrap();
+    let a = write_log(logs.path(), A, "");
+    let b = write_log(logs.path(), B, "");
+    let index = indexed(&[&a]);
+    let (new, gone) = index.diff_listing(&[b], false);
+    assert!(new.is_empty() && gone.is_empty());
+}
+
+#[test]
+fn diff_finds_new_and_gone() {
+    let logs = tempfile::tempdir().unwrap();
+    let a = write_log(logs.path(), A, "");
+    let b = write_log(logs.path(), B, "");
+    let index = indexed(&[&a]);
+    let (new, gone) = index.diff_listing(std::slice::from_ref(&b), true);
+    assert_eq!(new, vec![b]);
+    assert_eq!(gone, vec![a]);
+}
+
+#[test]
+fn diff_unchanged_listing_is_empty() {
+    let logs = tempfile::tempdir().unwrap();
+    let a = write_log(logs.path(), A, "");
+    let index = indexed(&[&a]);
+    let (new, gone) = index.diff_listing(&[a], true);
+    assert!(new.is_empty() && gone.is_empty());
+}
+
+#[test]
+fn diff_ignores_empty_listing_with_nonempty_index() {
+    // A folder that lists empty while logs are indexed is a mount or sync
+    // hiccup, never "every log was deleted"
+    let logs = tempfile::tempdir().unwrap();
+    let a = write_log(logs.path(), A, "");
+    let index = indexed(&[&a]);
+    let (new, gone) = index.diff_listing(&[], true);
+    assert!(new.is_empty() && gone.is_empty());
+}
+
+#[test]
+fn diff_ignores_non_combat_names() {
+    let logs = tempfile::tempdir().unwrap();
+    let a = write_log(logs.path(), A, "");
+    let index = indexed(&[&a]);
+    let listing = [a, logs.path().join("notes.txt"), logs.path().join(format!("{B}.zst"))];
+    let (new, gone) = index.diff_listing(&listing, true);
+    assert!(new.is_empty() && gone.is_empty());
+}

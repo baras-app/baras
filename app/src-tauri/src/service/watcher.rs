@@ -10,7 +10,43 @@ use std::sync::atomic::Ordering;
 use tauri::Emitter;
 use tracing::{debug, error, info, warn};
 
+/// How often the log folder is re-listed behind the watcher. Listing names
+/// is cheap and reads no file, so cloud-only logs stay in the cloud.
+pub(super) const LOG_RESCAN_INTERVAL: std::time::Duration = std::time::Duration::from_secs(30);
+
 impl CombatService {
+    /// Re-list the log folder and act on any log the watcher missed: a
+    /// dropped event, a sync client that renamed a file in, a network drive
+    /// that never notifies. A failed listing changes nothing.
+    pub(super) async fn rescan_log_dir(&mut self) {
+        let ready = self.shared.index_ready.load(Ordering::SeqCst);
+        if !ready {
+            return;
+        }
+        let dir = PathBuf::from(&self.shared.config.read().await.log_directory);
+        let listing = tokio::task::spawn_blocking(move || {
+            std::fs::read_dir(&dir).and_then(|read| read.map(|e| e.map(|e| e.path())).collect::<Result<Vec<_>, _>>())
+        })
+        .await;
+        let listing = match listing {
+            Ok(Ok(listing)) => listing,
+            Ok(Err(e)) => {
+                debug!(error = %e, "Log folder rescan skipped: listing failed");
+                return;
+            }
+            Err(_) => return,
+        };
+        let (new, gone) = self.shared.directory_index.read().await.diff_listing(&listing, ready);
+        for path in gone {
+            info!(path = %path.display(), "Rescan: log no longer in folder");
+            self.file_removed(path).await;
+        }
+        for path in new {
+            info!(path = %path.display(), "Rescan: found log the watcher missed");
+            self.file_detected(path).await;
+        }
+    }
+
     pub(super) async fn on_directory_changed(&mut self) {
         // Stop existing watcher
         if let Some(handle) = self.directory_handle.take() {
@@ -21,6 +57,7 @@ impl CombatService {
 
         // Stop any active tailing
         self.stop_tailing().await;
+        self.shared.index_ready.store(false, Ordering::SeqCst);
 
         // Resume live tailing mode (restart means we want to watch for new files)
         self.shared.is_live_tailing.store(true, Ordering::SeqCst);
@@ -257,6 +294,7 @@ impl CombatService {
                         let mut index_guard = shared.directory_index.write().await;
                         index_guard.merge_from(full_index);
                     });
+                    shared.index_ready.store(true, Ordering::SeqCst);
                     let _ = app_handle.emit("log-files-changed", ());
                     info!("Background index backfill complete");
                     // The index is complete and the live log known: apply the cleanup rules

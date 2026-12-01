@@ -41,6 +41,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::mpsc;
+use watcher::LOG_RESCAN_INTERVAL;
 
 use baras_core::DefinitionSet;
 pub use baras_core::IncomingDamageRow;
@@ -308,6 +309,10 @@ impl CombatService {
         let mut op_timer_interval = tokio::time::interval(std::time::Duration::from_secs(1));
         op_timer_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
+        // Folder rescan: catches logs whose watcher events were lost
+        let mut rescan_interval = tokio::time::interval(LOG_RESCAN_INTERVAL);
+        rescan_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+
         loop {
             tokio::select! {
                 cmd = self.cmd_rx.recv() => {
@@ -518,6 +523,9 @@ impl CombatService {
                     }
                 } => {
                     self.check_pending_file().await;
+                }
+                _ = rescan_interval.tick() => {
+                    self.rescan_log_dir().await;
                 }
                 // Operation timer tick: emit current time every second while running
                 // Only emit in live mode - historical replays should not drive the timer

@@ -157,6 +157,9 @@ pub struct SharedState {
     pub area_catalog: std::sync::OnceLock<Arc<baras_core::history::AreaCatalog>>,
     /// A history backfill subprocess is running
     pub history_backfill_running: AtomicBool,
+    /// The full directory index is loaded (not just the newest log), so a
+    /// folder rescan can trust its diff
+    pub index_ready: AtomicBool,
     /// Set to stop a running backfill; cleared when it starts
     pub history_backfill_cancel: AtomicBool,
     /// Historical opens queued on the service channel but not finished yet,
@@ -240,6 +243,7 @@ impl SharedState {
             character_store: Mutex::new(CharacterStore::load()),
             area_catalog: std::sync::OnceLock::new(),
             history_backfill_running: AtomicBool::new(false),
+            index_ready: AtomicBool::new(false),
             history_backfill_cancel: AtomicBool::new(false),
             pending_opens: Mutex::new(HashSet::new()),
             ability_roster: Mutex::new(baras_core::raid_detect::CandidateSet::new()),
