@@ -4,9 +4,10 @@
 use std::path::{Path, PathBuf};
 
 /// OneDrive's synced folders, from the variables the OneDrive client sets.
-/// Empty off Windows.
+/// Empty off Windows, except in debug builds so the note can be checked
+/// elsewhere (`OneDrive=$HOME/Documents just dev`).
 pub fn onedrive_roots() -> Vec<PathBuf> {
-    if !cfg!(windows) {
+    if !cfg!(windows) && !cfg!(debug_assertions) {
         return Vec::new();
     }
     ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]

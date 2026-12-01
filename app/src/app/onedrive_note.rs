@@ -19,8 +19,9 @@ pub(super) fn OneDriveNote(dir: String) -> Element {
         return rsx! {};
     }
     rsx! {
-        div { class: "library-rule",
-            p { class: "hint",
+        div { class: "hint hint-warning",
+            i { class: "fa-solid fa-cloud" }
+            span {
                 "Your logs are in a OneDrive folder. To avoid delays and offline errors, right-click CombatLogs in File Explorer and choose 'Always keep on this device'."
             }
             button {

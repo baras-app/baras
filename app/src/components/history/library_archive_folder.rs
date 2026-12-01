@@ -98,8 +98,9 @@ pub fn ArchiveFolder() -> Element {
             }
         }
         if let Some(from) = leftover() {
-            div { class: "library-rule",
-                span { class: "hint", "Some archives are still in {from}." }
+            div { class: "hint hint-warning",
+                i { class: "fa-solid fa-triangle-exclamation" }
+                span { "Some archives are still in {from}." }
                 button {
                     class: "btn btn-sm",
                     disabled: busy,
