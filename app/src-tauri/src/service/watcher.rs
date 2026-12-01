@@ -5,10 +5,16 @@ use super::{CombatService, OverlayUpdate, cleanup, directory, history, process_m
 use baras_core::context::DirectoryIndex;
 use baras_core::directory_watcher;
 use baras_core::directory_watcher::DirectoryWatcher;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use tauri::Emitter;
 use tracing::{debug, error, info, warn};
+
+/// Whether a log that was already indexed when reported still needs the
+/// switch-to-newest check: it is the newest, and neither tailed nor pending.
+fn needs_rotation_check(path: &Path, newest: Option<&Path>, active: Option<&Path>, pending: Option<&Path>) -> bool {
+    newest == Some(path) && active != Some(path) && pending != Some(path)
+}
 
 /// How often the log folder is re-listed behind the watcher. Listing names
 /// is cheap and reads no file, so cloud-only logs stay in the cloud.
@@ -70,9 +76,27 @@ impl CombatService {
     }
     pub(super) async fn file_detected(&mut self, path: PathBuf) {
         // A log already indexed was reported again (watcher and rescan both
-        // saw it, or a sync client re-announced it): nothing new to act on
-        if !self.shared.directory_index.write().await.add_file(&path) {
-            return;
+        // saw it, or a sync client re-announced it): nothing new to act on,
+        // unless an index refresh listed the new log before its event came
+        // and the switch to it has not happened yet
+        let (added, newest) = {
+            let mut index = self.shared.directory_index.write().await;
+            let added = index.add_file(&path);
+            (added, index.newest_file().map(|f| f.path.clone()))
+        };
+        if !added {
+            let active = match self.shared.session.read().await.as_ref() {
+                Some(session) => session.read().await.active_file.clone(),
+                None => None,
+            };
+            if !needs_rotation_check(
+                &path,
+                newest.as_deref(),
+                active.as_deref(),
+                self.pending_file.as_deref(),
+            ) {
+                return;
+            }
         }
 
         // Trigger area indexer to scan any files that aren't indexed yet
@@ -449,5 +473,38 @@ impl CombatService {
         if let Ok(Ok(index)) = built {
             *self.shared.directory_index.write().await = index;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const OLD: &str = "/logs/combat_2026-11-01_10_00_00_000001.txt";
+    const NEW: &str = "/logs/combat_2026-11-01_11_00_00_000001.txt";
+
+    fn p(s: &str) -> Option<&Path> {
+        Some(Path::new(s))
+    }
+
+    #[test]
+    fn known_newest_log_not_tailed_still_switches() {
+        // An index refresh listed the new log before its watcher event
+        assert!(needs_rotation_check(Path::new(NEW), p(NEW), p(OLD), None));
+    }
+
+    #[test]
+    fn known_log_already_tailed_is_ignored() {
+        assert!(!needs_rotation_check(Path::new(NEW), p(NEW), p(NEW), None));
+    }
+
+    #[test]
+    fn known_log_already_pending_is_ignored() {
+        assert!(!needs_rotation_check(Path::new(NEW), p(NEW), p(OLD), p(NEW)));
+    }
+
+    #[test]
+    fn known_older_log_is_ignored() {
+        assert!(!needs_rotation_check(Path::new(OLD), p(NEW), p(NEW), None));
     }
 }
