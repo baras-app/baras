@@ -43,13 +43,17 @@ impl CombatService {
             Err(_) => return,
         };
         let (new, gone) = self.shared.directory_index.read().await.diff_listing(&listing, ready);
-        for path in gone {
-            info!(path = %path.display(), "Rescan: log no longer in folder");
-            self.file_removed(path).await;
-        }
+        // New first, so a log seen under another path form is switched to
+        // before anything is dropped
         for path in new {
             info!(path = %path.display(), "Rescan: found log the watcher missed");
             self.file_detected(path).await;
+        }
+        // Only what is really gone: a path that still exists is the same
+        // file under another form, never a deletion
+        for path in gone.into_iter().filter(|p| !p.exists()) {
+            info!(path = %path.display(), "Rescan: log no longer in folder");
+            self.file_removed(path).await;
         }
     }
 

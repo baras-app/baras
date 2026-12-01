@@ -101,3 +101,24 @@ fn rename_both_into_log_from_temp_name_is_new_file() {
         Some(DirectoryEvent::NewFile(LOG.into()))
     );
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Path form
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[test]
+fn event_paths_use_the_watched_folder_form() {
+    // FSEvents reports the real path behind a symlinked log folder; the index
+    // and rescan use the configured form, so events must too
+    let dir = Path::new("/link/CombatLogs");
+    let event = ev(
+        EventKind::Create(CreateKind::File),
+        &["/real/CombatLogs/combat_2026-11-01_10_00_00_000001.txt"],
+    );
+    assert_eq!(
+        classify_event_in(event, dir),
+        Some(DirectoryEvent::NewFile(
+            dir.join("combat_2026-11-01_10_00_00_000001.txt")
+        ))
+    );
+}

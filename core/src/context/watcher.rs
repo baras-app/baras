@@ -20,6 +20,7 @@ pub enum DirectoryEvent {
 
 pub struct DirectoryWatcher {
     _watcher: RecommendedWatcher,
+    dir: PathBuf,
     rx: Receiver<notify::Result<Event>>,
 }
 
@@ -38,14 +39,18 @@ impl DirectoryWatcher {
 
         watcher.watch(path, RecursiveMode::NonRecursive)?;
 
-        Ok(Self { _watcher: watcher, rx })
+        Ok(Self {
+            _watcher: watcher,
+            dir: path.to_path_buf(),
+            rx,
+        })
     }
 
     pub async fn next_event(&mut self) -> Option<DirectoryEvent> {
         while let Some(event_result) = self.rx.recv().await {
             match event_result {
                 Ok(event) => {
-                    if let Some(watcher_event) = classify_event(event) {
+                    if let Some(watcher_event) = classify_event_in(event, &self.dir) {
                         return Some(watcher_event);
                     }
                 }
@@ -56,6 +61,20 @@ impl DirectoryWatcher {
         }
         None
     }
+}
+
+/// `classify_event` with paths rebuilt under `dir`, the folder as configured.
+/// The watch is non-recursive, so the file name is all that varies; this
+/// keeps a symlinked folder's real path (FSEvents) from looking like a
+/// different log to the index and the rescan.
+pub fn classify_event_in(event: Event, dir: &Path) -> Option<DirectoryEvent> {
+    let under = |p: PathBuf| p.file_name().map_or(p.clone(), |name| dir.join(name));
+    Some(match classify_event(event)? {
+        DirectoryEvent::NewFile(p) => DirectoryEvent::NewFile(under(p)),
+        DirectoryEvent::FileModified(p) => DirectoryEvent::FileModified(under(p)),
+        DirectoryEvent::FileRemoved(p) => DirectoryEvent::FileRemoved(under(p)),
+        other => other,
+    })
 }
 
 /// Process a filesystem event and convert to DirectoryEvent if relevant.
