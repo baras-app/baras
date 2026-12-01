@@ -21,6 +21,9 @@ use tiny_skia::Color;
 /// Flat margin list overlays keep inside the window border
 const EDGE_MARGIN: f32 = 2.0;
 
+/// Icon text at or above this size (px) gets a second outline ring
+const ICON_TEXT_THICK_OUTLINE_SIZE: f32 = 14.0;
+
 /// A frame wrapper around an overlay window that handles common rendering
 pub struct OverlayFrame {
     window: OverlayWindow,
@@ -413,19 +416,86 @@ impl OverlayFrame {
         bold: bool,
         italic: bool,
     ) {
-        let shadow_color = crate::widgets::colors::text_shadow();
-        let d = 1.0_f32;
-        for &(dx, dy) in &[
-            (-d, -d),
-            (0.0, -d),
-            (d, -d),
-            (-d, 0.0),
-            (d, 0.0),
-            (-d, d),
-            (0.0, d),
-            (d, d),
-        ] {
-            self.draw_text_styled(text, x + dx, y + dy, font_size, shadow_color, bold, italic);
+        self.draw_text_outlined(text, x, y, font_size, color, bold, italic, colors::text_shadow(), 1);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Text over icons (countdowns, stacks, charges)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// Width of icon text, which is drawn bold
+    pub fn measure_icon_text(&mut self, text: &str, font_size: f32) -> f32 {
+        self.measure_text_styled(text, font_size, true, false).0
+    }
+
+    /// Bold with a heavy outline that thickens at larger sizes, so it stays
+    /// readable on busy art and under the wipe. `x`/`y` are left and baseline
+    pub fn draw_icon_text(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
+        let rings = if font_size >= ICON_TEXT_THICK_OUTLINE_SIZE {
+            2
+        } else {
+            1
+        };
+        self.draw_icon_text_rings(text, x, y, font_size, color, rings);
+    }
+
+    /// `draw_icon_text` with a single outline ring at any size, for dense
+    /// layouts of small squares (raid frames) where a thick halo adds clutter
+    pub fn draw_icon_text_thin(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
+        self.draw_icon_text_rings(text, x, y, font_size, color, 1);
+    }
+
+    fn draw_icon_text_rings(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color, rings: u8) {
+        let shadow = colors::icon_text_shadow();
+        self.draw_text_outlined(text, x, y, font_size, color, true, false, shadow, rings);
+    }
+
+    /// Icon text on a dark rounded plate, for corner counts (stacks, charges,
+    /// budgets) that must read on any icon. Same position arguments as `draw_icon_text`
+    pub fn draw_icon_badge(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
+        let width = self.measure_icon_text(text, font_size);
+        // Digits sit on the baseline with no descenders: the plate covers cap height
+        let cap = font_size * 0.75;
+        let pad = (font_size * 0.15).max(1.0);
+        self.fill_rounded_rect(
+            x - pad,
+            y - cap - pad,
+            width + pad * 2.0,
+            cap + pad * 2.0,
+            pad,
+            colors::icon_badge_bg(),
+        );
+        self.draw_icon_text(text, x, y, font_size, color);
+    }
+
+    /// Text drawn over copies of itself in `shadow_color`, offset in all 8
+    /// directions at 1..=`rings` pixels
+    fn draw_text_outlined(
+        &mut self,
+        text: &str,
+        x: f32,
+        y: f32,
+        font_size: f32,
+        color: Color,
+        bold: bool,
+        italic: bool,
+        shadow_color: Color,
+        rings: u8,
+    ) {
+        for ring in 1..=rings {
+            let d = f32::from(ring);
+            for (dx, dy) in [
+                (-d, -d),
+                (0.0, -d),
+                (d, -d),
+                (-d, 0.0),
+                (d, 0.0),
+                (-d, d),
+                (0.0, d),
+                (d, d),
+            ] {
+                self.draw_text_styled(text, x + dx, y + dy, font_size, shadow_color, bold, italic);
+            }
         }
         self.draw_text_styled(text, x, y, font_size, color, bold, italic);
     }

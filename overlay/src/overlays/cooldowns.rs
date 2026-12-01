@@ -10,7 +10,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors};
+use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors, draw_icon_wipe};
 
 /// A single cooldown entry for display
 #[derive(Debug, Clone)]
@@ -418,15 +418,8 @@ impl CooldownOverlay {
                 self.frame.fill_rounded_rect(x, y, icon_size, icon_size, 3.0, bg_color);
             }
 
-            // Decreasing clock wipe - overlay shrinks from top, revealing icon
-            // progress: 0 = just used, 1 = ready
-            // Overlay starts full (when progress=0), shrinks as progress→1
-            let progress = entry.progress();
-            let overlay_height = icon_size * (1.0 - progress);
-            if overlay_height > 1.0 {
-                self.frame
-                    .fill_rect(x, y, icon_size, overlay_height, color_from_rgba([0, 0, 0, 140]));
-            }
+            // Tint is the cooldown left (progress: 0 = just used, 1 = ready)
+            draw_icon_wipe(&mut self.frame, x, y, icon_size, 1.0 - entry.progress());
 
             // Border - use light-blue when in "ready" state
             let border_color = if entry.is_in_ready_state {
@@ -441,10 +434,10 @@ impl CooldownOverlay {
             if entry.charges > 1 || (entry.max_charges > 1 && entry.charges > 0) {
                 let charge_text = format!("{}", entry.charges);
                 let charge_font_size = font_size * 1.0;
-                let charge_x = x + icon_size - self.frame.measure_text(&charge_text, charge_font_size).0 - 2.0;
+                let charge_x = x + icon_size - self.frame.measure_icon_text(&charge_text, charge_font_size) - 2.0;
                 let charge_y = y + charge_font_size + 2.0;
 
-                self.frame.draw_text_glowed(
+                self.frame.draw_icon_badge(
                     &charge_text,
                     charge_x,
                     charge_y,

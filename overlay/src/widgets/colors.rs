@@ -287,6 +287,31 @@ pub fn text_shadow() -> Color {
     Color::from_rgba8(0, 0, 0, 160)
 }
 
+/// Heavier outline for text drawn over an icon (countdowns, stacks, charges)
+#[inline]
+pub fn icon_text_shadow() -> Color {
+    Color::from_rgba8(0, 0, 0, 235)
+}
+
+/// Plate behind corner counts on icons (stacks, charges, budgets)
+#[inline]
+pub fn icon_badge_bg() -> Color {
+    Color::from_rgba8(0, 0, 0, 165)
+}
+
+/// Countdown wipe over the time-left part of an icon: a pale cyan wash, as in
+/// game, that lightens the icon rather than darkening it so its art stays visible
+#[inline]
+pub fn icon_wipe_tint() -> Color {
+    Color::from_rgba8(160, 215, 245, 95)
+}
+
+/// Line at the wipe front, so remaining time reads at a glance
+#[inline]
+pub fn icon_wipe_edge() -> Color {
+    Color::from_rgba8(235, 248, 255, 235)
+}
+
 /// Yellow countdown/charge text for icons (SWTOR style)
 #[inline]
 pub fn icon_countdown() -> Color {
