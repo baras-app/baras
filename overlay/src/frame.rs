@@ -21,8 +21,8 @@ use tiny_skia::Color;
 /// Flat margin list overlays keep inside the window border
 const EDGE_MARGIN: f32 = 2.0;
 
-/// Icon text at or above this size (px) gets a second outline ring
-const ICON_TEXT_THICK_OUTLINE_SIZE: f32 = 14.0;
+/// Heavy-outline text at or above this size (px) gets a second outline ring
+const HEAVY_TEXT_THICK_OUTLINE_SIZE: f32 = 14.0;
 
 /// A frame wrapper around an overlay window that handles common rendering
 pub struct OverlayFrame {
@@ -420,34 +420,62 @@ impl OverlayFrame {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Text over icons (countdowns, stacks, charges)
+    // Heavy outline: text over icons or floating over the game world
     // ─────────────────────────────────────────────────────────────────────────
+
+    /// Text with a near-opaque outline that gains a second ring at larger
+    /// sizes, for text with no solid backing (over icons, or over the game
+    /// when the background is transparent). Doesn't change layout; the outline
+    /// fades with the text's own alpha. `x`/`y` are left and baseline
+    pub fn draw_text_heavy(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color, bold: bool) {
+        let rings = if font_size >= HEAVY_TEXT_THICK_OUTLINE_SIZE {
+            2
+        } else {
+            1
+        };
+        self.draw_text_heavy_rings(text, x, y, font_size, color, bold, rings);
+    }
+
+    fn draw_text_heavy_rings(
+        &mut self,
+        text: &str,
+        x: f32,
+        y: f32,
+        font_size: f32,
+        color: Color,
+        bold: bool,
+        rings: u8,
+    ) {
+        let mut shadow = colors::text_outline_heavy();
+        shadow.apply_opacity(color.alpha());
+        self.draw_text_outlined(text, x, y, font_size, color, bold, false, shadow, rings);
+    }
 
     /// Width of icon text, which is drawn bold
     pub fn measure_icon_text(&mut self, text: &str, font_size: f32) -> f32 {
         self.measure_text_styled(text, font_size, true, false).0
     }
 
-    /// Bold with a heavy outline that thickens at larger sizes, so it stays
-    /// readable on busy art and under the wipe. `x`/`y` are left and baseline
+    /// Text over an icon (countdowns, stacks, charges): bold with the heavy outline
     pub fn draw_icon_text(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
-        let rings = if font_size >= ICON_TEXT_THICK_OUTLINE_SIZE {
-            2
-        } else {
-            1
-        };
-        self.draw_icon_text_rings(text, x, y, font_size, color, rings);
+        self.draw_text_heavy(text, x, y, font_size, color, true);
     }
 
     /// `draw_icon_text` with a single outline ring at any size, for dense
     /// layouts of small squares (raid frames) where a thick halo adds clutter
     pub fn draw_icon_text_thin(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
-        self.draw_icon_text_rings(text, x, y, font_size, color, 1);
+        self.draw_text_heavy_rings(text, x, y, font_size, color, true, 1);
     }
 
-    fn draw_icon_text_rings(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color, rings: u8) {
-        let shadow = colors::icon_text_shadow();
-        self.draw_text_outlined(text, x, y, font_size, color, true, false, shadow, rings);
+    /// Dark ring just outside an icon so it stands out on bright game scenes,
+    /// matching the heavy text outline. Leaves room for the icon's own inner
+    /// border. `radius` is the icon's corner radius; `alpha` fades the ring (0-1)
+    pub fn stroke_icon_outline(&mut self, x: f32, y: f32, size: f32, radius: f32, alpha: f32) {
+        let ring = (size / 16.0).max(1.0);
+        let mut color = colors::text_outline_heavy();
+        color.apply_opacity(alpha);
+        let half = ring / 2.0;
+        self.stroke_rounded_rect(x - half, y - half, size + ring, size + ring, radius + half, ring, color);
     }
 
     /// Icon text on a dark rounded plate, for corner counts (stacks, charges,

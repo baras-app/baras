@@ -464,6 +464,7 @@ impl EffectsABOverlay {
             } else {
                 color_from_rgba([effect.color[0], effect.color[1], effect.color[2], 255])
             };
+            self.frame.stroke_icon_outline(x, y, icon_size, 3.0, 1.0);
             self.frame
                 .stroke_rounded_rect(x, y, icon_size, icon_size, 3.0, 1.0, border);
 
@@ -487,7 +488,7 @@ impl EffectsABOverlay {
                 let name_y = y + icon_size + name_font_size + 2.0;
 
                 self.frame
-                    .draw_text_glowed(&name, name_x, name_y, name_font_size, colors::white());
+                    .draw_text_heavy(&name, name_x, name_y, name_font_size, colors::white(), false);
                 text_y_offset = name_font_size + 2.0;
             }
 
@@ -500,7 +501,7 @@ impl EffectsABOverlay {
                 let source_y = y + icon_size + source_font_size + 2.0 + text_y_offset;
 
                 self.frame
-                    .draw_text_glowed(&source, source_x, source_y, source_font_size, colors::white());
+                    .draw_text_heavy(&source, source_x, source_y, source_font_size, colors::white(), false);
             }
 
             x += icon_size + spacing;
@@ -637,6 +638,7 @@ impl EffectsABOverlay {
             } else {
                 color_from_rgba([effect.color[0], effect.color[1], effect.color[2], 255])
             };
+            self.frame.stroke_icon_outline(x, y, icon_size, 3.0, 1.0);
             self.frame
                 .stroke_rounded_rect(x, y, icon_size, icon_size, 3.0, 1.0, border);
 
@@ -657,18 +659,19 @@ impl EffectsABOverlay {
                 let name_y = text_y - font_size * 0.3;
                 let name = self.frame.truncate_to_width(&effect.name, text_max, font_size, false);
                 self.frame
-                    .draw_text_glowed(&name, text_x, name_y, font_size, colors::white());
+                    .draw_text_heavy(&name, text_x, name_y, font_size, colors::white(), false);
 
                 // Source/target label below effect name
                 if let Some(label) = effect.entity_label() {
                     let source_font_size = font_size * 0.8;
                     let label = self.frame.truncate_to_width(&label, text_max, source_font_size, false);
-                    self.frame.draw_text_glowed(
+                    self.frame.draw_text_heavy(
                         &label,
                         text_x,
                         name_y + font_size + 2.0,
                         source_font_size,
                         colors::white(),
+                        false,
                     );
                 }
             } else {
@@ -676,12 +679,13 @@ impl EffectsABOverlay {
                 if let Some(label) = effect.entity_label() {
                     let source_font_size = font_size * 0.8;
                     let label = self.frame.truncate_to_width(&label, text_max, source_font_size, false);
-                    self.frame.draw_text_glowed(
+                    self.frame.draw_text_heavy(
                         &label,
                         text_x,
                         text_y + font_size / 3.0,
                         source_font_size,
                         colors::white(),
+                        false,
                     );
                 }
             }

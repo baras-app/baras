@@ -427,6 +427,7 @@ impl CooldownOverlay {
             } else {
                 colors::white()
             };
+            self.frame.stroke_icon_outline(x, y, icon_size, 3.0, 1.0);
             self.frame
                 .stroke_rounded_rect(x, y, icon_size, icon_size, 3.0, 1.0, border_color);
 
@@ -461,25 +462,26 @@ impl CooldownOverlay {
                 // Ability name on top
                 let name_y = text_y - font_size * 0.3;
                 self.frame
-                    .draw_text_glowed(&entry.name, text_x, name_y, font_size, colors::white());
+                    .draw_text_heavy(&entry.name, text_x, name_y, font_size, colors::white(), false);
 
                 // Countdown below
                 let time_text = entry.format_time(self.european_number_format);
                 let time_font_size = font_size * 0.9;
                 let time_y = name_y + font_size + 2.0;
                 self.frame
-                    .draw_text_glowed(&time_text, text_x, time_y, time_font_size, ready_text_color);
+                    .draw_text_heavy(&time_text, text_x, time_y, time_font_size, ready_text_color, false);
 
                 // Source/target label inline to the right of countdown
                 if let Some(label) = entry.entity_label() {
                     let source_font_size = font_size * 0.8;
                     let time_width = self.frame.measure_text(&time_text, time_font_size).0;
-                    self.frame.draw_text_glowed(
+                    self.frame.draw_text_heavy(
                         &label,
                         text_x + time_width + padding,
                         time_y,
                         source_font_size,
                         colors::white(),
+                        false,
                     );
                 }
             } else {
@@ -492,18 +494,19 @@ impl CooldownOverlay {
                 };
                 let time_y = text_y + font_size / 3.0;
                 self.frame
-                    .draw_text_glowed(&time_text, text_x, time_y, font_size, time_color);
+                    .draw_text_heavy(&time_text, text_x, time_y, font_size, time_color, false);
 
                 // Source/target label inline to the right of countdown
                 if let Some(label) = entry.entity_label() {
                     let source_font_size = font_size * 0.8;
                     let time_width = self.frame.measure_text(&time_text, font_size).0;
-                    self.frame.draw_text_glowed(
+                    self.frame.draw_text_heavy(
                         &label,
                         text_x + time_width + padding,
                         time_y,
                         source_font_size,
                         colors::white(),
+                        false,
                     );
                 }
             }

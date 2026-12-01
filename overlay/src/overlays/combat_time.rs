@@ -132,13 +132,13 @@ impl CombatTimeOverlay {
             );
         }
 
-        // Formatted time value (bold, glowed for transparent bg readability)
+        // Formatted time value (bold, heavy outline for transparent bg readability)
         let time_str = formatting::format_duration_u64(self.data.encounter_time_secs);
         let (text_width, _) = self.frame.measure_text_styled(&time_str, time_font_size, true, false);
         let time_x = (self.frame.width() as f32 - text_width) / 2.0;
         let time_y = y + time_font_size;
         self.frame
-            .draw_text_with_glow(&time_str, time_x, time_y, time_font_size, color, true, false);
+            .draw_text_heavy(&time_str, time_x, time_y, time_font_size, color, true);
 
         self.frame.end_frame();
     }

@@ -162,7 +162,7 @@ impl OperationTimerOverlay {
         let time_x = (self.frame.width() as f32 - text_width) / 2.0;
         let time_y = y + time_font_size;
         self.frame
-            .draw_text_with_glow(&time_str, time_x, time_y, time_font_size, color, true, false);
+            .draw_text_heavy(&time_str, time_x, time_y, time_font_size, color, true);
 
         self.frame.end_frame();
     }

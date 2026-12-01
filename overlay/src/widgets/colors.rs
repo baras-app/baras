@@ -287,9 +287,10 @@ pub fn text_shadow() -> Color {
     Color::from_rgba8(0, 0, 0, 160)
 }
 
-/// Heavier outline for text drawn over an icon (countdowns, stacks, charges)
+/// Heavy outline for text with no solid backing: over icons, or floating over
+/// the game (alerts, timers, labels beside icons)
 #[inline]
-pub fn icon_text_shadow() -> Color {
+pub fn text_outline_heavy() -> Color {
     Color::from_rgba8(0, 0, 0, 235)
 }
 

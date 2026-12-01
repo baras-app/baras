@@ -427,22 +427,24 @@ impl DotTrackerOverlay {
 
             for (i, line) in name_lines.iter().enumerate() {
                 if i == 1 && total_lines > 2 {
-                    self.frame.draw_text_glowed(
+                    self.frame.draw_text_heavy(
                         &format!("{}...", line),
                         x,
                         text_start_y + i as f32 * line_height,
                         font_size,
                         colors::white(),
+                        false,
                     );
                     break;
                 }
 
-                self.frame.draw_text_glowed(
+                self.frame.draw_text_heavy(
                     line,
                     x,
                     text_start_y + i as f32 * line_height,
                     font_size,
                     colors::white(),
+                    false,
                 );
             }
 
@@ -493,6 +495,7 @@ impl DotTrackerOverlay {
                 } else {
                     color_from_rgba([dot.color[0], dot.color[1], dot.color[2], 255])
                 };
+                self.frame.stroke_icon_outline(icon_x, y, icon_size, 2.0, 1.0);
                 self.frame
                     .stroke_rounded_rect(icon_x, y, icon_size, icon_size, 2.0, 1.0, border);
 
