@@ -400,6 +400,7 @@ impl ServiceHandle {
         let latency_changed = old_config.latency_ms != config.latency_ms;
         let new_alacrity = config.alacrity_percent;
         let new_latency = config.latency_ms;
+        baras_overlay::colors::set_color_vision(&config.display.color_vision);
 
         *self.shared.config.write().await = config.clone();
         if let Err(e) = config.save() {

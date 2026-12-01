@@ -1,4 +1,39 @@
+use std::sync::atomic::{AtomicU8, Ordering};
+
 use tiny_skia::Color;
+
+// ─────────────────────────────────────────────────────────────────────────
+// Color Vision
+// ─────────────────────────────────────────────────────────────────────────
+
+/// The app's color vision mode, shared by every overlay thread. Remaps the
+/// colors below that carry meaning (damage vs healing, alerts) to the same
+/// hues as the main window's `color-vision.css`
+static VISION: AtomicU8 = AtomicU8::new(STANDARD);
+const STANDARD: u8 = 0;
+const RED_GREEN: u8 = 1;
+const TRITAN: u8 = 2;
+
+/// Set from `DisplaySettings::color_vision`; unknown or empty is standard
+pub fn set_color_vision(mode: &str) {
+    let vision = match mode {
+        "protanopia" | "deuteranopia" => RED_GREEN,
+        "tritanopia" => TRITAN,
+        _ => STANDARD,
+    };
+    VISION.store(vision, Ordering::Relaxed);
+}
+
+/// An opaque color: `standard`, or its remap under the active vision mode
+#[inline]
+fn by_vision(standard: [u8; 3], red_green: [u8; 3], tritan: [u8; 3]) -> Color {
+    let [r, g, b] = match VISION.load(Ordering::Relaxed) {
+        RED_GREEN => red_green,
+        TRITAN => tritan,
+        _ => standard,
+    };
+    Color::from_rgba8(r, g, b, 255)
+}
 
 #[inline]
 pub fn transparent() -> Color {
@@ -86,7 +121,7 @@ pub fn guard_blue() -> Color {
 /// "Targeting you" alert text (enemy frames target line)
 #[inline]
 pub fn targeting_you_red() -> Color {
-    Color::from_rgba8(235, 80, 80, 255)
+    by_vision([235, 80, 80], [239, 138, 60], [242, 112, 110])
 }
 
 /// Dimmed label color for secondary text
@@ -102,25 +137,25 @@ pub fn label_dim() -> Color {
 /// Damage stat value color (red)
 #[inline]
 pub fn stat_damage() -> Color {
-    Color::from_rgba8(220, 80, 80, 255)
+    by_vision([220, 80, 80], [232, 163, 58], [242, 112, 110])
 }
 
 /// Healing stat value color (green)
 #[inline]
 pub fn stat_healing() -> Color {
-    Color::from_rgba8(80, 200, 80, 255)
+    by_vision([80, 200, 80], [98, 184, 236], [60, 202, 196])
 }
 
 /// Mitigation/DTPS stat value color (brownish orange)
 #[inline]
 pub fn stat_mitigation() -> Color {
-    Color::from_rgba8(210, 150, 60, 255)
+    by_vision([210, 150, 60], [228, 140, 188], [247, 168, 200])
 }
 
 /// Threat stat value color (blue)
 #[inline]
 pub fn stat_threat() -> Color {
-    Color::from_rgba8(80, 140, 220, 255)
+    by_vision([80, 140, 220], [236, 224, 112], [154, 166, 174])
 }
 
 /// Separator line color (subtle)
@@ -136,7 +171,7 @@ pub fn separator_line() -> Color {
 /// Debuff effect color - red
 #[inline]
 pub fn effect_debuff() -> Color {
-    Color::from_rgba8(200, 60, 60, 255)
+    by_vision([200, 60, 60], [239, 138, 60], [242, 112, 110])
 }
 
 /// Cooldown ready state - bright light-blue
