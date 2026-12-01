@@ -951,11 +951,7 @@ impl BossHealthOverlay {
 
                     let time_text = icon_entry.format_time(self.european_number_format);
                     let tw = self.frame.measure_icon_text(&time_text, time_font_size);
-                    let time_color = if icon_entry.remaining_secs <= 3.0 {
-                        colors::effect_debuff()
-                    } else {
-                        colors::white()
-                    };
+                    let time_color = colors::countdown(icon_entry.remaining_secs);
                     self.frame.draw_icon_text(
                         &time_text,
                         icon_x + (icon_size - tw) / 2.0,

@@ -948,8 +948,13 @@ impl EffectsABOverlay {
             let time_x = x + icon_size - self.frame.measure_icon_text(&time_text, time_font_size) - 2.0;
             let time_y = y + time_font_size + 2.0;
 
-            self.frame
-                .draw_icon_badge(&time_text, time_x, time_y, time_font_size, colors::icon_countdown());
+            self.frame.draw_icon_badge(
+                &time_text,
+                time_x,
+                time_y,
+                time_font_size,
+                colors::countdown(effect.remaining_secs),
+            );
         }
 
         // Budget text top-left corner (top-right has timer in stack priority)
@@ -970,8 +975,13 @@ impl EffectsABOverlay {
             let text_x = x + (icon_size - text_width) / 2.0;
             let text_y = y + icon_size / 2.0 + font_size * 0.4;
 
-            self.frame
-                .draw_icon_text(&time_text, text_x, text_y, font_size, colors::icon_countdown());
+            self.frame.draw_icon_text(
+                &time_text,
+                text_x,
+                text_y,
+                font_size,
+                colors::countdown(effect.remaining_secs),
+            );
         }
 
         // Budget text (elapsed/max) top-right corner

@@ -19,6 +19,7 @@ mod icon_bar;
 mod icon_wipe;
 mod labeled_value;
 mod progress_bar;
+mod ready_pulse;
 
 pub use colors::*;
 pub use compound_row::{CompoundLayout, CompoundRow, CompoundValue};
@@ -27,3 +28,4 @@ pub use icon_bar::{IconBarRow, RowIcon};
 pub use icon_wipe::draw_icon_wipe;
 pub use labeled_value::LabeledValue;
 pub use progress_bar::{ProgressBar, darken_color, draw_icon_placeholder, lighten_color};
+pub use ready_pulse::ReadyPulses;

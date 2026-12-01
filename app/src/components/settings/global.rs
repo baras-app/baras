@@ -16,6 +16,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
     // Behaviour flags persist on toggle, independent of the draft and its Save
     let mut hide_when_not_live = use_signal(|| current_settings.hide_when_not_live);
     let mut hide_during_conversations = use_signal(|| current_settings.hide_during_conversations);
+    let mut animations = use_signal(|| current_settings.animations);
     let mut toast = use_toast();
 
     rsx! {
@@ -81,6 +82,25 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                 "Hide in conversations"
             }
             p { class: "hint", "Hide every overlay during in-game conversations." }
+            label { class: "settings-check",
+                input {
+                    r#type: "checkbox",
+                    checked: animations(),
+                    onchange: move |e: Event<FormData>| {
+                        let enabled = e.checked();
+                        animations.set(enabled);
+                        spawn(async move {
+                            if let Err(err) = api::patch_config(|cfg| {
+                                cfg.overlay_settings.animations = enabled;
+                            }).await {
+                                toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
+                            }
+                        });
+                    },
+                }
+                "Animations"
+            }
+            p { class: "hint", "A glow when a cooldown comes off cooldown, and a flash when a timer enters its final seconds." }
         }
 
         h4 { class: "overlay-options-title", "Overlay Defaults" }

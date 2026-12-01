@@ -11,7 +11,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{IconBarRow, ProgressBar, RowIcon, colors};
+use crate::widgets::{IconBarRow, ProgressBar, RowIcon, colors, lighten_color};
 
 /// A single timer entry for display
 #[derive(Debug, Clone)]
@@ -110,6 +110,12 @@ const BASE_HEIGHT: f32 = 150.0;
 const BASE_BAR_HEIGHT: f32 = 18.0;
 const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
+/// How much an emphasized timer's bar is lightened (0-1)
+const EMPHASIS_LIGHTEN: f32 = 0.35;
+/// The flash on entering the emphasis window: peak lightening, and how long
+/// it takes to settle to `EMPHASIS_LIGHTEN`
+const EMPHASIS_FLASH_LIGHTEN: f32 = 0.85;
+const EMPHASIS_FLASH_SECS: f32 = 0.4;
 
 fn sample_timers(n: usize) -> Vec<TimerEntry> {
     const REMAINING: [f32; 3] = [45.0, 24.0, 6.0];
@@ -255,8 +261,29 @@ impl TimerOverlay {
             entries.iter().take(max_display).collect()
         };
 
+        let emphasis_secs = self.config.emphasize_under_secs;
         for entry in visible {
+            // Last seconds: the bar flashes bright on entering the window, then
+            // stays lightened, and the time turns yellow, then red
+            let emphasized = entry.remaining_secs > 0.0 && entry.remaining_secs <= emphasis_secs;
             let bar_color = color_from_rgba(entry.color);
+            let (bar_color, time_color) = if emphasized {
+                // 1 on entering the window, 0 once the flash is over (or animations are off)
+                let flash = if crate::animation::is_enabled() {
+                    1.0 - ((emphasis_secs - entry.remaining_secs) / EMPHASIS_FLASH_SECS).min(1.0)
+                } else {
+                    0.0
+                };
+                let lighten = EMPHASIS_LIGHTEN + (EMPHASIS_FLASH_LIGHTEN - EMPHASIS_LIGHTEN) * flash;
+                let time_color = if entry.remaining_secs <= colors::COUNTDOWN_URGENT_SECS {
+                    colors::countdown_urgent()
+                } else {
+                    colors::icon_countdown()
+                };
+                (lighten_color(bar_color, lighten), time_color)
+            } else {
+                (bar_color, font_color)
+            };
             let time_text = entry.format_time(self.european_number_format);
 
             let icon = match entry.icon_ability_id {
@@ -268,6 +295,7 @@ impl TimerOverlay {
                 .with_bg_color(colors::dps_bar_bg())
                 .with_text_color(font_color)
                 .with_right_text(time_text)
+                .with_right_text_color(time_color)
                 .with_bold_text()
                 .with_gradient(self.config.bar_gradient)
                 .with_text_glow();

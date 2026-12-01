@@ -509,11 +509,7 @@ impl DotTrackerOverlay {
                     let text_x = icon_x + (icon_size - text_width) / 2.0;
                     let text_y = y + icon_size / 2.0 + time_font_size * 0.4;
 
-                    let time_color = if dot.remaining_secs <= 3.0 {
-                        colors::effect_debuff()
-                    } else {
-                        colors::white()
-                    };
+                    let time_color = colors::countdown(dot.remaining_secs);
                     self.frame
                         .draw_icon_text(&time_text, text_x, text_y, time_font_size, time_color);
                 }

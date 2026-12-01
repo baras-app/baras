@@ -193,6 +193,10 @@ pub struct OverlaySettings {
     /// Auto-hide overlays when not in a live session (historical, logged out, etc.)
     #[serde(default)]
     pub hide_when_not_live: bool,
+    /// One-shot overlay animations: the cooldown ready pulse and the timer
+    /// emphasis flash. Off unless the user opts in
+    #[serde(default)]
+    pub animations: bool,
     /// Per-archetype bar colors used when `use_class_color` is enabled on a metric overlay.
     #[serde(default)]
     pub class_colors: ClassColorConfig,
@@ -285,6 +289,7 @@ impl Default for OverlaySettings {
             ability_cast_opacity: None,
             hide_during_conversations: false,
             hide_when_not_live: false,
+            animations: false,
         };
         settings.freeze_list_scales();
         settings

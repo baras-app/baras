@@ -229,6 +229,7 @@ impl CombatService {
 
         let config = AppConfig::load();
         baras_overlay::colors::set_color_vision(&config.display.color_vision);
+        baras_overlay::animation::set_enabled(config.overlay_settings.animations);
         // Start with an empty index — start_watcher() will quick-load the newest file
         // then backfill the rest from a disk cache in the background.
         let directory_index = DirectoryIndex::new();
