@@ -771,7 +771,9 @@ name = "Flying Fortress"
 difficulties = ["master"]
 start_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [4387871733579776] },
-  { type = "damage_taken", abilities = [4387871733579776] },
+  { type = "damage_taken", abilities = [4387871733579776, 4387871733580067] },
+  { type = "damage_taken", abilities = [4387871733580067], mitigation = [
+    "immune", "resist", "shield", "absorbed", "reflected"] },
 ] }
 conditions = [
   { type = "counter_compare", counter_id = "shelleigh_appeared", operator = "eq", value = 0 },
