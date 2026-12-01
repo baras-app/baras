@@ -194,6 +194,7 @@ pub fn SettingsPanel(
                 config.overlay_settings.metric_gradient_intensity = new_settings.metric_gradient_intensity;
                 config.overlay_settings.metric_dynamic_background = new_settings.metric_dynamic_background;
                 config.overlay_settings.metric_show_background_bar = new_settings.metric_show_background_bar;
+                config.overlay_settings.metric_content_opacity = new_settings.metric_content_opacity;
                 config.overlay_settings.class_icon_mode = new_settings.class_icon_mode;
                 config.overlay_settings.class_colors = new_settings.class_colors.clone();
                 config.overlay_settings.raid_overlay = new_settings.raid_overlay.clone();

@@ -96,6 +96,10 @@ pub struct OverlaySettings {
     /// When true, show grey background bar behind each player's fill bar
     #[serde(default)]
     pub metric_show_background_bar: bool,
+    /// Content opacity of every metric overlay; `None` follows the global
+    /// window style. An overlay's own frame override still wins
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub metric_content_opacity: Option<u8>,
     #[serde(default)]
     pub class_icon_mode: ClassIconMode,
     #[serde(default)]
@@ -234,6 +238,7 @@ impl Default for OverlaySettings {
             metric_gradient_intensity: 0.32,
             metric_dynamic_background: false,
             metric_show_background_bar: false,
+            metric_content_opacity: None,
             class_icon_mode: ClassIconMode::Class,
             default_appearances: HashMap::new(),
             class_colors: ClassColorConfig::default(),
@@ -514,10 +519,17 @@ impl OverlaySettings {
         }
     }
 
+    /// Global style, then the metric overlays' shared content opacity, then the overlay's own overrides
     pub fn frame_style_for(&self, overlay_type: &str) -> FrameStyle {
+        let mut style = self.frame_style;
+        if let Some(opacity) = self.metric_content_opacity
+            && METRIC_KEYS.contains(&overlay_type)
+        {
+            style.content_opacity = opacity;
+        }
         match self.frame_overrides.get(overlay_type) {
-            Some(o) => self.frame_style.with_override(o),
-            None => self.frame_style,
+            Some(o) => style.with_override(o),
+            None => style,
         }
     }
 

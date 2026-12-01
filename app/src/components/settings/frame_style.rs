@@ -70,6 +70,13 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                 max: 255.0,
                 on_change: move |v: f64| draft.edit(|s| s.frame_style.opacity = v.round() as u8),
             }
+            Slider {
+                label: "Content Opacity",
+                value: style.content_opacity as f64,
+                min: 0.0,
+                max: 255.0,
+                on_change: move |v: f64| draft.edit(|s| s.frame_style.content_opacity = v.round() as u8),
+            }
             ColorRow { label: "Background Color", value: style.background_color, on_change: move |v| draft.edit(|s| s.frame_style.background_color = v) }
             Slider {
                 label: "Window Corner Radius",
@@ -135,6 +142,17 @@ pub fn FrameOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Eleme
                 min: 0.0,
                 max: 255.0,
                 on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.opacity = Some(v.round() as u8)),
+            }
+        }
+        Override {
+            custom: o.content_opacity.is_some(),
+            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.content_opacity = None),
+            Slider {
+                label: "Content Opacity",
+                value: style.content_opacity as f64,
+                min: 0.0,
+                max: 255.0,
+                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.content_opacity = Some(v.round() as u8)),
             }
         }
         Override {

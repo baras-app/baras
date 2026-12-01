@@ -704,7 +704,7 @@ impl Renderer {
 
     /// Draw an RGBA image at the specified position with scaling
     ///
-    /// The image is alpha-blended onto the buffer.
+    /// The image is alpha-blended onto the buffer, its alpha scaled by `opacity`.
     pub fn draw_image(
         &self,
         buffer: &mut [u8],
@@ -717,6 +717,7 @@ impl Renderer {
         dest_y: f32,
         dest_width: f32,
         dest_height: f32,
+        opacity: u8,
     ) {
         if image_data.len() != (image_width * image_height * 4) as usize {
             return;
@@ -750,7 +751,7 @@ impl Renderer {
                 let src_r = image_data[src_idx];
                 let src_g = image_data[src_idx + 1];
                 let src_b = image_data[src_idx + 2];
-                let src_a = image_data[src_idx + 3];
+                let src_a = (u16::from(image_data[src_idx + 3]) * u16::from(opacity) / 255) as u8;
 
                 if src_a == 0 {
                     continue;
@@ -768,7 +769,7 @@ impl Renderer {
                 buffer[dest_idx] = (src_r as f32 * alpha + buffer[dest_idx] as f32 * inv_alpha) as u8;
                 buffer[dest_idx + 1] = (src_g as f32 * alpha + buffer[dest_idx + 1] as f32 * inv_alpha) as u8;
                 buffer[dest_idx + 2] = (src_b as f32 * alpha + buffer[dest_idx + 2] as f32 * inv_alpha) as u8;
-                buffer[dest_idx + 3] = src_a.max(buffer[dest_idx + 3]);
+                buffer[dest_idx + 3] = (src_a as f32 + buffer[dest_idx + 3] as f32 * inv_alpha) as u8;
             }
         }
     }

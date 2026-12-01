@@ -92,6 +92,15 @@ impl OverlayFrame {
         self.style = style;
     }
 
+    /// A content color with its alpha scaled by the style's content opacity
+    #[inline]
+    fn fade(&self, mut color: Color) -> Color {
+        if self.style.content_opacity < 255 {
+            color.apply_opacity(f32::from(self.style.content_opacity) / 255.0);
+        }
+        color
+    }
+
     /// Set the overlay label (shown in move mode)
     pub fn set_label(&mut self, label: impl Into<String>) {
         self.label = Some(label.into());
@@ -322,7 +331,10 @@ impl OverlayFrame {
         };
         let b = layout.bounds;
         if layout.fits(self.width() as f32 - edge) {
+            // Controls, not content: drawn at full opacity
+            let content_opacity = std::mem::replace(&mut self.style.content_opacity, 255);
             self.draw_steppers(&steppers, &layout, self.held_step.map(|(step, _)| step));
+            self.style.content_opacity = content_opacity;
             self.set_interactive_region(Some((b.x as i32, b.y as i32, b.w.ceil() as u32, b.h.ceil() as u32)));
             self.stepper_region = true;
         } else {
@@ -484,6 +496,7 @@ impl OverlayFrame {
             dest_y,
             dest_width,
             dest_height,
+            self.style.content_opacity,
         );
     }
 
@@ -538,22 +551,23 @@ impl OverlayFrame {
 
     /// Draw a filled rectangle
     pub fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Color) {
-        self.window.fill_rect(x, y, w, h, color);
+        self.window.fill_rect(x, y, w, h, self.fade(color));
+    }
+
+    /// Draw a filled diamond centered at (cx, cy)
+    pub fn fill_diamond(&mut self, cx: f32, cy: f32, radius: f32, color: Color) {
+        self.window.fill_diamond(cx, cy, radius, self.fade(color));
     }
 
     /// Draw a filled rounded rectangle
-    /// Draw a filled diamond centered at (cx, cy)
-    pub fn fill_diamond(&mut self, cx: f32, cy: f32, radius: f32, color: Color) {
-        self.window.fill_diamond(cx, cy, radius, color);
-    }
-
     pub fn fill_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
-        self.window.fill_rounded_rect(x, y, w, h, radius, color);
+        self.window.fill_rounded_rect(x, y, w, h, radius, self.fade(color));
     }
 
     /// Draw a filled rectangle with per-corner radii
     pub fn fill_corner_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radii: CornerRadii, color: Color) {
-        self.window.fill_corner_rounded_rect(x, y, w, h, radii, color);
+        self.window
+            .fill_corner_rounded_rect(x, y, w, h, radii, self.fade(color));
     }
 
     /// Draw a filled rounded rectangle with a horizontal linear gradient
@@ -571,6 +585,7 @@ impl OverlayFrame {
         start_color: Color,
         end_color: Color,
     ) {
+        let (start_color, end_color) = (self.fade(start_color), self.fade(end_color));
         self.window
             .fill_rounded_rect_gradient(x, y, w, h, radius, grad_x0, grad_x1, start_color, end_color);
     }
@@ -586,7 +601,8 @@ impl OverlayFrame {
         stroke_width: f32,
         color: Color,
     ) {
-        self.window.stroke_rounded_rect(x, y, w, h, radius, stroke_width, color);
+        self.window
+            .stroke_rounded_rect(x, y, w, h, radius, stroke_width, self.fade(color));
     }
 
     /// Stroke a rectangle outline with per-corner radii
@@ -601,12 +617,13 @@ impl OverlayFrame {
         color: Color,
     ) {
         self.window
-            .stroke_corner_rounded_rect(x, y, w, h, radii, stroke_width, color);
+            .stroke_corner_rounded_rect(x, y, w, h, radii, stroke_width, self.fade(color));
     }
 
     /// Stroke an open folder-tab outline (rounded top + sides, open bottom)
     pub fn stroke_tab_outline(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, stroke_width: f32, color: Color) {
-        self.window.stroke_tab_outline(x, y, w, h, radius, stroke_width, color);
+        self.window
+            .stroke_tab_outline(x, y, w, h, radius, stroke_width, self.fade(color));
     }
 
     /// Draw a dashed rounded rectangle outline (useful for alignment guides)
