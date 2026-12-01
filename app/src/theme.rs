@@ -142,7 +142,13 @@ pub struct ThemeCtl {
     toast: ToastManager,
     /// The last step's toast, replaced by the next so fast cycling doesn't stack them
     step_toast: Signal<Option<u32>>,
+    /// When the last keyboard step was taken (`Date.now()` ms)
+    last_step: Signal<f64>,
 }
+
+/// Shortest gap between keyboard steps: every step redraws all charts and
+/// saves the config, and a mashed key froze the web view
+const STEP_GAP_MS: f64 = 250.0;
 
 /// Create the theme state, provide `ActiveTheme`, and follow the system
 /// preference while Auto is chosen
@@ -156,6 +162,7 @@ pub fn use_theme() -> ThemeCtl {
         step_request: use_signal(|| None),
         toast: use_toast(),
         step_toast: use_signal(|| None),
+        last_step: use_signal(|| 0.0),
     };
     use_context_provider(|| ctl);
     let mut step_request = ctl.step_request;
@@ -219,6 +226,11 @@ impl ThemeCtl {
 
     /// `step` from a raw DOM listener (no component runtime to save from)
     pub fn request_step(mut self, forward: bool) {
+        let now = js_sys::Date::now();
+        if now - *self.last_step.peek() < STEP_GAP_MS {
+            return;
+        }
+        self.last_step.set(now);
         self.step_request.set(Some(forward));
     }
 
