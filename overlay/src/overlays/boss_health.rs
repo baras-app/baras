@@ -944,7 +944,9 @@ impl BossHealthOverlay {
                         );
                     }
 
-                    draw_icon_wipe(&mut self.frame, icon_x, icon_y, icon_size, icon_entry.progress());
+                    if icon_entry.total_secs > 0.0 {
+                        draw_icon_wipe(&mut self.frame, icon_x, icon_y, icon_size, icon_entry.progress());
+                    }
 
                     self.frame
                         .stroke_rounded_rect(icon_x, icon_y, icon_size, icon_size, 2.0, 1.0, colors::white());
