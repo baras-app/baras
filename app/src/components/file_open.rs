@@ -79,7 +79,7 @@ impl FileOpener {
 pub fn use_file_opener_provider(is_live_tailing: Signal<bool>) -> FileOpener {
     let toast = use_toast();
     use_context_provider(|| FileOpener {
-        loading: Signal::new(None),
+        loading: Signal::new_in_scope(None, ScopeId::ROOT),
         is_live_tailing,
         toast,
     })

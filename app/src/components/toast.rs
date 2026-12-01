@@ -44,8 +44,9 @@ impl ToastManager {
     /// Create a new toast manager with empty state.
     pub fn new() -> Self {
         Self {
-            toasts: Signal::new(vec![]),
-            next_id: Signal::new(0),
+            // Root-owned: `spawn_forever` tasks (the file opener) show toasts
+            toasts: Signal::new_in_scope(vec![], ScopeId::ROOT),
+            next_id: Signal::new_in_scope(0, ScopeId::ROOT),
         }
     }
 

@@ -80,7 +80,8 @@ pub fn App() -> Element {
     let mut log_directory = use_signal(String::new);
     let mut active_file = use_signal(String::new);
     let mut is_watching = use_signal(|| false);
-    let mut is_live_tailing = use_signal(|| true);
+    // Root-owned: the file opener's `spawn_forever` task writes it
+    let mut is_live_tailing = use_hook(|| Signal::new_in_scope(true, ScopeId::ROOT));
     let opener = use_file_opener_provider(is_live_tailing);
     let mut session_info = use_signal(|| None::<SessionInfo>);
     let mut session_ended = use_signal(|| false); // True when player logged out but data preserved
