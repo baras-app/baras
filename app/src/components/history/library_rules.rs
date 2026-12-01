@@ -7,6 +7,7 @@ use dioxus::prelude::*;
 
 use baras_types::history::{ContentTag, LogCleanup};
 
+use super::library_archive_folder::ArchiveFolder;
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 
@@ -152,6 +153,7 @@ pub fn CleanupRules() -> Element {
                     },
                 }
             }
+            ArchiveFolder {}
             div { class: "library-retain",
                 span { class: "library-retain-title", "Never delete logs containing" }
                 div { class: "library-retain-tags",

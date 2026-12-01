@@ -13,6 +13,7 @@ mod dummy;
 mod dummy_chart;
 mod heatmap;
 mod library;
+mod library_archive_folder;
 mod library_cleanup;
 mod library_meta;
 mod library_rules;
