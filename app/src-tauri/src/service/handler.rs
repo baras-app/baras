@@ -368,10 +368,11 @@ impl ServiceHandle {
         cleanup::apply(&self.shared, &self.app_handle, &paths, &[]).await
     }
 
-    /// Refresh file sizes in the directory index (fast stat-only, no re-parsing)
+    /// Re-stat the live log: it is the only one still growing
     pub async fn refresh_file_sizes(&self) {
-        let mut index = self.shared.directory_index.write().await;
-        index.refresh_file_sizes();
+        if let Some(live) = super::cleanup::live_path(&self.shared).await {
+            self.shared.directory_index.write().await.refresh_file_size(&live);
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────

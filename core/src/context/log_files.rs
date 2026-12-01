@@ -304,11 +304,19 @@ impl DirectoryIndex {
         self.entries.insert(entry.path.clone(), entry);
     }
 
-    pub fn add_file(&mut self, path: &Path) -> Option<()> {
-        let entry = self.create_entry(path)?;
-        let path_key = entry.path.clone();
-        self.entries.insert(path_key, entry);
-        Some(())
+    /// Index a log the watcher or a rescan reported. True only when it was
+    /// not indexed yet: a repeat report (watcher and rescan, or a sync client
+    /// re-announcing a file) refreshes its size and keeps its session number.
+    pub fn add_file(&mut self, path: &Path) -> bool {
+        if self.entries.contains_key(path) {
+            self.refresh_file_size(path);
+            return false;
+        }
+        let Some(entry) = self.create_entry(path) else {
+            return false;
+        };
+        self.entries.insert(entry.path.clone(), entry);
+        true
     }
 
     pub fn remove_file(&mut self, path: &Path) {
@@ -370,7 +378,8 @@ impl DirectoryIndex {
         self.entries.values().map(|e| e.file_size).sum()
     }
 
-    /// Update file sizes for all entries without re-parsing content (fast stat-only)
+    /// Re-stat every log. Cleanup calls this before planning: its small-log
+    /// rule must never judge a finished log by a size read while it grew.
     pub fn refresh_file_sizes(&mut self) {
         for entry in self.entries.values_mut() {
             if let Ok(metadata) = fs::metadata(&entry.path) {
@@ -380,44 +389,40 @@ impl DirectoryIndex {
         }
     }
 
-    /// Check if a specific file is missing character data
-    pub fn is_missing_character(&self, path: &Path) -> bool {
-        self.entries
-            .get(path)
-            .map(|e| e.character_name.is_none())
-            .unwrap_or(false)
+    /// Re-stat one log (the live one grows; the rest are finished)
+    pub fn refresh_file_size(&mut self, path: &Path) {
+        if let Some(entry) = self.entries.get_mut(path)
+            && let Ok(metadata) = fs::metadata(path)
+        {
+            entry.file_size = metadata.len();
+            entry.is_empty = entry.file_size == 0;
+        }
     }
 
-    /// Re-attempt character extraction for files missing character data.
-    /// Returns the number of files updated with character names.
-    /// Should be called periodically when a session is waiting for character login.
-    pub fn refresh_missing_characters(&mut self) -> usize {
-        let mut updated = 0;
-        for entry in self.entries.values_mut() {
-            // Only retry if character_name is None and file now has content
-            if entry.character_name.is_none() {
-                // Check current file size
-                if let Ok(metadata) = fs::metadata(&entry.path) {
-                    let current_size = metadata.len();
-                    // File grew or was previously empty
-                    if current_size > 0 && (entry.is_empty || current_size > entry.file_size) {
-                        entry.file_size = current_size;
-                        entry.is_empty = false;
-                        // Try to extract character name now that file has content
-                        if let Ok(Some(name)) = extract_character_name(&entry.path, entry.created_at) {
-                            tracing::debug!(
-                                path = %entry.path.display(),
-                                character = %name,
-                                "Re-read character name from file"
-                            );
-                            entry.character_name = Some(name);
-                            updated += 1;
-                        }
-                    }
-                }
-            }
+    /// Re-attempt character extraction for one log that had none, once it
+    /// has grown. True when a name was found.
+    pub fn refresh_missing_character(&mut self, path: &Path) -> bool {
+        let Some(entry) = self.entries.get_mut(path) else {
+            return false;
+        };
+        if entry.character_name.is_some() {
+            return false;
         }
-        updated
+        let Ok(metadata) = fs::metadata(path) else {
+            return false;
+        };
+        let current_size = metadata.len();
+        if current_size == 0 || !(entry.is_empty || current_size > entry.file_size) {
+            return false;
+        }
+        entry.file_size = current_size;
+        entry.is_empty = false;
+        let Ok(Some(name)) = extract_character_name(&entry.path, entry.created_at) else {
+            return false;
+        };
+        tracing::debug!(path = %entry.path.display(), character = %name, "Re-read character name from file");
+        entry.character_name = Some(name);
+        true
     }
 }
 

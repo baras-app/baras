@@ -70,6 +70,12 @@ pub async fn plan(shared: &Arc<SharedState>, app: &AppHandle, live: Option<&Path
         let config = shared.config.read().await;
         (config.log_cleanup.clone(), PathBuf::from(&config.log_directory))
     };
+    // Sizes recorded while a log was live are stale once it is finished;
+    // the small-log rule must judge each log by its size on disk now
+    {
+        let mut directory = shared.directory_index.write().await;
+        tokio::task::block_in_place(|| directory.refresh_file_sizes());
+    }
     let directory = shared.directory_index.read().await;
     let areas = shared.area_cache.read().await;
     // The area indexer may still be running at startup; the on-disk copy is

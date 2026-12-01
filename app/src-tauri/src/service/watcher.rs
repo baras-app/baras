@@ -32,10 +32,10 @@ impl CombatService {
         self.start_watcher().await;
     }
     pub(super) async fn file_detected(&mut self, path: PathBuf) {
-        // Always update the index
-        {
-            let mut index = self.shared.directory_index.write().await;
-            index.add_file(&path);
+        // A log already indexed was reported again (watcher and rescan both
+        // saw it, or a sync client re-announced it): nothing new to act on
+        if !self.shared.directory_index.write().await.add_file(&path) {
+            return;
         }
 
         // Trigger area indexer to scan any files that aren't indexed yet
@@ -107,19 +107,15 @@ impl CombatService {
 
     /// Handle file modification - re-check character data for files that were missing it
     pub(super) async fn file_modified(&mut self, path: PathBuf) {
-        let updated = {
-            let mut index = self.shared.directory_index.write().await;
-            // Check if this specific file needs character re-extraction
-            if index.is_missing_character(&path) {
-                // Re-run character extraction since file may now have content
-                index.refresh_missing_characters()
-            } else {
-                0
-            }
-        };
+        let updated = self
+            .shared
+            .directory_index
+            .write()
+            .await
+            .refresh_missing_character(&path);
 
-        if updated > 0 {
-            debug!(updated, "Re-read character names from modified files");
+        if updated {
+            debug!(path = %path.display(), "Re-read character name from modified file");
             // Notify frontend that file list changed (display names may have updated)
             let _ = self.app_handle.emit("log-files-changed", ());
         }
@@ -144,12 +140,11 @@ impl CombatService {
         };
 
         // Re-stat the file and try to extract character data
-        {
-            let mut index = self.shared.directory_index.write().await;
-            if index.is_missing_character(&path) {
-                index.refresh_missing_characters();
-            }
-        }
+        self.shared
+            .directory_index
+            .write()
+            .await
+            .refresh_missing_character(&path);
 
         let has_content = {
             let index = self.shared.directory_index.read().await;
@@ -336,6 +331,12 @@ impl CombatService {
         }
 
         let ended = self.shared.session.write().await.take();
+        // The log is finished: record its final size for the Library
+        if let Some(session) = &ended
+            && let Some(path) = session.read().await.active_file.clone()
+        {
+            self.shared.directory_index.write().await.refresh_file_size(&path);
+        }
         if let Some(session) = ended
             && self.shared.is_live_tailing.load(Ordering::SeqCst)
         {
@@ -400,7 +401,11 @@ impl CombatService {
     pub(super) async fn refresh_index(&mut self) {
         let log_dir = self.shared.config.read().await.log_directory.clone();
         let cache_path = DirectoryIndex::default_cache_path().unwrap_or_else(|| PathBuf::from("directory_cache.json"));
-        if let Ok(index) = DirectoryIndex::build_index_cached(&PathBuf::from(&log_dir), &cache_path) {
+        let built = tokio::task::spawn_blocking(move || {
+            DirectoryIndex::build_index_cached(&PathBuf::from(&log_dir), &cache_path)
+        })
+        .await;
+        if let Ok(Ok(index)) = built {
             *self.shared.directory_index.write().await = index;
         }
     }
