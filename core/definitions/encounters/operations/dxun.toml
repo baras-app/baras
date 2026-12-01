@@ -1179,7 +1179,7 @@ name = "Flying Fortress"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
 cancel_trigger = { type = "phase_entered", phase_id = "huntmaster_shelleigh_transition" }
 duration_secs = 75.0
-color = [106, 62, 5, 255]
+color = [41, 99, 173, 255]
 icon_ability_id = 4387871733579776
 difficulties = ["master"]
 show_at_secs = 60.0
