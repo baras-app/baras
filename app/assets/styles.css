@@ -490,7 +490,7 @@ select optgroup {
   object-fit: contain;
 }
 
-/* Faction theme emblem beside the logo (Republic, Empire, Mandalorian) */
+/* Faction theme emblem beside the logo (Republic, Empire, Mandalorian, Chiss) */
 .app-header .header-emblem {
   width: clamp(22px, 4vh, 38px);
   height: clamp(22px, 4vh, 38px);
