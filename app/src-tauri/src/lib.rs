@@ -458,6 +458,7 @@ pub fn run() {
             commands::query_dps_over_time,
             commands::query_group_over_time,
             commands::query_effect_uptime_by_target,
+            commands::query_defensive_windows,
             commands::query_raid_debuffs,
             commands::query_replay,
             commands::query_replay_timers,

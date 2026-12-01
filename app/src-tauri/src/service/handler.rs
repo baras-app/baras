@@ -1243,6 +1243,20 @@ impl ServiceHandle {
             .await
     }
 
+    /// What landed on a player while their own defensives were up (Damage Taken tab).
+    pub async fn query_defensive_windows(
+        &self,
+        encounter_idx: Option<u32>,
+        player: String,
+        time_range: Option<TimeRange>,
+        duration_secs: f32,
+    ) -> Result<baras_types::DefensiveReport, String> {
+        let ctx = self.register_encounter(encounter_idx).await?;
+        ctx.query()
+            .defensive_windows(&player, time_range.as_ref(), duration_secs)
+            .await
+    }
+
     /// Uptime of each standard raid debuff on every enemy (Raid Debuffs tab).
     pub async fn query_raid_debuffs(
         &self,

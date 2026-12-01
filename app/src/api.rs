@@ -1430,11 +1430,11 @@ pub async fn install_update() -> Result<(), String> {
 // Re-export query types from shared types crate
 pub use baras_types::{
     AbilityBreakdown, AbilityUsageRow, BreakdownMode, CombatLogFilters, CombatLogFindMatch, CombatLogRow,
-    CombatLogSortColumn, DamageTakenSummary, DataTab, DeathRecap, DeathRecapEventKind, EffectChartData,
-    EffectUptimeCell, EffectWindow, EncounterRatings, EncounterTimeline, EntityBreakdown, GroupMetric, GroupTimeSeries,
-    GroupedEntityNames, HpPoint, NpcHealthRow, NpcSpawn, PhaseSegment, PlayerDeath, PvpFaction, RaidDebuffCell,
-    RaidDebuffReport, RaidOverviewRow, ReplayData, RotationAnalysis, SortDirection, ThreatReport, TimeRange,
-    TimeSeriesPoint,
+    CombatLogSortColumn, DamageTakenSummary, DataTab, DeathRecap, DeathRecapEventKind, DefensiveReport,
+    EffectChartData, EffectUptimeCell, EffectWindow, EncounterRatings, EncounterTimeline, EntityBreakdown, GroupMetric,
+    GroupTimeSeries, GroupedEntityNames, HpPoint, NpcHealthRow, NpcSpawn, PhaseSegment, PlayerDeath, PvpFaction,
+    RaidDebuffCell, RaidDebuffReport, RaidOverviewRow, ReplayData, RotationAnalysis, SortDirection, ThreatReport,
+    TimeRange, TimeSeriesPoint,
 };
 
 /// Query ability breakdown for an encounter and data tab.
@@ -1942,6 +1942,21 @@ pub async fn query_damage_taken_summary(
     js_set(&obj, "entityTypes", &to_js(&entity_types));
     let result = invoke_query("query_damage_taken_summary", obj.into()).await;
     from_js(result)
+}
+
+/// What landed on a player while their own defensives were up.
+pub async fn query_defensive_windows(
+    encounter_idx: Option<u32>,
+    player: &str,
+    time_range: Option<&TimeRange>,
+    duration_secs: f32,
+) -> Option<DefensiveReport> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "player", &JsValue::from_str(player));
+    js_set(&obj, "timeRange", &to_js(&time_range));
+    js_set(&obj, "durationSecs", &JsValue::from_f64(duration_secs as f64));
+    from_js(invoke_query("query_defensive_windows", obj.into()).await)
 }
 
 /// Query rotation analysis for a player in an encounter.

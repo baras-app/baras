@@ -3,6 +3,7 @@
 mod breakdown;
 mod combat_log;
 mod death_recap;
+mod defensives;
 mod dummy;
 mod overview_columns;
 mod raid_debuffs;
@@ -13,6 +14,7 @@ mod threat;
 pub use breakdown::*;
 pub use combat_log::*;
 pub use death_recap::*;
+pub use defensives::*;
 pub use dummy::*;
 pub use overview_columns::*;
 pub use raid_debuffs::*;

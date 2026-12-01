@@ -11,7 +11,8 @@ pub fn is_defensive_ability(ability_id: i64) -> bool {
 }
 
 /// A defensive cooldown's effect: damage reduction, absorb, reflect, defence
-/// or an accuracy debuff on attackers.
+/// or an accuracy debuff on attackers. Renamed variants (Overcharge Saber logs
+/// as a variant of its listed ID) match through their base ID.
 pub fn is_defensive_effect(effect_id: i64) -> bool {
-    DEFENSIVE_EFFECTS.contains(&effect_id)
+    DEFENSIVE_EFFECTS.contains(&effect_id) || DEFENSIVE_EFFECTS.contains(&base_ability_id(effect_id))
 }

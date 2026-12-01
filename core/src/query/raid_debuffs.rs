@@ -10,7 +10,7 @@ use baras_types::{RaidDebuff, RaidDebuffCell, RaidDebuffReport, RaidDebuffSource
 
 use super::effects::{APPLY_EFFECT, REMOVE_EFFECT};
 use super::enemies::FROM_GROUP;
-use super::uptime::merge;
+use super::windows::merge;
 use super::*;
 use crate::game_data::{ATTACK_TYPES, RAID_DEBUFF_DISCIPLINES, RAID_DEBUFFS};
 

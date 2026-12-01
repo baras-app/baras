@@ -3980,3 +3980,107 @@ button.aggro-key:hover {
 .debuff-coverage tr.debuff-absent .name-text {
   color: var(--text-muted);
 }
+
+/* Damage Taken → Defensives: hits by the set of defensives up.
+   Sized to content (the shared table splits fixed equal columns), so full
+   names show and the numbers sit together */
+.dcd-table {
+  table-layout: auto;
+  width: auto;
+  min-width: 100%;
+}
+
+.dcd-table .name-col {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.dcd-table .name-with-icon {
+  max-width: none;
+}
+
+.dcd-table th,
+.dcd-table td {
+  padding-left: 14px;
+  padding-right: 14px;
+  white-space: nowrap;
+}
+
+.dcd-table td.num,
+.dcd-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The name column takes the slack, so the numbers pack together at the right */
+.dcd-table td.name-col,
+.dcd-table th.name-col {
+  width: 100%;
+}
+
+/* Grouped Up | None columns: a divider before each group */
+.dcd-table .dcd-group {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.dcd-table thead th.dcd-group {
+  text-align: center;
+}
+
+.dcd-table tr.sub-header th.dcd-group,
+.dcd-table tr.sub-header th.num {
+  text-align: right;
+}
+
+.dcd-table .dcd-row:not(.base):not(.total) .name-col {
+  cursor: pointer;
+}
+
+.dcd-table .dcd-row.picked td {
+  background: rgba(var(--fg-rgb), 0.06);
+}
+
+.dcd-table .dcd-row.picked .name-col {
+  color: var(--swtor-blue);
+}
+
+/* The baseline every other row is read against */
+.dcd-table .dcd-row.base td {
+  background: rgba(var(--fg-rgb), 0.03);
+}
+
+.dcd-table .dcd-row.low td {
+  opacity: 0.55;
+}
+
+.dcd-table .dcd-row.total td {
+  font-weight: 600;
+  border-top: 1px solid var(--border-medium);
+}
+
+.dcd-kind {
+  color: var(--text-secondary);
+}
+
+.dcd-none {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.dcd-plus {
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.dcd-base {
+  color: var(--text-muted);
+}
+
+.dcd-better {
+  color: var(--color-success);
+}
+
+.dcd-worse {
+  color: var(--color-error);
+}

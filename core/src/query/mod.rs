@@ -8,6 +8,7 @@ mod breakdown;
 mod column_helpers;
 mod combat_log;
 mod death_recap;
+mod defensive_windows;
 mod effects;
 mod enemies;
 pub mod error;
@@ -24,6 +25,7 @@ mod time_series;
 mod timeline;
 mod uptime;
 mod usage;
+mod windows;
 
 pub use error::QueryError;
 
