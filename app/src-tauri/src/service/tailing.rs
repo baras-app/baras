@@ -200,8 +200,8 @@ impl CombatService {
             .to_string();
 
         // Get encounters output directory
-        let encounters_dir =
-            baras_core::storage::encounters_dir(&session_id).unwrap_or_else(|_| PathBuf::from("/tmp/baras-encounters"));
+        let encounters_dir = baras_core::storage::encounters_dir(&session_id)
+            .unwrap_or_else(|_| std::env::temp_dir().join("baras-encounters"));
 
         // Get boss definitions directory for phase detection
         let definitions_dir = self
