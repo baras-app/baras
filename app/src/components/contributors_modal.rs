@@ -25,6 +25,16 @@ const CONTRIBUTORS: &[Contributor] = &[
         url: Some("https://github.com/Syd-Moonlighter"),
     },
     Contributor {
+        name: "Mari",
+        role: "Maintainer of parsely.io. Major help with game knowledge and data",
+        url: Some("https://parsely.io"),
+    },
+    Contributor {
+        name: "Mudkip",
+        role: "Provided Game Data Extraction Script",
+        url: None,
+    },
+    Contributor {
         name: "Wolfy",
         role: "Timer Definitions / General Feedback",
         url: None,
