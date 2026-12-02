@@ -68,6 +68,21 @@ pub(super) fn table_body(grouped_abilities: Memo<AbilityGroups>, cols: TableCols
         }
     };
 
+    // Every target holds the same single ability (a filter narrowed it to one):
+    // the target row already carries its numbers, so the ability rows are dropped
+    let only_ability = {
+        let groups = grouped_abilities();
+        let first = groups.first().and_then(|(_, a)| a.first()).cloned();
+        first.filter(|f| {
+            show_ability_col
+                && groups.len() > 1
+                && groups
+                    .iter()
+                    .all(|(s, a)| s.target.is_some() && a.len() == 1 && a[0].ability_id == f.ability_id)
+        })
+    };
+    let flat = only_ability.is_some();
+
     rsx! {
         tbody {
             if grouped_abilities().iter().all(|(_, abilities)| abilities.is_empty()) {
@@ -75,11 +90,24 @@ pub(super) fn table_body(grouped_abilities: Memo<AbilityGroups>, cols: TableCols
                     td { colspan: "{cols.count()}", class: "empty-message", "Nothing recorded for this selection in this range" }
                 }
             }
+            if let Some(ability) = &only_ability {
+                tr { class: "ability-row only-ability",
+                    td { colspan: "{cols.count()}", class: "ability-name-cell",
+                        span { class: "ability-name-inner",
+                            AbilityIcon { ability_id: display_id(ability.ability_id) }
+                            span { class: "ability-name-text", "{ability.ability_name}" }
+                            span { class: "only-ability-note", "per target" }
+                        }
+                    }
+                }
+            }
             for (stats, abilities) in grouped_abilities().iter() {
                 if let Some(target) = &stats.target {
                     tr { class: "group-header",
                         td { class: "group-target",
-                            i { class: "fa-solid fa-caret-down group-icon" }
+                            if !flat {
+                                i { class: "fa-solid fa-caret-down group-icon" }
+                            }
                             "{target}"
                             if let Some(t) = stats.first_hit {
                                 span { class: "target-time",
@@ -176,7 +204,7 @@ pub(super) fn table_body(grouped_abilities: Memo<AbilityGroups>, cols: TableCols
                         }
                     }
                 }
-                if show_ability_col {
+                if show_ability_col && !flat {
                     for (idx, ability) in abilities.iter().enumerate() {
                         tr { key: "{stats.target.as_deref().unwrap_or(\"\")}-{idx}-{ability.ability_id}", class: if stats.target.is_some() { "ability-row indented" } else { "ability-row" },
                             td { class: "ability-name-cell",

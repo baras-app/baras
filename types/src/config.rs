@@ -230,6 +230,10 @@ pub struct AppConfig {
     #[serde(default = "default_lockout_tiers")]
     pub lockout_tiers: [bool; 3],
 
+    /// Statistics tab: Story / Veteran / Master columns shown in the Clears table
+    #[serde(default = "default_lockout_tiers")]
+    pub clears_tiers: [bool; 3],
+
     /// Automatically enter live mode when combat starts in the Data Explorer.
     /// When false, live mode must be activated manually via the Live button.
     #[serde(default)]
@@ -330,6 +334,7 @@ impl AppConfig {
             pvp_full_matches_only: false,
             pvp_min_match_secs: 0,
             lockout_tiers: [true; 3],
+            clears_tiers: [true; 3],
             data_explorer_auto_live: false,
             overview_columns: Default::default(),
             default_profile_per_role: std::collections::HashMap::new(),

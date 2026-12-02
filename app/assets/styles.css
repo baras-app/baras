@@ -452,6 +452,12 @@ select optgroup {
 }
 
 /* Full-width variant: equal segments across the container */
+/* A faction emblem as the ability naming toggle's label */
+.naming-emblem {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
 .filter-pills.seg-fill { display: flex; }
 .filter-pills.seg-fill .seg { flex: 1; justify-content: center; white-space: nowrap; }
 
@@ -3377,7 +3383,7 @@ details[open] .collapsible-summary::before {
   background: var(--gradient-panel);
   border-radius: var(--radius-xl);
   width: 90vw;
-  max-width: 500px;
+  max-width: 760px;
   max-height: 70vh;
   display: flex;
   flex-direction: column;
@@ -3473,6 +3479,25 @@ details[open] .collapsible-summary::before {
 
 .changelog-content p {
   margin: 0.5em 0;
+}
+
+.changelog-content table {
+  width: 100%;
+  margin: 0.5em 0;
+  border-collapse: collapse;
+}
+
+.changelog-content th,
+.changelog-content td {
+  padding: 0.4em 0.6em;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.changelog-content th {
+  color: var(--text-secondary);
+  font-weight: 600;
 }
 
 .changelog-content hr {
