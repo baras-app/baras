@@ -282,6 +282,15 @@ impl ChallengeTracker {
         self.end_current_phase(timestamp);
         self.flush_all_pending_stacks();
         self.close_all_occurrences(timestamp);
+        // A counter/HP window still open at the kill counts up to it; the
+        // start moves to the kill so trailing hits extend it from there
+        for val in self.values.values_mut() {
+            if let Some(start) = val.condition_active_start.replace(timestamp) {
+                val.condition_active_secs += secs_between(start, timestamp);
+            } else {
+                val.condition_active_start = None;
+            }
+        }
         self.total_duration_secs = duration_secs;
         self.finalized_at = Some((timestamp, phase));
     }
@@ -307,8 +316,15 @@ impl ChallengeTracker {
         *end = timestamp;
         self.total_duration_secs += delta;
         // Windows still open at the kill stretch to the trailing hit too
-        for o in self.values.values_mut().filter_map(|v| v.occurrences.last_mut()) {
-            if o.end == Some(old_end) {
+        for val in self.values.values_mut() {
+            if let Some(start) = val.condition_active_start.replace(timestamp) {
+                val.condition_active_secs += secs_between(start, timestamp);
+            } else {
+                val.condition_active_start = None;
+            }
+            if let Some(o) = val.occurrences.last_mut()
+                && o.end == Some(old_end)
+            {
                 o.end = Some(timestamp);
             }
         }
@@ -485,7 +501,7 @@ impl ChallengeTracker {
 
             if conditions_met {
                 // Start tracking if not already active
-                if val.condition_active_start.is_none() {
+                if val.condition_active_start.is_none() && can_open {
                     val.condition_active_start = Some(timestamp);
                 }
                 if can_open {
@@ -835,6 +851,10 @@ impl ChallengeTracker {
 
 /// Check if a challenge definition has non-phase scoping conditions (BossHpRange, Counter)
 /// that should affect duration calculation.
+fn secs_between(start: chrono::NaiveDateTime, end: chrono::NaiveDateTime) -> f32 {
+    (end.signed_duration_since(start).num_milliseconds() as f32 / 1000.0).max(0.0)
+}
+
 fn has_scoping_condition(def: &ChallengeDefinition) -> bool {
     def.conditions.iter().any(|c| {
         matches!(
