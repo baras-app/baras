@@ -2214,7 +2214,11 @@ button.multi-select-group.pickable:hover {
 .clears-table .clears-median { min-width: 5.5em; }
 .clears-table td.clears-median { color: var(--text-secondary); }
 .clears-table .clears-time { min-width: 5.5em; }
-.clears-table td.clears-count { color: var(--text-primary); }
+/* Three kinds of number: the count is quiet, the median is context, the best is the headline */
+.clears-table td.clears-count { color: var(--text-muted); }
+.clears-table td.clears-time { color: var(--text-primary); font-weight: 600; }
+/* Nothing cleared at this difficulty: the cell recedes */
+.clears-table td:empty { background: rgba(var(--fg-rgb), 0.04); }
 .clears-best:hover { color: var(--swtor-blue); text-decoration: underline; }
 
 /* Run tables: day dividers when sorted by date, time against the median */

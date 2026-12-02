@@ -8,6 +8,7 @@ use baras_types::history::RunSummary;
 
 use super::operations::{RunKey, key_of, tier_class};
 use super::run_detail::fmt_secs;
+use crate::api;
 
 const TIERS: [&str; 3] = ["Story", "Veteran", "Master"];
 
@@ -148,6 +149,16 @@ pub(super) fn ClearsTable(
     on_pick: EventHandler<RunKey>,
 ) -> Element {
     let mut size = use_signal(|| 8u8);
+    // Difficulties shown, in `TIERS` order; saved like the lockout matrix's picks
+    let mut tiers = use_signal(|| [true; TIERS.len()]);
+    use_future(move || async move {
+        if let Some(cfg) = api::get_config().await
+            && cfg.clears_tiers.iter().any(|on| *on)
+        {
+            tiers.set(cfg.clears_tiers);
+        }
+    });
+    let on = *tiers.read();
     let mut sizes: Vec<u8> = rows.iter().map(|o| o.size).collect();
     sizes.sort_unstable();
     sizes.dedup();
@@ -174,19 +185,41 @@ pub(super) fn ClearsTable(
                     }
                 }
             }
+            div { class: "filter-pills", title: "Difficulties shown",
+                for (i, t) in TIERS.into_iter().enumerate() {
+                    button {
+                        class: if on[i] { "seg active" } else { "seg" },
+                        onclick: move |_| {
+                            let mut next = on;
+                            next[i] = !next[i];
+                            // Never an empty table: the last one stays on
+                            if next.iter().any(|on| *on) {
+                                tiers.set(next);
+                                spawn(async move {
+                                    if let Some(mut cfg) = api::get_config().await {
+                                        cfg.clears_tiers = next;
+                                        let _ = api::update_config(&cfg).await;
+                                    }
+                                });
+                            }
+                        },
+                        "{t}"
+                    }
+                }
+            }
         }
         div { class: "pull-history-table-wrap clears-wrap",
             table { class: "pull-history-table clears-table",
                 thead {
                     tr {
                         th { rowspan: "2", class: "clears-op", "Operation" }
-                        for t in TIERS {
+                        for t in TIERS.into_iter().enumerate().filter(|(i, _)| on[*i]).map(|(_, t)| t) {
                             th { colspan: "3", class: "clears-group", span { class: "{tier_class(t)}", "{t}" } }
                         }
-                        th { rowspan: "2", class: "clears-timed", title: "Timed-run achievements earned", "Timed" }
+                        th { rowspan: "2", class: "clears-timed", title: "Timed-run achievements earned", "Timer" }
                     }
                     tr {
-                        for _ in TIERS {
+                        for _ in on.iter().filter(|on| **on) {
                             th { class: "clears-count", "Clears" }
                             th { class: "clears-median", title: "Median clear time", "Median" }
                             th { class: "clears-time", "Best" }
@@ -201,7 +234,7 @@ pub(super) fn ClearsTable(
                             rsx! {
                                 tr { key: "{o.operation}", class: "run-row", onclick: move |_| on_area.call(op.clone()),
                                     td { class: "clears-op", "{o.operation}" }
-                                    for t in o.tiers.iter() {
+                                    for t in o.tiers.iter().zip(on).filter(|(_, on)| *on).map(|(t, _)| t) {
                                         td { class: "clears-count",
                                             if t.clears > 0 { "{t.clears}" }
                                         }

@@ -3170,6 +3170,12 @@
   min-width: 0;
 }
 
+/* One ability across every target: named once, above the target rows */
+.only-ability-note {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
 .ability-name-text {
   min-width: 0;
   overflow: hidden;

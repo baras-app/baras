@@ -254,10 +254,11 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                                                                    }
                                                                                }
                                                                                td { class: "num",
+                                                                                   // The name cell already marks the death (skull and time): blank here,
+                                                                                   // a lone skull only when the time is unknown
                                                                                    if is_dead {
-                                                                                       span { class: "npc-hp-dead",
-                                                                                           i { class: "fa-solid fa-skull" }
-                                                                                           " Dead"
+                                                                                       if death_str.is_none() {
+                                                                                           span { class: "npc-hp-dead", title: "Dead", i { class: "fa-solid fa-skull" } }
                                                                                        }
                                                                                    } else {
                                                                                        "{format_number(npc.final_hp as f64)}"
@@ -327,10 +328,11 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                                                                                    }
                                                                                                }
                                                                                                td { class: "num",
+                                                                                                   // The name cell already marks the death (skull and time): blank here,
+                                                                                                   // a lone skull only when the time is unknown
                                                                                                    if is_dead {
-                                                                                                       span { class: "npc-hp-dead",
-                                                                                                           i { class: "fa-solid fa-skull" }
-                                                                                                           " Dead"
+                                                                                                       if death_str.is_none() {
+                                                                                                           span { class: "npc-hp-dead", title: "Dead", i { class: "fa-solid fa-skull" } }
                                                                                                        }
                                                                                                    } else {
                                                                                                        "{format_number(npc.final_hp as f64)}"
