@@ -1713,6 +1713,23 @@
   text-overflow: ellipsis;
 }
 
+/* The match count has no lines under its value: the number grows into the
+   height the bests beside it give the row */
+.pvp-bests .history-card:has(> .v:last-child) {
+  display: flex;
+  flex-direction: column;
+}
+
+.pvp-bests .history-card > .v:last-child {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  font-size: 3.2em;
+  line-height: 1;
+}
+
 /* Scoreboard numbers over matches: four small charts across, two rows */
 .pvp-trends {
   display: grid;
