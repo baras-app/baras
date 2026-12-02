@@ -100,7 +100,7 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
             let _ = app.emit("tray-toast", (message, ok));
         }
         "quit" => {
-            std::process::exit(0);
+            app.exit(0);
         }
         _ => {}
     }

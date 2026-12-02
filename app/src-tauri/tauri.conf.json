@@ -15,8 +15,8 @@
     "windows": [
       {
         "title": "BARAS - Battle Analysis and Raid Assessment System",
-        "width": 1400,
-        "height": 860,
+        "width": 1280,
+        "height": 650,
         "minWidth": 960,
         "minHeight": 600,
         "fullscreen": false,
