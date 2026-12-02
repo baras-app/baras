@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use super::CombatEncounter;
 use super::PhaseType;
 use super::PvpOutcome;
+use super::challenge_occurrence_summary::{ChallengeOccurrenceSummary, player_summaries, rate};
 use super::entity_info::PlayerInfo;
 use super::metrics::PlayerMetrics;
 use crate::combat_log::EntityType;
@@ -36,6 +37,11 @@ pub struct ChallengeSummary {
     /// Bar color [r, g, b, a] (None = use overlay default)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<[u8; 4]>,
+    /// One entry per window, for per-occurrence challenges
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub occurrences: Vec<ChallengeOccurrenceSummary>,
+    #[serde(default = "crate::serde_defaults::default_true")]
+    pub personal_best: bool,
 }
 
 /// Per-player contribution to a challenge
@@ -605,51 +611,30 @@ pub fn create_encounter_summary(
         .filter(|val| val.event_count > 0)
         .map(|val| {
             let challenge_duration = val.duration_secs.max(1.0);
-            let mut by_player: Vec<ChallengePlayerSummary> = val
-                .by_player
-                .iter()
-                .map(|(&entity_id, &value)| {
-                    let name = encounter
-                        .players
-                        .get(&entity_id)
-                        .map(|p| resolve(p.name).to_string())
-                        .unwrap_or_else(|| format!("Player {}", entity_id));
-                    let percent = if val.value > 0 {
-                        (value as f32 / val.value as f32) * 100.0
-                    } else {
-                        0.0
-                    };
-                    ChallengePlayerSummary {
-                        entity_id,
-                        name,
-                        value,
-                        percent,
-                        per_second: if value > 0 {
-                            Some(value as f32 / challenge_duration)
-                        } else {
-                            None
-                        },
-                    }
-                })
-                .collect();
-            by_player.sort_by_key(|x| std::cmp::Reverse(x.value));
-
+            let name_of = |entity_id: i64| {
+                encounter
+                    .players
+                    .get(&entity_id)
+                    .map(|p| resolve(p.name).to_string())
+                    .unwrap_or_else(|| format!("Player {}", entity_id))
+            };
+            let def = challenge_defs.iter().find(|d| d.id == val.id);
             ChallengeSummary {
                 name: val.name,
-                metric: challenge_defs
-                    .iter()
-                    .find(|d| d.id == val.id)
+                metric: def
                     .map(|d| format!("{:?}", d.metric))
                     .unwrap_or_else(|| format!("{:?}", val.columns)),
+                personal_best: def.is_none_or(|d| d.personal_best),
                 total_value: val.value,
                 event_count: val.event_count,
                 duration_secs: challenge_duration,
-                per_second: if val.value > 0 {
-                    Some(val.value as f32 / challenge_duration)
-                } else {
-                    None
-                },
-                by_player,
+                per_second: rate(val.value, challenge_duration),
+                by_player: player_summaries(&val.by_player, val.value, challenge_duration, name_of),
+                occurrences: val
+                    .occurrences
+                    .iter()
+                    .map(|o| ChallengeOccurrenceSummary::new(o, name_of))
+                    .collect(),
                 columns: format!("{:?}", val.columns),
                 color: val.color,
             }

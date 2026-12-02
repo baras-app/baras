@@ -26,7 +26,9 @@ use crate::state::ipc::WorkerPlayerDiscipline;
 /// 10: warzone end and backfill-join flags (since removed).
 /// 11: a fight cut off by the end of the log (quit warzone, crash) is recorded.
 /// 12: PvP scoreboard counters (`pvp_score`) and absorbs (`Totals::shielding`).
-pub const HISTORY_VERSION: u32 = 12;
+/// 13: challenge occurrences and durations.
+/// 14: challenge personal-best flag.
+pub const HISTORY_VERSION: u32 = 14;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LogHistory {

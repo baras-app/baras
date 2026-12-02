@@ -1,5 +1,5 @@
 //! Per-discipline breakdown of one boss's pulls: how often each discipline
-//! was played and its best numbers. Folded from the rows the Overview tab
+//! was played and its best and average numbers. Folded from the rows the Overview tab
 //! already holds.
 
 use dioxus::prelude::*;
@@ -21,6 +21,22 @@ pub(super) struct DisciplineStats {
     top_hps: Option<i64>,
     top_ehps: Option<i64>,
     fastest_kill: Option<i64>,
+    /// (sum, count) for the averages
+    dps: (i64, i64),
+    hps: (i64, i64),
+    ehps: (i64, i64),
+    kill_time: (i64, i64),
+}
+
+fn add(acc: &mut (i64, i64), v: Option<i64>) {
+    if let Some(v) = v {
+        acc.0 += v;
+        acc.1 += 1;
+    }
+}
+
+fn mean(acc: (i64, i64)) -> Option<i64> {
+    (acc.1 > 0).then(|| acc.0 / acc.1)
 }
 
 /// Most played first; pulls without a detected discipline are left out
@@ -39,6 +55,10 @@ pub(super) fn summarize(rows: &[PullRow]) -> Vec<DisciplineStats> {
                 top_hps: None,
                 top_ehps: None,
                 fastest_kill: None,
+                dps: (0, 0),
+                hps: (0, 0),
+                ehps: (0, 0),
+                kill_time: (0, 0),
             });
             out.len() - 1
         });
@@ -47,8 +67,12 @@ pub(super) fn summarize(rows: &[PullRow]) -> Vec<DisciplineStats> {
         d.top_dps = d.top_dps.max(r.dps);
         d.top_hps = d.top_hps.max(r.hps);
         d.top_ehps = d.top_ehps.max(r.ehps);
+        add(&mut d.dps, r.dps);
+        add(&mut d.hps, r.hps);
+        add(&mut d.ehps, r.ehps);
         if r.success {
             d.kills += 1;
+            add(&mut d.kill_time, Some(r.duration_seconds));
             d.fastest_kill = Some(d.fastest_kill.map_or(r.duration_seconds, |f| f.min(r.duration_seconds)));
         }
     }
@@ -58,29 +82,30 @@ pub(super) fn summarize(rows: &[PullRow]) -> Vec<DisciplineStats> {
 
 #[component]
 pub(super) fn DisciplineTable(stats: Vec<DisciplineStats>, mut filter: Signal<PullFilter>, european: bool) -> Element {
+    let dur = |n: Option<i64>| n.map(formatting::format_duration).unwrap_or_else(|| "-".into());
     let total: u32 = stats.iter().map(|d| d.pulls).sum();
     let fmt = move |n: Option<i64>| {
         n.map(|v| formatting::format_compact(v, european))
             .unwrap_or_else(|| "-".into())
     };
     rsx! {
-        // Folded by default: the pull list below is what the page is for
-        details { class: "collapsible discipline-breakdown discipline-card",
-            summary { class: "collapsible-summary",
-                "Disciplines "
-                span { class: "section-count", "{stats.len()}" }
-            }
+        div { class: "discipline-breakdown discipline-card",
             div { class: "discipline-breakdown-table",
-            table { class: "pull-history-table",
+            table { class: "pull-history-table discipline-stats",
                 thead {
                     tr {
                         th { "Discipline" }
-                        th { title: "Pulls on this discipline and their share of all pulls", "Pulls" }
-                        th { "Kills" }
-                        th { title: "Highest DPS on a pull", "Top DPS" }
-                        th { title: "Highest HPS on a pull", "Top HPS" }
-                        th { title: "Highest effective HPS on a pull", "Top EHPS" }
-                        th { "Fastest Kill" }
+                        th { class: "num", title: "Pulls on this discipline and their share of all pulls", "Pulls" }
+                        th { class: "num", "Kills" }
+                        th { class: "num", title: "Kills out of pulls on this discipline", "Clear %" }
+                        th { class: "num dmg", title: "Highest DPS on a pull", "Top DPS" }
+                        th { class: "num dmg", title: "Average DPS over these pulls", "Avg DPS" }
+                        th { class: "num heal", title: "Highest HPS on a pull", "Top HPS" }
+                        th { class: "num heal", title: "Average HPS over these pulls", "Avg HPS" }
+                        th { class: "num heal", title: "Highest effective HPS on a pull", "Top EHPS" }
+                        th { class: "num heal", title: "Average effective HPS over these pulls", "Avg EHPS" }
+                        th { class: "num", "Fastest Kill" }
+                        th { class: "num", title: "Average kill time", "Avg Kill" }
                     }
                 }
                 tbody {
@@ -106,12 +131,17 @@ pub(super) fn DisciplineTable(stats: Vec<DisciplineStats>, mut filter: Signal<Pu
                                     "{d.discipline}"
                                 }
                             }
-                            td { "{d.pulls} " span { class: "sub", "{d.pulls * 100 / total.max(1)} %" } }
-                            td { "{d.kills}" }
-                            td { {fmt(d.top_dps)} }
-                            td { {fmt(d.top_hps)} }
-                            td { {fmt(d.top_ehps)} }
-                            td { {d.fastest_kill.map(formatting::format_duration).unwrap_or_else(|| "-".into())} }
+                            td { class: "num", "{d.pulls} " span { class: "share", "({d.pulls * 100 / total.max(1)}%)" } }
+                            td { class: "num", "{d.kills}" }
+                            td { class: "num", "{d.kills * 100 / d.pulls.max(1)}%" }
+                            td { class: "num dmg", {fmt(d.top_dps)} }
+                            td { class: "num dmg sub", {fmt(mean(d.dps))} }
+                            td { class: "num heal", {fmt(d.top_hps)} }
+                            td { class: "num heal sub", {fmt(mean(d.hps))} }
+                            td { class: "num heal", {fmt(d.top_ehps)} }
+                            td { class: "num heal sub", {fmt(mean(d.ehps))} }
+                            td { class: "num", {dur(d.fastest_kill)} }
+                            td { class: "num sub", {dur(mean(d.kill_time))} }
                         }
                     }
                 }

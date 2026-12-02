@@ -1,4 +1,8 @@
 pub mod challenge;
+pub mod challenge_occurrence;
+pub mod challenge_occurrence_summary;
+#[cfg(test)]
+mod challenge_occurrence_tests;
 pub mod combat;
 #[cfg(test)]
 mod combat_deaths_tests;
@@ -10,6 +14,7 @@ pub mod shielding;
 pub mod summary;
 
 pub use challenge::{ChallengeTracker, ChallengeValue};
+pub use challenge_occurrence::ChallengeOccurrence;
 pub use combat::{ActiveBoss, CombatEncounter, ProcessingMode};
 pub use pvp_faction::{PvpFaction, PvpFactionMap, PvpFactionTracker, PvpOutcome};
 pub use pvp_score::PvpScore;

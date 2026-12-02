@@ -11,6 +11,8 @@ use crate::dsl::{
     ChallengeCondition, ChallengeContext, ChallengeDefinition, ChallengeMetric, EntityDefinition, EntityInfo,
 };
 use crate::game_data::Difficulty;
+
+use super::ChallengeOccurrence;
 use baras_types::ChallengeColumns;
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -50,6 +52,12 @@ pub struct ChallengeValue {
 
     /// When the non-phase conditions last became active (for live tracking)
     pub condition_active_start: Option<chrono::NaiveDateTime>,
+
+    /// Track each window separately (copied from the definition)
+    pub per_occurrence: bool,
+
+    /// One entry per window, in order; empty unless `per_occurrence`
+    pub occurrences: Vec<ChallengeOccurrence>,
 
     // ─────────────────────────────────────────────────────────────────────────
     // Display Settings (copied from ChallengeDefinition)
@@ -178,6 +186,8 @@ impl ChallengeTracker {
                     enabled: def.enabled,
                     color: def.color,
                     columns: def.columns,
+                    per_occurrence: def.per_occurrence,
+                    occurrences: Vec::new(),
                 },
             );
         }
@@ -187,6 +197,7 @@ impl ChallengeTracker {
     pub fn stop(&mut self, timestamp: chrono::NaiveDateTime) -> Vec<ChallengeValue> {
         self.end_current_phase(timestamp);
         self.flush_all_pending_stacks();
+        self.close_all_occurrences(timestamp);
         self.active = false;
         self.values.values().cloned().collect()
     }
@@ -210,14 +221,27 @@ impl ChallengeTracker {
         self.end_current_phase(timestamp);
         self.current_phase_start = Some((phase_id.to_string(), timestamp));
 
-        // Activate challenges that have this phase in their conditions (first time only)
+        // Activate challenges that have this phase in their conditions (first
+        // time only); per-occurrence windows open on a listed phase and close on
+        // any other (a handoff between two listed phases stays one window).
+        // No window opens after the kill.
+        let can_open = self.finalized_at.is_none();
         for def in &self.definitions {
-            if let Some(phase_ids) = def.phase_ids()
-                && phase_ids.iter().any(|p| p == phase_id)
-                && let Some(val) = self.values.get_mut(&def.id)
-                && val.activated_time.is_none()
-            {
-                val.activated_time = Some(timestamp);
+            let Some(phase_ids) = def.phase_ids() else {
+                continue;
+            };
+            let Some(val) = self.values.get_mut(&def.id) else {
+                continue;
+            };
+            if phase_ids.iter().any(|p| p == phase_id) {
+                if val.activated_time.is_none() {
+                    val.activated_time = Some(timestamp);
+                }
+                if can_open {
+                    val.open_occurrence(timestamp);
+                }
+            } else {
+                val.close_occurrence(timestamp);
             }
         }
     }
@@ -228,6 +252,12 @@ impl ChallengeTracker {
             let duration = timestamp.signed_duration_since(start_time);
             let duration_secs = duration.num_milliseconds() as f32 / 1000.0;
             *self.phase_durations.entry(phase_id).or_insert(0.0) += duration_secs;
+        }
+    }
+
+    fn close_all_occurrences(&mut self, timestamp: chrono::NaiveDateTime) {
+        for val in self.values.values_mut() {
+            val.close_occurrence(timestamp);
         }
     }
 
@@ -251,6 +281,7 @@ impl ChallengeTracker {
         let phase = self.current_phase_start.as_ref().map(|(id, _)| id.clone());
         self.end_current_phase(timestamp);
         self.flush_all_pending_stacks();
+        self.close_all_occurrences(timestamp);
         self.total_duration_secs = duration_secs;
         self.finalized_at = Some((timestamp, phase));
     }
@@ -272,8 +303,15 @@ impl ChallengeTracker {
         if delta <= 0.0 {
             return;
         }
+        let old_end = *end;
         *end = timestamp;
         self.total_duration_secs += delta;
+        // Windows still open at the kill stretch to the trailing hit too
+        for o in self.values.values_mut().filter_map(|v| v.occurrences.last_mut()) {
+            if o.end == Some(old_end) {
+                o.end = Some(timestamp);
+            }
+        }
         if let Some(phase) = phase {
             *self.phase_durations.entry(phase.clone()).or_insert(0.0) += delta;
         }
@@ -368,6 +406,8 @@ impl ChallengeTracker {
                     enabled: val.enabled,
                     color: val.color,
                     columns: val.columns,
+                    per_occurrence: val.per_occurrence,
+                    occurrences: val.occurrences.clone(),
                 }
             })
             .collect()
@@ -396,6 +436,8 @@ impl ChallengeTracker {
                     enabled: val.enabled,
                     color: val.color,
                     columns: val.columns,
+                    per_occurrence: val.per_occurrence,
+                    occurrences: val.occurrences.clone(),
                 }
             })
             .collect()
@@ -423,6 +465,7 @@ impl ChallengeTracker {
     /// Update condition-active duration tracking for non-phase scoping conditions.
     /// Called after each event to track when BossHpRange/Counter conditions are met.
     pub fn update_condition_tracking(&mut self, ctx: &ChallengeContext, timestamp: chrono::NaiveDateTime) {
+        let can_open = self.finalized_at.is_none();
         for def in &self.definitions {
             if def.has_phase_condition() || !has_scoping_condition(def) {
                 continue;
@@ -445,7 +488,11 @@ impl ChallengeTracker {
                 if val.condition_active_start.is_none() {
                     val.condition_active_start = Some(timestamp);
                 }
+                if can_open {
+                    val.open_occurrence(timestamp);
+                }
             } else if let Some(start) = val.condition_active_start.take() {
+                val.close_occurrence(timestamp);
                 // Accumulate the elapsed active time
                 let elapsed = timestamp.signed_duration_since(start);
                 val.condition_active_secs += (elapsed.num_milliseconds() as f32 / 1000.0).max(0.0);
@@ -507,9 +554,7 @@ impl ChallengeTracker {
                     if val.first_event_time.is_none() {
                         val.first_event_time = Some(timestamp);
                     }
-                    val.value += value;
-                    val.event_count += 1;
-                    *val.by_player.entry(entity.entity_id).or_insert(0) += value;
+                    val.credit(entity.entity_id, value, Some(timestamp), self.finalized_at.is_none());
                     updated.push(def.id.clone());
                 }
             }
@@ -556,9 +601,7 @@ impl ChallengeTracker {
                     if val.first_event_time.is_none() {
                         val.first_event_time = Some(timestamp);
                     }
-                    val.value += value;
-                    val.event_count += 1;
-                    *val.by_player.entry(entity.entity_id).or_insert(0) += value;
+                    val.credit(entity.entity_id, value, Some(timestamp), self.finalized_at.is_none());
                     updated.push(def.id.clone());
                 }
             }
@@ -593,9 +636,7 @@ impl ChallengeTracker {
                 if val.first_event_time.is_none() {
                     val.first_event_time = Some(timestamp);
                 }
-                val.value += 1;
-                val.event_count += 1;
-                *val.by_player.entry(source.entity_id).or_insert(0) += 1;
+                val.credit(source.entity_id, 1, Some(timestamp), self.finalized_at.is_none());
                 updated.push(def.id.clone());
             }
         }
@@ -637,9 +678,7 @@ impl ChallengeTracker {
                     if val.first_event_time.is_none() {
                         val.first_event_time = Some(timestamp);
                     }
-                    val.value += 1;
-                    val.event_count += 1;
-                    *val.by_player.entry(entity.entity_id).or_insert(0) += 1;
+                    val.credit(entity.entity_id, 1, Some(timestamp), self.finalized_at.is_none());
                     updated.push(def.id.clone());
                 }
             }
@@ -688,9 +727,7 @@ impl ChallengeTracker {
                             if val.first_event_time.is_none() {
                                 val.first_event_time = Some(timestamp);
                             }
-                            val.value += 1;
-                            val.event_count += 1;
-                            *val.by_player.entry(entity.entity_id).or_insert(0) += 1;
+                            val.credit(entity.entity_id, 1, Some(timestamp), self.finalized_at.is_none());
                             updated.push(def.id.clone());
                         }
                     }
@@ -707,9 +744,12 @@ impl ChallengeTracker {
                             if let Some(prev_max) = pending.remove(&entity.entity_id)
                                 && let Some(val) = self.values.get_mut(&def.id)
                             {
-                                val.value += prev_max as i64;
-                                val.event_count += 1;
-                                *val.by_player.entry(entity.entity_id).or_insert(0) += prev_max as i64;
+                                val.credit(
+                                    entity.entity_id,
+                                    prev_max as i64,
+                                    Some(timestamp),
+                                    self.finalized_at.is_none(),
+                                );
                             }
                             pending.insert(entity.entity_id, stacks);
                         }
@@ -764,9 +804,12 @@ impl ChallengeTracker {
                     && let Some(max_stacks) = pending.remove(&entity.entity_id)
                     && let Some(val) = self.values.get_mut(&def.id)
                 {
-                    val.value += max_stacks as i64;
-                    val.event_count += 1;
-                    *val.by_player.entry(entity.entity_id).or_insert(0) += max_stacks as i64;
+                    val.credit(
+                        entity.entity_id,
+                        max_stacks as i64,
+                        Some(timestamp),
+                        self.finalized_at.is_none(),
+                    );
                     if val.first_event_time.is_none() {
                         val.first_event_time = Some(timestamp);
                     }
@@ -783,9 +826,7 @@ impl ChallengeTracker {
         for (challenge_id, entity_map) in self.pending_stacks.drain() {
             if let Some(val) = self.values.get_mut(&challenge_id) {
                 for (entity_id, max_stacks) in entity_map {
-                    val.value += max_stacks as i64;
-                    val.event_count += 1;
-                    *val.by_player.entry(entity_id).or_insert(0) += max_stacks as i64;
+                    val.credit(entity_id, max_stacks as i64, None, false);
                 }
             }
         }

@@ -358,7 +358,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                                 div { class: "k", "Record" }
                                 div { class: "v", "{wins}–{losses}" }
                             }
-                            div { class: "history-card", title: "Wins over decided matches",
+                            div { class: if wins >= losses { "history-card good" } else { "history-card bad" }, title: "Wins over decided matches",
                                 div { class: "k", "Win rate" }
                                 div { class: "v", "{record_rate}" }
                             }

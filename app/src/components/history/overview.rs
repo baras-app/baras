@@ -10,6 +10,7 @@ use super::Backfill;
 use super::charts::{ChartPick, PullCharts};
 use super::operations::{tier_class, tier_label};
 use super::scroll::{save_scroll, use_paged, use_restore_scroll};
+use super::stat_tabs::{StatTab, StatTabBar};
 use super::toolbar::{HistoryToolbar, SubsetChips};
 use crate::api;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
@@ -82,6 +83,8 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
     let mut selected = use_signal(|| props.state.read().history.selected.clone());
     // Chart click → table narrowed to that pull or night; cleared with the boss
     let mut pick = use_signal(|| None::<ChartPick>);
+    // Bottom section tab, kept while switching bosses
+    let stat_tab = use_signal(|| StatTab::Disciplines);
     use_effect(move || {
         let _ = selected.read();
         pick.set(None);
@@ -323,7 +326,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                 }
             }
 
-            section { id: OV_MAIN, class: "pull-history-main", onscroll: move |_| save_scroll(OV_MAIN),
+            section { id: OV_MAIN, class: "pull-history-main boss-stats", onscroll: move |_| save_scroll(OV_MAIN),
                 if let Some(node) = current_node {
                     div { class: "pull-history-header",
                         div { class: "pull-history-title",
@@ -334,7 +337,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                     }
                     div { class: "history-cards",
                         div { class: "history-card", div { class: "k", "Pulls" } div { class: "v", "{rows.len()}" } }
-                        div { class: "history-card", div { class: "k", "Kills" }
+                        div { class: "history-card good", div { class: "k", "Kills" }
                             div { class: "v", "{kills} "
                                 if !rows.is_empty() { span { class: "sub", "{kills * 100 / rows.len()} %" } }
                             }
@@ -348,21 +351,23 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                             div { class: "k", "Avg TTK" }
                             div { class: "v", {avg_ttk.map(formatting::format_duration).unwrap_or_else(|| "—".into())} }
                         }
-                        div { class: "history-card", title: "Your highest DPS on a pull", div { class: "k", "Max DPS" } div { class: "v", {fmt_opt(max_dps)} } }
+                        div { class: "history-card dmg", title: "Your highest DPS on a pull", div { class: "k", "Max DPS" } div { class: "v", {fmt_opt(max_dps)} } }
                     }
                     PullCharts { pulls, pick, kills_only: filter.read().kills_only }
-                    // One discipline says nothing the cards above don't, unless
-                    // that is the filter this table set (a click clears it)
-                    if by_discipline.len() > 1 || !filter.read().disciplines.is_empty() {
+                    super::challenge_bests::ChallengeBests { pulls, european: eu }
+                    StatTabBar { tab: stat_tab }
+                    if stat_tab() == StatTab::Disciplines {
                         super::disciplines::DisciplineTable { stats: by_discipline, filter, european: eu }
-                    }
-                    if let Some(p) = picked.as_ref() {
+                    } else if stat_tab() == StatTab::Challenges {
+                        super::challenge_table::ChallengeTable { pulls, european: eu }
+                    } else if let Some(p) = picked.as_ref() {
                         div { class: "history-pick",
                             i { class: "fa-solid fa-filter" }
                             " Showing {p.label(rows)} · {visible.len()} of {rows.len()} pulls"
                             button { class: "btn btn-xs btn-ghost", title: "Show every pull again", onclick: move |_| pick.set(None), i { class: "fa-solid fa-xmark" } " Clear" }
                         }
                     }
+                    if stat_tab() == StatTab::Pulls {
                     div { id: OV_TABLE, class: "pull-history-table-wrap", onscroll: move |_| paged.on_scroll(OV_TABLE, &scroll_key, total),
                         table { class: "pull-history-table",
                             thead {
@@ -506,6 +511,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                 }
                             }
                         }
+                    }
                     }
                 } else if !loading {
                     div { class: "panel-placeholder",

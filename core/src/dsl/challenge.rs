@@ -64,6 +64,19 @@ pub struct ChallengeDefinition {
     /// happens and the challenge is not shown in the overlay.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub difficulties: Vec<String>,
+
+    /// Keep a separate value per window (phase entry, counter or HP range
+    /// becoming active) next to the total
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
+    pub per_occurrence: bool,
+
+    /// Counts toward the History personal bests; off for call-out challenges
+    /// where any value is a mistake (damage into a shield that must hold)
+    #[serde(
+        default = "crate::serde_defaults::default_true",
+        skip_serializing_if = "crate::serde_defaults::is_true"
+    )]
+    pub personal_best: bool,
 }
 
 fn default_enabled() -> bool {
@@ -573,6 +586,8 @@ mod tests {
             color: None,
             columns: ChallengeColumns::default(),
             difficulties: vec![],
+            per_occurrence: false,
+            personal_best: true,
         };
 
         // Both conditions pass
@@ -604,6 +619,8 @@ mod tests {
             color: None,
             columns: ChallengeColumns::default(),
             difficulties: vec![],
+            per_occurrence: false,
+            personal_best: true,
         };
 
         // Empty conditions = always matches
@@ -662,6 +679,8 @@ mod tests {
             color: None,
             columns: ChallengeColumns::default(),
             difficulties: vec![],
+            per_occurrence: false,
+            personal_best: true,
         };
 
         let add_damage_challenge = ChallengeDefinition {
@@ -679,6 +698,8 @@ mod tests {
             enabled: true,
             color: None,
             difficulties: vec![],
+            per_occurrence: false,
+            personal_best: true,
             columns: ChallengeColumns::default(),
         };
 
@@ -837,6 +858,8 @@ mod tests {
             color: None,
             columns: ChallengeColumns::default(),
             difficulties: vec![],
+            per_occurrence: false,
+            personal_best: true,
         };
 
         // Track metrics
@@ -946,5 +969,15 @@ mod tests {
         assert!(boss_hp_percent < 30.0, "Final HP should be below 30%");
 
         eprintln!("=== Test passed: Phase transitions and counters work correctly ===");
+    }
+
+    #[test]
+    fn per_occurrence_flag_parses_and_defaults_off() {
+        let base = "id = \"c\"\nname = \"C\"\nmetric = \"damage\"\n";
+        let off: ChallengeDefinition = toml::from_str(base).unwrap();
+        assert!(!off.per_occurrence);
+        let on: ChallengeDefinition = toml::from_str(&format!("{base}per_occurrence = true\n")).unwrap();
+        assert!(on.per_occurrence);
+        assert!(!toml::to_string(&off).unwrap().contains("per_occurrence"));
     }
 }

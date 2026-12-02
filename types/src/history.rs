@@ -7,6 +7,7 @@ mod dummy;
 mod library;
 mod meta;
 mod progress;
+mod pull_challenge;
 mod pvp;
 mod runs;
 mod totals;
@@ -22,6 +23,7 @@ pub use library::{
 };
 pub use meta::{LogMeta, ParselyUpload, PullMeta};
 pub use progress::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
+pub use pull_challenge::{BestOccurrence, PullChallenge};
 pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 pub use runs::{
     AreaSeen, InstanceVisit, LogContinuity, NPC_COUNTER_SPAN, PlayerSpec, RunBoss, RunDetail, RunLink, RunList,
@@ -108,6 +110,9 @@ pub struct PullRow {
     pub my_deaths: u16,
     pub raid_size: u8,
     pub partial: bool,
+    /// Logging character's own challenge values
+    #[serde(default)]
+    pub challenges: Vec<PullChallenge>,
 }
 
 /// Pull/kill counts for one boss, used to build the operation → boss tree.

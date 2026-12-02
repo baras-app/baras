@@ -670,6 +670,11 @@ fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
         my_deaths: p.deaths.iter().filter(|d| d.name == character).count() as u16,
         raid_size: p.raid_size,
         partial: p.partial,
+        // Challenge values only count on kills, whatever the page's filter
+        challenges: me
+            .filter(|_| p.success)
+            .map(|m| p.challenges.iter().filter_map(|c| c.for_owner(m.entity_id)).collect())
+            .unwrap_or_default(),
         character,
     }
 }

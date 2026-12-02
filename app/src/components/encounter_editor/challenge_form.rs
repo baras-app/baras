@@ -105,6 +105,18 @@ pub(super) fn ChallengeEditForm(
                             }
                         }
                         CheckField { label: "Enabled", checked: draft().enabled, on_change: move |v| draft.write().enabled = v }
+                        CheckField {
+                            label: "Track each occurrence",
+                            help: "Also keep a separate value for each window (phase entry, counter or HP range becoming active)",
+                            checked: draft().per_occurrence,
+                            on_change: move |v| draft.write().per_occurrence = v,
+                        }
+                        CheckField {
+                            label: "Include in personal bests",
+                            help: "Off for call-out challenges where any value is a mistake (e.g. damage into a shield that must hold)",
+                            checked: draft().personal_best,
+                            on_change: move |v| draft.write().personal_best = v,
+                        }
                         NoteField { value: draft().description, on_input: move |v| draft.write().description = v }
                     }
                     FormCard { icon: "fa-display", title: "Display",
