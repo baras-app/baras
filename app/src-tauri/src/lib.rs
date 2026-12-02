@@ -66,29 +66,35 @@ fn window_state_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 /// a size saved on a bigger screen, is larger than a 1080p monitor at 150%
 /// scaling (1280x720 logical) and would open partly off it.
 fn fit_to_monitor(window: &tauri::WebviewWindow) {
-    let (Ok(Some(monitor)), Ok(outer), Ok(inner)) =
-        (window.current_monitor(), window.outer_size(), window.inner_size())
-    else {
+    let (Ok(Some(monitor)), Ok(outer), Ok(inner), Ok(pos)) = (
+        window.current_monitor(),
+        window.outer_size(),
+        window.inner_size(),
+        window.outer_position(),
+    ) else {
         return;
     };
-    // The usable area (without the taskbar); `set_size` takes the inner size, so the
-    // title bar and borders come off it
+    // The usable area (without the taskbar). Compare the inner size: on Windows the outer
+    // size includes invisible resize borders, so a window stretched to the full work area
+    // height measures a few pixels taller than it and would be moved on every launch
     let area = monitor.work_area();
-    if outer.width <= area.size.width && outer.height <= area.size.height {
+    if inner.width <= area.size.width && inner.height <= area.size.height {
         return;
     }
+    // `set_size` takes the inner size, so the title bar and borders come off the area
+    let frame = (outer.width.saturating_sub(inner.width), outer.height.saturating_sub(inner.height));
     let fitted = tauri::PhysicalSize::new(
-        area.size
-            .width
-            .saturating_sub(outer.width.saturating_sub(inner.width))
-            .min(inner.width),
-        area.size
-            .height
-            .saturating_sub(outer.height.saturating_sub(inner.height))
-            .min(inner.height),
+        area.size.width.saturating_sub(frame.0).min(inner.width),
+        area.size.height.saturating_sub(frame.1).min(inner.height),
     );
     let _ = window.set_size(fitted);
-    let _ = window.set_position(area.position);
+    // Keep the saved position, only pulling the window back inside the work area
+    let max_x = area.position.x + (area.size.width - (fitted.width + frame.0).min(area.size.width)) as i32;
+    let max_y = area.position.y + (area.size.height - (fitted.height + frame.1).min(area.size.height)) as i32;
+    let _ = window.set_position(tauri::PhysicalPosition::new(
+        pos.x.clamp(area.position.x, max_x),
+        pos.y.clamp(area.position.y, max_y),
+    ));
 }
 
 /// Returns the window state flags to save/restore.
