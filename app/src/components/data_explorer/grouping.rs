@@ -37,7 +37,21 @@ pub(super) fn group_abilities(
     col: SortColumn,
     dir: SortDirection,
     mode: BreakdownMode,
+    filter: &str,
 ) -> AbilityGroups {
+    // Comma-separated: a row is kept when any term is in its ability or its target/source
+    let terms: Vec<String> = filter
+        .split(',')
+        .map(|t| t.trim().to_lowercase())
+        .filter(|t| !t.is_empty())
+        .collect();
+    let is_kept = |a: &AbilityBreakdown| {
+        terms.is_empty()
+            || [Some(&a.ability_name), a.target_name.as_ref()]
+                .into_iter()
+                .flatten()
+                .any(|name| terms.iter().any(|t| name.to_lowercase().contains(t)))
+    };
     let list: Vec<AbilityBreakdown> = abilities
         .iter()
         .cloned()
@@ -45,6 +59,7 @@ pub(super) fn group_abilities(
             a.ability_name = display_name(a.ability_id, &a.ability_name).into_owned();
             a
         })
+        .filter(is_kept)
         .collect();
 
     // Sort function for abilities within groups

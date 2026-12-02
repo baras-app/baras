@@ -8,6 +8,8 @@
   /* --ui-font / --numbers-font: the installed fonts picked in Settings, set inline */
   --font-family: var(--ui-font, Inter), Avenir, Helvetica, Arial, sans-serif;
   --font-mono: var(--numbers-font, "Consolas"), "Monaco", monospace;
+  /* Row text of the Analysis tables; their headers are 0.75rem */
+  --table-font-size: 0.8125rem;
   /* Row spacing multiplier for tables and lists (Settings → Density) */
   --row-k: 1;
 
@@ -7172,7 +7174,7 @@ a.contributor-name:hover {
 .ability-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85em;
+  font-size: var(--table-font-size);
   background: rgba(0, 0, 0, calc(0.2 * var(--recess-k)));
   border-radius: var(--radius-sm);
 }
@@ -7383,7 +7385,8 @@ a.contributor-name:hover {
   justify-content: center;
   height: 100%;
   color: hsla(0, 0%, 100%, 0.9);
-  font-size: 0.85em;
+  /* The table-text floor: an em here compounds the table's own 0.85em */
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 

@@ -770,7 +770,7 @@
    ("123.45M", "100.0%"); the name takes the rest and truncates */
 .npc-health-table {
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--table-font-size);
   width: 100%;
   table-layout: fixed;
 }
@@ -1096,10 +1096,10 @@
   /* Column widths come from the <colgroup> (name, death, num columns) only;
      the table grows past 100% and the box scrolls when they don't fit */
   table-layout: fixed;
-  font-size: 12px;
+  font-size: var(--table-font-size);
 }
 
-/* Widest compact value ("123.45M") in the 14px mono font, plus cell padding */
+/* Widest compact value ("123.45M") in the numbers font, plus cell padding */
 .overview-table col.num-col {
   width: 4.75rem;
 }
@@ -1122,9 +1122,6 @@
 }
 
 .overview-table tr.sub-header th {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text-muted);
   border-bottom: 2px solid var(--border-subtle);
 }
 
@@ -1150,18 +1147,16 @@
   max-width: 11.875rem;
 }
 
+/* The header's weight, not the name cells' */
 .overview-table th.name-col {
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.5px;
-  border-bottom: 2px solid var(--border-subtle);
+  font-weight: 600;
 }
 
 .overview-table .name-with-icon {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: inherit;
   min-width: 0;
   /* Clamp the name's min-content so a long name can't widen the column
      (cells ignore max-width); 190px column minus 16px padding */
@@ -1194,8 +1189,6 @@
 
 .overview-table .num {
   text-align: right;
-  font-size: 14px;
-  font-family: var(--font-mono);
 }
 
 /* Parsely percentile: a pill in a fixed slot right after the value, so the
@@ -1708,7 +1701,7 @@
 .recap-table th {
   text-align: right;
   padding: 5px 6px;
-  background: var(--bg-dark);
+  background: var(--table-head-bg);
   color: var(--text-secondary);
   font-size: 0.75rem;
   font-weight: 600;
@@ -2255,7 +2248,6 @@
 .effect-table th.num,
 .effect-table td.num {
   text-align: right;
-  font-family: var(--font-mono);
 }
 
 .effect-table tbody tr {
@@ -2391,6 +2383,12 @@
   flex: 1 1 10rem;
   min-width: 7.5rem;
   max-width: 17.5rem;
+}
+
+/* Over the ability table: room for its placeholder */
+.ability-filter {
+  flex-basis: 18rem;
+  max-width: 22rem;
 }
 
 .log-search:focus {
@@ -2724,6 +2722,7 @@
 
 .find-nav-btn {
   padding: 4px 6px;
+  background: var(--bg-input);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
@@ -3087,6 +3086,20 @@
   table-layout: fixed;
 }
 
+/* With no size of its own it took the page's 16px. Its columns split the
+   width evenly (fixed layout); narrower than this the box scrolls instead of
+   squeezing the last column away */
+/* sizing-ok: its box (.analysis-table-box) scrolls sideways */
+.analysis-table {
+  font-size: var(--table-font-size);
+  min-width: 34rem;
+}
+
+/* sizing-ok: its box (.analysis-table-box) scrolls sideways */
+.swap-table {
+  min-width: 46rem;
+}
+
 /* The 7 number columns plus room for the ability name */
 .usage-table {
   min-width: calc(7 * 5.9375rem + 13.75rem);
@@ -3170,7 +3183,7 @@
 }
 
 .ability-id-muted {
-  opacity: 0.4;
+  color: var(--text-muted);
 }
 
 .empty-message {
@@ -3294,7 +3307,7 @@
   left: 0;
   z-index: 1;
   /* Opaque, like the shared sticky headers, so cells scroll under it */
-  background: var(--bg-dark);
+  background: var(--table-head-bg);
   white-space: nowrap;
 }
 
@@ -3302,7 +3315,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--bg-dark);
+  background: var(--table-head-bg);
 }
 
 .uptime-table thead th.name-col {
@@ -3571,9 +3584,12 @@
 .usage-table thead th,
 .analysis-table th,
 .effect-table th,
+.overview-table th,
+.npc-health-table thead th,
 .log-header {
-  background: var(--bg-dark);
+  background: var(--table-head-bg);
   color: var(--text-secondary);
+  font-family: var(--font-family);
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -3584,7 +3600,7 @@
 .ability-table th.sortable:hover,
 .usage-table thead th.sortable:hover,
 .effect-table th.sortable:hover {
-  background: var(--bg-dark);
+  background: var(--table-head-bg);
   color: var(--text-primary);
 }
 
@@ -3603,6 +3619,23 @@
 .overview-table tbody tr:hover,
 .npc-health-table tbody tr:hover {
   background: rgba(var(--fg-rgb), 0.04);
+}
+
+/* Numbers everywhere are in the numbers font (Settings), digits aligned */
+.ability-table td.num,
+.usage-table td.num,
+.analysis-table td.num,
+.effect-table td.num,
+.overview-table td.num,
+.npc-health-table td.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Column heads that are names (players, enemies, effects) keep their case */
+.uptime-table thead th:not(.name-col) {
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .ability-table tbody tr:last-child td,
@@ -3654,7 +3687,7 @@
 
 /* Totals keep their rule but sit on the card, not a lighter band */
 .ability-table tfoot .totals-row {
-  background: var(--bg-dark);
+  background: var(--table-head-bg);
 }
 
 /* The entity list and the ability table start on the same line: their
@@ -3891,7 +3924,7 @@ button.aggro-key:hover {
   position: sticky;
   top: 2rem;
   z-index: 1;
-  background: var(--bg-dark);
+  background: var(--table-head-bg);
   font-weight: 600;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -3938,6 +3971,7 @@ button.aggro-key:hover {
   align-items: center;
   gap: 6px;
   min-width: 0;
+  font-size: inherit;
 }
 
 .analysis-table .class-icon {
@@ -3947,7 +3981,17 @@ button.aggro-key:hover {
 }
 
 .analysis-table .analysis-time { width: 5.5rem; }
-.analysis-table th.analysis-name { width: 18rem; }
+
+/* A name with a note after it ("… died"): the note gives way, not the icons */
+.analysis-table .name-with-icon .name-with-icon {
+  flex-shrink: 0;
+}
+
+.analysis-table .name-with-icon > .analysis-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* Secondary text in a cell; `emph` lifts the part that matters */
 .analysis-note {
@@ -3987,36 +4031,22 @@ button.aggro-key:hover {
   color: var(--text-muted);
 }
 
-/* Damage Taken → Defensives: hits by the set of defensives up.
-   Sized to content (the shared table splits fixed equal columns), so full
-   names show and the numbers sit together */
+/* Damage Taken → Defensives: hits by the set of defensives up, in the shared
+   analysis table look. Sized to content (the shared table splits fixed equal
+   columns), so full names show and the numbers sit together */
 .dcd-table {
   table-layout: auto;
   width: auto;
   min-width: 100%;
 }
 
-.dcd-table .name-col {
-  width: auto;
-  min-width: 0;
-  max-width: none;
+/* The box is not a vertical scroller, and the comparison's header has two rows */
+.dcd-table th {
+  position: static;
 }
 
-.dcd-table .name-with-icon {
-  max-width: none;
-}
-
-.dcd-table th,
-.dcd-table td {
-  padding-left: 14px;
-  padding-right: 14px;
-  white-space: nowrap;
-}
-
-.dcd-table td.num,
 .dcd-table th.num {
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 /* The name column takes the slack, so the numbers pack together at the right */
@@ -4025,25 +4055,15 @@ button.aggro-key:hover {
   width: 100%;
 }
 
-/* One 2px line under the whole header: the shared style gives it only to the
-   name column and sub-header row, which leaves the other cells at 1px */
-.dcd-table thead tr:last-child th,
-.dcd-table thead th[rowspan] {
-  border-bottom: 2px solid var(--border-subtle);
-}
-
-/* Grouped Up | None columns: a divider before each group */
+/* Grouped Up | None columns: a divider before each group, and a hairline
+   (not the header's 2px rule) between the group names and their columns */
 .dcd-table .dcd-group {
   border-left: 1px solid var(--border-subtle);
 }
 
-.dcd-table thead th.dcd-group {
+.dcd-table thead th[colspan] {
   text-align: center;
-}
-
-.dcd-table tr.sub-header th.dcd-group,
-.dcd-table tr.sub-header th.num {
-  text-align: right;
+  border-bottom-width: 1px;
 }
 
 .dcd-table .dcd-row:not(.base):not(.total) .name-col {
@@ -4077,7 +4097,6 @@ button.aggro-key:hover {
 }
 
 .dcd-none {
-  font-size: 0.875rem;
   color: var(--text-secondary);
 }
 

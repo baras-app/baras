@@ -793,7 +793,9 @@
   margin-right: auto;
 }
 
+/* The combat log's search field (.log-search), at a fixed width */
 .replay-timer-log-search {
+  flex: none;
   width: min(12rem, 100%);
 }
 
@@ -821,15 +823,18 @@
   top: 0;
   padding: 3px 6px;
   background: var(--bg-mid);
-  color: var(--text-muted);
-  font-size: 0.6875rem;
+  /* The shared table header's text (data-explorer.css) on the drawer's own shade */
+  color: var(--text-secondary);
+  font-size: 0.75rem;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
   text-align: left;
 }
 
 .replay-timer-log-table td {
   padding: 3px 6px;
-  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  border-top: 1px solid var(--border-subtle);
   color: var(--text-secondary);
 }
 
@@ -853,6 +858,7 @@
 }
 
 .replay-timer-log-time {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

@@ -37,6 +37,7 @@ pub(super) fn detailed_view(
         timeline,
         dt_summary,
         mut dt_defensives,
+        mut ability_filter,
         entity_list,
         class_icon_lookup,
         ..
@@ -300,6 +301,16 @@ pub(super) fn detailed_view(
                             }
                         }
                     }
+                    }
+                    if !defensives_shown {
+                        input {
+                            class: "log-search ability-filter",
+                            r#type: "text",
+                            title: "Keeps the rows whose ability, target or source name contains any of these",
+                            placeholder: if current_tab.is_outgoing() { "Filter abilities or targets, comma separated" } else { "Filter abilities or sources, comma separated" },
+                            value: "{ability_filter}",
+                            oninput: move |e| ability_filter.set(e.value()),
+                        }
                     }
                     AbilityNamingPills {}
                 }

@@ -3,7 +3,6 @@ characters.css|fixed-wide|.characters-search|width|14em
 characters.css|font-tiny|.char-auto|font-size|0.65em
 characters.css|font-tiny|.lock-bar-tier|font-size|0.68em
 data-explorer.css|fixed-wide|.ability-table th:first-child|width|13.75rem
-data-explorer.css|fixed-wide|.analysis-table th.analysis-name|width|18rem
 data-explorer.css|fixed-wide|.debuff-coverage th.debuff-col|width|12rem
 data-explorer.css|fixed-wide|.effects-panel|min-width|17.5rem
 data-explorer.css|fixed-wide|.effects-panel|width|20.3125rem
@@ -23,12 +22,8 @@ data-explorer.css|font-px|.log-search|font-size|12px
 data-explorer.css|font-px|.npc-group-count|font-size|12px
 data-explorer.css|font-px|.npc-group-max|font-size|12px
 data-explorer.css|font-px|.npc-health-table .npc-sub-row td|font-size|12px
-data-explorer.css|font-px|.npc-health-table|font-size|13px
 data-explorer.css|font-px|.overview-chart-header|font-size|12px
 data-explorer.css|font-px|.overview-chart.chart-empty|font-size|12px
-data-explorer.css|font-px|.overview-table .name-with-icon|font-size|14px
-data-explorer.css|font-px|.overview-table .num|font-size|14px
-data-explorer.css|font-px|.overview-table|font-size|12px
 data-explorer.css|font-px|.phase-timeline-range-value|font-size|12px
 data-explorer.css|font-px|.phase-timeline-range|font-size|12px
 data-explorer.css|font-px|.recap-defensives-none|font-size|12px
