@@ -209,3 +209,18 @@ fn same_timestamp_open_close_keeps_sum() {
     assert_eq!(v.occurrences.len(), 1);
     assert_eq!(occurrence_values(&t).iter().sum::<i64>(), v.value);
 }
+
+#[test]
+fn counter_window_open_at_kill_keeps_its_duration() {
+    let mut t = tracker(def(vec![counter_on()], false));
+    let mut s = State::default();
+    s.counters.insert("w".into(), 1);
+    t.update_condition_tracking(&s.ctx(), at(60));
+    hit(&mut t, &s, 1, 10, 61);
+    // The kill ends combat with the window still open; a trailing hit follows
+    t.finalize(at(100), 100.0);
+    t.extend_finalized(at(101));
+
+    let v = t.snapshot().into_iter().find(|v| v.id == "c").unwrap();
+    assert_eq!(v.duration_secs, 41.0);
+}
