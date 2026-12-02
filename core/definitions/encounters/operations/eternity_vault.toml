@@ -55,6 +55,8 @@ display_text = "Salvo Ends"
 trigger = { type = "ability_cast", abilities = [
   2508436994523136,
   1780259649224704,
+  2508634563018752,
+  2508729052299264,
 ], source = "boss" }
 duration_secs = 20.0
 color = [145, 65, 172, 255]
@@ -147,7 +149,7 @@ color = [255, 50, 50, 255]
 [[boss.timer]]
 id = "gharj_pulverizing_slam"
 name = "Pulverizing Slam"
-trigger = { type = "ability_cast", abilities = [2508411224719360] }
+trigger = { type = "ability_cast", abilities = [2508411224719360, 2053071676899328, 2508935210729472, 2509111304388608] }
 duration_secs = 14.0
 color = [224, 118, 29, 255]
 icon_ability_id = 2508892261056512

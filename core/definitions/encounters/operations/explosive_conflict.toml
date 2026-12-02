@@ -1026,6 +1026,7 @@ name = "Imperial Demolitions Probe"
 ids = [2854160387014656, 2854156092047360, 2783478110224384, 2854151797080064]
 triggers_encounter = true
 is_boss = false
+show_on_hp_overlay = true
 
 [[boss.phases]]
 id = "cv_main"
@@ -1151,7 +1152,7 @@ columns = "total_only"
 
 [[boss.challenges.conditions]]
 type = "ability"
-ability_ids = [2853022220681216, 2853043695517696]
+ability_ids = [2853022220681216, 2853043695517696, 2787120242491392, 2853670760742912, 2853885509107712, 2853915573878784]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Warlord Kephess
