@@ -781,6 +781,7 @@ type = "combat_start"
 id = "fs_shield_dps"
 name = "Shield DPS"
 metric = "damage"
+personal_best = false
 color = [100, 210, 237, 255]
 columns = "total_only"
 
@@ -1204,16 +1205,26 @@ id = "wk_droids"
 name = "Siege Droids"
 trigger = { type = "combat_start" }
 
+# The Walker's "Damaged" from the Baradium Explosive Pack, one ID per
+# difficulty. Logged for everyone, unlike the Walker's own War Machine buff.
 [[boss.phases]]
 id = "walker_burn"
 name = "Walker Burn"
-trigger = { type = "effect_removed", effects = [2815376832331776] }
+trigger = { type = "effect_applied", effects = [
+  2794005075067141,
+  2877026792898822,
+  2877142757015814,
+  2877263016100102,
+] }
 end_trigger = { type = "any_of", conditions = [
   { type = "entity_death", selector = [
     "Warstrider Battlewalker",
   ] },
-  { type = "effect_applied", effects = [
-    2815376832331776,
+  { type = "effect_removed", effects = [
+    2794005075067141,
+    2877026792898822,
+    2877142757015814,
+    2877263016100102,
   ] },
 ] }
 
@@ -1242,7 +1253,12 @@ conditions = [
   { type = "counter_compare", counter_id = "walker_burns", operator = "gte", value = 3 },
 ]
 trigger = { type = "phase_ended", phase_id = "walker_burn" }
-end_trigger = { type = "effect_removed", effects = [2815376832331776] }
+end_trigger = { type = "effect_applied", effects = [
+  2794005075067141,
+  2877026792898822,
+  2877142757015814,
+  2877263016100102,
+] }
 
 [[boss.phases]]
 id = "wk_kephess_burn"
@@ -1405,6 +1421,7 @@ selector = ["Warlord Kephess"]
 id = "wk_ch_walker_burn"
 name = "Walker Burn Damage"
 metric = "damage"
+per_occurrence = true
 
 [[boss.challenge.conditions]]
 type = "phase"

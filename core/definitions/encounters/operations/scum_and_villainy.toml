@@ -2328,6 +2328,7 @@ id = "Styrak_k_chained_dps"
 name = "Chained DPS"
 metric = "damage"
 enabled = true
+per_occurrence = true
 color = [245, 0, 0, 255]
 columns = "total_per_second"
 difficulties = ["veteran", "master"]

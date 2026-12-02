@@ -226,6 +226,7 @@ id = "holding_pens_pursuit_dps"
 name = "Pursuit Droid DPS"
 metric = "damage"               # See metrics below
 enabled = true
+per_occurrence = true
 color = [255, 100, 100, 255]
 columns = "total_per_second"    # See column modes below
 
@@ -1166,6 +1167,7 @@ id = "apex_volt_dmg"
 name = "Voltinator Damage"
 metric = "damage_absorbed"
 enabled = true
+per_occurrence = true
 color = [255, 120, 0, 255]
 columns = "per_second_percent"
 
