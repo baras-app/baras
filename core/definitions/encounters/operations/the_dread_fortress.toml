@@ -844,13 +844,18 @@ start_trigger = { type = "ability_cast", abilities = [3309164927385600] }
 [[boss.phases]]
 id = "burn"
 name = "Burn"
+# Empowered Static Barrier removal is only logged by players engaged with Brontes;
+# the first landed hit on her is in every log
 start_trigger = { type = "any_of", conditions = [
-  { type = "damage_taken", abilities = [
-    3309164927385870, 3311840692011008
-    ], target = "any_player" },
   { type = "effect_removed", effects = [
     3301507000697147,
   ] },
+  { type = "damage_taken", target = { selector = [
+    "Dread Master Brontes"
+    ] }, mitigation = ["hit"] },
+  { type = "damage_taken", abilities = [
+    3309164927385870, 3311840692011008
+    ], target = "any_player" },
 ] }
 conditions = [{ type = "phase_active", phase_ids = [
   "brontes_burn_transition", "fingers"] }]
@@ -881,9 +886,6 @@ id = "brontes_burn"
 name = "Brontes Burn"
 metric = "damage"
 conditions = [
-  { type = "target", match = { selector = [
-    "Dread Master Brontes",
-  ] } },
   { type = "phase", phase_ids = [
     "burn",
   ] },

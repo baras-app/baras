@@ -194,6 +194,8 @@ pub enum StackAggregation {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MitigationType {
+    /// Landed hit: no defense result on the damage line
+    Hit,
     Miss,
     Parry,
     Dodge,
@@ -210,6 +212,7 @@ impl MitigationType {
     /// Returns the game's numeric `defense_type_id` for this mitigation result.
     pub fn defense_type_id(self) -> i64 {
         match self {
+            Self::Hit => 0,
             Self::Miss => 836045448945502,
             Self::Parry => 836045448945503,
             Self::Dodge => 836045448945505,
@@ -225,6 +228,7 @@ impl MitigationType {
 
     pub fn display_name(self) -> &'static str {
         match self {
+            Self::Hit => "Hit",
             Self::Miss => "Miss",
             Self::Parry => "Parry",
             Self::Dodge => "Dodge",
@@ -239,6 +243,7 @@ impl MitigationType {
     }
 
     pub const ALL: &'static [Self] = &[
+        Self::Hit,
         Self::Miss,
         Self::Parry,
         Self::Dodge,
