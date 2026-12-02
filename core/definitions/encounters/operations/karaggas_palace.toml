@@ -122,7 +122,7 @@ id = "foreman_crusher_accuracy_reduced"
 name = "Accuracy Reduced"
 is_alert = true
 alert_text = "Accuracy Debuff on You"
-trigger = { type = "effect_applied", effects = [2779427956064517], target = "local_player" }
+trigger = { type = "effect_applied", effects = [2779427956064517, 2741284351508480, 2779522445344768, 2779616934625541], target = "local_player" }
 duration_secs = 30.0
 color = [61, 56, 70, 255]
 icon_ability_id = 2779427956064517
@@ -139,7 +139,7 @@ icon_ability_id = 2779475200704772
 [[boss.timer]]
 id = "foreman_crusher_frenzy"
 name = "Frenzy"
-trigger = { type = "ability_cast", abilities = [2779436545998848] }
+trigger = { type = "ability_cast", abilities = [2779436545998848, 2743848446984192, 2779586869854208, 2779681359134720] }
 duration_secs = 50.0
 color = [255, 128, 0, 255]
 icon_ability_id = 2779475200704772
@@ -147,7 +147,7 @@ icon_ability_id = 2779475200704772
 [[boss.timer]]
 id = "foreman_crusher_punt"
 name = "Punt"
-trigger = { type = "effect_applied", effects = [2779475200704772] }
+trigger = { type = "effect_applied", effects = [2779475200704772, 2772186641203460, 2779565395017988, 2779659884298500] }
 duration_secs = 10.0
 color = [255, 128, 0, 255]
 icon_ability_id = 2779526740312064
@@ -174,7 +174,7 @@ is_kill_target = true
 [[boss.timer]]
 id = "g4b3_armor_returns"
 name = "Armor Returns"
-trigger = { type = "damage_taken", abilities = [2778611912278016], target = { selector = ["G4-B3 Heavy Fabricator"] } }
+trigger = { type = "damage_taken", abilities = [2778611912278016, 2778985574432768], target = { selector = ["G4-B3 Heavy Fabricator"] } }
 duration_secs = 20.0
 color = [249, 240, 107, 255]
 icon_ability_id = 2778629092147476
@@ -184,7 +184,7 @@ can_be_refreshed = true
 [[boss.timer]]
 id = "g4b3_smash"
 name = "Smash"
-trigger = { type = "ability_cast", abilities = [2790487496851456] }
+trigger = { type = "ability_cast", abilities = [2790487496851456, 2790667885477888, 2790672180445184, 2801413893652480] }
 duration_secs = 45.0
 color = [229, 21, 21, 255]
 icon_ability_id = 2790487496851456
@@ -192,7 +192,7 @@ icon_ability_id = 2790487496851456
 [[boss.timer]]
 id = "g4b3_sticky_grenade"
 name = "Sticky Grenade"
-trigger = { type = "ability_cast", abilities = [2778641977049088, 2778921149923328] }
+trigger = { type = "ability_cast", abilities = [2778641977049088, 2778921149923328, 2761457812897792, 2776039226867712, 2778848135479296, 2778916854956032, 2779015639203840, 2779019934171136] }
 duration_secs = 20.0
 color = [46, 194, 126, 255]
 icon_ability_id = 2778641977049088
@@ -233,7 +233,9 @@ id = "unstable_energy"
 name = "Unstable Energy"
 trigger = { type = "ability_cast", abilities = [
   2778332739403776, # 8M
-  2778341329338368, # 16M
+  2778341329338368, # 16M,
+  2773591095508992,
+  2778337034371072,
 ] }
 duration_secs = 15.0
 color = [179, 26, 26, 255]
@@ -246,7 +248,9 @@ id = "burning_oil"
 name = "Burning Oil"
 trigger = { type = "ability_cast", abilities = [
   2778384279011328, # 8M
-  2778392868945920, # 16M
+  2778392868945920, # 16M,
+  2741494804905984,
+  2778388573978624,
 ], source = "boss" }
 duration_secs = 15.0
 color = [179, 26, 26, 255]
@@ -258,7 +262,9 @@ id = "mouse_droids"
 name = "Mouse Droids"
 trigger = { type = "ability_cast", abilities = [
   2778268314894336, # 8M
-  2778281199796224, # 16M
+  2778281199796224, # 16M,
+  2776352759480320,
+  2778289789730816,
 ], source = "boss" }
 duration_secs = 59.0
 color = [255, 230, 128, 255]
@@ -270,7 +276,9 @@ id = "tunneling_drill"
 name = "Tunneling Drill"
 trigger = { type = "ability_cast", abilities = [
   2778294084698112, # 8M
-  2778302674632704, # 16M
+  2778302674632704, # 16M,
+  2741443265298432,
+  2778298379665408,
 ], source = "boss" }
 duration_secs = 24.5
 color = [179, 204, 255, 255]
@@ -282,7 +290,9 @@ id = "cluster_bombs"
 name = "Cluster Bombs"
 trigger = { type = "ability_cast", abilities = [
   2778276904828928, # 8M
-  2778285494763520, # 16M
+  2778285494763520, # 16M,
+  2741520574709760,
+  2778272609861632,
 ], source = "boss" }
 duration_secs = 20.0
 color = [102, 51, 102, 255]
