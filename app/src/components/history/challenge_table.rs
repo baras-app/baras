@@ -152,7 +152,7 @@ pub(super) fn ChallengeTable(pulls: Resource<Option<Vec<PullRow>>>, european: bo
                                             };
                                             rsx! {
                                                 td { key: "{name}-{single}", class: "challenge-group", {best.unwrap_or_else(dash)} }
-                                                td { {avg.unwrap_or_else(dash)} }
+                                                td { class: "num", {avg.unwrap_or_else(dash)} }
                                             }
                                         }
                                     }

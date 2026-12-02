@@ -173,6 +173,24 @@
   background: hsla(120, 50%, 35%, 0.1);
 }
 
+/* ─── from history.css ─────────────────────────────────────────────────────────── */
+/* The accent blue is tuned for buttons; a title on a panel takes the heading ink */
+:root[data-scheme="light"] .pull-history-title h3 {
+  color: var(--text-heading);
+}
+
+/* Success green is tuned for fills; as text on a panel or its own tint it takes the text green */
+:root[data-scheme="light"] .lib-tag.sm,
+:root[data-scheme="light"] .pull-result.kill,
+:root[data-scheme="light"] .history-card .v.ok {
+  color: var(--text-green);
+}
+
+/* ─── from styles.css ──────────────────────────────────────────────────────────── */
+:root[data-scheme="light"] .btn.active {
+  color: var(--swtor-blue-bright);
+}
+
 /* ─── from replay.css ──────────────────────────────────────────────────────────── */
 /* The game's maps are drawn for a dark backdrop: the canvas and the strip over it keep the
    dark theme's colours in light mode (the light theme's gold and blue are too dark on it) */

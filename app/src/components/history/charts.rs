@@ -61,9 +61,9 @@ const EHPS_ID: &str = "hist-chart-ehps";
 const NIGHTS_ID: &str = "hist-chart-nights";
 const CHART_IDS: [&str; 3] = [DPS_ID, EHPS_ID, NIGHTS_ID];
 /// Kill / wipe colours for the hover dot and the tooltip's result line
-const KILL_COLOR: &str = "#2ecc71";
-const WIPE_COLOR: &str = "#e74c3c";
-const NO_KILL_COLOR: &str = "#6c7a89";
+const KILL_COLOR: &str = "--color-success";
+const WIPE_COLOR: &str = "--color-error";
+const NO_KILL_COLOR: &str = "--text-disabled";
 
 /// `Sep 12 19:15:03` from an ISO timestamp. Each pull gets its own category
 /// (seconds keep same-minute pulls apart); the axis label formatter shows
@@ -90,6 +90,7 @@ fn pull_point(r: &PullRow, value: i64, shown: String) -> Value {
         Some(pct) => (format!("Wipe · {pct:.1} %"), WIPE_COLOR),
         None => ("Wipe".to_string(), WIPE_COLOR),
     };
+    let result_color = css_var(result_color);
     json!({
         "value": value,
         "pick": ChartPick::Pull { filename: r.filename.clone(), start_ms: r.start_ms },
@@ -185,10 +186,10 @@ pub(super) fn apply_period_ticks(js: &JsValue, ticks: &Value) {
 /// Lines on the DPS / EHPS charts: the role played on the pull (as recorded,
 /// `Role` Debug names), its legend label and colour; unknown role last
 const ROLE_SERIES: [(Option<&str>, &str, &str); 4] = [
-    (Some("Dps"), "DPS", "#e74c3c"),
-    (Some("Tank"), "Tank", "#4a9eff"),
-    (Some("Healer"), "Healer", "#2ecc71"),
-    (None, "Unknown role", "#9a9aa2"),
+    (Some("Dps"), "DPS", "--text-red"),
+    (Some("Tank"), "Tank", "--text-blue"),
+    (Some("Healer"), "Healer", "--text-green"),
+    (None, "Unknown role", "--text-muted"),
 ];
 
 /// One point per pull where the logging character has the metric, one line
@@ -214,8 +215,8 @@ fn metric_option(rows: &[PullRow], title: &str, pick: impl Fn(&PullRow) -> Optio
                     "type": "line", "name": name, "data": data,
                     "symbol": "circle", "symbolSize": 9, "showAllSymbol": true,
                     "emphasis": { "itemStyle": { "opacity": 1 } },
-                    "itemStyle": { "color": color },
-                    "lineStyle": { "color": color, "width": 1.5 },
+                    "itemStyle": { "color": css_var(color) },
+                    "lineStyle": { "color": css_var(color), "width": 1.5 },
                 })
             })
         })
@@ -267,8 +268,9 @@ fn ttk_option(rows: &[PullRow]) -> Option<Value> {
     opt["series"] = json!([{
         "type": "line", "name": "Time to kill", "data": data, "symbol": "circle", "symbolSize": 9, "showAllSymbol": true,
         "emphasis": { "itemStyle": { "opacity": 1 } },
-        "itemStyle": { "color": KILL_COLOR },
-        "lineStyle": { "color": KILL_COLOR, "width": 1.5 }, "areaStyle": { "color": KILL_COLOR, "opacity": 0.08 },
+        "itemStyle": { "color": css_var(KILL_COLOR) },
+        // No fill: the axis does not start at zero, so an area's height would mean nothing
+        "lineStyle": { "color": css_var(KILL_COLOR), "width": 1.5 },
     }]);
     Some(opt)
 }
@@ -330,9 +332,9 @@ fn nights_option(rows: &[PullRow]) -> Option<Value> {
                 date: n.0.1.clone(),
             };
             if n.3 {
-                json!({ "value": n.2, "pick": pick, "itemStyle": { "color": KILL_COLOR, "borderRadius": 2 } })
+                json!({ "value": n.2, "pick": pick, "itemStyle": { "color": css_var(KILL_COLOR), "borderRadius": 2 } })
             } else {
-                json!({ "value": n.2, "pick": pick, "itemStyle": { "color": NO_KILL_COLOR, "borderRadius": 2 } })
+                json!({ "value": n.2, "pick": pick, "itemStyle": { "color": css_var(NO_KILL_COLOR), "borderRadius": 2 } })
             }
         })
         .collect();

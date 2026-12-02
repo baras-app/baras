@@ -263,7 +263,12 @@ pub fn Heatmap(
                     }
                     span { "Less" }
                     for lvl in 1..=4 { span { class: "heatmap-cell {legend} l{lvl}" } }
-                    span { "More" }
+                    span { class: "legend-gap", "More" }
+                    // The hue is the day's hardest content (`tone`)
+                    for (tone, label) in [("nim", "Master"), ("hm", "Veteran"), ("sm", "Story"), ("pvp", "PvP"), ("wb", "World boss"), ("misc", "Other")] {
+                        span { class: "heatmap-cell {tone} l3" }
+                        span { "{label}" }
+                    }
                 }
             }
             div { class: "log-heatmap-months", style: "grid-template-columns: repeat({columns}, minmax(0, 1fr))",

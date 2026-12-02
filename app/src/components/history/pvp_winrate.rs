@@ -22,7 +22,7 @@ use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 
 const CHART_ID: &str = "hist-pvp-winrate";
-const LINE_COLOR: &str = "#4aa8e8";
+const LINE_COLOR: &str = "--text-blue";
 
 /// Reads the fields `option` puts on each point
 const TOOLTIP: &str = "var d = params.data; if (!d || !d.when) return '';\
@@ -72,7 +72,7 @@ fn option(rows: &[PvpMatchRow]) -> Option<Value> {
         "yAxis": { "type": "value", "min": 0, "max": 100, "interval": 25, "axisLabel": { "color": muted, "fontSize": 9, "formatter": "{value} %" }, "splitLine": { "lineStyle": { "color": css_var("--border-subtle") } } },
         "series": [{
             "type": "line", "name": "Win rate", "data": points, "symbol": "circle", "symbolSize": 4, "showAllSymbol": true,
-            "itemStyle": { "color": LINE_COLOR }, "lineStyle": { "color": LINE_COLOR, "width": 1.5 },
+            "itemStyle": { "color": css_var(LINE_COLOR) }, "lineStyle": { "color": css_var(LINE_COLOR), "width": 1.5 },
             "markLine": {
                 "silent": true, "symbol": "none", "label": { "show": false },
                 "lineStyle": { "color": muted, "type": "dashed", "width": 1 },
