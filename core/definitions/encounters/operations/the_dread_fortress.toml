@@ -844,18 +844,13 @@ start_trigger = { type = "ability_cast", abilities = [3309164927385600] }
 [[boss.phases]]
 id = "burn"
 name = "Burn"
-# Empowered Static Barrier removal is only logged by players engaged with Brontes;
-# the first landed hit on her is in every log
 start_trigger = { type = "any_of", conditions = [
-  { type = "effect_removed", effects = [
-    3301507000697147,
-  ] },
-  { type = "damage_taken", target = { selector = [
-    "Dread Master Brontes"
-    ] }, mitigation = ["hit"] },
   { type = "damage_taken", abilities = [
     3309164927385870, 3311840692011008
     ], target = "any_player" },
+  { type = "effect_removed", effects = [
+    3301507000697147,
+  ] },
 ] }
 conditions = [{ type = "phase_active", phase_ids = [
   "brontes_burn_transition", "fingers"] }]
@@ -881,16 +876,51 @@ decrement = false
 type = "entity_death"
 selector = ["Droids"]
 
+# Burn challenge window, matching Parsely: from the first landed hit on Brontes
+# once Fingers or the burn transition starts (the Burn phase's own condition) (the barrier drop is only logged by players
+# engaged with her; the first landed hit is in every log). Damage counts on
+# every target, as Parsely does.
+[[boss.counter]]
+id = "brontes_burn_armed"
+name = "Burn Armed"
+increment_on = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "fingers" },
+  { type = "phase_entered", phase_id = "brontes_burn_transition" },
+] }
+set_value = 1
+
+[[boss.counter]]
+id = "brontes_burn_hit"
+name = "Burn Hit Landed"
+increment_on = { type = "damage_taken", target = { selector = [
+  "Dread Master Brontes"
+  ] }, mitigation = ["hit"] }
+reset_on = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "fingers" },
+  { type = "phase_entered", phase_id = "brontes_burn_transition" },
+] }
+set_value = 1
+
 [[boss.challenges]]
 id = "brontes_burn"
 name = "Brontes Burn"
 metric = "damage"
 conditions = [
-  { type = "phase", phase_ids = [
-    "burn",
-  ] },
+  { type = "counter", counter_id = "brontes_burn_armed", operator = "eq", value = 1 },
+  { type = "counter", counter_id = "brontes_burn_hit", operator = "eq", value = 1 },
 ]
 color = [100, 210, 237, 255]
+
+[[boss.challenges]]
+id = "brontes_burn_heals"
+name = "Burn Heals Total"
+metric = "healing"
+columns = "total_per_second"
+conditions = [
+  { type = "counter", counter_id = "brontes_burn_armed", operator = "eq", value = 1 },
+  { type = "counter", counter_id = "brontes_burn_hit", operator = "eq", value = 1 },
+]
+color = [46, 194, 126, 255]
 
 [[boss.timer]]
 id = "brontes_hands_finger_spawn"

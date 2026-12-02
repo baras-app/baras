@@ -1747,6 +1747,7 @@ target = "local_player"
 [[boss.challenges]]
 id = "dominique_burn"
 name = "Burn"
+description = "Starts when Lady Dominique drops below 25% HP, the game's trigger, so it is the same in every log. Parsely starts on her Unify cast about one GCD later, which players who never hit her with a direct ability don't log, so burn numbers differ slightly between the two."
 metric = "damage"
 columns = "total_per_second"
 

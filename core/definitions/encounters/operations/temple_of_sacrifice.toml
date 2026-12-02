@@ -917,15 +917,25 @@ difficulties = ["veteran"]
 # Challenges
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# Track DPS during the Machine Core burn phase
+# Set on the first hit on the Machine Core, so the burn is timed from the
+# first damage rather than from the core spawning
+[[boss.counters]]
+id = "rev_core_hit"
+name = "Machine Core Hit"
+increment_on = { type = "damage_taken", target = { selector = [3447583133401088] } }
+set_value = 1
+
+# Track DPS during the Machine Core burn, from its first hit
 [[boss.challenge]]
 id = "rev_core_dps"
 name = "Machine Core Burn"
 metric = "damage"
 
 [[boss.challenge.conditions]]
-type = "phase"
-phase_ids = ["revan_core"]
+type = "counter"
+counter_id = "rev_core_hit"
+operator = "eq"
+value = 1
 
 [[boss.challenge.conditions]]
 type = "target"
