@@ -3,9 +3,9 @@
 use dioxus::prelude::*;
 use std::collections::HashMap;
 
+use super::challenge_card::ChallengeCard;
 use super::ctx::{ExplorerCtx, repaint_with};
 use crate::api::{NpcHealthRow, PlayerDeath, PvpFaction, RaidOverviewRow, TimeRange};
-use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::encounter_types::ChallengeSummary;
 use crate::components::overview_chart::OverviewGroupChart;
 use crate::components::overview_table::OverviewTable;
@@ -210,7 +210,6 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
 
                            let npc_count: usize = groups.iter().map(|(_, v)| v.len()).sum();
                            let expanded = expanded_npc_groups.read();
-                           let format_compact = |n: i64| formatting::format_compact(n, eu);
 
                            rsx! {
                                if has_npcs || has_challenges {
@@ -369,88 +368,11 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                                }
                                                div { class: "challenge-cards",
                                                    for challenge in challenges.iter() {
-                                                       {
-                                                           let duration_str = formatting::format_duration(challenge.duration_secs as i64);
-                                                           let per_sec_str = challenge.per_second
-                                                               .map(|ps| format_compact(ps as i64))
-                                                               .unwrap_or_default();
-                                                           let columns = challenge.columns.as_str();
-                                                           let show_total = matches!(columns, "TotalPercent" | "TotalPerSecond" | "TotalOnly");
-                                                           let show_ps = matches!(columns, "PerSecondPercent" | "TotalPerSecond" | "PerSecondOnly");
-                                                           let show_pct = matches!(columns, "TotalPercent" | "PerSecondPercent" | "PercentOnly");
-                                                           let bar_color = challenge.color
-                                                               .map(|c| format!("rgba({}, {}, {}, 0.15)", c[0], c[1], c[2]))
-                                                               .unwrap_or_else(|| "rgba(74, 144, 217, 0.15)".to_string());
-                                                           // Bars scale to the top player so the leader spans the full row
-                                                           let max_pct = challenge.by_player.iter().map(|p| p.percent).fold(0.0, f32::max);
-
-                                                           rsx! {
-                                                               div { class: "challenge-card",
-                                                                   div { class: "challenge-card-header",
-                                                                       span { class: "challenge-name", "{challenge.name}" }
-                                                                       span { class: "challenge-total",
-                                                                           "{format_compact(challenge.total_value)}"
-                                                                           if !per_sec_str.is_empty() {
-                                                                               span { class: "text-muted", " ({per_sec_str}/s)" }
-                                                                           }
-                                                                       }
-                                                                       span { class: "challenge-duration text-muted", "{duration_str}" }
-                                                                   }
-                                                                   if !challenge.by_player.is_empty() {
-                                                                       div { class: "challenge-players",
-                                                                           // Column headers
-                                                                           div { class: "challenge-player-header",
-                                                                               span { class: "challenge-player-name", "Player" }
-                                                                               if show_ps {
-                                                                                   span { class: "challenge-player-ps", "/s" }
-                                                                               }
-                                                                               if show_total {
-                                                                                   span { class: "challenge-player-value", "Total" }
-                                                                               }
-                                                                               if show_pct {
-                                                                                   span { class: "challenge-player-pct", "%" }
-                                                                               }
-                                                                           }
-                                                                           for player in challenge.by_player.iter() {
-                                                                               {
-                                                                                   let bar_pct = if max_pct > 0.0 { player.percent / max_pct * 100.0 } else { 0.0 };
-                                                                                   let ps_str = player.per_second
-                                                                                       .map(|ps| format_compact(ps as i64))
-                                                                                       .unwrap_or_default();
-                                                                                   rsx! {
-                                                                                       div { class: "challenge-player-row",
-                                                                                           div {
-                                                                                               class: "challenge-bar-fill",
-                                                                                               style: "width: {bar_pct:.1}%; background: {bar_color}",
-                                                                                           }
-                                                                                           span { class: "challenge-player-name",
-                                                                                               if let Some((role, class, discipline)) = player_icons.get(&player.name) {
-                                                                                                   if let Some(asset) = role.as_deref().and_then(get_role_icon) {
-                                                                                                       img { class: "role-icon", src: *asset, alt: "" }
-                                                                                                   }
-                                                                                                   if let Some(asset) = class.as_deref().and_then(get_class_icon) {
-                                                                                                       img { class: "class-icon", src: *asset, title: "{discipline}", alt: "" }
-                                                                                                   }
-                                                                                               }
-                                                                                               "{player.name}"
-                                                                                           }
-                                                                                           if show_ps && !ps_str.is_empty() {
-                                                                                               span { class: "challenge-player-ps", "{ps_str}/s" }
-                                                                                           }
-                                                                                           if show_total {
-                                                                                               span { class: "challenge-player-value", "{format_compact(player.value)}" }
-                                                                                           }
-                                                                                           if show_pct {
-                                                                                               span { class: "challenge-player-pct", "{formatting::format_pct_f32(player.percent, eu)}" }
-                                                                                           }
-                                                                                       }
-                                                                                   }
-                                                                               }
-                                                                           }
-                                                                       }
-                                                                   }
-                                                               }
-                                                           }
+                                                       ChallengeCard {
+                                                           key: "{shown_encounter().unwrap_or_default()}-{challenge.name}",
+                                                           challenge: challenge.clone(),
+                                                           player_icons: player_icons.clone(),
+                                                           eu,
                                                        }
                                                    }
                                                }

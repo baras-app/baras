@@ -45,7 +45,7 @@ pub(super) fn PvpBests(
                                         }
                                     },
                                     div { class: "k", "Best {m.title}" }
-                                    div { class: "v", {shown(v, m.compact, european)} }
+                                    div { class: "v", style: "color: {m.color}", {shown(v, m.compact, european)} }
                                     div { class: "sub", "{r.map}" }
                                     div { class: "sub", {crate::display::date_short(&r.timestamp)} }
                                 }

@@ -1,0 +1,90 @@
+//! One window of a per-occurrence challenge in a pull record, and the log
+//! owner's view of a challenge line
+
+use serde::{Deserialize, Serialize};
+
+use baras_types::history::{BestOccurrence, PullChallenge};
+
+use super::record::ChallengeLine;
+use crate::encounter::challenge_occurrence_summary::ChallengeOccurrenceSummary;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OccurrenceLine {
+    pub duration_secs: f32,
+    pub total_value: i64,
+    /// `(entity_id, value)` sorted by value desc
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub by_player: Vec<(i64, i64)>,
+}
+
+impl From<&ChallengeOccurrenceSummary> for OccurrenceLine {
+    fn from(o: &ChallengeOccurrenceSummary) -> Self {
+        Self {
+            duration_secs: o.duration_secs,
+            total_value: o.total_value,
+            by_player: o.by_player.iter().map(|p| (p.entity_id, p.value)).collect(),
+        }
+    }
+}
+
+fn value_of(by_player: &[(i64, i64)], owner: i64) -> Option<i64> {
+    by_player.iter().find(|(id, _)| *id == owner).map(|(_, v)| *v)
+}
+
+fn rate(value: i64, duration_secs: f32) -> Option<f32> {
+    (duration_secs > 0.0).then(|| value as f32 / duration_secs)
+}
+
+/// Counts (`metric` is the summary's `{:?}` of `ChallengeMetric`) are
+/// compared raw; amounts per second
+fn is_count(metric: &str) -> bool {
+    matches!(
+        metric,
+        "AbilityCount" | "EffectCount" | "EffectStacks" | "InterruptCount"
+    )
+}
+
+impl ChallengeLine {
+    /// The owner's value, or `None` when they have no entry or the challenge
+    /// is kept out of the bests
+    pub fn for_owner(&self, owner: i64) -> Option<PullChallenge> {
+        if !self.personal_best {
+            return None;
+        }
+        let value = value_of(&self.by_player, owner)?;
+        let counts = is_count(&self.metric);
+        let owner_rate = |v: i64, d: f32| if counts { None } else { rate(v, d) };
+        // Files before v13 have no duration; it is recoverable from the rate
+        let duration = if self.duration_secs > 0.0 {
+            self.duration_secs
+        } else {
+            self.per_second
+                .filter(|ps| *ps > 0.0)
+                .map_or(0.0, |ps| self.total_value as f32 / ps)
+        };
+        // Highest per-second when windows have durations, else highest value;
+        // the earlier window wins a tie
+        let best_single = self
+            .occurrences
+            .iter()
+            .enumerate()
+            .filter_map(|(i, o)| {
+                let v = value_of(&o.by_player, owner)?;
+                Some(BestOccurrence {
+                    number: i as u16 + 1,
+                    value: v,
+                    per_second: owner_rate(v, o.duration_secs),
+                })
+            })
+            .reduce(|best, b| {
+                let key = |x: &BestOccurrence| (x.per_second.unwrap_or(0.0), x.value);
+                if key(&b) > key(&best) { b } else { best }
+            });
+        Some(PullChallenge {
+            name: self.name.clone(),
+            value,
+            per_second: owner_rate(value, duration),
+            best_single,
+        })
+    }
+}

@@ -32,6 +32,8 @@ fn default_challenge(name: String) -> ChallengeDefinition {
         color: None,
         columns: ChallengeColumns::TotalPercent,
         difficulties: vec![],
+        per_occurrence: false,
+        personal_best: true,
     }
 }
 

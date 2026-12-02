@@ -52,6 +52,8 @@ pub struct ChallengeEntry {
     pub color: Option<Color>,
     /// Which columns to display for this challenge
     pub columns: ChallengeColumns,
+    /// One window of a per-occurrence challenge; drawn in a lighter shade
+    pub is_occurrence: bool,
 }
 
 impl Default for ChallengeEntry {
@@ -66,8 +68,20 @@ impl Default for ChallengeEntry {
             enabled: true,
             color: None,
             columns: ChallengeColumns::default(),
+            is_occurrence: false,
         }
     }
+}
+
+/// The challenge's bar color; a window's card is lighter so it reads apart
+/// from its total at a glance
+fn shade(challenge: &ChallengeEntry, default: Color) -> Color {
+    let c = challenge.color.unwrap_or(default);
+    if !challenge.is_occurrence {
+        return c;
+    }
+    let lift = |v: f32| v + (1.0 - v) * 0.45;
+    Color::from_rgba(lift(c.red()), lift(c.green()), lift(c.blue()), c.alpha()).unwrap_or(c)
 }
 
 /// A player's contribution to a challenge
@@ -370,7 +384,7 @@ impl ChallengeOverlay {
                 y += card_spacing;
             }
 
-            let bar_color = challenge.color.unwrap_or(default_bar_color);
+            let bar_color = shade(challenge, default_bar_color);
 
             // Render challenge card header
             y = self.render_challenge_header(
@@ -458,7 +472,7 @@ impl ChallengeOverlay {
             let card_x = x_start + (card_width + card_spacing) * idx as f32;
             let mut y = padding;
 
-            let bar_color = challenge.color.unwrap_or(default_bar_color);
+            let bar_color = shade(challenge, default_bar_color);
 
             // Render challenge card header
             y = self.render_challenge_header(
@@ -847,6 +861,7 @@ fn sample_challenges(n: usize) -> Vec<ChallengeEntry> {
                 enabled: true,
                 color: None,
                 columns: ChallengeColumns::default(),
+                is_occurrence: false,
             }
         })
         .collect()

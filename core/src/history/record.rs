@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use baras_types::PvpFaction;
 use baras_types::history::{PullDeath, PullEnd, PullProgress, Totals};
 
+use super::occurrence_line::OccurrenceLine;
 use crate::encounter::summary::{ChallengeSummary, EncounterSummary};
 use crate::encounter::{PhaseType, PvpOutcome};
 use crate::game_data::Discipline;
@@ -107,6 +108,17 @@ pub struct ChallengeLine {
     /// `(entity_id, value)` sorted by value desc
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub by_player: Vec<(i64, i64)>,
+    /// 0 in files written before v13
+    #[serde(default)]
+    pub duration_secs: f32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub occurrences: Vec<OccurrenceLine>,
+    /// Off for call-out challenges, kept out of the personal bests
+    #[serde(
+        default = "crate::serde_defaults::default_true",
+        skip_serializing_if = "crate::serde_defaults::is_true"
+    )]
+    pub personal_best: bool,
 }
 
 /// Summary timestamps are `%Y-%m-%dT%H:%M:%S`; parsed as naive local time.
@@ -184,6 +196,9 @@ impl From<&ChallengeSummary> for ChallengeLine {
             total_value: c.total_value,
             per_second: c.per_second,
             by_player: c.by_player.iter().map(|p| (p.entity_id, p.value)).collect(),
+            duration_secs: c.duration_secs,
+            occurrences: c.occurrences.iter().map(OccurrenceLine::from).collect(),
+            personal_best: c.personal_best,
         }
     }
 }

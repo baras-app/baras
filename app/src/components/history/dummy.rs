@@ -313,9 +313,9 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                 }
             } else {
                 div { class: "history-cards",
-                    div { class: "history-card", div { class: "k", "Kills" } div { class: "v", "{counted}" } }
-                    div { class: "history-card", div { class: "k", "Best DPS" } div { class: "v", {compact(best_dps)} } }
-                    div { class: "history-card", div { class: "k", "Avg DPS" } div { class: "v", {compact(avg_dps)} } }
+                    div { class: "history-card good", div { class: "k", "Kills" } div { class: "v", "{counted}" } }
+                    div { class: "history-card dmg", div { class: "k", "Best DPS" } div { class: "v", {compact(best_dps)} } }
+                    div { class: "history-card dmg", div { class: "k", "Avg DPS" } div { class: "v", {compact(avg_dps)} } }
                     div { class: "history-card", div { class: "k", "Avg APM" } div { class: "v", {avg_apm.map(dec).unwrap_or_else(|| "—".into())} } }
                     div { class: "history-card", title: "Fastest kill",
                         div { class: "k", "Best TTK" }

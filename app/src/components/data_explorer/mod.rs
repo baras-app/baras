@@ -20,6 +20,7 @@ use crate::types::{UiSessionState, ViewMode};
 
 mod ability_rows;
 mod ability_table;
+mod challenge_card;
 mod ctx;
 mod derived;
 mod detail_loaders;

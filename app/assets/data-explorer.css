@@ -4097,3 +4097,44 @@ button.aggro-key:hover {
 .dcd-worse {
   color: var(--color-error);
 }
+
+/* Per-occurrence challenges: Total and Individual cards side by side on
+   their own row; the Individual card's buttons step through the windows */
+.challenge-card-pair {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.challenge-card-pair > .challenge-card {
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: none;
+}
+
+.challenge-occ-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  white-space: nowrap;
+}
+
+.challenge-occ-nav .btn {
+  padding: 0.25em 0.5em;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.challenge-occ-nav .btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.challenge-occ-count {
+  min-width: 4.5em;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}

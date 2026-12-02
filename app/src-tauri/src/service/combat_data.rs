@@ -238,72 +238,77 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                     })
                     .collect();
 
+            let player_lines = |by_player: &std::collections::HashMap<i64, i64>, total: i64, duration: f32| {
+                let mut lines: Vec<PlayerContribution> = by_player
+                    .iter()
+                    .map(|(&entity_id, &value)| {
+                        let name = encounter
+                            .players
+                            .get(&entity_id)
+                            .map(|p| resolve(p.name).to_string())
+                            .unwrap_or_else(|| format!("Player {}", entity_id));
+                        let (class_icon, discipline_icon, role) =
+                            player_lookup.get(&entity_id).cloned().unwrap_or((None, None, None));
+                        PlayerContribution {
+                            entity_id,
+                            name,
+                            value,
+                            percent: if total > 0 {
+                                value as f32 / total as f32 * 100.0
+                            } else {
+                                0.0
+                            },
+                            per_second: (value > 0).then(|| value as f32 / duration),
+                            is_local: entity_id == player_entity_id,
+                            class_icon,
+                            discipline_icon,
+                            role,
+                        }
+                    })
+                    .collect();
+                lines.sort_by_key(|x| std::cmp::Reverse(x.value));
+                lines
+            };
+
             let entries: Vec<ChallengeEntry> = encounter
                 .challenge_tracker
                 .snapshot_live(current_time)
                 .into_iter()
-                .map(|val| {
+                .flat_map(|val| {
                     // Use the challenge's own duration (phase-scoped or total)
                     let challenge_duration = val.duration_secs.max(1.0);
-
-                    // Build per-player breakdown, sorted by value descending
-                    let mut by_player: Vec<PlayerContribution> = val
-                        .by_player
-                        .iter()
-                        .map(|(&entity_id, &value)| {
-                            // Resolve player name from encounter
-                            let name = encounter
-                                .players
-                                .get(&entity_id)
-                                .map(|p| resolve(p.name).to_string())
-                                .unwrap_or_else(|| format!("Player {}", entity_id));
-
-                            let percent = if val.value > 0 {
-                                (value as f32 / val.value as f32) * 100.0
-                            } else {
-                                0.0
-                            };
-
-                            let (class_icon, discipline_icon, role) =
-                                player_lookup.get(&entity_id).cloned().unwrap_or((None, None, None));
-
-                            PlayerContribution {
-                                entity_id,
-                                name,
-                                value,
-                                percent,
-                                per_second: if value > 0 {
-                                    Some(value as f32 / challenge_duration)
-                                } else {
-                                    None
-                                },
-                                is_local: entity_id == player_entity_id,
-                                class_icon,
-                                discipline_icon,
-                                role,
-                            }
-                        })
-                        .collect();
-
-                    // Sort by value descending (top contributors first)
-                    by_player.sort_by_key(|x| std::cmp::Reverse(x.value));
-
-                    ChallengeEntry {
-                        name: val.name,
+                    let total = ChallengeEntry {
+                        name: if val.per_occurrence {
+                            format!("{} (Total)", val.name)
+                        } else {
+                            val.name.clone()
+                        },
                         value: val.value,
                         event_count: val.event_count,
-                        per_second: if val.value > 0 {
-                            Some(val.value as f32 / challenge_duration)
-                        } else {
-                            None
-                        },
-                        by_player,
+                        per_second: (val.value > 0).then(|| val.value as f32 / challenge_duration),
+                        by_player: player_lines(&val.by_player, val.value, challenge_duration),
                         duration_secs: challenge_duration,
                         // Display settings from challenge definition
                         enabled: val.enabled,
                         color: val.color.map(|c| Color::from_rgba8(c[0], c[1], c[2], c[3])),
                         columns: val.columns,
-                    }
+                        is_occurrence: false,
+                    };
+                    // Per-occurrence challenges also show their latest window
+                    let latest = val.occurrences.last().map(|o| {
+                        let duration = o.duration_secs(current_time).max(1.0);
+                        ChallengeEntry {
+                            name: format!("{} (Individual #{})", val.name, val.occurrences.len()),
+                            value: o.value,
+                            event_count: 0,
+                            per_second: (o.value > 0).then(|| o.value as f32 / duration),
+                            by_player: player_lines(&o.by_player, o.value, duration),
+                            duration_secs: duration,
+                            is_occurrence: true,
+                            ..total.clone()
+                        }
+                    });
+                    std::iter::once(total).chain(latest)
                 })
                 .collect();
 
@@ -410,12 +415,9 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
 
         // Build ChallengeData from historical summary if challenges exist
         let challenges = if !summary.challenges.is_empty() {
-            let entries: Vec<ChallengeEntry> = summary
-                .challenges
-                .iter()
-                .map(|cs| {
-                    let by_player: Vec<PlayerContribution> = cs
-                        .by_player
+            let contributions =
+                |lines: &[baras_core::encounter::summary::ChallengePlayerSummary]| -> Vec<PlayerContribution> {
+                    lines
                         .iter()
                         .map(|p| {
                             let (class_icon, discipline_icon, role) =
@@ -432,13 +434,22 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                                 role,
                             }
                         })
-                        .collect();
-                    ChallengeEntry {
-                        name: cs.name.clone(),
+                        .collect()
+                };
+            let entries: Vec<ChallengeEntry> = summary
+                .challenges
+                .iter()
+                .flat_map(|cs| {
+                    let total = ChallengeEntry {
+                        name: if cs.occurrences.is_empty() {
+                            cs.name.clone()
+                        } else {
+                            format!("{} (Total)", cs.name)
+                        },
                         value: cs.total_value,
                         event_count: cs.event_count,
                         per_second: cs.per_second,
-                        by_player,
+                        by_player: contributions(&cs.by_player),
                         duration_secs: cs.duration_secs,
                         enabled: true,
                         color: cs.color.map(|c| Color::from_rgba8(c[0], c[1], c[2], c[3])),
@@ -451,7 +462,20 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                             "PercentOnly" => ChallengeColumns::PercentOnly,
                             _ => ChallengeColumns::default(),
                         },
-                    }
+                        is_occurrence: false,
+                    };
+                    // Per-occurrence challenges also show their last window
+                    let latest = cs.occurrences.last().map(|o| ChallengeEntry {
+                        name: format!("{} (Individual #{})", cs.name, cs.occurrences.len()),
+                        value: o.total_value,
+                        event_count: 0,
+                        per_second: o.per_second,
+                        by_player: contributions(&o.by_player),
+                        duration_secs: o.duration_secs,
+                        is_occurrence: true,
+                        ..total.clone()
+                    });
+                    std::iter::once(total).chain(latest)
                 })
                 .collect();
             Some(ChallengeData {

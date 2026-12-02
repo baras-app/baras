@@ -706,6 +706,10 @@ pub struct ChallengeDefinition {
     /// Difficulty tiers this challenge applies to. Empty = all difficulties.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub difficulties: Vec<String>,
+    #[serde(default)]
+    pub per_occurrence: bool,
+    #[serde(default = "crate::utils::default_true")]
+    pub personal_best: bool,
 }
 
 /// HP threshold marker for visual display on boss health bar

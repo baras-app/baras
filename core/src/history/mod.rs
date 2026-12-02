@@ -11,9 +11,12 @@ mod dummy;
 mod index;
 mod lineage;
 mod meta;
+mod occurrence_line;
 mod pvp;
 mod recap;
 mod record;
+#[cfg(test)]
+mod record_tests;
 mod resume;
 mod runs;
 #[cfg(test)]

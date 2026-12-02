@@ -39,7 +39,7 @@ pub(super) struct Metric {
     id: &'static str,
     pub(super) title: &'static str,
     pub(super) pick: fn(&PvpStats) -> i64,
-    color: &'static str,
+    pub(super) color: &'static str,
     pub(super) compact: bool,
     pub(super) best: bool,
 }

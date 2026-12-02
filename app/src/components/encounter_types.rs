@@ -105,6 +105,18 @@ pub struct ChallengeSummary {
     pub columns: String,
     #[serde(default)]
     pub color: Option<[u8; 4]>,
+    /// One entry per window, for per-occurrence challenges
+    #[serde(default)]
+    pub occurrences: Vec<ChallengeOccurrenceSummary>,
+}
+
+/// One window of a per-occurrence challenge (mirrors core's `ChallengeOccurrenceSummary`)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChallengeOccurrenceSummary {
+    pub duration_secs: f32,
+    pub total_value: i64,
+    pub per_second: Option<f32>,
+    pub by_player: Vec<ChallengePlayerSummary>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

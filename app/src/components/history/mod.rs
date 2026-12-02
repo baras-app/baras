@@ -6,6 +6,8 @@
 //! data lazily; the backend keeps every index, this module only ever holds
 //! compact rows.
 
+mod challenge_bests;
+mod challenge_table;
 mod charts;
 mod clears;
 mod disciplines;
@@ -32,6 +34,7 @@ mod run_players;
 mod run_table;
 mod run_timeline;
 pub mod scroll;
+mod stat_tabs;
 mod toolbar;
 
 use dioxus::prelude::*;
