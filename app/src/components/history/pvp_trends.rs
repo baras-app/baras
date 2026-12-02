@@ -27,11 +27,14 @@ use crate::components::use_file_opener;
 use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 
-const WIN_COLOR: &str = "#2ecc71";
-const LOSS_COLOR: &str = "#e74c3c";
-const UNDECIDED_COLOR: &str = "#9a9aa2";
+// Tooltip text colours (HTML, so the theme's variables resolve there)
+const WIN_COLOR: &str = "var(--color-success)";
+const LOSS_COLOR: &str = "var(--color-error)";
+const UNDECIDED_COLOR: &str = "var(--text-muted)";
 
-/// One chart: element id, title, the number it plots, its colour, and
+/// One chart: element id, title, the number it plots, its colour (a theme
+/// token: each chart has one series, so the colour only says what kind of
+/// number it is: damage, healing, protection, taken, a count, deaths), and
 /// whether values are large totals (compact "1.24M", a line) or small
 /// counts (bars), and whether its highest match is a personal best (not
 /// for damage taken or deaths)
@@ -49,7 +52,7 @@ pub(super) const METRICS: [Metric; 8] = [
         id: "hist-pvp-damage",
         title: "Damage",
         pick: |s| s.damage,
-        color: "#e8734a",
+        color: "--metric-damage",
         compact: true,
         best: true,
     },
@@ -57,7 +60,7 @@ pub(super) const METRICS: [Metric; 8] = [
         id: "hist-pvp-healing",
         title: "Healing",
         pick: |s| s.healing,
-        color: "#4cc27a",
+        color: "--metric-healing",
         compact: true,
         best: true,
     },
@@ -65,7 +68,7 @@ pub(super) const METRICS: [Metric; 8] = [
         id: "hist-pvp-protection",
         title: "Protection",
         pick: |s| s.protection,
-        color: "#4aa8e8",
+        color: "--metric-shield",
         compact: true,
         best: true,
     },
@@ -73,7 +76,7 @@ pub(super) const METRICS: [Metric; 8] = [
         id: "hist-pvp-taken",
         title: "Damage taken",
         pick: |s| s.taken,
-        color: "#b07ad8",
+        color: "--metric-taken",
         compact: true,
         best: false,
     },
@@ -81,7 +84,7 @@ pub(super) const METRICS: [Metric; 8] = [
         id: "hist-pvp-kb",
         title: "Killing blows",
         pick: |s| i64::from(s.killing_blows),
-        color: "#e8c35a",
+        color: "--text-blue",
         compact: false,
         best: true,
     },
@@ -89,7 +92,7 @@ pub(super) const METRICS: [Metric; 8] = [
         id: "hist-pvp-pk",
         title: "Participation kills",
         pick: |s| i64::from(s.participation_kills),
-        color: "#d9a441",
+        color: "--text-blue",
         compact: false,
         best: true,
     },
@@ -97,7 +100,7 @@ pub(super) const METRICS: [Metric; 8] = [
         id: "hist-pvp-deaths",
         title: "Deaths",
         pick: |s| i64::from(s.deaths),
-        color: "#c0646a",
+        color: "--color-error",
         compact: false,
         best: false,
     },
@@ -105,7 +108,7 @@ pub(super) const METRICS: [Metric; 8] = [
         id: "hist-pvp-medals",
         title: "Medals",
         pick: |s| i64::from(s.medals),
-        color: "#d8b860",
+        color: "--text-blue",
         compact: false,
         best: true,
     },
@@ -224,19 +227,20 @@ pub(super) fn option(m: &Metric, matches: &[(&PvpMatchRow, PvpStats)], european:
         .collect();
     let title = format!("{} · avg {mean_shown}", m.title);
     let faded = if trend.is_some() { 0.3 } else { 1.0 };
+    let color = css_var(m.color);
     let raw = if m.compact {
         json!({
             "type": "line", "name": m.title, "data": points, "symbol": "circle", "symbolSize": 4, "showAllSymbol": trend.is_none(),
-            "itemStyle": { "color": m.color, "opacity": faded }, "lineStyle": { "color": m.color, "width": 1.5, "opacity": faded },
+            "itemStyle": { "color": color, "opacity": faded }, "lineStyle": { "color": color, "width": 1.5, "opacity": faded },
         })
     } else {
-        json!({ "type": "bar", "name": m.title, "data": points, "barMaxWidth": 10, "itemStyle": { "color": m.color, "opacity": 0.8 * faded } })
+        json!({ "type": "bar", "name": m.title, "data": points, "barMaxWidth": 10, "itemStyle": { "color": color, "opacity": 0.8 * faded } })
     };
     let mut series = vec![raw];
     if let Some(window) = trend {
         series.push(json!({
             "type": "line", "name": format!("{window}-match average"), "data": averages,
-            "silent": true, "showSymbol": false, "z": 3, "lineStyle": { "color": m.color, "width": 2 },
+            "silent": true, "showSymbol": false, "z": 3, "lineStyle": { "color": color, "width": 2 },
         }));
     }
     let muted = css_var("--text-muted");

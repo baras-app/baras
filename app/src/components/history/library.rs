@@ -493,7 +493,7 @@ pub fn LibraryTab(
                                         }
                                         td { {row.character.clone().unwrap_or_else(|| "—".into())} }
                                         td { if row.server.is_empty() { "—" } else { "{row.server}" } }
-                                        td { {fmt_bytes(row.size)} }
+                                        td { class: "num", {fmt_bytes(row.size)} }
                                         td { class: "library-areas", title: "{area_names}",
                                             if row.content.is_empty() {
                                                 span { class: "pull-log-missing", "—" }

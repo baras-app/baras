@@ -199,7 +199,8 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
             .sum::<i64>()
             / kills as i64
     });
-    let max_dps = rows.iter().filter_map(|r| r.dps).max();
+    // Clears only, whatever the filter shows: a wipe's burst is not a parse
+    let max_dps = rows.iter().filter(|r| r.success).filter_map(|r| r.dps).max();
     let by_discipline = super::disciplines::summarize(rows);
 
     let key = *sort_key.read();
@@ -351,7 +352,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                             div { class: "k", "Avg TTK" }
                             div { class: "v", {avg_ttk.map(formatting::format_duration).unwrap_or_else(|| "—".into())} }
                         }
-                        div { class: "history-card dmg", title: "Your highest DPS on a pull", div { class: "k", "Max DPS" } div { class: "v", {fmt_opt(max_dps)} } }
+                        div { class: "history-card dmg", title: "Your highest DPS on a kill", div { class: "k", "Max DPS" } div { class: "v", {fmt_opt(max_dps)} } }
                     }
                     PullCharts { pulls, pick, kills_only: filter.read().kills_only }
                     super::challenge_bests::ChallengeBests { pulls, european: eu }
@@ -413,7 +414,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                                     if row.partial { span { class: "pull-partial", title: "Log ended before combat did", " ⚠" } }
                                                 }
                                                 td { {row.phase.clone().unwrap_or_else(|| "-".into())} }
-                                                td { {formatting::format_duration(row.duration_seconds)} }
+                                                td { class: "num", {formatting::format_duration(row.duration_seconds)} }
                                                 td {
                                                     {
                                                         let (tier, size) = difficulty_parts(&row.difficulty);
@@ -432,8 +433,8 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                                         {row.discipline.clone().unwrap_or_else(|| "-".into())}
                                                     }
                                                 }
-                                                td { {fmt_opt(row.dps)} }
-                                                td { {fmt_opt(row.hps)} }
+                                                td { class: "num", {fmt_opt(row.dps)} }
+                                                td { class: "num", {fmt_opt(row.hps)} }
                                                 td {
                                                     for t in row.tags.iter() {
                                                         span { class: "run-tag small", "{t}" }

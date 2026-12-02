@@ -10,7 +10,9 @@ use baras_types::percentile_label;
 
 use super::Backfill;
 use super::dummy_chart::DummyTrend;
+use super::heatmap::day_of;
 use super::overview::short_ts;
+use super::run_table::day_label;
 use super::scroll::use_paged;
 use crate::api;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
@@ -204,6 +206,8 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
             sort_desc.set(key != DummySort::Ttk);
         }
     };
+    let by_day = *sort_key.read() == DummySort::Date;
+    let mut last_day = None;
     let sort_class = move |k: DummySort| {
         if *sort_key.read() != k {
             "sortable-header"
@@ -349,13 +353,13 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                                             tr { key: "{d.name}", class: "run-row", title: "Show only this discipline",
                                                 onclick: move |_| pick_disc(name.clone()),
                                                 {discipline_cell(d.role_icon, d.icon, d.name)}
-                                                td { "{d.kills.len()}" }
+                                                td { class: "num", "{d.kills.len()}" }
                                                 {dps_cell(d.best(), eu)}
-                                                td { {formatting::format_compact(d.avg(|r| r.dps as f32) as i64, eu)} }
-                                                td { {dec(d.avg(|r| r.apm))} }
-                                                td { {pct(d.avg(|r| r.crit_pct))} }
-                                                td { {pct(d.avg(|r| r.crit_damage_pct))} }
-                                                td { {formatting::format_duration(fastest)} }
+                                                td { class: "num", {formatting::format_compact(d.avg(|r| r.dps as f32) as i64, eu)} }
+                                                td { class: "num", {dec(d.avg(|r| r.apm))} }
+                                                td { class: "num", {pct(d.avg(|r| r.crit_pct))} }
+                                                td { class: "num", {pct(d.avg(|r| r.crit_damage_pct))} }
+                                                td { class: "num", {formatting::format_duration(fastest)} }
                                             }
                                         }
                                     }
@@ -384,11 +388,18 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                         tbody {
                             for r in rows.iter().take(limit) {
                                 {
+                                    // A day divider before each date's first parse when sorted by date
+                                    let day = day_of(&r.timestamp).filter(|_| by_day);
+                                    let new_day = day.filter(|d| last_day.replace(*d) != Some(*d));
                                     let path = r.path.clone();
                                     let encounter_id = r.encounter_id;
                                     let (filename, start_ms, is_hidden) = (r.filename.clone(), r.start_ms, r.hidden);
-                                    rsx! {
-                                        tr { key: "{r.filename}:{r.start_ms}",
+                                    rsx! { Fragment { key: "{r.filename}:{r.start_ms}",
+
+                                        if let Some(d) = new_day {
+                                            tr { class: "run-day", td { colspan: "10", {day_label(d)} } }
+                                        }
+                                        tr {
                                             class: if path.is_some() { "run-row" },
                                             class: if is_hidden { "pull-hidden" },
                                             onclick: {
@@ -399,15 +410,22 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                                                     }
                                                 }
                                             },
-                                            td { {short_ts(&r.timestamp)} }
+                                            td {
+                                                // Under a day divider the row only needs its time
+                                                if day.is_some() {
+                                                    {crate::display::clock_iso(crate::display::clock_12h(), &r.timestamp, false)}
+                                                } else {
+                                                    {short_ts(&r.timestamp)}
+                                                }
+                                            }
                                             td { "{r.character}" }
                                             {discipline_cell(r.role_icon.as_deref(), r.discipline_icon.as_deref(), r.discipline.as_deref().unwrap_or("-"))}
-                                            td { {size_label(r.dummy_hp, eu)} }
-                                            td { {formatting::format_duration(r.duration_seconds)} }
+                                            td { class: "num", {size_label(r.dummy_hp, eu)} }
+                                            td { class: "num", {formatting::format_duration(r.duration_seconds)} }
                                             {dps_cell(r, eu)}
-                                            td { {dec(r.apm)} }
-                                            td { {pct(r.crit_pct)} }
-                                            td { {pct(r.crit_damage_pct)} }
+                                            td { class: "num", {dec(r.apm)} }
+                                            td { class: "num", {pct(r.crit_pct)} }
+                                            td { class: "num", {pct(r.crit_damage_pct)} }
                                             td { class: "pull-row-actions", onclick: move |e| e.stop_propagation(),
                                                 if let Some(path) = path.clone() {
                                                     button {
@@ -434,6 +452,7 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                                                     i { class: if is_hidden { "fa-solid fa-eye" } else { "fa-solid fa-eye-slash" } }
                                                 }
                                             }
+                                        }
                                         }
                                     }
                                 }

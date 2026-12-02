@@ -173,8 +173,8 @@ pub(super) fn RunTable(
                                             "{r.kills} kills"
                                         }
                                     }
-                                    td { "{r.pulls}" }
-                                    td { "{r.deaths}" }
+                                    td { class: "num", "{r.pulls}" }
+                                    td { class: "num", "{r.deaths}" }
                                     td { class: "run-time-cell",
                                         span {
                                             class: if r.timer.achieved == Some(true) { "run-time ok" } else { "run-time" },

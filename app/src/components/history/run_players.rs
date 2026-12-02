@@ -273,6 +273,8 @@ pub(super) fn RunPlayers(
                                     }
                                 }
                                 td { class: "run-num run-group-start run-narrow run-active",
+                                    // Share of the run spent in fights, as a bar like the metrics beside it
+                                    style: "background-image: linear-gradient(to right, var(--active-bar) {active_of(p) / 10}%, transparent {active_of(p) / 10}%)",
                                     if active_of(p) >= 5 { {format!("{} %", (active_of(p) + 5) / 10)} } else if active_of(p) > 0 { "<1 %" }
                                 }
                                 td { class: "run-num run-group-start run-narrow run-deaths", {count(p.deaths_boss + p.deaths_trash)} }

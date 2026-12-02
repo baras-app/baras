@@ -177,7 +177,7 @@ pub(super) fn PvpTable(
                                     }
                                     td { "{r.map}" }
                                     if arena { td { span { class: "{class}", "{label}" } } }
-                                    td { {formatting::format_duration(r.duration_seconds)} }
+                                    td { class: "num", {formatting::format_duration(r.duration_seconds)} }
                                     td { "{r.character}" }
                                     td {
                                         span { class: "pull-discipline",
@@ -190,8 +190,8 @@ pub(super) fn PvpTable(
                                             {r.discipline.clone().unwrap_or_else(|| "-".into())}
                                         }
                                     }
-                                    td { {r.stats.map_or_else(|| "—".into(), |s| shown(s.damage, true, european))} }
-                                    td { {r.stats.map_or_else(|| "—".into(), |s| shown(s.healing, true, european))} }
+                                    td { class: "num", {r.stats.map_or_else(|| "—".into(), |s| shown(s.damage, true, european))} }
+                                    td { class: "num", {r.stats.map_or_else(|| "—".into(), |s| shown(s.healing, true, european))} }
                                     if arena {
                                         td {
                                             if r.won.is_some() {

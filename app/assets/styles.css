@@ -9,7 +9,7 @@
   --font-family: var(--ui-font, Inter), Avenir, Helvetica, Arial, sans-serif;
   --font-mono: var(--numbers-font, "Consolas"), "Monaco", monospace;
   /* Row text of the Analysis tables; their headers are 0.75rem */
-  --table-font-size: 0.8125rem;
+  --table-font-size: 0.875rem;
   /* Row spacing multiplier for tables and lists (Settings → Density) */
   --row-k: 1;
 
