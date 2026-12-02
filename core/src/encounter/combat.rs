@@ -17,13 +17,10 @@ use hashbrown::{HashMap, HashSet};
 use crate::combat_log::{CombatEvent, Entity, EntityType, Position};
 use crate::context::IStr;
 use crate::dsl::{BossEncounterDefinition, CounterCondition, CounterDefinition};
-use crate::game_data::{
-    Difficulty, Discipline, PvpAreaKind, SHIELD_EFFECT_IDS, defense_type, effect_id, pvp_area_kind,
-};
+use crate::game_data::{Difficulty, Discipline, PvpAreaKind, defense_type, effect_id, pvp_area_kind};
 use crate::{effect_type_id, is_boss};
 
 use super::challenge::ChallengeTracker;
-use super::effect_instance::EffectInstance;
 use super::entity_info::{NpcInfo, PlayerInfo};
 use super::metrics::MetricAccumulator;
 use super::pvp_faction::{PvpFaction, PvpFactionTracker, PvpOutcome};
@@ -178,10 +175,6 @@ pub struct CombatEncounter {
     /// Used by counters with `track_effect_stacks` config.
     pub effect_stacks: HashMap<i64, HashMap<i64, u8>>,
 
-    // ─── Effect Instances (for shield attribution) ──────────────────────────
-    /// Active effects by target ID
-    pub effects: HashMap<i64, Vec<EffectInstance>>,
-
     // ─── Metrics ────────────────────────────────────────────────────────────
     /// Accumulated damage/healing/etc. data by entity ID
     pub accumulated_data: HashMap<i64, MetricAccumulator>,
@@ -285,9 +278,6 @@ impl CombatEncounter {
 
             // Effect stack tracking
             effect_stacks: HashMap::new(),
-
-            // Effects
-            effects: HashMap::new(),
 
             // Metrics
             accumulated_data: HashMap::new(),
@@ -1538,39 +1528,10 @@ impl CombatEncounter {
             && self.players.get(&local_id).is_some_and(|p| p.is_dead)
             && self.players.values().filter(|p| p.is_dead).count() == 1
     }
-    // ═══════════════════════════════════════════════════════════════════════
-    // Effect Instances
-    // ═══════════════════════════════════════════════════════════════════════
-
-    pub fn apply_effect(&mut self, event: &CombatEvent) {
-        let is_shield = SHIELD_EFFECT_IDS.contains(&event.effect.effect_id);
-        self.effects
-            .entry(event.target_entity.log_id)
-            .or_default()
-            .push(EffectInstance {
-                effect_id: event.effect.effect_id,
-                source_id: event.source_entity.log_id,
-                target_id: event.target_entity.log_id,
-                applied_at: event.timestamp,
-                is_shield,
-                removed_at: None,
-            });
-    }
-
-    pub fn remove_effect(&mut self, event: &CombatEvent) {
-        let target_id = event.target_entity.log_id;
-        let Some(effects) = self.effects.get_mut(&target_id) else {
-            return;
-        };
-
-        for effect_instance in effects.iter_mut().rev() {
-            if effect_instance.effect_id == event.effect.effect_id
-                && effect_instance.source_id == event.source_entity.log_id
-                && effect_instance.removed_at.is_none()
-            {
-                effect_instance.removed_at = Some(event.timestamp);
-                break;
-            }
+    /// Credit an accumulated event's shield absorbs to the shields' casters
+    pub fn credit_shielding(&mut self, credits: &[super::ShieldCredit]) {
+        for c in credits {
+            self.accumulated_data.entry(c.source_id).or_default().shielding_given += c.amount;
         }
     }
 
@@ -1597,8 +1558,6 @@ impl CombatEncounter {
                 | defense_type::RESIST
                 | defense_type::DEFLECT
         );
-        let is_natural_shield =
-            defense_type == defense_type::SHIELD && event.details.dmg_effective == event.details.dmg_amount;
 
         // Source accumulation
         {
@@ -1641,10 +1600,6 @@ impl CombatEncounter {
 
             if event.effect.effect_id == effect_id::TAUNT {
                 source.taunt_count += 1;
-            }
-
-            if event.details.dmg_absorbed > 0 && !is_natural_shield {
-                self.attribute_shield_absorption(event);
             }
         }
 

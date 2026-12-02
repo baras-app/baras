@@ -102,6 +102,13 @@ pub struct ChallengeTracker {
     /// Total encounter duration in seconds (for DPS calculations)
     total_duration_secs: f32,
 
+    /// When the tracker was finalized and the phase running at that moment.
+    /// Trailing hits on the dead boss extend both durations from here.
+    finalized_at: Option<(chrono::NaiveDateTime, Option<String>)>,
+
+    /// The killed boss's Death line arrived (combat already ended at 0 HP)
+    boss_death_logged: bool,
+
     /// Pending max stacks per EffectStacks challenge window: challenge_id → (entity_id → max_charges)
     /// Flushed to value on REMOVEEFFECT or encounter end.
     pending_stacks: HashMap<String, HashMap<i64, i32>>,
@@ -140,6 +147,8 @@ impl ChallengeTracker {
         self.phase_durations.clear();
         self.current_phase_start = None;
         self.total_duration_secs = 0.0;
+        self.finalized_at = None;
+        self.boss_death_logged = false;
         self.pending_stacks.clear();
         self.active = true;
 
@@ -190,6 +199,8 @@ impl ChallengeTracker {
         self.phase_durations.clear();
         self.current_phase_start = None;
         self.total_duration_secs = 0.0;
+        self.finalized_at = None;
+        self.boss_death_logged = false;
         self.pending_stacks.clear();
         self.active = false;
     }
@@ -237,9 +248,35 @@ impl ChallengeTracker {
 
     /// Finalize the tracker on combat end
     pub fn finalize(&mut self, timestamp: chrono::NaiveDateTime, duration_secs: f32) {
+        let phase = self.current_phase_start.as_ref().map(|(id, _)| id.clone());
         self.end_current_phase(timestamp);
         self.flush_all_pending_stacks();
         self.total_duration_secs = duration_secs;
+        self.finalized_at = Some((timestamp, phase));
+    }
+
+    pub fn is_boss_death_logged(&self) -> bool {
+        self.boss_death_logged
+    }
+
+    pub fn set_boss_death_logged(&mut self) {
+        self.boss_death_logged = true;
+    }
+
+    /// Extend the finalized durations to a trailing hit on the dead boss
+    pub fn extend_finalized(&mut self, timestamp: chrono::NaiveDateTime) {
+        let Some((end, phase)) = &mut self.finalized_at else {
+            return;
+        };
+        let delta = timestamp.signed_duration_since(*end).num_milliseconds() as f32 / 1000.0;
+        if delta <= 0.0 {
+            return;
+        }
+        *end = timestamp;
+        self.total_duration_secs += delta;
+        if let Some(phase) = phase {
+            *self.phase_durations.entry(phase.clone()).or_insert(0.0) += delta;
+        }
     }
 
     /// Get total encounter duration

@@ -52,9 +52,6 @@ fn within_grace_window(cache: &SessionCache, timestamp: NaiveDateTime) -> bool {
 /// Returns (signals, was_accumulated) where was_accumulated indicates whether
 /// the event was added to accumulated_data (for parquet write filtering).
 pub fn advance_combat_state(event: &CombatEvent, cache: &mut SessionCache) -> (Vec<GameSignal>, bool) {
-    // Track effect applications/removals for shield absorption
-    track_encounter_effects(event, cache);
-
     let effect_id = event.effect.effect_id;
     let effect_type_id = event.effect.type_id;
     let timestamp = event.timestamp;
@@ -73,25 +70,6 @@ pub fn advance_combat_state(event: &CombatEvent, cache: &mut SessionCache) -> (V
             }
         }
         EncounterState::PostCombat { .. } => handle_post_combat(event, cache, effect_id, timestamp),
-    }
-}
-
-/// Track effect applications/removals in the encounter for shield absorption calculation.
-fn track_encounter_effects(event: &CombatEvent, cache: &mut SessionCache) {
-    use crate::combat_log::EntityType;
-
-    let Some(enc) = cache.current_encounter_mut() else {
-        return;
-    };
-
-    match event.effect.type_id {
-        effect_type_id::APPLYEFFECT if event.target_entity.entity_type != EntityType::Empty => {
-            enc.apply_effect(event);
-        }
-        effect_type_id::REMOVEEFFECT if event.source_entity.entity_type != EntityType::Empty => {
-            enc.remove_effect(event);
-        }
-        _ => {}
     }
 }
 

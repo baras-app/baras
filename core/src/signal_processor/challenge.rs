@@ -7,6 +7,7 @@
 use crate::combat_log::{CombatEvent, Entity, EntityType};
 use crate::context::resolve;
 use crate::dsl::{ChallengeContext, EntityInfo};
+use crate::encounter::EncounterState;
 use crate::game_data::{effect_id, effect_type_id};
 use crate::state::SessionCache;
 
@@ -15,11 +16,41 @@ use crate::state::SessionCache;
 pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     // Get local player ID and current target for filter matching
     let local_player_id = cache.player.id;
+    // Shield absorbs count as the caster's healing
+    let shield_credits = match cache.shields.credits() {
+        [] => Vec::new(),
+        credits => credits.to_vec(),
+    };
     let Some(enc) = cache.current_encounter_mut() else {
         return;
     };
     if !enc.challenge_tracker.is_active() {
         return;
+    }
+    // A kill ends combat at 0 boss HP, a few events before its Death line.
+    // Until that line everything counts; after it only trailing player hits on
+    // the dead boss do. Grace events after a wipe are downtime.
+    if matches!(enc.state, EncounterState::PostCombat { .. }) {
+        let boss_ids = enc.challenge_tracker.boss_npc_ids();
+        let is_boss = |e: &Entity| e.entity_type == EntityType::Npc && boss_ids.contains(&e.class_id);
+        let killed = enc.npcs.values().any(|n| n.is_dead && boss_ids.contains(&n.class_id));
+        let tracker = &mut enc.challenge_tracker;
+        let counts = if !killed {
+            false
+        } else if !tracker.is_boss_death_logged() {
+            if event.effect.effect_id == effect_id::DEATH && is_boss(&event.target_entity) {
+                tracker.set_boss_death_logged();
+            }
+            true
+        } else {
+            event.effect.effect_id == effect_id::DAMAGE
+                && event.source_entity.entity_type == EntityType::Player
+                && is_boss(&event.target_entity)
+        };
+        if !counts {
+            return;
+        }
+        tracker.extend_finalized(event.timestamp);
     }
     let current_target_id = enc.get_current_target(local_player_id);
 
@@ -53,6 +84,28 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
                 absorbed,
                 timestamp,
             );
+            for credit in &shield_credits {
+                let Some(caster) = enc.players.get(&credit.source_id) else {
+                    continue;
+                };
+                let caster = EntityInfo {
+                    entity_id: caster.id,
+                    name: resolve(caster.name).to_string(),
+                    is_player: true,
+                    is_local_player: caster.id == local_player_id,
+                    is_current_target: current_target_id == Some(caster.id),
+                    npc_id: None,
+                };
+                tracker.process_healing(
+                    &ctx,
+                    &caster,
+                    &target,
+                    credit.effect_id as u64,
+                    credit.amount,
+                    credit.amount,
+                    timestamp,
+                );
+            }
         }
         effect_id::HEAL => {
             let healing = event.details.heal_amount as i64;

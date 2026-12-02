@@ -12,34 +12,22 @@ fn id_list(ids: &phf::Set<i64>) -> String {
 }
 
 impl EncounterQuery<'_> {
-    /// Query shield attribution - maps shield source IDs to total shielding given.
-    ///
-    /// Uses the pre-computed `active_shields` column which contains shield context
-    /// (source_id, position, estimated_max) captured at parse time.
-    ///
-    /// Attribution logic:
-    /// - Single shield: credit it fully with dmg_absorbed
-    /// - Multiple shields + full absorb: credit FIRST applied (FIFO)
-    /// - Multiple shields + damage through: credit earlier shields with estimated_max,
-    ///   LAST shield with actual dmg_absorbed
+    /// Shielding given per caster, from the parse-time `shield_credits` column.
     async fn query_shield_attribution(&self, time_range: Option<&TimeRange>) -> Result<HashMap<String, f64>, String> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
-        // Query with UNNEST, only fetch columns we need for FIFO attribution
-        // Only keep position=1 rows (first shield) to avoid double-counting
         let batches = self
             .sql(&format!(
                 r#"
-            SELECT
-                CAST(dmg_absorbed AS BIGINT) as dmg_absorbed,
-                shield['source_id'] as source_id
+            SELECT CAST(credit['source_id'] AS BIGINT) as source_id,
+                   SUM(CAST(credit['amount'] AS BIGINT)) as amount
             FROM (
-                SELECT dmg_absorbed, UNNEST(active_shields) as shield
+                SELECT UNNEST(shield_credits) as credit
                 FROM events
-                WHERE dmg_absorbed > 0 AND cardinality(active_shields) > 0 {time_filter}
+                WHERE cardinality(shield_credits) > 0 {time_filter}
             )
-            WHERE CAST(shield['position'] AS BIGINT) = 1
+            GROUP BY credit['source_id']
         "#
             ))
             .await;
@@ -49,18 +37,12 @@ impl EncounterQuery<'_> {
             Err(_) => return Ok(HashMap::new()),
         };
 
-        // Simple FIFO attribution: credit all absorbed damage to the first shield.
-        // The log's dmg_absorbed is the TOTAL absorbed by all shields combined.
         let mut shielding_given: HashMap<i64, f64> = HashMap::new();
-
         for batch in &batches {
-            let dmg_absorbeds = col_i64(batch, 0)?;
-            let source_ids = col_i64(batch, 1)?;
-
+            let source_ids = col_i64(batch, 0)?;
+            let amounts = col_i64(batch, 1)?;
             for i in 0..batch.num_rows() {
-                let dmg_absorbed = dmg_absorbeds[i] as f64;
-                let source_id = source_ids[i];
-                *shielding_given.entry(source_id).or_default() += dmg_absorbed;
+                *shielding_given.entry(source_ids[i]).or_default() += amounts[i] as f64;
             }
         }
 

@@ -4,8 +4,8 @@ use crate::dsl::triggers::EntitySelectorExt;
 use crate::encounter::EncounterState;
 use crate::encounter::combat::ActiveBoss;
 use crate::game_data::{
-    BATTLE_REZ_ABILITY_IDS, Difficulty, Discipline, SCRIPTED_REVIVE_EFFECT_IDS, correct_apply_charges, effect_id,
-    effect_type_id, narrow_disciplines, resolved_discipline,
+    BATTLE_REZ_ABILITY_IDS, Difficulty, Discipline, SCRIPTED_REVIVE_EFFECT_IDS, correct_apply_charges, defense_type,
+    effect_id, effect_type_id, narrow_disciplines, resolved_discipline,
 };
 use crate::signal_processor::signal::GameSignal;
 use crate::state::cache::SessionCache;
@@ -41,6 +41,9 @@ impl EventProcessor {
         // ═══════════════════════════════════════════════════════════════════════
         // PHASE 1: Global Event Handlers (state-independent)
         // ═══════════════════════════════════════════════════════════════════════
+
+        // 1a. Shield attribution (read by challenges, metrics and the parquet writer)
+        track_shields(&event, cache);
 
         // 1a'. Last-known entity positions (read by position-constrained triggers;
         // must run first so all downstream evaluation sees this event's coordinates)
@@ -203,10 +206,7 @@ impl EventProcessor {
         self.handle_victory_trigger(&event, &signals, cache);
 
         // Process challenge metrics (accumulates values, polled with combat data)
-        // Grace-window events are still accumulated to parquet (combat_state::handle_post_combat)
-        // and belong to this encounter, so the challenge tracker must see them too — otherwise
-        // trailing damage (overkill, DoT ticks landing at 0 HP) shows up in the data explorer
-        // but not in challenge totals.
+        // Grace-window events reach the tracker too; it keeps only trailing hits on the dead boss
         challenge::process_challenge_events(&event, cache);
 
         // ═══════════════════════════════════════════════════════════════════════
@@ -215,6 +215,12 @@ impl EventProcessor {
 
         let (combat_signals, was_accumulated) = combat_state::advance_combat_state(&event, cache);
         signals.extend(combat_signals);
+        if was_accumulated && !cache.shields.credits().is_empty() {
+            let credits = cache.shields.credits().to_vec();
+            if let Some(enc) = cache.current_encounter_mut() {
+                enc.credit_shielding(&credits);
+            }
+        }
 
         (signals, event, was_accumulated)
     }
@@ -1854,5 +1860,47 @@ fn track_pvp_medals(event: &CombatEvent, cache: &mut SessionCache) {
         {
             enc.pvp_score.medals = medals;
         }
+    }
+}
+
+/// Feed shield applies/removes to the tracker and attribute this event's absorb.
+/// Tank shield procs without an effective amount are the tank's own
+/// mitigation, not a cast shield.
+fn track_shields(event: &CombatEvent, cache: &mut SessionCache) {
+    let shields = &mut cache.shields;
+    shields.clear_credits();
+    shields.resolve_recast(event.timestamp);
+    let (source, target) = (event.source_entity.log_id, event.target_entity.log_id);
+    match event.effect.type_id {
+        effect_type_id::EVENT if event.effect.effect_id == effect_id::ABILITYACTIVATE => {
+            shields.recast(source, event.action.action_id, event.timestamp);
+        }
+        effect_type_id::APPLYEFFECT if event.target_entity.entity_type != EntityType::Empty => {
+            if event.effect.effect_id == effect_id::DAMAGE {
+                let d = &event.details;
+                let natural = d.defense_type_id == defense_type::SHIELD && d.dmg_effective == d.dmg_amount;
+                if d.dmg_absorbed > 0 && !natural {
+                    shields.attribute(target, d.dmg_absorbed as i64, d.dmg_effective == 0, event.timestamp);
+                } else if d.dmg_amount == 0
+                    && d.dmg_absorbed == 0
+                    && matches!(d.defense_type_id, defense_type::SHIELD | defense_type::REFLECTED)
+                {
+                    // Fully absorbed by a breaking shield, no amount logged
+                    shields.attribute_unlogged_break(target, event.timestamp);
+                }
+            } else {
+                shields.apply(
+                    target,
+                    event.effect.effect_id,
+                    source,
+                    event.details.charges,
+                    event.timestamp,
+                );
+            }
+        }
+        effect_type_id::REMOVEEFFECT if event.source_entity.entity_type != EntityType::Empty => {
+            shields.remove(target, event.effect.effect_id, source, event.timestamp);
+        }
+        _ => {}
     }
 }

@@ -21,7 +21,6 @@ mod raid_bosses;
 mod raid_debuffs;
 mod raids;
 mod shield_absorbs;
-mod shield_effects;
 mod taunt_effects;
 mod world_bosses;
 
@@ -48,8 +47,7 @@ pub use pvp_instance::{
 };
 pub use raid_debuffs::{RAID_DEBUFF_DISCIPLINES, RAID_DEBUFFS};
 pub use raids::{OPERATION_AREAS, get_operation_name, is_operation, is_world_boss};
-pub use shield_absorbs::{SHIELD_INFO, ShieldInfo, get_shield_info, is_known_shield};
-pub use shield_effects::SHIELD_EFFECT_IDS;
+pub use shield_absorbs::{ShieldInfo, get_shield_info};
 pub use taunt_effects::TAUNT_EFFECTS;
 
 pub use patches::{game_version_at, server_name};

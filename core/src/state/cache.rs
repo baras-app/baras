@@ -94,6 +94,9 @@ pub struct SessionCache {
     /// The match on this map ended ("Rebirth"): no new PvP encounter starts
     /// until the next AreaEntered (post-match combat would be an empty phantom)
     pub pvp_match_over: bool,
+
+    /// Shields on every target and the current event's absorb credits
+    pub shields: crate::encounter::ShieldTracker,
 }
 
 /// The instance being played, as its visits in this log have shown it.
@@ -142,6 +145,7 @@ impl SessionCache {
             missing_area: false,
             pvp_medals: 0,
             pvp_match_over: false,
+            shields: Default::default(),
         };
         cache.push_new_encounter();
         cache
