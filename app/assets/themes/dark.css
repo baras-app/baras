@@ -89,6 +89,8 @@
   --bg-deep: #18181d;
   /* Same blue-violet hue as the surfaces: a neutral grey reads olive beside them */
   --bg-raised: #3b3b47;
+  /* Sticky table headers and totals rows: opaque, so rows never show through */
+  --table-head-bg: var(--bg-dark);
   --btn-top: rgba(50, 50, 55, 0.9);
   --btn-bottom: rgba(35, 35, 40, 0.95);
   --btn-hover-top: rgba(60, 60, 65, 0.95);

@@ -64,7 +64,7 @@ pub fn DefensivesView(
             return rsx! { span { class: "dcd-none", "None up" } };
         }
         rsx! {
-            span { class: "name-with-icon dcd-set",
+            span { class: "name-with-icon",
                 for (i, d) in ids.iter().filter_map(|id| report.defensives.iter().find(|d| d.effect_id == *id)).enumerate() {
                     if i > 0 { span { class: "dcd-plus", "+" } }
                     AbilityIcon { ability_id: display_id(d.effect_id), fallback_id: Some(d.ability_id), size: 18 }
@@ -84,7 +84,7 @@ pub fn DefensivesView(
                 span { class: "uptime-title", "Hits on " strong { "{player}" } " by the defensives they had up" }
             }
             div { class: "overview-table-box",
-                table { class: "overview-table dcd-table",
+                table { class: "analysis-table dcd-table",
                     thead {
                         tr {
                             th { class: "name-col", "Defensives up" }
@@ -98,6 +98,7 @@ pub fn DefensivesView(
                             th { class: "num", title: "Force/tech attacks resisted", "Resist F/T" }
                             th { class: "num", title: "Landed hits shielded", "Shield" }
                             th { class: "num", "Absorbed" }
+                            // TODO: a "Reflected" column (damage reflected while the set was up): one more sum in the query
                         }
                     }
                     tbody {
@@ -226,7 +227,7 @@ fn ability_compare(b: &DefensiveBucket, baseline: Option<&DefensiveBucket>, labe
             span { class: "uptime-title", "Each ability that hit during " {label} " against the same ability with none up" }
         }
         div { class: "overview-table-box",
-            table { class: "overview-table dcd-table",
+            table { class: "analysis-table dcd-table",
                 thead {
                     tr {
                         th { class: "name-col", rowspan: 2, "Ability" }

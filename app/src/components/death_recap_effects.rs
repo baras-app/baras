@@ -137,7 +137,7 @@ pub fn RecapDefensives(defensives: Vec<DeathRecapDefensive>, death_time: f32, eu
                             class: "recap-defensive",
                             title: "{name}: last pressed {ago} before the death · {d.uses} in the fight",
                             LedgerIcon { ability_id: d.ability_id, icon: "fa-solid fa-shield-halved", icon_class: "ledger-icon" }
-                            span { class: "recap-defensive-name", "{name}" }
+                            span { "{name}" }
                             span { class: "recap-defensive-ago", "-{ago}" }
                         }
                     }

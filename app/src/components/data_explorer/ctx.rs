@@ -114,6 +114,8 @@ pub(super) struct ExplorerCtx {
     pub dt_summary: Signal<Option<DamageTakenSummary>>,
     /// Damage Taken shows the Defensives view instead of the ability table
     pub dt_defensives: Signal<bool>,
+    /// Typed over the ability table: comma-separated names, a row matching any is kept
+    pub ability_filter: Signal<String>,
     pub overview_table_data: Memo<OverviewTableData>,
     pub filtered_history: Memo<Vec<EncounterSummary>>,
     pub sections: Memo<AreaSections>,
@@ -235,6 +237,7 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
     // DamageTaken summary (shown above the ability table for a selected source)
     let dt_summary: Signal<Option<DamageTakenSummary>> = use_signal(|| None);
     let dt_defensives = use_signal(|| false);
+    let ability_filter = use_signal(String::new);
 
     // Memoized overview table data (rows + totals) - prevents recomputation on every render
     let overview_table_data = use_memo(move || {
@@ -295,7 +298,7 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
         let col = *sort_column.read();
         let dir = *sort_direction.read();
         let mode = *breakdown_mode.read();
-        group_abilities(&abilities.read(), col, dir, mode)
+        group_abilities(&abilities.read(), col, dir, mode, &ability_filter.read())
     });
 
     ExplorerCtx {
@@ -359,6 +362,7 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
         replay_jump,
         dt_summary,
         dt_defensives,
+        ability_filter,
         overview_table_data,
         filtered_history,
         sections,

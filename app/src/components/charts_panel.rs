@@ -14,8 +14,12 @@ use crate::components::echarts::{
     register_brush_handler, set_chart_option,
 };
 use crate::components::mirror_names::{display_id, display_name};
+use crate::theme::ActiveTheme;
 use crate::utils::{css_var, js_set};
 use baras_types::formatting;
+
+/// Fill under a series line: its own colour, this opaque
+const AREA_OPACITY: f64 = 0.15;
 
 /// Sort column for the effects table.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -182,7 +186,6 @@ fn build_time_series_option(
     title: &str,
     color: &str,
     secondary_color: Option<&str>,
-    fill_color: &str,
     effect_windows: &[(i64, EffectWindow, &str)], // (effect_id, window, color)
     y_axis_name: &str,
     animate: bool,
@@ -317,7 +320,8 @@ fn build_time_series_option(
 
     // Area style with matching fill color (higher opacity)
     let area_style = js_sys::Object::new();
-    js_set(&area_style, "color", &JsValue::from_str(fill_color));
+    js_set(&area_style, "color", &JsValue::from_str(color));
+    js_set(&area_style, "opacity", &JsValue::from_f64(AREA_OPACITY));
     js_set(&series, "areaStyle", &area_style);
 
     // Data points from dense array
@@ -538,15 +542,17 @@ fn build_hp_chart_option(
     js_set(&series, "encode", &encode);
 
     // Series color drives the tooltip marker; lineStyle alone leaves it on the palette
-    js_set(&series, "color", &JsValue::from_str("#f1c40f"));
+    let hp_color = css_var("--text-yellow");
+    js_set(&series, "color", &JsValue::from_str(&hp_color));
     let line_style = js_sys::Object::new();
-    js_set(&line_style, "color", &JsValue::from_str("#f1c40f"));
+    js_set(&line_style, "color", &JsValue::from_str(&hp_color));
     js_set(&line_style, "width", &JsValue::from_f64(2.0));
     js_set(&series, "lineStyle", &line_style);
 
     // Gradient fill
     let area_style = js_sys::Object::new();
-    js_set(&area_style, "color", &JsValue::from_str("rgba(241, 196, 15, 0.15)"));
+    js_set(&area_style, "color", &JsValue::from_str(&hp_color));
+    js_set(&area_style, "opacity", &JsValue::from_f64(AREA_OPACITY));
     js_set(&series, "areaStyle", &area_style);
 
     // Data is already forward-filled by the backend query
@@ -595,15 +601,17 @@ fn build_hp_chart_option(
         js_set(&eht_series, "yAxisIndex", &JsValue::from_f64(1.0));
 
         // Thin green line
-        js_set(&eht_series, "color", &JsValue::from_str("#2ecc71"));
+        let eht_color = css_var("--metric-healing");
+        js_set(&eht_series, "color", &JsValue::from_str(&eht_color));
         let eht_line_style = js_sys::Object::new();
-        js_set(&eht_line_style, "color", &JsValue::from_str("#2ecc71"));
+        js_set(&eht_line_style, "color", &JsValue::from_str(&eht_color));
         js_set(&eht_line_style, "width", &JsValue::from_f64(1.0));
         js_set(&eht_series, "lineStyle", &eht_line_style);
 
         // Subtle green area fill
         let eht_area_style = js_sys::Object::new();
-        js_set(&eht_area_style, "color", &JsValue::from_str("rgba(46, 204, 113, 0.15)"));
+        js_set(&eht_area_style, "color", &JsValue::from_str(&eht_color));
+        js_set(&eht_area_style, "opacity", &JsValue::from_f64(AREA_OPACITY));
         js_set(&eht_series, "areaStyle", &eht_area_style);
 
         let eht_arr = js_sys::Array::new();
@@ -891,7 +899,12 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
     });
 
     // Update charts when data changes - read signals inside effect to track dependencies
+    let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
+        // Colours resolve from CSS when the options are built: redraw when the theme flips
+        if let Some(ActiveTheme(t)) = active_theme {
+            t.read();
+        }
         // Read all reactive signals to establish dependencies
         let show_dps_val = *show_dps.read();
         let show_hps_val = *show_hps.read();
@@ -938,9 +951,8 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                     &dps,
                     None,
                     "DPS",
-                    "#e74c3c",
+                    &css_var("--metric-damage"),
                     None,
-                    "rgba(231, 76, 60, 0.15)",
                     &windows,
                     "DPS",
                     false,
@@ -956,9 +968,8 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                     &hps,
                     ehps_ref,
                     "HPS",
-                    "#2ecc71",
-                    Some("#3498db"),
-                    "rgba(46, 204, 113, 0.15)",
+                    &css_var("--metric-healing"),
+                    Some(&css_var("--metric-effective-healing")),
                     &windows,
                     "HPS",
                     false,
@@ -973,9 +984,8 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                     &dtps,
                     None,
                     "DTPS",
-                    "#e67e22",
+                    &css_var("--metric-taken"),
                     None,
-                    "rgba(230, 126, 34, 0.15)",
                     &windows,
                     "DTPS",
                     false,
@@ -1005,9 +1015,8 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                         &dps,
                         None,
                         "DPS",
-                        "#e74c3c",
+                        &css_var("--metric-damage"),
                         None,
-                        "rgba(231, 76, 60, 0.15)",
                         &windows,
                         "DPS",
                         false,
@@ -1025,9 +1034,8 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                         &hps,
                         ehps_ref,
                         "HPS",
-                        "#2ecc71",
-                        Some("#3498db"),
-                        "rgba(46, 204, 113, 0.15)",
+                        &css_var("--metric-healing"),
+                        Some(&css_var("--metric-effective-healing")),
                         &windows,
                         "HPS",
                         false,
@@ -1044,9 +1052,8 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                         &dtps,
                         None,
                         "DTPS",
-                        "#e67e22",
+                        &css_var("--metric-taken"),
                         None,
-                        "rgba(230, 126, 34, 0.15)",
                         &windows,
                         "DTPS",
                         false,
@@ -1310,7 +1317,7 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
                                                         }
                                                         selected_effects.set(effects);
                                                     },
-                                                    td { class: "effect-name-cell", title: "{effect.effect_name}",
+                                                    td { title: "{effect.effect_name}",
                                                         div { class: "effect-name-inner",
                                                             AbilityIcon { key: "{icon_id}", ability_id: display_id(icon_id), size: 16 }
                                                             if effect.effect_name.is_empty() {

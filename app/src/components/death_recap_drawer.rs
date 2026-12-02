@@ -301,7 +301,7 @@ fn DamageTakenTable(rows: Vec<DeathRecapDamageSource>, european: bool, roster: V
     let fmt = move |n: i64| formatting::format_compact(n, european);
 
     rsx! {
-        div { class: "recap-table-wrap",
+        div {
             if rows.is_empty() {
                 div { class: "recap-empty", "No damage taken in window" }
             } else {
@@ -371,7 +371,7 @@ fn HealingReceivedTable(rows: Vec<DeathRecapHealSource>, european: bool, roster:
     let fmt = move |n: i64| formatting::format_compact(n, european);
 
     rsx! {
-        div { class: "recap-table-wrap",
+        div {
             if rows.is_empty() {
                 div { class: "recap-empty", "No healing received in window" }
             } else {
@@ -504,11 +504,11 @@ fn hp_sparkline(r: &DeathRecap) -> Element {
                         vector_effect: "non-scaling-stroke",
                     }
                 }
-                polygon { points: "{area_pts}", fill: "rgba(95, 217, 142, 0.12)" }
+                polygon { points: "{area_pts}", style: "fill: color-mix(in srgb, var(--color-success) 12%, transparent)" }
                 polyline {
                     points: "{line_pts}",
                     fill: "none",
-                    stroke: "#5fd98e",
+                    style: "stroke: var(--color-success)",
                     stroke_width: "2",
                 }
                 line {
@@ -516,7 +516,7 @@ fn hp_sparkline(r: &DeathRecap) -> Element {
                     y1: "{death_top}",
                     x2: "{death_x}",
                     y2: "{SPARK_H}",
-                    stroke: "#ff4a4a",
+                    style: "stroke: var(--swtor-red)",
                     stroke_width: "1.5",
                 }
             }

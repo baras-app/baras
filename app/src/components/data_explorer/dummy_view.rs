@@ -82,7 +82,7 @@ fn StatCard(label: &'static str, value: String, pct: Option<u8>, source: RatingS
 fn ability_cell(id: i64, name: &str) -> Element {
     let (id, name) = (display_id(id), display_name(id, name));
     rsx! {
-        td { class: "effect-name-cell", title: "{name}",
+        td { title: "{name}",
             div { class: "effect-name-inner",
                 AbilityIcon { key: "{id}", ability_id: id, size: 16 }
                 span { class: "effect-name-text", "{name}" }

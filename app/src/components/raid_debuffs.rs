@@ -121,7 +121,7 @@ pub fn RaidDebuffsView(
     };
 
     rsx! {
-        div { class: "uptime-view raid-debuffs-view fade-in",
+        div { class: "uptime-view fade-in",
             div { class: "uptime-toolbar",
                 span { class: "uptime-title", "Raid debuffs on enemies" }
                 BossesOnlyToggle { has_boss, state }
@@ -129,7 +129,7 @@ pub fn RaidDebuffsView(
             if rows.is_empty() {
                 div { class: "uptime-empty", "No enemies attacked in this range" }
             } else {
-                div { class: "overview-table-box uptime-table-box raid-debuffs-box",
+                div { class: "overview-table-box uptime-table-box",
                     table { class: "overview-table uptime-table raid-debuffs-table",
                         thead {
                             tr { class: "raid-debuff-groups",

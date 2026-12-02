@@ -149,6 +149,30 @@
   color: var(--text-primary);
 }
 
+/* ─── from data-explorer.css ───────────────────────────────────────────────────── */
+/* --bg-dark is the darkest light surface: muted and coloured header text is
+   tuned for paler ones, so the header band takes the card header's shade */
+:root[data-scheme="light"] {
+  --table-head-bg: var(--bg-card-header);
+}
+
+/* The dark tints muddy a white well and pull the green and red text under them */
+:root[data-scheme="light"] .log-damage-row {
+  background: hsla(0, 60%, 45%, 0.06);
+}
+
+:root[data-scheme="light"] .log-damage-row:nth-child(even) {
+  background: hsla(0, 60%, 45%, 0.1);
+}
+
+:root[data-scheme="light"] .log-heal-row {
+  background: hsla(120, 50%, 35%, 0.06);
+}
+
+:root[data-scheme="light"] .log-heal-row:nth-child(even) {
+  background: hsla(120, 50%, 35%, 0.1);
+}
+
 /* ─── from replay.css ──────────────────────────────────────────────────────────── */
 /* The game's maps are drawn for a dark backdrop: the canvas and the strip over it keep the
    dark theme's colours in light mode (the light theme's gold and blue are too dark on it) */
