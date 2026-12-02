@@ -149,7 +149,9 @@ impl ShieldTracker {
             if take <= 0 {
                 continue;
             }
-            shield.remaining = shield.remaining.saturating_sub(take);
+            if shield.remaining != i64::MAX {
+                shield.remaining -= take;
+            }
             if full && let Some(c) = &mut shield.charges {
                 *c = c.saturating_sub(1);
             }
