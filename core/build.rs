@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
 use std::io::{BufWriter, Write};
@@ -26,6 +26,7 @@ fn main() {
     generate_taunt_effects_map(&out_dir);
     generate_pvp_areas(&out_dir);
     generate_npc_radii(&out_dir);
+    generate_shields(&out_dir);
 
     println!("cargo:rerun-if-changed=data/pvp_areas.csv");
     println!("cargo:rerun-if-changed=data/off_gcd_extra.txt");
@@ -673,6 +674,97 @@ fn generate_taunt_effects_map(out_dir: &str) {
         file,
         "pub static TAUNT_EFFECTS: phf::Map<i64, bool> = {};",
         builder.build()
+    )
+    .unwrap();
+}
+
+/// Shield absorb tables from effect_data.csv:
+/// - `SHIELDS`: exact effect IDs
+/// - `SHIELD_BASES`: base ability IDs of unnamed absorb effects
+/// - `SHIELD_ABILITY_NAMED_EFFECTS`: other named effects of those abilities, excluded from the base lookup
+fn generate_shields(out_dir: &str) {
+    let base = |id: i64| id & !0xFFFF_FFFF;
+    let csv = fs::read_to_string("data/effect_data.csv").expect("failed to read effect_data.csv");
+    let mut lines = csv.trim_start_matches('\u{feff}').lines();
+    let header = split_csv_line(lines.next().expect("effect_data.csv is empty"));
+    let col = |name: &str| {
+        header
+            .iter()
+            .position(|h| h == name)
+            .unwrap_or_else(|| panic!("no {name} column"))
+    };
+    let (eid, fqn, own_name, absorbs) = (
+        col("effect_id"),
+        col("ability_fqn"),
+        col("has_own_name"),
+        col("absorbs_damage"),
+    );
+    // Pool terms, in ShieldInfo field order
+    let terms = [
+        "absorb_std_health_pct",
+        "absorb_healing_coeff",
+        "absorb_std_rating_pct",
+        "absorb_flat",
+    ]
+    .map(col);
+    let num = |s: &str| s.parse::<f32>().unwrap_or(0.0);
+    let info = |t: [&str; 4]| {
+        format!(
+            "ShieldInfo {{ std_health_pct: {:?}f32, healing_coeff: {:?}f32, std_rating_pct: {:?}f32, flat: {:?}f32 }}",
+            num(t[0]),
+            num(t[1]),
+            num(t[2]),
+            num(t[3])
+        )
+    };
+
+    let rows: Vec<Vec<String>> = lines
+        .map(split_csv_line)
+        .filter(|f| f.len() > terms.iter().fold(absorbs, |m, &c| m.max(c)))
+        .collect();
+    let mut exact: BTreeMap<i64, String> = BTreeMap::new();
+    let mut bases: BTreeMap<i64, String> = BTreeMap::new();
+    for f in &rows {
+        let player = is_player_class(&f[fqn]) || f[fqn].starts_with("abl.itm.");
+        let Ok(id) = f[eid].parse::<i64>() else { continue };
+        if !player || f[absorbs] != "True" {
+            continue;
+        }
+        let value = info(terms.map(|c| f[c].as_str()));
+        if f[own_name] == "True" {
+            exact.entry(id).or_insert(value);
+        } else {
+            bases.entry(base(id)).or_insert(value);
+        }
+    }
+    let named: BTreeSet<i64> = rows
+        .iter()
+        .filter(|f| f[own_name] == "True" && f[absorbs] != "True")
+        .filter_map(|f| f[eid].parse::<i64>().ok())
+        .filter(|id| bases.contains_key(&base(*id)))
+        .collect();
+
+    let mut file = BufWriter::new(fs::File::create(Path::new(out_dir).join("shields.rs")).unwrap());
+    for (name, map) in [("SHIELDS", &exact), ("SHIELD_BASES", &bases)] {
+        let mut builder = phf_codegen::Map::new();
+        for (id, value) in map {
+            builder.entry(*id, value.clone());
+        }
+        writeln!(
+            file,
+            "pub static {name}: phf::Map<i64, ShieldInfo> = {};",
+            builder.build()
+        )
+        .unwrap();
+    }
+    let mut set = phf_codegen::Set::new();
+    for id in &named {
+        set.entry(*id);
+    }
+    writeln!(
+        file,
+        "pub static SHIELD_ABILITY_NAMED_EFFECTS: phf::Set<i64> = {};",
+        set.build()
     )
     .unwrap();
 }

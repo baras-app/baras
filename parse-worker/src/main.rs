@@ -17,7 +17,7 @@ mod backfill;
 
 use arrow::array::{
     ArrayBuilder, ArrayRef, BooleanBuilder, Float32Builder, Int32Builder, Int64Builder, ListArray, StringBuilder,
-    StructArray, TimestampMillisecondBuilder, UInt8Builder, UInt32Builder, UInt64Builder,
+    StructArray, TimestampMillisecondBuilder, UInt32Builder, UInt64Builder,
 };
 use arrow::buffer::{NullBuffer, OffsetBuffer};
 use arrow::datatypes::{DataType, Field, Fields, Schema, TimeUnit};
@@ -25,7 +25,6 @@ use arrow::record_batch::RecordBatch;
 use baras_core::combat_log::{CombatEvent, EntityType, LogParser};
 use baras_core::context::{parse_log_filename, resolve};
 use baras_core::dsl::{build_area_index, load_area_config, load_bosses_with_custom};
-use baras_core::game_data::defense_type;
 use baras_core::signal_processor::{
     EventProcessor, GameSignal, SignalHandler, check_counter_signal_triggers, check_counter_timer_triggers,
     check_entity_phase_transitions, check_timer_phase_transitions,
@@ -110,8 +109,7 @@ struct FastEncounterWriter {
     // Shield attribution context
     shield_effect_ids: Int64Builder,
     shield_source_ids: Int64Builder,
-    shield_positions: UInt8Builder,
-    shield_estimated_maxes: Int64Builder,
+    shield_amounts: Int64Builder,
     shield_list_offsets: Vec<Option<(usize, usize)>>,
     // Row count
     len: usize,
@@ -169,8 +167,7 @@ impl FastEncounterWriter {
             difficulty: StringBuilder::with_capacity(capacity, capacity * 8),
             shield_effect_ids: Int64Builder::with_capacity(capacity),
             shield_source_ids: Int64Builder::with_capacity(capacity),
-            shield_positions: UInt8Builder::with_capacity(capacity),
-            shield_estimated_maxes: Int64Builder::with_capacity(capacity),
+            shield_amounts: Int64Builder::with_capacity(capacity),
             shield_list_offsets: Vec::with_capacity(capacity),
             len: 0,
         }
@@ -264,31 +261,19 @@ impl FastEncounterWriter {
                 Some(cache.current_area.difficulty_name.as_str())
             });
 
-        // Shield attribution context - capture active shields for damage events with absorption
-        let is_natural_shield = event.details.defense_type_id == defense_type::SHIELD
-            && event.details.dmg_effective == event.details.dmg_amount;
-
-        if event.details.dmg_absorbed > 0 && !is_natural_shield {
-            if let Some(enc) = cache.current_encounter() {
-                let shields = enc.get_shield_context(event.target_entity.log_id, event.timestamp);
-                if !shields.is_empty() {
-                    let start = self.shield_effect_ids.len();
-                    for s in &shields {
-                        self.shield_effect_ids.append_value(s.effect_id);
-                        self.shield_source_ids.append_value(s.source_id);
-                        self.shield_positions.append_value(s.position);
-                        self.shield_estimated_maxes.append_value(s.estimated_max);
-                    }
-                    self.shield_list_offsets
-                        .push(Some((start, self.shield_effect_ids.len())));
-                } else {
-                    self.shield_list_offsets.push(None);
-                }
-            } else {
-                self.shield_list_offsets.push(None);
-            }
-        } else {
+        // Shield credits of this event (computed once by the processor)
+        let credits = cache.shields.credits();
+        if credits.is_empty() {
             self.shield_list_offsets.push(None);
+        } else {
+            let start = self.shield_effect_ids.len();
+            for c in credits {
+                self.shield_effect_ids.append_value(c.effect_id);
+                self.shield_source_ids.append_value(c.source_id);
+                self.shield_amounts.append_value(c.amount);
+            }
+            self.shield_list_offsets
+                .push(Some((start, self.shield_effect_ids.len())));
         }
 
         self.len += 1;
@@ -306,21 +291,19 @@ impl FastEncounterWriter {
 
         let schema = ENCOUNTER_SCHEMA.clone();
 
-        // Build the active_shields List<Struct> array
-        let active_shields_array = {
+        // Build the shield_credits List<Struct> array
+        let shield_credits_array = {
             let struct_fields = Fields::from(vec![
                 Field::new("effect_id", DataType::Int64, false),
                 Field::new("source_id", DataType::Int64, false),
-                Field::new("position", DataType::UInt8, false),
-                Field::new("estimated_max", DataType::Int64, false),
+                Field::new("amount", DataType::Int64, false),
             ]);
             let struct_array = StructArray::try_new(
                 struct_fields.clone(),
                 vec![
                     Arc::new(self.shield_effect_ids.finish()) as ArrayRef,
                     Arc::new(self.shield_source_ids.finish()) as ArrayRef,
-                    Arc::new(self.shield_positions.finish()) as ArrayRef,
-                    Arc::new(self.shield_estimated_maxes.finish()) as ArrayRef,
+                    Arc::new(self.shield_amounts.finish()) as ArrayRef,
                 ],
                 None,
             )
@@ -402,7 +385,7 @@ impl FastEncounterWriter {
             Arc::new(self.area_name.finish()),
             Arc::new(self.boss_name.finish()),
             Arc::new(self.difficulty.finish()),
-            Arc::new(active_shields_array),
+            Arc::new(shield_credits_array),
         ];
 
         self.len = 0;
@@ -470,16 +453,15 @@ impl FastEncounterWriter {
             Field::new("area_name", DataType::Utf8, false),
             Field::new("boss_name", DataType::Utf8, true),
             Field::new("difficulty", DataType::Utf8, true),
-            // Shield attribution context
+            // Shield attribution
             Field::new(
-                "active_shields",
+                "shield_credits",
                 DataType::List(Arc::new(Field::new(
                     "item",
                     DataType::Struct(Fields::from(vec![
                         Field::new("effect_id", DataType::Int64, false),
                         Field::new("source_id", DataType::Int64, false),
-                        Field::new("position", DataType::UInt8, false),
-                        Field::new("estimated_max", DataType::Int64, false),
+                        Field::new("amount", DataType::Int64, false),
                     ])),
                     true,
                 ))),

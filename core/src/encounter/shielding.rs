@@ -1,160 +1,211 @@
-//! Simple FIFO shield attribution.
-//!
-//! The combat log's `dmg_absorbed` shows the TOTAL absorbed by all active shields.
-//! We use simple FIFO attribution: credit all absorbed damage to whoever applied
-//! the first (oldest) active shield.
-//!
-//! If no shields are active, we check for recently closed shields (500ms grace window)
-//! to handle timing edge cases.
+//! Shield absorb attribution: splits each absorbed amount across the target's
+//! live shields and credits their casters.
 
-use super::CombatEncounter;
-use crate::combat_log::CombatEvent;
-use crate::game_data::get_shield_info;
 use chrono::NaiveDateTime;
+use hashbrown::HashMap;
 
-/// Grace period for attributing absorption to a recently closed shield
-const RECENTLY_CLOSED_GRACE_MS: i64 = 500;
+use crate::game_data::{base_ability_id, get_shield_info};
 
-/// Shield context stored per damage event for attribution at query time.
-/// Sorted by FIFO order (position 1 = first applied).
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct ShieldContext {
-    /// Shield effect ID
+/// Removed shields stay creditable this long
+const REMOVED_GRACE_MS: i64 = 1_000;
+/// Window after a removal for a breaking hit with no absorbed amount
+const UNLOGGED_BREAK_MS: i64 = 50;
+/// Unremoved shields stay creditable this long after their last apply or recast
+const UNREMOVED_TIMEOUT_MS: i64 = 30_000;
+/// Window for a shield cast's ApplyEffect after its AbilityActivate
+const RECAST_APPLY_MS: i64 = 50;
+
+/// Absorbed damage credited to one shield's caster
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShieldCredit {
     pub effect_id: i64,
-    /// Source entity ID (who applied the shield)
     pub source_id: i64,
-    /// FIFO position (1 = first applied, 2 = second, etc.)
-    pub position: u8,
-    /// Estimated max absorb capacity (0 if unknown/unlimited)
-    pub estimated_max: i64,
+    pub amount: i64,
 }
 
-/// Lightweight shield reference for attribution without borrowing issues
-struct ActiveShield {
+#[derive(Debug, Clone)]
+struct ShieldInstance {
+    effect_id: i64,
     source_id: i64,
+    applied_at: NaiveDateTime,
+    removed_at: Option<NaiveDateTime>,
+    /// Estimated absorb left; `i64::MAX` for unlimited shields
+    remaining: i64,
+    /// Fully absorbed hits left for charge-based shields (Decoy, Ballistic Dampers)
+    charges: Option<u32>,
 }
 
-impl CombatEncounter {
-    /// Process a damage event that has absorption.
-    /// Credits all absorbed damage to the first (oldest) active shield using FIFO.
-    pub fn attribute_shield_absorption(&mut self, event: &CombatEvent) {
-        let absorbed = event.details.dmg_absorbed as i64;
-        if absorbed == 0 {
-            return;
-        }
-
-        let target_id = event.target_entity.log_id;
-
-        // Find the first active shield (FIFO - oldest applied)
-        if let Some(first_shield) = self.get_first_active_shield(target_id, event.timestamp) {
-            self.credit_shielding(first_shield.source_id, absorbed);
-        } else {
-            // No active shields - try recently closed (grace window)
-            self.credit_recently_closed_shield(target_id, absorbed, event.timestamp);
-        }
+impl ShieldInstance {
+    fn is_live(&self, at: NaiveDateTime) -> bool {
+        let removed_ok = self
+            .removed_at
+            .is_none_or(|r| at.signed_duration_since(r).num_milliseconds() <= REMOVED_GRACE_MS);
+        removed_ok
+            && self.charges != Some(0)
+            && at.signed_duration_since(self.applied_at).num_milliseconds() <= UNREMOVED_TIMEOUT_MS
     }
+}
 
-    /// Get the first (oldest) active shield for a target
-    fn get_first_active_shield(&self, target_id: i64, timestamp: NaiveDateTime) -> Option<ActiveShield> {
-        let effects = self.effects.get(&target_id)?;
+/// Session-scoped, so shields cast before a pull still count in it
+#[derive(Debug, Clone, Default)]
+pub struct ShieldTracker {
+    /// Target log id → its shields in cast order
+    targets: HashMap<i64, Vec<ShieldInstance>>,
+    /// Credits of the current event (cleared on every damage line)
+    credits: Vec<ShieldCredit>,
+    /// Shield cast (caster, ability id, time) still waiting for its ApplyEffect
+    pending_recast: Option<(i64, i64, NaiveDateTime)>,
+}
 
-        effects
-            .iter()
-            .filter(|e| e.is_shield && e.applied_at < timestamp && e.removed_at.is_none_or(|r| r >= timestamp))
-            .min_by_key(|e| e.applied_at)
-            .map(|e| ActiveShield { source_id: e.source_id })
-    }
-
-    /// Credit absorption to a recently closed shield within the grace window
-    fn credit_recently_closed_shield(&mut self, target_id: i64, absorbed: i64, timestamp: NaiveDateTime) {
-        let Some(effects) = self.effects.get(&target_id) else {
+impl ShieldTracker {
+    /// `charges`: the apply line's charge count (0 when it has none)
+    pub fn apply(&mut self, target_id: i64, effect_id: i64, source_id: i64, charges: i32, at: NaiveDateTime) {
+        let Some(info) = get_shield_info(effect_id) else {
             return;
         };
+        if self
+            .pending_recast
+            .is_some_and(|(src, ability, _)| src == source_id && base_ability_id(ability) == base_ability_id(effect_id))
+        {
+            self.pending_recast = None;
+        }
+        let shields = self.targets.entry(target_id).or_default();
+        shields.retain(|s| s.is_live(at) && !(s.effect_id == effect_id && s.source_id == source_id));
+        shields.push(ShieldInstance {
+            effect_id,
+            source_id,
+            applied_at: at,
+            removed_at: None,
+            remaining: info.capacity().unwrap_or(i64::MAX),
+            charges: (charges > 0).then_some(charges as u32),
+        });
+    }
 
-        // Find a shield that was recently closed (within grace period)
-        let recent_shield = effects
-            .iter()
-            .filter(|e| e.is_shield)
-            .filter(|e| {
-                e.removed_at
-                    .map(|removed| {
-                        let delta = timestamp.signed_duration_since(removed).num_milliseconds();
-                        (0..=RECENTLY_CLOSED_GRACE_MS).contains(&delta)
-                    })
-                    .unwrap_or(false)
-            })
-            .max_by_key(|e| e.removed_at);
-
-        if let Some(shield) = recent_shield {
-            self.credit_shielding(shield.source_id, absorbed);
+    /// A shield cast with no ApplyEffect following it refreshes the caster's most
+    /// recently applied instance (see [`Self::resolve_recast`])
+    pub fn recast(&mut self, source_id: i64, ability_id: i64, at: NaiveDateTime) {
+        if get_shield_info(ability_id).is_some() {
+            self.pending_recast = Some((source_id, ability_id, at));
         }
     }
 
-    /// Add absorption credit to an entity's shielding_given metric
-    fn credit_shielding(&mut self, source_id: i64, amount: i64) {
-        if amount <= 0 {
+    /// Refresh for a pending recast whose ApplyEffect window has passed
+    pub fn resolve_recast(&mut self, at: NaiveDateTime) {
+        let Some((source_id, ability_id, cast_at)) = self.pending_recast else {
+            return;
+        };
+        if at.signed_duration_since(cast_at).num_milliseconds() <= RECAST_APPLY_MS {
             return;
         }
-        self.accumulated_data.entry(source_id).or_default().shielding_given += amount;
+        self.pending_recast = None;
+        let base = base_ability_id(ability_id);
+        let latest = self
+            .targets
+            .values_mut()
+            .flat_map(|shields| shields.iter_mut())
+            .filter(|s| s.source_id == source_id && s.removed_at.is_none() && base_ability_id(s.effect_id) == base)
+            .max_by_key(|s| s.applied_at);
+        if let Some(shield) = latest
+            && let Some(info) = get_shield_info(shield.effect_id)
+        {
+            shield.applied_at = cast_at;
+            shield.remaining = info.capacity().unwrap_or(i64::MAX);
+        }
     }
 
-    /// Get shield context for a target at a given timestamp.
-    /// Returns active shields + recently closed shields (grace window) as ShieldContext vec.
-    /// Used for parquet storage to enable simple attribution at query time.
-    ///
-    /// Grace window shields are ALWAYS included (not just when 0 active shields),
-    /// because they may have contributed to absorption due to log timing.
-    pub fn get_shield_context(&self, target_id: i64, timestamp: NaiveDateTime) -> Vec<ShieldContext> {
-        let Some(effects) = self.effects.get(&target_id) else {
-            return Vec::new();
+    pub fn remove(&mut self, target_id: i64, effect_id: i64, source_id: i64, at: NaiveDateTime) {
+        if let Some(shield) = self.targets.get_mut(&target_id).and_then(|shields| {
+            shields
+                .iter_mut()
+                .find(|s| s.effect_id == effect_id && s.source_id == source_id && s.removed_at.is_none())
+        }) {
+            shield.removed_at = Some(at);
+        }
+    }
+
+    /// Split one damage line's absorbed amount across the target's shields.
+    /// `full`: the whole hit was absorbed (spends a charge).
+    /// The credits stay readable through [`Self::credits`] until the next call.
+    pub fn attribute(&mut self, target_id: i64, absorbed: i64, full: bool, at: NaiveDateTime) -> &[ShieldCredit] {
+        self.credits.clear();
+        if absorbed <= 0 {
+            return &self.credits;
+        }
+        let Some(shields) = self.targets.get_mut(&target_id) else {
+            return &self.credits;
         };
+        shields.retain(|s| s.is_live(at));
+        if shields.is_empty() {
+            self.targets.remove(&target_id);
+            return &self.credits;
+        }
+        // Unlimited first, then cast order (stable sort)
+        shields.sort_by_key(|s| s.remaining != i64::MAX);
 
-        // Collect active shields
-        let mut shields: Vec<_> = effects
-            .iter()
-            .filter(|e| e.is_shield && e.applied_at < timestamp && e.removed_at.is_none_or(|r| r >= timestamp))
-            .collect();
-
-        // ALWAYS include recently closed shields (grace window)
-        // These may have contributed to absorption due to log timing issues
-        for effect in effects.iter() {
-            if !effect.is_shield {
+        let last = shields.len() - 1;
+        let mut left = absorbed;
+        for (i, shield) in shields.iter_mut().enumerate() {
+            let take = if i == last { left } else { left.min(shield.remaining) };
+            if take <= 0 {
                 continue;
             }
-            let Some(removed) = effect.removed_at else {
-                continue;
-            };
-            let delta = timestamp.signed_duration_since(removed).num_milliseconds();
-            if (0..RECENTLY_CLOSED_GRACE_MS).contains(&delta) {
-                // Don't add duplicates (shield might already be in active list at boundary)
-                if !shields.iter().any(|s| {
-                    s.effect_id == effect.effect_id
-                        && s.source_id == effect.source_id
-                        && s.applied_at == effect.applied_at
-                }) {
-                    shields.push(effect);
-                }
+            shield.remaining = shield.remaining.saturating_sub(take);
+            if full && let Some(c) = &mut shield.charges {
+                *c = c.saturating_sub(1);
+            }
+            left -= take;
+            match self
+                .credits
+                .iter_mut()
+                .find(|c| c.source_id == shield.source_id && c.effect_id == shield.effect_id)
+            {
+                Some(c) => c.amount += take,
+                None => self.credits.push(ShieldCredit {
+                    effect_id: shield.effect_id,
+                    source_id: shield.source_id,
+                    amount: take,
+                }),
+            }
+            if left == 0 {
+                break;
             }
         }
+        &self.credits
+    }
 
-        // Sort by application time (FIFO)
-        shields.sort_by_key(|s| s.applied_at);
+    /// Credit the remaining pool of each shield that just broke on the target
+    pub fn attribute_unlogged_break(&mut self, target_id: i64, at: NaiveDateTime) -> &[ShieldCredit] {
+        self.credits.clear();
+        let Some(shields) = self.targets.get_mut(&target_id) else {
+            return &self.credits;
+        };
+        for shield in shields.iter_mut() {
+            let broke = shield
+                .removed_at
+                .is_some_and(|r| at.signed_duration_since(r).num_milliseconds() <= UNLOGGED_BREAK_MS);
+            if broke && shield.remaining > 0 && shield.remaining != i64::MAX {
+                self.credits.push(ShieldCredit {
+                    effect_id: shield.effect_id,
+                    source_id: shield.source_id,
+                    amount: shield.remaining,
+                });
+                shield.remaining = 0;
+            }
+        }
+        &self.credits
+    }
 
-        // Convert to ShieldContext with position and estimated_max
-        shields
-            .into_iter()
-            .enumerate()
-            .map(|(idx, e)| {
-                let estimated_max = get_shield_info(e.effect_id)
-                    .and_then(|info| info.estimated_absorb())
-                    .unwrap_or(0);
-                ShieldContext {
-                    effect_id: e.effect_id,
-                    source_id: e.source_id,
-                    position: (idx + 1) as u8,
-                    estimated_max,
-                }
-            })
-            .collect()
+    /// Credits of the last [`Self::attribute`] call
+    pub fn credits(&self) -> &[ShieldCredit] {
+        &self.credits
+    }
+
+    pub fn clear_credits(&mut self) {
+        self.credits.clear();
+    }
+
+    pub fn clear(&mut self) {
+        self.targets.clear();
+        self.credits.clear();
     }
 }

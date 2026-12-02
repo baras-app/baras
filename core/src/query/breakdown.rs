@@ -487,16 +487,16 @@ impl EncounterQuery<'_> {
                 SELECT
                     CAST(shield['effect_id'] AS BIGINT) as shield_eid
                     {select_src},
-                    SUM(CAST(dmg_absorbed AS BIGINT)) as total_absorbed,
+                    SUM(CAST(shield['amount'] AS BIGINT)) as total_absorbed,
                     COUNT(*) as hit_count
                 FROM (
-                    SELECT dmg_absorbed, UNNEST(active_shields) as shield
+                    SELECT UNNEST(shield_credits) as shield
                     FROM events
-                    WHERE dmg_absorbed > 0 AND cardinality(active_shields) > 0
+                    WHERE cardinality(shield_credits) > 0
                       {inner_target_filter}
                       {time_filter}
                 )
-                WHERE CAST(shield['position'] AS BIGINT) = 1
+                WHERE TRUE
                   {shield_source_filter}
                 GROUP BY shield['effect_id']{group_src}
             )
@@ -757,7 +757,7 @@ impl EncounterQuery<'_> {
                        SUM(dmg_absorbed) as shield_total,
                        MIN(combat_time_secs) as first_hit
                 FROM events
-                WHERE dmg_absorbed > 0 AND cardinality(active_shields) > 0 {time_filter}
+                WHERE cardinality(shield_credits) > 0 {time_filter}
                 GROUP BY {name_col}, {id_col}
             )
             SELECT COALESCE(h.{name_col}, s.{name_col}) as {name_col},
@@ -774,9 +774,8 @@ impl EncounterQuery<'_> {
             )
         } else if is_healing_outgoing {
             // Outgoing healing credits shielding to the shield's caster, not to the
-            // source of the absorbed-damage event. Attribute via the pre-computed
-            // `active_shields` column (FIFO: position=1 holds the full dmg_absorbed),
-            // mirroring query_shield_attribution in overview.rs.
+            // source of the absorbed-damage event, via the parse-time `shield_credits`
+            // column (mirrors query_shield_attribution in overview.rs).
             let time_filter = time_range
                 .map(|tr| format!("AND {}", tr.sql_filter()))
                 .unwrap_or_default();
@@ -792,13 +791,12 @@ impl EncounterQuery<'_> {
             ),
             shield_raw AS (
                 SELECT CAST(shield['source_id'] AS BIGINT) as sid,
-                       CAST(dmg_absorbed AS BIGINT) as absorbed
+                       CAST(shield['amount'] AS BIGINT) as absorbed
                 FROM (
-                    SELECT dmg_absorbed, UNNEST(active_shields) as shield
+                    SELECT UNNEST(shield_credits) as shield
                     FROM events
-                    WHERE dmg_absorbed > 0 AND cardinality(active_shields) > 0 {time_filter}
+                    WHERE cardinality(shield_credits) > 0 {time_filter}
                 )
-                WHERE CAST(shield['position'] AS BIGINT) = 1
             ),
             entities AS (
                 SELECT source_id, MIN(source_name) as source_name,
@@ -964,7 +962,7 @@ impl EncounterQuery<'_> {
             return Ok(DamageTakenSummary::default());
         }
 
-        // Absorbed self vs given: use UNNEST on active_shields, credit position=1
+        // Absorbed self vs given, from the parse-time shield credits
         let target_id = match target_id {
             Some(id) => id,
             None => self
@@ -988,15 +986,14 @@ impl EncounterQuery<'_> {
                 r#"
             SELECT
                 CASE WHEN CAST(shield['source_id'] AS BIGINT) = {target_id} THEN 'self' ELSE 'given' END as source_type,
-                SUM(CAST(dmg_absorbed AS DOUBLE)) as absorbed
+                SUM(CAST(shield['amount'] AS DOUBLE)) as absorbed
             FROM (
-                SELECT dmg_absorbed, UNNEST(active_shields) as shield
+                SELECT UNNEST(shield_credits) as shield
                 FROM events
                 WHERE {target_filter}
-                  AND dmg_absorbed > 0 AND cardinality(active_shields) > 0
+                  AND cardinality(shield_credits) > 0
                   {time_filter} {entity_filter}
             )
-            WHERE CAST(shield['position'] AS BIGINT) = 1
             GROUP BY source_type
             "#,
             ))
