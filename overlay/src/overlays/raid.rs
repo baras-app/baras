@@ -10,7 +10,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData, RaidRegistryAction};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::stepper::{Stepper, StepperId};
-use crate::widgets::{colors, draw_icon_wipe};
+use crate::widgets::{colors, draw_icon_veil, draw_icon_wipe};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Player Role
@@ -1542,7 +1542,13 @@ impl RaidOverlay {
 
             // Wipedown (icon or colored square): dims from the top as time runs out
             if effect.duration.is_some() && effect.expires_at.is_some() {
-                draw_icon_wipe(&mut self.frame, ex, ey, effect_size, 1.0 - effect.fill_percent());
+                let dimmed = 1.0 - effect.fill_percent();
+                if has_icon {
+                    draw_icon_wipe(&mut self.frame, ex, ey, effect_size, dimmed);
+                } else {
+                    // A colored square's own fill marks the front: no line
+                    draw_icon_veil(&mut self.frame, ex, ey, effect_size, dimmed);
+                }
             }
 
             // Thin border outline for visibility; opt-in colored borders use the
