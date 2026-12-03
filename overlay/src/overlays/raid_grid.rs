@@ -21,12 +21,30 @@ pub fn grown_size(width: u32, height: u32, old: RaidGridLayout, new: RaidGridLay
     (w.round().max(1.0) as u32, h.round().max(1.0) as u32)
 }
 
-/// Cap `(width, height)` to the monitor, then shift `(x, y)` so the window lies inside it
-pub(crate) fn fit_to_monitor(x: i32, y: i32, width: u32, height: u32, monitor: &MonitorInfo) -> (i32, i32, u32, u32) {
+/// Cap `(width, height)` to the monitor, then shift `(x, y)` so the window lies inside it.
+/// A window flush against the right or bottom edge stays flush, so a grid placed
+/// against that edge stays there as it grows and shrinks. A grid the edge pushed
+/// inward while growing counts as flush once it touches it.
+pub(crate) fn fit_to_monitor(
+    (x, y): (i32, i32),
+    (old_width, old_height): (u32, u32),
+    (width, height): (u32, u32),
+    monitor: &MonitorInfo,
+) -> (i32, i32, u32, u32) {
     let width = width.min(monitor.width);
     let height = height.min(monitor.height);
     let right = monitor.x + monitor.width as i32;
     let bottom = monitor.y + monitor.height as i32;
+    let x = if x + old_width as i32 >= right {
+        right - width as i32
+    } else {
+        x
+    };
+    let y = if y + old_height as i32 >= bottom {
+        bottom - height as i32
+    } else {
+        y
+    };
     let x = x.min(right - width as i32).max(monitor.x);
     let y = y.min(bottom - height as i32).max(monitor.y);
     (x, y, width, height)

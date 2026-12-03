@@ -513,7 +513,10 @@ impl OverlayPlatform for MacOSOverlay {
 
     fn set_position(&mut self, x: i32, y: i32) {
         let monitors = self.get_monitors();
-        let (cx, cy) = super::clamp_to_virtual_screen(x, y, self.width, self.height, &monitors);
+        // The pending size is the window's frame: set_size applies it at once and
+        // only defers the buffer, so `height` would place a resized window wrong
+        let (width, height) = (self.pending_width, self.pending_height);
+        let (cx, cy) = super::clamp_to_virtual_screen(x, y, width, height, &monitors);
 
         if cx == self.x && cy == self.y {
             return;
@@ -523,7 +526,7 @@ impl OverlayPlatform for MacOSOverlay {
         self.y = cy;
         self.position_dirty = true;
 
-        let macos_y = self.convert_y(cy, self.height);
+        let macos_y = self.convert_y(cy, height);
         let point = NSPoint::new(cx as f64, macos_y);
         self.window.setFrameOrigin(point);
     }

@@ -1090,8 +1090,10 @@ impl OverlayManager {
                 // Positions are stored relative to their target monitor
                 let (abs_x, abs_y) =
                     platform::resolve_absolute_position(pos.x, pos.y, pos.monitor_id.as_deref(), &monitors);
-                let _ = tx.send(OverlayCommand::SetPosition(abs_x, abs_y)).await;
+                // Size first: set_position clamps to the screen with the current size, so
+                // a bottom-flush overlay that is shorter in this profile would be pushed up
                 let _ = tx.send(OverlayCommand::SetSize(pos.width, pos.height)).await;
+                let _ = tx.send(OverlayCommand::SetPosition(abs_x, abs_y)).await;
             }
 
             // Send config update. The saved size above already fits the saved grid.

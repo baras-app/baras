@@ -843,7 +843,12 @@ impl RaidOverlay {
             );
             let monitor = self.frame.window().current_monitor();
             let (x, y, w, h) = match &monitor {
-                Some(m) => super::raid_grid::fit_to_monitor(self.frame.x(), self.frame.y(), w, h, m),
+                Some(m) => super::raid_grid::fit_to_monitor(
+                    (self.frame.x(), self.frame.y()),
+                    (self.frame.width(), self.frame.height()),
+                    (w, h),
+                    m,
+                ),
                 None => (self.frame.x(), self.frame.y(), w, h),
             };
             self.frame.set_size(w, h);
