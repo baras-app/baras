@@ -32,14 +32,25 @@ use super::{MonitorInfo, OverlayConfig, OverlayPlatform, PlatformError};
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub fn get_all_monitors() -> Vec<MonitorInfo> {
-    // SAFETY: This function is called from the main thread during overlay operations
-    let mtm = unsafe { MainThreadMarker::new_unchecked() };
+    match MainThreadMarker::new() {
+        Some(mtm) => monitors_on_main(mtm),
+        // AppKit is main-thread only: callers on async tasks hop over
+        // SAFETY: the closure runs on the main queue
+        None => dispatch::Queue::main().exec_sync(|| monitors_on_main(unsafe { MainThreadMarker::new_unchecked() })),
+    }
+}
 
+/// Height of the menu-bar screen, which anchors global coordinates (`mainScreen`
+/// is the screen with focus, and would shift every position with it)
+fn origin_screen_height(mtm: MainThreadMarker) -> Option<f64> {
+    NSScreen::screens(mtm).iter().next().map(|s| s.frame().size.height)
+}
+
+fn monitors_on_main(mtm: MainThreadMarker) -> Vec<MonitorInfo> {
     let screens = NSScreen::screens(mtm);
-    let Some(main_screen) = NSScreen::mainScreen(mtm) else {
+    let Some(origin_height) = origin_screen_height(mtm) else {
         return Vec::new();
     };
-    let main_frame = main_screen.frame();
 
     screens
         .iter()
@@ -49,7 +60,7 @@ pub fn get_all_monitors() -> Vec<MonitorInfo> {
             let name = screen.localizedName().to_string();
 
             // macOS origin is bottom-left, convert to top-left
-            let y = main_frame.size.height - frame.origin.y - frame.size.height;
+            let y = origin_height - frame.origin.y - frame.size.height;
 
             MonitorInfo {
                 id: format!("screen-{}", i),
@@ -391,16 +402,20 @@ impl OverlayPlatform for MacOSOverlay {
             // touch it here. Setting it per-overlay would strip the host app's
             // Dock icon and menu bar.
 
-            // Get main screen height for coordinate conversion
-            let main_screen = NSScreen::mainScreen(mtm).ok_or_else(|| PlatformError::Other("No main screen".into()))?;
-            let main_frame = main_screen.frame();
-            let main_screen_height = main_frame.size.height;
+            let main_screen_height =
+                origin_screen_height(mtm).ok_or_else(|| PlatformError::Other("No screen".into()))?;
+
+            // Saved positions are relative to their monitor; keep the window on a monitor
+            let monitors = monitors_on_main(mtm);
+            let (raw_x, raw_y) =
+                super::resolve_absolute_position(config.x, config.y, config.target_monitor_id.as_deref(), &monitors);
+            let (x, y) = super::ensure_visible_on_monitor(raw_x, raw_y, config.width, config.height, &monitors);
 
             // Convert position from top-left to bottom-left origin
-            let macos_y = main_screen_height - config.y as f64 - config.height as f64;
+            let macos_y = main_screen_height - y as f64 - config.height as f64;
 
             let rect = NSRect::new(
-                NSPoint::new(config.x as f64, macos_y),
+                NSPoint::new(x as f64, macos_y),
                 NSSize::new(config.width as f64, config.height as f64),
             );
 
@@ -457,8 +472,8 @@ impl OverlayPlatform for MacOSOverlay {
                 view,
                 width: config.width,
                 height: config.height,
-                x: config.x,
-                y: config.y,
+                x,
+                y,
                 pixel_data: vec![0u8; size],
                 bgra_buffer: vec![0u8; size],
                 click_through: config.click_through,
@@ -475,8 +490,8 @@ impl OverlayPlatform for MacOSOverlay {
                 interactive_region: None,
                 drag_start_x: 0.0,
                 drag_start_y: 0.0,
-                drag_start_win_x: config.x,
-                drag_start_win_y: config.y,
+                drag_start_win_x: x,
+                drag_start_win_y: y,
                 resize_start_x: 0.0,
                 resize_start_y: 0.0,
                 pending_width: config.width,
@@ -513,8 +528,7 @@ impl OverlayPlatform for MacOSOverlay {
 
     fn set_position(&mut self, x: i32, y: i32) {
         let monitors = self.get_monitors();
-        // The pending size is the window's frame: set_size applies it at once and
-        // only defers the buffer, so `height` would place a resized window wrong
+        // The pending size is the window's frame: mid drag-resize the buffer lags it
         let (width, height) = (self.pending_width, self.pending_height);
         let (cx, cy) = super::clamp_to_virtual_screen(x, y, width, height, &monitors);
 
@@ -551,6 +565,10 @@ impl OverlayPlatform for MacOSOverlay {
 
         self.pending_width = width;
         self.pending_height = height;
+        // Only a drag-resize defers the buffer; a resize from the app applies now
+        if !self.is_resizing {
+            self.finalize_size();
+        }
     }
 
     /// Finalize resize by updating buffers - called when resize completes
