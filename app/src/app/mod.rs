@@ -855,7 +855,7 @@ pub fn App() -> Element {
                                 button {
                                     class: if is_move_mode { "btn btn-header-overlay active" } else { "btn btn-header-overlay" },
                                     title: if is_move_mode { "Lock overlays" } else { "Unlock overlays (move/resize)" },
-                                    disabled: !is_visible || !any_enabled || is_rearrange || overlays_auto_hidden,
+                                    disabled: !is_visible || !any_enabled || is_rearrange || (overlays_auto_hidden && !is_move_mode),
                                     onclick: move |_| { let mut toast = use_toast(); spawn(async move {
                                         match api::toggle_move_mode().await {
                                             Ok(new_mode) => {
@@ -1168,7 +1168,7 @@ pub fn App() -> Element {
                             button {
                                 class: if is_move_mode { "btn btn-control btn-unlocked" } else { "btn btn-control btn-locked" },
                                 title: if is_move_mode { "Lock overlays in place" } else { "Unlock overlays to move and resize them" },
-                                disabled: !is_visible || !any_enabled || is_rearrange || overlays_auto_hidden,
+                                disabled: !is_visible || !any_enabled || is_rearrange || (overlays_auto_hidden && !is_move_mode),
                                 onclick: move |_| { let mut toast = use_toast(); spawn(async move {
                                     match api::toggle_move_mode().await {
                                         Ok(new_mode) => {

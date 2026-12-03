@@ -801,13 +801,15 @@ impl OverlayManager {
     }
 
     /// Temporarily hide all overlays (does NOT persist to config).
-    /// Used for auto-hide during conversations.
+    /// Used for auto-hide during conversations. Overlays the user is moving stay up:
+    /// locking them applies the hide.
     pub async fn temporary_hide_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {
         // Drain and shutdown all overlays (no config update)
         let handles = {
             let mut s = state.lock().map_err(|e| e.to_string())?;
-            s.move_mode = false;
-            s.placed.clear();
+            if s.move_mode {
+                return Ok(false);
+            }
             s.drain()
         };
 
@@ -938,6 +940,10 @@ impl OverlayManager {
             }
             if changed {
                 service.update_config(config).await?;
+            }
+            // An auto-hide that came up while the overlays were being moved
+            if service.shared.auto_hide.is_auto_hidden() {
+                Self::temporary_hide_all(state, service).await?;
             }
         }
 
