@@ -1420,8 +1420,15 @@
 
 .log-heatmap-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.8em;
+  gap: 0.3em 0.8em;
+}
+
+/* Labels never break mid-phrase: when the row is too narrow the legend drops
+   to its own line, then wraps between entries */
+.log-heatmap-head span {
+  white-space: nowrap;
 }
 
 .log-heatmap-title {
@@ -1444,6 +1451,8 @@
 .log-heatmap-legend {
   margin-left: auto;
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 3px;
   font-size: 0.72em;

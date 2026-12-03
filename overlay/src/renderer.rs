@@ -7,7 +7,8 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use cosmic_text::{
-    Attrs, Buffer, Color as CosmicColor, Family, FontSystem, LayoutGlyph, Metrics, Shaping, Style, SwashCache, Weight,
+    Attrs, Buffer, Color as CosmicColor, Family, FeatureTag, FontFeatures, FontSystem, LayoutGlyph, Metrics, Shaping,
+    Style, SwashCache, Weight,
 };
 use tiny_skia::{
     Color, FillRule, GradientStop, LineCap, LineJoin, LinearGradient, Paint, PathBuilder, PixmapMut, Point, Rect,
@@ -234,7 +235,12 @@ impl Renderer {
         // Only request bold/italic when the active family actually provides that
         // face. Otherwise the shaper would fall back to a *different* family that
         // does (e.g. bundled Inter Bold), breaking the chosen-font consistency.
-        let mut attrs = Attrs::new().family(Family::Name(&family));
+        // Tabular figures: every digit gets the same advance, so countdowns and
+        // meter values don't jitter sideways as they change. Fonts without the
+        // feature (and monospaced ones) are unaffected.
+        let mut features = FontFeatures::new();
+        features.enable(FeatureTag::new(b"tnum"));
+        let mut attrs = Attrs::new().family(Family::Name(&family)).font_features(features);
         if bold && self.font_has_bold {
             attrs = attrs.weight(Weight::BOLD);
         }
