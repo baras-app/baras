@@ -19,3 +19,4 @@ docs/
 *.pkl
 .claude/
 __pycache__/
+core/examples/
