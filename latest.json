@@ -1,23 +1,23 @@
 {
-  "version": "2026.12.2",
-  "notes": "Challenges",
-  "pub_date": "2026-12-02T22:40:26Z",
+  "version": "2026.12.3",
+  "notes": "Overlays",
+  "pub_date": "2026-12-03T03:55:58Z",
   "platforms": {
     "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY0pJZnZRK3YyNHRtblRrQnFtSnJiYktrS1UrM2M3c2dTOGUzdS9sWHBpcENHQjBhUmFsc2R5cFk4cUFlT284aFkyTlRDcE1yekJMTml2Y0hjMEk0OHovNysxVW84R3dNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjQ4MTU4CWZpbGU6QkFSQVNfMjAyNi4xMi4yX2FtZDY0LkFwcEltYWdlCkhLc0owVkxnVFdGcWxVR0IwM0w3SVhmbHZlcDNQbDd3dG9zdUx3aVBya1JLYTVPM0xSd1I5bUg2Z2pFZXBvZThoeEhVZ1U5TGdvV2hPUVZDRzdBRUNBPT0K",
-      "url": "https://github.com/baras-app/baras/releases/download/v2026.12.2/BARAS_2026.12.2_amd64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY0pJZnZRK3YyNHBleGp6M0o4VFhzOStkeUtEdnF3RGJkWTJBdVlFMmlIOW5sbUdjaWZlNi9MZXFyWDdLN21ZR2JGNTczYmNPMnU3VXAwRmdhTDk5UWc5aXR5SDMrdkEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjY5MzU4CWZpbGU6QkFSQVNfMjAyNi4xMi4zX2FtZDY0LkFwcEltYWdlCng5Tjk1THJqbDVHY1FYTnhvcXdURnk4OWJBdDRobDNlTy9FcUYyRjFzZ3l3MEQ4VUJiOFJOaW43dDAzV0ZFdndMVk9XNG1IWFlRZW9rWWY5cHhnL0NRPT0K",
+      "url": "https://github.com/baras-app/baras/releases/download/v2026.12.3/BARAS_2026.12.3_amd64.AppImage"
     },
     "linux-x86_64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY0pJZnZRK3YyNG8rRFllbzVSZVNLWlBvSEhvYitHcTIxQUFWSTdDY3UyNHRNR2lVMHJhaDI0eUlJZ3NDMWZvNzhTbzZMS0RSR3hjQ1V1QkNKQWV1Sjl2blN0Zk9mdWdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjQ4MTM0CWZpbGU6QkFSQVNfMjAyNi4xMi4yX2FtZDY0LmRlYgl2ZXJzaW9uOjIwMjYuMTIuMgpRT0tYciswdjZ0UDVBWFFMYVVCR0FZS1hEUkxoUjJLY04raEFCalBNK0laNWpURkp2dXIwV05YV3ZOTDFzbC95Z2c3ZWovNFJjVjRxZURUV3czSE9EUT09Cg==",
-      "url": "https://github.com/baras-app/baras/releases/download/v2026.12.2/BARAS_2026.12.2_amd64.deb"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY0pJZnZRK3YyNG5BYmF5Q01tdDNmdzhNbDdtbXl6NkEway9FQW1HZE91c0R4bEhHRWFqSU42VTVrZ3J1bm00K05NVlZQMEwrL2RqdTc5S3c3NXRhSys2endyV3BwNGdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjY5MzMyCWZpbGU6QkFSQVNfMjAyNi4xMi4zX2FtZDY0LmRlYgl2ZXJzaW9uOjIwMjYuMTIuMwo4a0VOQmk5d29MRVNHRUlocXFmc0lORlA4R1NmV2tlRjkwMHREdzZmN2lKbXRSQnZwZU9XUmJ5WmRxTEppRWRDWG1vM0pSWHRlTjYrNHNkdnNuR0VDdz09Cg==",
+      "url": "https://github.com/baras-app/baras/releases/download/v2026.12.3/BARAS_2026.12.3_amd64.deb"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY0pJZnZRK3YyNGk4c2h2dUZVam91MlYvOGpqeEJVZmJQeHdyQWNDdVJFMjF1SjdaL0Z2NGZnM2VlWlE4UTZONGFIYWtGdjVJMG1ES2FQRzh6OGp0Q212VEJYQTBRdXdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjQ4ODcxCWZpbGU6QkFSQVNfMjAyNi4xMi4yX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoyMDI2LjEyLjIKdVZwWjVNODVIVGlHMnZ6ZzF5Y054QnU1Y0dCZlBuOGtZN0V6TktmYXljQkpNYllDMzNRUVdIM0k2d0ZzR2RxQitUTW5qWmxRc1R5YkdOeTdDTEhVQ3c9PQo=",
-      "url": "https://github.com/baras-app/baras/releases/download/v2026.12.2/BARAS_2026.12.2_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY0pJZnZRK3YyNHNEc0hnc3JTTmoxREx1U2FJU0F5amVtZTBZaUh4cnZpUi9KLzBrUUdCZlltSUprZmZEaXVDRWVsVmVxNG53akE3QkU2V1RNeE1tM2t2Q3hlaElwQkFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjcwMTM3CWZpbGU6QkFSQVNfMjAyNi4xMi4zX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoyMDI2LjEyLjMKTzRGeWxLeE9mWkU4aDFqMWF3WlVYakhSNkxkZGpNTDZZU0FTbEZBZjNndmVyaEdZcVh5T3hhMU90M1JBYldOSWU5Y3JXbUdOclZvQVl3Mk9FNFJEREE9PQo=",
+      "url": "https://github.com/baras-app/baras/releases/download/v2026.12.3/BARAS_2026.12.3_x64-setup.exe"
     },
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY0pJZnZRK3YyNG1JWXR5bWhUZnZLL0gySTFyK1JsYmZqTjI0RzVFTnFFQk1KK0FUOG81OFJiZ3VVSFdzRXhlTEE2Skl5RFQ2RnIrUlgxbHZyVURvMXJlKytCbnhEZUFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjUxMTg4CWZpbGU6QkFSQVMuYXBwLnRhci5negl2ZXJzaW9uOjIwMjYuMTIuMgpXWkJFTU4xZnlCVDRtMHNaSVlubkdaWDdyTVZ3c0MxNjgzRE1aTFhMZXFsclJWL3VkRkxpWXFBSGFEMWVGL2ZKVlIvZmNpR2ZNVncxTzRRb3JHRzJBUT09Cg==",
-      "url": "https://github.com/baras-app/baras/releases/download/v2026.12.2/BARAS_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTY0pJZnZRK3YyNHFrUDBkOUdod2szNmthOWZBcGVFdjVMNmFQRWdSMC9seHlhYWZCN1RCQWdtM1ljMWlidEZJdXcveGQ3NnpiSzJUdExNN1BUQzRHSVBVclZjVlJDclFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjcwMDQ1CWZpbGU6QkFSQVMuYXBwLnRhci5negl2ZXJzaW9uOjIwMjYuMTIuMwpIaVJTQ3p2aTRsai9MbEtjV3NvdE40OE8vaDJjVk85SytPeFdqRDR2TFVTY3dSb1hmcjFBUVgvVUhTSDVRb2FMeW5sZ3NDdnZHeVI4NG1XVlJvSUZDUT09Cg==",
+      "url": "https://github.com/baras-app/baras/releases/download/v2026.12.3/BARAS_aarch64.app.tar.gz"
     }
   }
 }
