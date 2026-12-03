@@ -52,19 +52,27 @@ fn monitors_on_main(mtm: MainThreadMarker) -> Vec<MonitorInfo> {
         return Vec::new();
     };
 
+    let names: Vec<String> = screens.iter().map(|s| s.localizedName().to_string()).collect();
     screens
         .iter()
+        .zip(names.iter())
         .enumerate()
-        .map(|(i, screen)| {
+        .map(|(i, (screen, name))| {
             let frame = screen.frame();
-            let name = screen.localizedName().to_string();
+            // The name survives screens being added or reordered; the index only
+            // tells two identical displays apart
+            let id = if names.iter().filter(|n| *n == name).count() > 1 {
+                format!("{name} ({i})")
+            } else {
+                name.clone()
+            };
 
             // macOS origin is bottom-left, convert to top-left
             let y = origin_height - frame.origin.y - frame.size.height;
 
             MonitorInfo {
-                id: format!("screen-{}", i),
-                name,
+                id,
+                name: name.clone(),
                 x: frame.origin.x as i32,
                 y: y as i32,
                 width: frame.size.width as u32,

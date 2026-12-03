@@ -707,6 +707,15 @@ pub fn find_monitor_by_id<'a>(monitors: &'a [MonitorInfo], id: Option<&str>) -> 
         if let Some(monitor) = monitors.iter().find(|m| m.id == id) {
             return Some(monitor);
         }
+        // macOS ids were `screen-{index}` before they became display names
+        #[cfg(target_os = "macos")]
+        if let Some(monitor) = id
+            .strip_prefix("screen-")
+            .and_then(|i| i.parse::<usize>().ok())
+            .and_then(|i| monitors.get(i))
+        {
+            return Some(monitor);
+        }
     }
     // Fall back to primary monitor
     monitors.iter().find(|m| m.is_primary).or(monitors.first())
