@@ -2,6 +2,7 @@
 name = "baras-types"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 description = "Shared configuration types for BARAS"
 
 [dependencies]

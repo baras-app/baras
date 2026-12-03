@@ -2,6 +2,9 @@
 resolver = "2"
 members = ["types", "core", "overlay", "app", "app/src-tauri", "validate", "parse-worker", "raid-ocr"]
 
+[workspace.package]
+license = "GPL-3.0-or-later"
+
 # Judgement lints: these flag shapes that are deliberate here.
 [workspace.lints.clippy]
 too_many_arguments = "allow"
