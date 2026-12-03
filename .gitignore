@@ -8,16 +8,14 @@ scripts/*
 !scripts/check_css_sizing.py
 !scripts/css_sizing_allowlist.txt
 !scripts/tests/
-!scripts/ui-check/
-scripts/ui-check/out/
-# Recorded from a real log: holds character names and local settings
-scripts/ui-check/fixtures/
 orbs-conversion/
 test-log-files/operations
 test-log-files/50mb/*.txt
 design/*
 test-log-files/large/*.txt
 .vscode
-docs/superpowers/
+docs/
+.planning/
+*.pkl
 .claude/
 __pycache__/
