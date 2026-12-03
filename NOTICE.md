@@ -29,7 +29,7 @@ and/or Lucasfilm Ltd., included for identification and interoperability only:
 
 **Audio** in `core/definitions/sounds/` and `core/definitions/mechanic-sounds/`:
 
-- Text-to-speech voice clips, created by Keith Sim and provided to BARAS with permission
+- Text-to-speech voice clips, created by Keetsune and provided to BARAS with permission
 - Star Wars film audio clips, property of Lucasfilm Ltd.
 
 **Fonts and icon sets** under their own licenses:
