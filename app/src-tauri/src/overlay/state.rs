@@ -92,6 +92,8 @@ pub struct OverlayState {
     /// Unsaved settings the settings panel is previewing; overlays spawned
     /// meanwhile use them (cleared by `refresh_settings`)
     pub preview: Option<baras_core::context::OverlaySettings>,
+    /// Running overlays found off screen when last shown
+    pub offscreen: Vec<OverlayType>,
 }
 
 impl std::fmt::Debug for OverlayState {

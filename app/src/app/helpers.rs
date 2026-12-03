@@ -76,12 +76,14 @@ pub(super) fn apply_status(
     move_mode: &mut Signal<bool>,
     rearrange_mode: &mut Signal<bool>,
     auto_hidden: &mut Signal<bool>,
+    offscreen: &mut Signal<Vec<String>>,
 ) {
     // try_write: also called from Tauri event callbacks, outside the Dioxus runtime
     let _ = overlays_visible.try_write().map(|mut w| *w = status.overlays_visible);
     let _ = move_mode.try_write().map(|mut w| *w = status.move_mode);
     let _ = rearrange_mode.try_write().map(|mut w| *w = status.rearrange_mode);
     let _ = auto_hidden.try_write().map(|mut w| *w = status.auto_hidden);
+    let _ = offscreen.try_write().map(|mut w| *w = status.offscreen);
     let _ = overlays_enabled.try_write().map(|mut w| *w = status.enabled);
 }
 

@@ -671,9 +671,11 @@ select optgroup {
   cursor: not-allowed;
 }
 
-/* Auto-hide indicator badge (shown when overlays are auto-hidden): as tall
-   as the buttons it sits between, at every size they take */
-.auto-hide-indicator {
+/* Auto-hide indicator badge (shown when overlays are auto-hidden) and the
+   off-screen overlays button: as tall as the buttons they sit between, at
+   every size they take */
+.auto-hide-indicator,
+.offscreen-alert {
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -691,13 +693,24 @@ select optgroup {
   white-space: nowrap;
 }
 
-.auto-hide-indicator i {
+.auto-hide-indicator i,
+.offscreen-alert i {
   font-size: 0.85em;
+}
+
+.offscreen-alert {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.offscreen-alert:hover {
+  background: rgba(255, 170, 50, 0.22);
 }
 
 /* The header buttons shrink at this width (see the status row rules) */
 @media (max-width: 53.125rem) {
-  .auto-hide-indicator {
+  .auto-hide-indicator,
+  .offscreen-alert {
     height: 26px;
     padding: 0 0.4em;
     font-size: 0.65em;

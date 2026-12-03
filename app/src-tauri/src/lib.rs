@@ -294,6 +294,7 @@ pub fn run() {
             commands::get_overlay_status,
             commands::refresh_overlay_settings,
             commands::reset_overlay_position,
+            commands::reset_offscreen_overlays,
             commands::preview_overlay_settings,
             commands::preview_overlay_entry,
             commands::set_web_overlay_enabled,

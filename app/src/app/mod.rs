@@ -83,6 +83,8 @@ pub fn App() -> Element {
     let mut move_mode = use_signal(|| false);
     let mut rearrange_mode = use_signal(|| false);
     let mut auto_hidden = use_signal(|| false);
+    // Config keys of overlays found off screen when shown
+    let mut offscreen = use_signal(Vec::<String>::new);
     // Holds a profile switch while the settings panel has unsaved edits
     let profile_guard = use_profile_switch_guard();
 
@@ -249,6 +251,7 @@ pub fn App() -> Element {
                 &mut move_mode,
                 &mut rearrange_mode,
                 &mut auto_hidden,
+                &mut offscreen,
             );
         }
 
@@ -348,6 +351,7 @@ pub fn App() -> Element {
                     &mut move_mode,
                     &mut rearrange_mode,
                     &mut auto_hidden,
+                    &mut offscreen,
                 );
             }
         });
@@ -474,6 +478,7 @@ pub fn App() -> Element {
                 let _ = move_mode.try_write().map(|mut w| *w = status.move_mode);
                 let _ = rearrange_mode.try_write().map(|mut w| *w = status.rearrange_mode);
                 let _ = auto_hidden.try_write().map(|mut w| *w = status.auto_hidden);
+                let _ = offscreen.try_write().map(|mut w| *w = status.offscreen);
             }
         });
     });
@@ -822,6 +827,23 @@ pub fn App() -> Element {
                                     },
                                     i { class: if is_visible { "fa-solid fa-eye" } else { "fa-solid fa-eye-slash" } }
                                 }
+                                if is_visible && !offscreen.read().is_empty() {
+                                    button {
+                                        class: "offscreen-alert",
+                                        title: "Some overlays are off screen. Click to return them to their default positions",
+                                        onclick: move |_| {
+                                            let mut toast = use_toast();
+                                            spawn(async move {
+                                                match api::reset_offscreen_overlays().await {
+                                                    Ok(_) => offscreen.set(Vec::new()),
+                                                    Err(err) => toast.show(format!("Couldn't move overlays: {err}"), ToastSeverity::Normal),
+                                                }
+                                            });
+                                        },
+                                        i { class: "fa-solid fa-display" }
+                                        " Off screen"
+                                    }
+                                }
                                 if overlays_auto_hidden {
                                     span {
                                         class: "auto-hide-indicator",
@@ -913,7 +935,7 @@ pub fn App() -> Element {
                                                     overlay_settings.set(cfg.overlay_settings);
                                                 }
                                                 if let Some(status) = api::get_overlay_status().await {
-                                                    apply_status(status, &mut overlays_enabled, &mut overlays_visible, &mut move_mode, &mut rearrange_mode, &mut auto_hidden);
+                                                    apply_status(status, &mut overlays_enabled, &mut overlays_visible, &mut move_mode, &mut rearrange_mode, &mut auto_hidden, &mut offscreen);
                                                 }
                                             }
                                         });

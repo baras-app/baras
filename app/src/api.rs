@@ -421,6 +421,11 @@ pub async fn reset_overlay_position(key: &str) -> Result<JsValue, String> {
     try_invoke("reset_overlay_position", build_args("key", key)).await
 }
 
+/// Return every overlay found off screen to its default position
+pub async fn reset_offscreen_overlays() -> Result<JsValue, String> {
+    try_invoke("reset_offscreen_overlays", JsValue::NULL).await
+}
+
 /// Preview overlay settings without persisting (for live preview)
 pub async fn preview_overlay_settings(settings: &crate::types::OverlaySettings) -> bool {
     let result = invoke("preview_overlay_settings", build_args("settings", settings)).await;

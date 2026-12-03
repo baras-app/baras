@@ -23,6 +23,8 @@ pub struct OverlayStatusResponse {
     pub rearrange_mode: bool,
     /// Whether overlays are currently suppressed by any auto-hide condition
     pub auto_hidden: bool,
+    /// Config keys of running overlays found off screen when shown
+    pub offscreen: Vec<String>,
 }
 
 #[tauri::command]
@@ -163,9 +165,10 @@ pub async fn get_overlay_status(
     state: State<'_, SharedOverlayState>,
     service: State<'_, ServiceHandle>,
 ) -> Result<OverlayStatusResponse, String> {
-    let (move_mode, rearrange_mode) = {
+    let (move_mode, rearrange_mode, offscreen) = {
         let s = state.lock().map_err(|e| e.to_string())?;
-        (s.move_mode, s.rearrange_mode)
+        let offscreen = s.offscreen.iter().map(|k| k.config_key().to_string()).collect();
+        (s.move_mode, s.rearrange_mode, offscreen)
     };
     let config = service.config().await;
     Ok(OverlayStatusResponse {
@@ -174,6 +177,7 @@ pub async fn get_overlay_status(
         move_mode,
         rearrange_mode,
         auto_hidden: service.shared.auto_hide.is_auto_hidden(),
+        offscreen,
     })
 }
 
@@ -198,6 +202,15 @@ pub async fn reset_overlay_position(
     service: State<'_, ServiceHandle>,
 ) -> Result<(), String> {
     OverlayManager::reset_position(&key, &state, &service).await
+}
+
+/// Return every overlay found off screen to its default position
+#[tauri::command]
+pub async fn reset_offscreen_overlays(
+    state: State<'_, SharedOverlayState>,
+    service: State<'_, ServiceHandle>,
+) -> Result<(), String> {
+    OverlayManager::reset_offscreen(&state, &service).await
 }
 
 /// Preview overlay settings without persisting to disk.

@@ -567,6 +567,8 @@ impl OverlayManager {
         }
 
         Self::spawn_and_prime(kind, state, service, &config).await?;
+        Self::check_offscreen(state).await;
+        service.emit_overlay_status_changed();
         Ok(true)
     }
 
@@ -635,7 +637,11 @@ impl OverlayManager {
         config.overlay_settings.positions.remove(key);
         service.update_config(config.clone()).await?;
 
-        let handle = state.lock().map_err(|e| e.to_string())?.remove(kind);
+        let handle = {
+            let mut s = state.lock().map_err(|e| e.to_string())?;
+            s.offscreen.retain(|k| *k != kind);
+            s.remove(kind)
+        };
         let Some(handle) = handle else { return Ok(()) };
         Self::shutdown_no_position(handle).await;
         Self::spawn_and_prime(kind, state, service, &config).await
@@ -763,6 +769,7 @@ impl OverlayManager {
 
         // Save positions for overlays that needed monitor IDs
         Self::save_positions_delayed(needs_monitor_save, service).await;
+        Self::check_offscreen(state).await;
 
         // Notify frontend to update UI buttons
         service.emit_overlay_status_changed();
@@ -781,6 +788,7 @@ impl OverlayManager {
         let handles = {
             let mut s = state.lock().map_err(|e| e.to_string())?;
             s.move_mode = false;
+            s.offscreen.clear();
             s.drain()
         };
 

@@ -120,6 +120,9 @@ pub struct OverlayStatus {
     /// Whether overlays are currently suppressed by any auto-hide condition
     #[serde(default)]
     pub auto_hidden: bool,
+    /// Config keys of running overlays found off screen when shown
+    #[serde(default)]
+    pub offscreen: Vec<String>,
 }
 
 /// Area visit info for display in file browser

@@ -68,7 +68,7 @@ styles.css|font-px|.name-with-icon|font-size|14px
 styles.css|font-px|.sidebar-collapse-btn i|font-size|10px
 styles.css|font-px|.toast-close|font-size|14px
 styles.css|font-px|.toast-message|font-size|14px
-styles.css|font-tiny|.auto-hide-indicator|font-size|0.65em
+styles.css|font-tiny|.auto-hide-indicator, .offscreen-alert|font-size|0.65em
 styles.css|font-tiny|.editor-header-sep|font-size|0.55em
 styles.css|font-tiny|.slider-step|font-size|0.55rem
 styles.css|font-viewport|.app-header h1|font-size|clamp(1rem, 3.2vh, 2rem)
