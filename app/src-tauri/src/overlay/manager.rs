@@ -310,23 +310,17 @@ impl OverlayManager {
         }
     }
 
-    /// Flush all running overlay positions into config (for profile save).
+    /// Flush the positions of overlays the user dragged into config (for profile
+    /// and settings saves while move mode is on)
     pub async fn flush_positions(state: &SharedOverlayState, config: &mut baras_core::context::AppConfig) {
         let skip_raid = Self::raid_grid_previewed(state, &config.overlay_settings);
-        let overlays: Vec<_> = {
-            let Ok(s) = state.lock() else { return };
-            s.all_overlays().into_iter().map(|(k, tx)| (k, tx.clone())).collect()
-        };
-
-        for (kind, tx) in overlays {
-            if skip_raid && matches!(kind, OverlayType::Raid) {
+        for pos in Self::dragged_positions(state).await {
+            if skip_raid && matches!(pos.kind, OverlayType::Raid) {
                 continue;
             }
-            if let Some(pos) = Self::query_position(&tx).await {
-                config
-                    .overlay_settings
-                    .set_position(kind.config_key(), Self::position_to_config(&pos));
-            }
+            config
+                .overlay_settings
+                .set_position(pos.kind.config_key(), Self::position_to_config(&pos));
         }
     }
 
@@ -603,6 +597,7 @@ impl OverlayManager {
 
         // Sync move mode
         Self::sync_move_mode(&tx, current_move_mode).await;
+        Self::record_placement(state, Some(kind)).await;
 
         // Send initial data from cache if available (regardless of tailing state)
         let combat_data = service.current_combat_data().await;
@@ -788,6 +783,7 @@ impl OverlayManager {
         let handles = {
             let mut s = state.lock().map_err(|e| e.to_string())?;
             s.move_mode = false;
+            s.placed.clear();
             s.offscreen.clear();
             s.drain()
         };
@@ -811,6 +807,7 @@ impl OverlayManager {
         let handles = {
             let mut s = state.lock().map_err(|e| e.to_string())?;
             s.move_mode = false;
+            s.placed.clear();
             s.drain()
         };
 
@@ -918,14 +915,12 @@ impl OverlayManager {
             let _ = tx.send(OverlayCommand::SetMoveMode(new_mode)).await;
         }
 
-        // When locking (move_mode = false), persist positions that actually changed
-        if !new_mode {
-            let mut positions = Vec::new();
-            for tx in &txs {
-                if let Some(pos) = Self::query_position(tx).await {
-                    positions.push(pos);
-                }
-            }
+        if new_mode {
+            Self::record_placement(state, None).await;
+        } else {
+            // Persist only the overlays the user dragged
+            let positions = Self::dragged_positions(state).await;
+            state.lock().unwrap_or_else(|p| p.into_inner()).placed.clear();
 
             let mut config = service.config().await;
             let skip_raid = Self::raid_grid_previewed(state, &config.overlay_settings);

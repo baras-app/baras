@@ -12,6 +12,7 @@
 
 mod manager;
 mod metrics;
+mod moved;
 mod offscreen;
 mod spawn;
 mod state;

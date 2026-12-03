@@ -94,6 +94,8 @@ pub struct OverlayState {
     pub preview: Option<baras_core::context::OverlaySettings>,
     /// Running overlays found off screen when last shown
     pub offscreen: Vec<OverlayType>,
+    /// Where each overlay was placed when move mode started: one elsewhere on save was dragged
+    pub placed: HashMap<OverlayType, (i32, i32, u32, u32)>,
 }
 
 impl std::fmt::Debug for OverlayState {

@@ -420,37 +420,8 @@ async fn toggle_visibility_hotkey(overlay_state: SharedOverlayState, service_han
 
 /// Hotkey handler: Toggle move mode
 async fn toggle_move_mode_hotkey(overlay_state: SharedOverlayState, service: ServiceHandle) {
-    let (txs, new_mode, was_rearranging) = {
-        let mut state = match overlay_state.lock() {
-            Ok(s) => s,
-            Err(_) => return,
-        };
-
-        if state.running_overlays().is_empty() {
-            return;
-        }
-
-        let new_mode = !state.move_mode;
-        let was_rearranging = state.rearrange_mode;
-        state.set_move_mode(new_mode);
-        if new_mode {
-            state.rearrange_mode = false;
-        }
-        let txs: Vec<_> = state.all_txs().into_iter().cloned().collect();
-        (txs, new_mode, was_rearranging)
-    };
-
-    // Update shared state flag if rearrange was disabled
-    if was_rearranging && new_mode {
-        service.set_rearrange_mode(false);
-    }
-
-    for tx in txs {
-        let _ = tx.send(OverlayCommand::SetMoveMode(new_mode)).await;
-    }
-
-    // Notify frontend to update UI buttons
-    service.emit_overlay_status_changed();
+    // Same path as the button, so a lock saves the overlays dragged
+    let _ = OverlayManager::toggle_move_mode(&overlay_state, &service).await;
 }
 
 /// Hotkey handler: Toggle operation timer start/stop

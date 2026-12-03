@@ -514,6 +514,7 @@ pub async fn apply_profile(
     // Reset move mode on profile switch
     if let Ok(mut state) = overlay_state.lock() {
         state.move_mode = false;
+        state.placed.clear();
         state.rearrange_mode = false;
     }
 
