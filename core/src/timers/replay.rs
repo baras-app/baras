@@ -5,6 +5,7 @@
 //! line before them, for the area and difficulty) are all the replay needs.
 
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 use chrono::{Duration, NaiveDateTime};
 use encoding_rs::WINDOWS_1252;
@@ -12,13 +13,14 @@ use hashbrown::HashMap;
 use memchr::memchr_iter;
 use memmap2::Mmap;
 
-use baras_types::{ReplayAlert, ReplayTimer, ReplayTimerEnd, ReplayTimers};
+use baras_types::{ReplayAlert, ReplayStateChange, ReplayTimer, ReplayTimerEnd, ReplayTimers};
 
 use super::{TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
 use crate::combat_log::LogParser;
 use crate::context::ParsingSession;
 use crate::dsl::BossEncounterDefinition;
-use crate::encounter::EncounterState;
+use crate::encounter::{CombatEncounter, EncounterState};
+use crate::signal_processor::{GameSignal, SignalHandler};
 
 /// How far the replayed start of the fight may be from the one first parsed
 const START_SLACK_MS: i64 = 1000;
@@ -44,11 +46,46 @@ struct OpenTimer {
     queued: bool,
 }
 
+/// Phase and counter changes, in the order their signals were evaluated
+#[derive(Clone, Default)]
+struct StateLog(Arc<Mutex<Vec<(NaiveDateTime, ReplayStateChange)>>>);
+
+impl StateLog {
+    fn take(&self) -> Vec<(NaiveDateTime, ReplayStateChange)> {
+        std::mem::take(&mut *self.0.lock().unwrap_or_else(|p| p.into_inner()))
+    }
+}
+
+impl SignalHandler for StateLog {
+    fn handle_signal(&mut self, signal: &GameSignal, _: Option<&CombatEncounter>) {
+        let (at, counter, id, value) = match signal {
+            GameSignal::PhaseChanged {
+                new_phase, timestamp, ..
+            } => (*timestamp, false, new_phase, 0),
+            GameSignal::CounterChanged {
+                counter_id,
+                new_value,
+                timestamp,
+                ..
+            } => (*timestamp, true, counter_id, *new_value),
+            _ => return,
+        };
+        let change = ReplayStateChange {
+            t: 0.0,
+            counter,
+            id: id.clone(),
+            value,
+        };
+        self.0.lock().unwrap_or_else(|p| p.into_inner()).push((at, change));
+    }
+}
+
 #[derive(Default)]
 struct Recorder {
     /// The fight's enter-combat time and encounter id, once it has started
     fight: Option<(NaiveDateTime, u64)>,
     open: HashMap<TimerKey, OpenTimer>,
+    state: StateLog,
     out: ReplayTimers,
 }
 
@@ -80,6 +117,7 @@ impl Recorder {
         ) else {
             return true;
         };
+        let changes = self.state.take();
         let mut timers = timers.lock().unwrap_or_else(|p| p.into_inner());
         let in_combat = matches!(enc.state, EncounterState::InCombat);
         match (self.fight, enc.enter_combat_time) {
@@ -92,6 +130,16 @@ impl Recorder {
             _ => {}
         }
         let over = !in_combat || self.fight.is_some_and(|(_, id)| id != enc.id);
+
+        if let Some((start, _)) = self.fight
+            && !over
+        {
+            // Changes made while the raid waited for the pull are not part of it
+            for (at, mut change) in changes.into_iter().filter(|(at, _)| *at >= start) {
+                change.t = self.secs(at);
+                self.out.state.push(change);
+            }
+        }
 
         for alert in timers.take_fired_alerts() {
             // A countdown alert repeats every tick: its timer's bar shows the same
@@ -136,6 +184,7 @@ impl Recorder {
                         },
                     );
                     self.out.timers.push(ReplayTimer {
+                        id: timer.definition_id.clone(),
                         name: timer.name.clone(),
                         start: start.max(0.0),
                         end,
@@ -195,11 +244,12 @@ pub fn replay_timers(
     if let Some(id) = local_player_id {
         manager.set_local_player_id(id);
     }
+    let mut recorder = Recorder::default();
     let mut session = ParsingSession::timer_replay(manager);
+    session.add_signal_handler(Box::new(recorder.state.clone()));
     session.load_boss_definitions(bosses, false);
 
     let parser = LogParser::for_file(lines.path, lines.session_date);
-    let mut recorder = Recorder::default();
     let mut clock: Option<NaiveDateTime> = None;
     let mut start = 0usize;
     let ends = memchr_iter(b'\n', bytes).chain((!bytes.ends_with(b"\n")).then_some(bytes.len()));

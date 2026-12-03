@@ -145,11 +145,26 @@ pub struct BossMapPages {
 pub struct ReplayTimers {
     pub timers: Vec<ReplayTimer>,
     pub alerts: Vec<ReplayAlert>,
+    /// Phases entered and counter values changing, in the order they were evaluated
+    #[serde(default)]
+    pub state: Vec<ReplayStateChange>,
+}
+
+/// A phase entered (`counter` false, `value` 0) or a counter taking a new value
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReplayStateChange {
+    pub t: f32,
+    pub counter: bool,
+    pub id: String,
+    pub value: u32,
 }
 
 /// One run of a timer, from its start (or restart) until it left the list
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReplayTimer {
+    /// Definition id of the timer
+    #[serde(default)]
+    pub id: String,
     pub name: String,
     pub start: f32,
     /// When the countdown reaches zero
