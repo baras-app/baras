@@ -153,8 +153,7 @@ impl NpcModel {
                     abilities.len() - 1
                 }
             };
-            // usable only past a health test: predicted, but what else holds it back is unknown, so it never pushes
-            if candidate && !mode_bound && a.hp.is_none() {
+            if candidate && !mode_bound {
                 pushers.push(index);
             }
         }
@@ -475,6 +474,9 @@ impl NpcModel {
         let mut slot = ready;
         for &h in &self.pushers {
             let rival = self.src(h);
+            if !pushes(rival, a) {
+                continue;
+            }
             if rival.prio > a.prio && allowed(rival, self.stage_at(&timeline, slot)) && self.ready(h, now, hp) <= slot {
                 slot += hold(rival);
                 // then the group it shares is on cooldown
@@ -490,11 +492,21 @@ impl NpcModel {
         let contested = a.chance < 100
             || self.pushers.iter().any(|&r| {
                 let rival = self.src(r);
-                r != index && rival.prio == a.prio && allowed(rival, stage) && self.ready(r, now, hp) <= slot
+                r != index
+                    && pushes(rival, a)
+                    && rival.prio == a.prio
+                    && allowed(rival, stage)
+                    && self.ready(r, now, hp) <= slot
             });
         Some(Prediction {
             time: Some((slot * 1000.0).round() / 1000.0),
             contested,
         })
     }
+}
+
+/// An ability usable only past a health test is predicted, but what else holds it back is unknown:
+/// it pushes only the members of its own cooldown group.
+fn pushes(rival: &AbilityData, a: &AbilityData) -> bool {
+    rival.hp.is_none() || (rival.group_cd > 0.0 && rival.group == a.group)
 }

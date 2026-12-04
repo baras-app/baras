@@ -205,3 +205,16 @@ fn group_cooldown_spaces_its_members() {
     assert_eq!(time(&m, A, 10.0), Some(19.5));
     assert_eq!(time(&m, B, 10.0), Some(28.5)); // after the next A (19.5) and the group again
 }
+
+#[test]
+fn health_conditioned_group_member_still_pushes_its_group() {
+    let group = json!({"group": "g", "group_cd": 9.0});
+    let m = started(json!({"abilities": [
+        with(with(ab(A, 60, 18.0), group.clone()), json!({"hp": {"op": "lt", "value": 98.0}})),
+        with(with(ab(B, 50, 15.0), json!({"cast": 1.5, "lockout": 3.0})), group),
+        ab(H, 40, 5.0),
+    ]}));
+    assert_eq!(m.predict(A, 0.0, 50.0).unwrap().time, Some(0.0));
+    assert_eq!(m.predict(B, 0.0, 50.0).unwrap().time, Some(9.0));
+    assert_eq!(m.predict(H, 0.0, 50.0).unwrap().time, Some(3.0)); // pushed by B only
+}
