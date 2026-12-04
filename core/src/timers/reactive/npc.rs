@@ -15,7 +15,7 @@ const DEFAULT_LOCKOUT: f64 = 1.5;
 /// Log timestamps against the boss's turn: closer than this to a lockout end counts as free
 const JITTER: f64 = 0.25;
 /// Data cooldown meaning "never by itself": enabled only by another ability
-const SCRIPTED_CD: f64 = 9999.0;
+const SCRIPTED_CD: f64 = 1000.0;
 const HORIZON: f64 = 600.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -66,6 +66,8 @@ pub struct NpcModel {
     /// Per tagged effect: when it was applied
     active: Vec<Option<f64>>,
     last_cast: Vec<Option<f64>>,
+    /// Per ability: when its cooldown group is free again
+    group_free: Vec<f64>,
     busy_until: f64,
     stage: u8,
     pending: Vec<(f64, u64, Pending)>,
@@ -151,7 +153,8 @@ impl NpcModel {
                     abilities.len() - 1
                 }
             };
-            if candidate && !mode_bound {
+            // usable only past a health test: predicted, but what else holds it back is unknown, so it never pushes
+            if candidate && !mode_bound && a.hp.is_none() {
                 pushers.push(index);
             }
         }
@@ -170,6 +173,7 @@ impl NpcModel {
         Self {
             active: vec![None; tag_fx.len()],
             last_cast: vec![None; abilities.len()],
+            group_free: vec![f64::NEG_INFINITY; abilities.len()],
             data,
             abilities,
             by_id,
@@ -270,12 +274,20 @@ impl NpcModel {
             }
             let a = self.src(i);
             lockout = hold(a);
-            // an HP trigger inside a lockout takes no turn
-            takes_turn = !(a.gate.is_some() && t < self.busy_until - JITTER);
+            // health-driven and cast inside a lockout: takes no turn
+            takes_turn = !((a.gate.is_some() || a.hp.is_some()) && t < self.busy_until - JITTER);
             let group = self.abilities[i].shared;
             for (j, b) in self.abilities.iter().enumerate() {
                 if j == i || (group.is_some() && b.shared == group) {
                     self.last_cast[j] = Some(t);
+                }
+            }
+            let free_at = t + self.src(i).cast + self.src(i).group_cd;
+            if self.src(i).group_cd > 0.0 {
+                for j in 0..self.abilities.len() {
+                    if self.src(j).group == self.src(i).group {
+                        self.group_free[j] = free_at;
+                    }
                 }
             }
         }
@@ -412,7 +424,7 @@ impl NpcModel {
             .map_or(self.stage, |s| s.1)
     }
 
-    fn ready(&self, index: usize, now: f64) -> f64 {
+    fn ready(&self, index: usize, now: f64, hp: f64) -> f64 {
         let a = self.src(index);
         let last = self.last_cast[index];
         if let Some(req) = &a.requires {
@@ -426,13 +438,16 @@ impl NpcModel {
             {
                 return base.max(opened);
             }
-            return gate.map_or(f64::INFINITY, |g| self.ready(g, now) + hold(self.src(g)));
+            return gate.map_or(f64::INFINITY, |g| self.ready(g, now, hp) + hold(self.src(g)));
+        }
+        if a.hp.is_some_and(|test| !test.passes(hp)) {
+            return f64::INFINITY;
         }
         // enabled only by another ability's reset: locked until seen
         if last.is_none() && a.cd >= SCRIPTED_CD {
             return f64::INFINITY;
         }
-        let off_cooldown = last.map_or(now, |t| t + a.cast + a.cd);
+        let off_cooldown = last.map_or(now, |t| t + a.cast + a.cd).max(self.group_free[index]);
         self.mode_ready(index, now.max(self.busy_until).max(off_cooldown))
     }
 
@@ -444,7 +459,7 @@ impl NpcModel {
         }
         let a = self.src(index);
         let timeline = self.timeline(hp);
-        let mut ready = self.ready(index, now);
+        let mut ready = self.ready(index, now, hp);
         if ready.is_infinite() {
             return Some(IMPOSSIBLE);
         }
@@ -460,8 +475,12 @@ impl NpcModel {
         let mut slot = ready;
         for &h in &self.pushers {
             let rival = self.src(h);
-            if rival.prio > a.prio && allowed(rival, self.stage_at(&timeline, slot)) && self.ready(h, now) <= slot {
+            if rival.prio > a.prio && allowed(rival, self.stage_at(&timeline, slot)) && self.ready(h, now, hp) <= slot {
                 slot += hold(rival);
+                // then the group it shares is on cooldown
+                if rival.group_cd > 0.0 && rival.group == a.group {
+                    slot = slot.max(self.ready(h, now, hp) + rival.cast + rival.group_cd);
+                }
             }
         }
         let stage = self.stage_at(&timeline, slot);
@@ -471,7 +490,7 @@ impl NpcModel {
         let contested = a.chance < 100
             || self.pushers.iter().any(|&r| {
                 let rival = self.src(r);
-                r != index && rival.prio == a.prio && allowed(rival, stage) && self.ready(r, now) <= slot
+                r != index && rival.prio == a.prio && allowed(rival, stage) && self.ready(r, now, hp) <= slot
             });
         Some(Prediction {
             time: Some((slot * 1000.0).round() / 1000.0),

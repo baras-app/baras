@@ -162,3 +162,46 @@ fn mode_from_combat_start_and_clock() {
     assert_eq!(time(&m, B, 61.0), Some(61.0));
     assert_eq!(time(&m, A, 61.0), Some(120.8)); // back to melee 60s after the logged switch
 }
+
+#[test]
+fn shared_cooldown_is_the_first_timer_spec() {
+    let mut m = started(json!({"abilities": [
+        with(ab(A, 50, 30.0), json!({"shared": ["timer", "group"]})),
+        with(ab(B, 50, 30.0), json!({"shared": ["timer"]})),
+        with(ab(H, 40, 30.0), json!({"shared": ["own_h", "group"]})), // a common later spec alone does not share
+    ]}));
+    m.on_cast(0.0, A, 100.0);
+    assert_eq!(time(&m, B, 1.0), Some(30.0));
+    assert_eq!(time(&m, H, 1.0), Some(1.5));
+}
+
+#[test]
+fn scripted_cooldown_of_fifteen_minutes_is_locked_and_never_pushes() {
+    let mut m = started(json!({"abilities": [ab(H, 1000, 9000.0), ab(A, 50, 10.0)]}));
+    assert_eq!(time(&m, H, 0.0), None);
+    m.on_cast(0.0, A, 100.0);
+    assert_eq!(time(&m, A, 1.0), Some(10.0));
+}
+
+#[test]
+fn hp_condition_on_a_rotation_ability() {
+    let mut m = started(json!({"abilities": [with(ab(A, 50, 36.0), json!({"hp": {"op": "lte", "value": 98.0}}))]}));
+    assert_eq!(m.predict(A, 0.0, 100.0).unwrap().time, None);
+    assert_eq!(m.predict(A, 5.0, 97.0).unwrap().time, Some(5.0));
+    m.on_cast(5.0, A, 97.0);
+    assert_eq!(m.predict(A, 6.0, 90.0).unwrap().time, Some(41.0));
+}
+
+#[test]
+fn group_cooldown_spaces_its_members() {
+    let group = json!({"group": "g", "group_cd": 9.0});
+    let mut m = started(json!({"abilities": [
+        with(ab(A, 60, 18.0), group.clone()),
+        with(with(ab(B, 50, 15.0), json!({"cast": 1.5, "lockout": 3.0})), group),
+    ]}));
+    m.on_cast(0.0, A, 100.0);
+    assert_eq!(time(&m, B, 1.0), Some(9.0));
+    m.on_cast(9.0, B, 100.0);
+    assert_eq!(time(&m, A, 10.0), Some(19.5));
+    assert_eq!(time(&m, B, 10.0), Some(28.5)); // after the next A (19.5) and the group again
+}

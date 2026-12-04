@@ -31,7 +31,14 @@ pub struct AbilityData {
     pub channel: f64,
     /// Attack waves the AI may use it in; empty = any
     pub stages: Vec<u8>,
+    /// The cooldown timer it runs on (first of its timer specs); same timer = shared cooldown
+    #[serde(deserialize_with = "first_timer")]
     pub shared: Option<String>,
+    /// Cooldown group whose own cooldown (`group_cd`, from the end of a member's cast) spaces its members
+    pub group: Option<String>,
+    pub group_cd: f64,
+    /// Usable only while the NPC's health passes this test
+    pub hp: Option<HpTest>,
     pub chance: u8,
     pub master_only: bool,
     pub not_master: bool,
@@ -60,6 +67,9 @@ impl Default for AbilityData {
             channel: 0.0,
             stages: Vec::new(),
             shared: None,
+            hp: None,
+            group: None,
+            group_cd: 0.0,
             chance: 100,
             master_only: false,
             not_master: false,
@@ -100,6 +110,21 @@ pub struct TagGate {
 
 fn one() -> u32 {
     1
+}
+
+/// `shared` is null, one timer name, or the list of the ability's timer specs
+fn first_timer<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Option<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Timers {
+        One(String),
+        Many(Vec<String>),
+    }
+    Ok(match Option::<Timers>::deserialize(de)? {
+        Some(Timers::One(timer)) => Some(timer),
+        Some(Timers::Many(timers)) => timers.into_iter().next(),
+        None => None,
+    })
 }
 
 /// A tagged effect on the NPC (mode, delay). Started by its logged apply line, at combat start,
