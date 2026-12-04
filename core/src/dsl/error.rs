@@ -27,6 +27,9 @@ pub enum DslError {
         source: std::io::Error,
     },
 
+    #[error("timer '{timer}' of boss '{boss}' uses wait_for_ability and may not drive phases, counters or conditions")]
+    DynamicTimerFeedsState { boss: String, timer: String },
+
     #[error("failed to serialize configuration")]
     Serialize(#[from] toml::ser::Error),
 

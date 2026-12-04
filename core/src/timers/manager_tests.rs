@@ -49,6 +49,7 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         queue_priority: 0,
         queue_remove_trigger: None,
         queue_blocking_timers: Vec::new(),
+        wait_for_ability: Vec::new(),
         queue_blocking_condition: None,
         queue_next_audio: None,
         queue_countdown_bar: false,

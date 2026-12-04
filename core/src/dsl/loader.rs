@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 
 use tracing;
 
-use super::{AreaConfig, AreaType, BossConfig, BossEncounterDefinition};
+use super::{AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError};
+use crate::timers::reactive::model_path_for;
 
 /// Boss definition with its source file path for saving back
 #[derive(Debug, Clone)]
@@ -58,8 +59,17 @@ pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>
     }
 
     // Build lookup indexes for O(1) NPC matching
+    let model_path = Some(model_path_for(path)).filter(|p| p.exists());
     for boss in &mut bosses {
         boss.build_indexes();
+        boss.model_path = model_path.clone();
+        if let Some(timer) = boss.dynamic_timer_conflicts().first() {
+            let err = DslError::DynamicTimerFeedsState {
+                boss: boss.id.clone(),
+                timer: timer.to_string(),
+            };
+            return Err(format!("{}: {err}", path.display()));
+        }
     }
 
     Ok(bosses)
@@ -433,6 +443,48 @@ where
 mod tests {
     use super::*;
     use crate::dsl::{ChallengeCondition, ChallengeMetric, EntityFilter};
+
+    fn load_dynamic_boss(name: &str, phase: &str) -> Result<Vec<BossEncounterDefinition>, String> {
+        let path = std::env::temp_dir().join(format!("baras_{name}_{}.toml", std::process::id()));
+        let toml = format!(
+            r#"
+[[boss]]
+id = "b"
+name = "B"
+area_name = "A"
+
+[[boss.timer]]
+id = "t"
+name = "T"
+trigger = {{ type = "combat_start" }}
+duration_secs = 30.0
+wait_for_ability = [1]
+{phase}"#
+        );
+        fs::write(&path, toml).unwrap();
+        let result = load_bosses_from_file(&path);
+        let _ = fs::remove_file(&path);
+        result
+    }
+
+    #[test]
+    fn dynamic_timer_feeding_a_phase_is_rejected() {
+        let phase = r#"
+[[boss.phase]]
+id = "p2"
+name = "P2"
+trigger = { type = "timer_expires", timer_id = "t" }
+"#;
+        let err = load_dynamic_boss("dyn_phase", phase).unwrap_err();
+        assert!(err.contains("wait_for_ability"), "{err}");
+    }
+
+    #[test]
+    fn dynamic_timer_alone_loads() {
+        let bosses = load_dynamic_boss("dyn_alone", "").unwrap();
+        assert_eq!(bosses[0].timers[0].wait_for_ability, vec![1]);
+        assert!(bosses[0].model_path.is_none());
+    }
 
     #[test]
     fn test_parse_boss_config() {

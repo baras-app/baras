@@ -588,6 +588,9 @@ pub struct BossTimerDefinition {
     /// GCD duration (seconds). Creates a GCD bar in the ability queue overlay when fired.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gcd_secs: Option<f32>,
+    /// Ability ids whose predicted cast the timer's zero follows (no editor control yet; kept on save)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wait_for_ability: Vec<u64>,
     /// If true, timer holds at zero as "queued/ready" instead of being removed.
     #[serde(default)]
     pub queue_on_expire: bool,

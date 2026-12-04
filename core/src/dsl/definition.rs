@@ -524,6 +524,10 @@ pub struct BossEncounterDefinition {
 
     #[serde(skip)]
     pub all_npc_ids: HashSet<i64>,
+
+    /// Generated boss model beside the definition file, when one ships (set by the loader)
+    #[serde(skip)]
+    pub model_path: Option<std::path::PathBuf>,
 }
 
 fn is_zero(v: &i64) -> bool {
@@ -559,6 +563,7 @@ impl Default for BossEncounterDefinition {
             parsely_slug: None,
             is_optional_boss: false,
             all_npc_ids: HashSet::new(),
+            model_path: None,
         }
     }
 }
@@ -730,6 +735,11 @@ pub struct BossTimerDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gcd_secs: Option<f32>,
 
+    /// Ability ids (one per NPC tier) whose predicted cast this timer's zero follows.
+    /// Such a timer is display only: it may not drive phases, counters or conditions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wait_for_ability: Vec<u64>,
+
     /// If true, timer holds at zero as "queued/ready" after expiring.
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub queue_on_expire: bool,
@@ -826,6 +836,7 @@ impl BossTimerDefinition {
             per_target: self.per_target,
             icon_ability_id: self.icon_ability_id,
             gcd_secs: self.gcd_secs,
+            wait_for_ability: self.wait_for_ability.clone(),
             queue_on_expire: self.queue_on_expire,
             queue_priority: self.queue_priority,
             queue_remove_trigger: self.queue_remove_trigger.clone(),
@@ -1145,6 +1156,20 @@ impl BossEncounterDefinition {
         }
 
         relevant
+    }
+
+    /// Timers with `wait_for_ability` that encounter state depends on. Must be empty:
+    /// their end moves with the model, so nothing recorded may hang off them.
+    pub fn dynamic_timer_conflicts(&self) -> Vec<&str> {
+        if self.timers.iter().all(|t| t.wait_for_ability.is_empty()) {
+            return Vec::new();
+        }
+        let relevant = self.phase_relevant_timer_ids();
+        self.timers
+            .iter()
+            .filter(|t| !t.wait_for_ability.is_empty() && relevant.contains(&t.id))
+            .map(|t| t.id.as_str())
+            .collect()
     }
 
     /// Extract timer IDs from TimerTimeRemaining conditions (recursive).

@@ -194,6 +194,10 @@ pub struct TimerDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gcd_secs: Option<f32>,
 
+    /// Ability ids whose predicted cast this timer's zero follows (reactive boss model)
+    #[serde(default)]
+    pub wait_for_ability: Vec<u64>,
+
     /// If true, timer holds at zero as "queued/ready" instead of being removed.
     /// The timer stays in active_timers with is_queued = true.
     #[serde(default)]
