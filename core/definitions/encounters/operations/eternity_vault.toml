@@ -84,6 +84,98 @@ color = [255, 128, 0, 255]
 icon_ability_id = 2508681807659008
 is_alert = true
 
+# ─── Reactive drafts: zero follows the boss model (eternity_vault.model.json) ───
+# Triggers are the logged HP trigger casts (95 / 75 / 40 / 10 / 2.5%); the duration is the
+# data value, used as is by a player who does not log the droid's casts.
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "xrr3_shockwave"
+name = "Shockwave"
+trigger = { type = "ability_cast", abilities = [2138743389552640, 2138734799618048, 2068670998118400, 2138674670075904], source = "boss" }
+duration_secs = 1.5
+difficulties = ["veteran"]
+wait_for_ability = [2508510008967168, 2508793476808704]
+color = [255, 128, 0, 255]
+icon_ability_id = 2508510008967168
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "xrr3_swipe_seq"
+name = "Swipe"
+trigger = { type = "ability_cast", abilities = [2138743389552640, 2138734799618048, 2068670998118400, 2138674670075904], source = "boss" }
+duration_secs = 4.5
+difficulties = ["veteran"]
+wait_for_ability = [2508514303934464, 2508797771776000]
+color = [224, 27, 36, 255]
+icon_ability_id = 2508514303934464
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "xrr3_salvo"
+name = "Missile Salvo"
+trigger = { type = "ability_cast", abilities = [2138743389552640, 2138734799618048, 2068670998118400], source = "boss" }
+duration_secs = 7.5
+difficulties = ["veteran"]
+wait_for_ability = [2508436994523136, 2508729052299264]
+color = [145, 65, 172, 255]
+icon_ability_id = 2508436994523136
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "xrr3_burn_salvo"
+name = "Missile Salvo"
+trigger = { type = "ability_cast", abilities = [2138674670075904], source = "boss" }
+duration_secs = 7.5
+difficulties = ["veteran"]
+wait_for_ability = [2508441289490432, 2508733347266560]
+color = [145, 65, 172, 255]
+icon_ability_id = 2508441289490432
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "xrr3_swipe"
+name = "Swipe"
+# started by its own cast, and by the casts that lead back into the swipe stages (model sets the time)
+trigger = { type = "ability_cast", abilities = [
+  2508518598901760, 2508802066743296,
+  2508436994523136, 2508729052299264, 2508441289490432, 2508733347266560,
+  2138743389552640, 2138734799618048, 2068670998118400, 2138674670075904,
+], source = "boss" }
+duration_secs = 21.0
+difficulties = ["veteran"]
+can_be_refreshed = true
+wait_for_ability = [2508518598901760, 2508802066743296]
+color = [224, 27, 36, 255]
+icon_ability_id = 2508518598901760
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "xrr3_missiles"
+name = "Missiles"
+# started by its own cast and by a Salvo (the stage after it is known from the Salvo cast)
+trigger = { type = "ability_cast", abilities = [
+  2508419814653952, 2508716167397376,
+  2508436994523136, 2508729052299264, 2508441289490432, 2508733347266560,
+], source = "boss" }
+duration_secs = 40.0
+difficulties = ["veteran"]
+can_be_refreshed = true
+wait_for_ability = [2508419814653952, 2508716167397376]
+color = [53, 132, 228, 255]
+icon_ability_id = 2508419814653952
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "xrr3_death"
+name = "Death Sequence"
+trigger = { type = "ability_cast", abilities = [2515502215725056], source = "boss" }
+duration_secs = 1.5
+difficulties = ["veteran"]
+wait_for_ability = [2031394976956416]
+color = [119, 118, 123, 255]
+icon_ability_id = 2031394976956416
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Gharj
 # ═══════════════════════════════════════════════════════════════════════════════
