@@ -981,8 +981,9 @@ impl TimerManager {
                 self.active_timers.remove(&key);
             }
             Some(false) => {
-                // Running timer: refresh if allowed, otherwise ignore
-                if def.can_be_refreshed {
+                // Running timer: refresh if allowed, otherwise ignore. One that follows the boss model keeps
+                // counting: the forecast moves its zero, and only the awaited cast restarts it
+                if def.can_be_refreshed && (def.wait_for_ability.is_empty() || self.reactive.is_none()) {
                     let existing = self.active_timers.get_mut(&key).unwrap();
                     existing.refresh(timestamp);
                     if let Some(secs) = def.gcd_secs {
@@ -1572,8 +1573,12 @@ impl TimerManager {
             if def.wait_for_ability.is_empty() || timer.is_queued {
                 continue;
             }
-            // the awaited cast happened: zero now, unless this cast (re)started the timer
-            let end = if timer.started_at != now && reactive.was_just_cast(&def.wait_for_ability) {
+            // the awaited cast happened: a refreshable timer starts over, any other is at zero now
+            let awaited = timer.started_at != now && reactive.was_just_cast(&def.wait_for_ability);
+            if awaited && def.can_be_refreshed {
+                timer.refresh(now);
+            }
+            let end = if awaited && !def.can_be_refreshed {
                 now
             } else {
                 match reactive.forecast(&def.wait_for_ability, now) {

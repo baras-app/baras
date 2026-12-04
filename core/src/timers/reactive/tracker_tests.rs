@@ -107,6 +107,25 @@ fn awaited_cast_restarts_the_timer_on_the_new_prediction() {
 }
 
 #[test]
+fn other_triggers_do_not_restart_a_running_timer() {
+    let mut m = manager(models(json!({}), json!([])));
+    let mut timer = m.definitions.get("t_a").unwrap().as_ref().clone();
+    timer.trigger = toml::from_str::<TimerDefinition>(
+        "id = \"x\"\nname = \"X\"\ntrigger = { type = \"ability_cast\", abilities = [1, 9] }\nduration_secs = 1.0",
+    )
+    .unwrap()
+    .trigger;
+    m.load_definitions(vec![timer]);
+    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    let started = |m: &TimerManager| m.active_timers().first().map(|t| t.started_at);
+    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    m.handle_signal(&cast(9, 7, 20.0), Some(&enc)); // a filler that also triggers the timer
+    assert_eq!((started(&m), end_of(&m)), (Some(at(0.0)), Some(at(33.0))));
+    m.handle_signal(&cast(A, 7, 33.0), Some(&enc)); // the awaited cast: a fresh bar to the next one
+    assert_eq!((started(&m), end_of(&m)), (Some(at(33.0)), Some(at(66.0))));
+}
+
+#[test]
 fn not_possible_cancels() {
     let rules = json!([{"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 3}]}]);
     let mut m = manager(models(json!({"stages": [1]}), rules));
