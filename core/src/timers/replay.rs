@@ -168,7 +168,17 @@ impl Recorder {
             }
             let key = TimerKey::new(&timer.definition_id, timer.target_entity_id);
             match self.open.get_mut(&key) {
-                Some(open) if open.started_at == timer.started_at => open.queued |= timer.is_queued,
+                Some(open) if open.started_at == timer.started_at => {
+                    open.queued |= timer.is_queued;
+                    // a wait_for_ability timer's end moves with the boss model
+                    if open.expires_at != timer.expires_at {
+                        open.expires_at = timer.expires_at;
+                        let end = (timer.expires_at - timer.started_at).num_milliseconds() as f32 / 1000.0;
+                        let run = &mut self.out.timers[open.index];
+                        run.end = run.start + end;
+                        run.stop = run.end;
+                    }
+                }
                 _ => {
                     if let Some(restarted) = self.open.remove(&key) {
                         self.close(restarted, timer.started_at.min(now), true);
