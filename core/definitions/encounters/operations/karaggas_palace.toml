@@ -101,6 +101,8 @@ trigger = { type = "any_of", conditions = [
   { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] },
 ] }
 duration_secs = 20.0
+# only the last 5s matter: what is about to hit. Hides the bars the Gamorrean overtakes long before zero
+show_at_secs = 5.0
 can_be_refreshed = true
 difficulties = ["veteran"]
 # DRAFT reactive: review in Replay
@@ -118,6 +120,8 @@ trigger = { type = "any_of", conditions = [
   { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] },
 ] }
 duration_secs = 20.0
+# only the last 5s matter: what is about to hit. Hides the bars the Gamorrean overtakes long before zero
+show_at_secs = 5.0
 can_be_refreshed = true
 difficulties = ["veteran"]
 # DRAFT reactive: review in Replay
@@ -135,6 +139,8 @@ trigger = { type = "any_of", conditions = [
   { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] },
 ] }
 duration_secs = 30.0
+# only the last 5s matter: what is about to hit. Hides the bars the Gamorrean overtakes long before zero
+show_at_secs = 5.0
 can_be_refreshed = true
 difficulties = ["veteran"]
 # DRAFT reactive: review in Replay
