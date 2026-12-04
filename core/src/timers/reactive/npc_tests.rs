@@ -218,3 +218,21 @@ fn health_conditioned_group_member_still_pushes_its_group() {
     assert_eq!(m.predict(B, 0.0, 50.0).unwrap().time, Some(9.0));
     assert_eq!(m.predict(H, 0.0, 50.0).unwrap().time, Some(3.0)); // pushed by B only
 }
+
+#[test]
+fn add_death_fires_a_rule() {
+    let rules = json!([
+        {"on": {"kind": "spawn"}, "steps": [{"stage": 10}]},
+        {"on": {"kind": "npc_death", "npcs": [77]}, "steps": [{"stage": 1}, {"wait": 10.0}, {"stage": 2}]},
+    ]);
+    let mut m = started(json!({"abilities": [
+        with(ab(A, 60, 6.0), json!({"stages": [1, 2]})),
+        with(ab(B, 70, 20.0), json!({"stages": [2]})),
+    ], "rules": rules}));
+    assert_eq!(time(&m, A, 0.0), None);
+    m.on_npc_death(5.0, 99, 100.0);
+    assert_eq!(time(&m, A, 5.0), None);
+    m.on_npc_death(6.0, 77, 100.0);
+    assert_eq!(time(&m, A, 6.0), Some(6.0));
+    assert_eq!(time(&m, B, 6.0), Some(16.0));
+}

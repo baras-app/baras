@@ -108,7 +108,22 @@ impl ReactiveTracker {
                 }
                 false
             }
-            GameSignal::EntityDeath { entity_id, .. } => self.instances.remove(entity_id).is_some(),
+            GameSignal::EntityDeath {
+                entity_id,
+                npc_id,
+                timestamp,
+                ..
+            } => {
+                if self.instances.remove(entity_id).is_some() {
+                    return true;
+                }
+                // an add's death can fire a rule on a tracked NPC
+                let t = secs(timestamp);
+                for (entity, model) in &mut self.instances {
+                    model.on_npc_death(t, *npc_id, self.hp.get(entity).copied().unwrap_or(100.0));
+                }
+                *npc_id != 0 && !self.instances.is_empty()
+            }
             _ => false,
         }
     }

@@ -154,6 +154,9 @@ pub struct RuleOn {
     pub kind: RuleKind,
     #[serde(default)]
     pub ability: Option<i64>,
+    /// `NpcDeath`: the adds whose death fires the rule
+    #[serde(default)]
+    pub npcs: Vec<i64>,
     #[serde(default)]
     pub delay: f64,
     #[serde(default)]
@@ -166,6 +169,7 @@ pub enum RuleKind {
     Spawn,
     CombatStart,
     Cast,
+    NpcDeath,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

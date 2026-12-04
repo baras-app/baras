@@ -302,6 +302,18 @@ impl NpcModel {
         self.advance(t, hp);
     }
 
+    /// Another NPC died: an add's death can fire a rule (Bonethrasher's Gamorrean ends the chase)
+    pub fn on_npc_death(&mut self, t: f64, npc_id: i64, hp: f64) {
+        self.advance(t, hp);
+        let data = Arc::clone(&self.data);
+        for (i, rule) in data.rules.iter().enumerate() {
+            if rule.on.kind == RuleKind::NpcDeath && rule.on.npcs.contains(&npc_id) {
+                self.push(t + rule.on.delay, Pending::Fire(i));
+            }
+        }
+        self.advance(t, hp);
+    }
+
     /// A logged ApplyEffect / RemoveEffect on this NPC
     pub fn on_effect(&mut self, t: f64, applied: bool, effect_id: i64, hp: f64) {
         self.advance(t, hp);
