@@ -12,6 +12,7 @@ const B: i64 = 2;
 const H: i64 = 3;
 const R: i64 = 4;
 const X: i64 = 5;
+const Q: i64 = 6;
 
 fn ab(id: i64, prio: i32, cd: f64) -> Value {
     json!({"id": id, "prio": prio, "cd": cd, "lockout": 1.5})
@@ -318,15 +319,58 @@ fn cast_passing_over_a_new_stage_ability_delays_the_stage_clock() {
 
 /// H (90) is ready at 2, B (80) and A (50) at 0; H and B hold 3s each
 fn chain(forward: bool, extra: &[Value], rules: Value) -> NpcModel {
+    chain_in(json!(forward), false, extra, rules)
+}
+
+fn chain_in(forward: Value, master: bool, extra: &[Value], rules: Value) -> NpcModel {
     let mut abilities = vec![
         ab(A, 50, 30.0),
         with(ab(B, 80, 30.0), json!({"lockout": 3.0})),
         with(ab(H, 90, 10.0), json!({"lockout": 3.0})),
     ];
     abilities.extend_from_slice(extra);
-    let mut m = started(json!({"abilities": abilities, "rules": rules, "forward": forward}));
+    let npc = json!({"abilities": abilities, "rules": rules, "forward": forward});
+    let mut m = NpcModel::new(Arc::new(serde_json::from_value(npc).unwrap()), master);
+    m.start(0.0);
     m.on_cast(-8.0, H, 100.0);
     m
+}
+
+#[test]
+fn forward_master_only_plays_on_master() {
+    let mut on = chain_in(json!("master"), true, &[], json!([]));
+    let mut off = chain_in(json!("master"), false, &[], json!([]));
+    assert_eq!((time(&mut on, A, 0.0), time(&mut off, A, 0.0)), (Some(6.0), Some(3.0)));
+}
+
+#[test]
+fn forward_conditional_rival_above_is_played() {
+    // Q (95) is usable only within 10s of B: B goes at 0, Q right after it, then H, then A
+    let q = with(ab(Q, 95, 30.0), json!({"requires": {"ability": B, "window": 10.0}}));
+    let mut m = chain(true, &[q], json!([]));
+    assert_eq!(time(&mut m, A, 0.0), Some(7.5));
+}
+
+#[test]
+fn forward_equal_priorities_in_different_modes_are_not_twins() {
+    // B (melee) and R (ranged) share 80 with different holds, but are never both usable
+    let need = |tag: &str| json!({"tags": {"requires": [{"tag": tag, "on": "caster"}], "blocked": []}});
+    let modes = json!([
+        {"effect": 90, "tags": ["melee"], "duration": 60.0, "at_start": true, "then": 93},
+        {"effect": 93, "tags": ["ranged"], "duration": 60.0, "then": 90},
+    ]);
+    let mut m = started(json!({
+        "abilities": [
+            ab(A, 50, 30.0),
+            with(with(ab(B, 80, 30.0), json!({"lockout": 3.0})), need("melee")),
+            with(ab(H, 90, 10.0), json!({"lockout": 3.0})),
+            with(with(ab(R, 80, 15.0), json!({"channel": 4.0})), need("ranged")),
+        ],
+        "forward": true,
+        "tag_effects": modes,
+    }));
+    m.on_cast(-8.0, H, 100.0);
+    assert_eq!(time(&mut m, A, 0.0), Some(6.0));
 }
 
 #[test]

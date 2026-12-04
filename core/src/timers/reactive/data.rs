@@ -18,7 +18,46 @@ pub struct NpcData {
     pub rules: Vec<Rule>,
     pub tag_effects: Vec<TagEffect>,
     /// Play the turns forward in priority order where that order is certain
-    pub forward: bool,
+    pub forward: ForwardPlay,
+}
+
+/// `"forward"` in the model file: `true`, `false` or `"master"` (master mode only)
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(from = "ForwardSetting")]
+pub enum ForwardPlay {
+    #[default]
+    Off,
+    Always,
+    MasterOnly,
+}
+
+impl ForwardPlay {
+    pub fn applies(self, master: bool) -> bool {
+        self == Self::Always || (self == Self::MasterOnly && master)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ForwardSetting {
+    Flag(bool),
+    Only(MasterWord),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum MasterWord {
+    Master,
+}
+
+impl From<ForwardSetting> for ForwardPlay {
+    fn from(setting: ForwardSetting) -> Self {
+        match setting {
+            ForwardSetting::Flag(true) => Self::Always,
+            ForwardSetting::Flag(false) => Self::Off,
+            ForwardSetting::Only(MasterWord::Master) => Self::MasterOnly,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

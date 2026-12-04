@@ -59,7 +59,8 @@ impl Forward {
     }
 
     /// It takes turns itself, nothing at or above its priority is a coin flip or has a same-priority
-    /// twin, and twins below it keep the NPC busy equally long
+    /// twin, and twins below it keep the NPC busy equally long. A conditional rival (`requires`) is
+    /// played through `ready`; equal priorities in different logged modes are never twins
     fn is_ordered(&self, model: &NpcModel, index: usize) -> bool {
         let a = model.src(index);
         if !model.pushers.contains(&index) || a.hp.is_some() || a.chance < 100 || a.requires.is_some() {
@@ -70,20 +71,28 @@ impl Forward {
         }
         self.actors.iter().all(|&b| {
             let rival = model.src(b);
-            let mut twins = self.actors.iter().map(|&c| model.src(c)).enumerate().filter(|&(j, c)| {
-                self.actors[j] != b
-                    && c.prio == rival.prio
+            let mut twins = self.actors.iter().filter(|&&c| {
+                let other = model.src(c);
+                c != b
+                    && other.prio == rival.prio
                     && (rival.stages.is_empty()
-                        || c.stages.is_empty()
-                        || c.stages.iter().any(|s| rival.stages.contains(s)))
+                        || other.stages.is_empty()
+                        || other.stages.iter().any(|s| rival.stages.contains(s)))
+                    && !apart(model, b, c)
             });
             if rival.prio >= a.prio {
-                twins.next().is_none() && rival.chance == 100 && (rival.requires.is_none() || b == index)
+                twins.next().is_none() && rival.chance == 100
             } else {
-                twins.all(|(_, c)| hold(c) == hold(rival))
+                twins.all(|&c| hold(model.src(c)) == hold(rival))
             }
         })
     }
+}
+
+/// Never usable together: each needs a logged mode the other does not (Melee / Ranged Mode)
+fn apart(model: &NpcModel, a: usize, b: usize) -> bool {
+    let (na, nb) = (&model.abilities[a].need, &model.abilities[b].need);
+    !na.is_empty() && !nb.is_empty() && !na.iter().any(|t| nb.contains(t))
 }
 
 impl NpcModel {

@@ -205,7 +205,7 @@ impl NpcModel {
             seq: 0,
             forward: None,
         };
-        if model.data.forward {
+        if model.data.forward.applies(master) {
             model.forward = Some(forward::Forward::new(&model));
         }
         model
