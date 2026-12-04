@@ -153,6 +153,7 @@ impl Recorder {
             }
         }
 
+        let at = self.secs(now);
         let active = if over { Vec::new() } else { timers.active_timers() };
         let mut seen = Vec::with_capacity(active.len());
         for timer in active {
@@ -175,8 +176,12 @@ impl Recorder {
                         open.expires_at = timer.expires_at;
                         let end = (timer.expires_at - timer.started_at).num_milliseconds() as f32 / 1000.0;
                         let run = &mut self.out.timers[open.index];
+                        if run.moves.is_empty() {
+                            run.moves.push((run.start, run.end));
+                        }
                         run.end = run.start + end;
                         run.stop = run.end;
+                        run.moves.push((at, run.end));
                     }
                 }
                 _ => {
@@ -203,6 +208,7 @@ impl Recorder {
                         show_at_secs: timer.show_at_secs,
                         color: timer.color,
                         icon_ability_id: timer.icon_ability_id,
+                        moves: Vec::new(),
                     });
                 }
             }

@@ -177,6 +177,9 @@ pub struct ReplayTimer {
     pub show_at_secs: f32,
     pub color: [u8; 4],
     pub icon_ability_id: Option<u64>,
+    /// The zero's history if the boss model moved it: (from when, `end`), the first from `start`
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moves: Vec<(f32, f32)>,
 }
 
 /// Why a timer left the list
