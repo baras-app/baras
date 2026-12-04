@@ -1,0 +1,164 @@
+//! Rust twins of the offline sim's tests (same inputs, same numbers).
+
+use std::sync::Arc;
+
+use serde_json::{Value, json};
+
+use super::data::NpcData;
+use super::npc::NpcModel;
+
+const A: i64 = 1;
+const B: i64 = 2;
+const H: i64 = 3;
+const R: i64 = 4;
+const X: i64 = 5;
+
+fn ab(id: i64, prio: i32, cd: f64) -> Value {
+    json!({"id": id, "prio": prio, "cd": cd, "lockout": 1.5})
+}
+
+fn with(mut ability: Value, extra: Value) -> Value {
+    for (k, v) in extra.as_object().unwrap() {
+        ability[k] = v.clone();
+    }
+    ability
+}
+
+fn started(npc: Value) -> NpcModel {
+    let data: NpcData = serde_json::from_value(npc).unwrap();
+    let mut model = NpcModel::new(Arc::new(data), false);
+    model.start(0.0);
+    model
+}
+
+fn time(model: &NpcModel, ability: i64, now: f64) -> Option<f64> {
+    model.predict(ability, now, 100.0).unwrap().time
+}
+
+fn tagged(tag: &str, duration: f64, extra: Value) -> Value {
+    with(json!({"effect": 9, "tags": [tag], "duration": duration}), extra)
+}
+
+fn blocked_by(tag: &str) -> Value {
+    json!({"tags": {"requires": [], "blocked": [{"tag": tag, "on": "caster", "count": 1}]}})
+}
+
+#[test]
+fn cooldown_only() {
+    let mut m = started(json!({"abilities": [ab(A, 50, 30.0)]}));
+    m.on_cast(0.0, A, 100.0);
+    assert_eq!(time(&m, A, 1.0), Some(30.0));
+}
+
+#[test]
+fn busy_pushes() {
+    let mut m = started(json!({"abilities": [ab(A, 50, 30.0), with(ab(B, 10, 60.0), json!({"lockout": 3.0}))]}));
+    m.on_cast(0.0, A, 100.0);
+    m.on_cast(29.0, B, 100.0);
+    assert_eq!(time(&m, A, 29.0), Some(32.0));
+}
+
+#[test]
+fn higher_priority_pushes() {
+    let mut m = started(json!({"abilities": [ab(A, 50, 30.0), with(ab(H, 90, 30.0), json!({"lockout": 3.0}))]}));
+    m.on_cast(0.0, H, 100.0);
+    m.on_cast(0.0, A, 100.0);
+    assert_eq!(time(&m, A, 5.0), Some(33.0));
+}
+
+#[test]
+fn stage_gate_none() {
+    let m = started(json!({
+        "abilities": [with(ab(A, 50, 30.0), json!({"stages": [4]}))],
+        "rules": [{"on": {"kind": "combat_start"}, "steps": [{"stage": 2}]}],
+    }));
+    assert_eq!(time(&m, A, 1.0), None);
+}
+
+#[test]
+fn override_cancels() {
+    let npc = |cd: f64| {
+        json!({
+            "abilities": [with(ab(A, 50, cd), json!({"stages": [4]})), ab(X, 10, 0.0)],
+            "rules": [{"on": {"kind": "cast", "ability": X, "delay": 0.0}, "steps": [{"stage": 4}, {"wait": 5.0}, {"stage": 2}]}],
+        })
+    };
+    let mut late = started(npc(12.5));
+    late.on_cast(0.0, A, 100.0);
+    late.on_cast(5.0, X, 100.0);
+    assert_eq!(time(&late, A, 5.0), None);
+    let mut early = started(npc(5.0));
+    early.on_cast(0.0, A, 100.0);
+    early.on_cast(5.0, X, 100.0);
+    assert_eq!(time(&early, A, 5.0), Some(6.5));
+}
+
+#[test]
+fn cast_time_ability_without_gcd_holds_only_for_its_cast() {
+    let cast = with(ab(A, 50, 15.0), json!({"cast": 1.0, "gcd_missing": true}));
+    let mut m = started(json!({"abilities": [cast, ab(B, 10, 20.0)]}));
+    m.on_cast(10.0, A, 100.0);
+    assert_eq!(time(&m, B, 10.0), Some(11.0));
+}
+
+#[test]
+fn cast_applies_hidden_blocker() {
+    // two effects share one log id but keep their own tag and duration
+    let trail = with(ab(A, 70, 30.0), blocked_by("delay"));
+    let aberration = with(with(ab(H, 90, 73.0), json!({"lockout": 4.0})), blocked_by("inhibit"));
+    let mut m = started(json!({
+        "abilities": [trail, aberration, ab(B, 100, 3600.0)],
+        "tag_effects": [tagged("delay", 15.0, json!({"cast": B, "offset": 1.5})),
+                        tagged("inhibit", 22.0, json!({"cast": B, "offset": 1.5}))],
+    }));
+    m.on_cast(100.0, B, 100.0);
+    assert_eq!(time(&m, A, 100.0), Some(116.5)); // not pushed: the higher priority is locked to 123.5
+    assert_eq!(time(&m, H, 100.0), Some(123.5));
+}
+
+#[test]
+fn channel_ended_early_frees_the_caster_and_applies_blocker() {
+    let resonance = with(ab(R, 98, 3600.0), json!({"channel": 125.0, "end_gcd": 4.0}));
+    let heave = with(ab(A, 96, 30.0), blocked_by("heave_blocker"));
+    let mut m = started(json!({
+        "abilities": [resonance, heave, ab(B, 40, 15.0)],
+        "tag_effects": [tagged("heave_blocker", 25.0, json!({"after": R}))],
+    }));
+    m.on_cast(0.0, A, 100.0);
+    m.on_cast(200.0, R, 100.0);
+    assert_eq!(time(&m, B, 200.0), Some(326.5)); // channel end, then the higher-priority Heave
+    m.on_effect(240.0, false, R, 100.0);
+    assert_eq!(time(&m, B, 240.0), Some(244.0));
+    assert_eq!(time(&m, A, 240.0), Some(265.0));
+}
+
+#[test]
+fn cast_stage_inference_for_stages_no_rule_sets() {
+    // one exported rule (stage 8), but the fight stage 7 rides an unlogged change
+    let mut m = started(json!({
+        "abilities": [with(ab(A, 50, 30.0), json!({"stages": [7]})), ab(B, 90, 3600.0),
+                      with(ab(X, 40, 15.0), json!({"stages": [8]}))],
+        "rules": [{"on": {"kind": "cast", "ability": B}, "steps": [{"stage": 8}]}],
+    }));
+    m.on_cast(10.0, A, 100.0);
+    assert_eq!(m.stage(), 7);
+    m.on_cast(20.0, X, 100.0);
+    assert_eq!(m.stage(), 7);
+}
+
+#[test]
+fn mode_from_combat_start_and_clock() {
+    let mode = |need: &str| json!({"tags": {"requires": [{"tag": need, "on": "caster"}], "blocked": [{"tag": "burn", "on": "caster"}]}});
+    let mut m = started(json!({
+        "abilities": [with(ab(A, 800, 8.0), mode("melee")), with(ab(B, 800, 15.0), mode("ranged"))],
+        "tag_effects": [{"effect": 90, "tags": ["melee"], "duration": 60.0, "at_start": true, "then": 93},
+                        {"effect": 93, "tags": ["ranged"], "duration": 60.0, "then": 90},
+                        {"effect": 44, "tags": ["burn"]}],
+    }));
+    assert_eq!(time(&m, A, 1.0), Some(1.0)); // melee at start
+    assert_eq!(time(&m, B, 1.0), Some(60.0)); // ranged when the melee clock runs out
+    m.on_effect(60.8, false, 90, 100.0);
+    m.on_effect(60.8, true, 93, 100.0);
+    assert_eq!(time(&m, B, 61.0), Some(61.0));
+    assert_eq!(time(&m, A, 61.0), Some(120.8)); // back to melee 60s after the logged switch
+}

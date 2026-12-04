@@ -1,0 +1,225 @@
+//! Generated model data: `<area>.model.json` beside the area's encounter TOML.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use hashbrown::HashMap;
+use serde::Deserialize;
+
+use crate::timers::TimerError;
+
+/// NPC class id → its model
+pub type AreaModels = HashMap<i64, Arc<NpcData>>;
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct NpcData {
+    pub abilities: Vec<AbilityData>,
+    pub rules: Vec<Rule>,
+    pub tag_effects: Vec<TagEffect>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct AbilityData {
+    pub id: i64,
+    pub prio: Option<i32>,
+    pub cd: f64,
+    /// The ability's own GCD; 1.5 when the data has none (`gcd_missing`)
+    pub lockout: f64,
+    pub cast: f64,
+    pub channel: f64,
+    /// Attack waves the AI may use it in; empty = any
+    pub stages: Vec<u8>,
+    pub shared: Option<String>,
+    pub chance: u8,
+    pub master_only: bool,
+    pub not_master: bool,
+    pub passive: bool,
+    pub hidden: bool,
+    /// HP-triggered cast (`"hp"`): fired by a threshold, not picked by priority
+    pub gate: Option<String>,
+    /// Seconds from the cast line a GlobalCooldown action of its effects keeps the caster busy
+    pub gcd_set: f64,
+    pub gcd_missing: bool,
+    /// Busy this long after its channel effect is ended early
+    pub end_gcd: f64,
+    pub min_range: f64,
+    pub requires: Option<Requires>,
+    pub tags: Option<TagGates>,
+}
+
+impl Default for AbilityData {
+    fn default() -> Self {
+        Self {
+            id: 0,
+            prio: None,
+            cd: 0.0,
+            lockout: 1.5,
+            cast: 0.0,
+            channel: 0.0,
+            stages: Vec::new(),
+            shared: None,
+            chance: 100,
+            master_only: false,
+            not_master: false,
+            passive: false,
+            hidden: false,
+            gate: None,
+            gcd_set: 0.0,
+            gcd_missing: false,
+            end_gcd: 0.0,
+            min_range: 0.0,
+            requires: None,
+            tags: None,
+        }
+    }
+}
+
+/// Usable only while another ability's effect is up
+#[derive(Debug, Clone, Deserialize)]
+pub struct Requires {
+    pub ability: i64,
+    pub window: f64,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct TagGates {
+    pub requires: Vec<TagGate>,
+    pub blocked: Vec<TagGate>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct TagGate {
+    pub tag: String,
+    pub on: String,
+    #[serde(default = "one")]
+    pub count: u32,
+}
+
+fn one() -> u32 {
+    1
+}
+
+/// A tagged effect on the NPC (mode, delay). Started by its logged apply line, at combat start,
+/// by a logged cast (`cast` + `offset`) or by a logged effect ending (`after` + `offset`).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct TagEffect {
+    pub effect: i64,
+    pub tags: Vec<String>,
+    pub duration: f64,
+    pub at_start: bool,
+    pub then: Option<i64>,
+    pub cast: Option<i64>,
+    pub after: Option<i64>,
+    pub offset: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Rule {
+    pub on: RuleOn,
+    #[serde(default)]
+    pub steps: Vec<Step>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RuleOn {
+    pub kind: RuleKind,
+    #[serde(default)]
+    pub ability: Option<i64>,
+    #[serde(default)]
+    pub delay: f64,
+    #[serde(default)]
+    pub hp: Option<HpTest>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RuleKind {
+    Spawn,
+    CombatStart,
+    Cast,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct HpTest {
+    pub op: HpOp,
+    pub value: f64,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HpOp {
+    Gt,
+    Gte,
+    Lt,
+    Lte,
+}
+
+impl HpTest {
+    pub fn passes(&self, hp: f64) -> bool {
+        match self.op {
+            HpOp::Gt => hp > self.value,
+            HpOp::Gte => hp >= self.value,
+            HpOp::Lt => hp < self.value,
+            HpOp::Lte => hp <= self.value,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(untagged)]
+pub enum Step {
+    Wait { wait: f64 },
+    Stage { stage: u8 },
+}
+
+#[derive(Deserialize)]
+struct ModelFile {
+    npcs: std::collections::HashMap<String, NpcData>,
+}
+
+/// `<stem>.model.json` beside an encounter TOML
+pub fn model_path_for(definition: &Path) -> PathBuf {
+    definition.with_extension("model.json")
+}
+
+pub fn load_area_models(path: &Path) -> Result<AreaModels, TimerError> {
+    let text = std::fs::read_to_string(path).map_err(|source| TimerError::ReadModel {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    let file: ModelFile = serde_json::from_str(&text).map_err(|source| TimerError::ParseModel {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    Ok(file
+        .npcs
+        .into_iter()
+        .filter_map(|(id, npc)| Some((id.parse().ok()?, Arc::new(npc))))
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shipped_xrr3_model_loads() {
+        let toml = Path::new(env!("CARGO_MANIFEST_DIR")).join("definitions/encounters/operations/eternity_vault.toml");
+        let models = load_area_models(&model_path_for(&toml)).unwrap();
+        assert_eq!(models.len(), 4);
+        let npc = &models[&2034573252755456];
+        assert_eq!(npc.rules.len(), 9);
+        let trigger = npc.abilities.iter().find(|a| a.id == 2138743389552640).unwrap();
+        assert_eq!(trigger.gate.as_deref(), Some("hp"));
+    }
+
+    #[test]
+    fn missing_model_file_is_an_error_not_a_panic() {
+        let err = load_area_models(Path::new("/nonexistent/x.model.json")).unwrap_err();
+        assert!(matches!(err, TimerError::ReadModel { .. }));
+    }
+}

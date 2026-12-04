@@ -22,6 +22,7 @@ mod error;
 mod manager;
 mod matching;
 mod preferences;
+pub mod reactive;
 mod replay;
 mod signal_handlers;
 
