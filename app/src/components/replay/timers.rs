@@ -68,7 +68,7 @@ pub(super) fn TimerBox() -> Element {
             };
             timer.start <= t && t < timer.stop + linger
         })
-        .map(|(index, timer)| (index, timer, timer.end - t))
+        .map(|(index, timer)| (index, timer, timer.end_at(t) - t))
         .filter(|(_, timer, left)| timer.show_at_secs <= 0.0 || *left <= timer.show_at_secs)
         .collect();
     if alerts.is_empty() && timers.is_empty() {
@@ -96,7 +96,7 @@ pub(super) fn TimerBox() -> Element {
                     div {
                         class: "replay-meter-bar",
                         // The bar empties over the time the timer is on show
-                        style: "width: {fill(timer.show_at_secs, timer.end - timer.start, left):.1}%; background: {rgb(timer.color)}",
+                        style: "width: {fill(timer.show_at_secs, timer.end_at(t) - timer.start, left):.1}%; background: {rgb(timer.color)}",
                     }
                     if let Some(id) = timer.icon_ability_id {
                         AbilityIcon { ability_id: id as i64, size: 14 }

@@ -182,6 +182,17 @@ pub struct ReplayTimer {
     pub moves: Vec<(f32, f32)>,
 }
 
+impl ReplayTimer {
+    /// Where the zero stood at playback time `t`: the boss model moves it while the bar runs
+    pub fn end_at(&self, t: f32) -> f32 {
+        self.moves
+            .iter()
+            .take_while(|(at, _)| *at <= t)
+            .last()
+            .map_or(self.end, |m| m.1)
+    }
+}
+
 /// Why a timer left the list
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum ReplayTimerEnd {
@@ -198,4 +209,33 @@ pub struct ReplayAlert {
     pub t: f32,
     pub text: String,
     pub color: Option<[u8; 4]>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn end_at_follows_the_moves() {
+        let timer = ReplayTimer {
+            id: String::new(),
+            name: String::new(),
+            start: 0.0,
+            end: 63.0,
+            stop: 63.0,
+            ended: ReplayTimerEnd::Expired,
+            show_at_secs: 0.0,
+            color: [0; 4],
+            icon_ability_id: None,
+            moves: vec![(0.0, 61.5), (3.0, 63.5), (60.0, 63.0)],
+        };
+        assert_eq!(timer.end_at(1.0), 61.5);
+        assert_eq!(timer.end_at(3.0), 63.5);
+        assert_eq!(timer.end_at(62.0), 63.0);
+        let fixed = ReplayTimer {
+            moves: Vec::new(),
+            ..timer
+        };
+        assert_eq!(fixed.end_at(1.0), 63.0);
+    }
 }
