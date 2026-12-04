@@ -317,7 +317,7 @@ impl NpcModel {
     fn late_stage(&mut self, t: f64, cast: usize, hp: f64) {
         let a = self.src(cast);
         let Some((when, before)) = self.entered else { return };
-        if a.gate.is_some() || a.hp.is_some() || t - when > LATE_STAGE || !allowed(a, before) {
+        if a.prio.is_none() || a.gate.is_some() || a.hp.is_some() || t - when > LATE_STAGE || !allowed(a, before) {
             return;
         }
         let passed_over = self.pushers.iter().any(|&h| {
