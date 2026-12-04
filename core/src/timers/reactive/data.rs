@@ -139,6 +139,8 @@ pub struct TagEffect {
     pub duration: f64,
     pub at_start: bool,
     pub then: Option<i64>,
+    /// Seconds the NPC is busy from the moment this effect expires into `then` (a mode switch)
+    pub expire_gcd: f64,
     pub cast: Option<i64>,
     pub after: Option<i64>,
     pub offset: f64,

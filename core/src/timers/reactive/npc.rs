@@ -13,6 +13,8 @@ use super::data::{AbilityData, NpcData, RuleKind, Step};
 
 #[path = "forward.rs"]
 mod forward;
+#[path = "modes.rs"]
+mod modes;
 
 const DEFAULT_LOCKOUT: f64 = 1.5;
 /// Log timestamps against the boss's turn: closer than this to a lockout end counts as free
@@ -57,6 +59,8 @@ struct TagFx {
     duration: f64,
     /// Index of the effect its expiry calls
     then: Option<usize>,
+    /// Busy this long from the moment a clock's expiry starts this effect (the mode switch)
+    switch_gcd: f64,
 }
 
 pub struct NpcModel {
@@ -109,15 +113,21 @@ impl NpcModel {
             tag_ids.entry(tag.as_str()).or_insert(next);
         }
         let first_with_effect = |effect: i64| source.tag_effects.iter().position(|e| e.effect == effect);
-        let tag_fx = data
+        let mut tag_fx = data
             .tag_effects
             .iter()
             .map(|e| TagFx {
                 tags: e.tags.iter().map(|t| tag_ids[t.as_str()]).collect(),
                 duration: e.duration,
                 then: e.then.and_then(first_with_effect),
+                switch_gcd: 0.0,
             })
             .collect::<Vec<_>>();
+        for (i, e) in data.tag_effects.iter().enumerate() {
+            if let Some(next) = tag_fx[i].then {
+                tag_fx[next].switch_gcd = tag_fx[next].switch_gcd.max(e.expire_gcd);
+            }
+        }
 
         let mut groups: HashMap<&str, u16> = HashMap::new();
         let mut abilities: Vec<Ability> = Vec::new();
@@ -385,6 +395,10 @@ impl NpcModel {
             if e.effect == effect_id {
                 self.active[i] = applied.then_some(t);
                 used = true;
+                // the clock switched into this mode: the switch keeps him busy
+                if applied {
+                    self.busy_until = self.busy_until.max(t + self.tag_fx[i].switch_gcd);
+                }
             }
         }
         if applied {
@@ -410,65 +424,6 @@ impl NpcModel {
     }
 
     // ─── Prediction ──────────────────────────────────────────────────────────
-
-    /// (start, end, tags) of the active tagged effects, followed through their expiry chain
-    fn mode_windows(&self, now: f64) -> Vec<(f64, f64, &[u16])> {
-        let mut out = Vec::new();
-        for (i, at) in self.active.iter().enumerate() {
-            let Some(mut start) = *at else { continue };
-            let mut fx = &self.tag_fx[i];
-            for _ in 0..20 {
-                let end = if fx.duration > 0.0 {
-                    start + fx.duration
-                } else {
-                    f64::INFINITY
-                };
-                out.push((start, end, fx.tags.as_slice()));
-                let Some(next) = fx.then else { break };
-                if end > now + HORIZON {
-                    break;
-                }
-                start = end;
-                fx = &self.tag_fx[next];
-            }
-        }
-        out
-    }
-
-    /// Earliest time >= t inside a required mode and outside any blocking one
-    fn mode_ready(&self, index: usize, mut t: f64) -> f64 {
-        let Ability { need, block, .. } = &self.abilities[index];
-        if need.is_empty() && block.is_empty() {
-            return t;
-        }
-        let wins = self.mode_windows(t);
-        let any = |tags: &[u16], set: &[u16]| tags.iter().any(|x| set.contains(x));
-        for _ in 0..40 {
-            if !need.is_empty() && !wins.iter().any(|&(s, e, w)| s <= t && t < e && any(w, need)) {
-                let next = wins
-                    .iter()
-                    .filter(|&&(s, _, w)| s > t && any(w, need))
-                    .map(|w| w.0)
-                    .reduce(f64::min);
-                match next {
-                    Some(start) => t = start,
-                    None => return f64::INFINITY,
-                }
-                continue;
-            }
-            let blocked_until = wins
-                .iter()
-                .filter(|&&(s, e, w)| s <= t && t < e && any(w, block))
-                .map(|w| w.1)
-                .reduce(f64::max);
-            match blocked_until {
-                Some(end) if end.is_infinite() => return end,
-                Some(end) => t = end,
-                None => return t,
-            }
-        }
-        f64::INFINITY
-    }
 
     /// Future stage changes, firing pending rules with the current HP
     fn timeline(&self, hp: f64) -> Vec<(f64, u8)> {
@@ -527,7 +482,12 @@ impl NpcModel {
             return f64::INFINITY;
         }
         let off_cooldown = last.map_or(now, |t| t + a.cast + a.cd).max(self.group_free[index]);
-        self.mode_ready(index, now.max(self.busy_until).max(off_cooldown))
+        let t = self.mode_ready(index, now.max(self.busy_until).max(off_cooldown));
+        if t.is_finite() {
+            self.mode_ready(index, self.past_switches(t))
+        } else {
+            t
+        }
     }
 
     /// When the ability comes next, as known at `now`. None = not an ability this model predicts.
@@ -580,6 +540,8 @@ impl NpcModel {
                     && rival.prio == a.prio
                     && allowed(rival, stage)
                     && self.ready(r, now, hp) <= slot
+                    // its mode allows it at the slot
+                    && self.mode_ready(r, slot) == slot
             });
         Some(Prediction {
             time: Some((slot * 1000.0).round() / 1000.0),

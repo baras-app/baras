@@ -163,6 +163,64 @@ fn mode_from_combat_start_and_clock() {
     assert_eq!(time(&mut m, A, 61.0), Some(120.8)); // back to melee 60s after the logged switch
 }
 
+/// Corruptor Zero's mode clock, whose switch keeps him busy 1.5s; `extra` abilities need no mode
+fn switching(extra: &[Value]) -> NpcModel {
+    let mode = |need: &str| json!({"tags": {"requires": [{"tag": need, "on": "caster"}], "blocked": [{"tag": "burn", "on": "caster"}]}});
+    let mut abilities = vec![
+        with(ab(A, 800, 8.0), mode("melee")),
+        with(ab(B, 800, 15.0), mode("ranged")),
+    ];
+    abilities.extend_from_slice(extra);
+    started(json!({
+        "abilities": abilities,
+        "tag_effects": [{"effect": 90, "tags": ["melee"], "duration": 60.0, "at_start": true, "then": 93, "expire_gcd": 1.5},
+                        {"effect": 93, "tags": ["ranged"], "duration": 60.0, "then": 90, "expire_gcd": 1.5},
+                        {"effect": 44, "tags": ["burn"]}],
+    }))
+}
+
+#[test]
+fn projected_mode_switch_keeps_him_busy() {
+    assert_eq!(time(&mut switching(&[]), B, 1.0), Some(61.5)); // ranged at 60, then the switch's 1.5s
+}
+
+#[test]
+fn logged_mode_switch_keeps_him_busy() {
+    let mut m = switching(&[]);
+    assert!(m.on_effect(61.4, true, 93, 100.0)); // the log writes the new mode first
+    m.on_effect(61.4, false, 90, 100.0);
+    assert_eq!(time(&mut m, B, 61.5), Some(62.9));
+    assert_eq!(time(&mut m, A, 61.5), Some(122.9)); // back to melee at 121.4, busy again
+}
+
+#[test]
+fn ability_ready_inside_the_switch_waits() {
+    let mut m = switching(&[ab(R, 900, 60.0)]); // no mode needed, ready at 60.5
+    m.on_cast(0.5, R, 100.0);
+    assert_eq!(time(&mut m, R, 1.0), Some(61.5));
+}
+
+#[test]
+fn equal_priority_out_of_its_mode_does_not_contest() {
+    // Massive Slam (melee) and Chest Laser (ranged) share a priority; the slam cannot go in ranged mode
+    let mut m = switching(&[]);
+    assert_eq!(
+        m.predict(B, 1.0, 100.0),
+        Some(Prediction {
+            time: Some(61.5),
+            contested: false
+        })
+    );
+}
+
+#[test]
+fn burn_is_not_a_switch() {
+    let mut m = switching(&[ab(R, 100, 9.0)]);
+    m.on_cast(90.0, R, 100.0);
+    m.on_effect(99.0, true, 44, 30.0);
+    assert_eq!(time(&mut m, R, 99.0), Some(99.0));
+}
+
 #[test]
 fn shared_cooldown_is_the_first_timer_spec() {
     let mut m = started(json!({"abilities": [
