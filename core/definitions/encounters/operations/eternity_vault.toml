@@ -426,6 +426,8 @@ label = "Transition"
 
 
 # ─── Phases ───────────────────────────────────────────────────────────────────
+# Each phase has a trigger every player logs (boss health, an add appearing) beside Soa's own
+# cast, which only a player engaged with him logs. preceded_by keeps later laps from re-entering.
 [[boss.phases]]
 id = "p1"
 name = "Top Platform"
@@ -434,22 +436,38 @@ start_trigger = { type = "combat_start" }
 [[boss.phases]]
 id = "p2"
 name = "Transition"
-start_trigger = { type = "ability_cast", abilities = [2137966000472064] }
+preceded_by = "p1"
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2137966000472064] },
+  { type = "boss_hp_below", hp_percent = 75.0 },
+] }
 
 [[boss.phases]]
 id = "p4"
 name = "Middle Platform"
-start_trigger = { type = "ability_cast", abilities = [2025528051630080] }
+preceded_by = "p2"
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2025528051630080] },
+  { type = "npc_appears", selector = [2025330483134464, 2289831749091328, 2289488151707648, 2290093742096384] },
+] }
 
 [[boss.phases]]
 id = "p5"
 name = "Transition"
-start_trigger = { type = "ability_cast", abilities = [2138051899817984] }
+preceded_by = "p4"
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2138051899817984] },
+  { type = "boss_hp_below", hp_percent = 30.0 },
+] }
 
 [[boss.phases]]
 id = "p6"
 name = "Ground"
-start_trigger = { type = "ability_cast", abilities = [2482912003883008] }
+preceded_by = "p5"
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [1975835280015360, 2482912003883008] },
+  { type = "npc_appears", selector = [2025330483134464, 2289831749091328, 2289488151707648, 2290093742096384] },
+] }
 
 [[boss.timer]]
 id = "soa_transistion"
