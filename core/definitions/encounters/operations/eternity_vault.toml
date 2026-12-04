@@ -484,28 +484,16 @@ cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_ended", phase_id = "p5" },
 ] }
 
-# First Mind Trap of each floor: Soa casts it as soon as the platforms end, 0-5s later when the raid is slow down.
-# DRAFT: review in Replay
+# The first Mind Trap of the floor comes as the platforms end
 [[boss.timer]]
-id = "soa_first_mind_trap_p4"
-name = "First Mind Trap (Mid)"
-display_text = "Mind Trap"
-trigger = { type = "phase_ended", phase_id = "p1" }
-duration_secs = 111.0
+id = "soa_first_mind_trap"
+name = "First Mind Trap"
+trigger = { type = "timer_expires", timer_id = "soa_transistion" }
+duration_secs = 0.0
+is_alert = true
+alert_text = "Mind Trap"
 color = [33, 224, 223, 255]
 icon_ability_id = 2025528051630080
-cancel_trigger = { type = "phase_ended", phase_id = "p2" }
-
-# DRAFT: review in Replay
-[[boss.timer]]
-id = "soa_first_mind_trap_p6"
-name = "First Mind Trap (Ground)"
-display_text = "Mind Trap"
-trigger = { type = "phase_ended", phase_id = "p4" }
-duration_secs = 109.5
-color = [230, 97, 0, 255]
-icon_ability_id = 2025528051630080
-cancel_trigger = { type = "phase_ended", phase_id = "p5" }
 
 # ─── P4 Timers (Middle Platform) ──────────────────────────────────────────────
 [[boss.timer]]
@@ -585,13 +573,13 @@ color = [224, 176, 33, 255]
 icon_ability_id = 2523203092086784
 
 [[boss.timer]]
-id = "soa_mind_trap_recovery"
-name = "Mind Trap Recovery (Ground)"
-display_text = "Mind Trap"
-trigger = { type = "effect_removed", effects = [2480962088730880] }
-duration_secs = 13.5
-color = [33, 224, 220, 255]
-icon_ability_id = 2025528051630080
+id = "soa_vulnerable"
+name = "Vulnerable"
+trigger = { type = "effect_applied", effects = [2480962088730880] }
+duration_secs = 12.0
+cancel_trigger = { type = "effect_removed", effects = [2480962088730880] }
+color = [46, 194, 126, 255]
+icon_ability_id = 2480962088730624
 
 [[boss.timer]]
 id = "soa_pylon"
