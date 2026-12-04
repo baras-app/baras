@@ -16,6 +16,8 @@ const DEFAULT_LOCKOUT: f64 = 1.5;
 const JITTER: f64 = 0.25;
 /// Data cooldown meaning "never by itself": enabled only by another ability
 const SCRIPTED_CD: f64 = 1000.0;
+/// A timed stage step can run this far behind the logged pull start
+const LATE_STAGE: f64 = 3.0;
 const HORIZON: f64 = 600.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -72,6 +74,8 @@ pub struct NpcModel {
     stage: u8,
     pending: Vec<(f64, u64, Pending)>,
     seq: u64,
+    /// (when, stage before) of the last timed stage step
+    entered: Option<(f64, u8)>,
 }
 
 /// How long a cast keeps the caster from picking its next ability
@@ -182,6 +186,7 @@ impl NpcModel {
             busy_until: f64::NEG_INFINITY,
             stage: 1,
             pending: Vec::new(),
+            entered: None,
             seq: 0,
         }
     }
@@ -241,7 +246,10 @@ impl NpcModel {
         {
             self.pending.remove(0);
             match item {
-                Pending::Stage(stage) => self.stage = stage,
+                Pending::Stage(stage) => {
+                    self.entered = Some((when, self.stage));
+                    self.stage = stage;
+                }
                 Pending::Fire(rule) => {
                     if self.data.rules[rule].on.hp.is_none_or(|test| test.passes(hp)) {
                         self.expand(when, rule);
@@ -271,6 +279,7 @@ impl NpcModel {
                     self.stage = stage;
                 }
             }
+            self.late_stage(t, i, hp);
             let a = self.src(i);
             lockout = hold(a);
             // health-driven and cast inside a lockout: takes no turn
@@ -300,6 +309,39 @@ impl NpcModel {
         }
         self.fire_rules(t, RuleKind::Cast, Some(ability_id));
         self.advance(t, hp);
+    }
+
+    /// The script's clock starts when the boss does, a little after the logged pull start. A cast that
+    /// passes over a ready, higher-priority ability the new stage just unlocked proves the stage has not
+    /// begun: put it back, and move it and every later timed step to just after this cast.
+    fn late_stage(&mut self, t: f64, cast: usize, hp: f64) {
+        let a = self.src(cast);
+        let Some((when, before)) = self.entered else { return };
+        if a.gate.is_some() || a.hp.is_some() || t - when > LATE_STAGE || !allowed(a, before) {
+            return;
+        }
+        let passed_over = self.pushers.iter().any(|&h| {
+            let rival = self.src(h);
+            rival.prio > a.prio
+                && rival.hp.is_none()
+                && self.last_cast[h].is_none()
+                && allowed(rival, self.stage)
+                && !allowed(rival, before)
+                && self.ready(h, t, hp) <= t + JITTER
+        });
+        if !passed_over {
+            return;
+        }
+        let shift = t + 0.01 - when;
+        for step in &mut self.pending {
+            if matches!(step.2, Pending::Stage(_)) {
+                step.0 += shift;
+            }
+        }
+        self.pending.sort_by(|x, y| x.0.total_cmp(&y.0).then(x.1.cmp(&y.1)));
+        self.push(when + shift, Pending::Stage(self.stage));
+        self.stage = before;
+        self.entered = None;
     }
 
     /// Another NPC died: an add's death can fire a rule (Bonethrasher's Gamorrean ends the chase)

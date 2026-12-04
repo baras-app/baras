@@ -236,3 +236,22 @@ fn add_death_fires_a_rule() {
     assert_eq!(time(&m, A, 6.0), Some(6.0));
     assert_eq!(time(&m, B, 6.0), Some(16.0));
 }
+
+#[test]
+fn cast_passing_over_a_new_stage_ability_delays_the_stage_clock() {
+    let staged = |a: Value, stages: Value| with(a, json!({"stages": stages}));
+    let mut m = started(json!({
+        "abilities": [staged(ab(A, 50, 3.0), json!([1, 2, 3])), staged(ab(B, 60, 15.0), json!([2, 3])), staged(ab(H, 80, 20.0), json!([3]))],
+        "rules": [{"on": {"kind": "combat_start"}, "steps": [{"stage": 1}, {"wait": 5.0}, {"stage": 2}, {"wait": 10.0}, {"stage": 3}]}],
+    }));
+    m.on_cast(4.6, A, 100.0);
+    assert_eq!(time(&m, B, 4.6), Some(6.1));
+    m.on_cast(6.1, A, 100.0); // the filler again: stage 2 had not begun at 6.1
+    assert_eq!(m.stage(), 1);
+    assert_eq!(time(&m, B, 6.1), Some(7.6));
+    assert_eq!(time(&m, H, 6.1), Some(16.11)); // the later step moved with it
+    m.on_cast(7.6, B, 100.0);
+    assert_eq!(m.stage(), 2);
+    m.on_cast(12.0, A, 100.0); // long after the step: no evidence about the clock
+    assert_eq!(m.stage(), 2);
+}
