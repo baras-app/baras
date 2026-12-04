@@ -484,13 +484,39 @@ cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_ended", phase_id = "p5" },
 ] }
 
+# First Mind Trap of each floor: Soa casts it as soon as the platforms end, 0-5s later when the raid is slow down.
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "soa_first_mind_trap_p4"
+name = "First Mind Trap (Mid)"
+display_text = "Mind Trap"
+trigger = { type = "phase_ended", phase_id = "p1" }
+duration_secs = 111.0
+color = [33, 224, 223, 255]
+icon_ability_id = 2025528051630080
+cancel_trigger = { type = "phase_ended", phase_id = "p2" }
+
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "soa_first_mind_trap_p6"
+name = "First Mind Trap (Ground)"
+display_text = "Mind Trap"
+trigger = { type = "phase_ended", phase_id = "p4" }
+duration_secs = 109.5
+color = [230, 97, 0, 255]
+icon_ability_id = 2025528051630080
+cancel_trigger = { type = "phase_ended", phase_id = "p5" }
+
 # ─── P4 Timers (Middle Platform) ──────────────────────────────────────────────
 [[boss.timer]]
 id = "soa_mind_trap_p4"
 name = "Mind Trap (Mid)"
 display_text = "Mind Trap"
-trigger = { type = "ability_cast", abilities = [2025528051630080] }
+trigger = { type = "ability_cast", abilities = [2025528051630080, 1790412951912448] }
 duration_secs = 38.0
+can_be_refreshed = true
+# DRAFT reactive: review in Replay
+wait_for_ability = [2025528051630080]
 color = [33, 224, 223, 255]
 icon_ability_id = 2025528051630080
 cancel_trigger = { type = "phase_ended", phase_id = "p4" }
@@ -498,8 +524,11 @@ cancel_trigger = { type = "phase_ended", phase_id = "p4" }
 [[boss.timer]]
 id = "soa_ball_lightning_p4"
 name = "Ball Lightning"
-trigger = { type = "ability_cast", abilities = [2076298860036096] }
+trigger = { type = "ability_cast", abilities = [2076298860036096, 2025528051630080, 1790412951912448] }
 duration_secs = 19.0
+can_be_refreshed = true
+# DRAFT reactive: review in Replay
+wait_for_ability = [2076298860036096]
 color = [224, 176, 33, 255]
 icon_ability_id = 2523203092086784
 cancel_trigger = { type = "phase_ended", phase_id = "p4" }
@@ -507,8 +536,11 @@ cancel_trigger = { type = "phase_ended", phase_id = "p4" }
 [[boss.timer]]
 id = "soa_force_cyclone"
 name = "Force Cyclone"
-trigger = { type = "ability_cast", abilities = [1790412951912448] }
+trigger = { type = "ability_cast", abilities = [1790412951912448, 2025528051630080] }
 duration_secs = 38.0
+can_be_refreshed = true
+# DRAFT reactive: review in Replay
+wait_for_ability = [1790412951912448]
 color = [158, 29, 224, 255]
 icon_ability_id = 1790412951912448
 cancel_trigger = { type = "phase_ended", phase_id = "p4" }
@@ -531,17 +563,24 @@ difficulties = ["veteran"]
 id = "soa_mind_trap_p6"
 name = "Mind Trap (Ground)"
 display_text = "Mind Trap"
-trigger = { type = "ability_cast", abilities = [2482912003883008] }
+trigger = { type = "ability_cast", abilities = [2482912003883008, 2482985018327040, 2480962088730624, 1975835280015360] }
 duration_secs = 23.0
+can_be_refreshed = true
+# DRAFT reactive: review in Replay
+wait_for_ability = [2482912003883008]
 color = [230, 97, 0, 255]
 icon_ability_id = 2025528051630080
-cancel_trigger = { type = "effect_applied", effects = [2480962088730880] }
+# the model follows Soa through the pylon stun: no cancel on Vulnerable
+# cancel_trigger = { type = "effect_applied", effects = [2480962088730880] }
 
 [[boss.timer]]
 id = "soa_ball_lightning_p6"
 name = "Ball Lightning"
-trigger = { type = "ability_cast", abilities = [2482985018327040] }
+trigger = { type = "ability_cast", abilities = [2482985018327040, 2482912003883008, 2480962088730624, 1975835280015360] }
 duration_secs = 16.5
+can_be_refreshed = true
+# DRAFT reactive: review in Replay
+wait_for_ability = [2482985018327040]
 color = [224, 176, 33, 255]
 icon_ability_id = 2523203092086784
 
