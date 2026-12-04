@@ -396,6 +396,17 @@ icon_ability_id = 2778629092147476
 difficulties = ["veteran"]
 can_be_refreshed = true
 
+# Story has no puzzle: the console can be clicked again 45s after the last Incinerator
+[[boss.timer]]
+id = "g4b3_console_ready"
+name = "Console Ready"
+trigger = { type = "damage_taken", abilities = [2750655970148352], target = { selector = ["G4-B3 Heavy Fabricator"] } }
+duration_secs = 45.0
+color = [249, 240, 107, 255]
+icon_ability_id = 2778629092147476
+difficulties = ["story"]
+can_be_refreshed = true
+
 [[boss.timer]]
 id = "g4b3_smash"
 name = "Smash"
