@@ -231,6 +231,8 @@ id = "gharj_pulverizing_slam"
 name = "Pulverizing Slam"
 trigger = { type = "ability_cast", abilities = [2508411224719360, 2053071676899328, 2508935210729472, 2509111304388608] }
 duration_secs = 14.0
+# DRAFT reactive (veteran ids): zero follows the boss model
+wait_for_ability = [2508385454915584, 2508943800664064]
 color = [224, 118, 29, 255]
 icon_ability_id = 2508892261056512
 cancel_trigger = { type = "timer_expires", timer_id = "gharj_platform_collapse" }
@@ -249,6 +251,42 @@ duration_secs = 34.0
 color = [224, 31, 29, 255]
 icon_ability_id = 2508905145958400
 difficulties = ["veteran"]
+
+# ─── Reactive drafts: zero follows the boss model (eternity_vault.model.json) ───
+# Every HP trigger runs the same script: stage 4 at +3s (lizards, fast smashes), Leap stage at +24s.
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "gharj_leap"
+name = "Leap"
+trigger = { type = "ability_cast", abilities = [
+  3592276286636032,
+  3592280581603328,
+  3592284876570624,
+  3592654243758080,
+  3592688603496448,
+], source = "boss" }
+duration_secs = 24.0
+difficulties = ["veteran"]
+wait_for_ability = [2508394044850176, 2509081239617536]
+color = [53, 132, 228, 255]
+icon_ability_id = 2508394044850176
+
+# The Leap sets stage 2 at +8s: the first Leaping Smash on the new platform
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "gharj_leaping_smash"
+name = "Leaping Smash"
+# also restarted by its own cast: a slow group sees a second one on the same platform
+trigger = { type = "ability_cast", abilities = [
+  2508394044850176, 2509081239617536,
+  2508411224719360, 2509111304388608,
+], source = "boss" }
+duration_secs = 8.0
+can_be_refreshed = true
+difficulties = ["veteran"]
+wait_for_ability = [2508411224719360, 2509111304388608]
+color = [145, 65, 172, 255]
+icon_ability_id = 2508411224719360
 
 [[boss]]
 id = "pylons"

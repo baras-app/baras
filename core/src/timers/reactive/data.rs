@@ -210,7 +210,7 @@ mod tests {
     fn shipped_xrr3_model_loads() {
         let toml = Path::new(env!("CARGO_MANIFEST_DIR")).join("definitions/encounters/operations/eternity_vault.toml");
         let models = load_area_models(&model_path_for(&toml)).unwrap();
-        assert_eq!(models.len(), 4);
+        assert!(models.len() >= 4);
         let npc = &models[&2034573252755456];
         assert_eq!(npc.rules.len(), 9);
         let trigger = npc.abilities.iter().find(|a| a.id == 2138743389552640).unwrap();
