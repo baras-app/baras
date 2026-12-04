@@ -549,20 +549,10 @@ icon_ability_id = 2741520574709760
 # ─── Alerts ───────────────────────────────────────────────────────────────────
 # DRAFT: review in Replay
 [[boss.timer]]
-id = "mouse_droid_on_you"
-name = "Mouse Droid on You"
-trigger = { type = "effect_applied", effects = [2778345624305664, 2763184389750784, 2778349919272960, 2778354214240256], target = "local_player" }
-duration_secs = 0.0
-is_alert = true
-alert_text = "Mouse Droid"
-color = [255, 230, 128, 255]
-icon_ability_id = 2778349919272960
-
-# DRAFT: review in Replay
-[[boss.timer]]
-id = "unstable_energy_on_you"
-name = "Unstable Energy on You"
-trigger = { type = "effect_applied", effects = [2778332739403776, 2773591095508992, 2778337034371072, 2778341329338368], target = "local_player" }
+id = "unstable_energy_applied"
+name = "Unstable Energy Applied"
+# the carrier is rooted until cleansed and pulls the group in: everyone else moves away, so the whole raid is told
+trigger = { type = "effect_applied", effects = [2778332739403776, 2773591095508992, 2778337034371072, 2778341329338368], target = "any_player" }
 duration_secs = 0.0
 is_alert = true
 alert_text = "Unstable Energy"
