@@ -5,7 +5,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use super::data::NpcData;
-use super::npc::NpcModel;
+use super::npc::{NpcModel, Prediction};
 
 const A: i64 = 1;
 const B: i64 = 2;
@@ -31,7 +31,7 @@ fn started(npc: Value) -> NpcModel {
     model
 }
 
-fn time(model: &NpcModel, ability: i64, now: f64) -> Option<f64> {
+fn time(model: &mut NpcModel, ability: i64, now: f64) -> Option<f64> {
     model.predict(ability, now, 100.0).unwrap().time
 }
 
@@ -47,7 +47,7 @@ fn blocked_by(tag: &str) -> Value {
 fn cooldown_only() {
     let mut m = started(json!({"abilities": [ab(A, 50, 30.0)]}));
     m.on_cast(0.0, A, 100.0);
-    assert_eq!(time(&m, A, 1.0), Some(30.0));
+    assert_eq!(time(&mut m, A, 1.0), Some(30.0));
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn busy_pushes() {
     let mut m = started(json!({"abilities": [ab(A, 50, 30.0), with(ab(B, 10, 60.0), json!({"lockout": 3.0}))]}));
     m.on_cast(0.0, A, 100.0);
     m.on_cast(29.0, B, 100.0);
-    assert_eq!(time(&m, A, 29.0), Some(32.0));
+    assert_eq!(time(&mut m, A, 29.0), Some(32.0));
 }
 
 #[test]
@@ -63,16 +63,16 @@ fn higher_priority_pushes() {
     let mut m = started(json!({"abilities": [ab(A, 50, 30.0), with(ab(H, 90, 30.0), json!({"lockout": 3.0}))]}));
     m.on_cast(0.0, H, 100.0);
     m.on_cast(0.0, A, 100.0);
-    assert_eq!(time(&m, A, 5.0), Some(33.0));
+    assert_eq!(time(&mut m, A, 5.0), Some(33.0));
 }
 
 #[test]
 fn stage_gate_none() {
-    let m = started(json!({
+    let mut m = started(json!({
         "abilities": [with(ab(A, 50, 30.0), json!({"stages": [4]}))],
         "rules": [{"on": {"kind": "combat_start"}, "steps": [{"stage": 2}]}],
     }));
-    assert_eq!(time(&m, A, 1.0), None);
+    assert_eq!(time(&mut m, A, 1.0), None);
 }
 
 #[test]
@@ -86,11 +86,11 @@ fn override_cancels() {
     let mut late = started(npc(12.5));
     late.on_cast(0.0, A, 100.0);
     late.on_cast(5.0, X, 100.0);
-    assert_eq!(time(&late, A, 5.0), None);
+    assert_eq!(time(&mut late, A, 5.0), None);
     let mut early = started(npc(5.0));
     early.on_cast(0.0, A, 100.0);
     early.on_cast(5.0, X, 100.0);
-    assert_eq!(time(&early, A, 5.0), Some(6.5));
+    assert_eq!(time(&mut early, A, 5.0), Some(6.5));
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn cast_time_ability_without_gcd_holds_only_for_its_cast() {
     let cast = with(ab(A, 50, 15.0), json!({"cast": 1.0, "gcd_missing": true}));
     let mut m = started(json!({"abilities": [cast, ab(B, 10, 20.0)]}));
     m.on_cast(10.0, A, 100.0);
-    assert_eq!(time(&m, B, 10.0), Some(11.0));
+    assert_eq!(time(&mut m, B, 10.0), Some(11.0));
 }
 
 #[test]
@@ -112,8 +112,8 @@ fn cast_applies_hidden_blocker() {
                         tagged("inhibit", 22.0, json!({"cast": B, "offset": 1.5}))],
     }));
     m.on_cast(100.0, B, 100.0);
-    assert_eq!(time(&m, A, 100.0), Some(116.5)); // not pushed: the higher priority is locked to 123.5
-    assert_eq!(time(&m, H, 100.0), Some(123.5));
+    assert_eq!(time(&mut m, A, 100.0), Some(116.5)); // not pushed: the higher priority is locked to 123.5
+    assert_eq!(time(&mut m, H, 100.0), Some(123.5));
 }
 
 #[test]
@@ -126,10 +126,10 @@ fn channel_ended_early_frees_the_caster_and_applies_blocker() {
     }));
     m.on_cast(0.0, A, 100.0);
     m.on_cast(200.0, R, 100.0);
-    assert_eq!(time(&m, B, 200.0), Some(326.5)); // channel end, then the higher-priority Heave
+    assert_eq!(time(&mut m, B, 200.0), Some(326.5)); // channel end, then the higher-priority Heave
     m.on_effect(240.0, false, R, 100.0);
-    assert_eq!(time(&m, B, 240.0), Some(244.0));
-    assert_eq!(time(&m, A, 240.0), Some(265.0));
+    assert_eq!(time(&mut m, B, 240.0), Some(244.0));
+    assert_eq!(time(&mut m, A, 240.0), Some(265.0));
 }
 
 #[test]
@@ -155,12 +155,12 @@ fn mode_from_combat_start_and_clock() {
                         {"effect": 93, "tags": ["ranged"], "duration": 60.0, "then": 90},
                         {"effect": 44, "tags": ["burn"]}],
     }));
-    assert_eq!(time(&m, A, 1.0), Some(1.0)); // melee at start
-    assert_eq!(time(&m, B, 1.0), Some(60.0)); // ranged when the melee clock runs out
+    assert_eq!(time(&mut m, A, 1.0), Some(1.0)); // melee at start
+    assert_eq!(time(&mut m, B, 1.0), Some(60.0)); // ranged when the melee clock runs out
     m.on_effect(60.8, false, 90, 100.0);
     m.on_effect(60.8, true, 93, 100.0);
-    assert_eq!(time(&m, B, 61.0), Some(61.0));
-    assert_eq!(time(&m, A, 61.0), Some(120.8)); // back to melee 60s after the logged switch
+    assert_eq!(time(&mut m, B, 61.0), Some(61.0));
+    assert_eq!(time(&mut m, A, 61.0), Some(120.8)); // back to melee 60s after the logged switch
 }
 
 #[test]
@@ -171,16 +171,16 @@ fn shared_cooldown_is_the_first_timer_spec() {
         with(ab(H, 40, 30.0), json!({"shared": ["own_h", "group"]})), // a common later spec alone does not share
     ]}));
     m.on_cast(0.0, A, 100.0);
-    assert_eq!(time(&m, B, 1.0), Some(30.0));
-    assert_eq!(time(&m, H, 1.0), Some(1.5));
+    assert_eq!(time(&mut m, B, 1.0), Some(30.0));
+    assert_eq!(time(&mut m, H, 1.0), Some(1.5));
 }
 
 #[test]
 fn scripted_cooldown_of_fifteen_minutes_is_locked_and_never_pushes() {
     let mut m = started(json!({"abilities": [ab(H, 1000, 9000.0), ab(A, 50, 10.0)]}));
-    assert_eq!(time(&m, H, 0.0), None);
+    assert_eq!(time(&mut m, H, 0.0), None);
     m.on_cast(0.0, A, 100.0);
-    assert_eq!(time(&m, A, 1.0), Some(10.0));
+    assert_eq!(time(&mut m, A, 1.0), Some(10.0));
 }
 
 #[test]
@@ -200,16 +200,16 @@ fn group_cooldown_spaces_its_members() {
         with(with(ab(B, 50, 15.0), json!({"cast": 1.5, "lockout": 3.0})), group),
     ]}));
     m.on_cast(0.0, A, 100.0);
-    assert_eq!(time(&m, B, 1.0), Some(9.0));
+    assert_eq!(time(&mut m, B, 1.0), Some(9.0));
     m.on_cast(9.0, B, 100.0);
-    assert_eq!(time(&m, A, 10.0), Some(19.5));
-    assert_eq!(time(&m, B, 10.0), Some(28.5)); // after the next A (19.5) and the group again
+    assert_eq!(time(&mut m, A, 10.0), Some(19.5));
+    assert_eq!(time(&mut m, B, 10.0), Some(28.5)); // after the next A (19.5) and the group again
 }
 
 #[test]
 fn health_conditioned_group_member_still_pushes_its_group() {
     let group = json!({"group": "g", "group_cd": 9.0});
-    let m = started(json!({"abilities": [
+    let mut m = started(json!({"abilities": [
         with(with(ab(A, 60, 18.0), group.clone()), json!({"hp": {"op": "lt", "value": 98.0}})),
         with(with(ab(B, 50, 15.0), json!({"cast": 1.5, "lockout": 3.0})), group),
         ab(H, 40, 5.0),
@@ -229,12 +229,12 @@ fn add_death_fires_a_rule() {
         with(ab(A, 60, 6.0), json!({"stages": [1, 2]})),
         with(ab(B, 70, 20.0), json!({"stages": [2]})),
     ], "rules": rules}));
-    assert_eq!(time(&m, A, 0.0), None);
+    assert_eq!(time(&mut m, A, 0.0), None);
     m.on_npc_death(5.0, 99, 100.0);
-    assert_eq!(time(&m, A, 5.0), None);
+    assert_eq!(time(&mut m, A, 5.0), None);
     m.on_npc_death(6.0, 77, 100.0);
-    assert_eq!(time(&m, A, 6.0), Some(6.0));
-    assert_eq!(time(&m, B, 6.0), Some(16.0));
+    assert_eq!(time(&mut m, A, 6.0), Some(6.0));
+    assert_eq!(time(&mut m, B, 6.0), Some(16.0));
 }
 
 #[test]
@@ -245,13 +245,76 @@ fn cast_passing_over_a_new_stage_ability_delays_the_stage_clock() {
         "rules": [{"on": {"kind": "combat_start"}, "steps": [{"stage": 1}, {"wait": 5.0}, {"stage": 2}, {"wait": 10.0}, {"stage": 3}]}],
     }));
     m.on_cast(4.6, A, 100.0);
-    assert_eq!(time(&m, B, 4.6), Some(6.1));
+    assert_eq!(time(&mut m, B, 4.6), Some(6.1));
     m.on_cast(6.1, A, 100.0); // the filler again: stage 2 had not begun at 6.1
     assert_eq!(m.stage(), 1);
-    assert_eq!(time(&m, B, 6.1), Some(7.6));
-    assert_eq!(time(&m, H, 6.1), Some(16.11)); // the later step moved with it
+    assert_eq!(time(&mut m, B, 6.1), Some(7.6));
+    assert_eq!(time(&mut m, H, 6.1), Some(16.11)); // the later step moved with it
     m.on_cast(7.6, B, 100.0);
     assert_eq!(m.stage(), 2);
     m.on_cast(12.0, A, 100.0); // long after the step: no evidence about the clock
     assert_eq!(m.stage(), 2);
+}
+
+// ─── Forward play ────────────────────────────────────────────────────────────
+
+/// H (90) is ready at 2, B (80) and A (50) at 0; H and B hold 3s each
+fn chain(forward: bool, extra: &[Value], rules: Value) -> NpcModel {
+    let mut abilities = vec![
+        ab(A, 50, 30.0),
+        with(ab(B, 80, 30.0), json!({"lockout": 3.0})),
+        with(ab(H, 90, 10.0), json!({"lockout": 3.0})),
+    ];
+    abilities.extend_from_slice(extra);
+    let mut m = started(json!({"abilities": abilities, "rules": rules, "forward": forward}));
+    m.on_cast(-8.0, H, 100.0);
+    m
+}
+
+#[test]
+fn forward_off_by_default_keeps_one_pass() {
+    let mut m = chain(false, &[], json!([]));
+    assert_eq!(time(&mut m, A, 0.0), Some(3.0));
+}
+
+#[test]
+fn forward_higher_priority_ready_mid_chain_goes_first() {
+    let mut m = chain(true, &[], json!([]));
+    assert_eq!(
+        m.predict(A, 0.0, 100.0),
+        Some(Prediction {
+            time: Some(6.0),
+            contested: false
+        })
+    );
+}
+
+#[test]
+fn forward_twin_above_falls_back_to_one_pass() {
+    let twin = with(ab(X, 80, 30.0), json!({"lockout": 3.0}));
+    let on = chain(true, std::slice::from_ref(&twin), json!([])).predict(A, 0.0, 100.0);
+    let off = chain(false, &[twin], json!([])).predict(A, 0.0, 100.0);
+    assert_eq!(on, off);
+}
+
+#[test]
+fn forward_stage_moving_cast_ahead_gives_no_time() {
+    let rule = json!([{"on": {"kind": "cast", "ability": B}, "steps": [{"stage": 2}]}]);
+    let mut m = chain(true, &[], rule);
+    assert_eq!(time(&mut m, A, 0.0), None);
+}
+
+#[test]
+fn forward_mode_paced_ability_takes_turns() {
+    // W has no cooldown and is usable only inside a 4s mode from combat start: three turns, then A
+    let w = with(
+        ab(R, 90, 0.0),
+        json!({"tags": {"requires": [{"tag": "m", "on": "caster"}], "blocked": []}}),
+    );
+    let mut m = started(json!({
+        "abilities": [ab(A, 50, 30.0), w],
+        "forward": true,
+        "tag_effects": [tagged("m", 4.0, json!({"at_start": true}))],
+    }));
+    assert_eq!(time(&mut m, A, 0.0), Some(4.5));
 }

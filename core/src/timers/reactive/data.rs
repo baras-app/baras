@@ -17,6 +17,8 @@ pub struct NpcData {
     pub abilities: Vec<AbilityData>,
     pub rules: Vec<Rule>,
     pub tag_effects: Vec<TagEffect>,
+    /// Play the turns forward in priority order where that order is certain
+    pub forward: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

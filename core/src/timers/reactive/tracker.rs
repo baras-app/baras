@@ -149,13 +149,13 @@ impl ReactiveTracker {
     }
 
     /// The earliest uncontested prediction for any of `abilities` over the live NPCs
-    pub fn forecast(&self, abilities: &[u64], now: NaiveDateTime) -> Forecast {
+    pub fn forecast(&mut self, abilities: &[u64], now: NaiveDateTime) -> Forecast {
         let Some(start) = self.combat_start else {
             return Forecast::Unknown;
         };
         let t = now.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
         let (mut earliest, mut modelled, mut open) = (None::<f64>, false, false);
-        for (entity, model) in &self.instances {
+        for (entity, model) in &mut self.instances {
             let hp = self.hp.get(entity).copied().unwrap_or(100.0);
             for prediction in abilities.iter().filter_map(|&a| model.predict(a as i64, t, hp)) {
                 modelled = true;

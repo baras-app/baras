@@ -11,6 +11,9 @@ use hashbrown::HashMap;
 
 use super::data::{AbilityData, NpcData, RuleKind, Step};
 
+#[path = "forward.rs"]
+mod forward;
+
 const DEFAULT_LOCKOUT: f64 = 1.5;
 /// Log timestamps against the boss's turn: closer than this to a lockout end counts as free
 const JITTER: f64 = 0.25;
@@ -76,6 +79,8 @@ pub struct NpcModel {
     seq: u64,
     /// (when, stage before) of the last timed stage step
     entered: Option<(f64, u8)>,
+    /// Set when the model plays the turns forward
+    forward: Option<forward::Forward>,
 }
 
 /// How long a cast keeps the caster from picking its next ability
@@ -173,7 +178,7 @@ impl NpcModel {
                 }
             }
         }
-        Self {
+        let mut model = Self {
             active: vec![None; tag_fx.len()],
             last_cast: vec![None; abilities.len()],
             group_free: vec![f64::NEG_INFINITY; abilities.len()],
@@ -188,7 +193,12 @@ impl NpcModel {
             pending: Vec::new(),
             entered: None,
             seq: 0,
+            forward: None,
+        };
+        if model.data.forward {
+            model.forward = Some(forward::Forward::new(&model));
         }
+        model
     }
 
     pub fn stage(&self) -> u8 {
@@ -284,31 +294,41 @@ impl NpcModel {
             lockout = hold(a);
             // health-driven and cast inside a lockout: takes no turn
             takes_turn = !((a.gate.is_some() || a.hp.is_some()) && t < self.busy_until - JITTER);
-            let group = self.abilities[i].shared;
-            for (j, b) in self.abilities.iter().enumerate() {
-                if j == i || (group.is_some() && b.shared == group) {
-                    self.last_cast[j] = Some(t);
-                }
-            }
-            let free_at = t + self.src(i).cast + self.src(i).group_cd;
-            if self.src(i).group_cd > 0.0 {
-                for j in 0..self.abilities.len() {
-                    if self.src(j).group == self.src(i).group {
-                        self.group_free[j] = free_at;
-                    }
-                }
-            }
+            self.mark_cast(i, t);
         }
         if takes_turn {
             self.busy_until = self.busy_until.max(t + lockout);
         }
+        self.start_cast_effects(ability_id, t);
+        self.fire_rules(t, RuleKind::Cast, Some(ability_id));
+        self.advance(t, hp);
+    }
+
+    /// Cooldowns a cast starts: its own, its shared timer's and its cooldown group's
+    fn mark_cast(&mut self, i: usize, t: f64) {
+        let group = self.abilities[i].shared;
+        for (j, b) in self.abilities.iter().enumerate() {
+            if j == i || (group.is_some() && b.shared == group) {
+                self.last_cast[j] = Some(t);
+            }
+        }
+        let free_at = t + self.src(i).cast + self.src(i).group_cd;
+        if self.src(i).group_cd > 0.0 {
+            for j in 0..self.abilities.len() {
+                if self.src(j).group == self.src(i).group {
+                    self.group_free[j] = free_at;
+                }
+            }
+        }
+    }
+
+    /// Tagged effects the game data starts at this cast
+    fn start_cast_effects(&mut self, ability_id: i64, t: f64) {
         for (i, e) in self.data.tag_effects.iter().enumerate() {
             if e.cast == Some(ability_id) {
                 self.active[i] = Some(t + e.offset);
             }
         }
-        self.fire_rules(t, RuleKind::Cast, Some(ability_id));
-        self.advance(t, hp);
     }
 
     /// The script's clock starts when the boss does, a little after the logged pull start. A cast that
@@ -505,13 +525,16 @@ impl NpcModel {
     }
 
     /// When the ability comes next, as known at `now`. None = not an ability this model predicts.
-    pub fn predict(&self, ability_id: i64, now: f64, hp: f64) -> Option<Prediction> {
+    pub fn predict(&mut self, ability_id: i64, now: f64, hp: f64) -> Option<Prediction> {
         let index = *self.by_id.get(&ability_id)?;
         if !self.abilities[index].candidate {
             return None;
         }
-        let a = self.src(index);
         let timeline = self.timeline(hp);
+        if let Some(played) = self.play_forward(index, now, hp, &timeline) {
+            return Some(played);
+        }
+        let a = self.src(index);
         let mut ready = self.ready(index, now, hp);
         if ready.is_infinite() {
             return Some(IMPOSSIBLE);
