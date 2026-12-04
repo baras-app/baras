@@ -88,7 +88,6 @@ is_alert = true
 # Triggers are the logged HP trigger casts (95 / 75 / 40 / 10 / 2.5%); the duration is the
 # data value, used as is by a player who does not log the droid's casts.
 
-# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "xrr3_shockwave"
 name = "Shockwave"
@@ -164,17 +163,6 @@ can_be_refreshed = true
 wait_for_ability = [2508419814653952, 2508716167397376]
 color = [53, 132, 228, 255]
 icon_ability_id = 2508419814653952
-
-# DRAFT reactive: review in Replay
-[[boss.timer]]
-id = "xrr3_death"
-name = "Death Sequence"
-trigger = { type = "ability_cast", abilities = [2515502215725056], source = "boss" }
-duration_secs = 1.5
-difficulties = ["veteran"]
-wait_for_ability = [2031394976956416]
-color = [119, 118, 123, 255]
-icon_ability_id = 2031394976956416
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Gharj
