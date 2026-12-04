@@ -130,11 +130,12 @@ impl ReactiveTracker {
 
     fn effect(&mut self, entity: i64, npc: i64, master: bool, t: f64, applied: bool, effect_id: i64) -> bool {
         let hp = self.hp.get(&entity).copied().unwrap_or(100.0);
+        let fresh = !self.instances.contains_key(&entity);
         let Some(model) = self.instance(entity, npc, master) else {
             return false;
         };
-        model.on_effect(t, applied, effect_id, hp);
-        true
+        // players' effects on the boss never move the model: no change unless it used the effect
+        model.on_effect(t, applied, effect_id, hp) || fresh
     }
 
     /// One of `abilities` was cast by a tracked NPC in the signal last observed

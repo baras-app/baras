@@ -376,20 +376,24 @@ impl NpcModel {
         self.advance(t, hp);
     }
 
-    /// A logged ApplyEffect / RemoveEffect on this NPC
-    pub fn on_effect(&mut self, t: f64, applied: bool, effect_id: i64, hp: f64) {
+    /// A logged ApplyEffect / RemoveEffect on this NPC. Returns whether the model used it: only the
+    /// NPC's own modes and channels count, never what players put on it.
+    pub fn on_effect(&mut self, t: f64, applied: bool, effect_id: i64, hp: f64) -> bool {
         self.advance(t, hp);
+        let mut used = false;
         for (i, e) in self.data.tag_effects.iter().enumerate() {
             if e.effect == effect_id {
                 self.active[i] = applied.then_some(t);
+                used = true;
             }
         }
         if applied {
-            return;
+            return used;
         }
         for (i, e) in self.data.tag_effects.iter().enumerate() {
             if e.after == Some(effect_id) {
                 self.active[i] = Some(t + e.offset);
+                used = true;
             }
         }
         // the ability's own effect removed before its channel is over: the channel was cut short
@@ -399,8 +403,10 @@ impl NpcModel {
             let a = self.src(i);
             if a.channel > 0.0 && t < cast_at + a.cast + a.channel - JITTER && self.busy_until > t {
                 self.busy_until = (t + a.end_gcd).max(cast_at + a.lockout);
+                used = true;
             }
         }
+        used
     }
 
     // ─── Prediction ──────────────────────────────────────────────────────────

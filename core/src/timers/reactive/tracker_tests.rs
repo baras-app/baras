@@ -209,3 +209,38 @@ fn no_dynamic_timers_means_no_tracker() {
     m.load_boss_definitions(vec![boss]);
     assert!(m.reactive.is_none());
 }
+
+fn effect_on(entity: i64, effect: i64, secs: f64) -> GameSignal {
+    GameSignal::EffectApplied {
+        effect_id: effect,
+        effect_name: empty_istr(),
+        action_id: effect,
+        action_name: empty_istr(),
+        source_id: 1,
+        source_name: empty_istr(),
+        source_entity_type: EntityType::Player,
+        source_npc_id: 0,
+        target_id: entity,
+        target_name: empty_istr(),
+        target_entity_type: EntityType::Npc,
+        target_npc_id: NPC,
+        timestamp: at(secs),
+        charges: None,
+    }
+}
+
+#[test]
+fn only_effects_the_model_uses_report_a_change() {
+    let mut npc =
+        json!({"abilities": [{"id": A, "prio": 50, "cd": 30.0}], "tag_effects": [{"effect": 77, "tags": ["m"]}]});
+    npc["rules"] = json!([]);
+    let models: AreaModels = [(NPC, Arc::new(serde_json::from_value(npc).unwrap()))]
+        .into_iter()
+        .collect();
+    let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect()).unwrap();
+    assert!(tracker.observe(&effect_on(7, 4242, 0.5), Some(t0()), false)); // first line: the model is created
+    assert!(tracker.observe(&cast(A, 7, 1.0), Some(t0()), false));
+    // a player's debuff on the boss: nothing the model follows
+    assert!(!tracker.observe(&effect_on(7, 4242, 2.0), Some(t0()), false));
+    assert!(tracker.observe(&effect_on(7, 77, 3.0), Some(t0()), false)); // the boss's own mode
+}
