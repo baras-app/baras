@@ -138,6 +138,23 @@ fn not_possible_cancels() {
 }
 
 #[test]
+fn model_removals_are_kept_only_when_recording() {
+    let rules = json!([{"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 3}]}]);
+    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    for record in [false, true] {
+        let mut m = manager(models(json!({"stages": [1]}), rules.clone()));
+        if record {
+            m = m.with_model_removals();
+        }
+        m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+        m.handle_signal(&cast(H, 7, 5.0), Some(&enc));
+        let expected: Vec<String> = if record { vec!["t_a".into()] } else { Vec::new() };
+        assert_eq!(m.take_model_removals(), expected);
+        assert!(m.take_model_removals().is_empty());
+    }
+}
+
+#[test]
 fn timer_runs_static_without_a_model_for_the_npc() {
     let mut m = manager(models(json!({}), json!([])));
     m.reactive = None; // unreadable or missing model file

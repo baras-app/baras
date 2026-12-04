@@ -81,6 +81,9 @@ pub struct TimerManager {
     /// Timers that were canceled during the current signal (cleared per-signal).
     canceled_this_tick: Vec<String>,
 
+    /// Timers the boss model removed (it can no longer come), kept until taken; `None` (live) keeps none
+    model_removals: Option<Vec<String>>,
+
     /// Timers that transitioned to queued/READY during the current signal.
     queued_this_tick: Vec<String>,
 
@@ -202,6 +205,16 @@ impl TimerManager {
         self
     }
 
+    /// Keep the ids of timers the boss model removes, for the replay to tell them from cancels
+    pub fn with_model_removals(mut self) -> Self {
+        self.model_removals = Some(Vec::new());
+        self
+    }
+
+    pub fn take_model_removals(&mut self) -> Vec<String> {
+        self.model_removals.as_mut().map(std::mem::take).unwrap_or_default()
+    }
+
     pub fn new() -> Self {
         Self {
             definitions: HashMap::new(),
@@ -214,6 +227,7 @@ impl TimerManager {
             expired_this_tick: Vec::new(),
             started_this_tick: Vec::new(),
             canceled_this_tick: Vec::new(),
+            model_removals: None,
             queued_this_tick: Vec::new(),
             removed_queued_this_tick: Vec::new(),
             batch_expired: Vec::new(),
@@ -1597,6 +1611,9 @@ impl TimerManager {
         }
         for key in canceled {
             self.active_timers.remove(&key);
+            if let Some(removals) = &mut self.model_removals {
+                removals.push(key.definition_id.clone());
+            }
             self.canceled_this_tick.push(key.definition_id);
         }
     }

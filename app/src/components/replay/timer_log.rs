@@ -4,7 +4,7 @@
 
 use dioxus::prelude::*;
 
-use baras_types::{ReplayAlert, ReplayTimer, ReplayTimerEnd};
+use baras_types::{ReplayAlert, ReplayTimer};
 
 use super::ReplayState;
 use super::controls::clock;
@@ -146,8 +146,8 @@ fn name_cell(row: &Row) -> Element {
                         AbilityIcon { ability_id: id as i64, size: 14 }
                     }
                     "{timer.name}"
-                    if timer.ended == ReplayTimerEnd::Canceled {
-                        span { class: "replay-timer-log-canceled", "Canceled" }
+                    if let Some(label) = timer.ended.label() {
+                        span { class: "replay-timer-log-canceled", "{label}" }
                     }
                 }
             }

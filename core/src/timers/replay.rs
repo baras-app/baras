@@ -119,6 +119,7 @@ impl Recorder {
         };
         let changes = self.state.take();
         let mut timers = timers.lock().unwrap_or_else(|p| p.into_inner());
+        let removed = timers.take_model_removals();
         let in_combat = matches!(enc.state, EncounterState::InCombat);
         match (self.fight, enc.enter_combat_time) {
             (None, Some(start)) if in_combat => self.fight = Some((start, enc.id)),
@@ -219,7 +220,12 @@ impl Recorder {
         let gone: Vec<TimerKey> = self.open.keys().filter(|key| !seen.contains(key)).cloned().collect();
         for key in gone {
             if let Some(timer) = self.open.remove(&key) {
+                let index = timer.index;
                 self.close(timer, now, false);
+                let out = &mut self.out.timers[index];
+                if out.ended == ReplayTimerEnd::Canceled && removed.contains(&key.definition_id) {
+                    out.ended = ReplayTimerEnd::Removed;
+                }
             }
         }
         !over
@@ -254,7 +260,8 @@ pub fn replay_timers(
 
     let mut manager = TimerManager::new()
         .without_game_time_interpolation()
-        .without_role_filtering();
+        .without_role_filtering()
+        .with_model_removals();
     manager.set_preferences(preferences);
     // A log resumed after a disconnect has no entry line to learn the player from
     if let Some(id) = local_player_id {

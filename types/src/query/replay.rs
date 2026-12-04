@@ -202,6 +202,19 @@ pub enum ReplayTimerEnd {
     Canceled,
     /// Started again while still running: the next run takes its place
     Restarted,
+    /// The boss model found its ability can no longer come
+    Removed,
+}
+
+impl ReplayTimerEnd {
+    /// What the Replay tab writes beside a timer that left before its zero
+    pub fn label(self) -> Option<&'static str> {
+        match self {
+            Self::Canceled => Some("Canceled"),
+            Self::Removed => Some("Not coming"),
+            Self::Expired | Self::Restarted => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

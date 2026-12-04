@@ -91,8 +91,8 @@ pub(super) fn TimerBox() -> Element {
                     key: "{index}",
                     class: "replay-meter-row",
                     class: if t >= timer.stop { "replay-timer-ended" },
-                    class: if t >= timer.stop && timer.ended == ReplayTimerEnd::Canceled { "canceled" },
-                    title: if t >= timer.stop && timer.ended == ReplayTimerEnd::Canceled { "Canceled" },
+                    class: if t >= timer.stop && timer.ended.label().is_some() { "canceled" },
+                    title: if t >= timer.stop { timer.ended.label() },
                     div {
                         class: "replay-meter-bar",
                         // The bar empties over the time the timer is on show
