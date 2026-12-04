@@ -304,8 +304,8 @@ difficulties = ["story", "veteran"]
 id = "foreman_crusher_accuracy_reduced"
 name = "Accuracy Reduced"
 is_alert = true
-alert_text = "Accuracy Debuff on You"
-trigger = { type = "effect_applied", effects = [2779427956064517, 2741284351508480, 2779522445344768, 2779616934625541], target = "local_player" }
+alert_text = "Accuracy Debuff"
+trigger = { type = "effect_applied", effects = [2779427956064517, 2779522445344768, 2779616934625541], target = "local_player" }
 duration_secs = 30.0
 color = [61, 56, 70, 255]
 icon_ability_id = 2779427956064517
@@ -330,10 +330,22 @@ icon_ability_id = 2779475200704772
 [[boss.timer]]
 id = "foreman_crusher_punt"
 name = "Punt"
-trigger = { type = "effect_applied", effects = [2779475200704772, 2772186641203460, 2779565395017988, 2779659884298500] }
-duration_secs = 10.0
-color = [255, 128, 0, 255]
+trigger = { type = "effect_applied", effects = [2779475200704772, 2779565395017988, 2779659884298500] }
+duration_secs = 11.5
+color = [224, 29, 29, 255]
 icon_ability_id = 2779526740312064
+difficulties = ["veteran"]
+
+# Story Frenzy is short: Punt 4.0 to 4.6s after the buff
+[[boss.timer]]
+id = "foreman_crusher_punt_story"
+name = "Punt (Story)"
+display_text = "Punt"
+trigger = { type = "effect_applied", effects = [2772186641203460] }
+duration_secs = 4.5
+color = [224, 29, 29, 255]
+icon_ability_id = 2779526740312064
+difficulties = ["story"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: G4-B3 Heavy Fabricator
@@ -353,6 +365,26 @@ name = "G4-B3 Heavy Fabricator"
 ids = [2760371186171904, 2747344550363136, 2760375481139200, 2748401112317952]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 90.0
+label = "Mines"
+
+[[boss.entities.hp_markers]]
+hp_percent = 70.0
+label = "Mines"
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Mines"
+
+[[boss.entities.hp_markers]]
+hp_percent = 30.0
+label = "Mines"
+
+[[boss.entities.hp_markers]]
+hp_percent = 10.0
+label = "Mines"
 
 [[boss.timer]]
 id = "g4b3_armor_returns"
@@ -380,6 +412,16 @@ duration_secs = 20.0
 color = [46, 194, 126, 255]
 icon_ability_id = 2778641977049088
 
+# The grenade explodes 3.3s after it lands, on the carrier and anyone beside them
+[[boss.timer]]
+id = "g4b3_sticky_grenade_on_you"
+name = "Sticky Grenade on You"
+trigger = { type = "effect_applied", effects = [2778641977049355, 2761457812898048], target = "local_player" }
+duration_secs = 0.0
+is_alert = true
+alert_text = "Grenade on You"
+color = [46, 194, 126, 255]
+icon_ability_id = 2778641977049088
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 5: Karagga the Unyielding
