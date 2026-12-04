@@ -167,9 +167,84 @@ ids = [2760504330158080, 2739441810538496, 2760521510027264, 2760487150288896]
 is_boss = true
 is_kill_target = true
 
-[[boss.entities.hp_markers]]
-hp_percent = 70.0
-label = "Sorno Jets Up"
+# ─── Air phase ────────────────────────────────────────────────────────────────
+# Every fourth Thermal Detonator sends Sorno up for 30s of Death Rain: 51s into the pull, then 48s after each
+# landing. Health does not gate it. Both bosses are not logged by every player, so the chain runs on the pull
+# start and on timer expiry; Sorno's own casts only correct it.
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "jarg_sorno_air_cs"
+name = "Sorno Jets Up Start"
+display_text = "Sorno Jets Up"
+trigger = { type = "combat_start" }
+duration_secs = 51.0
+cancel_trigger = { type = "entity_death", selector = [2760504330158080, 2739441810538496, 2760521510027264, 2760487150288896] }
+color = [224, 176, 33, 255]
+icon_ability_id = 2777834523197440
+
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "jarg_sorno_death_rain"
+name = "Death Rain"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2759280264478720] },
+  { type = "timer_expires", timer_id = "jarg_sorno_air_cs" },
+  { type = "timer_expires", timer_id = "jarg_sorno_air" },
+] }
+duration_secs = 30.0
+# his cast, for players who log him, corrects the chain
+can_be_refreshed = true
+# below 40% he sometimes jets to the ground wave instead (cast 2759284559446016): no Death Rain then
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "entity_death", selector = [2760504330158080, 2739441810538496, 2760521510027264, 2760487150288896] },
+  { type = "ability_cast", abilities = [2759284559446016] },
+] }
+color = [224, 29, 29, 255]
+icon_ability_id = 2777834523197440
+
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "jarg_sorno_air"
+name = "Sorno Jets Up"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2750419746947072] },
+  { type = "timer_expires", timer_id = "jarg_sorno_death_rain" },
+] }
+duration_secs = 48.0
+can_be_refreshed = true
+cancel_trigger = { type = "entity_death", selector = [2760504330158080, 2739441810538496, 2760521510027264, 2760487150288896] }
+color = [224, 176, 33, 255]
+icon_ability_id = 2777834523197440
+
+# ─── Carbonization ────────────────────────────────────────────────────────────
+# Jarg freezes a player (usually his tank) as Sorno jets up, and a second one 16.5s later.
+# The frozen player is free when the Carbonizer Probe dies.
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "jarg_sorno_carbonize_2"
+name = "Second Carbonization"
+display_text = "Carbonize"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2759280264478720] },
+  { type = "timer_expires", timer_id = "jarg_sorno_air_cs" },
+  { type = "timer_expires", timer_id = "jarg_sorno_air" },
+] }
+duration_secs = 16.5
+can_be_refreshed = true
+cancel_trigger = { type = "timer_canceled", timer_id = "jarg_sorno_death_rain" }
+color = [80, 160, 224, 255]
+icon_ability_id = 2786398687985664
+
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "jarg_sorno_carbonized"
+name = "Carbonization"
+trigger = { type = "effect_applied", effects = [2786398687985928, 2741623653925175, 2786402982953224, 2786407277920520] }
+duration_secs = 0.0
+is_alert = true
+alert_text = "Kill Probe"
+color = [80, 160, 224, 255]
+icon_ability_id = 2786398687985664
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Foreman Crusher
