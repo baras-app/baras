@@ -98,7 +98,6 @@ wait_for_ability = [2508510008967168, 2508793476808704]
 color = [255, 128, 0, 255]
 icon_ability_id = 2508510008967168
 
-# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "xrr3_swipe_seq"
 name = "Swipe"
@@ -109,7 +108,6 @@ wait_for_ability = [2508514303934464, 2508797771776000]
 color = [224, 27, 36, 255]
 icon_ability_id = 2508514303934464
 
-# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "xrr3_salvo"
 name = "Missile Salvo"
@@ -120,7 +118,6 @@ wait_for_ability = [2508436994523136, 2508729052299264]
 color = [145, 65, 172, 255]
 icon_ability_id = 2508436994523136
 
-# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "xrr3_burn_salvo"
 name = "Missile Salvo"
@@ -131,7 +128,6 @@ wait_for_ability = [2508441289490432, 2508733347266560]
 color = [145, 65, 172, 255]
 icon_ability_id = 2508441289490432
 
-# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "xrr3_swipe"
 name = "Swipe"
@@ -148,7 +144,6 @@ wait_for_ability = [2508518598901760, 2508802066743296]
 color = [224, 27, 36, 255]
 icon_ability_id = 2508518598901760
 
-# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "xrr3_missiles"
 name = "Missiles"
@@ -231,7 +226,7 @@ id = "gharj_pulverizing_slam"
 name = "Pulverizing Slam"
 trigger = { type = "ability_cast", abilities = [2508411224719360, 2053071676899328, 2508935210729472, 2509111304388608] }
 duration_secs = 14.0
-# DRAFT reactive (veteran ids): zero follows the boss model
+# reactive (veteran ids): zero follows the boss model
 wait_for_ability = [2508385454915584, 2508943800664064]
 color = [224, 118, 29, 255]
 icon_ability_id = 2508892261056512
@@ -254,7 +249,6 @@ difficulties = ["veteran"]
 
 # ─── Reactive drafts: zero follows the boss model (eternity_vault.model.json) ───
 # Every HP trigger runs the same script: stage 4 at +3s (lizards, fast smashes), Leap stage at +24s.
-# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "gharj_leap"
 name = "Leap"
@@ -272,7 +266,6 @@ color = [53, 132, 228, 255]
 icon_ability_id = 2508394044850176
 
 # The Leap sets stage 2 at +8s: the first Leaping Smash on the new platform
-# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "gharj_leaping_smash"
 name = "Leaping Smash"
@@ -503,7 +496,6 @@ display_text = "Mind Trap"
 trigger = { type = "ability_cast", abilities = [2025528051630080, 1790412951912448] }
 duration_secs = 38.0
 can_be_refreshed = true
-# DRAFT reactive: review in Replay
 wait_for_ability = [2025528051630080]
 color = [33, 224, 223, 255]
 icon_ability_id = 2025528051630080
@@ -515,7 +507,6 @@ name = "Ball Lightning"
 trigger = { type = "ability_cast", abilities = [2076298860036096, 2025528051630080, 1790412951912448] }
 duration_secs = 19.0
 can_be_refreshed = true
-# DRAFT reactive: review in Replay
 wait_for_ability = [2076298860036096]
 color = [224, 176, 33, 255]
 icon_ability_id = 2523203092086784
@@ -527,7 +518,6 @@ name = "Force Cyclone"
 trigger = { type = "ability_cast", abilities = [1790412951912448, 2025528051630080] }
 duration_secs = 38.0
 can_be_refreshed = true
-# DRAFT reactive: review in Replay
 wait_for_ability = [1790412951912448]
 color = [158, 29, 224, 255]
 icon_ability_id = 1790412951912448
@@ -554,12 +544,10 @@ display_text = "Mind Trap"
 trigger = { type = "ability_cast", abilities = [2482912003883008, 2482985018327040, 2480962088730624, 1975835280015360] }
 duration_secs = 23.0
 can_be_refreshed = true
-# DRAFT reactive: review in Replay
 wait_for_ability = [2482912003883008]
 color = [230, 97, 0, 255]
 icon_ability_id = 2025528051630080
 # the model follows Soa through the pylon stun: no cancel on Vulnerable
-# cancel_trigger = { type = "effect_applied", effects = [2480962088730880] }
 
 [[boss.timer]]
 id = "soa_ball_lightning_p6"
@@ -567,7 +555,6 @@ name = "Ball Lightning"
 trigger = { type = "ability_cast", abilities = [2482985018327040, 2482912003883008, 2480962088730624, 1975835280015360] }
 duration_secs = 16.5
 can_be_refreshed = true
-# DRAFT reactive: review in Replay
 wait_for_ability = [2482985018327040]
 color = [224, 176, 33, 255]
 icon_ability_id = 2523203092086784
