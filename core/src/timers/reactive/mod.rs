@@ -3,9 +3,13 @@
 
 mod data;
 mod npc;
+mod tracker;
 
 #[cfg(test)]
 mod npc_tests;
+#[cfg(test)]
+mod tracker_tests;
 
 pub use data::{AreaModels, NpcData, load_area_models, model_path_for};
 pub use npc::{NpcModel, Prediction};
+pub use tracker::{Forecast, ReactiveTracker};

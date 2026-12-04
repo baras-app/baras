@@ -1,0 +1,169 @@
+//! Feeds a boss's logged casts and effects into its model and answers when a timer's ability comes
+//! next. State lives only inside one combat: a new combat start drops every instance.
+
+use chrono::{Duration, NaiveDateTime};
+use hashbrown::{HashMap, HashSet};
+
+use super::data::AreaModels;
+use super::npc::NpcModel;
+use crate::signal_processor::GameSignal;
+
+/// What the model says about the next cast of a timer's ability
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Forecast {
+    /// No live NPC with a model for it, or the prediction is contested: keep the static duration
+    Unknown,
+    /// The NPC cannot cast it now (wrong stage, locked)
+    NotPossible,
+    At(NaiveDateTime),
+}
+
+pub struct ReactiveTracker {
+    models: AreaModels,
+    /// Live NPC entity → its model
+    instances: HashMap<i64, NpcModel>,
+    hp: HashMap<i64, f64>,
+    combat_start: Option<NaiveDateTime>,
+    /// Ability cast by a tracked NPC in the signal last observed
+    just_cast: Option<i64>,
+}
+
+impl ReactiveTracker {
+    /// Keeps the models of NPCs that own a wanted ability. None when there is nothing to track.
+    pub fn new(mut models: AreaModels, wanted: HashSet<i64>) -> Option<Self> {
+        models.retain(|_, npc| npc.abilities.iter().any(|a| wanted.contains(&a.id)));
+        (!models.is_empty()).then(|| Self {
+            models,
+            instances: HashMap::new(),
+            hp: HashMap::new(),
+            combat_start: None,
+            just_cast: None,
+        })
+    }
+
+    pub fn reset(&mut self) {
+        self.instances.clear();
+        self.hp.clear();
+        self.combat_start = None;
+        self.just_cast = None;
+    }
+
+    fn instance(&mut self, entity: i64, npc: i64, master: bool) -> Option<&mut NpcModel> {
+        let data = self.models.get(&npc)?;
+        Some(self.instances.entry(entity).or_insert_with(|| {
+            let mut model = NpcModel::new(data.clone(), master);
+            model.start(0.0);
+            model
+        }))
+    }
+
+    /// Feed one signal. `combat_start` is None outside combat: nothing is tracked then.
+    /// Returns true when a tracked NPC's state changed.
+    pub fn observe(&mut self, signal: &GameSignal, combat_start: Option<NaiveDateTime>, master: bool) -> bool {
+        self.just_cast = None;
+        if combat_start != self.combat_start {
+            self.reset();
+            self.combat_start = combat_start;
+        }
+        let Some(start) = combat_start else { return false };
+        let secs = |ts: &NaiveDateTime| ts.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
+        match signal {
+            GameSignal::AbilityActivated {
+                ability_id,
+                source_id,
+                source_npc_id,
+                timestamp,
+                ..
+            } => {
+                let hp = self.hp.get(source_id).copied().unwrap_or(100.0);
+                let Some(model) = self.instance(*source_id, *source_npc_id, master) else {
+                    return false;
+                };
+                model.on_cast(secs(timestamp), *ability_id, hp);
+                self.just_cast = Some(*ability_id);
+                true
+            }
+            GameSignal::EffectApplied {
+                effect_id,
+                target_id,
+                target_npc_id,
+                timestamp,
+                ..
+            } => self.effect(*target_id, *target_npc_id, master, secs(timestamp), true, *effect_id),
+            GameSignal::EffectRemoved {
+                effect_id,
+                target_id,
+                target_npc_id,
+                timestamp,
+                ..
+            } => self.effect(*target_id, *target_npc_id, master, secs(timestamp), false, *effect_id),
+            GameSignal::BossHpChanged {
+                entity_id,
+                npc_id,
+                new_hp_percent,
+                ..
+            } => {
+                if self.models.contains_key(npc_id) {
+                    self.hp.insert(*entity_id, f64::from(*new_hp_percent));
+                }
+                false
+            }
+            GameSignal::EntityDeath { entity_id, .. } => self.instances.remove(entity_id).is_some(),
+            _ => false,
+        }
+    }
+
+    fn effect(&mut self, entity: i64, npc: i64, master: bool, t: f64, applied: bool, effect_id: i64) -> bool {
+        let hp = self.hp.get(&entity).copied().unwrap_or(100.0);
+        let Some(model) = self.instance(entity, npc, master) else {
+            return false;
+        };
+        model.on_effect(t, applied, effect_id, hp);
+        true
+    }
+
+    /// One of `abilities` was cast by a tracked NPC in the signal last observed
+    pub fn was_just_cast(&self, abilities: &[u64]) -> bool {
+        self.just_cast
+            .is_some_and(|cast| abilities.iter().any(|&a| a as i64 == cast))
+    }
+
+    #[cfg(test)]
+    pub(super) fn instance_count(&self) -> usize {
+        self.instances.len()
+    }
+
+    /// The earliest uncontested prediction for any of `abilities` over the live NPCs
+    pub fn forecast(&self, abilities: &[u64], now: NaiveDateTime) -> Forecast {
+        let Some(start) = self.combat_start else {
+            return Forecast::Unknown;
+        };
+        let t = now.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
+        let (mut earliest, mut modelled, mut open) = (None::<f64>, false, false);
+        for (entity, model) in &self.instances {
+            let hp = self.hp.get(entity).copied().unwrap_or(100.0);
+            for prediction in abilities.iter().filter_map(|&a| model.predict(a as i64, t, hp)) {
+                modelled = true;
+                match prediction.time {
+                    Some(time) if !prediction.contested => earliest = Some(earliest.map_or(time, |e| e.min(time))),
+                    Some(_) => open = true,
+                    None => {}
+                }
+            }
+        }
+        match earliest {
+            Some(time) => Forecast::At(start + Duration::milliseconds((time * 1000.0).round() as i64)),
+            None if modelled && !open => Forecast::NotPossible,
+            None => Forecast::Unknown,
+        }
+    }
+}
+
+impl std::fmt::Debug for ReactiveTracker {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReactiveTracker")
+            .field("models", &self.models.len())
+            .field("instances", &self.instances.len())
+            .finish()
+    }
+}

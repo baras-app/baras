@@ -14,10 +14,11 @@ use chrono::NaiveDateTime;
 use crate::combat_log::EntityType;
 use crate::context::{IStr, resolve};
 use crate::dsl::{BossEncounterDefinition, EntityDefinition};
-use crate::game_data::{Discipline, Role};
+use crate::game_data::{Difficulty, Discipline, Role};
 use crate::signal_processor::{GameSignal, SignalHandler};
 
 use super::matching::{is_definition_active, is_definition_active_with_snapshot, matches_source_target_filters};
+use super::reactive::{Forecast, ReactiveTracker};
 use super::signal_handlers;
 use super::{ActiveTimer, TimerDefinition, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
 
@@ -101,6 +102,9 @@ pub struct TimerManager {
 
     /// Batch-level accumulation of timers removed from queued state.
     batch_removed_queued: Vec<String>,
+
+    /// Boss models for timers with `wait_for_ability`; None when no loaded timer has one
+    pub(super) reactive: Option<ReactiveTracker>,
 
     /// Whether we're currently in combat
     pub(super) in_combat: bool,
@@ -204,6 +208,7 @@ impl TimerManager {
             trigger_index: HashMap::new(),
             preferences: TimerPreferences::new(),
             active_timers: HashMap::new(),
+            reactive: None,
             active_gcd: None,
             fired_alerts: Vec::new(),
             expired_this_tick: Vec::new(),
@@ -433,6 +438,8 @@ impl TimerManager {
         let mut timer_count = 0;
         let mut duplicate_count = 0;
         let boss_count = bosses.len();
+        let mut wanted: hashbrown::HashSet<i64> = hashbrown::HashSet::new();
+        let mut model_paths: Vec<std::path::PathBuf> = Vec::new();
 
         for boss in bosses {
             // Skip entirely disabled boss definitions
@@ -443,7 +450,20 @@ impl TimerManager {
             // Extract boss timers and convert to TimerDefinition
             for boss_timer in &boss.timers {
                 if boss_timer.enabled {
-                    let timer_def = boss_timer.to_timer_definition(boss.area_id, &boss.area_name, &boss.name, &boss.id);
+                    let mut timer_def =
+                        boss_timer.to_timer_definition(boss.area_id, &boss.area_name, &boss.name, &boss.id);
+                    // A custom overlay can link state to a bundled dynamic timer after the file check
+                    if !timer_def.wait_for_ability.is_empty() {
+                        if boss.dynamic_timer_conflicts().contains(&timer_def.id.as_str()) {
+                            tracing::warn!(timer_id = %timer_def.id, "wait_for_ability ignored: timer drives encounter state");
+                            timer_def.wait_for_ability.clear();
+                        } else if let Some(path) = &boss.model_path {
+                            wanted.extend(timer_def.wait_for_ability.iter().map(|&a| a as i64));
+                            if !model_paths.contains(path) {
+                                model_paths.push(path.clone());
+                            }
+                        }
+                    }
 
                     // Check for duplicate ID - warn and skip instead of silent overwrite
                     if let Some(existing) = self.definitions.get(&timer_def.id) {
@@ -464,6 +484,16 @@ impl TimerManager {
                 }
             }
         }
+
+        // Boss models are read only when a loaded timer asks for one
+        let mut models = super::reactive::AreaModels::new();
+        for path in model_paths {
+            match super::reactive::load_area_models(&path) {
+                Ok(area) => models.extend(area),
+                Err(err) => tracing::warn!(path = %path.display(), %err, "Boss model not loaded, timers stay static"),
+            }
+        }
+        self.reactive = ReactiveTracker::new(models, wanted);
 
         // Update fingerprint
         self.definitions_fingerprint = new_fingerprint;
@@ -1514,6 +1544,58 @@ impl TimerManager {
         }
     }
 
+    /// Feed the signal to the boss models; when a tracked NPC acted, move every running
+    /// `wait_for_ability` timer to the model's answer. Runs before expirations, so a timer
+    /// whose ability was just cast completes through the normal expiry path.
+    fn apply_forecasts(&mut self, signal: &GameSignal, encounter: Option<&crate::encounter::CombatEncounter>) {
+        let Some(reactive) = &mut self.reactive else { return };
+        let (combat_start, master) = match encounter {
+            Some(enc) => (
+                enc.enter_combat_time
+                    .filter(|_| enc.state == crate::encounter::EncounterState::InCombat),
+                matches!(
+                    enc.difficulty,
+                    Some(Difficulty::Master4 | Difficulty::Master8 | Difficulty::Master16)
+                ),
+            ),
+            None => (self.combat_start_time.filter(|_| self.in_combat), false),
+        };
+        if !reactive.observe(signal, combat_start, master) {
+            return;
+        }
+        let now = signal.timestamp();
+        let mut canceled = Vec::new();
+        for (key, timer) in &mut self.active_timers {
+            let Some(def) = self.definitions.get(&timer.definition_id) else {
+                continue;
+            };
+            if def.wait_for_ability.is_empty() || timer.is_queued {
+                continue;
+            }
+            // the awaited cast happened: zero now, unless this cast (re)started the timer
+            let end = if timer.started_at != now && reactive.was_just_cast(&def.wait_for_ability) {
+                now
+            } else {
+                match reactive.forecast(&def.wait_for_ability, now) {
+                    Forecast::Unknown => continue,
+                    Forecast::NotPossible => {
+                        canceled.push(key.clone());
+                        continue;
+                    }
+                    Forecast::At(time) => time.max(now),
+                }
+            };
+            if end != timer.expires_at {
+                timer.expires_at = end;
+                timer.duration = end.signed_duration_since(timer.started_at).to_std().unwrap_or_default();
+            }
+        }
+        for key in canceled {
+            self.active_timers.remove(&key);
+            self.canceled_this_tick.push(key.definition_id);
+        }
+    }
+
     /// Cancel active timers that have cancel_trigger matching the expired timer ID
     fn cancel_timers_on_expire(&mut self, expired_timer_id: &str) {
         let keys_to_cancel: Vec<_> = self
@@ -1741,6 +1823,9 @@ impl SignalHandler for TimerManager {
                 self.fired_alerts.clear();
                 self.combat_time_started.clear();
                 self.active_encounter_id = Some(current_enc_id);
+                if let Some(reactive) = &mut self.reactive {
+                    reactive.reset();
+                }
             }
         }
 
@@ -2107,6 +2192,8 @@ impl SignalHandler for TimerManager {
 
         // Evaluate combat-time triggers (CombatStart + TimeElapsed)
         signal_handlers::handle_combat_time_triggers(self, encounter);
+
+        self.apply_forecasts(signal, encounter);
 
         // Process expirations after handling signal
         if let Some(ts) = self.last_timestamp {
