@@ -214,15 +214,15 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                         let gcd_name = display_name(slot.gcd_ability.ability_id, &slot.gcd_ability.ability_name).into_owned();
                                         rsx! {
                                         div { class: "gcd-slot", key: "{j}",
-                                            // Off-GCD weaves stacked above (reversed: last weave nearest GCD)
-                                            for (k, weave) in slot.off_gcd.iter().rev().enumerate() {
+                                            // Off-GCD weaves stacked above, in press order: the last one nearest the GCD
+                                            for (k, weave) in slot.off_gcd.iter().enumerate() {
                                                 {
                                                 let weave_time = weave.time_secs;
                                                 let weave_name = display_name(weave.ability_id, &weave.ability_name).into_owned();
                                                 rsx! {
                                                 div { key: "w{k}",
-                                                    class: if weave_time < 0.0 { "precast" },
-                                                    title: "{slot_title(&weave_name, weave_time, None, eu)}",
+                                                    class: if weave_time < 0.0 { "weave precast" } else { "weave" },
+                                                    title: "{weave_title(&weave_name, weave_time, gcd_time, eu)}",
                                                     oncontextmenu: move |e: MouseEvent| {
                                                         if props.on_range_change.is_some() {
                                                             e.prevent_default();
@@ -235,13 +235,17 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                                         size: 28,
                                                         fallback: weave_name.clone(),
                                                     }
+                                                    // Time from this press to the next GCD
+                                                    if gcd_time >= weave_time {
+                                                        span { class: "weave-to-gcd", "{formatting::format_decimal(gcd_time - weave_time, 1, eu)}" }
+                                                    }
                                                 }
                                                 }
                                                 }
                                             }
                                             // GCD ability on bottom
                                             div {
-                                                class: if gcd_time < 0.0 { "precast" },
+                                                class: "{gcd_main_class(gcd_time, slot.channel.as_ref())}",
                                                 title: "{slot_title(&gcd_name, gcd_time, slot.channel.as_ref(), eu)}",
                                                 oncontextmenu: move |e: MouseEvent| {
                                                     if props.on_range_change.is_some() {
@@ -255,10 +259,10 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                                     size: 40,
                                                     fallback: gcd_name.clone(),
                                                 }
-                                            }
-                                            // Cut channel: ticks landed of a full channel
-                                            if let Some(c) = slot.channel.filter(|c| c.is_cut()) {
-                                                span { class: channel_class(&c), "{c.ticks}/{c.full_ticks}" }
+                                                // Cut channel: ticks landed of a full channel
+                                                if let Some(c) = slot.channel.filter(|c| c.is_cut()) {
+                                                    span { class: "gcd-channel-ticks", "{c.ticks}/{c.full_ticks}" }
+                                                }
                                             }
                                             // GCD gap timing
                                             match slot.gcd_gap {
@@ -339,28 +343,80 @@ fn slot_title(name: &str, time_secs: f32, channel: Option<&ChannelPress>, eu: bo
     title
 }
 
-/// Class for a cut channel's tick marker
-fn channel_class(channel: &ChannelPress) -> &'static str {
-    match channel.outcome {
-        ChannelOutcome::Interrupted => "gcd-channel-ticks interrupted",
-        _ => "gcd-channel-ticks clipped",
+/// Off-GCD tooltip: the ability title plus the time until the next GCD
+fn weave_title(name: &str, time_secs: f32, gcd_time: f32, eu: bool) -> String {
+    let title = slot_title(name, time_secs, None, eu);
+    if gcd_time >= time_secs {
+        format!(
+            "{title}: {}s before the next GCD",
+            formatting::format_decimal(gcd_time - time_secs, 2, eu)
+        )
+    } else {
+        title
     }
+}
+
+/// Classes for the GCD icon: precast, clipped or interrupted channel
+fn gcd_main_class(time_secs: f32, channel: Option<&ChannelPress>) -> String {
+    let mut class = String::from("gcd-main");
+    if time_secs < 0.0 {
+        class += " precast";
+    }
+    match channel.map(|c| c.outcome) {
+        Some(ChannelOutcome::Clipped) => class += " clipped",
+        Some(ChannelOutcome::Interrupted) => class += " interrupted",
+        _ => {}
+    }
+    class
 }
 
 /// One line of GCD numbers for the player and range shown
 #[component]
 fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
     let secs = |v: f32, places: usize| format!("{}s", formatting::format_decimal(v, places, eu));
+    let channels = format!(
+        "{} / {} / {}",
+        summary.channels_full, summary.channels_clipped, summary.channels_interrupted
+    );
     rsx! {
         div { class: "gcd-summary",
-            span { span { class: "cycle-stat-label", "GCDs " } "{summary.gcd_count}" }
-            span { span { class: "cycle-stat-label", "Expected GCD " } "{secs(summary.expected_gcd_secs, 2)}" }
-            span { span { class: "cycle-stat-label", "Median gap " } "{secs(summary.median_gap_secs, 2)}" }
-            span { span { class: "cycle-stat-label", "Long gaps " } "{summary.long_gaps} ({secs(summary.lost_secs, 1)} lost)" }
-            span {
-                span { class: "cycle-stat-label", "Channels " }
-                "{summary.channels_full} full / {summary.channels_clipped} clipped / {summary.channels_interrupted} interrupted"
+            SummaryBox { label: "GCDs", value: summary.gcd_count.to_string() }
+            SummaryBox {
+                label: "Expected GCD",
+                value: secs(summary.expected_gcd_secs, 2),
+                hint: "Median time between instant on-GCD abilities: the 1.5s GCD sped up by alacrity",
             }
+            SummaryBox { label: "Median gap", value: secs(summary.median_gap_secs, 2) }
+            SummaryBox {
+                label: "Long gaps",
+                value: summary.long_gaps.to_string(),
+                sub: format!("{} lost", secs(summary.lost_secs, 1)),
+                hint: "Gaps longer than the ability pressed takes (GCD, cast or full channel) while the raid kept fighting, and the time past it",
+            }
+            SummaryBox {
+                label: "Downtime",
+                value: secs(summary.downtime_secs, 1),
+                hint: "Gap time while the rest of the raid dealt no damage for 3s or more, or you were dead",
+            }
+            SummaryBox { label: "Channels", value: channels, sub: "full / clipped / interrupted" }
+        }
+    }
+}
+
+/// One labelled number in the GCD summary
+#[component]
+fn SummaryBox(
+    label: &'static str,
+    value: String,
+    #[props(default, into)] sub: String,
+    #[props(default)] hint: &'static str,
+) -> Element {
+    rsx! {
+        div { class: "gcd-summary-box", title: hint,
+            span { class: "gcd-summary-label", "{label}" }
+            span { class: "gcd-summary-value", "{value}" }
+            // Always present so every box's value sits on the same line
+            span { class: "gcd-summary-sub", "{sub}" }
         }
     }
 }
