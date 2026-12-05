@@ -2878,7 +2878,7 @@
   font-size: 0.6875rem;
   line-height: 1.2;
   color: var(--text-primary);
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--bg-elevated);
 }
 
 .gcd-main {
@@ -2903,7 +2903,7 @@
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 1.2;
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--bg-elevated);
 }
 
 .gcd-main.clipped .gcd-channel-ticks {

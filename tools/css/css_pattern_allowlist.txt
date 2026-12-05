@@ -33,7 +33,6 @@ data-explorer.css|raw-color|.effect-track { background }|hsla(0, 0%, 50%, 0.18)
 data-explorer.css|raw-color|.effect-track.stacked .effect-seg { color }|#fff
 data-explorer.css|raw-color|.entity-caret:hover { background }|rgba(255, 200, 50, 0.15)
 data-explorer.css|raw-color|.explorer-views .data-tab:nth-child(13).active::after { background }|hsl(150, 55%, 45%)
-data-explorer.css|raw-color|.gcd-channel-ticks { background }|rgba(0, 0, 0, 0.75)
 data-explorer.css|raw-color|.ledger-hp-bar { background }|hsla(0, 0%, 50%, 0.25)
 data-explorer.css|raw-color|.log-clear-filters.active { background }|rgba(217, 164, 65, 0.12)
 data-explorer.css|raw-color|.log-clear-filters.active { border-color }|rgba(217, 164, 65, 0.7)
@@ -55,7 +54,6 @@ data-explorer.css|raw-color|.recap-phase-chip { background }|rgba(74, 158, 255, 
 data-explorer.css|raw-color|.recap-phase-chip { border }|rgba(74, 158, 255, 0.2)
 data-explorer.css|raw-color|.selected-entity-indicator { background }|rgba(255, 200, 50, 0.08)
 data-explorer.css|raw-color|.selected-entity-indicator { border }|rgba(255, 200, 50, 0.2)
-data-explorer.css|raw-color|.weave-to-gcd { background }|rgba(0, 0, 0, 0.7)
 data-explorer.css|raw-color|0% { background }|rgba(217, 164, 65, 0.45)
 data-explorer.css|raw-color|0% { box-shadow }|rgba(217, 164, 65, 0.5)
 data-explorer.css|raw-color|100% { background }|rgba(217, 164, 65, 0.12)
@@ -117,7 +115,6 @@ replay.css|raw-color|.replay-hp-text { text-shadow }|#000
 replay.css|raw-color|.replay-hp-text { text-shadow }|#000
 replay.css|raw-color|.replay-layout { --replay-pick-right }|#f0306a
 replay.css|raw-color|.replay-play { color }|#111
-replay.css|raw-color|.replay-timer-log { box-shadow }|rgba(0, 0, 0, 0.5)
 replay.css|raw-color|.replay-timer-window.light { color }|#000
 styles.css|base-family|.btn-active|
 styles.css|base-family|.btn-add-stat|
