@@ -403,7 +403,6 @@ impl ServiceHandle {
 
     /// Update the configuration
     pub async fn update_config(&self, mut config: AppConfig) -> Result<(), String> {
-        config.sync_active_profile();
         let old_config = self.shared.config.read().await.clone();
         let old_dir = old_config.log_directory.clone();
         let new_dir = config.log_directory.clone();
@@ -428,6 +427,7 @@ impl ServiceHandle {
             // archive folder since `old_config` was read
             let mut current = self.shared.config.write().await;
             config.keep_backend_owned(&current);
+            config.sync_active_profile();
             *current = config.clone();
         }
         if let Err(e) = config.save() {

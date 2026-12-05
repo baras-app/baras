@@ -492,27 +492,8 @@ impl CombatService {
                                 debug!("Ignoring auto-switch profile for role {} (not live tailing)", role_name);
                                 continue;
                             }
-                            let config = self.shared.config.read().await;
-                            if let Some(profile_name) = config.default_profile_per_role.get(&role_name) {
-                                // Skip if this profile is already active
-                                let already_active = config.active_profile_name.as_deref() == Some(profile_name);
-                                // Skip if the profile no longer exists
-                                let profile_exists = config.profiles.iter().any(|p| p.name == *profile_name);
-                                let profile_name = profile_name.clone();
-                                drop(config);
-
-                                if !already_active && profile_exists {
-                                    let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
-                                    let service_handle = self.app_handle.state::<ServiceHandle>();
-                                    match crate::commands::apply_profile(&profile_name, &service_handle, &overlay_state).await {
-                                        Ok(()) => {
-                                            info!("Auto-switched to profile '{}' for role {}", profile_name, role_name);
-                                            let _ = self.app_handle.emit("profile-auto-switched", &profile_name);
-                                        }
-                                        Err(e) => warn!("Failed to auto-switch profile '{}': {e}", profile_name),
-                                    }
-                                }
-                            }
+                            // Role defaults moved into profile match conditions; switching on them lands next
+                            debug!("Auto-switch for role {role_name} not wired yet");
                         }
                     }
                 }

@@ -247,11 +247,6 @@ pub struct AppConfig {
     #[serde(default)]
     pub overview_columns: crate::OverviewLayouts,
 
-    /// Default profile name per role for auto-switching on discipline change.
-    /// Keys are role names: "Tank", "Healer", "Dps".
-    #[serde(default)]
-    pub default_profile_per_role: std::collections::HashMap<String, String>,
-
     /// Write the crops handed to OCR, and what came back, to disk on every
     /// detection. Off by default: it is what makes a bad reading diagnosable,
     /// at the cost of a few dozen PNGs per press.
@@ -300,6 +295,9 @@ impl AppConfig {
     pub fn keep_backend_owned(&mut self, current: &AppConfig) {
         self.archive_directory = current.archive_directory.clone();
         self.archive_move_from = current.archive_move_from.clone();
+        // Profiles change only through the profile commands and auto-switching
+        self.profiles = current.profiles.clone();
+        self.active_profile_name = current.active_profile_name.clone();
     }
 
     /// Create a new AppConfig with the specified log directory.
@@ -343,7 +341,6 @@ impl AppConfig {
             clears_tiers: [true; 3],
             data_explorer_auto_live: false,
             overview_columns: Default::default(),
-            default_profile_per_role: std::collections::HashMap::new(),
             ocr_debug_dump: false,
             ocr_enabled: true,
             ocr_debug_max_dumps: 100,
