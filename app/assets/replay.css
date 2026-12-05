@@ -6,10 +6,6 @@
 }
 
 @media (max-width: 1100px) {
-  .replay-layout {
-    display: none;
-  }
-
   .replay-too-narrow {
     display: block;
   }

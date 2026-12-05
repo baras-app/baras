@@ -921,27 +921,11 @@ button:active:not(:disabled),
 
 /* Base text input */
 .input {
-  padding: var(--space-sm) var(--space-md);
-  background: var(--bg-input);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  font-size: 0.9em;
   transition: border-color var(--transition-normal);
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--swtor-blue-dim);
 }
 
 .input::placeholder {
   color: var(--text-disabled);
-}
-
-.input-sm {
-  padding: var(--space-xs) var(--space-sm);
-  font-size: 0.85em;
 }
 
 /* Form layout helpers */
@@ -1401,7 +1385,6 @@ button:active:not(:disabled),
   gap: 0.5em;
   height: 30px;
   box-sizing: border-box;
-  padding: 0 0.8em;
   border-radius: var(--radius-md);
   font-size: 0.85em;
   font-weight: 600;
@@ -2298,12 +2281,6 @@ details[open] .collapsible-summary::before {
 
 /* Color picker - clean native styling */
 .color-picker {
-  width: 50px;
-  height: 30px;
-  padding: 2px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  cursor: pointer;
   background: transparent;
 }
 
@@ -3981,7 +3958,6 @@ a.contributor-name:hover {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 0.4em;
   min-width: 0;
 }
 
@@ -4251,9 +4227,6 @@ a.contributor-name:hover {
 
 /* Small: compress the overlay controls too */
 @media (max-width: 53.125rem) {
-  .tab-btn {
-    padding: 0.35em 0.6em;
-  }
   /* Further compress overlay controls */
   .header-overlay-controls {
     gap: 0.2em;
@@ -4375,24 +4348,11 @@ a.contributor-name:hover {
 /* Composite Trigger */
 .composite-trigger {
   background: rgba(40, 50, 60, calc(0.5 * var(--recess-k)));
-  border: 1px solid rgba(100, 140, 180, 0.3);
-  border-radius: var(--radius-md);
-  padding: 0.5em;
 }
 
 .composite-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  margin-bottom: 0.5em;
   padding-bottom: 0.4em;
   border-bottom: 1px solid rgba(var(--fg-rgb), 0.1);
-}
-
-.composite-label {
-  color: var(--text-accent);
-  font-weight: 500;
-  font-size: 0.85em;
 }
 
 .composite-conditions {
@@ -4402,12 +4362,6 @@ a.contributor-name:hover {
   margin-left: 0.5em;
   padding-left: 0.5em;
   border-left: 2px solid rgba(100, 140, 180, 0.3);
-}
-
-.condition-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5em;
 }
 
 /* ─── State Conditions Editor ─────────────────────────────────────────── */
@@ -5399,7 +5353,6 @@ a.contributor-name:hover {
   display: flex;
   gap: 1em;
   height: 100%;
-  overflow: hidden;
   box-sizing: border-box;
   background: var(--gradient-panel);
   border-radius: var(--radius-xl);

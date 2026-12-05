@@ -260,7 +260,6 @@ styles.css|raw-color|.composite-condition--any-of > .composite-conditions { bord
 styles.css|raw-color|.composite-condition--any-of { background }|rgba(30, 40, 55, 0.4)
 styles.css|raw-color|.composite-condition--any-of { border }|rgba(100, 140, 180, 0.35)
 styles.css|raw-color|.composite-conditions { border-left }|rgba(100, 140, 180, 0.3)
-styles.css|raw-color|.composite-trigger { border }|rgba(100, 140, 180, 0.3)
 styles.css|raw-color|.condition-not > .composite-conditions { border-left-color }|rgba(255, 100, 100, 0.35)
 styles.css|raw-color|.condition-not { background }|rgba(60, 25, 25, 0.4)
 styles.css|raw-color|.condition-not { border }|rgba(255, 100, 100, 0.35)

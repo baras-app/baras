@@ -20,10 +20,6 @@
   gap: var(--space-sm);
 }
 
-.history-toolbar select {
-  min-width: 10rem;
-}
-
 .history-toggle {
   display: flex;
   align-items: center;

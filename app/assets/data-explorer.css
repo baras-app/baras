@@ -423,7 +423,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-xs);
 }
 
 .entity-header h4 {
@@ -508,7 +507,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-sm);
   flex-wrap: wrap;
   gap: var(--space-sm);
 }
@@ -796,12 +794,6 @@
 .npc-health-table thead th {
   padding: 6px 10px;
   text-align: left;
-  font-weight: 600;
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-bottom: 2px solid var(--border-subtle);
   white-space: nowrap;
 }
 
@@ -836,10 +828,6 @@
 
 .npc-health-table .npc-row.alive td.num {
   color: var(--text-orange);
-}
-
-.npc-health-table tbody tr:hover {
-  background: rgba(var(--fg-rgb), 0.05);
 }
 
 /* Sub-rows within expanded groups */
@@ -1116,8 +1104,6 @@
 }
 
 .overview-table th {
-  font-weight: 600;
-  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -1132,10 +1118,6 @@
 
 .overview-table tr.sub-header th.sortable:hover {
   color: var(--text-primary);
-}
-
-.overview-table tbody tr:hover {
-  background: rgba(var(--fg-rgb), 0.05);
 }
 
 .overview-table .name-col {
@@ -1708,7 +1690,6 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   border-bottom: 2px solid var(--border-subtle);
-  white-space: nowrap;
 }
 
 .recap-table td {
@@ -2186,8 +2167,6 @@
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
 }
 
 /* Effect table */
@@ -2220,18 +2199,8 @@
   text-align: left;
 }
 
-.effect-table thead tr,
-.effect-table tbody tr {
-  border-bottom: 1px solid var(--border-subtle);
-}
-
 .effect-table th {
   white-space: nowrap;
-  font-weight: 600;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  background: var(--bg-deep);
   position: sticky;
   top: 0;
   z-index: 1;
@@ -2239,10 +2208,6 @@
 
 .effect-table th.sortable {
   cursor: pointer;
-}
-
-.effect-table th.sortable:hover {
-  color: var(--text-primary);
 }
 
 .effect-table th.num,
@@ -2253,10 +2218,6 @@
 .effect-table tbody tr {
   cursor: pointer;
   transition: background var(--transition-fast);
-}
-
-.effect-table tbody tr:hover {
-  background: rgba(var(--fg-rgb), 0.05);
 }
 
 .effect-table tbody tr.selected {
@@ -2429,12 +2390,6 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--bg-deep);
-  border-bottom: 2px solid var(--border-subtle);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--text-muted);
   will-change: transform;
   backface-visibility: hidden;
 }
@@ -2475,10 +2430,6 @@
   border-bottom: 1px solid var(--border-subtle);
   font-size: 0.75rem;
   font-family: var(--font-mono);
-}
-
-.log-row:hover {
-  background: rgba(var(--fg-rgb), 0.05);
 }
 
 /* Cell widths */
@@ -2566,10 +2517,6 @@
   text-align: right;
   color: var(--text-muted);
 }
-.log-mitigation {
-  flex-shrink: 0;
-}
-
 /* Effect type colors */
 .log-apply {
   color: var(--text-green);
@@ -3219,9 +3166,6 @@
   z-index: 1;
   padding: 8px 10px;
   text-align: left;
-  font-weight: 600;
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
   user-select: none;
 }
@@ -3235,14 +3179,9 @@
   cursor: pointer;
 }
 
-.usage-table thead th.sortable:hover {
-  color: var(--text-primary);
-}
-
 .usage-table tbody td,
 .analysis-table td {
   padding: calc(6px * var(--row-k)) 10px;
-  border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
 
