@@ -1,5 +1,6 @@
 //! Per-overlay configuration
 
+mod behavior;
 mod boss_health;
 mod challenge;
 mod effects;
@@ -13,6 +14,7 @@ mod step;
 mod style_preset;
 mod timers;
 
+pub use behavior::OverlayBehavior;
 pub use boss_health::*;
 pub use challenge::*;
 pub use effects::*;

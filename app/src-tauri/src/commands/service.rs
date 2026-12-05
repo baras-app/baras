@@ -474,7 +474,7 @@ pub async fn save_profile(
     // When auto-hidden or globally hidden, overlays are temporarily shut down
     // so running state doesn't reflect the user's intent — the config's
     // enabled map is already authoritative from show()/hide() calls.
-    if config.overlay_settings.overlays_visible && !handle.shared.auto_hide.is_auto_hidden() {
+    if config.overlay_behavior.overlays_visible && !handle.shared.auto_hide.is_auto_hidden() {
         if let Ok(state) = overlay_state.lock() {
             sync_enabled_with_running(&mut config, &state);
         }

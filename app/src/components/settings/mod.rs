@@ -225,9 +225,8 @@ pub fn SettingsPanel(
                     false
                 } else {
                     api::refresh_overlay_settings().await;
-                    // Use the merged config (draft appearance + backend positions/enabled/
-                    // behavioral flags) rather than the stale draft, so we don't overwrite
-                    // global settings like hide_when_not_live or hide_during_conversations.
+                    // Use the merged config (draft appearance + backend positions/enabled)
+                    // rather than the stale draft.
                     settings.set(config.overlay_settings.clone());
                     draft.set_status("Settings saved!".to_string());
                     on_settings_saved.call(());

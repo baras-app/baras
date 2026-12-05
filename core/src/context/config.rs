@@ -78,20 +78,21 @@ pub trait AppConfigExt {
     fn is_profile_name_available(&self, name: &str) -> bool;
 }
 
-/// Settings as stored in a profile: behavioral flags reset to defaults
-/// since they are independent of profiles.
-fn profile_snapshot(settings: &OverlaySettings) -> OverlaySettings {
-    let mut snapshot = settings.clone();
-    snapshot.overlays_visible = true;
-    snapshot.hide_when_not_live = false;
-    snapshot.hide_during_conversations = false;
-    snapshot
-}
-
 impl AppConfigExt for AppConfig {
     fn load() -> Self {
-        match crate::paths::config_file().and_then(confy::load_path::<Self>) {
+        let path = crate::paths::config_file();
+        // The file as written, for settings that moved out of their old place
+        let raw: toml::Table = path
+            .as_ref()
+            .ok()
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .and_then(|text| text.parse().ok())
+            .unwrap_or_default();
+        match path.and_then(confy::load_path::<Self>) {
             Ok(mut config) => {
+                if let Some(behavior) = super::config_migrate::legacy_behavior(&raw) {
+                    config.overlay_behavior = behavior;
+                }
                 // confy returns Default (empty path) when the file doesn't exist yet
                 if config.log_directory.is_empty() {
                     config.log_directory = default_log_directory();
@@ -140,7 +141,7 @@ impl AppConfigExt for AppConfig {
     }
 
     fn save_profile(&mut self, name: String) -> Result<(), &'static str> {
-        let settings_to_save = profile_snapshot(&self.overlay_settings);
+        let settings_to_save = self.overlay_settings.clone();
 
         // Check if profile already exists (update case)
         if let Some(profile) = self.profiles.iter_mut().find(|p| p.name == name) {
@@ -166,14 +167,7 @@ impl AppConfigExt for AppConfig {
             .find(|p| p.name == name)
             .ok_or("Profile not found")?;
 
-        // Preserve behavioral state - these are independent of profiles
-        let was_visible = self.overlay_settings.overlays_visible;
-        let was_hide_not_live = self.overlay_settings.hide_when_not_live;
-        let was_hide_conversations = self.overlay_settings.hide_during_conversations;
         self.overlay_settings = profile.settings.clone();
-        self.overlay_settings.overlays_visible = was_visible;
-        self.overlay_settings.hide_when_not_live = was_hide_not_live;
-        self.overlay_settings.hide_during_conversations = was_hide_conversations;
 
         self.active_profile_name = Some(name.to_string());
         Ok(())
@@ -191,11 +185,10 @@ impl AppConfigExt for AppConfig {
 
     fn sync_active_profile(&mut self) {
         self.ensure_active_profile();
-        let snapshot = profile_snapshot(&self.overlay_settings);
         if let Some(name) = self.active_profile_name.as_deref()
             && let Some(profile) = self.profiles.iter_mut().find(|p| p.name == name)
         {
-            profile.settings = snapshot;
+            profile.settings = self.overlay_settings.clone();
         }
     }
 

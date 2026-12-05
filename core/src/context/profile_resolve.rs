@@ -43,13 +43,24 @@ mod tests {
     }
 
     fn ctx(group_size: Option<u8>, role: Role) -> ProfileContext {
-        ProfileContext { character: "Kira".into(), instance: InstanceKind::Operation, group_size, role }
+        ProfileContext {
+            character: "Kira".into(),
+            instance: InstanceKind::Operation,
+            group_size,
+            role,
+        }
     }
 
     #[test]
     fn character_beats_everything_else() {
         let profiles = [
-            profile("A", ProfileMatch { characters: vec!["Kira".into()], ..Default::default() }),
+            profile(
+                "A",
+                ProfileMatch {
+                    characters: vec!["Kira".into()],
+                    ..Default::default()
+                },
+            ),
             profile(
                 "B",
                 ProfileMatch {
@@ -66,8 +77,20 @@ mod tests {
     #[test]
     fn size_beats_role() {
         let profiles = [
-            profile("B", ProfileMatch { roles: vec![Role::Healer], ..Default::default() }),
-            profile("A", ProfileMatch { group_sizes: vec![8], ..Default::default() }),
+            profile(
+                "B",
+                ProfileMatch {
+                    roles: vec![Role::Healer],
+                    ..Default::default()
+                },
+            ),
+            profile(
+                "A",
+                ProfileMatch {
+                    group_sizes: vec![8],
+                    ..Default::default()
+                },
+            ),
         ];
         assert_eq!(resolve_profile(&profiles, &ctx(Some(8), Role::Healer)), Some("A"));
     }
@@ -76,7 +99,16 @@ mod tests {
     fn empty_condition_means_any_and_unknown_size_fails() {
         let mut default = profile("D", ProfileMatch::default());
         default.is_default = true;
-        let profiles = [profile("A", ProfileMatch { group_sizes: vec![8], ..Default::default() }), default];
+        let profiles = [
+            profile(
+                "A",
+                ProfileMatch {
+                    group_sizes: vec![8],
+                    ..Default::default()
+                },
+            ),
+            default,
+        ];
         assert_eq!(resolve_profile(&profiles, &ctx(None, Role::Healer)), Some("D"));
     }
 
@@ -84,21 +116,48 @@ mod tests {
     fn no_match_returns_default() {
         let mut b = profile("B", ProfileMatch::default());
         b.is_default = true;
-        let profiles = [profile("A", ProfileMatch { roles: vec![Role::Tank], ..Default::default() }), b];
+        let profiles = [
+            profile(
+                "A",
+                ProfileMatch {
+                    roles: vec![Role::Tank],
+                    ..Default::default()
+                },
+            ),
+            b,
+        ];
         assert_eq!(resolve_profile(&profiles, &ctx(Some(8), Role::Healer)), Some("B"));
     }
 
     #[test]
     fn no_match_and_no_default_returns_none() {
-        let profiles = [profile("A", ProfileMatch { roles: vec![Role::Tank], ..Default::default() })];
+        let profiles = [profile(
+            "A",
+            ProfileMatch {
+                roles: vec![Role::Tank],
+                ..Default::default()
+            },
+        )];
         assert_eq!(resolve_profile(&profiles, &ctx(Some(8), Role::Healer)), None);
     }
 
     #[test]
     fn tie_goes_to_lower_order() {
-        let mut late = profile("Late", ProfileMatch { roles: vec![Role::Healer], ..Default::default() });
+        let mut late = profile(
+            "Late",
+            ProfileMatch {
+                roles: vec![Role::Healer],
+                ..Default::default()
+            },
+        );
         late.order = 3;
-        let mut early = profile("Early", ProfileMatch { roles: vec![Role::Healer], ..Default::default() });
+        let mut early = profile(
+            "Early",
+            ProfileMatch {
+                roles: vec![Role::Healer],
+                ..Default::default()
+            },
+        );
         early.order = 1;
         let profiles = [late, early];
         assert_eq!(resolve_profile(&profiles, &ctx(Some(8), Role::Healer)), Some("Early"));
@@ -106,10 +165,22 @@ mod tests {
 
     #[test]
     fn can_tie_needs_same_fields_and_overlap() {
-        let healer = ProfileMatch { roles: vec![Role::Healer], ..Default::default() };
-        let healer_tank = ProfileMatch { roles: vec![Role::Healer, Role::Tank], ..Default::default() };
-        let tank = ProfileMatch { roles: vec![Role::Tank], ..Default::default() };
-        let size = ProfileMatch { group_sizes: vec![8], ..Default::default() };
+        let healer = ProfileMatch {
+            roles: vec![Role::Healer],
+            ..Default::default()
+        };
+        let healer_tank = ProfileMatch {
+            roles: vec![Role::Healer, Role::Tank],
+            ..Default::default()
+        };
+        let tank = ProfileMatch {
+            roles: vec![Role::Tank],
+            ..Default::default()
+        };
+        let size = ProfileMatch {
+            group_sizes: vec![8],
+            ..Default::default()
+        };
         assert!(healer.can_tie(&healer_tank));
         assert!(!healer.can_tie(&tank));
         assert!(!healer.can_tie(&size));
@@ -119,8 +190,14 @@ mod tests {
     fn instance_context_classifies() {
         let warzone = pvp_area_ids().next().unwrap();
         assert_eq!(instance_context(warzone, 0), (InstanceKind::Pvp, None));
-        assert_eq!(instance_context(1, difficulty_id::MASTER_4), (InstanceKind::Flashpoint, Some(4)));
-        assert_eq!(instance_context(1, difficulty_id::VETERAN_16), (InstanceKind::Operation, Some(16)));
+        assert_eq!(
+            instance_context(1, difficulty_id::MASTER_4),
+            (InstanceKind::Flashpoint, Some(4))
+        );
+        assert_eq!(
+            instance_context(1, difficulty_id::VETERAN_16),
+            (InstanceKind::Operation, Some(16))
+        );
         assert_eq!(instance_context(1, 0), (InstanceKind::OpenWorld, None));
     }
 }

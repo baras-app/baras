@@ -14,8 +14,16 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
     let current_settings = draft.current();
 
     // Behaviour flags persist on toggle, independent of the draft and its Save
-    let mut hide_when_not_live = use_signal(|| current_settings.hide_when_not_live);
-    let mut hide_during_conversations = use_signal(|| current_settings.hide_during_conversations);
+    let mut hide_when_not_live = use_signal(|| false);
+    let mut hide_during_conversations = use_signal(|| false);
+    use_hook(move || {
+        spawn(async move {
+            if let Some(cfg) = api::get_config().await {
+                hide_when_not_live.set(cfg.overlay_behavior.hide_when_not_live);
+                hide_during_conversations.set(cfg.overlay_behavior.hide_during_conversations);
+            }
+        });
+    });
     let mut animations = use_signal(|| current_settings.animations);
     let mut icon_wipe = use_signal(|| current_settings.icon_wipe);
     let mut toast = use_toast();
@@ -51,7 +59,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                         hide_when_not_live.set(enabled);
                         spawn(async move {
                             if let Some(mut cfg) = api::get_config().await {
-                                cfg.overlay_settings.hide_when_not_live = enabled;
+                                cfg.overlay_behavior.hide_when_not_live = enabled;
                                 if let Err(err) = api::update_config(&cfg).await {
                                     toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
                                 } else {
@@ -73,7 +81,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                         hide_during_conversations.set(enabled);
                         spawn(async move {
                             if let Err(err) = api::patch_config(|cfg| {
-                                cfg.overlay_settings.hide_during_conversations = enabled;
+                                cfg.overlay_behavior.hide_during_conversations = enabled;
                             }).await {
                                 toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
                             }

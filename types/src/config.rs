@@ -147,6 +147,8 @@ pub struct AppConfig {
     #[serde(default)]
     pub overlay_settings: OverlaySettings,
     #[serde(default)]
+    pub overlay_behavior: crate::OverlayBehavior,
+    #[serde(default)]
     pub hotkeys: HotkeySettings,
     #[serde(default)]
     pub profiles: Vec<OverlayProfile>,
@@ -314,6 +316,7 @@ impl AppConfig {
             replay_map_downloads: false,
             web_overlay_enabled: false,
             overlay_settings: OverlaySettings::default(),
+            overlay_behavior: Default::default(),
             hotkeys: HotkeySettings::default(),
             profiles: Vec::new(),
             active_profile_name: None,
