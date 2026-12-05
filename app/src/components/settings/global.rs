@@ -17,12 +17,14 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
     let mut hide_when_not_live = use_signal(|| false);
     let mut hide_during_conversations = use_signal(|| false);
     let mut overlay_fps = use_signal(|| 10u8);
+    let mut show_cancelled = use_signal(|| true);
     use_hook(move || {
         spawn(async move {
             if let Some(cfg) = api::get_config().await {
                 hide_when_not_live.set(cfg.overlay_behavior.hide_when_not_live);
                 hide_during_conversations.set(cfg.overlay_behavior.hide_during_conversations);
                 overlay_fps.set(cfg.overlay_fps);
+                show_cancelled.set(cfg.timer_display.show_cancelled);
             }
         });
     });
@@ -32,7 +34,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
 
     rsx! {
         div { class: "settings-section",
-            h4 { "All Overlays" }
+            h4 { "Overlay Behavior" }
             p { class: "hint", "Always apply to every overlay. These cannot be overridden per overlay." }
             Slider {
                 label: "Countdown Frame Rate",
@@ -129,6 +131,25 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                 "Icon countdown wipe"
             }
             p { class: "hint", "Dim icons from the top down as an effect runs out; cooldowns start dimmed and clear as they come ready." }
+            label { class: "settings-check",
+                input {
+                    r#type: "checkbox",
+                    checked: show_cancelled(),
+                    onchange: move |e: Event<FormData>| {
+                        let enabled = e.checked();
+                        show_cancelled.set(enabled);
+                        spawn(async move {
+                            if let Err(err) = api::patch_config(|cfg| {
+                                cfg.timer_display.show_cancelled = enabled;
+                            }).await {
+                                toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
+                            }
+                        });
+                    },
+                }
+                "Cancelled timer X"
+            }
+            p { class: "hint", "A cancelled timer bar stays in place, dimmed with an X, for a moment before it leaves. Off removes it at once." }
         }
 
         h4 { class: "overlay-options-title", "Overlay Defaults" }

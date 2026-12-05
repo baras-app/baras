@@ -312,6 +312,7 @@ fn dynamic_timers_off_runs_model_timers_fixed() {
     m.set_display(baras_types::TimerDisplay {
         dynamic_timers: false,
         smooth_model_bars: false,
+        ..Default::default()
     });
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     m.handle_signal(&cast(H, 7, 0.0), Some(&enc));
@@ -333,6 +334,7 @@ fn a_restarted_bar_runs_its_own_duration_not_the_last_forecast() {
     m.set_display(baras_types::TimerDisplay {
         dynamic_timers: false,
         smooth_model_bars: false,
+        ..Default::default()
     });
     m.handle_signal(&cast(A, 7, 31.0), Some(&enc));
     assert_eq!(end_of(&m), Some(at(61.0)));

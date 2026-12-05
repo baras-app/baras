@@ -1184,13 +1184,15 @@ impl TimerManager {
     }
 
     /// A cancelled bar stays where it is, dimmed with an X, for one GCD (silent, blocks nothing),
-    /// then leaves. A queued entry goes at once; one already showing its X is not cancelled again
+    /// then leaves. A queued entry, or any bar with `show_cancelled` off, goes at once; one already
+    /// showing its X is not cancelled again
     fn cancel_active(&mut self, key: TimerKey) {
         let now = self.last_timestamp;
+        let show_x = self.display.show_cancelled;
         match self.active_timers.get_mut(&key) {
             None => return,
             Some(timer) if timer.is_dropped() => return,
-            Some(timer) if !timer.is_queued && now.is_some() => timer.drop_at(now.unwrap_or_default()),
+            Some(timer) if show_x && !timer.is_queued && now.is_some() => timer.drop_at(now.unwrap_or_default()),
             Some(_) => {
                 self.active_timers.remove(&key);
             }

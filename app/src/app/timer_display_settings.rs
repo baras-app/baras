@@ -30,6 +30,7 @@ pub(super) fn TimerDisplaySettings() -> Element {
                     onchange: move |e| save(TimerDisplay {
                         dynamic_timers: e.checked(),
                         smooth_model_bars: e.checked(),
+                        ..current
                     }),
                 }
                 "Enable Dynamic boss timer beta"
