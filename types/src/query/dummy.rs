@@ -19,8 +19,8 @@ pub struct GcdPress {
     pub ability_id: i64,
     pub next: String,
     pub next_id: i64,
-    /// Time `ability` takes: the typical GCD, or for a channel the median
-    /// time to the next press after its full channels in this parse
+    /// Time `ability` takes: the expected GCD, its scaled cast time, or for a
+    /// channel the full channel at this press's tick rate
     pub expected_secs: f32,
     /// Set when `ability` is a channel
     pub channel: Option<ChannelPress>,
@@ -54,13 +54,13 @@ pub struct AbilityInterval {
     pub expected_secs: f32,
 }
 
-/// A player's on-GCD presses and the time between them, as logged: what a
-/// press should take is the parse's own median, per channel for channels.
+/// A player's on-GCD presses and the time between them, as logged; channels
+/// are judged against their game-data tick count.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct GcdAnalysis {
     /// On-GCD abilities activated
     pub gcd_count: u32,
-    /// Median time between two on-GCD activations
+    /// Expected GCD: median time after instant on-GCD activations
     pub typical_gcd_secs: f32,
     /// Time between each two consecutive on-GCD activations, ascending
     pub intervals_secs: Vec<f32>,
