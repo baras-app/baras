@@ -134,10 +134,6 @@ pub(super) async fn build_timer_data_with_audio(
         let remaining = interp_time.map(|t| timer.shown_remaining_secs(t)).unwrap_or(0.0);
         let held = interp_time.is_some_and(|t| timer.is_held(t));
         let dropped = timer.is_dropped();
-        let near_age_secs = timer
-            .near_since()
-            .zip(interp_time)
-            .map(|(since, t)| (t - since).num_milliseconds() as f32 / 1000.0);
 
         // Load icon from cache if ability ID is set
         let icon = timer
@@ -165,7 +161,6 @@ pub(super) async fn build_timer_data_with_audio(
                 icon: icon.clone(),
                 upcoming: held,
                 window_secs: timer.window_secs(),
-                near_age_secs,
                 dropped,
             };
             if timer.displays_on(TimerDisplayTarget::TimersA) {

@@ -32,8 +32,6 @@ pub struct TimerEntry {
     pub upcoming: bool,
     /// Shaded "could land now" zone before the zero, in seconds (0 = none)
     pub window_secs: f32,
-    /// Seconds since the bar entered its last 10s: it keeps its slot from then on
-    pub near_age_secs: Option<f32>,
     /// Cancelled: the slot shows an X for one GCD
     pub dropped: bool,
 }
@@ -184,17 +182,14 @@ fn sample_timers(n: usize) -> Vec<TimerEntry> {
             icon: Some(sample_icon()),
             upcoming: false,
             window_secs: 0.0,
-            near_age_secs: None,
             dropped: false,
         })
         .collect()
 }
 
-/// Bars in their last 10s keep the slot they entered with; the rest go soonest first
+/// Soonest first
 fn sort_entries(entries: &mut [TimerEntry]) {
-    entries.sort_by(|a, b| {
-        baras_types::slot_order((a.near_age_secs, a.remaining_secs), (b.near_age_secs, b.remaining_secs))
-    });
+    entries.sort_by(|a, b| a.remaining_secs.total_cmp(&b.remaining_secs));
 }
 
 /// Timer bar overlay
@@ -414,7 +409,7 @@ impl Overlay for TimerOverlay {
 mod tests {
     use super::*;
 
-    fn entry(name: &str, remaining_secs: f32, near_age_secs: Option<f32>) -> TimerEntry {
+    fn entry(name: &str, remaining_secs: f32) -> TimerEntry {
         TimerEntry {
             name: name.into(),
             remaining_secs,
@@ -424,7 +419,6 @@ mod tests {
             icon: None,
             upcoming: false,
             window_secs: 0.0,
-            near_age_secs,
             dropped: false,
         }
     }
@@ -440,8 +434,8 @@ mod tests {
 
     #[test]
     fn a_bar_with_a_window_reads_approximate() {
-        let plain = entry("plain", 4.0, None);
-        let mut shaded = entry("shaded", 4.0, None);
+        let plain = entry("plain", 4.0);
+        let mut shaded = entry("shaded", 4.0);
         shaded.window_secs = 1.5;
         assert!(!plain.format_time(false).starts_with('~'));
         assert_eq!(shaded.format_time(false), format!("~{}", plain.format_time(false)));
@@ -451,21 +445,9 @@ mod tests {
 
     #[test]
     fn dropped_entry_keeps_its_bar() {
-        let mut e = entry("dropped", 15.0, None);
+        let mut e = entry("dropped", 15.0);
         e.dropped = true;
         assert_eq!(e.progress(), 0.5, "the bar stays as it was, dimmed");
         assert_eq!(e.format_time(false), "", "the X takes the time's place");
-    }
-
-    #[test]
-    fn sort_keeps_near_slots() {
-        let mut entries = vec![
-            entry("far", 20.0, None),
-            entry("jumped in", 2.0, Some(0.5)),
-            entry("near first", 6.0, Some(4.0)),
-        ];
-        sort_entries(&mut entries);
-        let names: Vec<_> = entries.iter().map(|e| e.name.as_str()).collect();
-        assert_eq!(names, ["near first", "jumped in", "far"]);
     }
 }

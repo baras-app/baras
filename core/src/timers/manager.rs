@@ -1505,10 +1505,6 @@ impl TimerManager {
             .filter(|t| !t.is_queued && !t.is_dropped())
         {
             timer.follow_forecast(current_time);
-            // per bar: the setting applies to bars started after it changes
-            if timer.shown.is_some() {
-                timer.update_near(current_time);
-            }
         }
         self.cue_shown_bars(current_time);
 

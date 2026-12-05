@@ -2,7 +2,7 @@
 
 use chrono::NaiveDateTime;
 
-use super::super::shown::{BarChange, DROP_LINGER_MS, NEAR_MS, ShownBar};
+use super::super::shown::{BarChange, DROP_LINGER_MS, ShownBar};
 use super::{ActiveTimer, secs_until};
 
 impl ActiveTimer {
@@ -66,20 +66,6 @@ impl ActiveTimer {
     pub fn drop_done(&self, now: NaiveDateTime) -> bool {
         self.dropped_at
             .is_some_and(|at| now >= at + chrono::Duration::milliseconds(DROP_LINGER_MS))
-    }
-
-    /// Note when the shown bar enters its last 10s, and forget it when it leaves them
-    pub fn update_near(&mut self, now: NaiveDateTime) {
-        let near = self.shown_end() - now <= chrono::Duration::milliseconds(NEAR_MS);
-        self.near_since = match self.near_since {
-            Some(since) if near => Some(since),
-            _ => near.then_some(now),
-        };
-    }
-
-    /// When the shown bar entered its last 10s, as last noted
-    pub fn near_since(&self) -> Option<NaiveDateTime> {
-        self.near_since
     }
 
     /// The zero the player sees

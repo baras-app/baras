@@ -130,9 +130,6 @@ pub struct ActiveTimer {
     /// The boss model dropped this bar's ability: its slot shows an X until one GCD later
     pub(crate) dropped_at: Option<NaiveDateTime>,
 
-    /// When the shown bar entered its last 10s (keeps its slot in timer lists from then on)
-    near_since: Option<NaiveDateTime>,
-
     /// The expiry cue (sound, alert) fired at the cue point: the real expiry stays silent
     pub shown_expiry_fired: bool,
 
@@ -233,7 +230,6 @@ impl ActiveTimer {
             forecast_pending: false,
             over: false,
             dropped_at: None,
-            near_since: None,
             shown_expiry_fired: false,
             is_queued: false,
             queue_on_expire,

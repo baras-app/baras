@@ -136,35 +136,6 @@ fn smoothing_off_is_raw() {
     assert!(!bar(&mut m).is_held(at(34.0)));
 }
 
-#[test]
-fn jump_in_joins_below() {
-    let mut m = started(&mut manager(models(json!({}), json!([]))), true);
-    let mut far = bar(&mut m).clone();
-    far.definition_id = "far".into();
-    far.move_end(at(45.0), at(1.0)); // a second bar, far out
-    m.active_timers.insert(crate::timers::TimerKey::new("far", None), far);
-    cues(&mut m, &[23.0]); // the first bar (zero 33) is near from here
-    m.active_timers
-        .get_mut(&crate::timers::TimerKey::new("far", None))
-        .unwrap()
-        .move_end(at(27.0), at(23.5));
-    cues(&mut m, &[24.0]);
-    let since = |id: &str| {
-        m.active_timers
-            .values()
-            .find(|t| t.definition_id == id)
-            .unwrap()
-            .near_since()
-    };
-    let (first, jumped) = (since("t_a").unwrap(), since("far").unwrap());
-    assert!(jumped > first, "the bar that jumped in joins below");
-    let age = |s: chrono::NaiveDateTime| (at(24.0) - s).num_milliseconds() as f32 / 1000.0;
-    assert_eq!(
-        baras_types::slot_order((Some(age(first)), 9.0), (Some(age(jumped)), 3.0)),
-        std::cmp::Ordering::Less
-    );
-}
-
 // ─── Review fixes ───────────────────────────────────────────────────────────
 
 #[test]
@@ -256,18 +227,6 @@ fn countdown_alert_stops_while_due() {
     };
     assert_eq!(countdowns(31.0), 1);
     assert_eq!(countdowns(33.5) + countdowns(34.5), 0, "no repeating (0.0) while ~0");
-}
-
-#[test]
-fn smoothed_bar_keeps_its_slot_after_the_setting_is_turned_off() {
-    let mut m = started(&mut manager(models(json!({}), json!([]))), true); // bar to 33
-    m.set_display(TimerDisplay {
-        smooth_model_bars: false,
-        ..TimerDisplay::default()
-    }); // new bars raw; this one stays smoothed
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.tick_at(at(25.0), Some(&enc));
-    assert_eq!(bar(&mut m).near_since(), Some(at(25.0)));
 }
 
 // ─── Windows on fixed timers ────────────────────────────────────────────────

@@ -200,7 +200,6 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
                     upcoming: false,
                     // model-driven look: a 3-GCD window on Doom
                     window_secs: if name == "Doom" { 4.5 } else { 0.0 },
-                    near_age_secs: None,
                     dropped,
                 })
             })
@@ -215,7 +214,6 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
             icon: None,
             upcoming: since_zero >= 0.0,
             window_secs: 3.0,
-            near_age_secs: None,
             dropped: false,
         });
         overlay.set_data(TimerData { entries });

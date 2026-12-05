@@ -4,7 +4,7 @@
 use dioxus::prelude::*;
 
 use baras_types::formatting::{format_countdown, format_duration_ms};
-use baras_types::{BOSS_GCD_SECS, ReplayTimerEnd, slot_order};
+use baras_types::{BOSS_GCD_SECS, ReplayTimerEnd};
 
 use super::ReplayState;
 use super::floating::{FloatBox, Floating};
@@ -94,14 +94,7 @@ pub(super) fn TimerBox() -> Element {
     if alerts.is_empty() && timers.is_empty() {
         return rsx! {};
     }
-    // smoothed: bars in their last 10s keep their slot, as the overlay lists them
-    let key = |timer: &baras_types::ReplayTimer, left: f32| {
-        (
-            smoothed.then(|| timer.near_since(t).map(|since| t - since)).flatten(),
-            left,
-        )
-    };
-    timers.sort_by(|a, b| slot_order(key(a.1, a.2), key(b.1, b.2)));
+    timers.sort_by(|a, b| a.2.total_cmp(&b.2));
 
     rsx! {
         Floating { which: FloatBox::Timers, class: "replay-timers",

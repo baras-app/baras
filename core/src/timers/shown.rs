@@ -15,8 +15,8 @@ const DEADBAND_MS: i64 = 750;
 const LATE_ABSORB_MS: i64 = 3 * GCD_MS;
 /// Longest a bar holds at zero before it follows the forecast again
 const HOLD_LIMIT_MS: i64 = 3 * GCD_MS;
-/// The last stretch of a bar, where it keeps its slot and absorbs late moves
-pub(crate) const NEAR_MS: i64 = (baras_types::SLOT_FREEZE_SECS * 1000.0) as i64;
+/// The last stretch of a bar, where it absorbs late moves
+const NEAR_MS: i64 = 10_000;
 /// How long a dropped ability's X stays in its slot
 pub(crate) const DROP_LINGER_MS: i64 = GCD_MS;
 
