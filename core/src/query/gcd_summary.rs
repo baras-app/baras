@@ -79,13 +79,11 @@ impl EncounterQuery<'_> {
     }
 }
 
-/// One summary over the slots of every cycle, in-combat presses only
-pub(super) fn gcd_summary(slots: &[&GcdSlot], activity: &RaidActivity) -> GcdSummary {
-    let slots: Vec<&GcdSlot> = slots
-        .iter()
-        .copied()
-        .filter(|s| s.gcd_ability.time_secs >= 0.0)
-        .collect();
+/// One summary over the slots of every cycle, in-combat presses only; fills
+/// each slot's `gap_downtime_secs`
+pub(super) fn gcd_summary(slots: &mut [GcdSlot], activity: &RaidActivity) -> GcdSummary {
+    let start = slots.partition_point(|s| s.gcd_ability.time_secs < 0.0);
+    let slots = &mut slots[start..];
     let presses: Vec<(f32, i64)> = slots
         .iter()
         .map(|s| (s.gcd_ability.time_secs, s.gcd_ability.ability_id))
@@ -98,12 +96,14 @@ pub(super) fn gcd_summary(slots: &[&GcdSlot], activity: &RaidActivity) -> GcdSum
         ..Default::default()
     };
     let mut gaps = Vec::with_capacity(slots.len());
-    for pair in slots.windows(2) {
-        let gap = pair[1].gcd_ability.time_secs - pair[0].gcd_ability.time_secs;
-        let takes = times.takes(pair[0].gcd_ability.ability_id, pair[0].channel.as_ref());
+    for i in 1..slots.len() {
+        let (prev, slot) = (&slots[i - 1], &slots[i]);
+        let (press, next) = (prev.gcd_ability.time_secs, slot.gcd_ability.time_secs);
+        let gap = next - press;
+        let takes = times.takes(prev.gcd_ability.ability_id, prev.channel.as_ref());
         if is_long_gap(gap, takes) {
-            let (press, next) = (pair[0].gcd_ability.time_secs, pair[1].gcd_ability.time_secs);
             let downtime = activity.downtime(press, press + takes, next);
+            slots[i].gap_downtime_secs = downtime;
             summary.downtime_secs += downtime;
             if is_long_gap(gap - downtime, takes) {
                 summary.long_gaps += 1;
@@ -157,11 +157,16 @@ mod tests {
     const TAIL: u32 = 9;
 
     fn summarize(slots: &[GcdSlot], activity: &RaidActivity) -> GcdSummary {
+        summarize_slots(slots, activity).0
+    }
+
+    /// The summary and the slots with their gap downtime filled in
+    fn summarize_slots(slots: &[GcdSlot], activity: &RaidActivity) -> (GcdSummary, Vec<GcdSlot>) {
         let end = slots.last().map_or(0.0, |s| s.gcd_ability.time_secs);
-        let tail: Vec<GcdSlot> = (1..=TAIL)
-            .map(|i| slot(end + i as f32 * 1.4, INSTANT, Some(1.4), None))
-            .collect();
-        gcd_summary(&slots.iter().chain(&tail).collect::<Vec<_>>(), activity)
+        let mut all: Vec<GcdSlot> = slots.to_vec();
+        all.extend((1..=TAIL).map(|i| slot(end + i as f32 * 1.4, INSTANT, Some(1.4), None)));
+        let summary = gcd_summary(&mut all, activity);
+        (summary, all)
     }
 
     fn slot(time: f32, id: i64, gap: Option<f32>, channel: Option<ChannelOutcome>) -> GcdSlot {
@@ -173,6 +178,7 @@ mod tests {
             },
             off_gcd: Vec::new(),
             gcd_gap: gap,
+            gap_downtime_secs: 0.0,
             channel: channel.map(|outcome| ChannelPress {
                 ticks: 4,
                 full_ticks: 4,
@@ -252,6 +258,17 @@ mod tests {
         let s = summarize(&gap_slots(), &activity);
         assert!((s.downtime_secs - 5.0).abs() < 1e-3, "{}", s.downtime_secs);
         assert!((s.lost_secs - 3.6).abs() < 1e-3, "{}", s.lost_secs);
+    }
+
+    #[test]
+    fn downtime_lands_on_the_slot_after_the_gap() {
+        let activity = RaidActivity {
+            others_damage: Vec::new(),
+            deaths: vec![3.0],
+        };
+        let (_, slots) = summarize_slots(&gap_slots(), &activity);
+        assert!((slots[2].gap_downtime_secs - 8.6).abs() < 1e-3);
+        assert_eq!(slots[1].gap_downtime_secs, 0.0);
     }
 
     #[test]

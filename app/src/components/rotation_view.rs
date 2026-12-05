@@ -11,7 +11,7 @@ use crate::components::ability_icon::AbilityIcon;
 use crate::components::ability_naming::AbilityNamingPills;
 use crate::components::mirror_names::{display_id, display_name};
 use baras_types::formatting;
-use baras_types::{ChannelOutcome, ChannelPress, GcdSummary};
+use baras_types::{ChannelOutcome, ChannelPress, GcdSummary, RotationCycle};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct RotationViewProps {
@@ -206,6 +206,20 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                             "{format_pct(cycle.crit_count, cycle.hit_count)}"
                                         }
                                     }
+                                    if let Some((avg_gcd, downtime)) = cycle_gcd(cycle) {
+                                        span { class: "cycle-stat",
+                                            title: "Mean time between on-GCD presses in this block, downtime left out",
+                                            span { class: "cycle-stat-label", "Avg GCD " }
+                                            "{formatting::format_decimal(avg_gcd, 3, eu)}s"
+                                        }
+                                        if downtime > 0.0 {
+                                            span { class: "cycle-stat",
+                                                title: "Gap time while the rest of the raid dealt no damage for 3s or more, or you were dead",
+                                                span { class: "cycle-stat-label", "Downtime " }
+                                                "{formatting::format_decimal(downtime, 3, eu)}s"
+                                            }
+                                        }
+                                    }
                                 }
                                 div { class: "rotation-slots",
                                     for (j, slot) in cycle.slots.iter().enumerate() {
@@ -343,6 +357,20 @@ fn slot_title(name: &str, time_secs: f32, channel: Option<&ChannelPress>, eu: bo
     title
 }
 
+/// A block's mean gap between on-GCD presses with downtime left out, and its
+/// downtime; each gap counts in the block of the press it leads into
+fn cycle_gcd(cycle: &RotationCycle) -> Option<(f32, f32)> {
+    let (mut gaps, mut downtime, mut n) = (0.0, 0.0, 0u32);
+    for slot in &cycle.slots {
+        if let Some(gap) = slot.gcd_gap {
+            gaps += gap;
+            downtime += slot.gap_downtime_secs;
+            n += 1;
+        }
+    }
+    (n > 0).then(|| ((gaps - downtime) / n as f32, downtime))
+}
+
 /// Off-GCD tooltip: the ability title plus the time until the next GCD
 fn weave_title(name: &str, time_secs: f32, gcd_time: f32, eu: bool) -> String {
     let title = slot_title(name, time_secs, None, eu);
@@ -383,19 +411,19 @@ fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
             SummaryBox { label: "GCDs", value: summary.gcd_count.to_string() }
             SummaryBox {
                 label: "Expected GCD",
-                value: secs(summary.expected_gcd_secs, 2),
+                value: secs(summary.expected_gcd_secs, 3),
                 hint: "Median time between instant on-GCD abilities: the 1.5s GCD sped up by alacrity",
             }
-            SummaryBox { label: "Median gap", value: secs(summary.median_gap_secs, 2) }
+            SummaryBox { label: "Median gap", value: secs(summary.median_gap_secs, 3) }
             SummaryBox {
                 label: "Long gaps",
                 value: summary.long_gaps.to_string(),
-                sub: format!("{} lost", secs(summary.lost_secs, 1)),
+                sub: format!("{} lost", secs(summary.lost_secs, 3)),
                 hint: "Gaps longer than the ability pressed takes (GCD, cast or full channel) while the raid kept fighting, and the time past it",
             }
             SummaryBox {
                 label: "Downtime",
-                value: secs(summary.downtime_secs, 1),
+                value: secs(summary.downtime_secs, 3),
                 hint: "Gap time while the rest of the raid dealt no damage for 3s or more, or you were dead",
             }
             SummaryBox { label: "Channels", value: channels, sub: "full / clipped / interrupted" }

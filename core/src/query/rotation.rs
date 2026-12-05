@@ -112,7 +112,7 @@ impl EncounterQuery<'_> {
             slot.channel = channel;
         }
         let activity = self.query_raid_activity(source_name, time_range).await?;
-        let summary = gcd_summary(&slots.iter().collect::<Vec<_>>(), &activity);
+        let summary = gcd_summary(&mut slots, &activity);
         let mut cycles = split_into_cycles(slots, anchor_ability_id);
 
         // 4. Fetch damage/heal events to compute per-cycle stats
@@ -215,6 +215,7 @@ fn group_into_gcd_slots(events: &[RotationEvent]) -> Vec<GcdSlot> {
                 gcd_ability: event.clone(),
                 off_gcd: std::mem::take(&mut pending_off_gcd),
                 gcd_gap,
+                gap_downtime_secs: 0.0,
                 channel: None,
             });
         }

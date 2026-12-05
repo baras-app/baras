@@ -25,6 +25,9 @@ pub struct GcdSlot {
     pub off_gcd: Vec<RotationEvent>,
     /// Seconds since the previous GCD activation (None for the first slot).
     pub gcd_gap: Option<f32>,
+    /// Downtime within `gcd_gap`: the raid dealt no damage or the player was dead
+    #[serde(default)]
+    pub gap_downtime_secs: f32,
     /// How the GCD ability ran, when it is a channel
     #[serde(default)]
     pub channel: Option<ChannelPress>,
