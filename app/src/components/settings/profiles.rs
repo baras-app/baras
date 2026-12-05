@@ -107,13 +107,14 @@ pub fn ProfilesSection(
                                                 let is_default = info.as_ref().is_some_and(|p| p.is_default);
                                                 rsx! {
                                                     div { class: "profile-label",
-                                                        span { class: "profile-name", "{profile_name}" }
-                                                        if is_default || !rule_summary.is_empty() {
-                                                            span { class: "hint",
-                                                                if is_default { "Default" }
-                                                                if is_default && !rule_summary.is_empty() { " · " }
-                                                                if !rule_summary.is_empty() { "Switches in: {rule_summary}" }
+                                                        div {
+                                                            span { class: "profile-name", "{profile_name}" }
+                                                            if is_default {
+                                                                span { class: "tag", title: "Loads when no profile's conditions match", "Default" }
                                                             }
+                                                        }
+                                                        if !rule_summary.is_empty() {
+                                                            span { class: "profile-conditions", "Switches in: {rule_summary}" }
                                                         }
                                                     }
                                                 }
@@ -336,10 +337,13 @@ pub fn ProfilesSection(
                     }
                 }
 
-                p { class: "hint", "Auto-switch: Character > Instance > Group size > Role" }
-                p { class: "hint", "Group size: flashpoints and operations only" }
-                p { class: "hint", "Tie: higher in the list wins. No match: the default profile" }
-                p { class: "hint", "Save as new: copies the current overlays" }
+                ul { class: "profile-rules",
+                    li { strong { "Auto-switch: " } "Character > Instance > Group size > Role" }
+                    li { strong { "Group size: " } "flashpoints and operations only" }
+                    li { strong { "Tie: " } "the profile higher in the list wins" }
+                    li { strong { "No match: " } "the default profile loads" }
+                    li { strong { "Save as new: " } "copies the current overlays" }
+                }
 
                 if profile_names().len() >= MAX_PROFILES {
                     p { class: "hint hint-warning compact", "Maximum {MAX_PROFILES} profiles" }

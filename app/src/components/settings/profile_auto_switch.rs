@@ -116,10 +116,11 @@ pub fn AutoSwitchEditor(
 
     rsx! {
         div { class: "auto-switch-editor",
-            p { class: "hint", "Load this profile automatically when:" }
-                div { class: "setting-row",
-                label { "Character" }
-                MultiSelect {
+            div { class: "form-subsection-title", "Load automatically when" }
+                div { class: "field",
+                    span { class: "field-label", "Character" }
+                    div { class: "field-control",
+                    MultiSelect {
                     any_label: "Any character",
                     noun: "characters",
                     entries: plain_entries(&character_options),
@@ -130,9 +131,11 @@ pub fn AutoSwitchEditor(
                     },
                 }
                 }
-                div { class: "setting-row",
-                label { "Instance" }
-                MultiSelect {
+                }
+                div { class: "field",
+                    span { class: "field-label", "Instance" }
+                    div { class: "field-control",
+                    MultiSelect {
                     any_label: "Any instance",
                     noun: "instances",
                     entries: plain_entries(&INSTANCES.map(|(_, l)| l.to_string())),
@@ -145,9 +148,11 @@ pub fn AutoSwitchEditor(
                     },
                 }
                 }
-                div { class: "setting-row",
-                label { "Group size" }
-                MultiSelect {
+                }
+                div { class: "field",
+                    span { class: "field-label", "Group size" }
+                    div { class: "field-control",
+                    MultiSelect {
                     any_label: "Any size",
                     noun: "sizes",
                     entries: plain_entries(&GROUP_SIZES.map(|(_, l)| l.to_string())),
@@ -160,9 +165,11 @@ pub fn AutoSwitchEditor(
                     },
                 }
                 }
-                div { class: "setting-row",
-                label { "Role" }
-                MultiSelect {
+                }
+                div { class: "field",
+                    span { class: "field-label", "Role" }
+                    div { class: "field-control",
+                    MultiSelect {
                     any_label: "Any role",
                     noun: "roles",
                     entries: plain_entries(&ROLES.map(|(_, l)| l.to_string())),
@@ -171,6 +178,7 @@ pub fn AutoSwitchEditor(
                         let (rule, mut save) = (rule.clone(), save.clone());
                         move |picked: Vec<String>| save(ProfileMatch { roles: values(&ROLES, &picked), ..rule.clone() })
                     },
+                }
                 }
             }
             for other in ties {

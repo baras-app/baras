@@ -2717,7 +2717,26 @@ details[open] .collapsible-summary::before {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 0.2em;
   min-width: 0;
+}
+
+.profile-label .tag {
+  margin-left: 0.5em;
+  font-weight: 600;
+}
+
+.profile-conditions {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.profile-rules {
+  margin: 0.9em 0 0;
+  padding-left: 1.2em;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
 }
 
 .profile-item {
