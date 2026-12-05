@@ -1,6 +1,6 @@
 use super::error::ReaderError;
 use crate::context::ParsingSession;
-use crate::{CombatEvent, LogParser};
+use crate::{CombatEvent, DroppedLines, LogParser};
 use encoding_rs::WINDOWS_1252;
 use memchr::memchr_iter;
 use memmap2::Mmap;
@@ -74,6 +74,7 @@ impl Reader {
         let bytes = &mmap.as_ref()[start_byte as usize..];
 
         let parser = LogParser::for_file(&self.path, session_date);
+        let mut dropped = DroppedLines::default();
         let mut event_count = 0usize;
         let mut line_number = start_line;
         let mut start = 0usize;
@@ -85,6 +86,8 @@ impl Reader {
                 if let Some(event) = parser.parse_line(line_number, &line) {
                     on_event(event);
                     event_count += 1;
+                } else {
+                    dropped.record(&self.path, line_number, &line);
                 }
                 line_number += 1;
             }
@@ -97,9 +100,12 @@ impl Reader {
             if let Some(event) = parser.parse_line(line_number, &line) {
                 on_event(event);
                 event_count += 1;
+            } else {
+                dropped.record(&self.path, line_number, &line);
             }
             line_number += 1;
         }
+        dropped.report(&self.path);
 
         Ok((end_pos, line_number, event_count))
     }
@@ -138,6 +144,7 @@ impl Reader {
             })?;
 
         let parser = LogParser::for_file(&self.path, session_date);
+        let mut dropped = DroppedLines::default();
         let mut buf = Vec::new();
         let mut consecutive_errors = 0u32;
 
@@ -157,6 +164,8 @@ impl Reader {
                         let (line, _, _) = WINDOWS_1252.decode(&buf);
                         if let Some(event) = parser.parse_line(line_number, &line) {
                             self.state.write().await.process_event(event);
+                        } else {
+                            dropped.record(&self.path, line_number, &line);
                         }
                         buf.clear();
                         line_number += 1;

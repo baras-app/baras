@@ -98,6 +98,7 @@ struct FastEncounterWriter {
     // Other combat values
     threat: Float32Builder,
     charges: Int32Builder,
+    resource_amount: Float32Builder,
     // Encounter metadata
     encounter_idx: UInt32Builder,
     combat_time_secs: Float32Builder,
@@ -158,6 +159,7 @@ impl FastEncounterWriter {
             heal_effective: Int32Builder::with_capacity(capacity),
             threat: Float32Builder::with_capacity(capacity),
             charges: Int32Builder::with_capacity(capacity),
+            resource_amount: Float32Builder::with_capacity(capacity),
             encounter_idx: UInt32Builder::with_capacity(capacity),
             combat_time_secs: Float32Builder::with_capacity(capacity),
             phase_id: StringBuilder::with_capacity(capacity, capacity * 8),
@@ -235,6 +237,7 @@ impl FastEncounterWriter {
         // Other combat values
         self.threat.append_value(event.details.threat);
         self.charges.append_value(event.details.charges);
+        self.resource_amount.append_value(event.details.resource_amount);
 
         // Encounter metadata - computed inline, no intermediate struct
         let enc = cache.current_encounter();
@@ -378,6 +381,7 @@ impl FastEncounterWriter {
             Arc::new(self.heal_effective.finish()),
             Arc::new(self.threat.finish()),
             Arc::new(self.charges.finish()),
+            Arc::new(self.resource_amount.finish()),
             Arc::new(self.encounter_idx.finish()),
             Arc::new(self.combat_time_secs.finish()),
             Arc::new(self.phase_id.finish()),
@@ -446,6 +450,7 @@ impl FastEncounterWriter {
             Field::new("heal_effective", DataType::Int32, false),
             Field::new("threat", DataType::Float32, false),
             Field::new("charges", DataType::Int32, false),
+            Field::new("resource_amount", DataType::Float32, false),
             Field::new("encounter_idx", DataType::UInt32, false),
             Field::new("combat_time_secs", DataType::Float32, true),
             Field::new("phase_id", DataType::Utf8, true),
@@ -676,6 +681,18 @@ fn parse_file(
             parser.parse_line(idx as u64 + 1, &line)
         })
         .collect();
+
+    // Rejected lines are rare: find them in a second pass only when some were dropped
+    if events.len() < line_ranges.len() {
+        let mut dropped = baras_core::DroppedLines::default();
+        for (idx, &(start, end)) in line_ranges.iter().enumerate() {
+            let (line, _, _) = WINDOWS_1252.decode(&bytes[start..end]);
+            if parser.parse_line(idx as u64 + 1, &line).is_none() {
+                dropped.record(file_path, idx as u64 + 1, &line);
+            }
+        }
+        dropped.report(file_path);
+    }
 
     // A log resumed after a crash or disconnect has no entry lines: replay
     // them from the previous log's history when it shows the same player

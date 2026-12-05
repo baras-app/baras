@@ -133,6 +133,7 @@ impl EncounterQuery<'_> {
         let order_col = sort_column.sql_column();
         let order_dir = sort_direction.sql();
         let modify_charges_id = effect_type_id::MODIFYCHARGES;
+        let (spend_id, restore_id) = (effect_type_id::SPEND, effect_type_id::RESTORE);
 
         // Older parquet files predate the coordinate columns
         let has_coords = self.has_column("source_x").await;
@@ -158,6 +159,7 @@ impl EncounterQuery<'_> {
                 ability_id,
                 effect_name,
                 CASE WHEN effect_type_id = {modify_charges_id} THEN charges
+                     WHEN effect_type_id IN ({spend_id}, {restore_id}) THEN CAST(resource_amount AS INT)
                      ELSE COALESCE(dmg_effective, 0) + COALESCE(heal_effective, 0)
                 END as value,
                 COALESCE(dmg_absorbed, 0) as absorbed,
