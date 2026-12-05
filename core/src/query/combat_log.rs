@@ -83,6 +83,34 @@ fn entity_filter_sql(prefix: &str, value: &str) -> String {
     }
 }
 
+/// WHERE conditions shared by the combat log row, count and find queries:
+/// rows of every line type from shortly before the pull to its end, narrowed
+/// by the viewer's filters
+fn where_clause(
+    source_filter: Option<&str>,
+    target_filter: Option<&str>,
+    search_filter: Option<&str>,
+    time_range: Option<&TimeRange>,
+    event_filters: Option<&CombatLogFilters>,
+) -> String {
+    let mut clauses = vec![pre_combat_time_filter(time_range)];
+    if let Some(source) = source_filter {
+        clauses.push(entity_filter_sql("source", source));
+    }
+    if let Some(target) = target_filter {
+        clauses.push(entity_filter_sql("target", target));
+    }
+    if let Some(search) = search_filter
+        && !search.is_empty()
+    {
+        clauses.push(build_search_clause(search));
+    }
+    if let Some(filter_clause) = event_filters.and_then(build_event_filter_clause) {
+        clauses.push(filter_clause);
+    }
+    clauses.join(" AND ")
+}
+
 impl EncounterQuery<'_> {
     /// Query combat log rows for the combat log viewer.
     /// Supports pagination via offset/limit for virtual scrolling.
@@ -99,37 +127,7 @@ impl EncounterQuery<'_> {
         sort_column: CombatLogSortColumn,
         sort_direction: SortDirection,
     ) -> Result<Vec<CombatLogRow>, String> {
-        // Always exclude Spend/Restore events (energy/resource changes)
-        let mut where_clauses = vec![
-            "combat_time_secs IS NOT NULL".to_string(),
-            format!(
-                "effect_type_id NOT IN ({}, {})",
-                effect_type_id::SPEND,
-                effect_type_id::RESTORE
-            ),
-        ];
-
-        if let Some(source) = source_filter {
-            where_clauses.push(entity_filter_sql("source", source));
-        }
-        if let Some(target) = target_filter {
-            where_clauses.push(entity_filter_sql("target", target));
-        }
-        if let Some(search) = search_filter
-            && !search.is_empty()
-        {
-            where_clauses.push(build_search_clause(search));
-        }
-        if let Some(tr) = time_range {
-            where_clauses.push(tr.sql_filter());
-        }
-        if let Some(filters) = event_filters
-            && let Some(filter_clause) = build_event_filter_clause(filters)
-        {
-            where_clauses.push(filter_clause);
-        }
-
-        let where_clause = where_clauses.join(" AND ");
+        let where_clause = where_clause(source_filter, target_filter, search_filter, time_range, event_filters);
         let order_col = sort_column.sql_column();
         let order_dir = sort_direction.sql();
         let modify_charges_id = effect_type_id::MODIFYCHARGES;
@@ -146,6 +144,7 @@ impl EncounterQuery<'_> {
         let batches = self
             .sql(&format!(
                 r#"
+            {LOG_CTE}
             SELECT
                 line_number,
                 combat_time_secs,
@@ -175,7 +174,7 @@ impl EncounterQuery<'_> {
                 source_id,
                 target_id,
                 source_hp, source_max_hp, target_hp, target_max_hp{coord_select}
-            FROM events
+            FROM log
             WHERE {where_clause}
             ORDER BY {order_col} {order_dir}, combat_time_secs {order_dir}, line_number {order_dir}
             LIMIT {limit} OFFSET {offset}
@@ -286,40 +285,10 @@ impl EncounterQuery<'_> {
         time_range: Option<&TimeRange>,
         event_filters: Option<&CombatLogFilters>,
     ) -> Result<u64, String> {
-        // Always exclude Spend/Restore events (energy/resource changes)
-        let mut where_clauses = vec![
-            "combat_time_secs IS NOT NULL".to_string(),
-            format!(
-                "effect_type_id NOT IN ({}, {})",
-                effect_type_id::SPEND,
-                effect_type_id::RESTORE
-            ),
-        ];
-
-        if let Some(source) = source_filter {
-            where_clauses.push(entity_filter_sql("source", source));
-        }
-        if let Some(target) = target_filter {
-            where_clauses.push(entity_filter_sql("target", target));
-        }
-        if let Some(search) = search_filter
-            && !search.is_empty()
-        {
-            where_clauses.push(build_search_clause(search));
-        }
-        if let Some(tr) = time_range {
-            where_clauses.push(tr.sql_filter());
-        }
-        if let Some(filters) = event_filters
-            && let Some(filter_clause) = build_event_filter_clause(filters)
-        {
-            where_clauses.push(filter_clause);
-        }
-
-        let where_clause = where_clauses.join(" AND ");
+        let where_clause = where_clause(source_filter, target_filter, search_filter, time_range, event_filters);
 
         let batches = self
-            .sql(&format!("SELECT COUNT(*) FROM events WHERE {where_clause}"))
+            .sql(&format!("{LOG_CTE} SELECT COUNT(*) FROM log WHERE {where_clause}"))
             .await?;
 
         let count = batches
@@ -418,38 +387,7 @@ impl EncounterQuery<'_> {
             return Ok(vec![]);
         }
 
-        // Build base WHERE clause (same filters as main query)
-        // Always exclude Spend/Restore events (energy/resource changes)
-        let mut where_clauses = vec![
-            "combat_time_secs IS NOT NULL".to_string(),
-            format!(
-                "effect_type_id NOT IN ({}, {})",
-                effect_type_id::SPEND,
-                effect_type_id::RESTORE
-            ),
-        ];
-
-        if let Some(source) = source_filter {
-            where_clauses.push(entity_filter_sql("source", source));
-        }
-        if let Some(target) = target_filter {
-            where_clauses.push(entity_filter_sql("target", target));
-        }
-        if let Some(search) = search_filter
-            && !search.is_empty()
-        {
-            where_clauses.push(build_search_clause(search));
-        }
-        if let Some(tr) = time_range {
-            where_clauses.push(tr.sql_filter());
-        }
-        if let Some(filters) = event_filters
-            && let Some(filter_clause) = build_event_filter_clause(filters)
-        {
-            where_clauses.push(filter_clause);
-        }
-
-        let base_where = where_clauses.join(" AND ");
+        let base_where = where_clause(source_filter, target_filter, search_filter, time_range, event_filters);
 
         // Find text filter - use COALESCE to handle NULLs
         let find_lower = sql_escape(find_text).to_lowercase();
@@ -466,7 +404,8 @@ impl EncounterQuery<'_> {
         let batches = self
             .sql(&format!(
                 r#"
-                WITH numbered AS (
+                {LOG_CTE},
+                numbered AS (
                     SELECT
                         line_number,
                         CAST(ROW_NUMBER() OVER (ORDER BY {order_col} {order_dir}, combat_time_secs {order_dir}, line_number {order_dir}) - 1 AS BIGINT) as pos,
@@ -480,7 +419,7 @@ impl EncounterQuery<'_> {
                         target_id as tgt_id,
                         source_class_id as src_cls_id,
                         target_class_id as tgt_cls_id
-                    FROM events
+                    FROM log
                     WHERE {base_where}
                 )
                 SELECT pos, line_number

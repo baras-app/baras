@@ -14,6 +14,7 @@ mod enemies;
 pub mod error;
 mod gcd;
 mod overview;
+mod pre_combat;
 mod raid_debuffs;
 mod recap_defensives;
 mod replay;
@@ -39,6 +40,7 @@ use datafusion::prelude::*;
 
 use crate::storage::EncounterWriter;
 use column_helpers::*;
+use pre_combat::*;
 
 // Re-export query types from shared types crate
 pub use baras_types::{

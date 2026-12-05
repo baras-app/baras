@@ -23,19 +23,13 @@ impl EncounterQuery<'_> {
         source_name: &str,
         time_range: Option<&TimeRange>,
     ) -> Result<Vec<(i64, String)>, String> {
-        let mut conditions = vec![
-            format!("effect_id = {}", effect_id::ABILITYACTIVATE),
-            format!("source_name = '{}'", sql_escape(source_name)),
-        ];
-        if let Some(tr) = time_range {
-            conditions.push(tr.sql_filter());
-        }
-
         let sql = format!(
-            "SELECT DISTINCT ability_id, ability_name \
-             FROM events WHERE {} \
+            "{LOG_CTE} SELECT DISTINCT ability_id, ability_name \
+             FROM log WHERE effect_id = {} AND source_name = '{}' AND {} \
              ORDER BY ability_name",
-            conditions.join(" AND ")
+            effect_id::ABILITYACTIVATE,
+            sql_escape(source_name),
+            pre_combat_time_filter(time_range)
         );
 
         let batches = self.sql(&sql).await?;
@@ -66,14 +60,15 @@ impl EncounterQuery<'_> {
             .map(|tr| format!(" AND {}", tr.sql_filter()))
             .unwrap_or_default();
 
-        // 2. Fetch all AbilityActivate events ordered by time
+        // 2. Fetch all AbilityActivate events ordered by time, precasts
+        //    (negative times) included
         let sql = format!(
-            "SELECT combat_time_secs, ability_id, ability_name \
-             FROM events WHERE effect_id = {} AND source_name = '{}'{} \
+            "{LOG_CTE} SELECT combat_time_secs, ability_id, ability_name \
+             FROM log WHERE effect_id = {} AND source_name = '{}' AND {} \
              ORDER BY combat_time_secs ASC, line_number ASC",
             effect_id::ABILITYACTIVATE,
             escaped,
-            time_filter
+            pre_combat_time_filter(time_range)
         );
 
         let batches = self.sql(&sql).await?;

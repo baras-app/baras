@@ -218,7 +218,9 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                                 let weave_time = weave.time_secs;
                                                 let weave_name = display_name(weave.ability_id, &weave.ability_name).into_owned();
                                                 rsx! {
-                                                div { key: "w{k}", title: "{weave_name}",
+                                                div { key: "w{k}",
+                                                    class: if weave_time < 0.0 { "precast" },
+                                                    title: "{precast_title(&weave_name, weave_time, eu)}",
                                                     oncontextmenu: move |e: MouseEvent| {
                                                         if props.on_range_change.is_some() {
                                                             e.prevent_default();
@@ -236,7 +238,9 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                                 }
                                             }
                                             // GCD ability on bottom
-                                            div { title: "{gcd_name}",
+                                            div {
+                                                class: if gcd_time < 0.0 { "precast" },
+                                                title: "{precast_title(&gcd_name, gcd_time, eu)}",
                                                 oncontextmenu: move |e: MouseEvent| {
                                                     if props.on_range_change.is_some() {
                                                         e.prevent_default();
@@ -282,7 +286,7 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                             onclick: move |_| {
                                 let t = *context_menu_time.read();
                                 if let Some(ref handler) = props.on_range_change {
-                                    handler.call(TimeRange::new(t, props.time_range.end));
+                                    handler.call(TimeRange::new(t.max(0.0), props.time_range.end));
                                 }
                                 context_menu_pos.set(None);
                             },
@@ -309,6 +313,18 @@ pub fn RotationView(props: RotationViewProps) -> Element {
 /// The cycle-start ability: a select-looking button over a list with each
 /// ability's icon (a native select cannot show images). Picks are logged
 /// ids; icons follow the mirror naming preference like the names do
+/// Ability tooltip; a precast also says how long before the pull it was pressed
+fn precast_title(name: &str, time_secs: f32, eu: bool) -> String {
+    if time_secs < 0.0 {
+        format!(
+            "{name} (precast, {}s before pull)",
+            formatting::format_decimal(-time_secs, 1, eu)
+        )
+    } else {
+        name.to_string()
+    }
+}
+
 #[component]
 fn AnchorPicker(abilities: Vec<(i64, String)>, selected: Option<i64>, on_pick: EventHandler<i64>) -> Element {
     let mut open = use_signal(|| false);

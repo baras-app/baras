@@ -2862,6 +2862,14 @@
   gap: 2px;
 }
 
+/* Pressed before the pull */
+.gcd-slot .precast {
+  opacity: 0.55;
+  outline: 1px dashed var(--text-muted);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
 .gcd-gap-time {
   font-size: 0.65rem;
   color: var(--text-muted);
