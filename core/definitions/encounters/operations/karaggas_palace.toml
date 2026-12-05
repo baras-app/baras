@@ -31,8 +31,121 @@ hp_percent = 90.0
 label = "Band Thrown In"
 
 [[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Gamorrean"
+
+[[boss.entities.hp_markers]]
+hp_percent = 60.0
+label = "Gamorrean"
+
+[[boss.entities.hp_markers]]
 hp_percent = 50.0
-label = ""
+label = "Adds"
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Gamorrean"
+
+[[boss.entities.hp_markers]]
+hp_percent = 20.0
+label = "Gamorrean"
+
+[[boss.entities]]
+name = "Gamorrean Palace Guard"
+ids = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832]
+
+# ─── Gamorrean ────────────────────────────────────────────────────────────────
+# Thrown in at 80/60/40/20%. 20s later he drops all threat and goes to eat it: kill it before zero.
+[[boss.timer]]
+id = "bonethrasher_gamorrean"
+name = "Eats Gamorrean"
+trigger = { type = "ability_cast", abilities = [2068658113216512, 2068662408183808, 2068670998118400, 2068675293085696] }
+duration_secs = 20.0
+cancel_trigger = { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] }
+difficulties = ["veteran"]
+color = [224, 176, 33, 255]
+icon_ability_id = 2624568615239680
+
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "bonethrasher_well_fed"
+name = "Well Fed"
+trigger = { type = "effect_applied", effects = [2624555730338057, 2276865242824962, 2624624449814793, 2624680284389641] }
+duration_secs = 20.0
+color = [200, 80, 40, 255]
+icon_ability_id = 2624555730337792
+
+# Smash leaves Injured for 10s: a Swipe on an Injured player kills
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "bonethrasher_injured"
+name = "Injured"
+trigger = { type = "effect_applied", effects = [2624594385043717, 2468291935207682, 2624658809553157, 2624718939095301], target = "local_player" }
+duration_secs = 10.0
+is_alert = true
+alert_text = "Injured: avoid Swipe"
+color = [224, 29, 29, 255]
+icon_ability_id = 2624594385043456
+
+# ─── Rotation ─────────────────────────────────────────────────────────────────
+# After the band, a meal or a dead Gamorrean his kit comes back in steps: Sweep at 10s, Super Smash at 20s,
+# Smash at 30s. Swipe is his filler and has no bar.
+# Frontal knockback
+[[boss.timer]]
+id = "bonethrasher_sweep"
+name = "Sweep"
+# restarted by every cast of his kit and by a Gamorrean's death: the boss model sets the zero
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2624611564912640, 2624736118964224, 2624607269945344, 2624727529029632, 2624577205174272, 2624710349160448, 2624594385043456, 2624718939095040, 2624555730337792, 2624680284389376, 2296381574217728] },
+  { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] },
+] }
+duration_secs = 20.0
+# only the last 5s matter: what is about to hit. Hides the bars the Gamorrean overtakes long before zero
+show_at_secs = 5.0
+can_be_refreshed = true
+difficulties = ["veteran"]
+# DRAFT reactive: review in Replay
+wait_for_ability = [2624607269945344, 2624727529029632]
+color = [51, 200, 237, 255]
+icon_ability_id = 2624607269945344
+
+# 3s wind-up, then a knock-up
+[[boss.timer]]
+id = "bonethrasher_super_smash"
+name = "Super Smash"
+# restarted by every cast of his kit and by a Gamorrean's death: the boss model sets the zero
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2624611564912640, 2624736118964224, 2624607269945344, 2624727529029632, 2624577205174272, 2624710349160448, 2624594385043456, 2624718939095040, 2624555730337792, 2624680284389376, 2296381574217728] },
+  { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] },
+] }
+duration_secs = 20.0
+# only the last 5s matter: what is about to hit. Hides the bars the Gamorrean overtakes long before zero
+show_at_secs = 5.0
+can_be_refreshed = true
+difficulties = ["veteran"]
+# DRAFT reactive: review in Replay
+wait_for_ability = [2624577205174272, 2624710349160448]
+color = [145, 65, 172, 255]
+icon_ability_id = 2624577205174272
+
+# Buries one player, then Injured
+[[boss.timer]]
+id = "bonethrasher_smash"
+name = "Smash"
+# restarted by every cast of his kit and by a Gamorrean's death: the boss model sets the zero
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2624611564912640, 2624736118964224, 2624607269945344, 2624727529029632, 2624577205174272, 2624710349160448, 2624594385043456, 2624718939095040, 2624555730337792, 2624680284389376, 2296381574217728] },
+  { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] },
+] }
+duration_secs = 30.0
+# only the last 5s matter: what is about to hit. Hides the bars the Gamorrean overtakes long before zero
+show_at_secs = 5.0
+can_be_refreshed = true
+difficulties = ["veteran"]
+# DRAFT reactive: review in Replay
+wait_for_ability = [2624594385043456, 2624718939095040]
+color = [237, 23, 93, 255]
+icon_ability_id = 2624594385043456
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Jarg & Sorno
@@ -59,9 +172,84 @@ ids = [2760504330158080, 2739441810538496, 2760521510027264, 2760487150288896]
 is_boss = true
 is_kill_target = true
 
-[[boss.entities.hp_markers]]
-hp_percent = 70.0
-label = "Sorno Jets Up"
+# ─── Air phase ────────────────────────────────────────────────────────────────
+# Every fourth Thermal Detonator sends Sorno up for 30s of Death Rain: 51s into the pull, then 48s after each
+# landing. Health does not gate it. Both bosses are not logged by every player, so the chain runs on the pull
+# start and on timer expiry; Sorno's own casts only correct it.
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "jarg_sorno_air_cs"
+name = "Sorno Jets Up Start"
+display_text = "Sorno Jets Up"
+trigger = { type = "combat_start" }
+duration_secs = 51.0
+cancel_trigger = { type = "entity_death", selector = [2760504330158080, 2739441810538496, 2760521510027264, 2760487150288896] }
+color = [224, 176, 33, 255]
+icon_ability_id = 2777834523197440
+
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "jarg_sorno_death_rain"
+name = "Death Rain"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2759280264478720] },
+  { type = "timer_expires", timer_id = "jarg_sorno_air_cs" },
+  { type = "timer_expires", timer_id = "jarg_sorno_air" },
+] }
+duration_secs = 30.0
+# his cast, for players who log him, corrects the chain
+can_be_refreshed = true
+# below 40% he sometimes jets to the ground wave instead (cast 2759284559446016): no Death Rain then
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "entity_death", selector = [2760504330158080, 2739441810538496, 2760521510027264, 2760487150288896] },
+  { type = "ability_cast", abilities = [2759284559446016] },
+] }
+color = [224, 29, 29, 255]
+icon_ability_id = 2777834523197440
+
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "jarg_sorno_air"
+name = "Sorno Jets Up"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2750419746947072] },
+  { type = "timer_expires", timer_id = "jarg_sorno_death_rain" },
+] }
+duration_secs = 48.0
+can_be_refreshed = true
+cancel_trigger = { type = "entity_death", selector = [2760504330158080, 2739441810538496, 2760521510027264, 2760487150288896] }
+color = [224, 176, 33, 255]
+icon_ability_id = 2777834523197440
+
+# ─── Carbonization ────────────────────────────────────────────────────────────
+# Jarg freezes a player (usually his tank) as Sorno jets up, and a second one 16.5s later.
+# The frozen player is free when the Carbonizer Probe dies.
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "jarg_sorno_carbonize_2"
+name = "Second Carbonization"
+display_text = "Carbonize"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2759280264478720] },
+  { type = "timer_expires", timer_id = "jarg_sorno_air_cs" },
+  { type = "timer_expires", timer_id = "jarg_sorno_air" },
+] }
+duration_secs = 16.5
+can_be_refreshed = true
+cancel_trigger = { type = "timer_canceled", timer_id = "jarg_sorno_death_rain" }
+color = [80, 160, 224, 255]
+icon_ability_id = 2786398687985664
+
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "jarg_sorno_carbonized"
+name = "Carbonization"
+trigger = { type = "effect_applied", effects = [2786398687985928, 2741623653925175, 2786402982953224, 2786407277920520] }
+duration_secs = 0.0
+is_alert = true
+alert_text = "Kill Probe"
+color = [80, 160, 224, 255]
+icon_ability_id = 2786398687985664
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Foreman Crusher
@@ -121,8 +309,8 @@ difficulties = ["story", "veteran"]
 id = "foreman_crusher_accuracy_reduced"
 name = "Accuracy Reduced"
 is_alert = true
-alert_text = "Accuracy Debuff on You"
-trigger = { type = "effect_applied", effects = [2779427956064517, 2741284351508480, 2779522445344768, 2779616934625541], target = "local_player" }
+alert_text = "Accuracy Debuff"
+trigger = { type = "effect_applied", effects = [2779427956064517, 2779522445344768, 2779616934625541], target = "local_player" }
 duration_secs = 30.0
 color = [61, 56, 70, 255]
 icon_ability_id = 2779427956064517
@@ -147,10 +335,22 @@ icon_ability_id = 2779475200704772
 [[boss.timer]]
 id = "foreman_crusher_punt"
 name = "Punt"
-trigger = { type = "effect_applied", effects = [2779475200704772, 2772186641203460, 2779565395017988, 2779659884298500] }
-duration_secs = 10.0
-color = [255, 128, 0, 255]
+trigger = { type = "effect_applied", effects = [2779475200704772, 2779565395017988, 2779659884298500] }
+duration_secs = 11.5
+color = [224, 29, 29, 255]
 icon_ability_id = 2779526740312064
+difficulties = ["veteran"]
+
+# Story Frenzy is short: Punt 4.0 to 4.6s after the buff
+[[boss.timer]]
+id = "foreman_crusher_punt_story"
+name = "Punt (Story)"
+display_text = "Punt"
+trigger = { type = "effect_applied", effects = [2772186641203460] }
+duration_secs = 4.5
+color = [224, 29, 29, 255]
+icon_ability_id = 2779526740312064
+difficulties = ["story"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: G4-B3 Heavy Fabricator
@@ -171,6 +371,26 @@ ids = [2760371186171904, 2747344550363136, 2760375481139200, 2748401112317952]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 90.0
+label = "Mines"
+
+[[boss.entities.hp_markers]]
+hp_percent = 70.0
+label = "Mines"
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Mines"
+
+[[boss.entities.hp_markers]]
+hp_percent = 30.0
+label = "Mines"
+
+[[boss.entities.hp_markers]]
+hp_percent = 10.0
+label = "Mines"
+
 [[boss.timer]]
 id = "g4b3_armor_returns"
 name = "Armor Returns"
@@ -179,6 +399,17 @@ duration_secs = 20.0
 color = [249, 240, 107, 255]
 icon_ability_id = 2778629092147476
 difficulties = ["veteran"]
+can_be_refreshed = true
+
+# Story has no puzzle: the console can be clicked again 45s after the last Incinerator
+[[boss.timer]]
+id = "g4b3_console_ready"
+name = "Console Ready"
+trigger = { type = "damage_taken", abilities = [2750655970148352], target = { selector = ["G4-B3 Heavy Fabricator"] } }
+duration_secs = 45.0
+color = [249, 240, 107, 255]
+icon_ability_id = 2778629092147476
+difficulties = ["story"]
 can_be_refreshed = true
 
 [[boss.timer]]
@@ -197,6 +428,16 @@ duration_secs = 20.0
 color = [46, 194, 126, 255]
 icon_ability_id = 2778641977049088
 
+# The grenade explodes 3.3s after it lands, on the carrier and anyone beside them
+[[boss.timer]]
+id = "g4b3_sticky_grenade_on_you"
+name = "Sticky Grenade on You"
+trigger = { type = "effect_applied", effects = [2778641977049355, 2761457812898048], target = "local_player" }
+duration_secs = 0.0
+is_alert = true
+alert_text = "Grenade on You"
+color = [46, 194, 126, 255]
+icon_ability_id = 2778641977049088
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 5: Karagga the Unyielding
@@ -218,92 +459,107 @@ ids = [2761200114860032, 2740043105959936, 2761208704794624, 2761191524925440]
 is_boss = true
 is_kill_target = true
 
-[[boss.timer]]
-id = "unstable_energy_cs"
-name = "Unstable Energy CS"
-display_text = "Unstable Energy"
-trigger = { type = "combat_start" }
-duration_secs = 15.0
-color = [179, 26, 26, 255]
-icon_ability_id = 2778337034371072
-cancel_trigger = { type = "combat_end" }
-
-[[boss.timer]]
-id = "unstable_energy"
-name = "Unstable Energy"
-trigger = { type = "ability_cast", abilities = [
-  2778332739403776, # 8M
-  2778341329338368, # 16M,
-  2773591095508992,
-  2778337034371072,
-] }
-duration_secs = 15.0
-color = [179, 26, 26, 255]
-icon_ability_id = 2778337034371072
-cancel_trigger = { type = "combat_end" }
-
-
-[[boss.timer]]
-id = "burning_oil"
-name = "Burning Oil"
-trigger = { type = "ability_cast", abilities = [
-  2778384279011328, # 8M
-  2778392868945920, # 16M,
-  2741494804905984,
-  2778388573978624,
-], source = "boss" }
-duration_secs = 15.0
-color = [179, 26, 26, 255]
-icon_ability_id = 2778388573978624
-cancel_trigger = { type = "combat_end" }
-
+# ─── Rotation ─────────────────────────────────────────────────────────────────
+# Five cooldowns that switch on one after another in the first 35s and then run until he dies. He does
+# one thing at a time, so the lower priorities (Unstable Energy, Cluster Bombs) slip by a few seconds:
+# the boss model sets each bar's zero. A bar starts on the pull and on its own cast, nothing else.
+# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "mouse_droids"
 name = "Mouse Droids"
-trigger = { type = "ability_cast", abilities = [
-  2778268314894336, # 8M
-  2778281199796224, # 16M,
-  2776352759480320,
-  2778289789730816,
-], source = "boss" }
-duration_secs = 59.0
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [2776352759480320, 2778268314894336, 2778289789730816, 2778281199796224] },
+] }
+duration_secs = 60.0
+can_be_refreshed = true
+wait_for_ability = [2776352759480320, 2778268314894336, 2778289789730816, 2778281199796224]
 color = [255, 230, 128, 255]
 icon_ability_id = 2778349919272960
-cancel_trigger = { type = "combat_end" }
 
+# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "tunneling_drill"
 name = "Tunneling Drill"
-trigger = { type = "ability_cast", abilities = [
-  2778294084698112, # 8M
-  2778302674632704, # 16M,
-  2741443265298432,
-  2778298379665408,
-], source = "boss" }
-duration_secs = 24.5
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [2741443265298432, 2778294084698112, 2778298379665408, 2778302674632704] },
+] }
+duration_secs = 24.0
+can_be_refreshed = true
+wait_for_ability = [2741443265298432, 2778294084698112, 2778298379665408, 2778302674632704]
 color = [179, 204, 255, 255]
 icon_ability_id = 2778298379665408
-cancel_trigger = { type = "combat_end" }
 
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "burning_oil"
+name = "Burning Oil"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [2778384279011328, 2778392868945920] },
+] }
+duration_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [2778384279011328, 2778392868945920]
+color = [224, 120, 20, 255]
+icon_ability_id = 2778388573978624
+difficulties = ["veteran"]
+
+# Story: 30s cooldown
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "burning_oil_story"
+name = "Burning Oil (Story)"
+display_text = "Burning Oil"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [2741494804905984, 2778388573978624] },
+] }
+duration_secs = 30.0
+can_be_refreshed = true
+wait_for_ability = [2741494804905984, 2778388573978624]
+color = [224, 120, 20, 255]
+icon_ability_id = 2778388573978624
+difficulties = ["story"]
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "unstable_energy"
+name = "Unstable Energy"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [2773591095508992, 2778332739403776, 2778337034371072, 2778341329338368] },
+] }
+duration_secs = 20.0
+can_be_refreshed = true
+wait_for_ability = [2773591095508992, 2778332739403776, 2778337034371072, 2778341329338368]
+color = [179, 26, 26, 255]
+icon_ability_id = 2778337034371072
+
+# DRAFT reactive: review in Replay
 [[boss.timer]]
 id = "cluster_bombs"
 name = "Cluster Bombs"
-trigger = { type = "ability_cast", abilities = [
-  2778276904828928, # 8M
-  2778285494763520, # 16M,
-  2741520574709760,
-  2778272609861632,
-], source = "boss" }
-duration_secs = 20.0
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [2741520574709760, 2778276904828928, 2778272609861632, 2778285494763520] },
+] }
+duration_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [2741520574709760, 2778276904828928, 2778272609861632, 2778285494763520]
 color = [102, 51, 102, 255]
 icon_ability_id = 2741520574709760
-cancel_trigger = { type = "combat_end" }
 
+# ─── Alerts ───────────────────────────────────────────────────────────────────
+# DRAFT: review in Replay
 [[boss.timer]]
-id = "cluster_bombs_soon"
-name = "Cluster Bombs Soon"
-trigger = { type = "timer_expires", timer_id = "cluster_bombs" }
-duration_secs = 5.0
-color = [179, 128, 179, 255]
-icon_ability_id = 2741520574709760
-cancel_trigger = { type = "timer_started", timer_id = "cluster_bombs" }
+id = "unstable_energy_applied"
+name = "Unstable Energy Applied"
+# the carrier is rooted until cleansed and pulls the group in: everyone else moves away, so the whole raid is told
+trigger = { type = "effect_applied", effects = [2778332739403776, 2773591095508992, 2778337034371072, 2778341329338368], target = "any_player" }
+duration_secs = 0.0
+is_alert = true
+alert_text = "Unstable Energy"
+color = [179, 26, 26, 255]
+icon_ability_id = 2778337034371072

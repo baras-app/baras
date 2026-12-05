@@ -14,9 +14,9 @@ use tauri::{AppHandle, Manager, State};
 
 use baras_core::boss::{
     AreaType, BossEncounterDefinition, BossTimerDefinition, BossWithPath, ChallengeDefinition, CounterDefinition,
-    EntityDefinition, PhaseDefinition, find_custom_file, load_area_config, load_bosses_from_file,
-    load_bosses_with_custom, load_bosses_with_paths, merge_boss_definition, save_bosses_to_file,
-    save_bosses_to_file_with_area,
+    EntityDefinition, PhaseDefinition, find_custom_file, is_bare_boss_entry, load_area_config, load_bosses_for_edit,
+    load_bosses_from_file, load_bosses_with_custom, load_bosses_with_custom_legacy, load_bosses_with_paths,
+    merge_boss_definition, opted_out_edit_target, save_bosses_to_file, save_bosses_to_file_with_area,
 };
 use baras_core::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
 
@@ -201,6 +201,21 @@ fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath>, String> 
 }
 
 /// Check if file is bundled. Returns Some(custom_path) if so.
+/// Dynamic boss timers are off: the editor shows and edits the bosses as they were before them
+fn opted_out(service: &ServiceHandle) -> bool {
+    !service.shared.dynamic_timers.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// The custom file an edit to `boss_id` is saved in, None for a user file. Opted out, edits to a
+/// reworked boss go to its legacy custom file so they never land on the new timers
+fn custom_target(file_path: &Path, app_handle: &AppHandle, boss_id: &str, legacy: bool) -> Option<PathBuf> {
+    let custom = get_custom_path_if_bundled(file_path, app_handle)?;
+    Some(match legacy {
+        true => opted_out_edit_target(file_path, custom, boss_id),
+        false => custom,
+    })
+}
+
 fn get_custom_path_if_bundled(file_path: &Path, app_handle: &AppHandle) -> Option<PathBuf> {
     let bundled_dir = get_bundled_encounters_dir(app_handle)?;
     let user_dir = get_user_encounters_dir()?;
@@ -258,12 +273,43 @@ fn generate_dsl_id(boss_id: &str, name: &str) -> String {
     format!("{}_{}", boss_id, name_part)
 }
 
-/// Load bosses from a single file with custom overlays merged.
-fn load_file_with_custom(file_path: &Path) -> Result<Vec<BossWithPath>, String> {
+/// Refuse a timer edit that would let a dynamic timer (one with a Follow ability) feed other timers:
+/// the loader rejects such a file, which would hide every edit in it
+fn ensure_dynamic_timers_valid(
+    file_path: &Path,
+    boss_id: &str,
+    item: &EncounterItem,
+    legacy: bool,
+) -> Result<(), String> {
+    let EncounterItem::Timer(timer) = item else {
+        return Ok(());
+    };
+    let user_dir = get_user_encounters_dir();
+    let Some(mut boss) = load_bosses_with_custom_legacy(file_path, user_dir.as_deref(), legacy)?
+        .into_iter()
+        .find(|b| b.id == boss_id)
+    else {
+        return Ok(());
+    };
+    match boss.timers.iter_mut().find(|t| t.id == timer.id) {
+        Some(existing) => *existing = timer.clone(),
+        None => boss.timers.push(timer.clone()),
+    }
+    match boss.dynamic_timer_conflicts().first() {
+        Some(id) => Err(format!(
+            "Not saved: timer '{id}' follows an ability (Dynamic Timers Beta), so it cannot start, cancel or chain to other timers, and no timer can react to it. Clear its Follow ability or remove the link."
+        )),
+        None => Ok(()),
+    }
+}
+
+/// Load bosses from a single file with custom overlays merged; `legacy` shows the bosses as they
+/// were before dynamic boss timers (the user opted out)
+fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithPath>, String> {
     let user_dir = get_user_encounters_dir();
     debug!(file_path = ?file_path, user_dir = ?user_dir, "load_file_with_custom");
 
-    let mut bosses = load_bosses_with_custom(file_path, user_dir.as_deref())?;
+    let mut bosses = load_bosses_with_custom_legacy(file_path, user_dir.as_deref(), legacy)?;
     debug!(count = bosses.len(), "Loaded boss definitions");
     for boss in &bosses {
         debug!(
@@ -327,7 +373,7 @@ fn item_exists_in_custom_by_type(custom_path: &Path, boss_id: &str, item_type: &
 
 /// Delete an item from a custom overlay file.
 fn delete_item_from_custom(custom_path: &Path, boss_id: &str, item_type: &str, item_id: &str) -> Result<(), String> {
-    let mut bosses = load_bosses_from_file(custom_path).map_err(|e| format!("Failed to load custom file: {}", e))?;
+    let mut bosses = load_bosses_for_edit(custom_path)?;
 
     for boss in &mut bosses {
         if boss.id == boss_id {
@@ -342,15 +388,10 @@ fn delete_item_from_custom(custom_path: &Path, boss_id: &str, item_type: &str, i
         }
     }
 
-    // Remove empty boss entries
-    bosses.retain(|b| {
-        !b.timers.is_empty()
-            || !b.phases.is_empty()
-            || !b.counters.is_empty()
-            || !b.challenges.is_empty()
-            || !b.entities.is_empty()
-    });
+    // Drop the edited boss's entry once nothing is left in it; other entries are never touched
+    bosses.retain(|b| b.id != boss_id || !is_bare_boss_entry(b));
 
+    // The file goes only when this delete removed its last custom entry
     if bosses.is_empty() {
         std::fs::remove_file(custom_path).map_err(|e| format!("Failed to delete empty custom file: {}", e))?;
     } else {
@@ -373,9 +414,10 @@ fn save_item_to_custom_file(
     bundled_path: &Path,
     boss_id: &str,
     item: &EncounterItem,
+    legacy: bool,
 ) -> Result<(), String> {
-    // Find the bundled counterpart for this item, if any.
-    let bundled_boss = load_bosses_from_file(bundled_path)
+    // Find the bundled counterpart for this item, if any (the legacy boss when opted out)
+    let bundled_boss = load_bosses_with_custom_legacy(bundled_path, None, legacy)
         .ok()
         .and_then(|bs| bs.into_iter().find(|b| b.id == boss_id));
 
@@ -443,11 +485,7 @@ fn save_item_to_custom_file(
         return Ok(());
     }
 
-    let mut bosses = if custom_path.exists() {
-        load_bosses_from_file(custom_path).unwrap_or_default()
-    } else {
-        Vec::new()
-    };
+    let mut bosses = load_bosses_for_edit(custom_path)?;
 
     // Create temp boss with just this item
     let mut temp = BossEncounterDefinition {
@@ -527,7 +565,11 @@ fn counter_eq_ignoring_prefs(a: &CounterDefinition, b: &CounterDefinition) -> bo
 
 /// Get bosses for an area file with timer preferences merged.
 #[tauri::command]
-pub async fn fetch_area_bosses(app_handle: AppHandle, file_path: String) -> Result<Vec<BossWithPathResponse>, String> {
+pub async fn fetch_area_bosses(
+    app_handle: AppHandle,
+    service: State<'_, ServiceHandle>,
+    file_path: String,
+) -> Result<Vec<BossWithPathResponse>, String> {
     let path = PathBuf::from(&file_path);
 
     debug!(file_path = %file_path, path_exists = path.exists(), "fetch_area_bosses called");
@@ -536,6 +578,7 @@ pub async fn fetch_area_bosses(app_handle: AppHandle, file_path: String) -> Resu
         return Err(format!("File not found: {}", file_path));
     }
 
+    let legacy = opted_out(&service);
     // Load the original bundled definitions (before custom merge) so the UI can
     // distinguish: built-in (unmodified), modified (built-in but changed), custom (new).
     // We store full definitions to compare against the merged result.
@@ -545,7 +588,7 @@ pub async fn fetch_area_bosses(app_handle: AppHandle, file_path: String) -> Resu
         std::collections::HashMap<String, Vec<CounterDefinition>>,
         std::collections::HashMap<String, Vec<ChallengeDefinition>>,
     ) = if get_custom_path_if_bundled(&path, &app_handle).is_some() {
-        let originals = load_bosses_from_file(&path).unwrap_or_default();
+        let originals = load_bosses_with_custom_legacy(&path, None, legacy).unwrap_or_default();
         let timers = originals.iter().map(|b| (b.id.clone(), b.timers.clone())).collect();
         let phases = originals.iter().map(|b| (b.id.clone(), b.phases.clone())).collect();
         let counters = originals.iter().map(|b| (b.id.clone(), b.counters.clone())).collect();
@@ -560,7 +603,7 @@ pub async fn fetch_area_bosses(app_handle: AppHandle, file_path: String) -> Resu
         )
     };
 
-    let mut bosses = load_file_with_custom(&path)?;
+    let mut bosses = load_file_with_custom(&path, legacy)?;
     debug!(count = bosses.len(), "Loaded bosses for area");
 
     let prefs = load_timer_preferences();
@@ -754,9 +797,12 @@ pub async fn create_encounter_item(
         }
     }
 
+    let legacy = opted_out(&service);
+    ensure_dynamic_timers_valid(&file_path_buf, &boss_id, &item, legacy)?;
+
     // Save to appropriate file
-    if let Some(custom_path) = get_custom_path_if_bundled(&file_path_buf, &app_handle) {
-        save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item)?;
+    if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
+        save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item, legacy)?;
     } else {
         let file_bosses: Vec<_> = bosses
             .iter()
@@ -828,9 +874,12 @@ pub async fn update_encounter_item(
         _ => {}
     }
 
+    let legacy = opted_out(&service);
+    ensure_dynamic_timers_valid(&file_path_buf, &boss_id, &item, legacy)?;
+
     // Save definition changes
-    if let Some(custom_path) = get_custom_path_if_bundled(&file_path_buf, &app_handle) {
-        save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item)?;
+    if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
+        save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item, legacy)?;
     } else {
         let mut bosses = load_all_bosses(&app_handle)?;
         let boss = bosses
@@ -931,8 +980,9 @@ pub async fn delete_encounter_item(
     file_path: String,
 ) -> Result<(), String> {
     let file_path_buf = PathBuf::from(&file_path);
+    let legacy = opted_out(&service);
 
-    if let Some(custom_path) = get_custom_path_if_bundled(&file_path_buf, &app_handle) {
+    if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
         // Bundled file - only delete from custom overlay
         if item_exists_in_custom_by_type(&custom_path, &boss_id, &item_type, &item_id) {
             delete_item_from_custom(&custom_path, &boss_id, &item_type, &item_id)?;
@@ -941,7 +991,7 @@ pub async fn delete_encounter_item(
         }
     } else {
         // User file - load just this file, delete, save
-        let mut bosses = load_file_with_custom(&file_path_buf)?;
+        let mut bosses = load_file_with_custom(&file_path_buf, false)?;
         let boss = bosses
             .iter_mut()
             .find(|b| b.boss.id == boss_id)
@@ -1005,6 +1055,15 @@ pub async fn duplicate_encounter_timer(
         .find(|b| b.boss.id == boss_id && b.file_path == file_path_buf)
         .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
 
+    let legacy = opted_out(&service);
+    if legacy
+        && let Some(shown) = load_file_with_custom(&file_path_buf, true)?
+            .into_iter()
+            .find(|b| b.boss.id == boss_id)
+    {
+        boss_with_path.boss = shown.boss;
+    }
+
     let mut new_timer = boss_with_path
         .boss
         .timers
@@ -1028,8 +1087,8 @@ pub async fn duplicate_encounter_timer(
     boss_with_path.boss.timers.push(new_timer.clone());
 
     let item = EncounterItem::Timer(new_timer.clone());
-    if let Some(custom_path) = get_custom_path_if_bundled(&file_path_buf, &app_handle) {
-        save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item)?;
+    if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
+        save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item, legacy)?;
     } else {
         let file_bosses: Vec<_> = bosses
             .iter()
@@ -1294,11 +1353,7 @@ pub async fn create_boss(
 
         // Write the new boss to the custom overlay file, including the [area]
         // header from the bundled source so the custom file is self-describing.
-        let mut custom_bosses = if custom_path.exists() {
-            load_bosses_from_file(&custom_path).unwrap_or_default()
-        } else {
-            Vec::new()
-        };
+        let mut custom_bosses = load_bosses_for_edit(&custom_path)?;
         custom_bosses.push(new_boss);
         if let Some(parent) = custom_path.parent() {
             std::fs::create_dir_all(parent).ok();
@@ -1306,7 +1361,7 @@ pub async fn create_boss(
         save_bosses_to_file_with_area(&custom_bosses, &custom_path, area_config)?;
     } else {
         // User file: load, check duplicate, append, save directly
-        let mut bosses = load_bosses_from_file(&file_path)?;
+        let mut bosses = load_bosses_for_edit(&file_path)?;
         if bosses.iter().any(|b| b.id == boss.id) {
             return Err(format!("Boss '{}' already exists", boss.id));
         }
@@ -1340,7 +1395,7 @@ pub async fn delete_boss(
         if !custom_path.exists() {
             return Err(not_found());
         }
-        let mut custom_bosses = load_bosses_from_file(&custom_path)?;
+        let mut custom_bosses = load_bosses_for_edit(&custom_path)?;
         let before = custom_bosses.len();
         custom_bosses.retain(|b| b.id != boss_id);
         if custom_bosses.len() == before {
@@ -1348,7 +1403,7 @@ pub async fn delete_boss(
         }
         save_bosses_to_file_with_area(&custom_bosses, &custom_path, load_area_config(&path).ok().flatten())?;
     } else {
-        let mut bosses = load_bosses_from_file(&path)?;
+        let mut bosses = load_bosses_for_edit(&path)?;
         let before = bosses.len();
         bosses.retain(|b| b.id != boss_id);
         if bosses.len() == before {
@@ -1404,14 +1459,10 @@ async fn patch_boss(
         return Err(format!("Area file not found: {}", file_path));
     }
 
-    if let Some(custom_path) = get_custom_path_if_bundled(&file_path_buf, app_handle) {
+    if let Some(custom_path) = custom_target(&file_path_buf, app_handle, &boss_id, opted_out(service)) {
         let area_config = load_area_config(&file_path_buf).ok().flatten();
 
-        let mut custom_bosses = if custom_path.exists() {
-            load_bosses_from_file(&custom_path).unwrap_or_default()
-        } else {
-            Vec::new()
-        };
+        let mut custom_bosses = load_bosses_for_edit(&custom_path)?;
 
         if let Some(boss) = custom_bosses.iter_mut().find(|b| b.id == boss_id) {
             patch(boss);
@@ -1429,7 +1480,7 @@ async fn patch_boss(
         }
         save_bosses_to_file_with_area(&custom_bosses, &custom_path, area_config)?;
     } else {
-        let mut bosses = load_bosses_from_file(&file_path_buf)?;
+        let mut bosses = load_bosses_for_edit(&file_path_buf)?;
         let boss = bosses
             .iter_mut()
             .find(|b| b.id == boss_id)
@@ -1680,7 +1731,10 @@ pub async fn preview_import_encounter(
     let existing_bosses: Vec<BossEncounterDefinition> = if let Some(ref tp) = target_file_path {
         let path = PathBuf::from(tp);
         if path.exists() {
-            load_file_with_custom(&path)?.into_iter().map(|b| b.boss).collect()
+            load_file_with_custom(&path, false)?
+                .into_iter()
+                .map(|b| b.boss)
+                .collect()
         } else {
             Vec::new()
         }
@@ -1914,11 +1968,7 @@ pub async fn import_encounter_toml(
             };
 
             // Load existing bosses from write target
-            let mut existing_bosses = if write_path.exists() {
-                load_bosses_from_file(&write_path).unwrap_or_default()
-            } else {
-                Vec::new()
-            };
+            let mut existing_bosses = load_bosses_for_edit(&write_path)?;
 
             // Merge each imported boss
             for imported_boss in config.bosses {

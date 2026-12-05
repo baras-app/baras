@@ -14,10 +14,11 @@ use chrono::NaiveDateTime;
 use crate::combat_log::EntityType;
 use crate::context::{IStr, resolve};
 use crate::dsl::{BossEncounterDefinition, EntityDefinition};
-use crate::game_data::{Discipline, Role};
+use crate::game_data::{Difficulty, Discipline, Role};
 use crate::signal_processor::{GameSignal, SignalHandler};
 
 use super::matching::{is_definition_active, is_definition_active_with_snapshot, matches_source_target_filters};
+use super::reactive::{Forecast, ReactiveTracker};
 use super::signal_handlers;
 use super::{ActiveTimer, TimerDefinition, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
 
@@ -80,6 +81,12 @@ pub struct TimerManager {
     /// Timers that were canceled during the current signal (cleared per-signal).
     canceled_this_tick: Vec<String>,
 
+    /// Timers the boss model removed (it can no longer come), kept until taken; `None` (live) keeps none
+    model_removals: Option<Vec<String>>,
+
+    /// How model-driven bars are shown; read when a bar starts
+    display: baras_types::TimerDisplay,
+
     /// Timers that transitioned to queued/READY during the current signal.
     queued_this_tick: Vec<String>,
 
@@ -101,6 +108,12 @@ pub struct TimerManager {
 
     /// Batch-level accumulation of timers removed from queued state.
     batch_removed_queued: Vec<String>,
+
+    /// Boss models for timers with `wait_for_ability`; None when no loaded timer has one
+    pub(super) reactive: Option<ReactiveTracker>,
+    /// The signal being handled is a cast the model will not see (an NPC missing from it, or out of
+    /// combat): a refreshable model-driven bar restarts on it like a fixed timer
+    cast_unmodelled: bool,
 
     /// Whether we're currently in combat
     pub(super) in_combat: bool,
@@ -198,17 +211,35 @@ impl TimerManager {
         self
     }
 
+    /// Keep the ids of timers the boss model removes, for the replay to tell them from cancels
+    pub fn with_model_removals(mut self) -> Self {
+        self.model_removals = Some(Vec::new());
+        self
+    }
+
+    pub fn take_model_removals(&mut self) -> Vec<String> {
+        self.model_removals.as_mut().map(std::mem::take).unwrap_or_default()
+    }
+
     pub fn new() -> Self {
         Self {
             definitions: HashMap::new(),
             trigger_index: HashMap::new(),
             preferences: TimerPreferences::new(),
             active_timers: HashMap::new(),
+            reactive: None,
+            cast_unmodelled: false,
             active_gcd: None,
             fired_alerts: Vec::new(),
             expired_this_tick: Vec::new(),
             started_this_tick: Vec::new(),
             canceled_this_tick: Vec::new(),
+            model_removals: None,
+            // raw until the app sets the user's choice (tests and tools build managers directly)
+            display: baras_types::TimerDisplay {
+                smooth_model_bars: false,
+                ..Default::default()
+            },
             queued_this_tick: Vec::new(),
             removed_queued_this_tick: Vec::new(),
             batch_expired: Vec::new(),
@@ -309,6 +340,20 @@ impl TimerManager {
     /// Set timer preferences directly
     pub fn set_preferences(&mut self, preferences: TimerPreferences) {
         self.preferences = preferences;
+    }
+
+    /// How model-driven bars are shown. Bars already running keep the mode they started with
+    pub fn set_display(&mut self, display: baras_types::TimerDisplay) {
+        self.display = display;
+    }
+
+    pub fn display(&self) -> baras_types::TimerDisplay {
+        self.display
+    }
+
+    /// Model-driven timers follow the boss model: one is loaded and the user has not opted out
+    fn model_on(&self) -> bool {
+        self.reactive.is_some() && self.display.dynamic_timers
     }
 
     /// Get a reference to current preferences
@@ -433,6 +478,8 @@ impl TimerManager {
         let mut timer_count = 0;
         let mut duplicate_count = 0;
         let boss_count = bosses.len();
+        let mut wanted: hashbrown::HashSet<i64> = hashbrown::HashSet::new();
+        let mut model_paths: Vec<std::path::PathBuf> = Vec::new();
 
         for boss in bosses {
             // Skip entirely disabled boss definitions
@@ -443,7 +490,20 @@ impl TimerManager {
             // Extract boss timers and convert to TimerDefinition
             for boss_timer in &boss.timers {
                 if boss_timer.enabled {
-                    let timer_def = boss_timer.to_timer_definition(boss.area_id, &boss.area_name, &boss.name, &boss.id);
+                    let mut timer_def =
+                        boss_timer.to_timer_definition(boss.area_id, &boss.area_name, &boss.name, &boss.id);
+                    // A custom overlay can link state to a bundled dynamic timer after the file check
+                    if !timer_def.wait_for_ability.is_empty() {
+                        if boss.dynamic_timer_conflicts().contains(&timer_def.id.as_str()) {
+                            tracing::warn!(timer_id = %timer_def.id, "wait_for_ability ignored: timer drives encounter state");
+                            timer_def.wait_for_ability.clear();
+                        } else if let Some(path) = &boss.model_path {
+                            wanted.extend(timer_def.wait_for_ability.iter().map(|&a| a as i64));
+                            if !model_paths.contains(path) {
+                                model_paths.push(path.clone());
+                            }
+                        }
+                    }
 
                     // Check for duplicate ID - warn and skip instead of silent overwrite
                     if let Some(existing) = self.definitions.get(&timer_def.id) {
@@ -464,6 +524,16 @@ impl TimerManager {
                 }
             }
         }
+
+        // Boss models are read only when a loaded timer asks for one
+        let mut models = super::reactive::AreaModels::new();
+        for path in model_paths {
+            match super::reactive::load_area_models(&path) {
+                Ok(area) => models.extend(area),
+                Err(err) => tracing::warn!(path = %path.display(), %err, "Boss model not loaded, timers stay static"),
+            }
+        }
+        self.reactive = ReactiveTracker::new(models, wanted);
 
         // Update fingerprint
         self.definitions_fingerprint = new_fingerprint;
@@ -741,9 +811,9 @@ impl TimerManager {
         };
         self.active_timers
             .values_mut()
-            .filter(|timer| !timer.role_hidden && timer.audio_enabled)
+            .filter(|timer| !timer.role_hidden && timer.audio_enabled && !timer.is_dropped())
             .filter_map(|timer| {
-                let remaining = timer.remaining_secs(interp_time);
+                let remaining = timer.shown_remaining_secs(interp_time);
                 timer
                     .check_countdown(remaining)
                     .map(|secs| (timer.name.clone(), secs, timer.countdown_voice.clone()))
@@ -767,8 +837,12 @@ impl TimerManager {
             .active_timers
             .values_mut()
             .filter_map(|timer| {
-                let remaining = timer.remaining_secs(interp_time);
-                if !timer.role_hidden && timer.audio_enabled && timer.check_audio_offset(remaining) {
+                let remaining = timer.shown_remaining_secs(interp_time);
+                if !timer.role_hidden
+                    && timer.audio_enabled
+                    && !timer.is_dropped()
+                    && timer.check_audio_offset(remaining)
+                {
                     Some((
                         timer.definition_id.clone(),
                         timer.name.clone(),
@@ -943,7 +1017,8 @@ impl TimerManager {
         let key = TimerKey::new(&def.id, target_id);
 
         // Check if timer already exists
-        let existing_is_queued = self.active_timers.get(&key).map(|t| t.is_queued);
+        // a queued entry or a dropped ability's X restarts fresh
+        let existing_is_queued = self.active_timers.get(&key).map(|t| t.is_queued || t.is_dropped());
         match existing_is_queued {
             Some(true) => {
                 // Queued/ready timer: always restart fresh when trigger fires again.
@@ -951,8 +1026,11 @@ impl TimerManager {
                 self.active_timers.remove(&key);
             }
             Some(false) => {
-                // Running timer: refresh if allowed, otherwise ignore
-                if def.can_be_refreshed {
+                // Running timer: refresh if allowed, otherwise ignore. One that follows the boss model keeps
+                // counting: the forecast moves its zero, and only the awaited cast restarts it (unless
+                // the model never sees this cast)
+                if def.can_be_refreshed && (def.wait_for_ability.is_empty() || !self.model_on() || self.cast_unmodelled)
+                {
                     let existing = self.active_timers.get_mut(&key).unwrap();
                     existing.refresh(timestamp);
                     if let Some(secs) = def.gcd_secs {
@@ -978,7 +1056,7 @@ impl TimerManager {
 
         // Create new timer
         let alert_on_expire = matches!(def.alert_on, baras_types::AlertTrigger::OnExpire);
-        let timer = ActiveTimer::new(
+        let mut timer = ActiveTimer::new(
             def.id.clone(),
             self.format_alert_text(&def.name, trigger_context.as_ref()),
             target_id,
@@ -1006,6 +1084,13 @@ impl TimerManager {
             def.queue_hide_from_next,
             trigger_context,
         );
+        if self.model_on() && !def.wait_for_ability.is_empty() {
+            timer.apply_display(self.display, def.window_gcds);
+            timer.forecast_pending = true;
+        } else if let Some(gcds) = def.window_gcds {
+            timer.fixed_window =
+                chrono::Duration::milliseconds((gcds.max(0.0) * baras_types::BOSS_GCD_SECS * 1000.0) as i64);
+        }
         self.active_timers.insert(key, timer);
 
         // Create GCD entry if this timer has gcd_secs configured (per D-02)
@@ -1070,11 +1155,8 @@ impl TimerManager {
             })
             .collect();
 
-        // Track cancellations and remove timers
         for key in keys_to_cancel {
-            self.active_timers.remove(&key);
-            // Move key.definition_id into canceled_this_tick (avoids extra clone)
-            self.canceled_this_tick.push(key.definition_id);
+            self.cancel_active(key);
         }
 
         // Also remove queued entries whose queue_remove_trigger matches timer started
@@ -1100,6 +1182,21 @@ impl TimerManager {
         }
     }
 
+    /// A cancelled bar stays where it is, dimmed with an X, for one GCD (silent, blocks nothing),
+    /// then leaves. A queued entry goes at once; one already showing its X is not cancelled again
+    fn cancel_active(&mut self, key: TimerKey) {
+        let now = self.last_timestamp;
+        match self.active_timers.get_mut(&key) {
+            None => return,
+            Some(timer) if timer.is_dropped() => return,
+            Some(timer) if !timer.is_queued && now.is_some() => timer.drop_at(now.unwrap_or_default()),
+            Some(_) => {
+                self.active_timers.remove(&key);
+            }
+        }
+        self.canceled_this_tick.push(key.definition_id);
+    }
+
     /// Cancel active timers whose cancel_trigger matches the given predicate
     pub(super) fn cancel_timers_matching<F>(&mut self, trigger_matches: F)
     where
@@ -1120,11 +1217,8 @@ impl TimerManager {
             })
             .collect();
 
-        // Track cancellations and remove timers
         for key in keys_to_cancel {
-            self.active_timers.remove(&key);
-            // Move key.definition_id into canceled_this_tick (avoids extra clone)
-            self.canceled_this_tick.push(key.definition_id);
+            self.cancel_active(key);
         }
     }
 
@@ -1151,11 +1245,8 @@ impl TimerManager {
             })
             .collect();
 
-        // Track cancellations and remove timers
         for key in keys_to_cancel {
-            self.active_timers.remove(&key);
-            // Move key.definition_id into canceled_this_tick (avoids extra clone)
-            self.canceled_this_tick.push(key.definition_id);
+            self.cancel_active(key);
         }
     }
 
@@ -1225,8 +1316,7 @@ impl TimerManager {
             .collect();
 
         for key in keys_to_cancel {
-            self.active_timers.remove(&key);
-            self.canceled_this_tick.push(key.definition_id);
+            self.cancel_active(key);
         }
     }
 
@@ -1330,7 +1420,8 @@ impl TimerManager {
     /// and replace the entry in-place rather than stacking.
     fn process_countdown_alerts(&mut self, current_time: NaiveDateTime) {
         for timer in self.active_timers.values() {
-            if timer.is_queued || timer.role_hidden {
+            // a bar held at "~0" has counted down already: no repeating "(0.0)"
+            if timer.is_queued || timer.role_hidden || timer.is_dropped() || timer.is_held(current_time) {
                 continue;
             }
             let Some(window) = timer.alert_countdown_secs else {
@@ -1339,7 +1430,8 @@ impl TimerManager {
             if window <= 0.0 {
                 continue;
             }
-            let remaining = (timer.expires_at - current_time).num_milliseconds().max(0) as f32 / 1000.0;
+            // to the zero of the bar as shown
+            let remaining = timer.shown_remaining_secs(current_time);
             if remaining > window {
                 continue;
             }
@@ -1362,6 +1454,45 @@ impl TimerManager {
         }
     }
 
+    /// A shown model-driven bar reached its zero: its expiry cue (sound, alert) plays now, as the player
+    /// sees it, and its real expiry stays silent
+    fn cue_shown_bars(&mut self, now: NaiveDateTime) {
+        let due: Vec<TimerKey> = self
+            .active_timers
+            .iter()
+            .filter(|(_, t)| {
+                t.shown.is_some() && !t.shown_expiry_fired && !t.role_hidden && !t.is_dropped() && now >= t.shown_end()
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in due {
+            let Some(t) = self.active_timers.get_mut(&key) else {
+                continue;
+            };
+            let audio = t.zero_plays_audio();
+            let t = &self.active_timers[&key];
+            if audio || t.alert_on_expire {
+                let alert = FiredAlert {
+                    id: t.definition_id.clone(),
+                    name: t.name.clone(),
+                    text: self
+                        .format_alert_text(t.alert_text.as_deref().unwrap_or(&t.name), t.trigger_context.as_ref()),
+                    color: Some(t.color),
+                    timestamp: now,
+                    alert_text_enabled: t.alert_on_expire,
+                    audio_enabled: audio,
+                    audio_file: t.audio_file.clone(),
+                    icon_ability_id: t.icon_ability_id,
+                    remaining_secs: None,
+                };
+                self.fired_alerts.push(alert);
+            }
+            if let Some(t) = self.active_timers.get_mut(&key) {
+                t.shown_expiry_fired = true;
+            }
+        }
+    }
+
     /// Process timer expirations, repeats, and chains
     fn process_expirations(
         &mut self,
@@ -1369,6 +1500,16 @@ impl TimerManager {
         encounter: Option<&crate::encounter::CombatEncounter>,
     ) {
         self.expired_this_tick.clear();
+        // shown bars follow the forecast (a hold running out); a dropped one leaves after its X
+        self.active_timers.retain(|_, t| !t.drop_done(current_time));
+        for timer in self
+            .active_timers
+            .values_mut()
+            .filter(|t| !t.is_queued && !t.is_dropped())
+        {
+            timer.follow_forecast(current_time);
+        }
+        self.cue_shown_bars(current_time);
 
         // Find expired timer keys
         let expired_keys: Vec<_> = self
@@ -1401,8 +1542,11 @@ impl TimerManager {
                     self.expired_this_tick.push(key.definition_id.clone());
                     self.queued_this_tick.push(key.definition_id.clone());
 
-                    let should_fire_audio = !timer.role_hidden && timer.audio_enabled && timer.audio_offset == 0;
-                    let should_fire_expire_alert = !timer.role_hidden && timer.alert_on_expire;
+                    // already cued at its cue point (a shown model-driven bar)
+                    let cued = timer.shown_expiry_fired;
+                    let should_fire_audio =
+                        !cued && !timer.role_hidden && timer.audio_enabled && timer.audio_offset == 0;
+                    let should_fire_expire_alert = !cued && !timer.role_hidden && timer.alert_on_expire;
                     if should_fire_audio || should_fire_expire_alert {
                         let raw_text = timer.alert_text.as_deref().unwrap_or(&timer.name);
                         let text = match &timer.trigger_context {
@@ -1442,8 +1586,10 @@ impl TimerManager {
                 // 1. Audio is enabled with offset=0 (sound on expire; no file = TTS), OR
                 // 2. alert_on_expire is true (alert text notification on expire)
                 let has_chain = timer.triggers_timer.is_some();
-                let should_fire_audio = !timer.role_hidden && timer.audio_enabled && timer.audio_offset == 0;
-                let should_fire_expire_alert = !timer.role_hidden && timer.alert_on_expire;
+                // already cued at its shown zero (a model-driven bar held as "~0")
+                let cued = timer.shown_expiry_fired;
+                let should_fire_audio = !cued && !timer.role_hidden && timer.audio_enabled && timer.audio_offset == 0;
+                let should_fire_expire_alert = !cued && !timer.role_hidden && timer.alert_on_expire;
 
                 if should_fire_audio || should_fire_expire_alert {
                     let raw_text = timer.alert_text.as_deref().unwrap_or(&timer.name);
@@ -1514,6 +1660,84 @@ impl TimerManager {
         }
     }
 
+    /// When the fight the boss model tracks began; None out of combat (the model sees nothing then)
+    fn model_combat_start(&self, encounter: Option<&crate::encounter::CombatEncounter>) -> Option<NaiveDateTime> {
+        match encounter {
+            Some(enc) => enc
+                .enter_combat_time
+                .filter(|_| enc.state == crate::encounter::EncounterState::InCombat),
+            None => self.combat_start_time.filter(|_| self.in_combat),
+        }
+    }
+
+    /// Feed the signal to the boss models; when a tracked NPC acted, move every running
+    /// `wait_for_ability` timer to the model's answer. Runs before expirations, so a timer
+    /// whose ability was just cast completes through the normal expiry path.
+    fn apply_forecasts(&mut self, signal: &GameSignal, encounter: Option<&crate::encounter::CombatEncounter>) {
+        if !self.display.dynamic_timers {
+            return;
+        }
+        let combat_start = self.model_combat_start(encounter);
+        let master = encounter.is_some_and(|enc| {
+            matches!(
+                enc.difficulty,
+                Some(Difficulty::Master4 | Difficulty::Master8 | Difficulty::Master16)
+            )
+        });
+        let Some(reactive) = &mut self.reactive else { return };
+        // a changed model moves every bar; otherwise only bars started since the last forecast
+        let changed = reactive.observe(signal, combat_start, master);
+        if !changed && !self.active_timers.values().any(|t| t.forecast_pending) {
+            return;
+        }
+        let now = signal.timestamp();
+        let display = self.display;
+        let mut canceled = Vec::new();
+        for (key, timer) in &mut self.active_timers {
+            let Some(def) = self.definitions.get(&timer.definition_id) else {
+                continue;
+            };
+            let pending = std::mem::take(&mut timer.forecast_pending);
+            if def.wait_for_ability.is_empty() || timer.is_queued || timer.is_dropped() || !(changed || pending) {
+                continue;
+            }
+            // the awaited cast happened: a refreshable timer starts over, any other is at zero now
+            let awaited = timer.started_at != now && reactive.was_just_cast(&def.wait_for_ability);
+            if awaited && def.can_be_refreshed {
+                timer.refresh(now);
+                timer.apply_display(display, def.window_gcds);
+            }
+            if awaited && !def.can_be_refreshed {
+                timer.end_at_cast(now);
+                continue;
+            }
+            let end = match reactive.forecast(&def.wait_for_ability, now) {
+                Forecast::Unknown => continue,
+                // only a change in the model removes a bar: a first forecast may predate its phase
+                Forecast::NotPossible if !changed => continue,
+                Forecast::NotPossible => {
+                    canceled.push(key.clone());
+                    continue;
+                }
+                Forecast::At(time) => time.max(now),
+                // a near tie never pulls an opted-in running bar earlier (Overcharge after Revan's Force Bond)
+                Forecast::Tied(time) if def.hold_on_near_tie && timer.started_at != now && time < timer.expires_at => {
+                    continue;
+                }
+                Forecast::Tied(time) => time.max(now),
+            };
+            if end != timer.expires_at {
+                timer.move_end(end, now);
+            }
+        }
+        for key in canceled {
+            if let Some(removals) = &mut self.model_removals {
+                removals.push(key.definition_id.clone());
+            }
+            self.cancel_active(key);
+        }
+    }
+
     /// Cancel active timers that have cancel_trigger matching the expired timer ID
     fn cancel_timers_on_expire(&mut self, expired_timer_id: &str) {
         let keys_to_cancel: Vec<_> = self
@@ -1531,10 +1755,8 @@ impl TimerManager {
             })
             .collect();
 
-        // Track cancellations and remove timers
         for key in keys_to_cancel {
-            self.active_timers.remove(&key);
-            self.canceled_this_tick.push(key.definition_id);
+            self.cancel_active(key);
         }
 
         // Also remove queued entries whose queue_remove_trigger matches timer expired
@@ -1596,8 +1818,7 @@ impl TimerManager {
             .collect();
 
         for key in keys_to_cancel {
-            self.active_timers.remove(&key);
-            self.canceled_this_tick.push(key.definition_id);
+            self.cancel_active(key);
         }
 
         // Also remove queued entries whose queue_remove_trigger matches timer canceled
@@ -1691,6 +1912,13 @@ impl SignalHandler for TimerManager {
     }
 
     fn handle_signal(&mut self, signal: &GameSignal, encounter: Option<&crate::encounter::CombatEncounter>) {
+        self.cast_unmodelled = match signal {
+            GameSignal::AbilityActivated { source_npc_id, .. } => {
+                self.model_combat_start(encounter).is_none()
+                    || !self.reactive.as_ref().is_some_and(|r| r.tracks(*source_npc_id))
+            }
+            _ => false,
+        };
         // ─── Context-setting signals: always process (bypass recency filter) ───
         // These establish context for future timer matching, not trigger timers directly.
         // IMPORTANT: Boss/combat context must be set even if definitions aren't loaded yet,
@@ -1741,6 +1969,9 @@ impl SignalHandler for TimerManager {
                 self.fired_alerts.clear();
                 self.combat_time_started.clear();
                 self.active_encounter_id = Some(current_enc_id);
+                if let Some(reactive) = &mut self.reactive {
+                    reactive.reset();
+                }
             }
         }
 
@@ -2107,6 +2338,8 @@ impl SignalHandler for TimerManager {
 
         // Evaluate combat-time triggers (CombatStart + TimeElapsed)
         signal_handlers::handle_combat_time_triggers(self, encounter);
+
+        self.apply_forecasts(signal, encounter);
 
         // Process expirations after handling signal
         if let Some(ts) = self.last_timestamp {

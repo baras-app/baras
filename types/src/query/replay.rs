@@ -148,6 +148,9 @@ pub struct ReplayTimers {
     /// Phases entered and counter values changing, in the order they were evaluated
     #[serde(default)]
     pub state: Vec<ReplayStateChange>,
+    /// Replayed with "Smooth model-driven bars" on
+    #[serde(default)]
+    pub smoothed: bool,
 }
 
 /// A phase entered (`counter` false, `value` 0) or a counter taking a new value
@@ -177,6 +180,29 @@ pub struct ReplayTimer {
     pub show_at_secs: f32,
     pub color: [u8; 4],
     pub icon_ability_id: Option<u64>,
+    /// The zero's history if the boss model moved it: (from when, `end`), the first from `start`
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moves: Vec<(f32, f32)>,
+    /// A model-driven bar that held at zero as "~0" until the cast (`stop` past `end`)
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    pub upcoming: bool,
+    /// Width of the shaded "could land now" zone before the zero (0 = none)
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_f32_ref")]
+    pub window_secs: f32,
+}
+
+/// One boss GCD: the unit of a model-driven bar's window, drawn as one cell per GCD
+pub const BOSS_GCD_SECS: f32 = 1.5;
+
+impl ReplayTimer {
+    /// Where the zero stood at playback time `t`: the boss model moves it while the bar runs
+    pub fn end_at(&self, t: f32) -> f32 {
+        self.moves
+            .iter()
+            .take_while(|(at, _)| *at <= t)
+            .last()
+            .map_or(self.end, |m| m.1)
+    }
 }
 
 /// Why a timer left the list
@@ -188,6 +214,19 @@ pub enum ReplayTimerEnd {
     Canceled,
     /// Started again while still running: the next run takes its place
     Restarted,
+    /// The boss model found its ability can no longer come
+    Removed,
+}
+
+impl ReplayTimerEnd {
+    /// What the Replay tab writes beside a timer that left before its zero
+    pub fn label(self) -> Option<&'static str> {
+        match self {
+            Self::Canceled => Some("Canceled"),
+            Self::Removed => Some("Not coming"),
+            Self::Expired | Self::Restarted => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -195,4 +234,39 @@ pub struct ReplayAlert {
     pub t: f32,
     pub text: String,
     pub color: Option<[u8; 4]>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run(end: f32, moves: Vec<(f32, f32)>) -> ReplayTimer {
+        ReplayTimer {
+            id: String::new(),
+            name: String::new(),
+            start: 0.0,
+            end,
+            stop: 40.0,
+            ended: ReplayTimerEnd::Expired,
+            show_at_secs: 0.0,
+            color: [0; 4],
+            icon_ability_id: None,
+            moves,
+            upcoming: false,
+            window_secs: 0.0,
+        }
+    }
+
+    #[test]
+    fn end_at_follows_the_moves() {
+        let timer = run(63.0, vec![(0.0, 61.5), (3.0, 63.5), (60.0, 63.0)]);
+        assert_eq!(timer.end_at(1.0), 61.5);
+        assert_eq!(timer.end_at(3.0), 63.5);
+        assert_eq!(timer.end_at(62.0), 63.0);
+        let fixed = ReplayTimer {
+            moves: Vec::new(),
+            ..timer
+        };
+        assert_eq!(fixed.end_at(1.0), 63.0);
+    }
 }

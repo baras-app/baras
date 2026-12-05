@@ -85,7 +85,7 @@ pub async fn apply_not_live_auto_hide(
     let config = service.config().await;
     let shared = &service.shared;
 
-    if config.overlay_settings.hide_when_not_live {
+    if config.overlay_behavior.hide_when_not_live {
         // Setting was just enabled — check if the session is currently not live.
         // We check both the tracked condition flag (from prior NotLiveStateChanged
         // events that may have fired while the setting was off) AND the async
@@ -173,7 +173,7 @@ pub async fn get_overlay_status(
     let config = service.config().await;
     Ok(OverlayStatusResponse {
         enabled: config.overlay_settings.enabled_types(),
-        overlays_visible: config.overlay_settings.overlays_visible,
+        overlays_visible: config.overlay_behavior.overlays_visible,
         move_mode,
         rearrange_mode,
         auto_hidden: service.shared.auto_hide.is_auto_hidden(),

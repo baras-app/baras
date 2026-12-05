@@ -1,7 +1,10 @@
 use std::{env, fs, path::Path};
 
+include!("../../parse-worker/build_id.rs");
+
 fn main() {
     embed_changelogs();
+    emit_dev_build_id(&Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../.."));
     tauri_build::build()
 }
 

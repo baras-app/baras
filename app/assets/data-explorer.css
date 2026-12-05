@@ -2795,8 +2795,13 @@
 .rotation-controls {
   display: flex;
   gap: 0.75rem;
+  flex-wrap: wrap;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--well-bg);
+  border: 0.0625rem solid var(--border-light);
+  border-radius: var(--radius-md);
 }
 
 .rotation-controls label {
@@ -2844,7 +2849,8 @@
 
 .rotation-cycle {
   background: rgba(0, 0, 0, calc(0.2 * var(--recess-k)));
-  border-radius: 4px;
+  border: 0.0625rem solid var(--border-light);
+  border-radius: var(--radius-md);
   padding: 0.5rem;
 }
 
@@ -2859,7 +2865,106 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 0.3rem;
+}
+
+/* Pressed before the pull */
+.gcd-slot .precast {
+  opacity: 0.55;
+  outline: 1px dashed var(--text-muted);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+.gcd-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.gcd-summary-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  text-align: center;
+  background: var(--well-bg);
+  border: 0.0625rem solid var(--border-light);
+  border-radius: var(--radius-md);
+}
+
+.gcd-summary-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gcd-summary-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.gcd-summary-sub {
+  min-height: 1.2em;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+/* Off-GCD press: seconds until the next GCD over the icon's foot */
+.weave {
+  position: relative;
+}
+
+.weave-to-gcd {
+  position: absolute;
+  inset: auto 0 0 0;
+  text-align: center;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.gcd-main {
+  position: relative;
+  border-radius: 3px;
+}
+
+/* Cut channel: coloured outline, ticks landed / full over the icon's foot */
+.gcd-main.clipped,
+.gcd-main.interrupted {
+  outline: 0.15em solid var(--color-warning);
+}
+
+.gcd-main.interrupted {
+  outline-color: var(--color-error);
+}
+
+.gcd-channel-ticks {
+  position: absolute;
+  inset: auto 0 0 0;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.gcd-main.clipped .gcd-channel-ticks {
+  color: var(--color-warning);
+}
+
+.gcd-main.interrupted .gcd-channel-ticks {
+  color: var(--color-error);
 }
 
 .gcd-gap-time {
@@ -2872,7 +2977,9 @@
   display: flex;
   gap: 1rem;
   padding: 0.25rem 0.5rem;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 0.0625rem solid var(--border-light);
+  align-items: baseline;
   font-size: 0.8em;
   color: var(--text-secondary);
 }

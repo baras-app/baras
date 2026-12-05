@@ -13,7 +13,7 @@ use hashbrown::{HashMap, HashSet};
 
 use baras_types::history::{
     AreaSeen, BossNode, DummyRow, HistoryStatus, InstanceVisit, LogContinuity, LogLink, PullFilter,
-    PullHistoryOverview, PullRow, PvpMatchRow, RunLink, RunSummary, TimerStart, keeps,
+    PullHistoryOverview, PullRow, PvpMatchRow, RunLink, RunSummary, TIERS, TimerStart, keeps,
 };
 
 use super::catalog::AreaCatalog;
@@ -222,8 +222,8 @@ impl PullIndex {
         let mut versions = distinct(self.rows().map(|r| r.game_version.as_str()).filter(|s| !s.is_empty()));
         versions.reverse();
 
-        // (pulls, kills, area_id, is_operation, is_flashpoint): the id is for definition order below
-        let mut counts: HashMap<(&str, &str), (u32, u32, i64, bool, bool)> = HashMap::new();
+        // (pulls, kills, area_id, is_operation, is_flashpoint, tier pulls): the id is for definition order below
+        let mut counts: HashMap<(&str, &str), (u32, u32, i64, bool, bool, [u32; 3])> = HashMap::new();
         for r in self.filtered(filter, catalog, meta) {
             let e = counts.entry((&r.operation, &r.boss)).or_default();
             e.0 += 1;
@@ -231,6 +231,10 @@ impl PullIndex {
             e.2 = e.2.max(r.area_id);
             e.3 |= r.is_operation;
             e.4 |= r.is_flashpoint;
+            let tier = difficulty_parts(&r.difficulty).0;
+            if let Some(t) = TIERS.iter().position(|t| *t == tier) {
+                e.5[t] += 1;
+            }
         }
         // Operation order from the definition; bosses it does not know go last, by name
         let order = |area_id: i64, boss: &str| {
@@ -242,7 +246,7 @@ impl PullIndex {
         let mut keyed: Vec<(usize, BossNode)> = counts
             .into_iter()
             .map(
-                |((operation, boss), (pulls, kills, area_id, is_operation, is_flashpoint))| {
+                |((operation, boss), (pulls, kills, area_id, is_operation, is_flashpoint, tier_pulls))| {
                     (
                         order(area_id, boss),
                         BossNode {
@@ -252,6 +256,10 @@ impl PullIndex {
                             kills,
                             is_operation,
                             is_flashpoint,
+                            is_lair: crate::game_data::is_world_boss(area_id),
+                            release: crate::game_data::release_rank(area_id).map(|i| i as u16),
+                            operation_name: crate::game_data::get_operation_name(area_id).map(str::to_string),
+                            tier_pulls,
                         },
                     )
                 },

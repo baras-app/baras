@@ -2,10 +2,17 @@
 //!
 //! Provides ability sequence extraction and GCD-slot grouping for rotation visualization.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
+use super::channels::{channel_ids, classify_channels};
+use super::gcd_summary::gcd_summary;
+use super::off_gcd::player_off_gcd;
+use super::press_times::PressTimes;
 use super::*;
 use crate::game_data::{effect_id, is_off_gcd};
+
+/// Seconds past the range end still searched for a channel's ticks
+const CHANNEL_TAIL_SECS: f32 = 5.0;
 
 /// A damage or heal event to attribute to a rotation cycle.
 struct ValueEvent {
@@ -23,19 +30,13 @@ impl EncounterQuery<'_> {
         source_name: &str,
         time_range: Option<&TimeRange>,
     ) -> Result<Vec<(i64, String)>, String> {
-        let mut conditions = vec![
-            format!("effect_id = {}", effect_id::ABILITYACTIVATE),
-            format!("source_name = '{}'", sql_escape(source_name)),
-        ];
-        if let Some(tr) = time_range {
-            conditions.push(tr.sql_filter());
-        }
-
         let sql = format!(
-            "SELECT DISTINCT ability_id, ability_name \
-             FROM events WHERE {} \
+            "{LOG_CTE} SELECT DISTINCT ability_id, ability_name \
+             FROM log WHERE effect_id = {} AND source_name = '{}' AND {} \
              ORDER BY ability_name",
-            conditions.join(" AND ")
+            effect_id::ABILITYACTIVATE,
+            sql_escape(source_name),
+            pre_combat_time_filter(time_range)
         );
 
         let batches = self.sql(&sql).await?;
@@ -66,14 +67,15 @@ impl EncounterQuery<'_> {
             .map(|tr| format!(" AND {}", tr.sql_filter()))
             .unwrap_or_default();
 
-        // 2. Fetch all AbilityActivate events ordered by time
+        // 2. Fetch all AbilityActivate events ordered by time, precasts
+        //    (negative times) included
         let sql = format!(
-            "SELECT combat_time_secs, ability_id, ability_name \
-             FROM events WHERE effect_id = {} AND source_name = '{}'{} \
+            "{LOG_CTE} SELECT combat_time_secs, ability_id, ability_name \
+             FROM log WHERE effect_id = {} AND source_name = '{}' AND {} \
              ORDER BY combat_time_secs ASC, line_number ASC",
             effect_id::ABILITYACTIVATE,
             escaped,
-            time_filter
+            pre_combat_time_filter(time_range)
         );
 
         let batches = self.sql(&sql).await?;
@@ -91,8 +93,31 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // 3. Group into GCD slots and split into cycles
-        let slots = group_into_gcd_slots(&events);
+        // 3. Group into GCD slots, classify channel presses, split into cycles
+        let woven = player_off_gcd(&events.iter().map(|e| (e.time_secs, e.ability_id)).collect::<Vec<_>>());
+        let mut slots = group_into_gcd_slots(&events, &woven);
+        let presses: Vec<(f32, i64)> = slots
+            .iter()
+            .map(|s| (s.gcd_ability.time_secs, s.gcd_ability.ability_id))
+            .collect();
+        // Ticks of a channel pressed near the range end land after it
+        let tick_range = time_range.map(|tr| TimeRange::new(tr.start, tr.end + CHANNEL_TAIL_SECS));
+        let channel_events = self
+            .query_channel_events(
+                source_name,
+                &channel_ids(&presses),
+                &pre_combat_time_filter(tick_range.as_ref()),
+            )
+            .await?;
+        // Measured over in-combat presses, shared by the channels and the summary
+        let in_combat: Vec<(f32, i64)> = presses.iter().copied().filter(|p| p.0 >= 0.0).collect();
+        let times = PressTimes::measure(&in_combat);
+        let gcd = times.gcd;
+        for (slot, channel) in slots.iter_mut().zip(classify_channels(&presses, &channel_events, gcd)) {
+            slot.channel = channel;
+        }
+        let activity = self.query_raid_activity(source_name, time_range).await?;
+        let summary = gcd_summary(&mut slots, &activity, &times);
         let mut cycles = split_into_cycles(slots, anchor_ability_id);
 
         // 4. Fetch damage/heal events to compute per-cycle stats
@@ -170,19 +195,24 @@ impl EncounterQuery<'_> {
             cycle.hit_count = hits;
         }
 
-        Ok(RotationAnalysis { cycles, abilities })
+        Ok(RotationAnalysis {
+            cycles,
+            abilities,
+            summary,
+        })
     }
 }
 
 /// Group ability events into GCD slots using the off-GCD ability set.
 /// Off-GCD abilities attach to the next on-GCD ability that follows them.
-fn group_into_gcd_slots(events: &[RotationEvent]) -> Vec<GcdSlot> {
+/// `woven`: abilities this player uses off-GCD beyond the data's off-GCD set
+fn group_into_gcd_slots(events: &[RotationEvent], woven: &HashSet<i64>) -> Vec<GcdSlot> {
     let mut slots = Vec::new();
     let mut pending_off_gcd = Vec::new();
     let mut prev_gcd_time: Option<f32> = None;
 
     for event in events {
-        if is_off_gcd(event.ability_id) {
+        if is_off_gcd(event.ability_id) || woven.contains(&event.ability_id) {
             pending_off_gcd.push(event.clone());
         } else {
             let gcd_gap = prev_gcd_time.map(|t| event.time_secs - t);
@@ -191,6 +221,8 @@ fn group_into_gcd_slots(events: &[RotationEvent]) -> Vec<GcdSlot> {
                 gcd_ability: event.clone(),
                 off_gcd: std::mem::take(&mut pending_off_gcd),
                 gcd_gap,
+                gap_downtime_secs: 0.0,
+                channel: None,
             });
         }
     }

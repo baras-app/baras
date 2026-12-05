@@ -7,7 +7,7 @@ use crate::{
     ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsAConfig,
     EffectsBConfig, EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides,
     NotesOverlayConfig, OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig,
-    PersonalOverlayConfig, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
+    PersonalOverlayConfig, ProfileMatch, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -23,12 +23,27 @@ pub const MAX_PROFILES: usize = 12;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OverlayProfile {
     pub name: String,
+    /// Conditions that load this profile automatically
+    #[serde(default, rename = "match")]
+    pub match_rule: ProfileMatch,
+    /// Loads when no profile's conditions match
+    #[serde(default)]
+    pub is_default: bool,
+    /// Position in the profile list; breaks ties between equal matches
+    #[serde(default)]
+    pub order: u16,
     pub settings: OverlaySettings,
 }
 
 impl OverlayProfile {
     pub fn new(name: String, settings: OverlaySettings) -> Self {
-        Self { name, settings }
+        Self {
+            name,
+            match_rule: ProfileMatch::default(),
+            is_default: false,
+            order: 0,
+            settings,
+        }
     }
 }
 
@@ -44,8 +59,6 @@ pub struct OverlaySettings {
     pub appearances: HashMap<String, OverlayAppearanceConfig>,
     #[serde(default, alias = "visibility")]
     pub enabled: HashMap<String, bool>,
-    #[serde(default = "default_true")]
-    pub overlays_visible: bool,
     /// Global font family for all overlay text. Empty = bundled default (Inter).
     #[serde(default = "default_overlay_font_family")]
     pub overlay_font_family: String,
@@ -187,12 +200,6 @@ pub struct OverlaySettings {
     enemy_frames_opacity: Option<u8>,
     #[serde(default, skip_serializing)]
     ability_cast_opacity: Option<u8>,
-    /// Auto-hide overlays when local player is in a conversation
-    #[serde(default)]
-    pub hide_during_conversations: bool,
-    /// Auto-hide overlays when not in a live session (historical, logged out, etc.)
-    #[serde(default)]
-    pub hide_when_not_live: bool,
     /// One-shot overlay animations: the cooldown ready pulse and the timer
     /// emphasis flash. Off unless the user opts in
     #[serde(default)]
@@ -229,7 +236,6 @@ impl Default for OverlaySettings {
             positions: HashMap::new(),
             appearances: HashMap::new(),
             enabled: HashMap::new(),
-            overlays_visible: true,
             overlay_font_family: default_overlay_font_family(),
             frame_style: FrameStyle::default(),
             frame_overrides: HashMap::new(),
@@ -291,8 +297,6 @@ impl Default for OverlaySettings {
             ability_queue_opacity: None,
             enemy_frames_opacity: None,
             ability_cast_opacity: None,
-            hide_during_conversations: false,
-            hide_when_not_live: false,
             animations: false,
             icon_wipe: true,
         };

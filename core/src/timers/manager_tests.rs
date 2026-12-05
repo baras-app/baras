@@ -49,6 +49,9 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         queue_priority: 0,
         queue_remove_trigger: None,
         queue_blocking_timers: Vec::new(),
+        wait_for_ability: Vec::new(),
+        hold_on_near_tie: false,
+        window_gcds: None,
         queue_blocking_condition: None,
         queue_next_audio: None,
         queue_countdown_bar: false,
@@ -115,13 +118,13 @@ fn test_ability_cast_triggers_timer() {
     // Send AbilityActivated signal
     let signal = GameSignal::AbilityActivated {
         ability_id: 3302391763959808,
-        ability_name: crate::context::IStr::default(),
+        ability_name: crate::context::empty_istr(),
         source_id: 12345,
         source_entity_type: crate::combat_log::EntityType::Player,
-        source_name: crate::context::IStr::default(),
+        source_name: crate::context::empty_istr(),
         source_npc_id: 0,
         target_id: 0,
-        target_name: crate::context::IStr::default(),
+        target_name: crate::context::empty_istr(),
         target_entity_type: crate::combat_log::EntityType::Player,
         target_npc_id: 0,
         timestamp: now(),
@@ -152,15 +155,15 @@ fn test_effect_applied_triggers_timer() {
 
     let signal = GameSignal::EffectApplied {
         effect_id: 999999,
-        effect_name: crate::context::IStr::default(),
+        effect_name: crate::context::empty_istr(),
         action_id: 0,
-        action_name: crate::context::IStr::default(),
+        action_name: crate::context::empty_istr(),
         source_id: 1,
-        source_name: crate::context::IStr::default(),
+        source_name: crate::context::empty_istr(),
         source_entity_type: crate::combat_log::EntityType::Npc,
         source_npc_id: 12345,
         target_id: 2,
-        target_name: crate::context::IStr::default(),
+        target_name: crate::context::empty_istr(),
         target_entity_type: crate::combat_log::EntityType::Player,
         target_npc_id: 0,
         timestamp: now(),
@@ -442,13 +445,13 @@ fn test_anyof_condition_triggers_on_either() {
     // First ability should trigger
     let signal1 = GameSignal::AbilityActivated {
         ability_id: 111,
-        ability_name: crate::context::IStr::default(),
+        ability_name: crate::context::empty_istr(),
         source_id: 1,
         source_entity_type: crate::combat_log::EntityType::Player,
-        source_name: crate::context::IStr::default(),
+        source_name: crate::context::empty_istr(),
         source_npc_id: 0,
         target_id: 0,
-        target_name: crate::context::IStr::default(),
+        target_name: crate::context::empty_istr(),
         target_entity_type: crate::combat_log::EntityType::Player,
         target_npc_id: 0,
         timestamp: now(),
@@ -469,13 +472,13 @@ fn test_anyof_condition_triggers_on_either() {
 
     let signal2 = GameSignal::AbilityActivated {
         ability_id: 222,
-        ability_name: crate::context::IStr::default(),
+        ability_name: crate::context::empty_istr(),
         source_id: 1,
         source_entity_type: crate::combat_log::EntityType::Player,
-        source_name: crate::context::IStr::default(),
+        source_name: crate::context::empty_istr(),
         source_npc_id: 0,
         target_id: 0,
-        target_name: crate::context::IStr::default(),
+        target_name: crate::context::empty_istr(),
         target_entity_type: crate::combat_log::EntityType::Player,
         target_npc_id: 0,
         timestamp: now(),
@@ -575,13 +578,13 @@ fn test_cancel_on_timer() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 444,
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: start + chrono::Duration::milliseconds(1000),
@@ -589,9 +592,12 @@ fn test_cancel_on_timer() {
         Some(&enc2),
     );
 
+    // Timer A shows its X for one GCD beside the running Timer B
     let active = manager.active_timers();
-    assert_eq!(active.len(), 1, "Only Timer B should remain");
-    assert_eq!(active[0].name, "Timer B");
+    let running: Vec<_> = active.iter().filter(|t| !t.is_dropped()).collect();
+    assert_eq!(running.len(), 1, "Only Timer B should still run");
+    assert_eq!(running[0].name, "Timer B");
+    assert!(active.iter().any(|t| t.name == "Timer A" && t.is_dropped()));
 }
 
 #[test]
@@ -614,13 +620,13 @@ fn test_wrong_ability_does_not_trigger() {
     // Wrong ability ID
     let signal = GameSignal::AbilityActivated {
         ability_id: 99999, // Different ID
-        ability_name: crate::context::IStr::default(),
+        ability_name: crate::context::empty_istr(),
         source_id: 1,
         source_entity_type: crate::combat_log::EntityType::Player,
-        source_name: crate::context::IStr::default(),
+        source_name: crate::context::empty_istr(),
         source_npc_id: 0,
         target_id: 0,
-        target_name: crate::context::IStr::default(),
+        target_name: crate::context::empty_istr(),
         target_entity_type: crate::combat_log::EntityType::Player,
         target_npc_id: 0,
         timestamp: now(),
@@ -707,13 +713,13 @@ fn test_timer_expires_triggers_chain() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 999999, // Non-matching ability just to advance time
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: after_expiry,
@@ -754,13 +760,13 @@ fn test_timer_expires_without_chain() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 999999,
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: after_expiry,
@@ -995,9 +1001,25 @@ fn test_any_phase_change_cancel_trigger() {
         },
         None,
     );
+    // a cancelled bar stays dimmed with an X for one GCD, then leaves
+    let active = manager.active_timers();
+    assert_eq!(active.len(), 1, "the cancelled bar shows its X");
+    assert!(active[0].is_dropped());
+    assert_eq!(manager.canceled_timer_ids(), ["ability_timer"]);
+    manager.handle_signal(
+        &GameSignal::PhaseChanged {
+            boss_id: "test_boss".to_string(),
+            old_phase: Some("phase_2".to_string()),
+            new_phase: "phase_3".to_string(),
+            timestamp: now() + chrono::Duration::milliseconds(500),
+        },
+        None,
+    );
+    assert!(manager.canceled_timer_ids().is_empty(), "an X is not cancelled again");
+    manager.tick_at(now() + chrono::Duration::milliseconds(1600), None);
     assert!(
         manager.active_timers().is_empty(),
-        "Timer with AnyPhaseChange cancel_trigger should be canceled on phase change"
+        "Timer with AnyPhaseChange cancel_trigger should be gone after its X"
     );
 }
 
@@ -1191,13 +1213,13 @@ fn test_multi_timer_chain_a_b_c() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 0,
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: t1,
@@ -1214,13 +1236,13 @@ fn test_multi_timer_chain_a_b_c() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 0,
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: t2,
@@ -1237,13 +1259,13 @@ fn test_multi_timer_chain_a_b_c() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 0,
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: t3,
@@ -1307,13 +1329,13 @@ fn test_cancel_on_timer_with_chain() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 0,
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: after_expiry,
@@ -1323,8 +1345,10 @@ fn test_cancel_on_timer_with_chain() {
     manager.tick(None);
 
     let active = manager.active_timers();
-    assert_eq!(active.len(), 1, "Only Timer C should remain (Timer B canceled)");
-    assert_eq!(active[0].name, "Timer C");
+    let running: Vec<_> = active.iter().filter(|t| !t.is_dropped()).collect();
+    assert_eq!(running.len(), 1, "Only Timer C should still run (Timer B canceled)");
+    assert_eq!(running[0].name, "Timer C");
+    assert!(active.iter().any(|t| t.name == "Timer B" && t.is_dropped()));
 }
 
 #[test]
@@ -1355,13 +1379,13 @@ fn test_timer_refresh_resets_expiration() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 12345,
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: start_time,
@@ -1379,13 +1403,13 @@ fn test_timer_refresh_resets_expiration() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 12345,
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: t1,
@@ -1432,13 +1456,13 @@ fn test_timer_no_refresh_when_disabled() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 12345,
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: start_time,
@@ -1453,13 +1477,13 @@ fn test_timer_no_refresh_when_disabled() {
     manager.handle_signal(
         &GameSignal::AbilityActivated {
             ability_id: 12345,
-            ability_name: crate::context::IStr::default(),
+            ability_name: crate::context::empty_istr(),
             source_id: 1,
             source_entity_type: crate::combat_log::EntityType::Player,
-            source_name: crate::context::IStr::default(),
+            source_name: crate::context::empty_istr(),
             source_npc_id: 0,
             target_id: 0,
-            target_name: crate::context::IStr::default(),
+            target_name: crate::context::empty_istr(),
             target_entity_type: crate::combat_log::EntityType::Player,
             target_npc_id: 0,
             timestamp: t1,

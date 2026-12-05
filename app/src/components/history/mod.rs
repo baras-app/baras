@@ -6,6 +6,7 @@
 //! data lazily; the backend keeps every index, this module only ever holds
 //! compact rows.
 
+mod boss_splash;
 mod challenge_bests;
 mod challenge_table;
 mod charts;

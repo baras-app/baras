@@ -40,6 +40,18 @@ impl CombatService {
         // Custom definitions: user's config directory
         let custom_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
 
+        // Once: edits made to the old Revan/Corruptor Zero move aside so they stay on the legacy timers
+        if let (Some(bundled), Some(user)) = (&bundled_dir, &custom_dir) {
+            match baras_core::boss::migrate_legacy_customs(bundled, user) {
+                Ok(0) => {}
+                Ok(n) => tracing::info!(
+                    files = n,
+                    "Moved custom edits of reworked bosses to legacy custom files"
+                ),
+                Err(e) => warn!(error = %e, "Failed to move custom edits of reworked bosses"),
+            }
+        }
+
         let mut index = baras_core::boss::AreaIndex::new();
 
         // Build index from bundled directory
@@ -101,14 +113,15 @@ impl CombatService {
 
     /// Load boss definitions for a specific area, merging with custom overlays
     pub(super) fn load_area_definitions(&self, area_id: i64) -> Option<Vec<BossEncounterDefinition>> {
-        use baras_core::boss::load_bosses_with_custom;
+        use baras_core::boss::load_bosses_with_custom_legacy;
 
         let entry = self.area_index.get(&area_id)?;
 
         // User custom directory for overlay files
         let user_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
+        let legacy = !self.shared.dynamic_timers.load(Ordering::Relaxed);
 
-        match load_bosses_with_custom(&entry.file_path, user_dir.as_deref()) {
+        match load_bosses_with_custom_legacy(&entry.file_path, user_dir.as_deref(), legacy) {
             Ok(bosses) => Some(bosses),
             Err(e) => {
                 warn!(

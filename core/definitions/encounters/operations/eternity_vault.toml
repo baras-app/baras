@@ -84,6 +84,81 @@ color = [255, 128, 0, 255]
 icon_ability_id = 2508681807659008
 is_alert = true
 
+# ─── Reactive drafts: zero follows the boss model (eternity_vault.model.json) ───
+# Triggers are the logged HP trigger casts (95 / 75 / 40 / 10 / 2.5%); the duration is the
+# data value, used as is by a player who does not log the droid's casts.
+
+[[boss.timer]]
+id = "xrr3_shockwave"
+name = "Shockwave"
+trigger = { type = "ability_cast", abilities = [2138743389552640, 2138734799618048, 2068670998118400, 2138674670075904], source = "boss" }
+duration_secs = 1.5
+difficulties = ["veteran"]
+wait_for_ability = [2508510008967168, 2508793476808704]
+color = [255, 128, 0, 255]
+icon_ability_id = 2508510008967168
+
+[[boss.timer]]
+id = "xrr3_swipe_seq"
+name = "Swipe"
+trigger = { type = "ability_cast", abilities = [2138743389552640, 2138734799618048, 2068670998118400, 2138674670075904], source = "boss" }
+duration_secs = 4.5
+difficulties = ["veteran"]
+wait_for_ability = [2508514303934464, 2508797771776000]
+color = [224, 27, 36, 255]
+icon_ability_id = 2508514303934464
+
+[[boss.timer]]
+id = "xrr3_salvo"
+name = "Missile Salvo"
+trigger = { type = "ability_cast", abilities = [2138743389552640, 2138734799618048, 2068670998118400], source = "boss" }
+duration_secs = 7.5
+difficulties = ["veteran"]
+wait_for_ability = [2508436994523136, 2508729052299264]
+color = [145, 65, 172, 255]
+icon_ability_id = 2508436994523136
+
+[[boss.timer]]
+id = "xrr3_burn_salvo"
+name = "Missile Salvo"
+trigger = { type = "ability_cast", abilities = [2138674670075904], source = "boss" }
+duration_secs = 7.5
+difficulties = ["veteran"]
+wait_for_ability = [2508441289490432, 2508733347266560]
+color = [145, 65, 172, 255]
+icon_ability_id = 2508441289490432
+
+[[boss.timer]]
+id = "xrr3_swipe"
+name = "Swipe"
+# started by its own cast, and by the casts that lead back into the swipe stages (model sets the time)
+trigger = { type = "ability_cast", abilities = [
+  2508518598901760, 2508802066743296,
+  2508436994523136, 2508729052299264, 2508441289490432, 2508733347266560,
+  2138743389552640, 2138734799618048, 2068670998118400, 2138674670075904,
+], source = "boss" }
+duration_secs = 21.0
+difficulties = ["veteran"]
+can_be_refreshed = true
+wait_for_ability = [2508518598901760, 2508802066743296]
+color = [224, 27, 36, 255]
+icon_ability_id = 2508518598901760
+
+[[boss.timer]]
+id = "xrr3_missiles"
+name = "Missiles"
+# started by its own cast and by a Salvo (the stage after it is known from the Salvo cast)
+trigger = { type = "ability_cast", abilities = [
+  2508419814653952, 2508716167397376,
+  2508436994523136, 2508729052299264, 2508441289490432, 2508733347266560,
+], source = "boss" }
+duration_secs = 40.0
+difficulties = ["veteran"]
+can_be_refreshed = true
+wait_for_ability = [2508419814653952, 2508716167397376]
+color = [53, 132, 228, 255]
+icon_ability_id = 2508419814653952
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Gharj
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -151,9 +226,10 @@ id = "gharj_pulverizing_slam"
 name = "Pulverizing Slam"
 trigger = { type = "ability_cast", abilities = [2508411224719360, 2053071676899328, 2508935210729472, 2509111304388608] }
 duration_secs = 14.0
+# reactive (veteran ids): zero follows the boss model
+wait_for_ability = [2508385454915584, 2508943800664064]
 color = [224, 118, 29, 255]
 icon_ability_id = 2508892261056512
-cancel_trigger = { type = "timer_expires", timer_id = "gharj_platform_collapse" }
 
 [[boss.timer]]
 id = "gharj_jump"
@@ -169,6 +245,40 @@ duration_secs = 34.0
 color = [224, 31, 29, 255]
 icon_ability_id = 2508905145958400
 difficulties = ["veteran"]
+
+# ─── Reactive drafts: zero follows the boss model (eternity_vault.model.json) ───
+# Every HP trigger runs the same script: stage 4 at +3s (lizards, fast smashes), Leap stage at +24s.
+[[boss.timer]]
+id = "gharj_leap"
+name = "Leap"
+trigger = { type = "ability_cast", abilities = [
+  3592276286636032,
+  3592280581603328,
+  3592284876570624,
+  3592654243758080,
+  3592688603496448,
+], source = "boss" }
+duration_secs = 24.0
+difficulties = ["veteran"]
+wait_for_ability = [2508394044850176, 2509081239617536]
+color = [53, 132, 228, 255]
+icon_ability_id = 2508394044850176
+
+# The Leap sets stage 2 at +8s: the first Leaping Smash on the new platform
+[[boss.timer]]
+id = "gharj_leaping_smash"
+name = "Leaping Smash"
+# also restarted by its own cast: a slow group sees a second one on the same platform
+trigger = { type = "ability_cast", abilities = [
+  2508394044850176, 2509081239617536,
+  2508411224719360, 2509111304388608,
+], source = "boss" }
+duration_secs = 8.0
+can_be_refreshed = true
+difficulties = ["veteran"]
+wait_for_ability = [2508411224719360, 2509111304388608]
+color = [145, 65, 172, 255]
+icon_ability_id = 2508411224719360
 
 [[boss]]
 id = "pylons"
@@ -308,6 +418,8 @@ label = "Transition"
 
 
 # ─── Phases ───────────────────────────────────────────────────────────────────
+# Each phase has a trigger every player logs (boss health, an add appearing) beside Soa's own
+# cast, which only a player engaged with him logs. preceded_by keeps later laps from re-entering.
 [[boss.phases]]
 id = "p1"
 name = "Top Platform"
@@ -316,22 +428,38 @@ start_trigger = { type = "combat_start" }
 [[boss.phases]]
 id = "p2"
 name = "Transition"
-start_trigger = { type = "ability_cast", abilities = [2137966000472064] }
+preceded_by = "p1"
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2137966000472064] },
+  { type = "boss_hp_below", hp_percent = 75.0 },
+] }
 
 [[boss.phases]]
 id = "p4"
 name = "Middle Platform"
-start_trigger = { type = "ability_cast", abilities = [2025528051630080] }
+preceded_by = "p2"
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2025528051630080] },
+  { type = "npc_appears", selector = [2025330483134464, 2289831749091328, 2289488151707648, 2290093742096384] },
+] }
 
 [[boss.phases]]
 id = "p5"
 name = "Transition"
-start_trigger = { type = "ability_cast", abilities = [2138051899817984] }
+preceded_by = "p4"
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2138051899817984] },
+  { type = "boss_hp_below", hp_percent = 30.0 },
+] }
 
 [[boss.phases]]
 id = "p6"
 name = "Ground"
-start_trigger = { type = "ability_cast", abilities = [2482912003883008] }
+preceded_by = "p5"
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [1975835280015360, 2482912003883008] },
+  { type = "npc_appears", selector = [2025330483134464, 2289831749091328, 2289488151707648, 2290093742096384] },
+] }
 
 [[boss.timer]]
 id = "soa_transistion"
@@ -348,13 +476,26 @@ cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_ended", phase_id = "p5" },
 ] }
 
+# The first Mind Trap of the floor comes as the platforms end
+[[boss.timer]]
+id = "soa_first_mind_trap"
+name = "First Mind Trap"
+trigger = { type = "timer_expires", timer_id = "soa_transistion" }
+duration_secs = 0.0
+is_alert = true
+alert_text = "Mind Trap"
+color = [33, 224, 223, 255]
+icon_ability_id = 2025528051630080
+
 # ─── P4 Timers (Middle Platform) ──────────────────────────────────────────────
 [[boss.timer]]
 id = "soa_mind_trap_p4"
 name = "Mind Trap (Mid)"
 display_text = "Mind Trap"
-trigger = { type = "ability_cast", abilities = [2025528051630080] }
+trigger = { type = "ability_cast", abilities = [2025528051630080, 1790412951912448] }
 duration_secs = 38.0
+can_be_refreshed = true
+wait_for_ability = [2025528051630080]
 color = [33, 224, 223, 255]
 icon_ability_id = 2025528051630080
 cancel_trigger = { type = "phase_ended", phase_id = "p4" }
@@ -362,8 +503,10 @@ cancel_trigger = { type = "phase_ended", phase_id = "p4" }
 [[boss.timer]]
 id = "soa_ball_lightning_p4"
 name = "Ball Lightning"
-trigger = { type = "ability_cast", abilities = [2076298860036096] }
+trigger = { type = "ability_cast", abilities = [2076298860036096, 2025528051630080, 1790412951912448] }
 duration_secs = 19.0
+can_be_refreshed = true
+wait_for_ability = [2076298860036096]
 color = [224, 176, 33, 255]
 icon_ability_id = 2523203092086784
 cancel_trigger = { type = "phase_ended", phase_id = "p4" }
@@ -371,8 +514,10 @@ cancel_trigger = { type = "phase_ended", phase_id = "p4" }
 [[boss.timer]]
 id = "soa_force_cyclone"
 name = "Force Cyclone"
-trigger = { type = "ability_cast", abilities = [1790412951912448] }
+trigger = { type = "ability_cast", abilities = [1790412951912448, 2025528051630080] }
 duration_secs = 38.0
+can_be_refreshed = true
+wait_for_ability = [1790412951912448]
 color = [158, 29, 224, 255]
 icon_ability_id = 1790412951912448
 cancel_trigger = { type = "phase_ended", phase_id = "p4" }
@@ -395,28 +540,32 @@ difficulties = ["veteran"]
 id = "soa_mind_trap_p6"
 name = "Mind Trap (Ground)"
 display_text = "Mind Trap"
-trigger = { type = "ability_cast", abilities = [2482912003883008] }
+trigger = { type = "ability_cast", abilities = [2482912003883008, 2482985018327040, 2480962088730624, 1975835280015360] }
 duration_secs = 23.0
+can_be_refreshed = true
+wait_for_ability = [2482912003883008]
 color = [230, 97, 0, 255]
 icon_ability_id = 2025528051630080
-cancel_trigger = { type = "effect_applied", effects = [2480962088730880] }
+# the model follows Soa through the pylon stun: no cancel on Vulnerable
 
 [[boss.timer]]
 id = "soa_ball_lightning_p6"
 name = "Ball Lightning"
-trigger = { type = "ability_cast", abilities = [2482985018327040] }
+trigger = { type = "ability_cast", abilities = [2482985018327040, 2482912003883008, 2480962088730624, 1975835280015360] }
 duration_secs = 16.5
+can_be_refreshed = true
+wait_for_ability = [2482985018327040]
 color = [224, 176, 33, 255]
 icon_ability_id = 2523203092086784
 
 [[boss.timer]]
-id = "soa_mind_trap_recovery"
-name = "Mind Trap Recovery (Ground)"
-display_text = "Mind Trap"
-trigger = { type = "effect_removed", effects = [2480962088730880] }
-duration_secs = 13.5
-color = [33, 224, 220, 255]
-icon_ability_id = 2025528051630080
+id = "soa_vulnerable"
+name = "Vulnerable"
+trigger = { type = "effect_applied", effects = [2480962088730880] }
+# lasts 12s; the game re-applies it for a moment as it ends, and a running timer ignores that trigger
+duration_secs = 13.0
+color = [46, 194, 126, 255]
+icon_ability_id = 2480962088730624
 
 [[boss.timer]]
 id = "soa_pylon"

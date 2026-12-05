@@ -147,15 +147,27 @@ pub struct AppConfig {
     #[serde(default)]
     pub overlay_settings: OverlaySettings,
     #[serde(default)]
+    pub overlay_behavior: crate::OverlayBehavior,
+    #[serde(default)]
     pub hotkeys: HotkeySettings,
     #[serde(default)]
     pub profiles: Vec<OverlayProfile>,
     #[serde(default)]
     pub active_profile_name: Option<String>,
+    /// Moving the profiles into their own files failed this session: `config.toml` keeps
+    /// holding them (and the live overlay settings) until a later launch moves them
+    #[serde(skip)]
+    pub profiles_pending_migration: bool,
+    /// Context of the last profile auto-switch decision: an unchanged context after a relog or
+    /// restart leaves a hand-picked profile alone
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_profile_context: Option<crate::ProfileContext>,
     #[serde(default)]
     pub parsely: ParselySettings,
     #[serde(default)]
     pub audio: AudioSettings,
+    #[serde(default)]
+    pub timer_display: crate::TimerDisplay,
     #[serde(default)]
     pub show_only_bosses: bool,
     /// Hide Parsely percentile badges in the Data Explorer (display only)
@@ -243,11 +255,6 @@ pub struct AppConfig {
     #[serde(default)]
     pub overview_columns: crate::OverviewLayouts,
 
-    /// Default profile name per role for auto-switching on discipline change.
-    /// Keys are role names: "Tank", "Healer", "Dps".
-    #[serde(default)]
-    pub default_profile_per_role: std::collections::HashMap<String, String>,
-
     /// Write the crops handed to OCR, and what came back, to disk on every
     /// detection. Off by default: it is what makes a bad reading diagnosable,
     /// at the cost of a few dozen PNGs per press.
@@ -296,6 +303,15 @@ impl AppConfig {
     pub fn keep_backend_owned(&mut self, current: &AppConfig) {
         self.archive_directory = current.archive_directory.clone();
         self.archive_move_from = current.archive_move_from.clone();
+        // Profiles change only through the profile commands and auto-switching. A save read
+        // before a switch carries the old profile's layout: keep the switched-to one's.
+        if self.active_profile_name != current.active_profile_name {
+            self.overlay_settings = current.overlay_settings.clone();
+        }
+        self.profiles = current.profiles.clone();
+        self.active_profile_name = current.active_profile_name.clone();
+        self.profiles_pending_migration = current.profiles_pending_migration;
+        self.last_profile_context = current.last_profile_context.clone();
     }
 
     /// Create a new AppConfig with the specified log directory.
@@ -312,11 +328,15 @@ impl AppConfig {
             replay_map_downloads: false,
             web_overlay_enabled: false,
             overlay_settings: OverlaySettings::default(),
+            overlay_behavior: Default::default(),
             hotkeys: HotkeySettings::default(),
             profiles: Vec::new(),
             active_profile_name: None,
+            profiles_pending_migration: false,
+            last_profile_context: None,
             parsely: ParselySettings::default(),
             audio: AudioSettings::default(),
+            timer_display: crate::TimerDisplay::default(),
             show_only_bosses: false,
             hide_percentiles: false,
             show_log_ids: false,
@@ -337,7 +357,6 @@ impl AppConfig {
             clears_tiers: [true; 3],
             data_explorer_auto_live: false,
             overview_columns: Default::default(),
-            default_profile_per_role: std::collections::HashMap::new(),
             ocr_debug_dump: false,
             ocr_enabled: true,
             ocr_debug_max_dumps: 100,

@@ -2,8 +2,8 @@ use super::*;
 use crate::context::{empty_istr, intern};
 use crate::game_data::{defense_type, effect_id, effect_type_id};
 use chrono::{Days, NaiveDateTime, NaiveTime};
-use memchr::memchr_iter;
 use memchr::{memchr, memmem};
+use memchr::{memchr_iter, memchr2_iter};
 use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -98,32 +98,32 @@ impl LogParser {
     pub fn parse_line(&self, line_number: u64, _line: &str) -> Option<CombatEvent> {
         let b = _line.as_bytes();
 
-        // Use fixed arrays instead of Vec to avoid heap allocation
+        // Top-level `[...]` groups only: names can hold their own brackets (`Asleep [Any]`)
         let mut brackets = [0usize; 5];
         let mut end_brackets = [0usize; 5];
-        let mut bracket_count = 0;
-        let mut end_bracket_count = 0;
+        let mut count = 0;
+        let mut depth = 0u8;
 
-        for pos in memchr_iter(b'[', b) {
-            if bracket_count < 5 {
-                brackets[bracket_count] = pos;
-                bracket_count += 1;
+        for pos in memchr2_iter(b'[', b']', b) {
+            if b[pos] == b'[' {
+                if depth == 0 {
+                    if count == 5 {
+                        return None; // More than 5 groups = invalid
+                    }
+                    brackets[count] = pos;
+                }
+                depth += 1;
             } else {
-                return None; // More than 5 brackets = invalid
-            }
-        }
-
-        for pos in memchr_iter(b']', b) {
-            if end_bracket_count < 5 {
-                end_brackets[end_bracket_count] = pos;
-                end_bracket_count += 1;
-            } else {
-                return None;
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    end_brackets[count] = pos;
+                    count += 1;
+                }
             }
         }
 
         // guard against invalid lines
-        if bracket_count != 5 || end_bracket_count != 5 {
+        if count != 5 || depth != 0 {
             return None;
         }
 
@@ -437,15 +437,15 @@ impl LogParser {
                     && memchr(b'(', segment.as_bytes()).is_some()
                 {
                     LogParser::parse_charges(segment)
-                } else if effect_type_id == effect_type_id::SPEND {
-                    // Spend lines carry the amount as "(10.0)"
+                } else if effect_type_id == effect_type_id::SPEND || effect_type_id == effect_type_id::RESTORE {
+                    // Spend and Restore lines carry the amount as "(10.0)"
                     let bytes = segment.as_bytes();
-                    let spend = memchr(b'(', bytes)
+                    let resource_amount = memchr(b'(', bytes)
                         .zip(memchr(b')', bytes))
                         .and_then(|(s, e)| segment.get(s + 1..e)?.trim().parse::<f32>().ok())
                         .unwrap_or_default();
                     Some(Details {
-                        spend,
+                        resource_amount,
                         ..Default::default()
                     })
                 } else {

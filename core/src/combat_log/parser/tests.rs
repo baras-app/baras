@@ -331,5 +331,24 @@ fn test_parse_spend_amount() {
     let line = "[14:46:11.444] [@Wolfilla#690062569980503|(472.82,2438.79,301.46,-4.31)|(442134/442134)] [=] [] [Spend {836045448945473}: Force {836045448938502}] (44.0)";
     let event = parser.parse_line(1, line).expect("spend line should parse");
     assert_eq!(event.effect.type_id, effect_type_id::SPEND);
-    assert_eq!(event.details.spend, 44.0);
+    assert_eq!(event.details.resource_amount, 44.0);
+}
+
+#[test]
+fn test_parse_restore_amount() {
+    let parser = test_parser();
+    let line = "[20:28:15.936] [@Sirissca#689959170838727|(247.69,-649.66,34.00,-8.35)|(443782/443782)] [=] [] [Restore {836045448945476}: energy {836045448938503}] (2.0)";
+    let event = parser.parse_line(1, line).expect("restore line should parse");
+    assert_eq!(event.effect.type_id, effect_type_id::RESTORE);
+    assert_eq!(event.details.resource_amount, 2.0);
+}
+
+#[test]
+fn test_parse_bracketed_effect_name() {
+    let parser = test_parser();
+    let line = "[23:35:51.353] [Pirate Cannoneer {3429844918468608}:1175000005252|(1361.20,187.92,356.51,30.49)|(0/403023)] [@Pretzel Man#690142277152030|(1356.93,198.26,356.49,-22.32)|(443782/443782)] [Concussive Round {3497868610502656}] [ApplyEffect {836045448945477}: Asleep [Any] {3497868610502926}]";
+    let event = parser.parse_line(1, line).expect("bracketed effect name should parse");
+    assert_eq!(event.effect.effect_id, 3497868610502926);
+    assert_eq!(resolve(event.effect.effect_name), "Asleep [Any]");
+    assert_eq!(event.action.action_id, 3497868610502656);
 }

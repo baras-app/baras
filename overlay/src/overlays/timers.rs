@@ -11,7 +11,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{IconBarRow, ProgressBar, RowIcon, colors, lighten_color};
+use crate::widgets::{IconBarRow, ProgressBar, RowIcon, colors, darken_color};
 
 /// A single timer entry for display
 #[derive(Debug, Clone)]
@@ -28,6 +28,12 @@ pub struct TimerEntry {
     pub icon_ability_id: Option<u64>,
     /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
     pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
+    /// A model-driven bar that ran out while the boss has yet to cast: held at zero as "~0"
+    pub upcoming: bool,
+    /// Shaded "could land now" zone before the zero, in seconds (0 = none)
+    pub window_secs: f32,
+    /// Cancelled: the slot shows an X for one GCD
+    pub dropped: bool,
 }
 
 impl TimerEntry {
@@ -39,9 +45,41 @@ impl TimerEntry {
         (self.remaining_secs / self.total_secs).clamp(0.0, 1.0)
     }
 
+    /// A bar with a window counts to an approximate time: its countdown reads "~"
+    pub fn is_approximate(&self) -> bool {
+        self.window_secs > 0.0
+    }
+
+    /// The shaded zone as a share of the bar
+    pub fn window_fraction(&self) -> f32 {
+        self.share(self.window_secs)
+    }
+
+    /// One boss GCD as a share of the bar (a window cell)
+    pub fn gcd_fraction(&self) -> f32 {
+        self.share(baras_types::BOSS_GCD_SECS)
+    }
+
+    fn share(&self, secs: f32) -> f32 {
+        if self.total_secs <= 0.0 {
+            return 0.0;
+        }
+        (secs / self.total_secs).clamp(0.0, 1.0)
+    }
+
     /// Format remaining time as MM:SS or S.s
     pub fn format_time(&self, european: bool) -> String {
-        baras_types::formatting::format_countdown(self.remaining_secs, "", "0:00", european)
+        if self.dropped {
+            return String::new();
+        }
+        if self.upcoming {
+            return "~0".to_string();
+        }
+        let time = baras_types::formatting::format_countdown(self.remaining_secs, "", "0:00", european);
+        match self.is_approximate() {
+            true => format!("~{time}"),
+            false => time,
+        }
     }
 }
 
@@ -110,12 +148,27 @@ const BASE_HEIGHT: f32 = 150.0;
 const BASE_BAR_HEIGHT: f32 = 18.0;
 const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
-/// How much an emphasized timer's bar is lightened (0-1)
-const EMPHASIS_LIGHTEN: f32 = 0.35;
-/// The flash on entering the emphasis window: peak lightening, and how long
-/// it takes to settle to `EMPHASIS_LIGHTEN`
-const EMPHASIS_FLASH_LIGHTEN: f32 = 0.85;
-const EMPHASIS_FLASH_SECS: f32 = 0.4;
+/// Above this perceived brightness (0-1) a bar is light, and its window outline turns dark
+const LIGHT_BAR: f32 = 0.6;
+
+/// The window outline: the text colour on dark and mid bars, black on light ones
+fn window_outline(bar: tiny_skia::Color, text: tiny_skia::Color) -> tiny_skia::Color {
+    let brightness = 0.299 * bar.red() + 0.587 * bar.green() + 0.114 * bar.blue();
+    if brightness > LIGHT_BAR {
+        tiny_skia::Color::BLACK
+    } else {
+        text
+    }
+}
+
+/// A cancelled bar: how much it is darkened, and its text's opacity
+const DROPPED_DARKEN: f32 = 0.55;
+const DROPPED_TEXT_ALPHA: f32 = 0.55;
+
+fn dim(mut color: tiny_skia::Color) -> tiny_skia::Color {
+    color.set_alpha(color.alpha() * DROPPED_TEXT_ALPHA);
+    color
+}
 
 fn sample_timers(n: usize) -> Vec<TimerEntry> {
     const REMAINING: [f32; 3] = [45.0, 24.0, 6.0];
@@ -127,8 +180,16 @@ fn sample_timers(n: usize) -> Vec<TimerEntry> {
             color: [90, 140, 200, 255],
             icon_ability_id: Some(SAMPLE_ICON_ID),
             icon: Some(sample_icon()),
+            upcoming: false,
+            window_secs: 0.0,
+            dropped: false,
         })
         .collect()
+}
+
+/// Soonest first
+fn sort_entries(entries: &mut [TimerEntry]) {
+    entries.sort_by(|a, b| a.remaining_secs.total_cmp(&b.remaining_secs));
 }
 
 /// Timer bar overlay
@@ -189,9 +250,7 @@ impl TimerOverlay {
         // Sort entries soonest-first so max_display retains the most urgent
         // timers; rendering order is reversed below when stacking from bottom.
         if self.config.sort_by_remaining {
-            self.data
-                .entries
-                .sort_by(|a, b| a.remaining_secs.partial_cmp(&b.remaining_secs).unwrap());
+            sort_entries(&mut self.data.entries);
         }
 
         // Compute content height for dynamic background
@@ -261,27 +320,15 @@ impl TimerOverlay {
             entries.iter().take(max_display).collect()
         };
 
-        let emphasis_secs = self.config.emphasize_under_secs;
         for entry in visible {
-            // Last seconds: the bar flashes bright on entering the window, then stays lightened
-            let mut bar_color = color_from_rgba(entry.color);
-            if entry.remaining_secs > 0.0 && entry.remaining_secs <= emphasis_secs {
-                // 1 on entering the window, 0 once the flash is over (or animations are off)
-                let flash = if crate::animation::is_enabled() {
-                    1.0 - ((emphasis_secs - entry.remaining_secs) / EMPHASIS_FLASH_SECS).min(1.0)
-                } else {
-                    0.0
-                };
-                let lighten = EMPHASIS_LIGHTEN + (EMPHASIS_FLASH_LIGHTEN - EMPHASIS_LIGHTEN) * flash;
-                bar_color = lighten_color(bar_color, lighten);
-            }
+            let bar_color = color_from_rgba(entry.color);
             let time_text = entry.format_time(self.european_number_format);
 
             let icon = match entry.icon_ability_id {
                 Some(id) => RowIcon::lookup(id, row.icon_px(), entry.icon.as_deref()),
                 None => RowIcon::None,
             };
-            let bar = ProgressBar::new(&entry.name, entry.progress())
+            let mut bar = ProgressBar::new(&entry.name, entry.progress())
                 .with_fill_color(bar_color)
                 .with_bg_color(colors::dps_bar_bg())
                 .with_text_color(font_color)
@@ -289,6 +336,19 @@ impl TimerOverlay {
                 .with_bold_text()
                 .with_gradient(self.config.bar_gradient)
                 .with_text_glow();
+            if entry.dropped {
+                // held still and dimmed, the X where its time was
+                bar = bar
+                    .with_fill_color(darken_color(bar_color, DROPPED_DARKEN))
+                    .with_text_color(dim(font_color))
+                    .with_cross(font_color);
+            } else if entry.window_secs > 0.0 {
+                bar = bar.with_window(
+                    entry.window_fraction(),
+                    entry.gcd_fraction(),
+                    window_outline(bar_color, font_color),
+                );
+            }
             row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
             if let Some(c) = border {
                 row.outline(&mut self.frame, y, 0.8 * scale, c);
@@ -342,5 +402,52 @@ impl Overlay for TimerOverlay {
 
     fn frame_mut(&mut self) -> &mut OverlayFrame {
         &mut self.frame
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(name: &str, remaining_secs: f32) -> TimerEntry {
+        TimerEntry {
+            name: name.into(),
+            remaining_secs,
+            total_secs: 30.0,
+            color: [0; 4],
+            icon_ability_id: None,
+            icon: None,
+            upcoming: false,
+            window_secs: 0.0,
+            dropped: false,
+        }
+    }
+
+    #[test]
+    fn window_outline_contrasts_with_the_bar() {
+        let white = tiny_skia::Color::WHITE;
+        let dark_red = tiny_skia::Color::from_rgba8(200, 50, 50, 255);
+        let yellow = tiny_skia::Color::from_rgba8(255, 180, 50, 255);
+        assert_eq!(window_outline(dark_red, white), white);
+        assert_ne!(window_outline(yellow, white), white, "a light bar gets a dark outline");
+    }
+
+    #[test]
+    fn a_bar_with_a_window_reads_approximate() {
+        let plain = entry("plain", 4.0);
+        let mut shaded = entry("shaded", 4.0);
+        shaded.window_secs = 1.5;
+        assert!(!plain.format_time(false).starts_with('~'));
+        assert_eq!(shaded.format_time(false), format!("~{}", plain.format_time(false)));
+        shaded.upcoming = true;
+        assert_eq!(shaded.format_time(false), "~0");
+    }
+
+    #[test]
+    fn dropped_entry_keeps_its_bar() {
+        let mut e = entry("dropped", 15.0);
+        e.dropped = true;
+        assert_eq!(e.progress(), 0.5, "the bar stays as it was, dimmed");
+        assert_eq!(e.format_time(false), "", "the X takes the time's place");
     }
 }

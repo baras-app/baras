@@ -17,7 +17,9 @@ mod display;
 mod dsl;
 mod overlay;
 mod query;
+mod role;
 mod serde_defaults;
+mod timer_display;
 mod ui_state;
 
 pub use appearance::*;
@@ -28,4 +30,6 @@ pub use dsl::*;
 pub use frame_style::{FrameStyle, FrameStyleOverride};
 pub use overlay::*;
 pub use query::*;
+pub use role::Role;
+pub use timer_display::*;
 pub use ui_state::*;

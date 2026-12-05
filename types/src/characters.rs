@@ -5,6 +5,8 @@
 //! (crew skills, guild, note, overrides) lives in `CharacterRecord`, stored
 //! in `~/.config/baras/characters.json`.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 /// Base class display names, Imperial first, in mirror order
@@ -110,6 +112,24 @@ pub struct CharacterRecord {
     pub note: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub manual_locks: Vec<ManualLock>,
+    /// Hand adjustment to the logged timers, by operation area id: positive
+    /// for timed runs cleared off-log, negative to discount logged ones
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub timers: BTreeMap<i64, i32>,
+}
+
+/// Timed runs (timers) of one operation: proven by the logs plus the hand adjustment
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct TimerCount {
+    pub area_id: i64,
+    pub logged: u32,
+    pub manual: i32,
+}
+
+impl TimerCount {
+    pub fn total(&self) -> u32 {
+        self.logged.saturating_add_signed(self.manual)
+    }
 }
 
 /// A class or role with its icon filename (resolved by the frontend registry)
@@ -160,6 +180,9 @@ pub struct CharacterRow {
     /// ISO 8601 local time of the newest log event; empty when never logged
     pub last_seen: String,
     pub lockouts: Vec<Lockout>,
+    /// Operations with logged timers or a hand adjustment
+    #[serde(default)]
+    pub timers: Vec<TimerCount>,
     /// Has a record in the store (not just discovered from logs)
     pub saved: bool,
     pub hidden: bool,
@@ -202,6 +225,9 @@ pub struct CharacterRoster {
     pub servers: Vec<String>,
     /// Operations seen in any log, sorted by name
     pub operations: Vec<OperationRef>,
+    /// Operations with a timed run, from the definitions, sorted by name
+    #[serde(default)]
+    pub timer_operations: Vec<OperationRef>,
     pub reset_hour_utc: u8,
     pub next_weekly_reset_ms: i64,
     pub next_daily_reset_ms: i64,

@@ -95,6 +95,8 @@ struct ReplayState {
     show_timer_log: Signal<bool>,
     /// The fight's timers and alerts, replayed once the box or the drawer is first shown
     timers: Signal<Option<ReplayTimers>>,
+    /// Model-driven bars replayed smoothed or raw; None until the user's setting is read
+    smoothed: Signal<Option<bool>>,
     /// None while the fight is still being fought
     encounter_idx: Option<u32>,
     /// The explorer's selected time range, played on a loop; None plays the whole fight
@@ -280,6 +282,7 @@ fn ReplayStage(
             show_timers: Signal::new(prefs.timers),
             show_timer_log: Signal::new(false),
             timers: Signal::new(None),
+            smoothed: Signal::new(None),
             encounter_idx,
             range: Signal::new(None),
             on_recap,

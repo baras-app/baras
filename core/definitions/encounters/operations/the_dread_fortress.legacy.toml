@@ -1,0 +1,171 @@
+# Corruptor Zero as of v2026.12.3, before dynamic boss timers. Used instead of the Corruptor Zero in the_dread_fortress.toml
+# when "Dynamic boss timers" is off (Settings, Boss Timers). Kept as shipped: do not edit for the new
+# timers, edit the_dread_fortress.toml instead.
+
+[[boss]]
+id = "corruptor_zero"
+parsely_slug = "corruptor-zero"
+name = "Corruptor Zero"
+difficulties = ["story", "veteran", "master"]
+map_pages = [
+    "the_dread_fortress__map_silo.webp",
+]
+
+[[boss.entities]]
+name = "Corruptor Zero"
+ids = [3273933310656512, 3303542815195136, 3303534225260544, 3303551405129728]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities]]
+name = "D-13 Corruption Droid"
+ids = [3282596259692544]
+is_boss = false
+
+[[boss.entities]]
+name = "D-15 Corruption Droid"
+ids = [3282639209365504]
+is_boss = false
+
+[[boss.timer]]
+id = "corruptor_zero_ranged_adds"
+name = "Ranged Adds"
+trigger = { type = "npc_appears", selector = ["D-13 Corruption Droid"] }
+duration_secs = 60.0
+color = [27, 158, 20, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "corruptor_zero_melee_adds"
+name = "Melee Adds"
+trigger = { type = "npc_appears", selector = ["D-15 Corruption Droid"] }
+duration_secs = 60.0
+color = [27, 158, 20, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "corruptor_zero_missile_barrage"
+name = "Missile Barrage"
+trigger = { type = "ability_cast", abilities = [3286483205095424] }
+icon_ability_id = 3286483205095424
+duration_secs = 15.0
+color = [125, 0, 0, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "corruptor_zero_heavy_slash"
+name = "Heavy Slash"
+trigger = { type = "ability_cast", abilities = [3286530449735680] }
+icon_ability_id = 3286530449735680
+duration_secs = 20.0
+color = [200, 0, 0, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "corruptor_zero_chest_laser"
+name = "Chest Laser"
+trigger = { type = "ability_cast", abilities = [3285409463271424] }
+icon_ability_id = 3285409463271424
+duration_secs = 15.0
+color = [255, 135, 0, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "corruptor_zero_beam_melee_mode"
+name = "Beam (Melee Mode)"
+display_text = "Overcharged Beam"
+trigger = { type = "effect_applied", effects = [3284760923209993] }
+duration_secs = 60.0
+color = [219, 96, 28, 255]
+icon_ability_id = 3284760923209993
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "corruptor_zero_gravity_ranged_mode"
+name = "Gravity - Ranged Mode Start"
+display_text = "Anti-Gravity Field"
+icon_ability_id = 3284760923209990
+duration_secs = 60.0
+color = [219, 30, 28, 255]
+difficulties = ["veteran", "master"]
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "effect_applied", effects = [
+    3284760923209990,
+  ] },
+] }
+
+[[boss.timer]]
+id = "corruptor_zero_concussion_mine"
+name = "Concussion Mine"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [
+    3321882325549056,
+  ] },
+  { type = "ability_cast", abilities = [
+    3344271990063104,
+  ] },
+] }
+icon_ability_id = 3321882325549056
+duration_secs = 21.5
+color = [255, 0, 111, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "corruptor_zero_gravity_delay"
+name = "Gravity Field (Delayed)"
+display_text = "Anti-Gravity Field"
+icon_ability_id = 3285972103987200
+duration_secs = 11.5
+color = [200, 200, 30, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3344271990063104]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "all_of"
+
+[[boss.timer.conditions.conditions]]
+type = "not"
+
+[boss.timer.conditions.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "corruptor_zero_gravity_field"
+operator = "gt"
+value = 11.5
+
+[[boss.timer.conditions.conditions]]
+type = "timer_time_remaining"
+timer_id = "corruptor_zero_beam_melee_mode"
+operator = "gte"
+value = 0.0
+
+[[boss.timer]]
+id = "corruptor_zero_gravity_field"
+name = "Gravity Field (Cooldown)"
+display_text = "Anti-Gravity Field"
+icon_ability_id = 3285972103987200
+duration_secs = 33.0
+color = [200, 200, 30, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3285972103987200]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "timer_started"
+timer_id = "corruptor_zero_gravity_delay"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "timer_started"
+timer_id = "corruptor_zero_gravity_ranged_mode"

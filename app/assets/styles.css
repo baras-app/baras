@@ -2699,17 +2699,49 @@ details[open] .collapsible-summary::before {
 
 /* profile-current styles removed — profile selector consolidated to header */
 
+/* Grows with its profiles (12 at most); the page scrolls */
 .profile-list {
   display: flex;
   flex-direction: column;
   gap: 0.35em;
   margin-bottom: 0.6em;
-  max-height: 180px;
-  overflow-y: auto;
+}
+
+.profile-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+.profile-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2em;
+  min-width: 0;
+}
+
+.profile-label .tag {
+  margin-left: 0.5em;
+  font-weight: 600;
+}
+
+.profile-conditions {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.profile-rules {
+  margin: 0.9em 0 0;
+  padding-left: 1.2em;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
 }
 
 .profile-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5em;
   min-height: 2.2em;
@@ -2877,39 +2909,14 @@ details[open] .collapsible-summary::before {
   color: var(--color-success);
 }
 
-/* ─── Role Default Profiles ─── */
+/* ─── Profile Auto-Switch ─── */
 
-.role-defaults-section {
-  display: grid;
-  grid-template-columns: 3.5em 1fr;
-  align-items: center;
-  gap: 0.35em 0.5em;
-}
-
-/* Rows flatten into the section grid so labels and selects align in columns */
-.role-default-row {
-  display: contents;
-}
-
-.role-default-label {
-  font-size: 0.8em;
-  color: var(--text-muted);
-}
-
-.role-default-select {
-  height: 2em;
-  padding: 0 0.4em;
-  background-color: var(--bg-card-input);
-  color: var(--text-primary);
-  border: 1px solid var(--border-medium);
+.auto-switch-editor {
+  margin: 0 0 0.3em 1em;
+  padding: 0.6em 0.7em;
+  background: var(--bg-light);
+  border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  font-size: 0.8em;
-  cursor: pointer;
-}
-
-.role-default-select:focus {
-  outline: none;
-  border-color: var(--swtor-blue);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────

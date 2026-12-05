@@ -194,6 +194,19 @@ pub struct TimerDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gcd_secs: Option<f32>,
 
+    /// Ability ids whose predicted cast this timer's zero follows (reactive boss model)
+    #[serde(default)]
+    pub wait_for_ability: Vec<u64>,
+
+    /// A near tie in the model's forecast (a higher-priority ability may go first) never moves the
+    /// bar earlier, only later
+    #[serde(default)]
+    pub hold_on_near_tie: bool,
+
+    /// Width of the outlined zone before the bar's zero, in boss GCDs (see the boss definition)
+    #[serde(default)]
+    pub window_gcds: Option<f32>,
+
     /// If true, timer holds at zero as "queued/ready" instead of being removed.
     /// The timer stays in active_timers with is_queued = true.
     #[serde(default)]

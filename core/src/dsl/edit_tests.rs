@@ -1,0 +1,81 @@
+use std::fs;
+
+use super::*;
+use crate::dsl::BossEncounterDefinition;
+
+fn temp(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("baras_edit_{name}_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn a_missing_file_has_no_entries_yet() {
+    let dir = temp("missing");
+    assert_eq!(
+        load_bosses_for_edit(&dir.join("op_custom.toml")).map(|b| b.len()),
+        Ok(0)
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_unreadable_file_refuses_the_edit() {
+    let dir = temp("broken");
+    let path = dir.join("op_custom.toml");
+    fs::write(&path, "[[boss]]\nid = \"rev\"\nname = ").unwrap();
+    assert!(load_bosses_for_edit(&path).is_err());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_file_with_a_dynamic_timer_conflict_still_opens_for_editing() {
+    let dir = temp("conflict");
+    let path = dir.join("op_custom.toml");
+    fs::write(
+        &path,
+        r#"[[boss]]
+id = "rev"
+name = "Rev"
+
+[[boss.timer]]
+id = "a"
+name = "A"
+trigger = { type = "combat_start" }
+duration_secs = 10.0
+wait_for_ability = [1]
+chains_to = "b"
+
+[[boss.timer]]
+id = "b"
+name = "B"
+trigger = { type = "combat_start" }
+duration_secs = 10.0
+"#,
+    )
+    .unwrap();
+    assert!(
+        crate::dsl::load_bosses_from_file(&path).is_err(),
+        "the live loader rejects it"
+    );
+    let bosses = load_bosses_for_edit(&path).unwrap();
+    assert_eq!(bosses[0].timers.len(), 2);
+    assert_eq!(bosses[0].dynamic_timer_conflicts(), vec!["a"]);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn only_an_entry_with_nothing_left_in_it_is_bare() {
+    let bare = BossEncounterDefinition {
+        id: "rev".into(),
+        name: "Rev".into(),
+        area_name: "Op".into(),
+        area_id: 7,
+        ..Default::default()
+    };
+    assert!(is_bare_boss_entry(&bare));
+    let mut notes = bare.clone();
+    notes.notes = Some("stack left".into());
+    assert!(!is_bare_boss_entry(&notes), "a boss-level edit is kept");
+}

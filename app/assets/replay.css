@@ -746,6 +746,43 @@
   opacity: 0.45;
 }
 
+/* A boss-model bar's "could land now" zone, from the bar's left edge */
+.replay-timer-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 2px;
+  /* outline only, as on the overlay: the bar and name underneath stay untouched */
+  color: var(--text-primary);
+  border: 1px solid currentColor;
+  box-sizing: border-box;
+  opacity: 0.35;
+  /* one cell per GCD, counted back from the zero (--cell: a GCD's share of the zone) */
+  background: repeating-linear-gradient(
+    to left,
+    transparent 0 calc(var(--cell, 100%) - 1px),
+    currentColor calc(var(--cell, 100%) - 1px) var(--cell, 100%)
+  );
+}
+
+.replay-timer-window.light {
+  color: #000;
+}
+
+/* The boss model dropped the ability: the bar holds still, dimmed, with an X for its time, for one GCD */
+.replay-timer-cross .replay-meter-bar {
+  opacity: 0.2;
+}
+
+.replay-timer-cross .replay-meter-name {
+  opacity: 0.55;
+}
+
+.replay-timer-cross .replay-meter-value {
+  font-weight: 700;
+}
+
 /* Ran out or canceled: stays a moment with the time it ended at */
 .replay-timer-ended {
   opacity: 0.55;

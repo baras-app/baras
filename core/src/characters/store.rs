@@ -88,6 +88,7 @@ impl CharacterStore {
         record.crew_skills.truncate(MAX_CREW_SKILLS);
         record.guild = record.guild.trim().to_string();
         record.note = record.note.trim().chars().take(CHARACTER_NOTE_MAX).collect();
+        record.timers.retain(|_, n| *n != 0);
 
         let key = character_key(&record.name, &record.server);
         if let Some(prev) = previous_key.filter(|p| *p != key) {

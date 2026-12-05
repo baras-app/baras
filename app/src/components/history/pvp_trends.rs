@@ -18,8 +18,9 @@ use wasm_bindgen::prelude::Closure;
 use baras_types::formatting;
 use baras_types::history::{PvpMatchRow, PvpStats};
 
+use super::charts::{axis_text, chart_title, chart_tooltip, grid_lines};
 use super::overview::short_ts;
-use super::pvp_zoom::PvpChartZoom;
+use super::pvp_zoom::{PvpChartZoom, Zoomed};
 use crate::components::echarts::{
     dispose_chart, escape, init_chart, json_to_js, next_animation_frame, on_column_click, set_js_fn, set_option_replace,
 };
@@ -149,19 +150,26 @@ pub(super) const AXIS_COMPACT: &str = "return v >= 1e6 ? (v / 1e6) + 'M' : v >= 
 
 /// Label the match axis at round match numbers only (every 5th, 10th,
 /// 20th…), at most `max_labels` of them: ECharts' own spacing packs in every
-/// label that fits
+/// label that fits. With several x axes the last one carries the labels
 pub(super) fn set_match_labels(js: &JsValue, option: &Value, max_labels: usize) {
-    let matches = option["xAxis"]["data"].as_array().map_or(0, Vec::len);
+    let (axis, index) = match option["xAxis"].as_array() {
+        Some(axes) => (
+            axes.last().unwrap_or(&Value::Null),
+            Some((axes.len().max(1) - 1).to_string()),
+        ),
+        None => (&option["xAxis"], None),
+    };
+    let matches = axis["data"].as_array().map_or(0, Vec::len);
     let step = (0..)
         .flat_map(|e| [1, 2, 5].map(|m| m * 10usize.pow(e)))
         .find(|s| matches / s <= max_labels)
         .unwrap_or(1);
-    set_js_fn(
-        js,
-        &["xAxis", "axisLabel", "interval"],
-        "i",
-        &format!("return (i + 1) % {step} === 0;"),
-    );
+    let path: Vec<&str> = ["xAxis"]
+        .into_iter()
+        .chain(index.as_deref())
+        .chain(["axisLabel", "interval"])
+        .collect();
+    set_js_fn(js, &path, "i", &format!("return (i + 1) % {step} === 0;"));
 }
 
 /// Matches with recorded scoreboard numbers, oldest first
@@ -246,18 +254,18 @@ pub(super) fn option(m: &Metric, matches: &[(&PvpMatchRow, PvpStats)], european:
     let muted = css_var("--text-muted");
     json!({
         "animation": false,
-        "title": { "text": title, "left": 8, "top": 4, "textStyle": { "color": css_var("--text-primary"), "fontSize": 11, "fontWeight": 600 } },
-        "grid": { "left": 40, "right": 10, "top": 28, "bottom": 20 },
-        "tooltip": { "trigger": "item", "backgroundColor": css_var("--bg-elevated"), "borderColor": css_var("--border-strong"), "textStyle": { "color": css_var("--text-primary") } },
+        "title": chart_title(&title),
+        "grid": { "left": 40, "right": 10, "top": 30, "bottom": 20 },
+        "tooltip": chart_tooltip("item"),
         "xAxis": {
             "type": "category",
             "data": (1..=values.len()).collect::<Vec<_>>(),
             // Bars sit in their slots; dots run edge to edge
             "boundaryGap": !m.compact,
-            "axisLabel": { "color": muted, "fontSize": 9, "hideOverlap": true },
+            "axisLabel": { "color": muted, "fontSize": 10, "hideOverlap": true },
             "axisTick": { "show": false },
         },
-        "yAxis": { "type": "value", "min": 0, "minInterval": 1, "splitNumber": 3, "axisLabel": { "color": muted, "fontSize": 9 }, "splitLine": { "lineStyle": { "color": css_var("--border-subtle") } } },
+        "yAxis": { "type": "value", "min": 0, "minInterval": 1, "splitNumber": 1, "axisLabel": axis_text(), "splitLine": grid_lines() },
         "series": series,
     })
 }
@@ -354,7 +362,7 @@ pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>, european: bool) -> E
             div { class: "pvp-trends",
                 for (i, m) in METRICS.iter().enumerate() {
                     div { key: "{m.id}", class: "pvp-trend-tile",
-                        div { id: m.id, class: "pvp-trend" }
+                        div { id: m.id, class: "hist-chart-surface pvp-trend" }
                         button { class: "btn btn-xs btn-ghost pvp-trend-expand", title: "Show this chart larger",
                             onclick: move |_| zoomed.set(Some(i)),
                             i { class: "fa-solid fa-up-right-and-down-left-from-center" }
@@ -363,7 +371,7 @@ pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>, european: bool) -> E
                 }
             }
             if let Some(i) = zoomed() {
-                PvpChartZoom { rows, european, metric: i, on_close: move |_| zoomed.set(None) }
+                PvpChartZoom { rows, european, chart: Zoomed::Metric(i), on_close: move |_| zoomed.set(None) }
             }
         }
     }

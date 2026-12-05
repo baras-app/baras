@@ -892,6 +892,9 @@ pub(super) fn clear_combat_timers(manager: &mut TimerManager) {
     manager.fired_alerts.clear();
     manager.boss_entity_ids.clear();
     manager.combat_time_started.clear();
+    if let Some(reactive) = &mut manager.reactive {
+        reactive.reset();
+    }
     // Boss name is now read from encounter.active_boss directly
     manager.clear_boss_npc_class_ids();
     // Clear encounter tracking so next encounter triggers fresh initialization

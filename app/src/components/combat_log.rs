@@ -81,11 +81,13 @@ pub struct CombatLogProps {
     pub european: bool,
 }
 
-/// Format time as M:SS.dd (relative to combat start)
+/// Format time as M:SS.dd relative to combat start, negative before the pull
 fn format_time_relative(secs: f32) -> String {
+    let sign = if secs < 0.0 { "-" } else { "" };
+    let secs = secs.abs();
     let mins = (secs / 60.0) as u32;
     let s = secs % 60.0;
-    format!("{mins}:{s:05.2}")
+    format!("{sign}{mins}:{s:05.2}")
 }
 
 /// Format raw timestamp as HH:MM:SS.mmm (from log file)
@@ -105,7 +107,7 @@ fn format_time_absolute(timestamp_ms: i64) -> String {
 }
 
 /// Get readable event type from effect_type_id and effect_id.
-fn readable_event_type(row: &CombatLogRow) -> &'static str {
+fn readable_event_type(row: &CombatLogRow) -> &str {
     match row.effect_type_id {
         EFFECT_TYPE_APPLYEFFECT => match row.effect_id {
             EFFECT_DAMAGE => "Damage",
@@ -124,7 +126,7 @@ fn readable_event_type(row: &CombatLogRow) -> &'static str {
         EFFECT_TYPE_SPEND => "Spend",
         EFFECT_TYPE_RESTORE => "Restore",
         EFFECT_TYPE_MODIFYCHARGES => "Modify Charges",
-        _ => "",
+        _ => &row.effect_type,
     }
 }
 
@@ -1361,7 +1363,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                             onclick: move |_| {
                                 let t = *context_menu_time.read();
                                 if let Some(ref handler) = props.on_range_change {
-                                    handler.call(TimeRange::new(t, props.time_range.end));
+                                    handler.call(TimeRange::new(t.max(0.0), props.time_range.end));
                                 }
                                 context_menu_pos.set(None);
                             },

@@ -8,6 +8,7 @@ mod lockouts;
 mod matrix;
 mod settings;
 mod table;
+mod timers;
 
 use crate::components::multi_select::{Entry, MultiSelect, class_entries, plain_entries};
 use crate::components::toggle_switch::ToggleSwitch;
@@ -26,6 +27,14 @@ use filter::{LockFilter, lock_filter_block};
 use lockouts::until;
 use matrix::{LockoutMatrix, TierPicks};
 use table::{CharacterTable, SortKey, sort_rows};
+use timers::TimerMatrix;
+
+#[derive(Clone, Copy, PartialEq)]
+enum View {
+    Roster,
+    Lockouts,
+    Timers,
+}
 
 /// Toolbar multi-selects; each empty list means "any"
 #[derive(Clone, PartialEq, Default)]
@@ -74,8 +83,7 @@ pub fn CharactersPanel() -> Element {
     let mut search = use_signal(String::new);
     let mut filter: Signal<RosterFilter> = use_signal(RosterFilter::default);
     let mut show_hidden = use_signal(|| false);
-    // Which view: the roster table, or the lockout matrix
-    let mut matrix = use_signal(|| false);
+    let mut view = use_signal(|| View::Roster);
     // Modes the lockout matrix draws (Story, Veteran, Master)
     let mut matrix_tiers = use_signal(|| [true; 3]);
     // Saved by `TierPicks`; restored once per mount
@@ -192,7 +200,7 @@ pub fn CharactersPanel() -> Element {
                 }
                 button {
                     class: "btn btn-xs characters-add",
-                    onclick: move |_| editing.set(Some(EditTarget { record: CharacterRecord::default(), previous_key: None, lockouts: Vec::new() })),
+                    onclick: move |_| editing.set(Some(EditTarget { record: CharacterRecord::default(), previous_key: None, lockouts: Vec::new(), timers: Vec::new() })),
                     i { class: "fa-solid fa-plus" }
                     " Add character"
                 }
@@ -215,38 +223,52 @@ pub fn CharactersPanel() -> Element {
                 {lock_filter_block(&data.operations, &pool, locked_for)}
             }
             div { class: "data-tab-selector characters-views",
-                button { class: if !*matrix.read() { "data-tab active" } else { "data-tab" }, title: "Every character with its details", onclick: move |_| matrix.set(false),
-                    i { class: "fa-solid fa-table-list" } " Roster"
+                for (v, icon, label, title) in [
+                    (View::Roster, "fa-table-list", "Roster", "Every character with its details"),
+                    (View::Lockouts, "fa-table-cells", "Lockouts", "Who is locked out of what, boss by boss"),
+                    (View::Timers, "fa-stopwatch", "Timers", "Timed runs cleared per operation, for the timer titles"),
+                ] {
+                    button { class: if *view.read() == v { "data-tab active" } else { "data-tab" }, title, onclick: move |_| view.set(v),
+                        i { class: "fa-solid {icon}" } " {label}"
+                    }
                 }
-                button { class: if *matrix.read() { "data-tab active" } else { "data-tab" }, title: "Who is locked out of what, boss by boss", onclick: move |_| matrix.set(true),
-                    i { class: "fa-solid fa-table-cells" } " Lockouts"
-                }
-                if *matrix.read() {
+                if *view.read() == View::Lockouts {
                     TierPicks { tiers: matrix_tiers }
                 }
             }
-            if *matrix.read() {
-                LockoutMatrix {
-                    rows,
-                    operations: data.operations.clone(),
-                    tiers: *matrix_tiers.read(),
-                    on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
-                }
-            } else {
-                CharacterTable {
-                    rows,
-                    sort_key,
-                    sort_desc,
-                    on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
-                    on_delete,
-                    on_restore,
-                }
+            match *view.read() {
+                View::Lockouts => rsx! {
+                    LockoutMatrix {
+                        rows,
+                        operations: data.operations.clone(),
+                        tiers: *matrix_tiers.read(),
+                        on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
+                    }
+                },
+                View::Timers => rsx! {
+                    TimerMatrix {
+                        rows,
+                        operations: data.timer_operations.clone(),
+                        on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
+                    }
+                },
+                View::Roster => rsx! {
+                    CharacterTable {
+                        rows,
+                        sort_key,
+                        sort_desc,
+                        on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
+                        on_delete,
+                        on_restore,
+                    }
+                },
             }
             if let Some(target) = editing.read().clone() {
                 CharacterEditor {
                     target,
                     servers: data.servers.clone(),
                     operations: data.operations.clone(),
+                    timer_operations: data.timer_operations.clone(),
                     on_close: move |_| editing.set(None),
                     on_saved: reload,
                 }

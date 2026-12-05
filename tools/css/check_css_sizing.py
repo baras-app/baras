@@ -27,7 +27,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 ALLOWLIST = Path(__file__).with_name("css_sizing_allowlist.txt")
 
 COMMENT = re.compile(r"/\*.*?\*/", re.S)
@@ -65,9 +65,11 @@ def declaration(selector: str, prop: str, value: str):
         yield "popover-vh"
 
 
-def scan(css: str):
-    """(line, rule_id, selector, property, value) for every violation"""
-    exempt = [m.end() for m in COMMENT.finditer(css) if "sizing-ok:" in m.group()]
+def declarations(css: str, marker: str):
+    """(line, selector, property, value) for every declaration of a style rule,
+    and (line, prelude, "@", prelude) for every at-rule; a rule right after a
+    comment containing `marker` is skipped"""
+    exempt = [m.end() for m in COMMENT.finditer(css) if marker in m.group()]
     css = COMMENT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), css)
     # Open blocks: the selector of a style rule, None for an at-rule or an exempt rule
     stack = []
@@ -79,8 +81,8 @@ def scan(css: str):
             prelude = " ".join(text.split())
             is_exempt = any(start <= end <= token.start() for end in exempt)
             if prelude.startswith("@"):
-                if prelude.startswith("@media") and MEDIA_WIDTH.search(prelude) and not is_exempt:
-                    yield line, "media-width", prelude, "@media", prelude
+                if not is_exempt:
+                    yield line, prelude, "@", prelude
                 stack.append(None)
             else:
                 stack.append(None if is_exempt else prelude)
@@ -88,11 +90,21 @@ def scan(css: str):
             selector = stack[-1] if stack else None
             if selector and ":" in text:
                 prop, value = (part.strip() for part in text.split(":", 1))
-                for rule_id in declaration(selector, prop.lower(), value):
-                    yield line, rule_id, selector, prop.lower(), " ".join(value.split())
+                yield line, selector, prop.lower(), " ".join(value.split())
             if token.group() == "}" and stack:
                 stack.pop()
         start = token.end()
+
+
+def scan(css: str):
+    """(line, rule_id, selector, property, value) for every violation"""
+    for line, selector, prop, value in declarations(css, "sizing-ok:"):
+        if prop == "@":
+            if value.startswith("@media") and MEDIA_WIDTH.search(value):
+                yield line, "media-width", value, "@media", value
+        else:
+            for rule_id in declaration(selector, prop, value):
+                yield line, rule_id, selector, prop, value
 
 
 def violations(css: str):

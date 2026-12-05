@@ -21,7 +21,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 ALLOWLIST = Path(__file__).with_name("css_class_allowlist.txt")
 # Plain rules for one class further apart than this are taken as two features
 SECTION_LINES = 400

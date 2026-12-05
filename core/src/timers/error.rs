@@ -27,6 +27,20 @@ pub enum TimerError {
         source: std::io::Error,
     },
 
+    #[error("failed to read boss model {path}")]
+    ReadModel {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+
+    #[error("failed to parse boss model {path}")]
+    ParseModel {
+        path: PathBuf,
+        #[source]
+        source: serde_json::Error,
+    },
+
     #[error("invalid timer definition in {path}: {reason}")]
     InvalidDefinition { path: PathBuf, reason: String },
 }
