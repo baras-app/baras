@@ -444,23 +444,23 @@ show_at_secs = 30.0
 type = "combat_start"
 
 [[boss]]
-id = "force_beast"
-name = "Force Beast"
+id = "force_experiment_v_0r"
+name = "Force Experiment V-0R"
 difficulties = ["story", "veteran"]
 
 [[boss.entities]]
-name = "Force Beast"
+name = "Force Experiment V-0R"
 ids = [4932512241418240]
 is_boss = true
 triggers_encounter = true
 
 [[boss]]
-id = "last_daughter"
-name = "Last Daughter"
+id = "vunsilla_akossa"
+name = "Vunsilla Akossa"
 difficulties = ["story", "veteran"]
 
 [[boss.entities]]
-name = "Last Daughter"
+name = "Vunsilla Akossa"
 ids = [4946380690817024]
 is_boss = true
 triggers_encounter = true
