@@ -54,12 +54,14 @@ fn default_log_directory() -> String {
 
 /// Write `cfg` as confy's TOML, atomically: a crash mid-save keeps the old
 /// file instead of leaving a truncated one. Profiles and the live overlay
-/// settings live in profile files, not here. Unchanged bytes skip the write.
+/// settings live in profile files, not here (unless moving them there failed). Unchanged bytes skip the write.
 pub fn write_config(path: &Path, cfg: &AppConfig) -> Result<(), ConfigError> {
     let to_io = |e: toml::ser::Error| ConfigError::Write(std::io::Error::other(e));
     let mut table = toml::Table::try_from(cfg).map_err(to_io)?;
-    table.remove("profiles");
-    table.remove("overlay_settings");
+    if !cfg.profiles_pending_migration {
+        table.remove("profiles");
+        table.remove("overlay_settings");
+    }
     let text = toml::to_string_pretty(&table).map_err(to_io)?;
     if std::fs::read(path).is_ok_and(|old| old == text.as_bytes()) {
         return Ok(());
@@ -96,6 +98,15 @@ pub trait AppConfigExt {
     fn profile_names(&self) -> Vec<String>;
     /// No other profile has this name or one that lands in the same file
     fn is_profile_name_available(&self, name: &str) -> bool;
+}
+
+/// What the user reads when a profile file can't be written
+fn write_error(e: &std::io::Error) -> &'static str {
+    if e.kind() == std::io::ErrorKind::AlreadyExists {
+        "The profiles folder already has a file by that name (unreadable or another profile's)"
+    } else {
+        "Failed to write the profile file"
+    }
 }
 
 /// Two names share a profile file (case-insensitive file systems included)
@@ -210,7 +221,7 @@ impl AppConfigExt for AppConfig {
         };
         if let Err(e) = profile_store::write(profiles_dir, &self.profiles[index]) {
             tracing::error!("Failed to write profile '{name}': {e}");
-            return Err("Failed to write the profile file");
+            return Err(write_error(&e));
         }
         self.active_profile_name = Some(name);
         Ok(())
@@ -285,20 +296,26 @@ impl AppConfigExt for AppConfig {
         {
             return Err("A profile with that name already exists");
         }
-        // Rename the file first (handles case-only renames), then write the new name into it
+        // Rename the file first (handles case-only renames), then write the new name into it.
+        // A file already at the new name (hand-made, unreadable) is never replaced.
         let old_path = profiles_dir.join(profile_store::file_name(old_name));
         let new_path = profiles_dir.join(profile_store::file_name(&new_name));
+        if new_path.exists() && !same_file(old_name, &new_name) {
+            return Err(write_error(&std::io::ErrorKind::AlreadyExists.into()));
+        }
         if old_path.exists()
             && let Err(e) = std::fs::rename(&old_path, &new_path)
         {
             tracing::error!("Failed to rename profile file '{old_name}': {e}");
             return Err("Failed to rename the profile file");
         }
-        self.profiles[index].name = new_name.clone();
-        if let Err(e) = profile_store::write(profiles_dir, &self.profiles[index]) {
+        let mut renamed = self.profiles[index].clone();
+        renamed.name = new_name.clone();
+        if let Err(e) = profile_store::write_over(profiles_dir, &renamed, Some(old_name)) {
             tracing::error!("Failed to write profile '{new_name}': {e}");
-            return Err("Failed to write the profile file");
+            return Err(write_error(&e));
         }
+        self.profiles[index] = renamed;
         if self.active_profile_name.as_deref() == Some(old_name) {
             self.active_profile_name = Some(new_name);
         }
@@ -477,5 +494,34 @@ mod tests {
         assert_eq!(a.settings.overlay_font_family, "moved");
         let text = std::fs::read_to_string(&config_path).unwrap();
         assert!(!text.contains("[overlay_settings") && !text.contains("[[profiles"));
+    }
+
+    #[test]
+    fn create_or_rename_onto_unreadable_file_is_refused() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut cfg = with_profiles(tmp.path());
+        std::fs::write(tmp.path().join("Raid.toml"), "garbage = [").unwrap();
+        assert!(cfg.save_profile("Raid".into(), tmp.path()).is_err());
+        assert!(cfg.rename_profile("B", "Raid".into(), tmp.path()).is_err());
+        assert_eq!(std::fs::read(tmp.path().join("Raid.toml")).unwrap(), b"garbage = [");
+        assert!(tmp.path().join("B.toml").exists());
+        assert!(cfg.profiles.iter().any(|p| p.name == "B"));
+    }
+
+    /// A settings save read before an auto-switch must not put the old profile's layout into the new one
+    #[test]
+    fn stale_update_keeps_settings_of_switched_profile() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut current = with_profiles(tmp.path());
+        let mut stale = current.clone();
+        stale.overlay_settings.overlay_font_family = "a-layout".into();
+        current.profiles[1].settings.overlay_font_family = "b-layout".into();
+        current.load_profile("B").unwrap();
+
+        stale.keep_backend_owned(&current);
+        stale.sync_active_profile();
+        assert_eq!(stale.active_profile_name.as_deref(), Some("B"));
+        assert_eq!(stale.overlay_settings.overlay_font_family, "b-layout");
+        assert_eq!(stale.profiles[1].settings.overlay_font_family, "b-layout");
     }
 }

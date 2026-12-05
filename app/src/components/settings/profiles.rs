@@ -322,12 +322,10 @@ pub fn ProfilesSection(
                 }
 
                 // Conditions of the profile picked in the list
-                if let Some(editing) = editing_conditions()
-                    && let Some(profile) = profiles.read().iter().find(|p| p.name == editing).cloned()
-                {
+                if let Some(editing) = editing_conditions() {
                     AutoSwitchEditor {
-                        profile,
-                        profiles: profiles(),
+                        name: editing,
+                        profiles,
                         characters: characters().unwrap_or_default(),
                         on_changed: move |_| reload_profiles(),
                     }

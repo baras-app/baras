@@ -70,21 +70,27 @@ pub fn summary(rule: &ProfileMatch) -> String {
 
 #[component]
 pub fn AutoSwitchEditor(
-    profile: ProfileConditions,
-    /// Every profile, in list order (ties go to the one higher up)
-    profiles: Vec<ProfileConditions>,
+    name: String,
+    /// Every profile, in list order (ties go to the one higher up). Edits land here first, so a
+    /// second pick before the save returns builds on the first
+    mut profiles: Signal<Vec<ProfileConditions>>,
     /// Character names from the roster
     characters: Vec<String>,
     on_changed: EventHandler<()>,
 ) -> Element {
     let mut toast = use_toast();
+    let Some(profile) = profiles.read().iter().find(|p| p.name == name).cloned() else {
+        return rsx! {};
+    };
     let rule = profile.rule.clone();
-    let name = profile.name.clone();
 
     let save = {
         let name = name.clone();
         move |rule: ProfileMatch| {
             let name = name.clone();
+            if let Some(p) = profiles.write().iter_mut().find(|p| p.name == name) {
+                p.rule = rule.clone();
+            }
             spawn(async move {
                 match api::set_profile_match(&name, &rule).await {
                     Ok(()) => on_changed.call(()),
@@ -102,6 +108,7 @@ pub fn AutoSwitchEditor(
         }
     }
     let ties: Vec<String> = profiles
+        .read()
         .iter()
         .filter(|p| p.name != name && rule.can_tie(&p.rule))
         .map(|p| p.name.clone())
@@ -121,7 +128,7 @@ pub fn AutoSwitchEditor(
                     entries: plain_entries(&character_options),
                     picked: rule.characters.clone(),
                     on_change: {
-                        let (rule, save) = (rule.clone(), save.clone());
+                        let (rule, mut save) = (rule.clone(), save.clone());
                         move |picked: Vec<String>| save(ProfileMatch { characters: picked, ..rule.clone() })
                     },
                 }
@@ -132,7 +139,7 @@ pub fn AutoSwitchEditor(
                     entries: plain_entries(&INSTANCES.map(|(_, l)| l.to_string())),
                     picked: labels(&INSTANCES, &rule.instances),
                     on_change: {
-                        let (rule, save) = (rule.clone(), save.clone());
+                        let (rule, mut save) = (rule.clone(), save.clone());
                         move |picked: Vec<String>| {
                             save(ProfileMatch { instances: values(&INSTANCES, &picked), ..rule.clone() })
                         }
@@ -145,7 +152,7 @@ pub fn AutoSwitchEditor(
                     entries: plain_entries(&GROUP_SIZES.map(|(_, l)| l.to_string())),
                     picked: labels(&GROUP_SIZES, &rule.group_sizes),
                     on_change: {
-                        let (rule, save) = (rule.clone(), save.clone());
+                        let (rule, mut save) = (rule.clone(), save.clone());
                         move |picked: Vec<String>| {
                             save(ProfileMatch { group_sizes: values(&GROUP_SIZES, &picked), ..rule.clone() })
                         }
@@ -158,7 +165,7 @@ pub fn AutoSwitchEditor(
                     entries: plain_entries(&ROLES.map(|(_, l)| l.to_string())),
                     picked: labels(&ROLES, &rule.roles),
                     on_change: {
-                        let (rule, save) = (rule.clone(), save.clone());
+                        let (rule, mut save) = (rule.clone(), save.clone());
                         move |picked: Vec<String>| save(ProfileMatch { roles: values(&ROLES, &picked), ..rule.clone() })
                     },
                 }

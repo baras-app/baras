@@ -154,6 +154,10 @@ pub struct AppConfig {
     pub profiles: Vec<OverlayProfile>,
     #[serde(default)]
     pub active_profile_name: Option<String>,
+    /// Moving the profiles into their own files failed this session: `config.toml` keeps
+    /// holding them (and the live overlay settings) until a later launch moves them
+    #[serde(skip)]
+    pub profiles_pending_migration: bool,
     #[serde(default)]
     pub parsely: ParselySettings,
     #[serde(default)]
@@ -295,9 +299,14 @@ impl AppConfig {
     pub fn keep_backend_owned(&mut self, current: &AppConfig) {
         self.archive_directory = current.archive_directory.clone();
         self.archive_move_from = current.archive_move_from.clone();
-        // Profiles change only through the profile commands and auto-switching
+        // Profiles change only through the profile commands and auto-switching. A save read
+        // before a switch carries the old profile's layout: keep the switched-to one's.
+        if self.active_profile_name != current.active_profile_name {
+            self.overlay_settings = current.overlay_settings.clone();
+        }
         self.profiles = current.profiles.clone();
         self.active_profile_name = current.active_profile_name.clone();
+        self.profiles_pending_migration = current.profiles_pending_migration;
     }
 
     /// Create a new AppConfig with the specified log directory.
@@ -318,6 +327,7 @@ impl AppConfig {
             hotkeys: HotkeySettings::default(),
             profiles: Vec::new(),
             active_profile_name: None,
+            profiles_pending_migration: false,
             parsely: ParselySettings::default(),
             audio: AudioSettings::default(),
             timer_display: crate::TimerDisplay::default(),

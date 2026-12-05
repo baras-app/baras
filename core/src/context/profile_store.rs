@@ -2,7 +2,7 @@
 
 use baras_types::OverlayProfile;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const RESERVED: [&str; 22] = [
     "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2",
@@ -33,41 +33,98 @@ pub fn file_name(name: &str) -> String {
     }
 }
 
+fn read_profile(path: &Path) -> Result<OverlayProfile, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    toml::from_str(&text).map_err(|e| e.to_string())
+}
+
 /// Every readable profile in `dir`, by `order`. A file that doesn't parse is skipped and left alone.
+/// Each profile ends up in the file its name maps to: a copied file gets a free name (" (2)"), a file
+/// renamed by hand moves back to its profile's name.
 pub fn load_all(dir: &Path) -> Vec<OverlayProfile> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
-    let mut profiles: Vec<OverlayProfile> = entries
+    let mut parsed: Vec<(PathBuf, OverlayProfile)> = entries
         .flatten()
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|ext| ext == "toml"))
-        .filter_map(|path| {
-            let parsed = std::fs::read_to_string(&path)
-                .map_err(|e| e.to_string())
-                .and_then(|text| toml::from_str::<OverlayProfile>(&text).map_err(|e| e.to_string()));
-            match parsed {
-                Ok(mut profile) => {
-                    profile.settings.migrate_legacy();
-                    Some(profile)
-                }
-                Err(e) => {
-                    tracing::warn!("Skipping unreadable profile {}: {e}", path.display());
-                    None
-                }
+        .filter_map(|path| match read_profile(&path) {
+            Ok(profile) => Some((path, profile)),
+            Err(e) => {
+                tracing::warn!("Skipping unreadable profile {}: {e}", path.display());
+                None
             }
         })
         .collect();
-    profiles.sort_by(|a, b| a.order.cmp(&b.order).then_with(|| a.name.cmp(&b.name)));
+    // Equal names: the file already at that name keeps it
+    let misplaced = |path: &Path, p: &OverlayProfile| {
+        path.file_name()
+            .is_none_or(|f| !f.to_string_lossy().eq_ignore_ascii_case(&file_name(&p.name)))
+    };
+    parsed.sort_by(|(pa, a), (pb, b)| {
+        (a.order, &a.name, misplaced(pa, a), pa).cmp(&(b.order, &b.name, misplaced(pb, b), pb))
+    });
+
+    let mut taken: Vec<String> = Vec::new();
+    let mut profiles = Vec::with_capacity(parsed.len());
+    for (path, mut profile) in parsed {
+        let own = path
+            .file_name()
+            .map(|f| f.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        let free = |name: &str| {
+            let file = file_name(name).to_lowercase();
+            !taken.contains(&file) && (file == own || !dir.join(file_name(name)).exists())
+        };
+        if !free(&profile.name) {
+            let base = profile.name.clone();
+            profile.name = (2..).map(|n| format!("{base} ({n})")).find(|n| free(n)).unwrap_or(base);
+        }
+        let canonical = file_name(&profile.name);
+        if canonical.to_lowercase() != own {
+            let target = dir.join(&canonical);
+            let moved = std::fs::rename(&path, &target).and_then(|()| write_over(dir, &profile, None));
+            match moved {
+                Ok(()) => tracing::info!(
+                    "Moved profile '{}' from {} to {canonical}",
+                    profile.name,
+                    path.display()
+                ),
+                Err(e) => tracing::warn!("Failed to move profile file {}: {e}", path.display()),
+            }
+        }
+        taken.push(canonical.to_lowercase());
+        profile.settings.migrate_legacy();
+        profiles.push(profile);
+    }
     profiles
 }
 
-/// Write a profile to its file, unless the file already holds exactly these bytes.
+/// Write a profile to its file, unless the file already holds exactly these bytes. Refuses to
+/// replace a file that holds another profile or doesn't parse (`AlreadyExists`).
 pub fn write(dir: &Path, profile: &OverlayProfile) -> io::Result<()> {
+    write_over(dir, profile, Some(&profile.name))
+}
+
+/// `write`, where the file may hold the profile under `previous` (a rename); `None` = any profile
+pub(crate) fn write_over(dir: &Path, profile: &OverlayProfile, previous: Option<&str>) -> io::Result<()> {
     let text = toml::to_string_pretty(profile).map_err(io::Error::other)?;
     let path = dir.join(file_name(&profile.name));
-    if std::fs::read(&path).is_ok_and(|old| old == text.as_bytes()) {
-        return Ok(());
+    if let Ok(old) = std::fs::read(&path) {
+        if old == text.as_bytes() {
+            return Ok(());
+        }
+        let holder = std::str::from_utf8(&old)
+            .ok()
+            .and_then(|t| toml::from_str::<OverlayProfile>(t).ok());
+        let ours = holder.is_some_and(|h| previous.is_none_or(|prev| h.name == prev || h.name == profile.name));
+        if !ours {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                format!("{} holds another or unreadable profile", path.display()),
+            ));
+        }
     }
     std::fs::create_dir_all(dir)?;
     crate::atomic_write::write_atomic(&path, text.as_bytes())
@@ -165,5 +222,39 @@ mod tests {
     fn remove_missing_file_is_ok() {
         let dir = tempfile::tempdir().unwrap();
         remove(dir.path(), "Nope").unwrap();
+    }
+
+    #[test]
+    fn write_refuses_to_replace_unreadable_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let bad = dir.path().join("Raid.toml");
+        std::fs::write(&bad, "garbage = [").unwrap();
+        let err = write(dir.path(), &profile("Raid", 0)).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&bad).unwrap(), b"garbage = [");
+    }
+
+    #[test]
+    fn copied_file_loads_under_its_own_name() {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), &profile("Raid", 0)).unwrap();
+        std::fs::copy(dir.path().join("Raid.toml"), dir.path().join("Raid copy.toml")).unwrap();
+        let names: Vec<_> = load_all(dir.path()).into_iter().map(|p| p.name).collect();
+        assert_eq!(names, ["Raid", "Raid (2)"]);
+        assert!(dir.path().join("Raid (2).toml").exists());
+        assert!(!dir.path().join("Raid copy.toml").exists());
+        // Stable on the next load
+        assert_eq!(load_all(dir.path()).len(), 2);
+    }
+
+    #[test]
+    fn renamed_file_moves_back_to_its_profile_name() {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), &profile("Raid", 0)).unwrap();
+        std::fs::rename(dir.path().join("Raid.toml"), dir.path().join("raid16.toml")).unwrap();
+        let loaded = load_all(dir.path());
+        assert_eq!(loaded.len(), 1);
+        assert!(dir.path().join("Raid.toml").exists());
+        assert!(!dir.path().join("raid16.toml").exists());
     }
 }

@@ -3,7 +3,7 @@
 use super::config::{AppConfigExt, write_config};
 use super::error::ConfigError;
 use super::profile_store;
-use baras_types::{AppConfig, OverlayBehavior, OverlayProfile, OverlaySettings, Role};
+use baras_types::{AppConfig, MAX_PROFILES, OverlayBehavior, OverlayProfile, OverlaySettings, Role};
 use std::path::Path;
 
 const BACKUP_NAME: &str = "config.toml.pre-profiles.bak";
@@ -25,30 +25,49 @@ pub fn legacy_behavior(raw: &toml::Table) -> Option<OverlayBehavior> {
 
 /// Fill `config.profiles` from the profile files, migrating them out of `config.toml` first when it
 /// still holds them. Leaves at least one profile, exactly one default, and the live overlay settings
-/// taken from the active profile. On error the profiles from `config.toml` stay in memory, untouched.
+/// taken from the active profile. When the migration fails the profiles from `config.toml` stay in
+/// memory and `profiles_pending_migration` keeps them in `config.toml` on every save this session.
 pub fn load_profiles(
     config: &mut AppConfig,
     raw: &toml::Table,
     dir: &Path,
     config_path: &Path,
 ) -> Result<(), ConfigError> {
-    if raw.contains_key("profiles") || raw.contains_key("overlay_settings") {
-        migrate(config, raw, dir, config_path)?;
+    let mut result = if raw.contains_key("profiles") || raw.contains_key("overlay_settings") {
+        migrate(config, raw, dir, config_path)
     } else {
         config.profiles = profile_store::load_all(dir);
-    }
+        Ok(())
+    };
+    config.profiles_pending_migration = result.is_err();
     if config.profiles.is_empty() {
+        // An unreadable file may already hold the name: take the next free one, never replace it
         let mut profile = OverlayProfile::new(DEFAULT_PROFILE.into(), OverlaySettings::default());
         profile.is_default = true;
-        profile_store::write(dir, &profile).map_err(ConfigError::Write)?;
+        if result.is_ok() {
+            for n in 2..=MAX_PROFILES + 1 {
+                match profile_store::write(dir, &profile) {
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                        profile.name = format!("{DEFAULT_PROFILE} ({n})");
+                    }
+                    written => {
+                        result = written.map_err(ConfigError::Write);
+                        break;
+                    }
+                }
+            }
+        }
         config.profiles.push(profile);
     }
     ensure_one_default(&mut config.profiles);
     config.ensure_active_profile();
-    if let Some(profile) = config.active_profile() {
+    if config.profiles_pending_migration {
+        // The live settings are the newest copy of the open profile
+        config.sync_active_profile();
+    } else if let Some(profile) = config.active_profile() {
         config.overlay_settings = profile.settings.clone();
     }
-    Ok(())
+    result
 }
 
 /// No default → the first profile; several (hand-edited files) → the first of them
@@ -288,6 +307,16 @@ mod tests {
         assert_eq!(std::fs::read(&path).unwrap(), original);
         // Still usable this session, from what config.toml held
         assert_eq!(config.profiles.len(), 1);
+        assert!(config.profiles[0].is_default);
+        assert_eq!(config.active_profile_name.as_deref(), Some("A"));
+
+        // A save later this session keeps the profiles in config.toml: they live nowhere else yet
+        let mut config = config;
+        config.overlay_settings.overlay_font_family = "moved".into();
+        let _ = config.save_to(&path, &dir);
+        let keys = top_keys(&path);
+        assert!(keys.contains_key("profiles") && keys.contains_key("overlay_settings"));
+        assert!(std::fs::read_to_string(&path).unwrap().contains("moved"));
     }
 
     #[test]
@@ -325,5 +354,20 @@ mod tests {
         assert_eq!(files[1].name, "PvP_Arena (2)");
         assert_eq!(files[1].settings.overlay_font_family, "b");
         assert_eq!(config.active_profile_name.as_deref(), Some("PvP/Arena"));
+    }
+
+    #[test]
+    fn unreadable_default_file_is_kept() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("config.toml");
+        std::fs::write(&path, "log_directory = \"/logs\"\n").unwrap();
+        let dir = tmp.path().join("profiles");
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("Default.toml"), "garbage = [").unwrap();
+        let (config, result) = run(&path, &dir);
+        result.unwrap();
+        assert_eq!(config.profiles.len(), 1);
+        assert_eq!(config.profiles[0].name, "Default (2)");
+        assert_eq!(std::fs::read(dir.join("Default.toml")).unwrap(), b"garbage = [");
     }
 }
