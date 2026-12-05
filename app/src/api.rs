@@ -740,6 +740,14 @@ pub async fn set_lockout_reset_hour(hour: u8) -> Result<bool, String> {
     from_js(result).ok_or_else(|| "Failed to parse response".to_string())
 }
 
+pub async fn toggle_geared(key: &str, name: &str) -> Result<bool, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "key", &JsValue::from_str(key));
+    js_set(&obj, "name", &JsValue::from_str(name));
+    let result = try_invoke("toggle_geared", obj.into()).await?;
+    from_js(result).ok_or_else(|| "Failed to parse response".to_string())
+}
+
 pub async fn add_manual_lock(key: &str, lock: &baras_types::characters::ManualLock) -> Result<bool, String> {
     let obj = js_sys::Object::new();
     js_set(&obj, "key", &JsValue::from_str(key));

@@ -10,15 +10,16 @@ mod settings;
 mod table;
 mod timers;
 
-use crate::components::multi_select::{Entry, MultiSelect, class_entries, plain_entries};
+use crate::components::multi_select::{Entry, MultiSelect, class_entries, discipline_entries, plain_entries};
 use crate::components::toggle_switch::ToggleSwitch;
-use baras_types::history::keeps;
+use baras_types::history::{PullFilter, keeps};
 use dioxus::prelude::*;
 
 use baras_types::characters::{CharacterRecord, CharacterRow};
 
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
+use crate::types::{MainTab, UiSessionState};
 
 pub use settings::LockoutResetSetting;
 
@@ -43,14 +44,24 @@ struct RosterFilter {
     roles: Vec<String>,
     factions: Vec<String>,
     classes: Vec<String>,
+    /// Disciplines the character is geared for
+    geared: Vec<String>,
 }
 
 impl RosterFilter {
     fn keeps(&self, row: &CharacterRow) -> bool {
         keeps(&self.servers, &row.server)
             && keeps(&self.factions, row.faction.label())
-            && keeps_any(&self.roles, row.roles.iter().map(|r| r.name.as_str()))
+            && keeps_any(&self.roles, row.geared_roles.iter().map(String::as_str))
             && keeps_any(&self.classes, row.classes.iter().map(|c| c.name.as_str()))
+            && keeps_any(
+                &self.geared,
+                row.disciplines
+                    .iter()
+                    .flatten()
+                    .filter(|d| row.geared.contains(&d.name))
+                    .map(|d| d.name.as_str()),
+            )
     }
 }
 
@@ -77,7 +88,7 @@ fn matches(row: &CharacterRow, search: &str, filter: &RosterFilter) -> bool {
 }
 
 #[component]
-pub fn CharactersPanel() -> Element {
+pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
     let mut toast = use_toast();
     let mut roster = use_resource(|| async move { api::get_character_roster().await.unwrap_or_default() });
     let mut search = use_signal(String::new);
@@ -151,6 +162,30 @@ pub fn CharactersPanel() -> Element {
         });
     };
 
+    let on_toggle = move |(key, name): (String, String)| {
+        spawn(async move {
+            match api::toggle_geared(&key, &name).await {
+                Ok(true) => roster.restart(),
+                _ => toast.show("Could not save the character", ToastSeverity::Normal),
+            }
+        });
+    };
+
+    // Boss Statistics narrowed to this character; the other filters start clean
+    let on_history = move |row: CharacterRow| {
+        let mut state = state;
+        let mut s = state.write();
+        let old = std::mem::take(&mut s.history.filter);
+        s.history.filter = PullFilter {
+            characters: vec![row.name],
+            servers: Some(row.server).filter(|v| !v.is_empty()).into_iter().collect(),
+            flashpoints: old.flashpoints,
+            min_pull_secs: old.min_pull_secs,
+            ..Default::default()
+        };
+        s.active_tab = MainTab::BossStats;
+    };
+
     rsx! {
         div { class: "history-panel characters-panel",
             div { class: "history-toolbar",
@@ -177,7 +212,17 @@ pub fn CharactersPanel() -> Element {
                     on_change: move |v| filter.write().classes = v,
                 }
                 MultiSelect {
-                    any_label: "Any role",
+                    any_label: "Any geared discipline",
+                    noun: "disciplines",
+                    title: "Characters geared for it; mirror disciplines count as one",
+                    entries: discipline_entries(
+                        &data.rows.iter().flat_map(|r| r.disciplines.iter().flatten().map(|d| d.name.clone())).collect::<Vec<_>>(),
+                    ),
+                    picked: f.geared.clone(),
+                    on_change: move |v| filter.write().geared = v,
+                }
+                MultiSelect {
+                    any_label: "Any geared role",
                     noun: "roles",
                     entries: entries(&[("Tank", "Tank"), ("Healer", "Healer"), ("Dps", "DPS")]),
                     picked: f.roles.clone(),
@@ -260,6 +305,8 @@ pub fn CharactersPanel() -> Element {
                         on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
                         on_delete,
                         on_restore,
+                        on_toggle,
+                        on_history,
                     }
                 },
             }

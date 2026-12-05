@@ -34,6 +34,7 @@ pub struct TimerRule {
     /// Config keys ("master", "veteran_8")
     tiers: Vec<String>,
     pub limit_secs: Option<u32>,
+    pub title: Option<String>,
 }
 
 impl TimerRule {
@@ -177,6 +178,7 @@ impl AreaCatalog {
                 TimerRule {
                     tiers,
                     limit_secs: Some(m * 60),
+                    title: area.timed_run_title.clone(),
                 }
             });
             areas.insert(

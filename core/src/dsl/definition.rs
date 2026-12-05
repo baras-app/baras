@@ -77,6 +77,10 @@ pub struct AreaConfig {
     /// difficulty has a timed run (R-4's is Veteran because it has no Master).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timed_run_minutes: Option<u32>,
+
+    /// Title the timed run awards
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timed_run_title: Option<String>,
 }
 
 /// Region-based operation timer start. Fires once per area visit when any

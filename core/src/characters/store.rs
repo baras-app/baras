@@ -118,16 +118,28 @@ impl CharacterStore {
         self.reset_hour_utc = hour.min(23);
     }
 
-    /// A character with no record yet gets one holding just the lock
-    pub fn add_manual_lock(&mut self, key: &str, lock: ManualLock) {
-        let record = self.characters.entry(key.to_string()).or_insert_with(|| {
+    /// The character's record, created blank if it has none yet
+    fn record_mut(&mut self, key: &str) -> &mut CharacterRecord {
+        self.characters.entry(key.to_string()).or_insert_with(|| {
             let (name, server) = key.rsplit_once('@').unwrap_or((key, ""));
             CharacterRecord {
                 name: name.to_string(),
                 server: server.to_string(),
                 ..Default::default()
             }
-        });
+        })
+    }
+
+    /// Mark or unmark a discipline as geared. Leaves `hidden` alone.
+    pub fn toggle_geared(&mut self, key: &str, name: &str) {
+        let geared = &mut self.record_mut(key).geared;
+        if !geared.remove(name) {
+            geared.insert(name.to_string());
+        }
+    }
+
+    pub fn add_manual_lock(&mut self, key: &str, lock: ManualLock) {
+        let record = self.record_mut(key);
         record
             .manual_locks
             .retain(|l| !(l.operation == lock.operation && l.tier == lock.tier));
@@ -140,5 +152,22 @@ impl CharacterStore {
                 .manual_locks
                 .retain(|l| !(l.operation == operation && l.tier == tier));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn toggle_geared_creates_flips_and_stays_hidden() {
+        let mut store = CharacterStore::default();
+        store.remove("A@B");
+        store.toggle_geared("A@B", "Seer");
+        assert_eq!(store.characters["A@B"].name, "A");
+        assert!(store.characters["A@B"].geared.contains("Seer"));
+        assert!(store.hidden.contains("A@B"));
+        store.toggle_geared("A@B", "Seer");
+        assert!(store.characters["A@B"].geared.is_empty());
     }
 }

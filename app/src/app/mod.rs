@@ -1411,7 +1411,7 @@ pub fn App() -> Element {
                 // Characters Tab
                 // ─────────────────────────────────────────────────────────────
                 if active_tab() == MainTab::Characters {
-                    CharactersPanel {}
+                    CharactersPanel { state: ui_state }
                 }
 
                 // ─────────────────────────────────────────────────────────────

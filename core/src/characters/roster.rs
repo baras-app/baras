@@ -12,7 +12,7 @@ use baras_types::history::{PullFilter, PullRow};
 
 use super::lockouts::{lockouts, next_reset, now_utc_ms};
 use super::store::CharacterStore;
-use crate::game_data::{Class, Discipline, Role};
+use crate::game_data::{Class, Discipline, Role, release_rank};
 use crate::history::{AreaCatalog, LibraryMeta, PullIndex, history_file_name};
 
 #[derive(Default)]
@@ -197,6 +197,27 @@ pub fn roster(
                     })
                     .collect(),
                 classes_auto,
+                disciplines: classes
+                    .iter()
+                    .map(|c| {
+                        Discipline::all()
+                            .iter()
+                            .filter(|d| d.class() == *c)
+                            .map(|d| IconLabel {
+                                name: d.name().to_string(),
+                                icon: d.icon_name().to_string(),
+                            })
+                            .collect()
+                    })
+                    .collect(),
+                geared: r.geared.clone(),
+                geared_roles: r
+                    .geared
+                    .iter()
+                    .filter_map(|d| Discipline::from_name(d))
+                    .filter(|d| classes.contains(&d.class()))
+                    .map(|d| format!("{:?}", d.role()))
+                    .collect(),
                 roles: roles
                     .iter()
                     .map(|r| IconLabel {
@@ -243,6 +264,7 @@ pub fn roster(
         .map(|(name, area_id, _)| OperationRef {
             name: name.to_string(),
             area_id,
+            timer_title: None,
             tiers: catalog
                 .area(area_id)
                 .map(|a| {
@@ -273,10 +295,12 @@ pub fn roster(
         .map(|(area_id, a)| OperationRef {
             name: a.name.clone(),
             area_id,
+            timer_title: a.timer.as_ref().and_then(|t| t.title.clone()),
             tiers: Vec::new(),
         })
         .collect();
-    timer_operations.sort_by(|a, b| a.name.cmp(&b.name));
+    // Release order; unknown areas last
+    timer_operations.sort_by_key(|o| release_rank(o.area_id).unwrap_or(usize::MAX));
     CharacterRoster {
         rows,
         servers,

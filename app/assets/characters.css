@@ -291,9 +291,45 @@
   gap: 0.35em;
 }
 
-.char-icons .role-icon {
-  width: 18px;
-  height: 18px;
+.char-gear-group {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.char-gear {
+  display: inline-flex;
+  padding: 2px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+span.char-gear {
+  cursor: default;
+  /* The icon plus padding and border, held even when the slot is empty */
+  width: 26px;
+}
+
+.char-gear img {
+  width: 20px;
+  height: 20px;
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+button.char-gear:hover img {
+  opacity: 0.7;
+}
+
+button.char-gear.active {
+  border-color: var(--border-medium);
+}
+
+button.char-gear.active img,
+.char-gear.active img {
+  opacity: 1;
+  filter: none;
 }
 
 /* Dark outline around the tinted class glyph (as in the overlays) */
@@ -317,6 +353,9 @@
 }
 
 .char-actions .btn {
+  min-width: 2rem;
+  min-height: 2rem;
+  font-size: 1rem;
   opacity: 0.6;
 }
 
@@ -512,6 +551,14 @@
   line-height: 1.2;
   font-size: 0.8em;
   text-align: center;
+}
+
+.matrix-op-title {
+  display: block;
+  margin-top: 2px;
+  font-size: max(0.9em, 0.6875rem);
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .matrix-op-count {

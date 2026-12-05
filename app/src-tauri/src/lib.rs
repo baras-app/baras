@@ -338,6 +338,7 @@ pub fn run() {
             commands::save_character,
             commands::delete_character,
             commands::restore_character,
+            commands::toggle_geared,
             commands::get_lockout_reset_hour,
             commands::set_lockout_reset_hour,
             commands::add_manual_lock,

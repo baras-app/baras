@@ -7,6 +7,7 @@
 name = "Scum and Villainy"
 id = 137438993037
 timed_run_minutes = 120
+timed_run_title = "Dragonslayer"
 area_type = "operation"
 
 # ═══════════════════════════════════════════════════════════════════════════════

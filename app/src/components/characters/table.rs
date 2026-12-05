@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 
 use baras_types::ClassColorConfig;
-use baras_types::characters::{CharacterRow, Faction};
+use baras_types::characters::{CharacterRow, Faction, IconLabel};
 use baras_types::history::iso_to_ms;
 
 use crate::components::class_icons::{get_class_icon, get_role_icon};
@@ -54,6 +54,26 @@ fn ClassGlyph(name: String, icon: String) -> Element {
     }
 }
 
+/// A discipline icon that is highlighted while marked as geared
+fn gear_button(
+    row: &CharacterRow,
+    item: &IconLabel,
+    icon: Option<&'static Asset>,
+    on_toggle: EventHandler<(String, String)>,
+) -> Element {
+    let on = row.geared.contains(&item.name);
+    let (key, name) = (row.key.clone(), item.name.clone());
+    rsx! {
+        button {
+            class: if on { "char-gear active" } else { "char-gear" },
+            title: "{item.name}",
+            "aria-pressed": "{on}",
+            onclick: move |_| on_toggle.call((key.clone(), name.clone())),
+            if let Some(src) = icon { img { src: *src, alt: "{item.name}" } }
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SortKey {
     Name,
@@ -80,6 +100,9 @@ pub fn CharacterTable(
     on_edit: EventHandler<CharacterRow>,
     on_delete: EventHandler<CharacterRow>,
     on_restore: EventHandler<CharacterRow>,
+    /// (character key, discipline name)
+    on_toggle: EventHandler<(String, String)>,
+    on_history: EventHandler<CharacterRow>,
 ) -> Element {
     let sort_class = move |k: SortKey| {
         if *sort_key.read() == k {
@@ -110,7 +133,8 @@ pub fn CharacterTable(
                         th { class: sort_class(SortKey::Name), onclick: move |_| on_sort(SortKey::Name), "Character" }
                         th { class: sort_class(SortKey::Server), onclick: move |_| on_sort(SortKey::Server), "Server" }
                         th { "Classes" }
-                        th { "Roles" }
+                        th { title: "Click to highlight", "Disciplines Geared" }
+                        th { title: "From the highlighted disciplines", "Roles Geared" }
                         th { "Guild" }
                         th { "Crew Skills" }
                         th { class: sort_class(SortKey::LastSeen), onclick: move |_| on_sort(SortKey::LastSeen), "Last Seen" }
@@ -124,7 +148,7 @@ pub fn CharacterTable(
                     }
                     for row in rows.iter() {
                         {
-                            let (r1, r2, r3) = (row.clone(), row.clone(), row.clone());
+                            let (r1, r2, r3, r4) = (row.clone(), row.clone(), row.clone(), row.clone());
                             rsx! {
                                 tr { key: "{row.key}", class: if row.hidden { "hidden-row" } else { "" },
                                     td { class: "char-name",
@@ -148,8 +172,31 @@ pub fn CharacterTable(
                                     }
                                     td {
                                         div { class: "char-icons",
-                                            for r in row.roles.iter() {
-                                                if let Some(icon) = get_role_icon(&r.icon) { img { class: "role-icon", src: *icon, alt: "{r.name}", title: "{r.name}" } }
+                                            for group in row.disciplines.iter() {
+                                                span { class: "char-gear-group",
+                                                    for d in group.iter() {
+                                                        {gear_button(row, d, get_class_icon(&d.icon), on_toggle)}
+                                                    }
+                                                }
+                                            }
+                                            if row.disciplines.is_empty() { span { class: "text-muted", "—" } }
+                                        }
+                                    }
+                                    td {
+                                        div { class: "char-icons",
+                                            // One slot per role, empty when the classes can't fill it, so icons line up
+                                            span { class: "char-gear-group",
+                                                for name in ["Dps", "Tank", "Healer"] {
+                                                    if let Some(r) = row.roles.iter().find(|r| r.name == name) {
+                                                        span {
+                                                            class: if row.geared_roles.contains(&r.name) { "char-gear active" } else { "char-gear" },
+                                                            title: "{r.name}",
+                                                            if let Some(icon) = get_role_icon(&r.icon) { img { src: *icon, alt: "{r.name}" } }
+                                                        }
+                                                    } else {
+                                                        span { class: "char-gear" }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -160,11 +207,12 @@ pub fn CharacterTable(
                                     td { title: "{row.last_seen}", {ago(&row.last_seen)} }
                                     td { class: "char-note", title: "{row.note}", "{row.note}" }
                                     td { class: "char-actions",
-                                        button { class: "btn btn-xs btn-ghost", title: "Edit", onclick: move |_| on_edit.call(r1.clone()), i { class: "fa-solid fa-pen" } }
+                                        button { class: "btn btn-sm btn-ghost", title: "Show in Boss Statistics", onclick: move |_| on_history.call(r4.clone()), i { class: "fa-solid fa-chart-column" } }
+                                        button { class: "btn btn-sm btn-ghost", title: "Edit", onclick: move |_| on_edit.call(r1.clone()), i { class: "fa-solid fa-pen" } }
                                         if row.hidden {
-                                            button { class: "btn btn-xs btn-ghost", title: "Show this character again", onclick: move |_| on_restore.call(r3.clone()), i { class: "fa-solid fa-rotate-left" } }
+                                            button { class: "btn btn-sm btn-ghost", title: "Show this character again", onclick: move |_| on_restore.call(r3.clone()), i { class: "fa-solid fa-rotate-left" } }
                                         } else {
-                                            button { class: "btn btn-xs btn-ghost", title: "Remove (can be restored from hidden characters)", onclick: move |_| on_delete.call(r2.clone()), i { class: "fa-solid fa-trash" } }
+                                            button { class: "btn btn-sm btn-ghost", title: "Remove (can be restored from hidden characters)", onclick: move |_| on_delete.call(r2.clone()), i { class: "fa-solid fa-trash" } }
                                         }
                                     }
                                 }

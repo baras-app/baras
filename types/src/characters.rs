@@ -5,7 +5,7 @@
 //! (crew skills, guild, note, overrides) lives in `CharacterRecord`, stored
 //! in `~/.config/baras/characters.json`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -116,6 +116,9 @@ pub struct CharacterRecord {
     /// for timed runs cleared off-log, negative to discount logged ones
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub timers: BTreeMap<i64, i32>,
+    /// Discipline names marked as geared
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub geared: BTreeSet<String>,
 }
 
 /// Timed runs (timers) of one operation: proven by the logs plus the hand adjustment
@@ -174,6 +177,14 @@ pub struct CharacterRow {
     pub classes_auto: bool,
     /// Union of what the classes can fill: Tank, Healer, Dps order
     pub roles: Vec<IconLabel>,
+    /// Disciplines of each class, in the order of `classes`
+    #[serde(default)]
+    pub disciplines: Vec<Vec<IconLabel>>,
+    #[serde(default)]
+    pub geared: BTreeSet<String>,
+    /// Roles the geared disciplines of `classes` fill
+    #[serde(default)]
+    pub geared_roles: BTreeSet<String>,
     pub crew_skills: Vec<String>,
     pub guild: String,
     pub note: String,
@@ -195,6 +206,9 @@ pub struct CharacterRow {
 pub struct OperationRef {
     pub name: String,
     pub area_id: i64,
+    /// Title the timed run awards; only set on `timer_operations`
+    #[serde(default)]
+    pub timer_title: Option<String>,
     /// The modes this operation has, each with its bosses in order (empty
     /// when the area has no definition)
     #[serde(default)]
@@ -225,7 +239,7 @@ pub struct CharacterRoster {
     pub servers: Vec<String>,
     /// Operations seen in any log, sorted by name
     pub operations: Vec<OperationRef>,
-    /// Operations with a timed run, from the definitions, sorted by name
+    /// Operations with a timed run, from the definitions, in release order
     #[serde(default)]
     pub timer_operations: Vec<OperationRef>,
     pub reset_hour_utc: u8,

@@ -3,6 +3,7 @@ name = "The Dread Fortress"
 id = 137438993402
 area_type = "operation"
 timed_run_minutes = 60
+timed_run_title = "Gatecrasher"
 
 # Story doesn't need the puzzle, so nobody runs up to kill Qor'thest's shield
 # guards. They follow the raid to Draxus and the game never exits combat.

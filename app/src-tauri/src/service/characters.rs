@@ -69,6 +69,10 @@ impl ServiceHandle {
         })
     }
 
+    pub fn toggle_geared(&self, key: &str, name: &str) -> bool {
+        self.edit_characters(|s| s.toggle_geared(key, name))
+    }
+
     pub fn lockout_reset_hour(&self) -> u8 {
         self.shared.character_store.locked().reset_hour_utc
     }
