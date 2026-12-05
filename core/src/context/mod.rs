@@ -9,6 +9,7 @@ mod log_files;
 mod onedrive;
 mod parser;
 mod profile_resolve;
+pub mod profile_store;
 pub mod watcher;
 
 pub use error::{ConfigError, WatcherError};
