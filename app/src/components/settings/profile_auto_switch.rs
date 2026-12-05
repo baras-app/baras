@@ -116,8 +116,8 @@ pub fn AutoSwitchEditor(
 
     rsx! {
         div { class: "auto-switch-editor",
-            h5 { "Load this profile automatically when" }
-            div { class: "auto-switch-grid",
+            p { class: "hint", "Load this profile automatically when:" }
+                div { class: "setting-row",
                 label { "Character" }
                 MultiSelect {
                     any_label: "Any character",
@@ -129,6 +129,8 @@ pub fn AutoSwitchEditor(
                         move |picked: Vec<String>| save(ProfileMatch { characters: picked, ..rule.clone() })
                     },
                 }
+                }
+                div { class: "setting-row",
                 label { "Instance" }
                 MultiSelect {
                     any_label: "Any instance",
@@ -142,6 +144,8 @@ pub fn AutoSwitchEditor(
                         }
                     },
                 }
+                }
+                div { class: "setting-row",
                 label { "Group size" }
                 MultiSelect {
                     any_label: "Any size",
@@ -155,6 +159,8 @@ pub fn AutoSwitchEditor(
                         }
                     },
                 }
+                }
+                div { class: "setting-row",
                 label { "Role" }
                 MultiSelect {
                     any_label: "Any role",

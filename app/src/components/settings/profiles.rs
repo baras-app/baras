@@ -108,12 +108,13 @@ pub fn ProfilesSection(
                                                 rsx! {
                                                     div { class: "profile-label",
                                                         span { class: "profile-name", "{profile_name}" }
-                                                        if !rule_summary.is_empty() {
-                                                            span { class: "profile-rule", "Switches in: {rule_summary}" }
+                                                        if is_default || !rule_summary.is_empty() {
+                                                            span { class: "hint",
+                                                                if is_default { "Default" }
+                                                                if is_default && !rule_summary.is_empty() { " · " }
+                                                                if !rule_summary.is_empty() { "Switches in: {rule_summary}" }
+                                                            }
                                                         }
-                                                    }
-                                                    if is_default {
-                                                        span { class: "auto-switch-tag", title: "Loads when no profile's conditions match", "Default" }
                                                     }
                                                 }
                                             }
@@ -121,7 +122,7 @@ pub fn ProfilesSection(
                                         div { class: "profile-actions",
                                             // Auto-switch conditions, edited under the row
                                             button {
-                                                class: if editing { "btn btn-small btn-auto-switch active" } else { "btn btn-small btn-auto-switch" },
+                                                class: "btn btn-small",
                                                 title: "When this profile loads by itself: character, instance, group size, role",
                                                 onclick: {
                                                     let pname = profile_name.clone();
@@ -335,16 +336,10 @@ pub fn ProfilesSection(
                     }
                 }
 
-                div { class: "profile-info",
-                    i { class: "fa-solid fa-circle-info" }
-                    ul {
-                        li { "Auto-switch: Character > Instance > Group size > Role" }
-                        li { "Group size: flashpoints and operations only" }
-                        li { "Tie: higher in the list wins" }
-                        li { "No match: Default profile" }
-                        li { "Save as new: copies the current overlays" }
-                    }
-                }
+                p { class: "hint", "Auto-switch: Character > Instance > Group size > Role" }
+                p { class: "hint", "Group size: flashpoints and operations only" }
+                p { class: "hint", "Tie: higher in the list wins. No match: the default profile" }
+                p { class: "hint", "Save as new: copies the current overlays" }
 
                 if profile_names().len() >= MAX_PROFILES {
                     p { class: "hint hint-warning compact", "Maximum {MAX_PROFILES} profiles" }

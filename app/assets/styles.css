@@ -2720,11 +2720,6 @@ details[open] .collapsible-summary::before {
   min-width: 0;
 }
 
-.profile-rule {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
 .profile-item {
   display: flex;
   flex-wrap: wrap;
@@ -2897,79 +2892,12 @@ details[open] .collapsible-summary::before {
 
 /* ─── Profile Auto-Switch ─── */
 
-.auto-switch-tag {
-  flex-shrink: 0;
-  padding: 0.1em 0.45em;
-  border: 1px solid var(--border-accent-medium);
-  border-radius: var(--radius-sm);
-  font-size: 0.72rem;
-  color: var(--text-accent);
-}
-
-.profile-actions .btn-auto-switch {
-  background: transparent;
-  border-color: var(--border-light);
-  color: var(--text-secondary);
-}
-
-.profile-actions .btn-auto-switch:hover,
-.profile-actions .btn-auto-switch.active {
-  background: var(--blue-alpha-10);
-  border-color: var(--border-accent-medium);
-  color: var(--text-accent);
-}
-
-.profile-info {
-  display: flex;
-  gap: 0.6em;
-  margin-top: 0.8em;
-  padding: 0.6em 0.75em;
-  background: var(--blue-alpha-10);
-  border: 1px solid var(--border-accent-medium);
-  border-radius: var(--radius-md);
-  font-size: 0.8em;
-  color: var(--text-secondary);
-}
-
-.profile-info > i {
-  margin-top: 0.15em;
-  color: var(--text-accent);
-}
-
-.profile-info ul {
-  margin: 0;
-  padding-left: 1.1em;
-}
-
-.profile-info li + li {
-  margin-top: 0.15em;
-}
-
 .auto-switch-editor {
   margin: 0 0 0.3em 1em;
   padding: 0.6em 0.7em;
   background: var(--bg-light);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-}
-
-.auto-switch-editor h5 {
-  margin: 0 0 0.3em;
-  font-size: 0.85em;
-  color: var(--text-primary);
-}
-
-.auto-switch-grid {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: 0.35em 0.6em;
-  margin: 0.5em 0;
-}
-
-.auto-switch-grid > label {
-  font-size: 0.8em;
-  color: var(--text-muted);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
