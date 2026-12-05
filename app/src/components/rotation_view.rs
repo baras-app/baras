@@ -214,7 +214,7 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                         }
                                         if downtime > 0.0 {
                                             span { class: "cycle-stat",
-                                                title: "Gap time while the rest of the raid dealt no damage for 3s or more, or you were dead",
+                                                title: "Gap time while the rest of the raid dealt no damage for 7s or more, or you were dead",
                                                 span { class: "cycle-stat-label", "Downtime " }
                                                 "{formatting::format_decimal(downtime, 3, eu)}s"
                                             }
@@ -424,7 +424,7 @@ fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
             SummaryBox {
                 label: "Downtime",
                 value: secs(summary.downtime_secs, 3),
-                hint: "Gap time while the rest of the raid dealt no damage for 3s or more, or you were dead",
+                hint: "Gap time while the rest of the raid dealt no damage for 7s or more, or you were dead",
             }
             SummaryBox { label: "Channels", value: channels, sub: "full / clipped / interrupted" }
         }

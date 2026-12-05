@@ -8,7 +8,7 @@ use super::*;
 use crate::game_data::effect_id;
 /// The rest of the raid dealing no damage this long is downtime (transition,
 /// untargetable boss), not the player's delay
-const RAID_QUIET_SECS: f32 = 3.0;
+const RAID_QUIET_SECS: f32 = 7.0;
 
 /// What the rest of the raid was doing, to tell downtime from a player's delay
 #[derive(Debug, Default)]
@@ -248,7 +248,21 @@ mod tests {
 
     #[test]
     fn raid_quiet_stretch_is_downtime() {
-        // Raid hits until 5.0, silent until 10.0, hits again
+        // Raid hits until 3.0, silent until 11.0, hits again
+        let mut hits: Vec<f32> = (0..=6).map(|i| i as f32 * 0.5).collect();
+        hits.extend((22..24).map(|i| i as f32 * 0.5));
+        let activity = RaidActivity {
+            others_damage: hits,
+            deaths: Vec::new(),
+        };
+        let s = summarize(&gap_slots(), &activity);
+        assert!((s.downtime_secs - 8.0).abs() < 1e-3, "{}", s.downtime_secs);
+        assert!((s.lost_secs - 0.6).abs() < 1e-3, "{}", s.lost_secs);
+    }
+
+    #[test]
+    fn short_raid_lull_is_lost() {
+        // Raid silent 5.0 to 10.0: too short for downtime
         let mut hits: Vec<f32> = (0..=10).map(|i| i as f32 * 0.5).collect();
         hits.extend((20..24).map(|i| i as f32 * 0.5));
         let activity = RaidActivity {
@@ -256,8 +270,8 @@ mod tests {
             deaths: Vec::new(),
         };
         let s = summarize(&gap_slots(), &activity);
-        assert!((s.downtime_secs - 5.0).abs() < 1e-3, "{}", s.downtime_secs);
-        assert!((s.lost_secs - 3.6).abs() < 1e-3, "{}", s.lost_secs);
+        assert_eq!(s.downtime_secs, 0.0);
+        assert!((s.lost_secs - 8.6).abs() < 1e-3, "{}", s.lost_secs);
     }
 
     #[test]
