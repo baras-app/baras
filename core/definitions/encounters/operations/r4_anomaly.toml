@@ -43,36 +43,28 @@ ids = [4494653210492928, 4467247024177152]
 is_boss = true
 is_kill_target = true
 
-# -- Hp markers
+# -- HP Markers
 [[boss.entities.hp_markers]]
 hp_percent = 75.0
 label = "Withdraws"
-
-[[boss.entities.hp_markers.conditions]]
-type = "phase_active"
-phase_ids = ["ip_main"]
+conditions = [{ type = "phase_active", phase_ids = ["ip_main"] }]
 
 [[boss.entities.hp_markers]]
 hp_percent = 50.0
 label = "Withdraws"
-
-[[boss.entities.hp_markers.conditions]]
-type = "phase_active"
-phase_ids = ["ip_main"]
+conditions = [{ type = "phase_active", phase_ids = ["ip_main"] }]
 
 [[boss.entities.hp_markers]]
 hp_percent = 25.0
 label = "Withdraws"
-
-[[boss.entities.hp_markers.conditions]]
-type = "phase_active"
-phase_ids = ["ip_main"]
+conditions = [{ type = "phase_active", phase_ids = ["ip_main"] }]
 
 [[boss.entities]]
 name = "Intrusion ID Unit"
 ids = [4470455364747264, 4470446774812672, 4470451069779968, 4470442479845376]
 is_boss = false
 
+# -- Phases
 [[boss.phases]]
 id = "ip_main"
 name = "IP-CPT"
@@ -84,114 +76,81 @@ end_trigger = { type = "npc_appears", selector = ["Intrusion ID Unit"] }
 conditions = [
   { type = "counter_compare", counter_id = "ip_cpt_bomb_phase", operator = "lte", value = 2 },
 ]
+
 [[boss.phases]]
 id = "ip_bombs"
-name = "Bombs"
+name = "Intrusion Units"
 start_trigger = { type = "phase_ended", phase_id = "ip_main" }
 end_trigger = { type = "effect_removed", effects = [4471627890819336] }
 conditions = [
   { type = "counter_compare", counter_id = "ip_cpt_bomb_phase", operator = "lt", value = 2 },
 ]
+
 [[boss.phases]]
 id = "burn"
 name = "Burn"
 start_trigger = { type = "ability_cast", abilities = [4471730970034176] }
 
-[[boss.challenges]]
-id = "ip_cpt_burn"
-name = "Burn"
-metric = "damage"
-enabled = true
-columns = "total_per_second"
-
-[[boss.challenges.conditions]]
-type = "phase"
-phase_ids = ["burn"]
-
-[[boss.challenges]]
-id = "ip_cpt_big_grenade"
-name = "Big Grenade"
-metric = "effect_count"
-enabled = true
-columns = "total_only"
-difficulties = ["story", "veteran"]
-
-[[boss.challenges.conditions]]
-type = "effect"
-effect_ids = [4471271408533778]
-
-[[boss.challenges.conditions]]
-type = "target"
-match = "any_player"
 # -- Counters
 [[boss.counters]]
 id = "ip_cpt_stacks"
 name = "Stacks"
+increment_on = { type = "effect_applied" }
+track_effect_stacks = { effects = [4472005847941376], target = "local_player" }
+
+[[boss.counters]]
+id = "ip_cpt_intrusion_death"
+name = "Intrusion Deaths"
+increment_on = { type = "entity_death", selector = ["Intrusion ID Unit"] }
+
+[[boss.counters]]
+id = "ip_cpt_big_bombs"
+name = "Big Grenades"
+increment_on = { type = "effect_applied", effects = [4471271408533778], source = "any", target = "any" }
+
+[[boss.counters]]
+id = "ip_cpt_bomb_phase"
+name = "Intrusion Phases"
+increment_on = { type = "phase_entered", phase_id = "ip_bombs" }
+
+# -- Challenges
+[[boss.challenges]]
+id = "ip_cpt_burn"
+name = "Burn"
+metric = "damage"
+columns = "total_per_second"
+conditions = [{ type = "phase", phase_ids = ["burn"] }]
+
+[[boss.challenges]]
+id = "ip_cpt_big_grenade"
+name = "Big Grenades"
+metric = "effect_count"
+columns = "total_only"
+difficulties = ["story", "veteran"]
+conditions = [
+  { type = "effect", effect_ids = [4471271408533778] },
+  { type = "target", match = "any_player" },
+]
 
 [[boss.challenges]]
 id = "ip_cpt_environment_stacks"
 name = "Environment Stacks"
 metric = "effect_stacks"
-enabled = true
 columns = "total_only"
-
-[[boss.challenges.conditions]]
-type = "effect"
-effect_ids = [4472005847941376]
-
-[[boss.challenges.conditions]]
-type = "target"
-match = "any_player"
-
-[boss.counters.increment_on]
-type = "effect_applied"
-
-[boss.counters.track_effect_stacks]
-effects = [4472005847941376]
-target = "local_player"
-
-[[boss.counters]]
-id = "ip_cpt_intrusion_death"
-name = "Intrusion death"
-initial_value = 0
-decrement = false
-
-[boss.counters.increment_on]
-type = "entity_death"
-selector = ["Intrusion ID Unit"]
-
-[[boss.counters]]
-id = "ip_cpt_big_bombs"
-name = "Big bombs"
-initial_value = 0
-decrement = false
-
-[boss.counters.increment_on]
-type = "effect_applied"
-effects = [4471271408533778]
-source = "any"
-target = "any"
-
-[[boss.counters]]
-id = "ip_cpt_bomb_phase"
-name = "Bomb Phases"
-initial_value = 0
-
-[boss.counters.increment_on]
-type = "phase_entered"
-phase_id = "ip_bombs"
+conditions = [
+  { type = "effect", effect_ids = [4472005847941376] },
+  { type = "target", match = "any_player" },
+]
 
 # -- Timers
 [[boss.timer]]
 id = "ip_cpt_big_grenade"
 name = "Big Grenade"
 display_text = "Grenade Explodes"
-trigger = { type = "effect_applied", effects = [
-  4471271408533778,
-], target = "local_player" }
+trigger = { type = "effect_applied", effects = [4471271408533778], target = "local_player" }
 duration_secs = 8.5
 alert_on = "countdown"
-alert_text = "Grenade explosion"
+alert_text = "Grenade Explodes"
 alert_countdown_secs = 3.0
 color = [200, 0, 0, 255]
 icon_ability_id = 4471271408533778
@@ -200,176 +159,135 @@ difficulties = ["veteran"]
 [[boss.timer]]
 id = "ip_cpt_back_wall_not_safe"
 name = "Back Wall Not Safe"
+note = "Back wall is the EAST wall on the minimap, directly across from the entrance door."
+trigger = { type = "any_of", conditions = [
+  { type = "counter_reaches", counter_id = "ip_cpt_big_bombs", value = 6 },
+  { type = "counter_reaches", counter_id = "ip_cpt_big_bombs", value = 18 },
+] }
 duration_secs = 8.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4471271408533778
 difficulties = ["veteran"]
 display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "counter_reaches"
-counter_id = "ip_cpt_big_bombs"
-value = 6
-
-[[boss.timer.trigger.conditions]]
-type = "counter_reaches"
-counter_id = "ip_cpt_big_bombs"
-value = 18
 
 [[boss.timer]]
 id = "ip_cpt_side_wall_not_safe"
 name = "Side Wall Not Safe"
+note = "Side wall is the NORTH wall on the minimap, directly across from the exit door."
+trigger = { type = "any_of", conditions = [
+  { type = "counter_reaches", counter_id = "ip_cpt_big_bombs", value = 8 },
+  { type = "counter_reaches", counter_id = "ip_cpt_big_bombs", value = 16 },
+] }
 duration_secs = 8.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4471271408533778
 difficulties = ["veteran"]
 display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "counter_reaches"
-counter_id = "ip_cpt_big_bombs"
-value = 8
-
-[[boss.timer.trigger.conditions]]
-type = "counter_reaches"
-counter_id = "ip_cpt_big_bombs"
-value = 16
 
 [[boss.timer]]
 id = "ip_cpt_exit_not_safe"
 name = "Exit Not Safe"
+trigger = { type = "counter_reaches", counter_id = "ip_cpt_big_bombs", value = 10 }
 duration_secs = 8.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4471271408533778
 difficulties = ["veteran"]
 display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "counter_reaches"
-counter_id = "ip_cpt_big_bombs"
-value = 10
 
 [[boss.timer]]
 id = "ip_cpt_entrance_not_safe"
 name = "Entrance Not Safe"
+trigger = { type = "counter_reaches", counter_id = "ip_cpt_big_bombs", value = 20 }
 duration_secs = 8.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4471271408533778
 difficulties = ["veteran"]
 display_target = "timers_a"
 
-[boss.timer.trigger]
-type = "counter_reaches"
-counter_id = "ip_cpt_big_bombs"
-value = 20
-
 [[boss.timer]]
 id = "ip_cpt_at_4_stacks"
-name = "At 4 stacks"
+name = "4 Stacks"
+trigger = { type = "counter_reaches", counter_id = "ip_cpt_stacks", value = 4 }
 duration_secs = 30.0
 is_alert = true
-alert_text = "At 4 stacks!"
 color = [255, 0, 136, 255]
 icon_ability_id = 4472005847941376
 difficulties = ["veteran"]
-
-[boss.timer.trigger]
-type = "counter_reaches"
-counter_id = "ip_cpt_stacks"
-value = 4
 
 [[boss.timer]]
 id = "ip_cpt_1st_intrusion_units"
 name = "1st Intrusion Units"
 display_text = "Intrusion Units"
+trigger = { type = "counter_reaches", counter_id = "ip_cpt_big_bombs", value = 1 }
 duration_secs = 68.0
 color = [0, 238, 255, 255]
 icon_ability_id = 4470747422523392
 difficulties = ["story", "veteran"]
 show_at_secs = 10.0
 
-[boss.timer.trigger]
-type = "counter_reaches"
-counter_id = "ip_cpt_big_bombs"
-value = 1
-
 [[boss.timer]]
 id = "ip_cpt_1st_droids"
-name = "1st Droids"
-display_text = "Droids"
-duration_secs = 16
+name = "1st Enforcers"
+display_text = "Enforcers"
+trigger = { type = "timer_expires", timer_id = "ip_cpt_1st_intrusion_units" }
+duration_secs = 16.0
 color = [0, 100, 255, 255]
 icon_ability_id = 4480204940509454
 difficulties = ["story", "veteran"]
-
-[boss.timer.trigger]
-type = "timer_expires"
-timer_id = "ip_cpt_1st_intrusion_units"
 
 [[boss.timer]]
 id = "ip_cpt_2nd_intrusion_units"
 name = "2nd Intrusion Units"
 display_text = "Intrusion Units"
+trigger = { type = "timer_expires", timer_id = "ip_cpt_1st_intrusion_units" }
 duration_secs = 45.0
 color = [0, 238, 255, 255]
 icon_ability_id = 4470747422523392
 difficulties = ["story", "veteran"]
 show_at_secs = 10.0
 
-[boss.timer.trigger]
-type = "timer_expires"
-timer_id = "ip_cpt_1st_intrusion_units"
-
 [[boss.timer]]
 id = "ip_cpt_3rd_intrusion_units"
 name = "3rd Intrusion Units"
 display_text = "Intrusion Units"
+trigger = { type = "timer_expires", timer_id = "ip_cpt_2nd_intrusion_units" }
 duration_secs = 101.5
 color = [0, 238, 255, 255]
 icon_ability_id = 4470747422523392
 difficulties = ["story", "veteran"]
 show_at_secs = 10.0
 
-[boss.timer.trigger]
-type = "timer_expires"
-timer_id = "ip_cpt_2nd_intrusion_units"
-
 [[boss.timer]]
 id = "ip_cpt_4th_intrusion_units"
 name = "4th Intrusion Units"
 display_text = "Intrusion Units"
+trigger = { type = "timer_expires", timer_id = "ip_cpt_3rd_intrusion_units" }
 duration_secs = 45.0
 color = [0, 238, 255, 255]
 icon_ability_id = 4470747422523392
 difficulties = ["story", "veteran"]
 show_at_secs = 10.0
 
-[boss.timer.trigger]
-type = "timer_expires"
-timer_id = "ip_cpt_3rd_intrusion_units"
-
 [[boss.timer]]
 id = "ip_cpt_2nd_droids"
-name = "2nd Droids"
-display_text = "Droids"
+name = "2nd Enforcers"
+display_text = "Enforcers"
+trigger = { type = "timer_expires", timer_id = "ip_cpt_4th_intrusion_units" }
 duration_secs = 6.5
 color = [0, 100, 255, 255]
 icon_ability_id = 4480204940509454
 difficulties = ["story", "veteran"]
 
-[boss.timer.trigger]
-type = "timer_expires"
-timer_id = "ip_cpt_4th_intrusion_units"
-
 [[boss.timer]]
 id = "ip_cpt_bomb_explosion"
 name = "Intrusion Units Explode"
+trigger = { type = "target_set", selector = ["Intrusion ID Unit"], target = "any" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "counter_reaches", counter_id = "ip_cpt_intrusion_death", value = 2 },
+  { type = "counter_reaches", counter_id = "ip_cpt_intrusion_death", value = 4 },
+  { type = "counter_reaches", counter_id = "ip_cpt_intrusion_death", value = 7 },
+  { type = "counter_reaches", counter_id = "ip_cpt_intrusion_death", value = 10 },
+] }
 duration_secs = 31.0
 alert_on = "countdown"
 alert_countdown_secs = 3.0
@@ -377,88 +295,40 @@ color = [200, 0, 0, 255]
 icon_ability_id = 4470747422523392
 difficulties = ["story", "veteran"]
 
-[boss.timer.trigger]
-type = "target_set"
-selector = ["Intrusion ID Unit"]
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "counter_reaches"
-counter_id = "ip_cpt_intrusion_death"
-value = 2
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "counter_reaches"
-counter_id = "ip_cpt_intrusion_death"
-value = 4
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "counter_reaches"
-counter_id = "ip_cpt_intrusion_death"
-value = 7
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "counter_reaches"
-counter_id = "ip_cpt_intrusion_death"
-value = 10
-
 [[boss.timer]]
 id = "ip_cpt_leave_consoles"
-name = "Leave consoles"
+name = "Intrusion Units Cleared"
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "ip_cpt_bomb_explosion" },
+  { type = "timer_canceled", timer_id = "ip_cpt_bomb_explosion" },
+] }
 duration_secs = 30.0
 is_alert = true
 color = [200, 0, 0, 255]
 icon_ability_id = 4470747422523392
 difficulties = ["story", "veteran"]
 
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "ip_cpt_bomb_explosion"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_canceled"
-timer_id = "ip_cpt_bomb_explosion"
-
 [[boss.timer]]
 id = "ip_cpt_boss_returning"
-name = "Boss returning"
-display_text = "Boss Returns"
+name = "IP-CPT Returns"
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "ip_cpt_2nd_intrusion_units" },
+  { type = "timer_expires", timer_id = "ip_cpt_4th_intrusion_units" },
+] }
 duration_secs = 44.5
 color = [200, 0, 255, 255]
 difficulties = ["story", "veteran"]
 show_at_secs = 20.0
 
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "ip_cpt_2nd_intrusion_units"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "ip_cpt_4th_intrusion_units"
-
 [[boss.timer]]
 id = "ip_cpt_boss_returning_burn_start"
-name = "Boss returning, Burn start"
-display_text = "Burn Start"
+name = "Burn Start"
+trigger = { type = "timer_expires", timer_id = "ip_cpt_4th_intrusion_units" }
 duration_secs = 102.5
 color = [200, 0, 255, 255]
 icon_ability_id = 4471730970034176
 difficulties = ["story", "veteran"]
 show_at_secs = 20.0
-
-[boss.timer.trigger]
-type = "timer_expires"
-timer_id = "ip_cpt_4th_intrusion_units"
-
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Watchdog
@@ -469,27 +339,26 @@ id = "watchdog"
 parsely_slug = "watchdog"
 name = "Watchdog"
 difficulties = ["story", "veteran"]
-map_pages = [
-    "r4_anomaly__boss2_arena.webp",
-]
+map_pages = ["r4_anomaly__boss2_arena.webp"]
 
 [[boss.entities]]
 name = "Watchdog"
 ids = [4466177577320448, 4494700455133184]
 is_boss = true
 is_kill_target = true
+hp_markers = [{ hp_percent = 13.5, label = "Burn" }]
 
-[[boss.entities.hp_markers]]
-hp_percent = 13.5
-label = "Burn"
-
+# -- Phases
 [[boss.phases]]
 id = "wd_main"
 name = "Watchdog"
 start_trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
-  { type = "phase_ended", phase_id = "wd_beams" },
+  { type = "ability_cast", abilities = [4472216301338624] },
+  { type = "ability_cast", abilities = [4468595643908096] },
+  { type = "effect_applied", effects = [4471481861931290, 4471486156898560] },
 ] }
+conditions = [{ type = "not", condition = { type = "phase_active", phase_ids = ["wd_burn"] } }]
 
 [[boss.phases]]
 id = "wd_stalker"
@@ -497,28 +366,25 @@ name = "Stalker Protocol"
 start_trigger = { type = "effect_applied", effects = [4472963625648128] }
 
 [[boss.phases]]
-id = "wd_burn"
-name = "Burn"
-start_trigger = { type = "ability_cast", abilities = [4474290770542592] }
+id = "wd_beams"
+name = "Beam"
+start_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4471709495197696] },
+  { type = "damage_taken", abilities = [4471709495197696] },
+] }
+conditions = [{ type = "not", condition = { type = "phase_active", phase_ids = ["wd_burn"] } }]
+end_trigger = { type = "ability_cast", abilities = [4472216301338624] }
 
 [[boss.phases]]
-id = "wd_beams"
-name = "Polarized Beam"
-start_trigger = { type = "ability_cast", abilities = [4471709495197696] }
-end_trigger = { type = "ability_cast", abilities = [4472216301338624] }
+id = "wd_burn"
+name = "Burn"
+start_trigger = { type = "effect_applied", effects = [4511772950134784] }
 
 # -- Counters
 [[boss.counters]]
 id = "watchdog_colors_going_out"
-name = "Colors going out"
-initial_value = 0
-decrement = false
-
-[boss.counters.increment_on]
-type = "ability_cast"
-abilities = [4468595643908096]
-source = "any"
-target = "any"
+name = "Color Bombs"
+increment_on = { type = "ability_cast", abilities = [4468595643908096] }
 
 [[boss.counters]]
 id = "wd_deguass_counter"
@@ -527,56 +393,165 @@ increment_on = { type = "ability_cast", abilities = [4472216301338624] }
 
 [[boss.counters]]
 id = "wd_beam_counter"
-name = "Polarized Beam"
+name = "Beams"
 increment_on = { type = "ability_cast", abilities = [4471709495197696] }
 reset_on = { type = "ability_cast", abilities = [4472216301338624] }
 
-# -- Timers
+# -- Timers: Missiles
+[[boss.timer]]
+id = "watchdog_missiles_cs"
+name = "Missiles 1st"
+display_text = "Missiles"
+trigger = { type = "combat_start" }
+duration_secs = 7.5
+color = [224, 129, 29, 255]
+icon_ability_id = 4468587053973504
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Missile.mp3" }
+
+[[boss.timer]]
+id = "watchdog_missiles"
+name = "Missiles"
+trigger = { type = "ability_cast", abilities = [4468587053973504] }
+conditions = [{ type = "counter_compare", counter_id = "watchdog_colors_going_out", operator = "lt", value = 2 }]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4472216301338624] },
+  { type = "counter_reaches", counter_id = "watchdog_colors_going_out", value = 2 },
+  { type = "effect_applied", effects = [4511772950134784] },
+] }
+duration_secs = 12.5
+can_be_refreshed = true
+color = [224, 129, 29, 255]
+icon_ability_id = 4468587053973504
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Missile.mp3" }
+
+[[boss.timer]]
+id = "watchdog_missiles_degauss"
+name = "Missiles After Degauss"
+display_text = "Missiles"
+trigger = { type = "counter_reaches", counter_id = "wd_deguass_counter", value = 1 }
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
+duration_secs = 11.5
+color = [224, 129, 29, 255]
+icon_ability_id = 4468587053973504
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Missile.mp3" }
+
+[[boss.timer]]
+id = "watchdog_missiles_burn_1st"
+name = "Burn Missiles 1st"
+display_text = "Missiles"
+trigger = { type = "effect_applied", effects = [4511772950134784] }
+duration_secs = 9.5
+color = [224, 129, 29, 255]
+icon_ability_id = 4468587053973504
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Missile.mp3" }
+
+[[boss.timer]]
+id = "watchdog_missiles_burn"
+name = "Burn Missiles"
+display_text = "Missiles"
+trigger = { type = "ability_cast", abilities = [4468587053973504] }
+conditions = [{ type = "phase_active", phase_ids = ["wd_burn"] }]
+duration_secs = 8.5
+can_be_refreshed = true
+color = [224, 129, 29, 255]
+icon_ability_id = 4468587053973504
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Missile.mp3" }
+
+[[boss.timer]]
+id = "watchdog_missiles_pb"
+name = "Missiles + Beam"
+trigger = { type = "ability_cast", abilities = [4471709495197696] }
+conditions = [{ type = "counter_compare", counter_id = "wd_beam_counter", operator = "lt", value = 4 }]
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
+duration_secs = 14.0
+color = [224, 129, 29, 255]
+icon_ability_id = 4471709495197696
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Missile.mp3" }
+
+# -- Timers: Color Bombs
 [[boss.timer]]
 id = "watchdog_bombs_1st"
 name = "Color Bombs 1st"
 display_text = "Color Bombs"
-duration_secs = 14.0
+trigger = { type = "combat_start" }
+duration_secs = 15.0
 color = [224, 30, 29, 255]
 icon_ability_id = 4468595643908096
 difficulties = ["veteran"]
-
-[boss.timer.trigger]
-type = "combat_start"
+audio = { enabled = false, file = "mechanic-sounds/Bombs.mp3" }
 
 [[boss.timer]]
+id = "watchdog_bombs_2nd"
+name = "Color Bombs 2nd"
+display_text = "Color Bombs"
+trigger = { type = "ability_cast", abilities = [4472963625648128] }
+conditions = [{ type = "counter_compare", counter_id = "watchdog_colors_going_out", operator = "eq", value = 1 }]
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
+duration_secs = 39.0
+color = [224, 30, 29, 255]
+icon_ability_id = 4468595643908096
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Bombs.mp3" }
+
+[[boss.timer]]
+id = "watchdog_bombs_3rd"
+name = "Color Bombs 3rd"
+display_text = "Color Bombs"
+trigger = { type = "counter_reaches", counter_id = "wd_beam_counter", value = 4 }
+conditions = [{ type = "counter_compare", counter_id = "wd_deguass_counter", operator = "eq", value = 1 }]
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
+duration_secs = 19.0
+color = [224, 30, 29, 255]
+icon_ability_id = 4468595643908096
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Bombs.mp3" }
+
+# -- Timers: Watchdog Protocol
+[[boss.timer]]
 id = "watchdog_wd_protocol_cs"
-name = "WD Protocol 1st"
+name = "Watchdog Protocol 1st"
 display_text = "Watchdog Protocol"
 trigger = { type = "combat_start" }
 duration_secs = 28.0
 color = [180, 29, 224, 255]
 icon_ability_id = 4474376669888512
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/WatchdogProtocol.mp3" }
 
 [[boss.timer]]
 id = "watchdog_wd_protocol_swap"
-name = "WD Protocol Swap"
+name = "Protocol Swap"
 trigger = { type = "ability_cast", abilities = [4472272135913472] }
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
 duration_secs = 15.0
 color = [180, 29, 224, 255]
 icon_ability_id = 4474376669888512
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Swap Polarity.mp3" }
 
 [[boss.timer]]
 id = "watchdog_wd_protocol_end"
-name = "WD Protocol END"
+name = "Protocol End"
 trigger = { type = "timer_expires", timer_id = "watchdog_wd_protocol_swap" }
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
 duration_secs = 12.0
 color = [180, 29, 224, 255]
 icon_ability_id = 4474376669888512
 difficulties = ["veteran"]
 
+# -- Timers: Degauss
 [[boss.timer]]
 id = "watchdog_degauss_1st"
 name = "Degauss 1st"
 display_text = "Degauss"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
 duration_secs = 63.0
 alert_on = "countdown"
 alert_text = "Degauss"
@@ -584,157 +559,109 @@ alert_countdown_secs = 3.0
 color = [29, 224, 218, 255]
 icon_ability_id = 4472216301338624
 difficulties = ["veteran"]
-show_at_secs = 10.0
+audio = { enabled = false, file = "mechanic-sounds/Degauss.mp3" }
+
+[[boss.timer]]
+id = "watchdog_degauss_set"
+name = "Degauss After Beams"
+display_text = "Degauss"
+trigger = { type = "counter_reaches", counter_id = "wd_beam_counter", value = 1 }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "counter_reaches", counter_id = "wd_beam_counter", value = 4 },
+  { type = "effect_applied", effects = [4511772950134784] },
+] }
+duration_secs = 52.5
+color = [29, 224, 218, 255]
+icon_ability_id = 4472216301338624
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Degauss.mp3" }
+
+[[boss.timer]]
+id = "watchdog_degauss"
+name = "Degauss"
+trigger = { type = "counter_reaches", counter_id = "wd_beam_counter", value = 4 }
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
+duration_secs = 9.0
+alert_on = "countdown"
+alert_text = "Degauss"
+alert_countdown_secs = 3.0
+color = [29, 224, 218, 255]
+icon_ability_id = 4472216301338624
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Degauss.mp3" }
+
+# -- Timers: Stalker Protocol
+[[boss.timer]]
+id = "watchdog_stalker_protocol_cs"
+name = "Stalker Protocol 1st"
+display_text = "Stalker Protocol"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
+duration_secs = 70.0
+color = [135, 163, 66, 255]
+icon_ability_id = 4472963625648128
+difficulties = ["veteran"]
+show_at_secs = 15.0
+audio = { enabled = false, file = "mechanic-sounds/StalkerProtocol.mp3" }
 
 [[boss.timer]]
 id = "watchdog_stalker_protocol"
 name = "Stalker Protocol"
-trigger = { type = "any_of", conditions = [
-  { type = "counter_reaches", counter_id = "wd_deguass_counter", value = 1 },
-  { type = "counter_reaches", counter_id = "wd_deguass_counter", value = 3 },
-] }
-duration_secs = 7.0
+trigger = { type = "counter_reaches", counter_id = "wd_beam_counter", value = 4 }
+conditions = [{ type = "counter_compare", counter_id = "wd_deguass_counter", operator = "eq", value = 2 }]
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
+duration_secs = 17.0
 color = [135, 163, 66, 255]
 icon_ability_id = 4472963625648128
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/StalkerProtocol.mp3" }
 
 [[boss.timer]]
 id = "watchdog_invert"
 name = "Invert"
 trigger = { type = "ability_cast", abilities = [4472963625648128] }
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
 duration_secs = 19.0
 color = [135, 163, 66, 255]
 icon_ability_id = 4473247093489664
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Invert.mp3" }
 
 [[boss.timer]]
 id = "watchdog_stalker_ending"
-name = "Stalker ending"
+name = "Stalker Ends"
+trigger = { type = "timer_expires", timer_id = "watchdog_invert" }
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
 duration_secs = 15.0
 color = [135, 163, 66, 255]
 icon_ability_id = 4472963625648128
-difficulties = ["story", "veteran"]
-
-[boss.timer.trigger]
-type = "timer_expires"
-timer_id = "watchdog_invert"
-
-[[boss.timer]]
-id = "watchdog_avoid_circles"
-name = "Avoid circles"
-duration_secs = 34.0
-color = [200, 0, 0, 255]
-icon_ability_id = 4468587053973504
-difficulties = ["story", "veteran"]
-
-[boss.timer.trigger]
-type = "timer_expires"
-timer_id = "watchdog_stalker_protocol"
-
-[[boss.timer]]
-id = "watchdog_bombs_2nd"
-name = "Color Bombs 2nd"
-display_text = "Color Bombs"
-duration_secs = 18.0
-color = [224, 30, 29, 255]
-icon_ability_id = 4468595643908096
 difficulties = ["veteran"]
 
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4473247093489664]
-source = "any"
-target = "any"
-
-[[boss.timer]]
-id = "watchdog_bombs_3rd"
-name = "Color Bombs 3rd"
-display_text = "Color Bombs"
-duration_secs = 9.5
-color = [219, 28, 29, 255]
-icon_ability_id = 4468595643908096
-difficulties = ["veteran"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4472216301338624]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "counter_compare"
-counter_id = "wd_deguass_counter"
-operator = "eq"
-value = 2
-
-[[boss.timer]]
-id = "watchdog_degauss"
-name = "Degauss"
-display_text = "Degauss"
-alert_on = "countdown"
-alert_text = "Degauss"
-alert_countdown_secs = 3.0
-trigger = { type = "counter_reaches", counter_id = "wd_beam_counter", value = 4 }
-duration_secs = 10.0
-color = [29, 221, 224, 255]
-icon_ability_id = 4472216301338624
-difficulties = ["veteran"]
-
+# -- Timers: Beam and Burn
 [[boss.timer]]
 id = "watchdog_1st_beam"
 name = "1st Beam"
 display_text = "Beam"
+trigger = { type = "ability_cast", abilities = [4468595643908096] }
+conditions = [{ type = "counter_compare", counter_id = "watchdog_colors_going_out", operator = "gt", value = 1 }]
+cancel_trigger = { type = "effect_applied", effects = [4511772950134784] }
 duration_secs = 11.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4471709495197696
 difficulties = ["story", "veteran"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4468595643908096]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "counter_compare"
-counter_id = "watchdog_colors_going_out"
-operator = "gt"
-value = 1
-
-[boss.timer.cancel_trigger]
-type = "effect_applied"
-effects = [4511772950134784]
-source = "boss"
-target = "any"
-
-[[boss.timer]]
-id = "watchdog_missiles_pb"
-name = "Missiles + Beam"
-trigger = { type = "ability_cast", abilities = [4471709495197696] }
-duration_secs = 14.0
-color = [224, 129, 29, 255]
-icon_ability_id = 4471709495197696
-difficulties = ["veteran"]
-
-[[boss.timer.conditions]]
-type = "counter_compare"
-counter_id = "wd_beam_counter"
-operator = "lt"
-value = 4
+audio = { enabled = false, file = "mechanic-sounds/Beam.mp3" }
 
 [[boss.timer]]
 id = "watchdog_burn_soon"
-name = "Burn soon"
+name = "Burn Soon"
+trigger = { type = "boss_hp_below", hp_percent = 18.0, selector = ["Watchdog"] }
 duration_secs = 30.0
 is_alert = true
-alert_text = "Burn soon"
+alert_text = "Burn Soon"
 color = [255, 128, 0, 255]
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/BurnPhase.mp3" }
 
-[boss.timer.trigger]
-type = "boss_hp_below"
-hp_percent = 18.0
-selector = ["Watchdog"]
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Lord Kanoth
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1585,13 +1512,7 @@ phase_id = "kanoth_p4"
 id = "hallway"
 name = "Hallway"
 difficulties = ["story", "veteran"]
-# A trash gauntlet, not a boss: never part of a clear or the timed run
 is_optional_boss = true
-# Using the Nihrot Suppression Device before the door wakes the door tiles: seen = cleared,
-# even if the raid died after. Otherwise cleared only when every Attractor and Hulking
-# Monstrosity in the pull is dead (not kill targets: those end the pull on the last
-# attractor, before the monstrosities or later attractors spawn). Both are checked
-# when the pull ends.
 victory_trigger = { type = "combat_end" }
 victory_conditions = [{ type = "any_of", conditions = [
   { type = "entities_seen", selector = ["Door Tiles"] },
@@ -1609,14 +1530,11 @@ triggers_encounter = true
 is_kill_target = false
 show_on_hp_overlay = true
 
-# Optional: may never join the pull, and never starts one (an attractors-only clear
-# followed by a monstrosity pull would count twice)
 [[boss.entities]]
 name = "Hulking Monstrosity"
 ids = [4623489344471040]
 show_on_hp_overlay = true
 
-# Nameless floor tiles in front of the door
 [[boss.entities]]
 name = "Door Tiles"
 ids = [4488897954316288]
@@ -1674,14 +1592,14 @@ ids = [4598389555593216, 4598393850560512]
 
 [[boss.phases]]
 id = "dominique_aria"
-name = "Aria"
+name = "ARIA"
 
 [boss.phases.start_trigger]
 type = "combat_start"
 
 [[boss.phases]]
 id = "dominique_dom_generators"
-name = "Dom Generators"
+name = "Generators"
 
 [boss.phases.start_trigger]
 type = "ability_cast"
@@ -1699,8 +1617,7 @@ selector = ["Watchdog"]
 
 [[boss.phases]]
 id = "dominique_dom_attractors"
-name = "Dom+Attractors"
-display_text = "Dom+Attractors"
+name = "Attractors"
 start_trigger = { type = "any_of", conditions = [
   { type = "boss_hp_below", hp_percent = 1.0, selector = [
     "Watchdog",
@@ -1716,7 +1633,6 @@ conditions = [
 [[boss.phases]]
 id = "dominique_burn"
 name = "Burn"
-display_text = "Burn"
 
 [boss.phases.start_trigger]
 type = "boss_hp_below"
@@ -1731,13 +1647,8 @@ increment_on = { type = "npc_appears", selector = ["Attractors"] }
 
 [[boss.counters]]
 id = "dominique_p2_stacks"
-name = "p2 stacks"
-enabled = true
-initial_value = 0
-decrement = false
-
-[boss.counters.increment_on]
-type = "ability_cast"
+name = "Tank Stacks"
+increment_on = { type = "ability_cast" }
 
 [boss.counters.track_effect_stacks]
 effects = [4606133381628162]
@@ -1762,11 +1673,11 @@ match = "boss"
 # -- Timers
 [[boss.timer]]
 id = "dominique_orange_circle"
-name = "Orange Circle dropping"
+name = "Orange Circle"
 is_alert = true
 duration_secs = 8.0
 alert_on = "on_apply"
-alert_text = "Orange on you"
+alert_text = "Orange On You"
 color = [224, 112, 0, 255]
 icon_ability_id = 4574715695857998
 difficulties = ["story", "veteran"]
@@ -1780,11 +1691,11 @@ target = "local_player"
 
 [[boss.timer]]
 id = "dominique_yellow_circle"
-name = "Yellow Circle knockback"
+name = "Yellow Circle"
 is_alert = true
 duration_secs = 8.0
 alert_on = "on_apply"
-alert_text = "Yellow on you"
+alert_text = "Yellow On You"
 color = [255, 234, 0, 255]
 icon_ability_id = 4574698515988786
 difficulties = ["story", "veteran"]
@@ -1798,7 +1709,7 @@ target = "local_player"
 
 [[boss.timer]]
 id = "dominique_aria_spawned"
-name = "ARIA spawned"
+name = "ARIA Spawned"
 duration_secs = 30.0
 is_alert = true
 color = [38, 162, 105, 255]
@@ -1814,7 +1725,8 @@ target = "any"
 [[boss.timer]]
 id = "dominique_incite"
 name = "Incite"
-duration_secs = 31.0
+duration_secs = 34.0
+window_gcds = 2
 color = [46, 194, 126, 255]
 icon_ability_id = 4590654319493120
 difficulties = ["story", "veteran"]
@@ -1826,10 +1738,16 @@ effects = [4594657229012992]
 source = "any"
 target = "any"
 
+[boss.timer.cancel_trigger]
+type = "effect_applied"
+effects = [4594657229013266]
+source = "any"
+target = "any"
+
 [[boss.timer]]
 id = "dominique_kick"
 name = "Kick"
-duration_secs = 8.0
+duration_secs = 7.0
 color = [150, 100, 200, 255]
 difficulties = ["story", "veteran"]
 
@@ -1841,12 +1759,12 @@ target = "any"
 
 [[boss.timer]]
 id = "dominique_1st_detonator_spawn"
-name = "Detonator Spawn"
-duration_secs = 20.0
+name = "1st Detonator Spawn"
+display_text = "Detonator Spawn"
+duration_secs = 19.0
 color = [229, 165, 10, 255]
 icon_ability_id = 4594992236462080
 difficulties = ["story", "veteran"]
-show_at_secs = 10.0
 
 [boss.timer.trigger]
 type = "phase_entered"
@@ -1855,17 +1773,17 @@ phase_id = "dominique_dom_generators"
 [[boss.timer]]
 id = "dominique_next_detonator_spawn"
 name = "Detonator Spawn"
-duration_secs = 30.0
+duration_secs = 31.0
 color = [229, 165, 10, 255]
 icon_ability_id = 4594992236462080
 difficulties = ["story", "veteran"]
-show_at_secs = 10.0
+can_be_refreshed = true
 
 [boss.timer.trigger]
 type = "ability_cast"
 abilities = [4595108200579072]
 source = "boss"
-target = "boss"
+target = "any"
 
 [boss.timer.cancel_trigger]
 type = "phase_ended"
@@ -1873,7 +1791,7 @@ phase_id = "dominique_dom_generators"
 
 [[boss.timer]]
 id = "dominique_tank_swap"
-name = "Tank swap"
+name = "Tank Swap"
 is_alert = true
 color = [150, 0, 255, 255]
 icon_ability_id = 4606133381628162
@@ -1886,7 +1804,7 @@ value = 5
 
 [[boss.timer]]
 id = "dominique_watchdog_appears"
-name = "Watchdog appears"
+name = "Watchdog Appears"
 duration_secs = 30.0
 is_alert = true
 color = [200, 0, 255, 255]
@@ -1898,8 +1816,8 @@ phase_id = "dominique_watchdog"
 
 [[boss.timer]]
 id = "dominique_wd_colors"
-name = "Wd colors"
-duration_secs = 22.0
+name = "Bomb Colors"
+duration_secs = 23.0
 color = [200, 0, 255, 255]
 icon_ability_id = 4597371648344064
 difficulties = ["story", "veteran"]
@@ -1910,15 +1828,15 @@ phase_id = "dominique_watchdog"
 
 [[boss.timer]]
 id = "dominique_wd_beam"
-name = "Wd beam"
+name = "Beam"
 duration_secs = 10.0
-color = [200, 0, 255, 255]
+color = [120, 80, 255, 255]
 icon_ability_id = 4596912086843392
 difficulties = ["story", "veteran"]
 
 [boss.timer.trigger]
 type = "effect_applied"
-effects = [4471486156898304]
+effects = [4471486156898560, 4471481861931290]
 source = "any"
 target = "any"
 
@@ -1943,53 +1861,44 @@ target = "any"
 
 [[boss.timer]]
 id = "dominique_recursives"
-name = "Recursives"
-duration_secs = 30.0
+name = "Recursive"
+duration_secs = 31.0
 color = [255, 128, 0, 255]
 icon_ability_id = 4603328767983616
 difficulties = ["story", "veteran"]
 can_be_refreshed = true
-show_at_secs = 10.0
 
 [boss.timer.trigger]
 type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "effect_applied"
-effects = [4603328767983616]
-source = "any"
-target = "any"
-
-[[boss.timer.trigger.conditions]]
-type = "effect_applied"
-effects = [4599643686043648]
-source = "boss"
-target = "any"
+conditions = [
+  { type = "effect_applied", effects = [4603328767983616], source = "any", target = "any" },
+  { type = "effect_applied", effects = [4599643686043648], source = "boss", target = "any" },
+]
 
 [boss.timer.cancel_trigger]
 type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "ability_cast"
-abilities = [4606249345744896, 4606253640712192]
-source = "any"
-target = "any"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "effect_applied"
-effects = [4599643686043648]
-source = "any"
-target = "any"
+conditions = [
+  { type = "timer_started", timer_id = "dominique_rec_after_2nd_unify" },
+  { type = "timer_started", timer_id = "dominique_rec_after_3rd_unify" },
+]
 
 [[boss.timer]]
 id = "dominique_rec_after_2nd_unify"
-name = "Rec after 2nd unitfy"
+name = "Recursive After 2nd Unify"
 display_text = "Recursive"
-duration_secs = 16.0
+duration_secs = 15.0
 color = [255, 128, 0, 255]
 icon_ability_id = 4603328767983616
 difficulties = ["veteran", "story"]
-show_at_secs = 10.0
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "dominique_recursives"
+operator = "gt"
+value = 15.0
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -2003,13 +1912,21 @@ timer_id = "dominique_recursives"
 
 [[boss.timer]]
 id = "dominique_rec_after_3rd_unify"
-name = "Rec after 3rd unify"
+name = "Recursive After 3rd Unify"
 display_text = "Recursive"
-duration_secs = 14.0
+duration_secs = 15.0
 color = [255, 128, 0, 255]
 icon_ability_id = 4603328767983616
 difficulties = ["veteran", "story"]
-show_at_secs = 10.0
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "dominique_recursives"
+operator = "gt"
+value = 15.0
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -2026,7 +1943,7 @@ id = "dominique_burn_start"
 name = "Burn Start"
 duration_secs = 30.0
 is_alert = true
-alert_text = "BURN"
+alert_text = "Burn"
 color = [165, 29, 45, 255]
 difficulties = ["story", "veteran"]
 
@@ -2042,7 +1959,6 @@ duration_secs = 48.0
 color = [200, 0, 0, 255]
 icon_ability_id = 4479436141363471
 difficulties = ["veteran"]
-show_at_secs = 15.0
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -2053,34 +1969,80 @@ target = "any"
 [[boss.timer]]
 id = "dominique_monstrosities"
 name = "Monstrosities"
-duration_secs = 40.0
+duration_secs = 41.5
 color = [200, 0, 0, 255]
 icon_ability_id = 4479436141363471
 difficulties = ["veteran"]
-show_at_secs = 15.0
 
 [boss.timer.trigger]
 type = "any_of"
+conditions = [
+  { type = "timer_expires", timer_id = "dominique_1st_monstrosities" },
+  { type = "timer_expires", timer_id = "dominique_monstrosities" },
+]
 
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "dominique_1st_monstrosities"
+[[boss.timer]]
+id = "dominique_reapers_1st"
+name = "1st Reapers"
+display_text = "Reapers"
+duration_secs = 33.0
+color = [0, 200, 200, 255]
+difficulties = ["story", "veteran"]
 
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "dominique_monstrosities"
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [4605540676141056]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "dominique_reapers"
+name = "Reapers"
+duration_secs = 41.5
+color = [0, 200, 200, 255]
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "any_of"
+conditions = [
+  { type = "timer_expires", timer_id = "dominique_reapers_1st" },
+  { type = "timer_expires", timer_id = "dominique_reapers" },
+]
 
 [[boss.timer]]
 id = "dominique_targeted_by_reaper"
-name = "Repear Targets Local Player"
-display_text = "Repear on You!"
-duration_secs = 30.0
+name = "Reaper's Mark"
+duration_secs = 15.0
 is_alert = true
 color = [0, 255, 238, 255]
 difficulties = ["story", "veteran"]
 
 [boss.timer.trigger]
 type = "effect_applied"
-effects = [4594975056592896]
+effects = [4479543515545907]
 source = "any"
-target = "any"
+target = "local_player"
+
+[[boss.timer]]
+id = "dominique_enrage"
+name = "Enrage"
+duration_secs = 333.0
+color = [165, 29, 45, 255]
+icon_ability_id = 4610913680228352
+difficulties = ["veteran"]
+show_at_secs = 60.0
+
+[boss.timer.trigger]
+type = "combat_start"
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+conditions = [
+  { type = "ability_cast", abilities = [4598806167420928], source = "any", target = "any" },
+  { type = "effect_removed", effects = [4634931137347880], source = "any", target = "any" },
+  { type = "phase_entered", phase_id = "dominique_watchdog" },
+]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
