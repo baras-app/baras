@@ -55,7 +55,7 @@ fn generate_off_gcd_set(out_dir: &str) {
 
 /// Rows of data/ability_data.csv, header skipped.
 /// Columns: fqn(0), global_combat_id(1), name(2), ablGlobalCooldownTime(5), mirror_fqn(6),
-/// is_interrupt(8), its_revive(10), channel_time(17), disciplines(20).
+/// is_interrupt(8), its_revive(10), channel_time(17), disciplines(20), channel_ticks(21).
 fn ability_rows() -> Vec<Vec<String>> {
     let csv = fs::read_to_string("data/ability_data.csv").expect("failed to read ability_data.csv");
     csv.trim_start_matches('\u{feff}')
@@ -137,7 +137,8 @@ fn generate_interrupt_abilities_set(out_dir: &str) {
 }
 
 /// Ability ID → base cast and channel times in seconds (`cast_time` and
-/// `channel_time` columns), as `CAST_TIMES` and `CHANNEL_TIMES`.
+/// `channel_time` columns), as `CAST_TIMES` and `CHANNEL_TIMES`, and full
+/// channel tick counts (`channel_ticks`) as `CHANNEL_TICKS`.
 fn generate_channel_times_map(out_dir: &str) {
     let rows = ability_rows();
     let mut file = BufWriter::new(fs::File::create(Path::new(out_dir).join("channel_abilities.rs")).unwrap());
@@ -156,6 +157,20 @@ fn generate_channel_times_map(out_dir: &str) {
         }
         writeln!(file, "static {static_name}: phf::Map<i64, f32> = {};", builder.build()).unwrap();
     }
+    // Ticks of a full channel (`channel_ticks` column); fewer than 2 is no channel
+    let mut ticks = BTreeMap::new();
+    for f in &rows {
+        if let (Ok(id), Some(Ok(n))) = (f[1].parse::<i64>(), f.get(21).map(|s| s.parse::<u8>()))
+            && n >= 2
+        {
+            ticks.insert(id, n.to_string());
+        }
+    }
+    let mut builder = phf_codegen::Map::new();
+    for (id, n) in &ticks {
+        builder.entry(*id, n);
+    }
+    writeln!(file, "static CHANNEL_TICKS: phf::Map<i64, u8> = {};", builder.build()).unwrap();
 }
 
 /// The player classes' cleanses. The game data has no flag for them.
