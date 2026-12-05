@@ -47,7 +47,7 @@ fn effective_selection(selected: Option<BossKey>, bosses: &[BossNode]) -> Option
 }
 
 /// Group consecutive nodes (already sorted by operation) into tree sections
-fn group_by_operation<'a>(bosses: impl Iterator<Item = &'a BossNode>) -> Vec<(&'a str, Vec<&'a BossNode>)> {
+pub(super) fn group_by_operation<'a>(bosses: impl Iterator<Item = &'a BossNode>) -> Vec<(&'a str, Vec<&'a BossNode>)> {
     let mut tree: Vec<(&'a str, Vec<&'a BossNode>)> = Vec::new();
     for node in bosses {
         match tree.last_mut() {
@@ -83,8 +83,8 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
     let mut selected = use_signal(|| props.state.read().history.selected.clone());
     // Chart click → table narrowed to that pull or night; cleared with the boss
     let mut pick = use_signal(|| None::<ChartPick>);
-    // Bottom section tab, kept while switching bosses
-    let stat_tab = use_signal(|| StatTab::Disciplines);
+    // Bottom section tab, kept while switching bosses and tabs
+    let stat_tab = use_signal(|| props.state.read().history.stat_tab);
     use_effect(move || {
         let _ = selected.read();
         pick.set(None);
@@ -101,6 +101,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
         s.history.boss_search = boss_search.read().clone();
         s.history.sort_key = *sort_key.read();
         s.history.sort_desc = *sort_desc.read();
+        s.history.stat_tab = *stat_tab.read();
     });
 
     let mut overview = use_resource(move || {
@@ -331,6 +332,13 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                 if let Some(node) = current_node {
                     div { class: "pull-history-header",
                         div { class: "pull-history-title",
+                            button {
+                                class: "btn btn-xs btn-ghost",
+                                title: "Back to every operation",
+                                onclick: move |_| selected.set(None),
+                                i { class: "fa-solid fa-arrow-left" }
+                                " All bosses"
+                            }
                             h3 { "{node.boss}" }
                             span { class: "pull-history-operation", "{node.operation}" }
                             SubsetChips { filter }
@@ -515,10 +523,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                     }
                     }
                 } else if !loading {
-                    div { class: "panel-placeholder",
-                        i { class: "fa-solid fa-clock-rotate-left" }
-                        p { "Select a boss to see its pulls." }
-                    }
+                    super::boss_splash::BossSplash { bosses: bosses.to_vec(), selected, expanded, filter }
                 }
             }
         }

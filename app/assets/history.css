@@ -2517,3 +2517,103 @@ button.multi-select-group.pickable:hover {
 .challenge-table th {
   position: static;
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Boss Statistics landing page: operation cards with per-boss pull counts
+   ───────────────────────────────────────────────────────────────────────── */
+.boss-splash {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  align-items: start;
+  gap: var(--space-sm);
+}
+
+.boss-splash .panel-placeholder {
+  grid-column: 1 / -1;
+}
+
+.boss-splash-op {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5em 0.6em;
+  /* Raised like .history-card */
+  background:
+    linear-gradient(180deg, rgba(var(--fg-rgb), 0.045), rgba(var(--fg-rgb), 0) 60%),
+    var(--bg-input);
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+}
+
+.boss-splash-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 2.6em);
+  align-items: center;
+  gap: 0.2em;
+}
+
+.boss-splash-head {
+  padding: 0.1em 0 0.4em 0.3em;
+  margin-bottom: 0.2em;
+  border-bottom: 1px solid var(--border-medium);
+}
+
+.boss-splash-name {
+  font-weight: 600;
+}
+
+.boss-splash-tier {
+  font-size: 0.75em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.boss-splash-boss,
+.boss-splash-count {
+  padding: 0.25em 0.3em;
+  font: inherit;
+  color: var(--text-primary);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.boss-splash-boss {
+  font-size: 0.9em;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boss-splash-count {
+  font-size: 0.85em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.boss-splash-boss:hover,
+.boss-splash-count:hover:not(:disabled) {
+  background: rgba(var(--fg-rgb), 0.06);
+}
+
+.boss-splash-count:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* Tier colours as on .lib-tag.sm / .hm / .nim */
+.boss-splash-tier.sm,
+.boss-splash-count.sm:not(:disabled) {
+  color: var(--color-success);
+}
+
+.boss-splash-tier.vm,
+.boss-splash-count.vm:not(:disabled) {
+  color: var(--text-gold);
+}
+
+.boss-splash-tier.mm,
+.boss-splash-count.mm:not(:disabled) {
+  color: var(--text-red);
+}

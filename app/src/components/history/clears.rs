@@ -4,13 +4,11 @@
 
 use dioxus::prelude::*;
 
-use baras_types::history::RunSummary;
+use baras_types::history::{RunSummary, TIERS};
 
 use super::operations::{RunKey, key_of, tier_class};
 use super::run_detail::fmt_secs;
 use crate::api;
-
-const TIERS: [&str; 3] = ["Story", "Veteran", "Master"];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) struct Timing {

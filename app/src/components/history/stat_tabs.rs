@@ -2,12 +2,7 @@
 
 use dioxus::prelude::*;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum StatTab {
-    Disciplines,
-    Challenges,
-    Pulls,
-}
+pub(super) use baras_types::history::BossStatTab as StatTab;
 
 #[component]
 pub(super) fn StatTabBar(tab: Signal<StatTab>) -> Element {

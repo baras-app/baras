@@ -11,7 +11,7 @@ pub struct OperationInfo {
     pub encounter_type: u8,
 }
 
-/// Map of area_id -> operation info
+/// Map of area_id -> operation info, operations in release order
 pub static OPERATION_AREAS: &[(i64, OperationInfo)] = &[
     // Operations
     (
@@ -105,7 +105,7 @@ pub static OPERATION_AREAS: &[(i64, OperationInfo)] = &[
     (
         833571547775799,
         OperationInfo {
-            name: "R4",
+            name: "R-4 Anomaly",
             log_name: "R-4 Anomaly",
             encounter_type: 1,
         },
@@ -160,6 +160,11 @@ pub fn get_operation_name(area_id: i64) -> Option<&'static str> {
         .iter()
         .find(|(id, _)| *id == area_id)
         .map(|(_, info)| info.name)
+}
+
+/// Release order of an operation or lair (its index in `OPERATION_AREAS`)
+pub fn release_rank(area_id: i64) -> Option<usize> {
+    OPERATION_AREAS.iter().position(|(id, _)| *id == area_id)
 }
 
 /// Check if an area ID is an operation

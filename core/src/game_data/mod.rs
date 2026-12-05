@@ -46,7 +46,7 @@ pub use pvp_instance::{
     is_pvp_area, pvp_area_ids, pvp_area_kind, pvp_match_label,
 };
 pub use raid_debuffs::{RAID_DEBUFF_DISCIPLINES, RAID_DEBUFFS};
-pub use raids::{OPERATION_AREAS, get_operation_name, is_operation, is_world_boss};
+pub use raids::{OPERATION_AREAS, get_operation_name, is_operation, is_world_boss, release_rank};
 pub use shield_absorbs::{ShieldInfo, get_shield_info};
 pub use taunt_effects::TAUNT_EFFECTS;
 

@@ -311,6 +311,9 @@ pub struct RunDetail {
     pub entered_ms: Option<i64>,
 }
 
+/// Difficulty tiers `difficulty_parts` returns, easiest first
+pub const TIERS: [&str; 3] = ["Story", "Veteran", "Master"];
+
 /// `("Master", 8)` from `"8 Player Master"`. Tier words cover the English,
 /// German and French clients; anything else reads as `("", size)`.
 pub fn difficulty_parts(difficulty: &str) -> (&'static str, u8) {
