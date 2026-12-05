@@ -117,9 +117,6 @@ pub fn AutoSwitchEditor(
     rsx! {
         div { class: "auto-switch-editor",
             h5 { "Load this profile automatically when" }
-            p { class: "hint",
-                "Character beats instance, instance beats group size, group size beats role. Group size only applies in flashpoints and operations."
-            }
             div { class: "auto-switch-grid",
                 label { "Character" }
                 MultiSelect {
@@ -170,11 +167,8 @@ pub fn AutoSwitchEditor(
                     },
                 }
             }
-            if rule.is_empty() {
-                p { class: "hint", "No conditions: this profile only loads by hand or as the default." }
-            }
             for other in ties {
-                p { class: "hint hint-warning compact", "Can tie with '{other}'; the one higher in the list wins." }
+                p { class: "hint hint-warning compact", "Can tie with '{other}'" }
             }
             label { class: "settings-check",
                 input {

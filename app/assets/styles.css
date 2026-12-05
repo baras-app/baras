@@ -2919,6 +2919,31 @@ details[open] .collapsible-summary::before {
   color: var(--text-accent);
 }
 
+.profile-info {
+  display: flex;
+  gap: 0.6em;
+  margin-top: 0.8em;
+  padding: 0.6em 0.75em;
+  background: var(--blue-alpha-10);
+  border: 1px solid var(--border-accent-medium);
+  border-radius: var(--radius-md);
+  font-size: 0.8em;
+  color: var(--text-secondary);
+}
+
+.profile-info > i {
+  margin-top: 0.15em;
+  color: var(--text-accent);
+}
+
+.profile-info p {
+  margin: 0;
+}
+
+.profile-info p + p {
+  margin-top: 0.4em;
+}
+
 .auto-switch-editor {
   margin: 0 0 0.3em 1em;
   padding: 0.6em 0.7em;
