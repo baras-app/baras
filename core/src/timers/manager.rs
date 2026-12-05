@@ -761,7 +761,8 @@ impl TimerManager {
         let game_time = self.interpolated_game_time();
         let mut snapshot = hashbrown::HashMap::new();
         if let Some(game_time) = game_time {
-            for timer in self.active_timers.values() {
+            // a cancelled bar still showing its X is not running
+            for timer in self.active_timers.values().filter(|t| !t.is_dropped()) {
                 let remaining = timer.remaining_secs(game_time);
                 if remaining > 0.0 {
                     let entry = snapshot.entry(timer.definition_id.clone()).or_insert(0.0f32);
@@ -778,7 +779,7 @@ impl TimerManager {
     /// Use this for replay/validation where the caller controls the clock.
     pub fn timer_remaining_snapshot_at(&self, game_time: NaiveDateTime) -> hashbrown::HashMap<String, f32> {
         let mut snapshot = hashbrown::HashMap::new();
-        for timer in self.active_timers.values() {
+        for timer in self.active_timers.values().filter(|t| !t.is_dropped()) {
             let remaining = timer.remaining_secs(game_time);
             if remaining > 0.0 {
                 let entry = snapshot.entry(timer.definition_id.clone()).or_insert(0.0f32);
