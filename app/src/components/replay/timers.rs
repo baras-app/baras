@@ -27,32 +27,19 @@ fn is_light([r, g, b, _]: [u8; 4]) -> bool {
     0.299 * r as f32 + 0.587 * g as f32 + 0.114 * b as f32 > 0.6 * 255.0
 }
 
-/// Asks for the fight's timers the first time the box or the drawer is shown, and again when
-/// the smoothed/raw toggle changes: its lines are replayed for them. The toggle starts at the
-/// user's "Smooth model-driven bars" setting
+/// Asks for the fight's timers the first time the box or the drawer is shown
 pub(super) fn use_timer_replay(state: &ReplayState) {
     let (show_box, show_log, mut timers) = (state.show_timers, state.show_timer_log, state.timers);
-    let mut smoothed = state.smoothed;
     let encounter_idx = state.encounter_idx;
-    let mut asked = use_signal(|| None::<bool>);
+    let mut asked = use_signal(|| false);
     use_effect(move || {
-        let wanted = smoothed();
-        if !(show_box() || show_log()) || (wanted.is_some() && *asked.peek() == wanted) {
+        if !(show_box() || show_log()) || *asked.peek() {
             return;
         }
-        let Some(mode) = wanted else {
-            spawn(async move {
-                let setting = api::get_config()
-                    .await
-                    .is_some_and(|c| c.timer_display.smooth_model_bars);
-                smoothed.set(Some(setting));
-            });
-            return;
-        };
-        asked.set(Some(mode));
+        asked.set(true);
         spawn(async move {
             let replayed = match encounter_idx {
-                Some(idx) => api::query_replay_timers(idx, mode).await,
+                Some(idx) => api::query_replay_timers(idx).await,
                 None => Default::default(),
             };
             timers.set(Some(replayed));
@@ -68,7 +55,6 @@ pub(super) fn TimerBox() -> Element {
     let Some(replayed) = replayed.as_ref() else {
         return rsx! {};
     };
-    let smoothed = replayed.smoothed;
     let alerts: Vec<_> = replayed
         .alerts
         .iter()
@@ -83,7 +69,7 @@ pub(super) fn TimerBox() -> Element {
         .filter(|(_, timer)| {
             let linger = match timer.ended {
                 ReplayTimerEnd::Restarted => 0.0,
-                ReplayTimerEnd::Removed if smoothed => DROP_SECS,
+                ReplayTimerEnd::Removed => DROP_SECS,
                 _ => ENDED_SECS,
             };
             timer.start <= t && t < timer.stop + linger
@@ -108,7 +94,7 @@ pub(super) fn TimerBox() -> Element {
             }
             for (index, timer, left) in timers {
                 // a dropped ability: an X in the slot for one GCD
-                if smoothed && timer.ended == ReplayTimerEnd::Removed && t >= timer.stop {
+                if timer.ended == ReplayTimerEnd::Removed && t >= timer.stop {
                     div {
                         key: "{index}",
                         class: "replay-meter-row replay-timer-cross",

@@ -45,8 +45,6 @@ pub struct CardView {
     /// Buffs and debuffs past the icon limit
     pub more_buffs: usize,
     pub more_debuffs: usize,
-    /// Damage and healing per second over the last seconds, when asked for
-    pub rates: Option<(f32, f32)>,
     /// With maps: the entity is not on the one shown, so not on the canvas
     pub off_map: bool,
     /// First map entry covering the entity, to say where it is instead

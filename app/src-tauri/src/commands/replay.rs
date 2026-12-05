@@ -14,11 +14,7 @@ use crate::service::{ServiceHandle, map_store};
 /// Timers and alerts of a boss fight, replayed from its log lines with the
 /// definitions and timer preferences in use now. Empty for anything else.
 #[tauri::command]
-pub async fn query_replay_timers(
-    handle: State<'_, ServiceHandle>,
-    encounter_idx: u32,
-    smoothed: bool,
-) -> Result<ReplayTimers, String> {
+pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx: u32) -> Result<ReplayTimers, String> {
     let (path, session_date, lines, bosses, (preferences, display), local_player_id) = {
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
@@ -74,9 +70,9 @@ pub async fn query_replay_timers(
             end,
             fight_start,
         };
-        // the Replay tab asks for smoothed or raw bars; the rest is the user's setting
+        // the Replay tab always shows smoothed bars; the rest is the user's setting
         let display = baras_types::TimerDisplay {
-            smooth_model_bars: smoothed,
+            smooth_model_bars: true,
             ..display
         };
         replay_timers(lines, bosses, preferences, display, local_player_id)

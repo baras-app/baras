@@ -47,7 +47,6 @@ pub(super) fn Controls() -> Element {
     let mut show_cones = state.show_cones;
     let mut meters = state.meters;
     let mut show_timers = state.show_timers;
-    let mut smoothed = state.smoothed;
     let mut show_timer_log = state.show_timer_log;
     let mut recent = state.recent;
     let with_player = move |f: &dyn Fn(&super::Player)| {
@@ -196,12 +195,6 @@ pub(super) fn Controls() -> Element {
                         title: "A table of every timer start, stop and cancel and every alert of the fight; a row jumps to its time",
                         onclick: move |_| show_timer_log.set(!show_timer_log()),
                         "Log"
-                    }
-                    button {
-                        class: if smoothed() == Some(true) { "replay-toggle active" } else { "replay-toggle" },
-                        title: "Replay the boss-model bars smoothed (shaded window, hold at zero, fixed slots, X when dropped) instead of the raw forecast; your live setting is unchanged",
-                        onclick: move |_| smoothed.set(Some(smoothed() != Some(true))),
-                        "Smooth"
                     }
                 }
                 div { class: "replay-option", title: "Boxes on the map listing every player",

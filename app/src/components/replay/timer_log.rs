@@ -1,4 +1,4 @@
-//! Drawer over the replay's right column listing every encounter timer run and
+//! Column beside the replay's map listing every encounter timer run and
 //! alert of the fight in time order. A row seeks the playback to its start;
 //! the rows on show at the playback time are lit.
 

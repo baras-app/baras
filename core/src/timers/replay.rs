@@ -297,7 +297,6 @@ pub fn replay_timers(
         manager.set_local_player_id(id);
     }
     let mut recorder = Recorder::default();
-    recorder.out.smoothed = display.smooth_model_bars;
     let mut session = ParsingSession::timer_replay(manager);
     session.add_signal_handler(Box::new(recorder.state.clone()));
     session.load_boss_definitions(bosses, false);

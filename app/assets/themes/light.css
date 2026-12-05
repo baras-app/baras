@@ -195,6 +195,7 @@
 /* The game's maps are drawn for a dark backdrop: the canvas and the strip over it keep the
    dark theme's colours in light mode (the light theme's gold and blue are too dark on it) */
 :root[data-scheme="light"] .replay-canvas-wrap {
+  --replay-pick-right: #f0306a;
   --border-light: rgba(255, 255, 255, 0.1);
   --bg-dark: #1a1a1f;
   --text-primary: #f6f6f6;
@@ -205,6 +206,11 @@
   --swtor-red: #ff4a4a;
   --swtor-orange: #ff8c42;
   --color-success: #5fd98e;
+}
+
+/* The right column's pick colour, deep enough to read on pale cards */
+:root[data-scheme="light"] .replay-layout {
+  --replay-pick-right: #d4245a;
 }
 
 /* The light theme's gold is a dark mustard: its blue reads as the main action */

@@ -148,9 +148,6 @@ pub struct ReplayTimers {
     /// Phases entered and counter values changing, in the order they were evaluated
     #[serde(default)]
     pub state: Vec<ReplayStateChange>,
-    /// Replayed with "Smooth model-driven bars" on
-    #[serde(default)]
-    pub smoothed: bool,
 }
 
 /// A phase entered (`counter` false, `value` 0) or a counter taking a new value

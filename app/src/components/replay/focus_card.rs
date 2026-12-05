@@ -4,7 +4,7 @@
 
 use dioxus::prelude::*;
 
-use baras_types::{ReplayEntityKind, formatting};
+use baras_types::ReplayEntityKind;
 
 use super::ReplayState;
 use super::floating::{FloatBox, Floating};
@@ -26,7 +26,7 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
             let entity = &state.loaded.data.entities[index];
             let view = state
                 .loaded
-                .card(entity, time(), picks, &maps.read(), (state.shown_map)(), &state.phases);
+                .card(entity, time(), &picks, &maps.read(), (state.shown_map)(), &state.phases);
             // How far the entity highlighted in the other column is
             let other = if on_left { picks.right } else { picks.left }
                 .and_then(|id| state.loaded.data.entities.iter().position(|e| e.id == id))
@@ -52,8 +52,6 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
     } else {
         0.0
     };
-    let european = state.european;
-    let compact = move |v: f32| formatting::format_compact(v as i64, european);
     let target = view.target.map(|i| &entities[i]);
     let (which, side) = if on_left {
         (FloatBox::FocusLeft, "left")
@@ -71,6 +69,8 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
                 }
                 span { class: "replay-focus-name", "{entity.name}" }
                 span { class: "replay-card-tag", "{tag}" }
+            }
+            div { class: "replay-focus-health",
                 div { class: "replay-hp replay-focus-hp",
                     div { class: "replay-hp-fill", style: "width: {pct:.1}%" }
                 }
@@ -78,48 +78,52 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
                     if view.dead { "Dead" } else { "{pct:.0}%" }
                 }
             }
-            div { class: "replay-focus-doing",
-                if let Some((other, metres)) = other {
-                    span { class: "replay-focus-item", title: "Distance to the other highlighted entity, edge to edge",
-                        i { class: "fa-solid fa-arrows-left-right" }
-                        span { class: "replay-focus-name", "{entities[other].name}" }
-                        span { class: "replay-focus-value", "{metres:.1} m" }
-                    }
-                }
-                if let Some(target) = target {
+            if let Some(target) = target {
+                div { class: "replay-focus-row",
+                    span { class: "replay-focus-label", "Target" }
                     span { class: "replay-focus-item",
-                        "on"
                         if let Some(src) = icon(target.class_icon.as_deref()) {
                             img { class: "class-icon", src, alt: "" }
                         }
                         span { class: "replay-focus-name", "{target.name}" }
-                        if let Some(metres) = view.target_distance {
-                            span { class: "replay-focus-value", "{metres:.1} m" }
-                        }
+                    }
+                    if let Some(metres) = view.target_distance {
+                        span { class: "replay-focus-value", "{metres:.1} m" }
                     }
                 }
-                if let Some(cast) = &view.cast {
+            }
+            if let Some(cast) = &view.cast {
+                div { class: "replay-focus-row",
+                    span { class: "replay-focus-label", "Cast" }
                     span { class: "replay-focus-item",
                         AbilityIcon { ability_id: cast.ability_id, size: 16 }
                         span { class: "replay-focus-name", "{cast.name}" }
-                        span { class: "replay-focus-value",
-                            if cast.interrupted { "interrupted" } else { "{cast.pct}%" }
-                        }
                     }
-                } else if let Some((ability_id, name, ago)) = &view.last_ability {
-                    span { class: "replay-focus-item replay-cast-last",
-                        AbilityIcon { ability_id: *ability_id, size: 16 }
-                        span { class: "replay-focus-name", "{name}" }
-                        if *ago >= super::entity_card::AGE_SHOWN_SECS {
-                            span { class: "replay-focus-value", "{ago}s ago" }
-                        }
+                    span { class: "replay-focus-value",
+                        if cast.interrupted { "interrupted" } else { "{cast.pct}%" }
                     }
                 }
-                if let Some((dps, hps)) = view.rates.filter(|_| entity.kind == ReplayEntityKind::Player) {
-                    span { class: "replay-focus-item replay-focus-value",
-                        span { "DPS {compact(dps)}" }
-                        span { "HPS {compact(hps)}" }
+            } else if let Some((ability_id, name, ago)) = &view.last_ability {
+                div { class: "replay-focus-row replay-cast-last",
+                    span { class: "replay-focus-label", "Last" }
+                    span { class: "replay-focus-item",
+                        AbilityIcon { ability_id: *ability_id, size: 16 }
+                        span { class: "replay-focus-name", "{name}" }
                     }
+                    if *ago >= super::entity_card::AGE_SHOWN_SECS {
+                        span { class: "replay-focus-value", "{ago}s ago" }
+                    }
+                }
+            }
+            if let Some((other, metres)) = other {
+                div {
+                    class: "replay-focus-row",
+                    title: "Distance to the other highlighted entity, edge to edge",
+                    span { class: "replay-focus-label", "Gap" }
+                    span { class: "replay-focus-item",
+                        span { class: "replay-focus-name", "{entities[other].name}" }
+                    }
+                    span { class: "replay-focus-value", "{metres:.1} m" }
                 }
             }
         }

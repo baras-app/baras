@@ -265,8 +265,8 @@ impl Loaded {
         &self,
         e: &ReplayEntity,
         t: f32,
-        // The highlighted entities: their own cards show rates, every card marks their effects
-        highlight: Picks,
+        // The highlighted entities: every card marks their effects
+        highlight: &Picks,
         maps: &[MapDefinition],
         shown_map: Option<usize>,
         phases: &[PhaseSegment],
@@ -376,9 +376,6 @@ impl Loaded {
             });
         }
 
-        if highlight.contains(e.id) {
-            view.rates = Some((rate(&e.damage, t), rate(&e.healing, t)));
-        }
         if !maps.is_empty()
             && let Some(i) = index_at(&e.track.t, t).or_else(|| (!e.track.t.is_empty()).then_some(0))
         {

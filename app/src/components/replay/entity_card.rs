@@ -79,7 +79,7 @@ pub(super) fn EntityCard(
             state.loaded.card(
                 entity,
                 time(),
-                highlight(),
+                &highlight(),
                 &maps.read(),
                 (state.shown_map)(),
                 &state.phases,
@@ -88,7 +88,6 @@ pub(super) fn EntityCard(
     });
     let view = view();
     let selected = highlight().contains(id);
-    let is_npc = entity.kind == ReplayEntityKind::Npc;
     let class_icon = entity.class_icon.as_deref().and_then(get_class_icon).copied();
     let role_icon = entity.role_icon.as_deref().and_then(get_role_icon).copied();
     let pct = if view.max_hp > 0 {
@@ -123,7 +122,7 @@ pub(super) fn EntityCard(
     };
     let toggle = {
         let state = state.clone();
-        move |_| state.toggle_highlight(Some(id))
+        move |e: MouseEvent| state.toggle_highlight(Some(id), super::adds(&e))
     };
     let dimmed = state.dimmed.read().contains(&id);
     let toggle_dimmed = {
@@ -232,12 +231,6 @@ pub(super) fn EntityCard(
             if !is_compact {
                 {icon_row("Buffs", &view.buffs, view.more_buffs, &entity.name)}
                 {icon_row("Debuffs", &view.debuffs, view.more_debuffs, &entity.name)}
-            }
-            if let Some((dps, hps)) = view.rates && !is_npc {
-                div { class: "replay-card-line replay-card-rates",
-                    span { "DPS {compact(dps)}" }
-                    span { "HPS {compact(hps)}" }
-                }
             }
         }
     }

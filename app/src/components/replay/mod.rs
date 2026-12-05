@@ -95,8 +95,6 @@ struct ReplayState {
     show_timer_log: Signal<bool>,
     /// The fight's timers and alerts, replayed once the box or the drawer is first shown
     timers: Signal<Option<ReplayTimers>>,
-    /// Model-driven bars replayed smoothed or raw; None until the user's setting is read
-    smoothed: Signal<Option<bool>>,
     /// None while the fight is still being fought
     encounter_idx: Option<u32>,
     /// The explorer's selected time range, played on a loop; None plays the whole fight
@@ -108,45 +106,63 @@ struct ReplayState {
 }
 
 /// The highlighted entity of each column of cards
-#[derive(Clone, Copy, PartialEq, Default)]
+#[derive(Clone, PartialEq, Default)]
 struct Picks {
+    /// The last one clicked in the left column: the focus box and rings follow it
     left: Option<i64>,
     right: Option<i64>,
+    /// More of the left column highlighted with Ctrl-click
+    more: Vec<i64>,
 }
 
 impl Picks {
     fn contains(&self, id: i64) -> bool {
-        self.left == Some(id) || self.right == Some(id)
+        self.left == Some(id) || self.right == Some(id) || self.more.contains(&id)
     }
+}
+
+/// Ctrl-click (Cmd on macOS) adds to the highlight instead of replacing it
+fn adds(e: &MouseEvent) -> bool {
+    e.modifiers().intersects(Modifiers::CONTROL | Modifiers::META)
 }
 
 impl ReplayState {
     /// The pick of the column an entity's card is in
     fn pick_of<'a>(&self, picks: &'a mut Picks, id: i64) -> &'a mut Option<i64> {
-        let on_left = self
-            .loaded
+        if self.is_on_left(id) {
+            &mut picks.left
+        } else {
+            &mut picks.right
+        }
+    }
+
+    fn is_on_left(&self, id: i64) -> bool {
+        self.loaded
             .data
             .entities
             .iter()
-            .any(|e| e.id == id && Loaded::is_on_left(e));
-        if on_left { &mut picks.left } else { &mut picks.right }
+            .any(|e| e.id == id && Loaded::is_on_left(e))
     }
 
     /// Sets the highlights, and remembers them by name for the next pull
     fn set_picks(&self, picks: Picks) {
-        let mut highlight = self.highlight;
-        highlight.set(picks);
         let name = |pick: Option<i64>| {
             let entity = self.loaded.data.entities.iter().find(|e| Some(e.id) == pick)?;
             (!entity.name.is_empty()).then(|| entity.name.clone())
         };
+        let names = (name(picks.left), name(picks.right));
+        let mut highlight = self.highlight;
+        highlight.set(picks);
         let mut prefs = PREFS.write();
-        (prefs.pick_left, prefs.pick_right) = (name(picks.left), name(picks.right));
+        (prefs.pick_left, prefs.pick_right) = names;
     }
 
-    /// Highlights an entity in place of the one highlighted in its column
+    /// Highlights an entity in place of those highlighted in its column
     fn select(&self, id: i64) {
-        let mut picks = *self.highlight.peek();
+        let mut picks = self.highlight.peek().clone();
+        if self.is_on_left(id) {
+            picks.more.clear();
+        }
         *self.pick_of(&mut picks, id) = Some(id);
         self.set_picks(picks);
     }
@@ -169,10 +185,25 @@ impl ReplayState {
         }
     }
 
-    /// The same, or clears it when it already is highlighted. No entity clears both columns.
-    fn toggle_highlight(&self, id: Option<i64>) {
-        let mut picks = *self.highlight.peek();
+    /// The same, or clears it when it already is the only one highlighted. No entity
+    /// clears both columns. `add` (Ctrl-click) adds one of the left column to its
+    /// highlights, or takes it out of them.
+    fn toggle_highlight(&self, id: Option<i64>, add: bool) {
+        let mut picks = self.highlight.peek().clone();
         match id {
+            Some(id) if add && self.is_on_left(id) => {
+                if picks.left == Some(id) {
+                    picks.left = picks.more.pop();
+                } else if picks.more.contains(&id) {
+                    picks.more.retain(|m| *m != id);
+                } else {
+                    picks.more.extend(picks.left.replace(id));
+                }
+            }
+            Some(id) if self.is_on_left(id) && !picks.more.is_empty() => {
+                picks.more.clear();
+                picks.left = Some(id);
+            }
             Some(id) => {
                 let pick = self.pick_of(&mut picks, id);
                 *pick = Some(id).filter(|id| *pick != Some(*id));
@@ -254,6 +285,7 @@ fn ReplayStage(
             highlight: Signal::new(Picks {
                 left: pick(&prefs.pick_left, true),
                 right: pick(&prefs.pick_right, false),
+                more: Vec::new(),
             }),
             player: Signal::new(None),
             maps: Signal::new(Vec::new()),
@@ -282,7 +314,6 @@ fn ReplayStage(
             show_timers: Signal::new(prefs.timers),
             show_timer_log: Signal::new(false),
             timers: Signal::new(None),
-            smoothed: Signal::new(None),
             encounter_idx,
             range: Signal::new(None),
             on_recap,
@@ -324,8 +355,8 @@ fn ReplayStage(
             }
         }
         let pick_state = mount_state.clone();
-        let on_pick = move |id: Option<i64>| {
-            pick_state.toggle_highlight(id);
+        let on_pick = move |id: Option<i64>, add: bool| {
+            pick_state.toggle_highlight(id, add);
             if let Some(id) = id {
                 scroll_to_card(id);
             }
@@ -346,7 +377,7 @@ fn ReplayStage(
     use_effect(move || {
         let picks = highlight();
         if let Some(player) = player.read().as_ref() {
-            player.set_highlights(picks);
+            player.set_highlights(&picks);
         }
     });
     // Maps arrive after the fight (and change with the boss definition): hand
@@ -421,6 +452,7 @@ fn ReplayStage(
     });
     // Remembered for the next pull
     let (compact, meters, recent, show_timers) = (state.compact, state.meters, state.recent, state.show_timers);
+    let show_timer_log = state.show_timer_log;
     use_effect(move || {
         let (compact, unnamed, speed) = (compact(), show_unnamed(), speed());
         let (meters, recent) = (meters(), recent());
@@ -503,10 +535,7 @@ fn ReplayStage(
     rsx! {
         // Shown instead of the stage when the tab is too narrow for it (CSS)
         div { class: "replay-too-narrow uptime-empty", "Widen the window to watch the replay" }
-        div { class: "replay-layout fade-in",
-            if (state.show_timer_log)() {
-                TimerLog {}
-            }
+        div { class: if show_timer_log() { "replay-layout with-log fade-in" } else { "replay-layout fade-in" },
             div {
                 class: "replay-cards",
                 onresize: move |e| {
@@ -516,7 +545,7 @@ fn ReplayStage(
                         column_px.write().0 = size.height;
                     }
                 },
-                div { class: "replay-cards-title", "{players_title}" }
+                div { class: "replay-cards-title", title: "Ctrl-click to highlight more than one", "{players_title}" }
                 for (index, entity) in players {
                     EntityCard { key: "{entity.id}", index, crowded: crowded_left }
                 }
@@ -548,6 +577,9 @@ fn ReplayStage(
                     FocusCard { on_left: false }
                 }
                 Controls {}
+            }
+            if show_timer_log() {
+                TimerLog {}
             }
             div {
                 class: "replay-cards",

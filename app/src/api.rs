@@ -1581,10 +1581,9 @@ pub async fn query_replay(encounter_idx: Option<u32>) -> Option<ReplayData> {
 }
 
 /// Timers and alerts of a boss fight, replayed from its log lines (Replay tab).
-pub async fn query_replay_timers(encounter_idx: u32, smoothed: bool) -> baras_types::ReplayTimers {
+pub async fn query_replay_timers(encounter_idx: u32) -> baras_types::ReplayTimers {
     let obj = js_sys::Object::new();
     js_set(&obj, "encounterIdx", &JsValue::from_f64(encounter_idx as f64));
-    js_set(&obj, "smoothed", &JsValue::from_bool(smoothed));
     from_js(invoke("query_replay_timers", obj.into()).await).unwrap_or_default()
 }
 
