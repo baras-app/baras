@@ -11,11 +11,10 @@ pub fn draw_icon_wipe(frame: &mut OverlayFrame, x: f32, y: f32, size: f32, dimme
     let Some(veil) = draw_icon_veil(frame, x, y, size, dimmed) else {
         return;
     };
-    // At least 2px: a thinner line at a fractional position is anti-aliased
-    // across two rows with neither fully lit, so it pulsed between sharp and
-    // faint as it moved. At 2px one row is always solid and the soft rows
-    // either side carry the sub-pixel motion
-    let edge = (size / 32.0).max(2.0);
+    // Unsnapped, so it moves at the overlay's frame rate. Not below 1.5px: a
+    // thinner line is anti-aliased across two rows with neither fully lit, so
+    // it pulses between sharp and faint as it moves
+    let edge = (size / 32.0).max(1.5);
     if veil < size - edge {
         frame.fill_rect(x, y + veil - edge, size, edge, colors::icon_wipe_edge());
     }
