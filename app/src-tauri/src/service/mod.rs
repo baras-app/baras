@@ -492,11 +492,20 @@ impl CombatService {
                                 debug!(?context, "Ignoring profile auto-switch (not live tailing)");
                                 continue;
                             }
-                            let config = self.shared.config.read().await;
+                            // Remember the context across restarts; a switch saves it with the profile
+                            let mut config = self.shared.config.write().await;
+                            let changed = config.last_profile_context.as_ref() != Some(&context);
+                            config.last_profile_context = Some(context.clone());
                             let target = baras_core::context::resolve_profile(&config.profiles, &context)
                                 .filter(|name| config.active_profile_name.as_deref() != Some(*name))
                                 .map(str::to_string);
+                            let unswitched = (changed && target.is_none()).then(|| config.clone());
                             drop(config);
+                            if let Some(config) = unswitched
+                                && let Err(e) = config.save()
+                            {
+                                warn!("Failed to save the profile context: {e}");
+                            }
                             if let Some(profile_name) = target {
                                 let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
                                 let service_handle = self.app_handle.state::<ServiceHandle>();

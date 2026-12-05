@@ -524,4 +524,28 @@ mod tests {
         assert_eq!(stale.overlay_settings.overlay_font_family, "b-layout");
         assert_eq!(stale.profiles[1].settings.overlay_font_family, "b-layout");
     }
+
+    /// The context of the last auto-switch survives a restart, and a settings save can't drop it
+    #[test]
+    fn last_profile_context_persists_and_is_backend_owned() {
+        use baras_types::{InstanceKind, ProfileContext, Role};
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("config.toml");
+        let mut cfg = with_profiles(tmp.path());
+        let ctx = ProfileContext {
+            character: "Kira".into(),
+            instance: InstanceKind::Pvp,
+            group_size: None,
+            role: Role::Dps,
+        };
+        cfg.last_profile_context = Some(ctx.clone());
+        write_config(&path, &cfg).unwrap();
+        let loaded: AppConfig = confy::load_path(&path).unwrap();
+        assert_eq!(loaded.last_profile_context.as_ref(), Some(&ctx));
+
+        let mut stale = cfg.clone();
+        stale.last_profile_context = None;
+        stale.keep_backend_owned(&cfg);
+        assert_eq!(stale.last_profile_context, Some(ctx));
+    }
 }

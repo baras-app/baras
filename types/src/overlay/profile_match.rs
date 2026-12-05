@@ -14,7 +14,7 @@ pub enum InstanceKind {
 }
 
 /// What the local player is doing right now, as far as the log tells
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProfileContext {
     pub character: String,
     pub instance: InstanceKind,

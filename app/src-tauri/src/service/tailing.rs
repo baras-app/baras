@@ -370,7 +370,7 @@ impl CombatService {
                                 role,
                             };
                             // The live handler starts from it, so the next pull doesn't re-decide
-                            *self.shared.restored_profile_context.locked() = Some(context.clone());
+                            *self.shared.profile_context.locked() = Some(context.clone());
                             let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile { context });
                         }
                     }

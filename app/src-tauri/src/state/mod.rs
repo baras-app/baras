@@ -192,8 +192,10 @@ pub struct SharedState {
     pub last_player_id: AtomicI64,
     /// Last known local player role as u8 (0=unknown, 1=Tank, 2=Healer, 3=Dps)
     pub last_player_role: std::sync::atomic::AtomicU8,
-    /// Profile context restored from the parse worker, for the signal handler to start from
-    pub restored_profile_context: Mutex<Option<baras_types::ProfileContext>>,
+    /// Last profile context sent for an auto-switch decision (from config.toml at startup, then the
+    /// signal handler and the parse-worker restore). Each new signal handler starts from it, so a
+    /// relog or new log file with an unchanged context leaves a hand-picked profile alone.
+    pub profile_context: Mutex<Option<baras_types::ProfileContext>>,
 
     // ─── Overlay status flags (for skipping work when not needed) ───
     /// Whether raid overlay is currently running
@@ -243,6 +245,7 @@ impl SharedState {
     pub fn new(config: AppConfig, directory_index: DirectoryIndex) -> Self {
         let raid_slots = config.overlay_settings.raid_overlay.total_slots();
         let dynamic_timers = config.timer_display.dynamic_timers;
+        let profile_context = config.last_profile_context.clone();
         Self {
             config: RwLock::new(config),
             directory_index: RwLock::new(directory_index),
@@ -271,7 +274,7 @@ impl SharedState {
             current_area_id: AtomicI64::new(0),
             last_player_id: AtomicI64::new(0),
             last_player_role: std::sync::atomic::AtomicU8::new(0),
-            restored_profile_context: Mutex::new(None),
+            profile_context: Mutex::new(profile_context),
             // Overlay status flags - updated by OverlayManager
             raid_overlay_active: AtomicBool::new(false),
             boss_health_overlay_active: AtomicBool::new(false),

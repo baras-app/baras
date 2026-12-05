@@ -158,6 +158,10 @@ pub struct AppConfig {
     /// holding them (and the live overlay settings) until a later launch moves them
     #[serde(skip)]
     pub profiles_pending_migration: bool,
+    /// Context of the last profile auto-switch decision: an unchanged context after a relog or
+    /// restart leaves a hand-picked profile alone
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_profile_context: Option<crate::ProfileContext>,
     #[serde(default)]
     pub parsely: ParselySettings,
     #[serde(default)]
@@ -307,6 +311,7 @@ impl AppConfig {
         self.profiles = current.profiles.clone();
         self.active_profile_name = current.active_profile_name.clone();
         self.profiles_pending_migration = current.profiles_pending_migration;
+        self.last_profile_context = current.last_profile_context.clone();
     }
 
     /// Create a new AppConfig with the specified log directory.
@@ -328,6 +333,7 @@ impl AppConfig {
             profiles: Vec::new(),
             active_profile_name: None,
             profiles_pending_migration: false,
+            last_profile_context: None,
             parsely: ParselySettings::default(),
             audio: AudioSettings::default(),
             timer_display: crate::TimerDisplay::default(),

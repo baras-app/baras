@@ -30,6 +30,8 @@ pub(super) struct CombatSignalHandler {
     profile_context: ProfileContextTracker,
     /// A profile switch asked for mid-fight, sent when combat ends
     deferred_profile_context: Option<ProfileContext>,
+    /// The tracker took its start from `SharedState::profile_context`
+    profile_context_seeded: bool,
     /// Whether we've already requested the process monitor for this tailing session
     monitor_requested: bool,
     /// Whether the active boss definition has is_final_boss = true.
@@ -47,8 +49,6 @@ impl CombatSignalHandler {
         overlay_tx: mpsc::Sender<OverlayUpdate>,
         cmd_tx: mpsc::Sender<ServiceCommand>,
     ) -> Self {
-        // A restore for this session arrives after the handler exists; drop one left from an earlier one
-        *shared.restored_profile_context.locked() = None;
         let last_id = shared.last_player_id.load(Ordering::SeqCst);
         let local_player_id = if last_id != 0 { Some(last_id) } else { None };
         Self {
@@ -60,29 +60,41 @@ impl CombatSignalHandler {
             local_player_id,
             profile_context: ProfileContextTracker::default(),
             deferred_profile_context: None,
+            profile_context_seeded: false,
             monitor_requested: false,
             current_boss_is_final: false,
         }
     }
 
-    /// The profile context tracker, started from the parse worker's restore when one is waiting
+    /// The profile context tracker. On first use it starts from the last context sent (previous
+    /// log file, parse-worker restore, or the last run): the handler is built before the restore,
+    /// and its first signals come from live lines after it.
     fn tracker(&mut self) -> &mut ProfileContextTracker {
-        if let Some(restored) = self.shared.restored_profile_context.locked().take() {
-            self.profile_context.seed(restored);
+        if !self.profile_context_seeded {
+            self.profile_context_seeded = true;
+            if let Some(last) = self.shared.profile_context.locked().clone() {
+                self.profile_context.seed(last);
+            }
         }
         &mut self.profile_context
     }
 
-    /// Ask the service to switch profiles; mid-fight the switch waits for combat to end, since
-    /// loading a profile respawns the overlays
+    /// Ask the service to switch profiles. Mid-fight the switch waits for combat to end, since
+    /// loading a profile respawns the overlays. Outside live tailing nothing is sent or remembered.
     fn send_profile_context(&mut self, context: ProfileContext) {
-        if self.shared.in_combat.load(Ordering::SeqCst) {
+        if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
+            self.profile_context.forget_sent();
+        } else if self.shared.in_combat.load(Ordering::SeqCst) {
             self.deferred_profile_context = Some(context);
         } else if self
             .cmd_tx
-            .try_send(ServiceCommand::AutoSwitchProfile { context })
-            .is_err()
+            .try_send(ServiceCommand::AutoSwitchProfile {
+                context: context.clone(),
+            })
+            .is_ok()
         {
+            *self.shared.profile_context.locked() = Some(context);
+        } else {
             self.profile_context.forget_sent();
         }
     }
