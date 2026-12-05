@@ -1028,9 +1028,19 @@ triggers_encounter = true
 is_boss = false
 show_on_hp_overlay = true
 
+[[boss.counters]]
+id = "cv_vorgath_seen"
+name = "Vorgath Seen"
+increment_on = { type = "npc_appears", selector = ["Colonel Vorgath"] }
+reset_on = { type = "combat_end" }
+initial_value = 0
+
 [[boss.phases]]
 id = "cv_main"
 name = "Minefield"
+conditions = [
+  { type = "counter_compare", counter_id = "cv_vorgath_seen", operator = "eq", value = 0 },
+]
 trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
   { type = "phase_ended", phase_id = "cv_demo_droid" },
@@ -1039,6 +1049,9 @@ trigger = { type = "any_of", conditions = [
 [[boss.phases]]
 id = "cv_demo_droid"
 name = "Demolitions Probe"
+conditions = [
+  { type = "counter_compare", counter_id = "cv_vorgath_seen", operator = "eq", value = 0 },
+]
 trigger = { type = "npc_appears", selector = ["Imperial Demolitions Probe"] }
 end_trigger = { type = "entity_death", selector = [
   "Imperial Demolitions Probe",
@@ -1047,8 +1060,9 @@ end_trigger = { type = "entity_death", selector = [
 [[boss.phases]]
 id = "cv_vorgath"
 name = "Vorgath"
-trigger = { type = "boss_hp_below", hp_percent = 99.9, selector = [
-  "Colonel Vorgath",
+trigger = { type = "any_of", conditions = [
+  { type = "npc_appears", selector = ["Colonel Vorgath"] },
+  { type = "boss_hp_below", hp_percent = 99.9, selector = ["Colonel Vorgath"] },
 ] }
 
 # -- Timers --
@@ -1090,23 +1104,51 @@ difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
 id = "colonel_vorgath_defuse_mine"
-name = "Mine Defuse Kit Received"
-duration_secs = 30.0
-is_alert = true
+name = "Mine Defusal Kit"
+duration_secs = 15.0
 color = [255, 128, 0, 255]
 icon_ability_id = 2851226924351746
+difficulties = ["veteran", "master"]
+trigger = { type = "effect_applied", effects = [2851226924351746, 2853932753748231], source = "any", target = "local_player" }
+cancel_trigger = { type = "effect_removed", effects = [2851226924351746, 2853932753748231], source = "any", target = "local_player" }
+
+[[boss.timer]]
+id = "colonel_vorgath_defuse_mine_story"
+name = "Mine Defusal Kit (Story)"
+display_text = "Mine Defusal Kit"
+duration_secs = 45.0
+color = [255, 128, 0, 255]
+icon_ability_id = 2851226924351746
+difficulties = ["story"]
+trigger = { type = "effect_applied", effects = [2787141717328128, 2853726595318023], source = "any", target = "local_player" }
+cancel_trigger = { type = "effect_removed", effects = [2787141717328128, 2853726595318023], source = "any", target = "local_player" }
+
+# Troopers and assassin droids alternate every 31s until the console is used.
+[[boss.timer]]
+id = "cv_adds_first"
+name = "Add Wave (first)"
+display_text = "Add Wave"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "cv_adds" },
+  { type = "phase_entered", phase_id = "cv_vorgath" },
+] }
+duration_secs = 32.5
+color = [150, 90, 200, 255]
 difficulties = ["story", "veteran", "master"]
 
-[boss.timer.trigger]
-type = "effect_applied"
-effects = [
-  2787141717328128,
-  2851226924351746,
-  2853726595318023,
-  2853932753748231,
-]
-source = "any"
-target = "local_player"
+[[boss.timer]]
+id = "cv_adds"
+name = "Add Wave"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2935339563876352, 2935343858843648] },
+  { type = "timer_expires", timer_id = "cv_adds_first" },
+  { type = "timer_expires", timer_id = "cv_adds" },
+] }
+cancel_trigger = { type = "phase_entered", phase_id = "cv_vorgath" }
+duration_secs = 31.0
+color = [150, 90, 200, 255]
+difficulties = ["story", "veteran", "master"]
 
 # -- HP Threshold Alerts --
 [[boss.timer]]
@@ -1174,6 +1216,14 @@ ids = [2876550051528704, 2876528576692224, 2876588706234368, 2800357331697664]
 is_boss = true
 is_kill_target = true
 
+# Kephess is immune below 75% while the walker lives.
+[[boss.entities.hp_markers]]
+hp_percent = 75.0
+label = "Electromagnetic Shield"
+conditions = [
+  { type = "counter_compare", counter_id = "wk_walker_dead", operator = "eq", value = 0 },
+]
+
 [[boss.entities.hp_markers]]
 hp_percent = 59.0
 label = "Gift of the Masters"
@@ -1193,6 +1243,38 @@ is_boss = false
 name = "Trandoshan Warrior"
 ids = [2876511396823040, 2876541461594112, 2876571526365184, 2809252208967680]
 is_boss = false
+
+[[boss.entities]]
+name = "Imperial Siege Droid"
+ids = [2876515691790336, 2876575821332480, 2802491930443776, 2876545756561408]
+is_boss = false
+
+[[boss.entities]]
+name = "Pulsar Power Droid"
+ids = [2876519986757632, 2876580116299776, 2810295886020608, 2876554346496000]
+is_boss = false
+
+# Next adds arrive 43.5s after each bomber appears.
+[[boss.counters]]
+id = "wk_bomber_spawns"
+name = "Bomber Spawns"
+increment_on = { type = "npc_appears", selector = ["Baradium Bomber"] }
+reset_on = { type = "combat_end" }
+initial_value = 0
+
+[[boss.counters]]
+id = "wk_walker_dead"
+name = "Walker Dead"
+increment_on = { type = "entity_death", selector = ["Warstrider Battlewalker"] }
+reset_on = { type = "combat_end" }
+initial_value = 0
+
+[[boss.counters]]
+id = "wk_kephess_seen"
+name = "Kephess Seen"
+increment_on = { type = "npc_appears", selector = ["Warlord Kephess"] }
+reset_on = { type = "combat_end" }
+initial_value = 0
 
 [[boss.counters]]
 id = "walker_burns"
@@ -1247,13 +1329,20 @@ conditions = [
 trigger = { type = "phase_ended", phase_id = "walker_burn" }
 end_trigger = { type = "entity_death", name = "Baradium Bomber" }
 
+# Kephess lands about 5s after both Pulsar Droids die.
 [[boss.phases]]
 id = "wk_kephess"
 name = "Kephess"
 conditions = [
-  { type = "counter_compare", counter_id = "walker_burns", operator = "gte", value = 3 },
+  { type = "any_of", conditions = [
+    { type = "counter_compare", counter_id = "walker_burns", operator = "gte", value = 3 },
+    { type = "counter_compare", counter_id = "wk_kephess_seen", operator = "gte", value = 1 },
+  ] },
 ]
-trigger = { type = "phase_ended", phase_id = "walker_burn" }
+trigger = { type = "any_of", conditions = [
+  { type = "npc_appears", selector = ["Warlord Kephess"] },
+  { type = "phase_ended", phase_id = "walker_burn" },
+] }
 end_trigger = { type = "effect_applied", effects = [
   2794005075067141,
   2877026792898822,
@@ -1281,6 +1370,23 @@ trigger = { type = "ability_cast", abilities = [
 duration_secs = 40
 color = [214, 37, 32, 255]
 difficulties = ["story", "veteran", "master"]
+# No leaps after Gift of the Masters.
+cancel_trigger = { type = "boss_hp_below", hp_percent = 59.0, selector = ["Warlord Kephess"] }
+
+# Kephess is immune until he lands.
+[[boss.timer]]
+id = "wk_mighty_leap_land"
+name = "Mighty Leap Landing"
+display_text = "Leap Lands"
+trigger = { type = "ability_cast", abilities = [
+  2832608241123328,
+  2877069742571520,
+  2877190001655808,
+  2877305965772800,
+] }
+duration_secs = 7
+color = [255, 140, 60, 255]
+difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
 id = "warlord_kephess_dot_is_on_you"
@@ -1304,24 +1410,51 @@ trigger = { type = "ability_cast", abilities = [
   2854383725314048,
   2877048267735040,
   2877164231852032,
-  2877280195969024,
 ] }
 duration_secs = 18
 color = [219, 28, 29, 255]
 icon_ability_id = 2877048267735300
 difficulties = ["story", "veteran", "master"]
 
+# 12s cooldown on 16 player veteran and master.
+[[boss.timer]]
+id = "wk_savage_slash_16"
+name = "Savage Arcing Slash 16m"
+display_text = "Savage Arcing Slash"
+trigger = { type = "ability_cast", abilities = [2877280195969024] }
+duration_secs = 12
+color = [219, 28, 29, 255]
+icon_ability_id = 2877048267735300
+difficulties = ["veteran", "master"]
+
+# The Breath target loses almost all threat.
+[[boss.timer]]
+id = "wk_breath_cast"
+name = "Breath of the Masters"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [
+  2854418085052416,
+  2877078332506112,
+  2877198591590400,
+  2877314555707392,
+] }
+color = [224, 168, 33, 255]
+icon_ability_id = 2877078332506112
+difficulties = ["story", "veteran", "master"]
+
 [[boss.timer]]
 id = "wk_breath_pull"
 name = "Breath Pull"
-trigger = { type = "effect_applied", effects = [
-  2877078332506112,
-  2877314555707392,
-] }
 duration_secs = 6
 color = [224, 168, 33, 255]
 icon_ability_id = 2877078332506112
 difficulties = ["master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [2877078332506112, 2877314555707392]
+source = "any"
+target = "local_player"
 
 [[boss.timer]]
 id = "warlord_kephess_bomb"
@@ -1343,22 +1476,100 @@ effects = [
 source = "any"
 target = "local_player"
 
-[[boss.counters]]
-id = "wk_trando_spawns"
-name = "Trando Warrior Spawns"
-increment_on = { type = "npc_appears", selector = ["Trandoshan Warrior"] }
-reset_on = { type = "combat_end" }
-initial_value = 0
-
+# Three waves 20s apart; each bar shows once the previous wave lands.
 [[boss.timer]]
 id = "wk_trandos"
-name = "Trando Waves"
-display_text = "Next Trandos"
-duration_secs = 20.0
+name = "Trando Wave 1"
+display_text = "Trandoshan Wave"
+trigger = { type = "counter_reaches", counter_id = "wk_bomber_spawns", value = 1 }
+duration_secs = 43.5
 color = [224, 168, 33, 255]
-repeats = 1
-trigger = { type = "counter_reaches", counter_id = "wk_trando_spawns", value = 1 }
 difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "wk_trandos_2"
+name = "Trando Wave 2"
+display_text = "Trandoshan Wave"
+trigger = { type = "counter_reaches", counter_id = "wk_bomber_spawns", value = 1 }
+duration_secs = 63.5
+show_at_secs = 20.0
+color = [224, 168, 33, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "wk_trandos_3"
+name = "Trando Wave 3"
+display_text = "Trandoshan Wave"
+trigger = { type = "counter_reaches", counter_id = "wk_bomber_spawns", value = 1 }
+duration_secs = 83.5
+show_at_secs = 20.0
+color = [224, 168, 33, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "wk_pulsar_spawn"
+name = "Pulsar Droids"
+trigger = { type = "counter_reaches", counter_id = "wk_bomber_spawns", value = 2 }
+cancel_trigger = { type = "npc_appears", selector = ["Pulsar Power Droid"] }
+duration_secs = 43.5
+color = [80, 160, 255, 255]
+difficulties = ["veteran", "master"]
+
+# Droids swap pulse and rail shot roles, alternating 20s and 16s apart, until one dies.
+[[boss.timer]]
+id = "wk_pulsar_swap"
+name = "Reverse Circuits (first)"
+display_text = "Reverse Circuits"
+trigger = { type = "npc_appears", selector = ["Pulsar Power Droid"] }
+cancel_trigger = { type = "entity_death", selector = ["Pulsar Power Droid"] }
+duration_secs = 6.5
+color = [80, 160, 255, 255]
+icon_ability_id = 2877009613029376
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "wk_pulsar_swap_long"
+name = "Reverse Circuits (20s)"
+display_text = "Reverse Circuits"
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "wk_pulsar_swap" },
+  { type = "timer_expires", timer_id = "wk_pulsar_swap_short" },
+] }
+cancel_trigger = { type = "entity_death", selector = ["Pulsar Power Droid"] }
+duration_secs = 20
+color = [80, 160, 255, 255]
+icon_ability_id = 2877009613029376
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "wk_pulsar_swap_short"
+name = "Reverse Circuits (16s)"
+display_text = "Reverse Circuits"
+trigger = { type = "timer_expires", timer_id = "wk_pulsar_swap_long" }
+cancel_trigger = { type = "entity_death", selector = ["Pulsar Power Droid"] }
+duration_secs = 16
+color = [80, 160, 255, 255]
+icon_ability_id = 2877009613029376
+difficulties = ["veteran", "master"]
+
+# No volleys while the walker burns.
+[[boss.timer]]
+id = "wk_saturation_fire"
+name = "Saturation Fire"
+trigger = { type = "ability_cast", abilities = [
+  2821230872756224,
+  2877035382833152,
+  2877151346950144,
+  2877331735576576,
+] }
+duration_secs = 18
+color = [255, 220, 0, 255]
+icon_ability_id = 2877035382833152
+difficulties = ["veteran", "master"]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "effect_applied", effects = [2794005075067141, 2877026792898822, 2877142757015814, 2877263016100102] },
+  { type = "entity_death", selector = ["Warstrider Battlewalker"] },
+] }
 
 [[boss.timer]]
 id = "warlord_kephess_walker_enrage"
