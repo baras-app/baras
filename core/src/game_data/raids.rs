@@ -128,6 +128,14 @@ pub static OPERATION_AREAS: &[(i64, OperationInfo)] = &[
         },
     ),
     (
+        137438993312,
+        OperationInfo {
+            name: "Toborro's Courtyard",
+            log_name: "Toborro's Courtyard",
+            encounter_type: 2,
+        },
+    ),
+    (
         945872057669593,
         OperationInfo {
             name: "Queen's Hive",
@@ -151,7 +159,6 @@ pub static OPERATION_AREAS: &[(i64, OperationInfo)] = &[
             encounter_type: 2,
         },
     ),
-    // Note: Toborro's Palace has LogId "0" in source data - may need special handling
 ];
 
 /// Look up operation name by area ID

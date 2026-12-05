@@ -2515,7 +2515,8 @@ button.multi-select-group.pickable:hover {
    ───────────────────────────────────────────────────────────────────────── */
 .boss-splash {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  /* Wide enough for ~26-char boss names beside the three count columns */
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
   align-items: start;
   gap: var(--space-sm);
 }
