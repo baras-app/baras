@@ -2870,6 +2870,32 @@
   border-radius: 3px;
 }
 
+/* Cut channel: ticks landed / full, under the icon */
+.gcd-channel-ticks {
+  font-size: 0.7rem;
+  line-height: 1;
+  font-weight: 600;
+  padding-top: 0.1em;
+  border-top: 0.15em solid currentColor;
+}
+
+.gcd-channel-ticks.clipped {
+  color: var(--color-warning);
+}
+
+.gcd-channel-ticks.interrupted {
+  color: var(--color-error);
+}
+
+.gcd-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8em;
+  color: var(--text-secondary);
+}
+
 .gcd-gap-time {
   font-size: 0.65rem;
   color: var(--text-muted);

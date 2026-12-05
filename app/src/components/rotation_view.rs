@@ -11,6 +11,7 @@ use crate::components::ability_icon::AbilityIcon;
 use crate::components::ability_naming::AbilityNamingPills;
 use crate::components::mirror_names::{display_id, display_name};
 use baras_types::formatting;
+use baras_types::{ChannelOutcome, ChannelPress, GcdSummary};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct RotationViewProps {
@@ -177,6 +178,7 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                         "No rotation data found for the selected anchor ability."
                     }
                 } else {
+                    GcdSummaryLine { summary: analysis.summary.clone(), eu }
                     div { class: "rotation-cycles",
                         for (i, cycle) in analysis.cycles.iter().enumerate() {
                             div { class: "rotation-cycle",
@@ -220,7 +222,7 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                                 rsx! {
                                                 div { key: "w{k}",
                                                     class: if weave_time < 0.0 { "precast" },
-                                                    title: "{precast_title(&weave_name, weave_time, eu)}",
+                                                    title: "{slot_title(&weave_name, weave_time, None, eu)}",
                                                     oncontextmenu: move |e: MouseEvent| {
                                                         if props.on_range_change.is_some() {
                                                             e.prevent_default();
@@ -240,7 +242,7 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                             // GCD ability on bottom
                                             div {
                                                 class: if gcd_time < 0.0 { "precast" },
-                                                title: "{precast_title(&gcd_name, gcd_time, eu)}",
+                                                title: "{slot_title(&gcd_name, gcd_time, slot.channel.as_ref(), eu)}",
                                                 oncontextmenu: move |e: MouseEvent| {
                                                     if props.on_range_change.is_some() {
                                                         e.prevent_default();
@@ -253,6 +255,10 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                                     size: 40,
                                                     fallback: gcd_name.clone(),
                                                 }
+                                            }
+                                            // Cut channel: ticks landed of a full channel
+                                            if let Some(c) = slot.channel.filter(|c| c.is_cut()) {
+                                                span { class: channel_class(&c), "{c.ticks}/{c.full_ticks}" }
                                             }
                                             // GCD gap timing
                                             match slot.gcd_gap {
@@ -310,21 +316,58 @@ pub fn RotationView(props: RotationViewProps) -> Element {
     }
 }
 
-/// The cycle-start ability: a select-looking button over a list with each
-/// ability's icon (a native select cannot show images). Picks are logged
-/// ids; icons follow the mirror naming preference like the names do
-/// Ability tooltip; a precast also says how long before the pull it was pressed
-fn precast_title(name: &str, time_secs: f32, eu: bool) -> String {
+/// Ability tooltip; a precast also says how long before the pull it was
+/// pressed, a cut channel how many of its ticks landed
+fn slot_title(name: &str, time_secs: f32, channel: Option<&ChannelPress>, eu: bool) -> String {
+    let mut title = name.to_string();
     if time_secs < 0.0 {
-        format!(
-            "{name} (precast, {}s before pull)",
+        title += &format!(
+            " (precast, {}s before pull)",
             formatting::format_decimal(-time_secs, 1, eu)
-        )
-    } else {
-        name.to_string()
+        );
+    }
+    if let Some(c) = channel
+        && c.is_cut()
+    {
+        let how = if c.outcome == ChannelOutcome::Interrupted {
+            "interrupted"
+        } else {
+            "clipped"
+        };
+        title += &format!(": {how}, {} of {} ticks", c.ticks, c.full_ticks);
+    }
+    title
+}
+
+/// Class for a cut channel's tick marker
+fn channel_class(channel: &ChannelPress) -> &'static str {
+    match channel.outcome {
+        ChannelOutcome::Interrupted => "gcd-channel-ticks interrupted",
+        _ => "gcd-channel-ticks clipped",
     }
 }
 
+/// One line of GCD numbers for the player and range shown
+#[component]
+fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
+    let secs = |v: f32, places: usize| format!("{}s", formatting::format_decimal(v, places, eu));
+    rsx! {
+        div { class: "gcd-summary",
+            span { span { class: "cycle-stat-label", "GCDs " } "{summary.gcd_count}" }
+            span { span { class: "cycle-stat-label", "Expected GCD " } "{secs(summary.expected_gcd_secs, 2)}" }
+            span { span { class: "cycle-stat-label", "Median gap " } "{secs(summary.median_gap_secs, 2)}" }
+            span { span { class: "cycle-stat-label", "Long gaps " } "{summary.long_gaps} ({secs(summary.lost_secs, 1)} lost)" }
+            span {
+                span { class: "cycle-stat-label", "Channels " }
+                "{summary.channels_full} full / {summary.channels_clipped} clipped / {summary.channels_interrupted} interrupted"
+            }
+        }
+    }
+}
+
+/// The cycle-start ability: a select-looking button over a list with each
+/// ability's icon (a native select cannot show images). Picks are logged
+/// ids; icons follow the mirror naming preference like the names do
 #[component]
 fn AnchorPicker(abilities: Vec<(i64, String)>, selected: Option<i64>, on_pick: EventHandler<i64>) -> Element {
     let mut open = use_signal(|| false);
