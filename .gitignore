@@ -3,11 +3,6 @@
 ref-files
 CLAUDE.local.md
 scripts/*
-!scripts/check_css_classes.py
-!scripts/css_class_allowlist.txt
-!scripts/check_css_sizing.py
-!scripts/css_sizing_allowlist.txt
-!scripts/tests/
 orbs-conversion/
 test-log-files/operations
 test-log-files/50mb/*.txt

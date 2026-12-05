@@ -47,11 +47,12 @@ check: css-check
 gen-themes:
   python3 scripts/gen_themes.py
 
-# Fail on a CSS class name claimed by more than one feature (the stylesheets are one namespace), and on sizing that breaks small windows (docs/ui-sizing.md)
+# Fail on a CSS class name claimed by more than one feature (the stylesheets are one namespace), on sizing that breaks small windows (docs/ui-sizing.md), and on raw colors or new base-family classes (docs/ui-patterns.md)
 css-check:
-  python3 scripts/check_css_classes.py
-  python3 scripts/check_css_sizing.py
-  python3 scripts/tests/test_check_css_sizing.py
+  python3 tools/css/check_css_classes.py
+  python3 tools/css/check_css_sizing.py
+  python3 tools/css/check_css_patterns.py
+  python3 tools/css/tests/test_check_css_sizing.py
 
 # Render every page at small window sizes in headless Chromium and fail on clipped, off-screen or unreadable content (needs `just dev` running; args: --only ID, --sizes WxH, --selftest)
 ui-check *args:
