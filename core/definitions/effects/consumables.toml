@@ -1,0 +1,92 @@
+# Consumables, any class. Item IDs are the same for both factions.
+# All entries ship disabled; users opt in from the effect editor.
+
+version = 1
+
+# ─── Adrenal buffs ─────────────────────────────────────────────────────────
+
+[[effect]]
+id = "attack_adrenal_buff"
+name = "Attack Adrenal"
+enabled = false
+trigger = { type = "effect_applied", effects = [4258833736138752, 4258829441171456, 3871496405516288, 3827747868639232, 3827752163606528], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [160, 160, 160, 255]
+display_targets = ["effects_a"]
+
+[[effect]]
+id = "critical_adrenal_buff"
+name = "Critical Adrenal"
+enabled = false
+trigger = { type = "effect_applied", effects = [4258842326073344, 4258838031106048, 3871504995450880], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [160, 160, 160, 255]
+display_targets = ["effects_a"]
+
+[[effect]]
+id = "shield_adrenal_buff"
+name = "Shield Adrenal"
+enabled = false
+trigger = { type = "effect_applied", effects = [4258855210975232, 4258859505942528, 3871522175320064, 3827876717658112, 3827868127723520], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [160, 160, 160, 255]
+display_targets = ["effects_a"]
+
+[[effect]]
+id = "triage_adrenal_buff"
+name = "Triage Adrenal"
+enabled = false
+trigger = { type = "effect_applied", effects = [4258846621040640, 4258850916007936, 3871513585385472], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [160, 160, 160, 255]
+display_targets = ["effects_a"]
+
+[[effect]]
+id = "efficacy_adrenal_buff"
+name = "Efficacy Adrenal"
+enabled = false
+trigger = { type = "effect_applied", effects = [4258816556269568, 3871487815581696], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [160, 160, 160, 255]
+display_targets = ["effects_a"]
+
+[[effect]]
+id = "warzone_adrenal_buff"
+name = "Warzone Adrenal"
+enabled = false
+trigger = { type = "effect_applied", effects = [869640683126784], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [160, 160, 160, 255]
+display_targets = ["effects_a"]
+
+# ─── Cooldowns ─────────────────────────────────────────────────────────────
+
+[[effect]]
+id = "adrenal_cd"
+name = "Adrenal Cooldown"
+display_text = "Adrenal"
+enabled = false
+trigger = { type = "effect_applied", effects = [4258833736138752, 4258829441171456, 3871496405516288, 3827747868639232, 3827752163606528, 4258842326073344, 4258838031106048, 3871504995450880, 4258855210975232, 4258859505942528, 3871522175320064, 3827876717658112, 3827868127723520, 4258846621040640, 4258850916007936, 3871513585385472, 4258816556269568, 3871487815581696, 869640683126784], source = "local_player", target = "any" }
+duration_secs = 180.0
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [160, 160, 160, 255]
+display_targets = ["cooldowns"]
+
+[[effect]]
+id = "electro_stun_grenade_cd"
+name = "Electro-Stun Grenade Cooldown"
+display_text = "Stun Grenade"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3828619747000320, 3828624041967616, 3404199668744192], source = "local_player", target = "any" }
+duration_secs = 180.0
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [160, 160, 160, 255]
+display_targets = ["cooldowns"]
