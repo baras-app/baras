@@ -63,6 +63,7 @@ pub fn MetricTab(draft: SettingsDraft, tab_key: String, actions: Element) -> Ele
                     max: 16.0,
                     on_change: move |v: f64| edit_appearance(draft, &tab_max, |a| a.max_entries = v as u8),
                 }
+                Check { label: "Always Show Yourself", checked: a.always_show_self, on_change: check(|a, v| a.always_show_self = v) }
             }
             Section { group: Group::Content,
                 SelectRow {

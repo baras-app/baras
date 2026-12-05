@@ -173,6 +173,9 @@ pub struct OverlayAppearanceConfig {
     pub bar_color: Color,
     #[serde(default = "default_max_entries")]
     pub max_entries: u8,
+    /// The local player takes the last row when `max_entries` would cut them
+    #[serde(default)]
+    pub always_show_self: bool,
     /// Text beside each player's name; see `metric_template`
     #[serde(default = "default_metric_template")]
     pub template: String,
@@ -295,6 +298,7 @@ impl Default for OverlayAppearanceConfig {
             font_color: overlay_colors::WHITE,
             bar_color: overlay_colors::DPS,
             max_entries: 16,
+            always_show_self: false,
             template: default_metric_template(),
             legacy_show_total: None,
             legacy_show_per_second: None,
