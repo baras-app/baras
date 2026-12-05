@@ -212,7 +212,8 @@ jobs:
         with:
           projectPath: app
           tauriScript: cargo tauri
-          args: ${{ matrix.target_args }}
+          # The parse worker is bundled only in release builds (dev builds run target/debug's)
+          args: ${{ matrix.target_args }} --config ${{ github.workspace }}/app/src-tauri/tauri.release.conf.json
           releaseId: ${{ needs.preflight.outputs.release_id }}
           includeUpdaterJson: false
           # macOS runners intermittently fail dmg creation with "hdiutil:

@@ -130,14 +130,20 @@ impl CombatService {
             warn!(error = %e, "Failed to load timer preferences");
         }
 
+        // Before the initial parse: a fight in progress at open gets the chosen bars (re-applied after
+        // the parse for a change made meanwhile)
+        session.set_timer_display(self.shared.config.read().await.timer_display);
+
         // Set up sync definition loader for AreaEntered events (fixes race condition)
         let area_index = self.area_index.clone();
         let user_encounters_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
+        let shared = self.shared.clone();
         let loader: baras_core::context::DefinitionLoader = Box::new(move |area_id: i64| {
-            use baras_core::boss::load_bosses_with_custom;
-            area_index
-                .get(&area_id)
-                .and_then(|entry| load_bosses_with_custom(&entry.file_path, user_encounters_dir.as_deref()).ok())
+            use baras_core::boss::load_bosses_with_custom_legacy;
+            let legacy = !shared.dynamic_timers.load(Ordering::Relaxed);
+            area_index.get(&area_id).and_then(|entry| {
+                load_bosses_with_custom_legacy(&entry.file_path, user_encounters_dir.as_deref(), legacy).ok()
+            })
         });
         session.set_definition_loader(std::sync::Arc::new(loader));
 
@@ -210,31 +216,26 @@ impl CombatService {
             .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
             .ok();
 
-        // Spawn parse worker subprocess
-        // Check multiple locations: bundled sidecar (with target triple), next to exe, fallback to PATH
-        let worker_path = history::worker_binary_path();
-
-        debug!(worker_path = ?worker_path, "Using parse worker");
-
-        let mut cmd = std::process::Command::new(&worker_path);
-        cmd.arg(&path).arg(&session_id).arg(&encounters_dir);
-
-        // Pass definitions directory if available
-        if let Some(ref def_dir) = definitions_dir {
-            cmd.arg(def_dir);
-            debug!(definitions_path = ?def_dir, "Using definitions directory");
-        }
-
-        // Pass log path so subprocess writes to same log file
-        if let Some(log_path) = baras_core::paths::config_dir().map(|p| p.join("baras.log")) {
-            cmd.env("BARAS_LOG_PATH", &log_path);
-        }
-
-        // Run subprocess on a blocking thread so it doesn't stall the tokio runtime
-        let output = tokio::task::spawn_blocking(move || cmd.output()).await;
-        // Flatten: JoinError<io::Result<Output>> -> treat JoinError as spawn failure
-        let output = match output {
-            Ok(inner) => inner,
+        // Spawn parse worker subprocess on a blocking thread so it doesn't stall the tokio
+        // runtime. Any failure, a dev worker failing its build check included, falls back to
+        // the in-process parse
+        let output = match history::worker_binary().await {
+            Ok(worker_path) => {
+                debug!(worker_path = ?worker_path, "Using parse worker");
+                let mut cmd = std::process::Command::new(&worker_path);
+                cmd.arg(&path).arg(&session_id).arg(&encounters_dir);
+                if let Some(ref def_dir) = definitions_dir {
+                    cmd.arg(def_dir);
+                    debug!(definitions_path = ?def_dir, "Using definitions directory");
+                }
+                // Pass log path so subprocess writes to same log file
+                if let Some(log_path) = baras_core::paths::config_dir().map(|p| p.join("baras.log")) {
+                    cmd.env("BARAS_LOG_PATH", &log_path);
+                }
+                tokio::task::spawn_blocking(move || cmd.output())
+                    .await
+                    .unwrap_or_else(|e| Err(std::io::Error::other(e)))
+            }
             Err(e) => Err(std::io::Error::other(e)),
         };
 
@@ -597,6 +598,7 @@ impl CombatService {
             let config = self.shared.config.read().await;
             session_guard.set_effect_alacrity(config.alacrity_percent);
             session_guard.set_effect_latency(config.latency_ms);
+            session_guard.set_timer_display(config.timer_display);
         }
 
         // Alerts at or before the file's last line at open (e.g. an encounter the

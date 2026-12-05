@@ -512,6 +512,12 @@ fn init_logging() {
 }
 
 fn main() {
+    // Dev builds: the app checks the worker was built from the same code as itself
+    #[cfg(debug_assertions)]
+    if std::env::args().nth(1).as_deref() == Some("--build-id") {
+        println!("{}", env!("BARAS_DEV_BUILD_ID"));
+        return;
+    }
     // Initialize tracing subscriber (parse-worker is separate process, needs its own)
     init_logging();
     // The app discards stderr, so panic text goes to the log too

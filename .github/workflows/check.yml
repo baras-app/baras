@@ -80,12 +80,10 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/master' }}
 
-      # tauri-build refuses to run without the sidecar and frontend it
-      # bundles; nothing here executes either.
-      - name: Stub the sidecar and frontend bundle
-        run: |
-          mkdir -p app/src-tauri/binaries app/dist/public
-          touch "app/src-tauri/binaries/baras-parse-worker-$(rustc -vV | sed -n 's/^host: //p')"
+      # tauri-build refuses to run without the frontend it bundles; nothing
+      # here executes it.
+      - name: Stub the frontend bundle
+        run: mkdir -p app/dist/public
 
       - name: Clippy
         run: cargo clippy --locked --workspace --exclude app-ui --all-targets -- -D warnings
@@ -147,11 +145,9 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/master' }}
 
-      - name: Stub the sidecar and frontend bundle
+      - name: Stub the frontend bundle
         shell: bash
-        run: |
-          mkdir -p app/src-tauri/binaries app/dist/public
-          touch "app/src-tauri/binaries/baras-parse-worker-$(rustc -vV | sed -n 's/^host: //p')${{ matrix.exe }}"
+        run: mkdir -p app/dist/public
 
       - name: Clippy
         run: cargo clippy --locked -p baras-overlay -p app --all-targets -- -D warnings

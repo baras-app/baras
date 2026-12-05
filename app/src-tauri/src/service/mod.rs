@@ -10,6 +10,8 @@ mod characters;
 mod cleanup;
 mod combat_data;
 mod definitions;
+#[cfg(debug_assertions)]
+mod dev_worker;
 mod directory;
 mod dummy_parse;
 mod effect_data;

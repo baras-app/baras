@@ -4,11 +4,12 @@ default:
 # Development copies keep their config, history and caches here, apart from the installed app's
 dev_config := env("BARAS_DEV_CONFIG_DIR", config_directory() / "baras-dev")
 
-# No sidecar copy in dev: tauri-build repeats it on every definition edit, replacing the fresh parse-worker with the last bundled one
 # A checkout of the maps repository: dev builds read replay maps from it instead of downloading (set it empty to download)
 maps_repo := env("BARAS_MAPS_DIR", justfile_directory() / ".." / "baras-maps")
 
-tauri_dev := """cargo tauri dev --config '{"bundle":{"externalBin":[]}}'"""
+# The parse worker is bundled only by release builds (tauri.release.conf.json); dev runs target/debug's,
+# rebuilt and build-id checked by the app before each use
+tauri_dev := "cargo tauri dev"
 
 # Run the app with hot-reload against the dev config directory (the app finds the parse-worker next to its own exe in target/debug)
 dev:
@@ -19,7 +20,7 @@ dev:
 dev-small:
   cargo build -p baras-parse-worker && \
   cd app && BARAS_CONFIG_DIR="{{dev_config}}" BARAS_MAPS_DIR="{{maps_repo}}" BARAS_SKIP_WINDOW_STATE=1 DEBUG_LOGGING=1 \
-    cargo tauri dev --config '{"bundle":{"externalBin":[]},"app":{"windows":[{"title":"BARAS (1280x650)","width":1280,"height":650,"minWidth":960,"minHeight":600}]}}' 2>&1 | tee /tmp/baras.log
+    cargo tauri dev --config '{"app":{"windows":[{"title":"BARAS (1280x650)","width":1280,"height":650,"minWidth":960,"minHeight":600}]}}' 2>&1 | tee /tmp/baras.log
 
 # Same as `dev`, but on the installed app's own config directory
 dev-live:
@@ -122,11 +123,11 @@ build-parse-worker:
 
 # Build AppImage/deb (NO_STRIP needed on Arch due to linuxdeploy incompatibility)
 bundle: build-parse-worker
-  cd app && NO_STRIP=1 cargo tauri build
+  cd app && NO_STRIP=1 cargo tauri build --config "$PWD/src-tauri/tauri.release.conf.json"
 
 # Build release binary only (no bundle)
 build-app:
-  cd app && cargo tauri build --no-bundle
+  cd app && cargo tauri build --no-bundle --config "$PWD/src-tauri/tauri.release.conf.json"
 
 # Run the newest AppImage `just bundle` produced, passing any args through
 run-app-image *args:
