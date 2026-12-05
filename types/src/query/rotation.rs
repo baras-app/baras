@@ -63,8 +63,11 @@ pub struct GcdSummary {
     pub median_gap_secs: f32,
     /// Gaps longer than what the press before them takes, past the margin
     pub long_gaps: u32,
-    /// Summed time of those gaps beyond what their press takes
+    /// Summed time of those gaps beyond what their press takes, downtime excluded
     pub lost_secs: f32,
+    /// Gap time while the rest of the raid dealt no damage or the player was dead
+    #[serde(default)]
+    pub downtime_secs: f32,
     pub channels_full: u32,
     pub channels_clipped: u32,
     pub channels_interrupted: u32,

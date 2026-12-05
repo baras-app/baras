@@ -30,6 +30,7 @@ fn main() {
 
     println!("cargo:rerun-if-changed=data/pvp_areas.csv");
     println!("cargo:rerun-if-changed=data/off_gcd_extra.txt");
+    println!("cargo:rerun-if-changed=data/channel_procs.csv");
     println!("cargo:rerun-if-changed=data/defensive_cooldowns.txt");
     println!("cargo:rerun-if-changed=data/attack_types.csv");
     println!("cargo:rerun-if-changed=data/alacrity_abilities.csv");
@@ -171,6 +172,26 @@ fn generate_channel_times_map(out_dir: &str) {
         builder.entry(*id, n);
     }
     writeln!(file, "static CHANNEL_TICKS: phf::Map<i64, u8> = {};", builder.build()).unwrap();
+
+    // Channels a consumed proc shortens: ability → (proc effect id, ticks)
+    let procs = fs::read_to_string("data/channel_procs.csv").expect("data/channel_procs.csv");
+    let mut builder = phf_codegen::Map::new();
+    for line in procs.lines().skip(1) {
+        let f: Vec<&str> = line.split(',').collect();
+        if let (Some(Ok(id)), Some(Ok(proc_id)), Some(Ok(n))) = (
+            f.first().map(|s| s.parse::<i64>()),
+            f.get(1).map(|s| s.parse::<i64>()),
+            f.get(2).map(|s| s.parse::<u8>()),
+        ) {
+            builder.entry(id, format!("({proc_id}i64, {n}u8)"));
+        }
+    }
+    writeln!(
+        file,
+        "static CHANNEL_PROCS: phf::Map<i64, (i64, u8)> = {};",
+        builder.build()
+    )
+    .unwrap();
 }
 
 /// The player classes' cleanses. The game data has no flag for them.

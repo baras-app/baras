@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use super::channels::{channel_ids, classify_channels};
 use super::gcd_summary::gcd_summary;
+use super::press_times::PressTimes;
 use super::*;
 use crate::game_data::{effect_id, is_off_gcd};
 
@@ -106,10 +107,12 @@ impl EncounterQuery<'_> {
                 &pre_combat_time_filter(tick_range.as_ref()),
             )
             .await?;
-        for (slot, channel) in slots.iter_mut().zip(classify_channels(&presses, &channel_events)) {
+        let gcd = PressTimes::measure(&presses).gcd;
+        for (slot, channel) in slots.iter_mut().zip(classify_channels(&presses, &channel_events, gcd)) {
             slot.channel = channel;
         }
-        let summary = gcd_summary(&slots.iter().collect::<Vec<_>>());
+        let activity = self.query_raid_activity(source_name, time_range).await?;
+        let summary = gcd_summary(&slots.iter().collect::<Vec<_>>(), &activity);
         let mut cycles = split_into_cycles(slots, anchor_ability_id);
 
         // 4. Fetch damage/heal events to compute per-cycle stats

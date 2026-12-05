@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use baras_types::{AbilityInterval, GcdAnalysis, GcdPress};
 
 use super::channels::{ChannelEvents, channel_ids, classify_channels};
-use super::gcd_summary::{expected_gcd_secs, press_takes_secs};
+use super::press_times::PressTimes;
 use super::*;
 use crate::game_data::{effect_id, is_off_gcd};
 
@@ -78,8 +78,9 @@ fn analyze(presses: &[(f32, i64, String)], events: &ChannelEvents) -> GcdAnalysi
     let mut all: Vec<f32> = presses.windows(2).map(|p| p[1].0 - p[0].0).collect();
     all.sort_by(f32::total_cmp);
     let pairs: Vec<(f32, i64)> = presses.iter().map(|p| (p.0, p.1)).collect();
-    let typical = expected_gcd_secs(&pairs);
-    let channels = classify_channels(&pairs, events);
+    let times = PressTimes::measure(&pairs);
+    let typical = times.gcd;
+    let channels = classify_channels(&pairs, events, typical);
 
     let mut timeline = Vec::with_capacity(presses.len().saturating_sub(1));
     // Per ability: its name, the intervals that followed it and what it took
@@ -87,7 +88,7 @@ fn analyze(presses: &[(f32, i64, String)], events: &ChannelEvents) -> GcdAnalysi
     for (pair, channel) in presses.windows(2).zip(&channels) {
         let ((time, id, name), (next_time, next_id, next)) = (&pair[0], &pair[1]);
         let interval = next_time - time;
-        let takes = press_takes_secs(*id, channel.as_ref(), typical);
+        let takes = times.takes(*id, channel.as_ref());
         let entry = following.entry(*id).or_insert((name, Vec::new(), Vec::new()));
         entry.1.push(interval);
         entry.2.push(takes);
@@ -148,7 +149,11 @@ mod tests {
                 (t, INNERVATE, "Innervate".to_string()),
                 (t + 1.2, INSTANT, "x".to_string()),
             ]);
-            events.ticks.entry(INNERVATE).or_default().extend([t, t + 0.85]);
+            events
+                .ticks
+                .entry(INNERVATE)
+                .or_default()
+                .extend([(t, 9), (t + 0.85, 9)]);
         }
         let gcd = analyze(&presses, &events);
         let channel = gcd.presses[0].channel.expect("Innervate is a channel");

@@ -1,5 +1,6 @@
 //! Base cast and channel times and channel tick counts, generated from
-//! data/ability_data.csv (`cast_time`, `channel_time`, `channel_ticks`).
+//! data/ability_data.csv (`cast_time`, `channel_time`, `channel_ticks`), and
+//! proc-shortened channels from data/channel_procs.csv.
 
 use super::base_ability_id;
 
@@ -20,6 +21,20 @@ pub fn channel_ticks(ability_id: i64) -> Option<u8> {
         .get(&ability_id)
         .or_else(|| CHANNEL_TICKS.get(&base_ability_id(ability_id)))
         .copied()
+}
+
+/// A proc that, consumed when the channel is pressed, shortens it to fewer
+/// ticks (data/channel_procs.csv): (proc effect id, ticks)
+pub fn channel_proc(ability_id: i64) -> Option<(i64, u8)> {
+    CHANNEL_PROCS
+        .get(&ability_id)
+        .or_else(|| CHANNEL_PROCS.get(&base_ability_id(ability_id)))
+        .copied()
+}
+
+/// Every proc effect id in data/channel_procs.csv
+pub fn channel_proc_effects() -> impl Iterator<Item = i64> {
+    CHANNEL_PROCS.values().map(|(proc_id, _)| *proc_id)
 }
 
 /// Seconds an ability takes to cast with no alacrity; None when it is instant.

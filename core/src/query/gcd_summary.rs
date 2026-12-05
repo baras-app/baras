@@ -1,44 +1,86 @@
 //! What each on-GCD press takes, and one GCD summary over a rotation.
 
-use baras_types::{ChannelOutcome, ChannelPress, GcdSlot, GcdSummary, is_long_gap};
+use baras_types::{ChannelOutcome, GcdSlot, GcdSummary, is_long_gap};
 
-use crate::game_data::{cast_secs, channel_secs};
+use super::enemies::FROM_GROUP;
+use super::press_times::PressTimes;
+use super::*;
+use crate::game_data::effect_id;
+/// The rest of the raid dealing no damage this long is downtime (transition,
+/// untargetable boss), not the player's delay
+const RAID_QUIET_SECS: f32 = 3.0;
 
-/// Base global cooldown, the scale for cast times
-const BASE_GCD_SECS: f32 = 1.5;
-
-/// Neither a cast nor a channel
-fn is_instant(ability_id: i64) -> bool {
-    cast_secs(ability_id).is_none() && channel_secs(ability_id).is_none()
+/// What the rest of the raid was doing, to tell downtime from a player's delay
+#[derive(Debug, Default)]
+pub(super) struct RaidActivity {
+    /// Times other players and companions damaged an NPC, ascending; empty solo
+    pub others_damage: Vec<f32>,
+    /// Times the player died, ascending
+    pub deaths: Vec<f32>,
 }
 
-/// Median gap after instant on-GCD presses (casts and channels run longer);
-/// the base GCD when there are none. `presses`: (time, ability id), chronological.
-pub(super) fn expected_gcd_secs(presses: &[(f32, i64)]) -> f32 {
-    let mut gaps: Vec<f32> = presses
-        .windows(2)
-        .filter(|w| is_instant(w[0].1))
-        .map(|w| w[1].0 - w[0].0)
-        .collect();
-    gaps.sort_by(f32::total_cmp);
-    gaps.get(gaps.len() / 2).copied().unwrap_or(BASE_GCD_SECS)
+impl RaidActivity {
+    /// Downtime in `[from, to]`, the part of a gap past what the press at
+    /// `press` takes: all of it if the player died in the gap, else the raid's
+    /// quiet stretches inside it
+    fn downtime(&self, press: f32, from: f32, to: f32) -> f32 {
+        if self.deaths.iter().any(|d| (press..=to).contains(d)) {
+            return to - from;
+        }
+        if self.others_damage.is_empty() {
+            return 0.0;
+        }
+        let hits = &self.others_damage;
+        let first = hits.partition_point(|t| *t < from);
+        let last = hits.partition_point(|t| *t <= to);
+        let before = first.checked_sub(1).map_or(f32::NEG_INFINITY, |i| hits[i]);
+        let after = hits.get(last).copied().unwrap_or(f32::INFINITY);
+        std::iter::once(before)
+            .chain(hits[first..last].iter().copied())
+            .chain(std::iter::once(after))
+            .collect::<Vec<_>>()
+            .windows(2)
+            .filter(|w| w[1] - w[0] >= RAID_QUIET_SECS)
+            .map(|w| (w[1].min(to) - w[0].max(from)).max(0.0))
+            .sum()
+    }
 }
 
-/// What a press takes before the next one can follow: the expected GCD for
-/// instants, the full channel at this press's tick rate for a classified
-/// channel, and the cast (or unclassified channel) time scaled like the GCD
-pub(super) fn press_takes_secs(ability_id: i64, channel: Option<&ChannelPress>, expected_gcd: f32) -> f32 {
-    let own = match channel {
-        Some(c) => c.expected_secs,
-        None => cast_secs(ability_id)
-            .or_else(|| channel_secs(ability_id))
-            .map_or(0.0, |secs| secs * expected_gcd / BASE_GCD_SECS),
-    };
-    own.max(expected_gcd)
+impl EncounterQuery<'_> {
+    /// Other players' damage times and `source_name`'s deaths, in combat
+    pub(super) async fn query_raid_activity(
+        &self,
+        source_name: &str,
+        time_range: Option<&TimeRange>,
+    ) -> Result<RaidActivity, String> {
+        let escaped = sql_escape(source_name);
+        let time_filter = time_range
+            .map(|tr| format!(" AND {}", tr.sql_filter()))
+            .unwrap_or_default();
+        let sql = format!(
+            "SELECT DISTINCT combat_time_secs, effect_id = {death} AS is_death FROM events \
+             WHERE ((effect_id = {dmg} AND dmg_amount > 0 AND {FROM_GROUP} AND source_name <> '{escaped}') \
+               OR (effect_id = {death} AND target_name = '{escaped}')){time_filter} \
+             ORDER BY combat_time_secs ASC",
+            death = effect_id::DEATH,
+            dmg = effect_id::DAMAGE,
+        );
+        let mut activity = RaidActivity::default();
+        for batch in &self.sql(&sql).await? {
+            for (t, is_death) in col_f32(batch, 0)?.into_iter().zip(col_bool(batch, 1)?) {
+                if is_death {
+                    activity.deaths.push(t);
+                } else {
+                    activity.others_damage.push(t);
+                }
+            }
+        }
+        Ok(activity)
+    }
 }
 
 /// One summary over the slots of every cycle, in-combat presses only
-pub(super) fn gcd_summary(slots: &[&GcdSlot]) -> GcdSummary {
+pub(super) fn gcd_summary(slots: &[&GcdSlot], activity: &RaidActivity) -> GcdSummary {
     let slots: Vec<&GcdSlot> = slots
         .iter()
         .copied()
@@ -48,20 +90,25 @@ pub(super) fn gcd_summary(slots: &[&GcdSlot]) -> GcdSummary {
         .iter()
         .map(|s| (s.gcd_ability.time_secs, s.gcd_ability.ability_id))
         .collect();
-    let expected_gcd = expected_gcd_secs(&presses);
+    let times = PressTimes::measure(&presses);
 
     let mut summary = GcdSummary {
         gcd_count: slots.len() as u32,
-        expected_gcd_secs: expected_gcd,
+        expected_gcd_secs: times.gcd,
         ..Default::default()
     };
     let mut gaps = Vec::with_capacity(slots.len());
     for pair in slots.windows(2) {
         let gap = pair[1].gcd_ability.time_secs - pair[0].gcd_ability.time_secs;
-        let takes = press_takes_secs(pair[0].gcd_ability.ability_id, pair[0].channel.as_ref(), expected_gcd);
+        let takes = times.takes(pair[0].gcd_ability.ability_id, pair[0].channel.as_ref());
         if is_long_gap(gap, takes) {
-            summary.long_gaps += 1;
-            summary.lost_secs += gap - takes;
+            let (press, next) = (pair[0].gcd_ability.time_secs, pair[1].gcd_ability.time_secs);
+            let downtime = activity.downtime(press, press + takes, next);
+            summary.downtime_secs += downtime;
+            if is_long_gap(gap - downtime, takes) {
+                summary.long_gaps += 1;
+                summary.lost_secs += gap - downtime - takes;
+            }
         }
         gaps.push(gap);
     }
@@ -81,7 +128,7 @@ pub(super) fn gcd_summary(slots: &[&GcdSlot]) -> GcdSummary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use baras_types::RotationEvent;
+    use baras_types::{ChannelPress, RotationEvent};
 
     /// Instant (not in the data)
     const INSTANT: i64 = 1;
@@ -89,6 +136,33 @@ mod tests {
     const CAST: i64 = 3394042071089152;
     /// Force Lightning: 3.0s channel
     const CHANNEL: i64 = 808252715565056;
+    /// Solo: no other players, no deaths
+    const NONE: RaidActivity = RaidActivity {
+        others_damage: Vec::new(),
+        deaths: Vec::new(),
+    };
+
+    /// Instants on a 1.4s GCD, then a 10s gap after 1.4 (8.6s past the GCD)
+    fn gap_slots() -> [GcdSlot; 5] {
+        [
+            slot(0.0, INSTANT, None, None),
+            slot(1.4, INSTANT, Some(1.4), None),
+            slot(11.4, INSTANT, Some(10.0), None),
+            slot(12.8, INSTANT, Some(1.4), None),
+            slot(14.2, INSTANT, Some(1.4), None),
+        ]
+    }
+
+    /// Instants appended on a 1.4s GCD after `slots`, so the GCD can be measured
+    const TAIL: u32 = 9;
+
+    fn summarize(slots: &[GcdSlot], activity: &RaidActivity) -> GcdSummary {
+        let end = slots.last().map_or(0.0, |s| s.gcd_ability.time_secs);
+        let tail: Vec<GcdSlot> = (1..=TAIL)
+            .map(|i| slot(end + i as f32 * 1.4, INSTANT, Some(1.4), None))
+            .collect();
+        gcd_summary(&slots.iter().chain(&tail).collect::<Vec<_>>(), activity)
+    }
 
     fn slot(time: f32, id: i64, gap: Option<f32>, channel: Option<ChannelOutcome>) -> GcdSlot {
         GcdSlot {
@@ -109,30 +183,6 @@ mod tests {
     }
 
     #[test]
-    fn expected_gcd_ignores_casts_and_channels() {
-        let presses = [
-            (0.0, INSTANT),
-            (1.4, INSTANT),
-            (2.8, INSTANT),
-            (4.3, CAST),
-            (6.8, INSTANT),
-            (8.2, INSTANT),
-        ];
-        assert!((expected_gcd_secs(&presses) - 1.4).abs() < 1e-4);
-    }
-
-    #[test]
-    fn expected_gcd_defaults_without_instants() {
-        assert_eq!(expected_gcd_secs(&[(0.0, CAST), (2.0, CAST)]), BASE_GCD_SECS);
-    }
-
-    #[test]
-    fn cast_takes_scaled_cast_time() {
-        let takes = press_takes_secs(CAST, None, 1.4);
-        assert!((takes - 2.0 * 1.4 / 1.5).abs() < 1e-4);
-    }
-
-    #[test]
     fn long_gap_counts_and_loses_time() {
         let slots = [
             slot(0.0, INSTANT, None, None),
@@ -140,8 +190,8 @@ mod tests {
             slot(2.8, INSTANT, Some(1.4), None),
             slot(4.8, INSTANT, Some(2.0), None),
         ];
-        let s = gcd_summary(&slots.iter().collect::<Vec<_>>());
-        assert_eq!((s.gcd_count, s.long_gaps), (4, 1));
+        let s = summarize(&slots, &NONE);
+        assert_eq!((s.gcd_count, s.long_gaps), (4 + TAIL, 1));
         assert!((s.lost_secs - 0.6).abs() < 1e-4);
     }
 
@@ -153,7 +203,7 @@ mod tests {
             slot(2.8, CAST, Some(1.4), None),
             slot(4.75, INSTANT, Some(1.95), None),
         ];
-        assert_eq!(gcd_summary(&slots.iter().collect::<Vec<_>>()).long_gaps, 0);
+        assert_eq!(summarize(&slots, &NONE).long_gaps, 0);
     }
 
     #[test]
@@ -163,8 +213,8 @@ mod tests {
             slot(0.5, INSTANT, Some(1.5), None),
             slot(1.9, INSTANT, Some(1.4), None),
         ];
-        let s = gcd_summary(&slots.iter().collect::<Vec<_>>());
-        assert_eq!((s.gcd_count, s.channels_clipped, s.long_gaps), (2, 0, 0));
+        let s = summarize(&slots, &NONE);
+        assert_eq!((s.gcd_count, s.channels_clipped, s.long_gaps), (2 + TAIL, 0, 0));
     }
 
     #[test]
@@ -174,7 +224,51 @@ mod tests {
             slot(3.0, CHANNEL, Some(3.0), Some(ChannelOutcome::Clipped)),
             slot(6.0, CHANNEL, Some(3.0), Some(ChannelOutcome::Interrupted)),
         ];
-        let s = gcd_summary(&slots.iter().collect::<Vec<_>>());
+        let s = summarize(&slots, &NONE);
         assert_eq!((s.channels_full, s.channels_clipped, s.channels_interrupted), (1, 1, 1));
+    }
+
+    #[test]
+    fn raid_kept_hitting_gap_is_lost() {
+        let activity = RaidActivity {
+            others_damage: (0..24).map(|i| i as f32 * 0.5).collect(),
+            deaths: Vec::new(),
+        };
+        let s = summarize(&gap_slots(), &activity);
+        assert_eq!(s.long_gaps, 1);
+        assert!((s.lost_secs - 8.6).abs() < 1e-3);
+        assert_eq!(s.downtime_secs, 0.0);
+    }
+
+    #[test]
+    fn raid_quiet_stretch_is_downtime() {
+        // Raid hits until 5.0, silent until 10.0, hits again
+        let mut hits: Vec<f32> = (0..=10).map(|i| i as f32 * 0.5).collect();
+        hits.extend((20..24).map(|i| i as f32 * 0.5));
+        let activity = RaidActivity {
+            others_damage: hits,
+            deaths: Vec::new(),
+        };
+        let s = summarize(&gap_slots(), &activity);
+        assert!((s.downtime_secs - 5.0).abs() < 1e-3, "{}", s.downtime_secs);
+        assert!((s.lost_secs - 3.6).abs() < 1e-3, "{}", s.lost_secs);
+    }
+
+    #[test]
+    fn death_in_gap_is_downtime() {
+        let activity = RaidActivity {
+            others_damage: (0..24).map(|i| i as f32 * 0.5).collect(),
+            deaths: vec![3.0],
+        };
+        let s = summarize(&gap_slots(), &activity);
+        assert_eq!((s.long_gaps, s.lost_secs), (0, 0.0));
+        assert!((s.downtime_secs - 8.6).abs() < 1e-3);
+    }
+
+    #[test]
+    fn solo_gap_is_lost() {
+        let s = summarize(&gap_slots(), &NONE);
+        assert!((s.lost_secs - 8.6).abs() < 1e-3);
+        assert_eq!(s.downtime_secs, 0.0);
     }
 }
