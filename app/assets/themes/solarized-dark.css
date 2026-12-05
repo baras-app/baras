@@ -3,7 +3,7 @@
 :root[data-theme="solarized-dark"] {
   color-scheme: dark;
 
-  --accent-rgb: 79, 140, 180;
+  --accent-rgb: 87, 148, 186;
   --swtor-blue: #268bd2;
   --swtor-gold: #b58900;
   --accent-gold: #b58900;
@@ -13,9 +13,9 @@
   --color-error: #d37a78;
   --color-warning: #b68d0a;
   --text-primary: #c9d1d1;
-  --text-secondary: #adbabc;
-  --text-tertiary: #94a5ab;
-  --text-muted: #788e96;
+  --text-secondary: #b2bec1;
+  --text-tertiary: #9fafb2;
+  --text-muted: #889ca2;
   --text-red: #d37a78;
   --text-orange: #ca8161;
   --text-yellow: #b68d0a;
@@ -45,7 +45,7 @@
   --text-gold: #b8941f;
   --text-accent: #57a0d2;
   --text-heading: #15608c;
-  --text-disabled: #42616b;
+  --text-disabled: #4b6971;
   --bg-body: #002b36;
   --bg-dark: #00212b;
   --bg-mid: #032f3b;

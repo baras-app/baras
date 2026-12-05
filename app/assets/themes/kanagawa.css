@@ -3,7 +3,7 @@
 :root[data-theme="kanagawa"] {
   color-scheme: dark;
 
-  --accent-rgb: 132, 146, 172;
+  --accent-rgb: 136, 151, 175;
   --swtor-blue: #7e9cd8;
   --swtor-gold: #e6c384;
   --accent-gold: #e6c384;
@@ -13,9 +13,9 @@
   --color-error: #e46876;
   --color-warning: #e6c384;
   --text-primary: #dcd7ba;
-  --text-secondary: #bfbca6;
-  --text-tertiary: #a7a494;
-  --text-muted: #8a8980;
+  --text-secondary: #c2bfa8;
+  --text-tertiary: #adaa98;
+  --text-muted: #939286;
   --text-red: #e46876;
   --text-orange: #ffa066;
   --text-yellow: #e6c384;
@@ -45,7 +45,7 @@
   --text-gold: #e4c68c;
   --text-accent: #9aaecf;
   --text-heading: #536489;
-  --text-disabled: #5a5958;
+  --text-disabled: #5f5e5c;
   --bg-body: #1f1f28;
   --bg-dark: #16161d;
   --bg-mid: #23232e;

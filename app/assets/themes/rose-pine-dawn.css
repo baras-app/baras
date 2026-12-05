@@ -3,7 +3,7 @@
 :root[data-theme="rose-pine-dawn"] {
   color-scheme: light;
 
-  --accent-rgb: 129, 116, 156;
+  --accent-rgb: 122, 108, 150;
   --swtor-blue: #907aa9;
   --swtor-gold: #b8721b;
   --accent-gold: #b8721b;
@@ -13,9 +13,9 @@
   --color-error: #8a5b7a;
   --color-warning: #86623a;
   --text-primary: #575279;
-  --text-secondary: #605c80;
-  --text-tertiary: #696487;
-  --text-muted: #726e8e;
+  --text-secondary: #5b567c;
+  --text-tertiary: #5f5a7f;
+  --text-muted: #635e82;
   --text-red: #8a5b7a;
   --text-orange: #8c5e58;
   --text-yellow: #86623a;
@@ -45,7 +45,7 @@
   --text-gold: #b8721b;
   --text-accent: #8774a2;
   --text-heading: #7f6e9b;
-  --text-disabled: #a8a4b4;
+  --text-disabled: #9f9aad;
   --series-9: #0f8fa3;
   --series-10: #6a8a00;
   --series-11: #a23bb3;

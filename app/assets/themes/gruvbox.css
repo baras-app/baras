@@ -3,7 +3,7 @@
 :root[data-theme="gruvbox"] {
   color-scheme: dark;
 
-  --accent-rgb: 202, 132, 72;
+  --accent-rgb: 210, 138, 77;
   --swtor-blue: #fe8019;
   --swtor-gold: #fabd2f;
   --accent-gold: #fabd2f;
@@ -13,9 +13,9 @@
   --color-error: #f95f47;
   --color-warning: #fabd2f;
   --text-primary: #ebdbb2;
-  --text-secondary: #cdbe9d;
-  --text-tertiary: #b4a48c;
-  --text-muted: #968777;
+  --text-secondary: #d2c2a1;
+  --text-tertiary: #beae92;
+  --text-muted: #a59581;
   --text-red: #f95f47;
   --text-orange: #fe8019;
   --text-yellow: #fabd2f;
@@ -45,7 +45,7 @@
   --text-gold: #f8c243;
   --text-accent: #f89b47;
   --text-heading: #9e5820;
-  --text-disabled: #645c53;
+  --text-disabled: #6d6459;
   --bg-body: #282828;
   --bg-dark: #1d2021;
   --bg-mid: #2c2b2b;

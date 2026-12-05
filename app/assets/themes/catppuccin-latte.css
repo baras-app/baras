@@ -3,7 +3,7 @@
 :root[data-theme="catppuccin-latte"] {
   color-scheme: light;
 
-  --accent-rgb: 122, 84, 186;
+  --accent-rgb: 116, 78, 180;
   --swtor-blue: #8839ef;
   --swtor-gold: #b6730f;
   --accent-gold: #b6730f;
@@ -13,9 +13,9 @@
   --color-error: #cb123b;
   --color-warning: #81613c;
   --text-primary: #4c4f69;
-  --text-secondary: #575a73;
-  --text-tertiary: #61647b;
-  --text-muted: #6c6f85;
+  --text-secondary: #53566f;
+  --text-tertiary: #585b74;
+  --text-muted: #5f627a;
   --text-red: #cb123b;
   --text-orange: #9e5634;
   --text-yellow: #81613c;
@@ -45,7 +45,7 @@
   --text-gold: #b6730f;
   --text-accent: #7f3cdb;
   --text-heading: #7640c7;
-  --text-disabled: #a0a3b2;
+  --text-disabled: #999bab;
   --series-9: #0f8fa3;
   --series-10: #6a8a00;
   --series-11: #a23bb3;

@@ -3,7 +3,7 @@
 :root[data-theme="catppuccin-mocha"] {
   color-scheme: dark;
 
-  --accent-rgb: 165, 149, 202;
+  --accent-rgb: 176, 160, 214;
   --swtor-blue: #cba6f7;
   --swtor-gold: #f9e2af;
   --accent-gold: #f9e2af;
@@ -13,9 +13,9 @@
   --color-error: #f38ba8;
   --color-warning: #f9e2af;
   --text-primary: #cdd6f4;
-  --text-secondary: #b2b9d5;
-  --text-tertiary: #9aa1bb;
-  --text-muted: #7f849c;
+  --text-secondary: #b9c1de;
+  --text-tertiary: #a8afca;
+  --text-muted: #949ab4;
   --text-red: #f38ba8;
   --text-orange: #fab387;
   --text-yellow: #f9e2af;
@@ -45,7 +45,7 @@
   --text-gold: #f2e0b9;
   --text-accent: #ccb4f6;
   --text-heading: #7d699d;
-  --text-disabled: #53566a;
+  --text-disabled: #5f6278;
   --bg-body: #1e1e2e;
   --bg-dark: #181825;
   --bg-mid: #262637;
