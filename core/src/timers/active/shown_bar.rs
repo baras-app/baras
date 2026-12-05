@@ -30,18 +30,38 @@ impl ActiveTimer {
 
     /// Let the shown bar follow the forecast at `now` (every forecast move and every tick)
     pub fn follow_forecast(&mut self, now: NaiveDateTime) {
+        let cued = self.has_cued();
         let Some(shown) = &mut self.shown else { return };
+        // once its audio has played the bar is locked, both ways, until its hold at zero runs out
+        if cued && !shown.hold_over(now) {
+            return;
+        }
         match shown.update(self.expires_at, now) {
             BarChange::Unchanged => {}
             BarChange::Over => self.over = true,
             // a bar whose cue point moved ahead of now cues again
             BarChange::Moved if self.shown_end() > now => {
                 self.shown_expiry_fired = false;
-                self.audio_offset_fired = false;
-                self.countdown_announced = [false; 10];
+                // countdown and offset only when a full one fits again: never a partial repeat
+                if secs_until(self.shown_end(), now) > self.countdown_start.max(self.audio_offset) as f32 {
+                    self.audio_offset_fired = false;
+                    self.countdown_announced = [false; 10];
+                }
             }
             BarChange::Moved => {}
         }
+    }
+
+    /// The offset sound or a countdown number has played
+    fn has_cued(&self) -> bool {
+        self.audio_offset_fired || self.countdown_announced.contains(&true)
+    }
+
+    /// The shown zero plays the sound: on expiry, or the offset sound a jump past its point skipped
+    pub(crate) fn zero_plays_audio(&mut self) -> bool {
+        let play = self.audio_enabled && (self.audio_offset == 0 || !self.audio_offset_fired);
+        self.audio_offset_fired = true;
+        play
     }
 
     /// The awaited cast came: the bar ends now

@@ -1466,8 +1466,11 @@ impl TimerManager {
             .map(|(key, _)| key.clone())
             .collect();
         for key in due {
+            let Some(t) = self.active_timers.get_mut(&key) else {
+                continue;
+            };
+            let audio = t.zero_plays_audio();
             let t = &self.active_timers[&key];
-            let audio = t.audio_enabled && t.audio_offset == 0;
             if audio || t.alert_on_expire {
                 let alert = FiredAlert {
                     id: t.definition_id.clone(),

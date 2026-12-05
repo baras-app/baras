@@ -48,7 +48,7 @@ impl ShownBar {
 
     /// Follow a forecast (called on every forecast move and every tick)
     pub fn update(&mut self, forecast: NaiveDateTime, now: NaiveDateTime) -> BarChange {
-        if now >= self.zero + Duration::milliseconds(HOLD_LIMIT_MS) {
+        if self.hold_over(now) {
             if forecast > now {
                 self.zero = forecast;
                 return BarChange::Moved;
@@ -90,6 +90,11 @@ impl ShownBar {
 
     pub fn window_secs(&self) -> f32 {
         (self.zero - self.window_start()).num_milliseconds() as f32 / 1000.0
+    }
+
+    /// The hold at zero has run out: the bar follows the forecast again
+    pub fn hold_over(&self, now: NaiveDateTime) -> bool {
+        now >= self.zero + Duration::milliseconds(HOLD_LIMIT_MS)
     }
 
     /// At zero and waiting for the cast, within the hold limit
