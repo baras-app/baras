@@ -157,8 +157,8 @@ fn measure(time: f32, id: i64, next: Option<&(f32, i64)>, events: &ChannelEvents
     let end = end_event.map_or(cap, |e| e.0).min(next_time).min(cap);
     let interrupted = end_event.is_some_and(|(t, interrupt)| interrupt && t <= end);
     // The next press of the same channel owns the ticks from its activation on
-    let limit = if next.is_some_and(|n| n.1 == id) && end >= next_time {
-        next_time
+    let limit = if next.is_some_and(|n| n.1 == id) {
+        (end + TICK_MERGE_SECS).min(next_time)
     } else {
         end + TICK_MERGE_SECS
     };
@@ -255,6 +255,14 @@ mod tests {
         let (a, b) = (out[0].unwrap(), out[1].unwrap());
         assert_eq!((a.outcome, a.ticks), (ChannelOutcome::Clipped, 2));
         assert_eq!((b.outcome, b.ticks), (ChannelOutcome::Full, 4));
+    }
+
+    #[test]
+    fn cancel_then_same_channel_keeps_its_tick() {
+        // Moved at 0.9 (Cancel), re-channelled at 1.0: the 1.0 tick is the second press's
+        let ev = events(&[0.0, 0.8, 1.0, 1.85, 2.70, 3.55], &[(0.9, false)]);
+        let out = classify_channels(&[(0.0, INNERVATE), (1.0, INNERVATE), (5.0, OTHER)], &ev);
+        assert_eq!((out[0].unwrap().ticks, out[1].unwrap().ticks), (2, 4));
     }
 
     #[test]
