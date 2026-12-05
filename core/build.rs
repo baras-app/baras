@@ -189,7 +189,8 @@ fn generate_channel_times_map(out_dir: &str) {
             f.first().map(|s| s.parse::<i64>()),
             f.get(1).map(|s| s.parse::<i64>()),
             f.get(2).map(|s| s.parse::<u8>()),
-        ) {
+        ) && n >= 2
+        {
             entries.insert(id, format!("({proc_id}i64, {n}u8)"));
             entries.insert(mirror(id), format!("({}i64, {n}u8)", mirror(proc_id)));
         }

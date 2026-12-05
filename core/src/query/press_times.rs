@@ -15,6 +15,8 @@ pub(super) const BASE_GCD_SECS: f32 = 1.5;
 const SPIKE_WIDTH_SECS: f32 = 0.03;
 /// Fewer gaps than this show no spike to read
 const MIN_SPIKE_GAPS: usize = 8;
+/// A spike needs at least this many gaps, or a lone stray gap would be one
+const MIN_SPIKE_HEIGHT: usize = 3;
 
 /// The time a press really takes: gaps pile up there when the player
 /// follows on at once, and one server tick later (1.4 and 1.5 both spike
@@ -29,7 +31,13 @@ pub(super) fn spike_floor(gaps: &[f32]) -> Option<f32> {
     // Gaps within the spike width from each gap up
     let spike = |i: usize| &sorted[i..sorted.partition_point(|g| *g <= sorted[i] + SPIKE_WIDTH_SECS)];
     let tallest = (0..sorted.len()).map(|i| spike(i).len()).max()?;
-    let low = (0..sorted.len()).find(|&i| spike(i).len() * 2 >= tallest)?;
+    if tallest < MIN_SPIKE_HEIGHT {
+        return None;
+    }
+    let low = (0..sorted.len()).find(|&i| {
+        let height = spike(i).len();
+        height >= MIN_SPIKE_HEIGHT && height * 2 >= tallest
+    })?;
     let gaps = spike(low);
     Some(gaps[gaps.len() / 2])
 }
@@ -109,6 +117,13 @@ mod tests {
             .chain([2.5, 3.1, 4.0])
             .collect();
         assert!((spike_floor(&gaps).unwrap() - 1.40).abs() < 0.005);
+    }
+
+    #[test]
+    fn floor_ignores_a_lone_outlier() {
+        // Spread-out gaps plus one 0.4s double activate: no real spike, no 0.4 GCD
+        let gaps = [0.4, 1.41, 1.42, 1.6, 1.9, 2.2, 2.5, 2.8, 3.1];
+        assert_ne!(spike_floor(&gaps), Some(0.4));
     }
 
     #[test]

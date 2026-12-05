@@ -33,8 +33,9 @@ impl RaidActivity {
         let hits = &self.others_damage;
         let first = hits.partition_point(|t| *t < from);
         let last = hits.partition_point(|t| *t <= to);
-        let before = first.checked_sub(1).map_or(f32::NEG_INFINITY, |i| hits[i]);
-        let after = hits.get(last).copied().unwrap_or(f32::INFINITY);
+        // No hit before or after the stretch: the raid's silence is only known inside it
+        let before = first.checked_sub(1).map_or(from, |i| hits[i]);
+        let after = hits.get(last).copied().unwrap_or(to);
         std::iter::once(before)
             .chain(hits[first..last].iter().copied())
             .chain(std::iter::once(after))
@@ -48,6 +49,7 @@ impl RaidActivity {
 
 impl EncounterQuery<'_> {
     /// Other players' damage times and `source_name`'s deaths, in combat
+    /// (pre-combat rows have no combat time)
     pub(super) async fn query_raid_activity(
         &self,
         source_name: &str,
@@ -59,7 +61,8 @@ impl EncounterQuery<'_> {
             .unwrap_or_default();
         let sql = format!(
             "SELECT DISTINCT combat_time_secs, effect_id = {death} AS is_death FROM events \
-             WHERE ((effect_id = {dmg} AND dmg_amount > 0 AND {FROM_GROUP} AND source_name <> '{escaped}') \
+             WHERE combat_time_secs >= 0 \
+               AND ((effect_id = {dmg} AND dmg_amount > 0 AND {FROM_GROUP} AND source_name <> '{escaped}') \
                OR (effect_id = {death} AND target_name = '{escaped}')){time_filter} \
              ORDER BY combat_time_secs ASC",
             death = effect_id::DEATH,
@@ -80,15 +83,10 @@ impl EncounterQuery<'_> {
 }
 
 /// One summary over the slots of every cycle, in-combat presses only; fills
-/// each slot's `gap_downtime_secs`
-pub(super) fn gcd_summary(slots: &mut [GcdSlot], activity: &RaidActivity) -> GcdSummary {
+/// each slot's `gap_downtime_secs`. `times`: measured over the same presses.
+pub(super) fn gcd_summary(slots: &mut [GcdSlot], activity: &RaidActivity, times: &PressTimes) -> GcdSummary {
     let start = slots.partition_point(|s| s.gcd_ability.time_secs < 0.0);
     let slots = &mut slots[start..];
-    let presses: Vec<(f32, i64)> = slots
-        .iter()
-        .map(|s| (s.gcd_ability.time_secs, s.gcd_ability.ability_id))
-        .collect();
-    let times = PressTimes::measure(&presses);
 
     let mut summary = GcdSummary {
         gcd_count: slots.len() as u32,
@@ -165,7 +163,12 @@ mod tests {
         let end = slots.last().map_or(0.0, |s| s.gcd_ability.time_secs);
         let mut all: Vec<GcdSlot> = slots.to_vec();
         all.extend((1..=TAIL).map(|i| slot(end + i as f32 * 1.4, INSTANT, Some(1.4), None)));
-        let summary = gcd_summary(&mut all, activity);
+        let presses: Vec<(f32, i64)> = all
+            .iter()
+            .filter(|s| s.gcd_ability.time_secs >= 0.0)
+            .map(|s| (s.gcd_ability.time_secs, s.gcd_ability.ability_id))
+            .collect();
+        let summary = gcd_summary(&mut all, activity, &PressTimes::measure(&presses));
         (summary, all)
     }
 
@@ -258,6 +261,16 @@ mod tests {
         let s = summarize(&gap_slots(), &activity);
         assert!((s.downtime_secs - 8.0).abs() < 1e-3, "{}", s.downtime_secs);
         assert!((s.lost_secs - 0.6).abs() < 1e-3, "{}", s.lost_secs);
+    }
+
+    #[test]
+    fn quiet_before_the_raids_first_hit_is_not_downtime() {
+        // Raid first hits at 2.0 inside an 8.6s window and keeps hitting
+        let activity = RaidActivity {
+            others_damage: (4..40).map(|i| i as f32 * 0.5).collect(),
+            deaths: Vec::new(),
+        };
+        assert_eq!(activity.downtime(0.0, 0.0, 8.6), 0.0);
     }
 
     #[test]

@@ -144,8 +144,12 @@ pub(super) fn classify_channels(presses: &[(f32, i64)], events: &ChannelEvents, 
             target_spacings(ticks, time, until, spacings.entry(id).or_default());
         }
     }
+    let medians: HashMap<i64, f32> = spacings
+        .into_iter()
+        .filter_map(|(id, s)| Some((id, median(s)?)))
+        .collect();
     let interval = |id: i64| {
-        spacings.get(&id).and_then(|s| median(s.clone())).or_else(|| {
+        medians.get(&id).copied().or_else(|| {
             let (secs, ticks) = (channel_secs(id)?, channel_ticks(id)?);
             Some(secs / f32::from(ticks - 1) * gcd / BASE_GCD_SECS)
         })

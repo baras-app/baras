@@ -109,12 +109,15 @@ impl EncounterQuery<'_> {
                 &pre_combat_time_filter(tick_range.as_ref()),
             )
             .await?;
-        let gcd = PressTimes::measure(&presses).gcd;
+        // Measured over in-combat presses, shared by the channels and the summary
+        let in_combat: Vec<(f32, i64)> = presses.iter().copied().filter(|p| p.0 >= 0.0).collect();
+        let times = PressTimes::measure(&in_combat);
+        let gcd = times.gcd;
         for (slot, channel) in slots.iter_mut().zip(classify_channels(&presses, &channel_events, gcd)) {
             slot.channel = channel;
         }
         let activity = self.query_raid_activity(source_name, time_range).await?;
-        let summary = gcd_summary(&mut slots, &activity);
+        let summary = gcd_summary(&mut slots, &activity, &times);
         let mut cycles = split_into_cycles(slots, anchor_ability_id);
 
         // 4. Fetch damage/heal events to compute per-cycle stats

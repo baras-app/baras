@@ -358,11 +358,14 @@ fn slot_title(name: &str, time_secs: f32, channel: Option<&ChannelPress>, eu: bo
 }
 
 /// A block's mean gap between on-GCD presses with downtime left out, and its
-/// downtime; each gap counts in the block of the press it leads into
+/// downtime; each in-combat gap counts in the block of the press it leads into
 fn cycle_gcd(cycle: &RotationCycle) -> Option<(f32, f32)> {
     let (mut gaps, mut downtime, mut n) = (0.0, 0.0, 0u32);
     for slot in &cycle.slots {
-        if let Some(gap) = slot.gcd_gap {
+        // In-combat gaps only, like the summary: not from a precast
+        if let Some(gap) = slot.gcd_gap
+            && slot.gcd_ability.time_secs - gap >= 0.0
+        {
             gaps += gap;
             downtime += slot.gap_downtime_secs;
             n += 1;
@@ -412,7 +415,7 @@ fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
             SummaryBox {
                 label: "Expected GCD",
                 value: secs(summary.expected_gcd_secs, 3),
-                hint: "Median time between instant on-GCD abilities: the 1.5s GCD sped up by alacrity",
+                hint: "Your GCD as measured: where gaps between instant on-GCD presses pile up (pressing on time), not their average",
             }
             SummaryBox { label: "Median gap", value: secs(summary.median_gap_secs, 3) }
             SummaryBox {

@@ -61,7 +61,7 @@ pub struct RotationAnalysis {
 pub struct GcdSummary {
     /// On-GCD presses
     pub gcd_count: u32,
-    /// Median gap after instant on-GCD presses
+    /// The player's GCD: the lowest spike of gaps after instant on-GCD presses
     pub expected_gcd_secs: f32,
     pub median_gap_secs: f32,
     /// Gaps longer than what the press before them takes, past the margin
