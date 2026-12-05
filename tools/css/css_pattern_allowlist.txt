@@ -218,8 +218,6 @@ styles.css|raw-color|.auto-hide-indicator, .offscreen-alert { background }|rgba(
 styles.css|raw-color|.auto-hide-indicator, .offscreen-alert { border }|rgba(255, 170, 50, 0.3)
 styles.css|raw-color|.btn-clear-frames { border-color }|rgba(100, 100, 110, 0.4)
 styles.css|raw-color|.btn-clear-frames:hover:not(:disabled) { box-shadow }|rgba(255, 74, 74, 0.2)
-styles.css|raw-color|.btn-compose { background }|rgba(60, 80, 100, 0.4)
-styles.css|raw-color|.btn-compose { border }|rgba(100, 140, 180, 0.3)
 styles.css|raw-color|.btn-compose:hover { background }|rgba(70, 100, 130, 0.5)
 styles.css|raw-color|.btn-control { border }|rgba(80, 80, 90, 0.4)
 styles.css|raw-color|.btn-hidden { border-color }|rgba(80, 80, 90, 0.4)

@@ -1829,10 +1829,6 @@ button:active:not(:disabled),
 
 .btn-close {
   min-width: auto;
-  padding: 0.3em 0.6em;
-  font-size: 0.9em;
-  background: transparent;
-  border: 1px solid var(--border-strong);
 }
 
 .btn-close:hover {
@@ -3990,20 +3986,7 @@ a.contributor-name:hover {
 }
 
 .tab-btn {
-  padding: 0.35em 0.75em;
-  background: linear-gradient(
-    180deg,
-    var(--swtor-bg-light) 0%,
-    var(--swtor-bg-mid) 100%
-  );
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 0.8em;
   font-weight: 500;
-  transition: var(--transition-normal);
-  transition-property: var(--transition-props);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4012,25 +3995,10 @@ a.contributor-name:hover {
 }
 
 .tab-btn:hover {
-  background: linear-gradient(
-    180deg,
-    var(--swtor-bg-light) 0%,
-    var(--btn-hover-top) 100%
-  );
-  color: var(--text-secondary);
   border-color: var(--swtor-border);
 }
 
 .tab-btn.active {
-  background: linear-gradient(
-    180deg,
-    var(--blue-alpha-15) 0%,
-    var(--blue-alpha-5) 100%
-  );
-  color: var(--text-primary);
-  font-weight: 600;
-  border-color: var(--swtor-blue-dim);
-  border-bottom: 2px solid var(--swtor-blue);
   box-shadow:
     0 0 10px var(--swtor-blue-glow),
     inset 0 1px 0 rgba(var(--fg-rgb), 0.1);
@@ -4398,16 +4366,6 @@ a.contributor-name:hover {
   display: flex;
   flex-direction: column;
   gap: 0.4em;
-}
-
-.btn-compose {
-  padding: 0.2em 0.5em;
-  background: rgba(60, 80, 100, 0.4);
-  border: 1px solid rgba(100, 140, 180, 0.3);
-  border-radius: 3px;
-  color: var(--text-accent);
-  font-size: 0.75em;
-  cursor: pointer;
 }
 
 .btn-compose:hover {
