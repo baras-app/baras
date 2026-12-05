@@ -13,7 +13,8 @@ use crate::api;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) struct Timing {
     pub(super) secs: i64,
-    /// A timed-run tier clocked from the first pull: no start region was logged
+    /// A timed-run tier clocked from an auto-start trigger (start region) rather
+    /// than the first pull, which tracks the game's clock more closely
     pub(super) approx: bool,
 }
 
@@ -30,7 +31,7 @@ pub(super) struct Best {
 pub(super) struct TierClears {
     clears: u32,
     pub(super) best: Option<Best>,
-    /// Over the clears of Best's basis: start-region clocked when any exist
+    /// Over the clears of Best's basis: first-pull clocked when any exist
     pub(super) median: Option<Timing>,
     /// Median time in the instance over clears that recorded one
     pub(super) instance_median: Option<i64>,
@@ -77,12 +78,10 @@ pub(super) fn summarize(runs: &[&RunSummary]) -> Vec<OpClears> {
         }
         tier.clears += 1;
         tier.timed += u32::from(r.timer.achieved == Some(true));
-        // A clear clocked from the start region beats any clocked from the first pull
-        let approx = r.timer.from_first_pull && r.timer.limit_secs.is_some();
-        tier.times.push(Timing {
-            secs: r.timer.elapsed_secs,
-            approx,
-        });
+        // A clear clocked from the first pull beats any clocked from a start region
+        let timing = timing_of(r);
+        let approx = timing.approx;
+        tier.times.push(timing);
         tier.instances.extend(r.instance_secs);
         if tier
             .best
@@ -117,7 +116,7 @@ pub(super) fn summarize(runs: &[&RunSummary]) -> Vec<OpClears> {
 pub(super) fn timing_of(r: &RunSummary) -> Timing {
     Timing {
         secs: r.timer.elapsed_secs,
-        approx: r.timer.from_first_pull && r.timer.limit_secs.is_some(),
+        approx: !r.timer.from_first_pull && r.timer.limit_secs.is_some(),
     }
 }
 
@@ -129,7 +128,7 @@ pub(super) fn tier_of<'a>(rows: &'a [OpClears], r: &RunSummary) -> Option<&'a Ti
         .map(|o| &o.tiers[t])
 }
 
-/// Median over start-region timings when any exist, else over first-pull
+/// Median over first-pull timings when any exist, else over start-region
 /// ones; the lower middle for an even count
 fn median(times: Vec<Timing>) -> Option<Timing> {
     let approx = times.iter().all(|t| t.approx);
@@ -238,7 +237,7 @@ pub(super) fn ClearsTable(
                                         }
                                         td { class: "clears-median",
                                             if let Some(m) = t.median {
-                                                span { title: if m.approx { "Clocked from the first pull" } else { "" },
+                                                span { title: if m.approx { "Clocked from an auto-start trigger" } else { "" },
                                                     if m.approx { "~" }
                                                     {fmt_secs(m.secs)}
                                                 }
@@ -248,7 +247,7 @@ pub(super) fn ClearsTable(
                                             if let Some(b) = &t.best {
                                                 {
                                                     let key = b.key.clone();
-                                                    let note = if b.approx { " · clocked from the first pull" } else { "" };
+                                                    let note = if b.approx { " · clocked from an auto-start trigger" } else { "" };
                                                     rsx! {
                                                         span {
                                                             class: "clears-best",
@@ -322,8 +321,8 @@ mod tests {
             median(vec![t(40, false), t(10, false), t(30, false), t(20, false)]),
             Some(t(20, false))
         );
-        // Start-region clears win over first-pull ones
-        assert_eq!(median(vec![t(5, true), t(50, false), t(1, true)]), Some(t(50, false)));
+        // First-pull clears win over start-region ones
+        assert_eq!(median(vec![t(5, false), t(50, true), t(1, false)]), Some(t(1, false)));
         assert_eq!(median(vec![t(5, true), t(1, true)]), Some(t(1, true)));
     }
 }

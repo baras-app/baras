@@ -7,7 +7,7 @@ use dioxus::prelude::*;
 use baras_types::formatting;
 use baras_types::history::{PullRow, RunDetail, RunMeta};
 
-use super::clears::TierClears;
+use super::clears::{TierClears, timing_of};
 use super::operations::{tier_class, tier_label};
 use super::overview::{result_badge, short_ts};
 use super::run_players::{DeathsByBoss, RunPlayers};
@@ -117,7 +117,7 @@ pub fn RunDetailView(
     let timer_delta = tier
         .as_ref()
         .and_then(|t| t.median)
-        .filter(|m| m.approx == (run.timer.from_first_pull && run.timer.limit_secs.is_some()))
+        .filter(|m| m.approx == timing_of(run).approx)
         .and_then(|m| vs_median(run.timer.elapsed_secs, Some(m.secs)));
     let fmt_pct = move |p: f32| formatting::format_decimal(p, 1, eu);
     let date = short_ts(&run.started);
