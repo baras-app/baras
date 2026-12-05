@@ -2,23 +2,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::RatingSource;
+use super::{ChannelPress, RatingSource};
 
 /// A press is drawn as long when the next one follows this far past the
 /// time its ability takes
 pub const LONG_GCD_MARGIN_SECS: f32 = 0.2;
-
-/// How far a channelled press ran before the next press.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct ChannelPress {
-    /// Ticks that landed before the next press
-    pub ticks: u8,
-    /// Ticks of a full channel of this ability, as seen in this parse
-    pub full_ticks: u8,
-    /// Fewer ticks landed than a full channel's: the next press cut it short.
-    /// Not a mistake in itself, some rotations clip a channel on purpose.
-    pub clipped: bool,
-}
 
 /// One on-GCD press and how long until the next one.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -45,7 +33,7 @@ impl GcdPress {
     }
 
     pub fn is_clipped(&self) -> bool {
-        self.channel.is_some_and(|c| c.clipped)
+        self.channel.is_some_and(|c| c.is_cut())
     }
 }
 

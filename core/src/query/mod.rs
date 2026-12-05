@@ -5,6 +5,7 @@
 //! - Historical parquet files (completed encounters)
 
 mod breakdown;
+mod channels;
 mod column_helpers;
 mod combat_log;
 mod death_recap;

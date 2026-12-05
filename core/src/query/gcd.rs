@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use baras_types::{AbilityInterval, ChannelPress, GcdAnalysis, GcdPress};
+use baras_types::{AbilityInterval, ChannelOutcome, ChannelPress, GcdAnalysis, GcdPress};
 
 use super::*;
 use crate::game_data::{channel_secs, effect_id, effect_type_id, is_off_gcd};
@@ -167,12 +167,14 @@ fn analyze(presses: &[(f32, i64, String)], ticks: &HashMap<i64, Vec<f32>>) -> Gc
         let interval = next_time - time;
         following.entry(*id).or_insert((name, Vec::new())).1.push(interval);
         // `landed` holds one entry per channel press, in press order
-        let channel = baselines.get(id).map(|(full_ticks, _)| {
+        let channel = baselines.get(id).map(|(full_ticks, secs)| {
             let ticks = landed.next().unwrap_or(0);
+            let outcome = if ticks < *full_ticks { ChannelOutcome::Clipped } else { ChannelOutcome::Full };
             ChannelPress {
                 ticks,
                 full_ticks: *full_ticks,
-                clipped: ticks < *full_ticks,
+                outcome,
+                expected_secs: *secs,
             }
         });
         timeline.push(GcdPress {

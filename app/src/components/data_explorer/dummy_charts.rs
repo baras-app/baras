@@ -79,7 +79,7 @@ fn timeline_option(parse: &DummyParse, selected: Option<usize>, eu: bool) -> Val
                     0 => format!("{} ticks", c.ticks),
                     full => format!("{}/{full} ticks", c.ticks),
                 };
-                if c.clipped {
+                if c.is_cut() {
                     format!("{ticks} · clipped")
                 } else {
                     ticks
