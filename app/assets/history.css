@@ -878,21 +878,26 @@
   margin-bottom: var(--space-sm);
 }
 
-.history-chart {
-  height: 190px;
+/* Plot surface of every history chart (boss, dummy, PvP): the same as the
+   Data Explorer charts, near-white on light */
+.hist-chart-surface {
   min-width: 0;
-  /* Same plot surface as the Data Explorer charts: near-white on light */
   background: var(--chart-bg);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
 }
 
-.history-chart.chart-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Empty state in a chart's place (.chart-empty, data-explorer.css): plain
+   muted text on the same surface */
+.hist-chart-surface.chart-empty {
+  border-color: var(--border-subtle);
+  border-radius: 6px;
   font-size: 0.85em;
-  color: var(--text-muted);
+  font-style: normal;
+}
+
+.history-chart {
+  height: 190px;
 }
 
 /* Chart click → table filter */
@@ -1701,22 +1706,16 @@
   flex: 1 1 0;
 }
 
-/* Arenas: win rate over time beside the record cards, the rest of the row */
+/* Arenas: win rate over time beside the record cards, the rest of the row;
+   the chart inside fills the tile */
 .pvp-winrate {
+  display: flex;
   flex: 1;
-  min-width: 0;
   min-height: 150px;
-  background: var(--chart-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
 }
 
-.pvp-winrate.chart-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.85em;
-  color: var(--text-muted);
+.pvp-winrate-chart {
+  flex: 1;
 }
 
 /* Personal bests: a card opens its match */
@@ -1761,10 +1760,6 @@
 
 .pvp-trend {
   height: 150px;
-  min-width: 0;
-  background: var(--chart-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
 }
 
 /* Expand button in each chart's corner, quiet until the tile is hovered */
@@ -1792,9 +1787,6 @@
 .pvp-zoom-chart {
   height: min(60vh, 40rem);
   min-height: 18rem;
-  background: var(--chart-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
 }
 
 .pvp-zoom .modal-footer {
