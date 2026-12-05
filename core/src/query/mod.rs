@@ -15,6 +15,7 @@ mod enemies;
 pub mod error;
 mod gcd;
 mod gcd_summary;
+mod off_gcd;
 mod overview;
 mod pre_combat;
 mod press_times;

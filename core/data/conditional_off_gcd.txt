@@ -1,0 +1,4 @@
+# On-GCD abilities a gear piece makes off-GCD (Retaliator implant: Retaliation, Riposte).
+# Treated as off-GCD for a player whose presses show it.
+1582223002173440
+812156840837120

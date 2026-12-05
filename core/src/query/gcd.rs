@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use baras_types::{AbilityInterval, GcdAnalysis, GcdPress};
 
 use super::channels::{ChannelEvents, channel_ids, classify_channels};
+use super::off_gcd::player_off_gcd;
 use super::press_times::PressTimes;
 use super::*;
 use crate::game_data::{effect_id, is_off_gcd};
@@ -57,10 +58,11 @@ impl EncounterQuery<'_> {
                     .into_iter()
                     .zip(ids)
                     .zip(names)
-                    .map(|((t, id), name)| (t, id, name))
-                    .filter(|(_, id, _)| !is_off_gcd(*id)),
+                    .map(|((t, id), name)| (t, id, name)),
             );
         }
+        let woven = player_off_gcd(&presses.iter().map(|p| (p.0, p.1)).collect::<Vec<_>>());
+        presses.retain(|(_, id, _)| !is_off_gcd(*id) && !woven.contains(id));
         let pairs: Vec<(f32, i64)> = presses.iter().map(|p| (p.0, p.1)).collect();
         let events = self
             .query_channel_events(source_name, &channel_ids(&pairs), IN_COMBAT)

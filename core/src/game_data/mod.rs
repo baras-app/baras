@@ -40,7 +40,7 @@ pub use internal_names::internal_name;
 pub use interrupt_abilities::{CLEANSE_ABILITIES, INTERRUPT_ABILITIES};
 pub use mirror_abilities::{MIRROR_ABILITIES, MirrorAbility};
 pub use npc_radius::npc_radius;
-pub use off_gcd_abilities::is_off_gcd;
+pub use off_gcd_abilities::{is_conditional_off_gcd, is_off_gcd};
 pub use pvp_instance::{
     ARENA_ROUND_END_ABILITY_IDS, DESERTER_DETECTION_EFFECT_IDS, MEDALS_EFFECT_ID, PvpAreaKind, REBIRTH_ABILITY_ID,
     is_pvp_area, pvp_area_ids, pvp_area_kind, pvp_match_label,

@@ -2,10 +2,11 @@
 //!
 //! Provides ability sequence extraction and GCD-slot grouping for rotation visualization.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::channels::{channel_ids, classify_channels};
 use super::gcd_summary::gcd_summary;
+use super::off_gcd::player_off_gcd;
 use super::press_times::PressTimes;
 use super::*;
 use crate::game_data::{effect_id, is_off_gcd};
@@ -93,7 +94,8 @@ impl EncounterQuery<'_> {
         }
 
         // 3. Group into GCD slots, classify channel presses, split into cycles
-        let mut slots = group_into_gcd_slots(&events);
+        let woven = player_off_gcd(&events.iter().map(|e| (e.time_secs, e.ability_id)).collect::<Vec<_>>());
+        let mut slots = group_into_gcd_slots(&events, &woven);
         let presses: Vec<(f32, i64)> = slots
             .iter()
             .map(|s| (s.gcd_ability.time_secs, s.gcd_ability.ability_id))
@@ -200,13 +202,14 @@ impl EncounterQuery<'_> {
 
 /// Group ability events into GCD slots using the off-GCD ability set.
 /// Off-GCD abilities attach to the next on-GCD ability that follows them.
-fn group_into_gcd_slots(events: &[RotationEvent]) -> Vec<GcdSlot> {
+/// `woven`: abilities this player uses off-GCD beyond the data's off-GCD set
+fn group_into_gcd_slots(events: &[RotationEvent], woven: &HashSet<i64>) -> Vec<GcdSlot> {
     let mut slots = Vec::new();
     let mut pending_off_gcd = Vec::new();
     let mut prev_gcd_time: Option<f32> = None;
 
     for event in events {
-        if is_off_gcd(event.ability_id) {
+        if is_off_gcd(event.ability_id) || woven.contains(&event.ability_id) {
             pending_off_gcd.push(event.clone());
         } else {
             let gcd_gap = prev_gcd_time.map(|t| event.time_secs - t);

@@ -31,6 +31,7 @@ fn main() {
     println!("cargo:rerun-if-changed=data/pvp_areas.csv");
     println!("cargo:rerun-if-changed=data/off_gcd_extra.txt");
     println!("cargo:rerun-if-changed=data/channel_procs.csv");
+    println!("cargo:rerun-if-changed=data/conditional_off_gcd.txt");
     println!("cargo:rerun-if-changed=data/defensive_cooldowns.txt");
     println!("cargo:rerun-if-changed=data/attack_types.csv");
     println!("cargo:rerun-if-changed=data/alacrity_abilities.csv");
@@ -52,6 +53,9 @@ fn generate_off_gcd_set(out_dir: &str) {
         .chain(extra.lines().filter_map(|l| l.trim().parse().ok()))
         .collect();
     write_id_set(out_dir, "off_gcd_abilities.rs", "OFF_GCD_ABILITIES", ids);
+    let conditional = fs::read_to_string("data/conditional_off_gcd.txt").expect("data/conditional_off_gcd.txt");
+    let ids = conditional.lines().filter_map(|l| l.trim().parse().ok()).collect();
+    write_id_set(out_dir, "conditional_off_gcd.rs", "CONDITIONAL_OFF_GCD", ids);
 }
 
 /// Rows of data/ability_data.csv, header skipped.
