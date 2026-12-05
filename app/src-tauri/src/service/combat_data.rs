@@ -2,7 +2,7 @@
 
 use crate::state::SharedState;
 use baras_core::context::{ChallengeColumns, resolve};
-use baras_core::encounter::summary::classify_encounter;
+use baras_core::encounter::summary::{classify_encounter, open_world_name};
 use baras_core::encounter::{EncounterState, PhaseType, PvpScore};
 use baras_core::game_data::{Difficulty, Discipline};
 use baras_core::{EntityType, IncomingDamageRow, PlayerMetrics};
@@ -87,7 +87,10 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                     baras_core::game_data::pvp_match_label(area_id_for_classification),
                     trash_count
                 )),
-                PhaseType::OpenWorld => Some(format!("Open World {trash_count}")),
+                PhaseType::OpenWorld => Some(open_world_name(
+                    encounter.area_name.as_deref().unwrap_or(&cache.current_area.area_name),
+                    trash_count,
+                )),
             }
         };
 

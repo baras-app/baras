@@ -187,8 +187,7 @@ mod tests {
     fn legacy_overlay_fps_reads_old_value() {
         let raw: toml::Table = toml::from_str("[overlay_settings]\noverlay_fps = 30\n").unwrap();
         assert_eq!(legacy_overlay_fps(&raw), Some(30));
-        let migrated: toml::Table =
-            toml::from_str("overlay_fps = 15\n[overlay_settings]\noverlay_fps = 30\n").unwrap();
+        let migrated: toml::Table = toml::from_str("overlay_fps = 15\n[overlay_settings]\noverlay_fps = 30\n").unwrap();
         assert_eq!(legacy_overlay_fps(&migrated), None);
     }
 
