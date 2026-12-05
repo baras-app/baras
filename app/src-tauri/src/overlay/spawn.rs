@@ -79,7 +79,7 @@ use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
 use super::types::{MetricType, OverlayType};
 
 /// Locked redraw rate of the countdown overlays (`OverlayType::is_animated`),
-/// read by every overlay thread each loop; set from `OverlaySettings::overlay_fps`
+/// read by every overlay thread each loop; set from `AppConfig::overlay_fps`
 static OVERLAY_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(10);
 
 pub fn set_overlay_fps(fps: u8) {

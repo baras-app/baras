@@ -23,6 +23,15 @@ pub fn legacy_behavior(raw: &toml::Table) -> Option<OverlayBehavior> {
     })
 }
 
+/// The frame rate from its old home in `overlay_settings`; `None` once it is a top-level key.
+pub fn legacy_overlay_fps(raw: &toml::Table) -> Option<u8> {
+    if raw.contains_key("overlay_fps") {
+        return None;
+    }
+    let fps = raw.get("overlay_settings")?.get("overlay_fps")?.as_integer()?;
+    u8::try_from(fps).ok()
+}
+
 /// Fill `config.profiles` from the profile files, migrating them out of `config.toml` first when it
 /// still holds them. Leaves at least one profile, exactly one default, and the live overlay settings
 /// taken from the active profile. When the migration fails the profiles from `config.toml` stay in
@@ -172,6 +181,15 @@ mod tests {
         );
         let migrated: toml::Table = toml::from_str("[overlay_behavior]\noverlays_visible = true\n").unwrap();
         assert_eq!(legacy_behavior(&migrated), None);
+    }
+
+    #[test]
+    fn legacy_overlay_fps_reads_old_value() {
+        let raw: toml::Table = toml::from_str("[overlay_settings]\noverlay_fps = 30\n").unwrap();
+        assert_eq!(legacy_overlay_fps(&raw), Some(30));
+        let migrated: toml::Table =
+            toml::from_str("overlay_fps = 15\n[overlay_settings]\noverlay_fps = 30\n").unwrap();
+        assert_eq!(legacy_overlay_fps(&migrated), None);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

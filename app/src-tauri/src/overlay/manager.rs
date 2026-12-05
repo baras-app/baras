@@ -140,7 +140,6 @@ impl OverlayManager {
             }
         };
 
-        super::set_overlay_fps(settings.overlay_fps);
         // Apply the font and window style to the freshly-spawned overlay.
         // Buffered into the command channel; processed once the loop starts.
         // The overlay thread holds its first frame for the first of these.
@@ -957,7 +956,7 @@ impl OverlayManager {
     pub async fn set_fps(service: &ServiceHandle, fps: u8) -> Result<(), String> {
         let fps = fps.clamp(5, 30);
         let mut config = service.config().await;
-        config.overlay_settings.overlay_fps = fps;
+        config.overlay_fps = fps;
         service.update_config(config).await?;
         super::set_overlay_fps(fps);
         Ok(())
@@ -1038,7 +1037,6 @@ impl OverlayManager {
         let config = service.config().await;
         let settings = &config.overlay_settings;
         let globally_visible = config.overlay_behavior.overlays_visible;
-        super::set_overlay_fps(settings.overlay_fps);
 
         // Handle each overlay type, collecting newly spawned overlays for initial data
         let mut newly_spawned: Vec<(OverlayType, tokio::sync::mpsc::Sender<OverlayCommand>)> = Vec::new();

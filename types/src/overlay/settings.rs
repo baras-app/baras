@@ -72,10 +72,6 @@ pub struct OverlaySettings {
     /// window size only sets bounds. Filled by `migrate_legacy`.
     #[serde(default)]
     pub scales: HashMap<String, f32>,
-    /// Redraw rate (5–30 FPS) of the countdown overlays (timers, effects,
-    /// raid frames, alerts, cooldowns, DoTs) while locked
-    #[serde(default = "default_overlay_fps")]
-    pub overlay_fps: u8,
     #[serde(default)]
     pub personal_overlay: PersonalOverlayConfig,
     #[serde(default = "default_true")]
@@ -220,10 +216,6 @@ fn default_overlay_font_family() -> String {
     "Inter".to_string()
 }
 
-fn default_overlay_fps() -> u8 {
-    10
-}
-
 /// Default metric bar gradient intensity. Must match
 /// `baras_overlay::widgets::progress_bar::GRADIENT_DARKEN`.
 pub(crate) fn default_gradient_intensity() -> f32 {
@@ -240,7 +232,6 @@ impl Default for OverlaySettings {
             frame_style: FrameStyle::default(),
             frame_overrides: HashMap::new(),
             scales: HashMap::new(),
-            overlay_fps: default_overlay_fps(),
             personal_overlay: PersonalOverlayConfig::default(),
             metric_show_empty_bars: true,
             metric_stack_from_bottom: false,

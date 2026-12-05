@@ -16,11 +16,13 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
     // Behaviour flags persist on toggle, independent of the draft and its Save
     let mut hide_when_not_live = use_signal(|| false);
     let mut hide_during_conversations = use_signal(|| false);
+    let mut overlay_fps = use_signal(|| 10u8);
     use_hook(move || {
         spawn(async move {
             if let Some(cfg) = api::get_config().await {
                 hide_when_not_live.set(cfg.overlay_behavior.hide_when_not_live);
                 hide_during_conversations.set(cfg.overlay_behavior.hide_during_conversations);
+                overlay_fps.set(cfg.overlay_fps);
             }
         });
     });
@@ -34,17 +36,15 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
             p { class: "hint", "Always apply to every overlay. These cannot be overridden per overlay." }
             Slider {
                 label: "Countdown Frame Rate",
-                value: current_settings.overlay_fps as f64,
+                value: overlay_fps() as f64,
                 min: 5.0,
                 max: 30.0,
                 suffix: "FPS",
                 tooltip: "How often timers, effects, raid frames, alerts, cooldowns and DoTs redraw. Higher is smoother but uses more CPU.",
                 on_change: move |v: f64| {
                     let fps = v as u8;
-                    let mut new_settings = draft.current();
-                    new_settings.overlay_fps = fps;
-                    draft.update(new_settings);
-                    // Applies to all overlays immediately, independent of Save
+                    overlay_fps.set(fps);
+                    // Persists and applies immediately, independent of Save
                     spawn(async move {
                         let _ = api::set_overlay_fps(fps).await;
                     });

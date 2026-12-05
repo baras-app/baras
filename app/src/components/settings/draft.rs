@@ -89,7 +89,7 @@ impl SettingsDraft {
         });
     }
 
-    /// Change the draft in place: `draft.edit(|s| s.overlay_fps = v)`
+    /// Change the draft in place: `draft.edit(|s| s.animations = v)`
     pub fn edit(&self, f: impl FnOnce(&mut OverlaySettings)) {
         let mut s = self.current();
         f(&mut s);

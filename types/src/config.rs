@@ -148,6 +148,10 @@ pub struct AppConfig {
     pub overlay_settings: OverlaySettings,
     #[serde(default)]
     pub overlay_behavior: crate::OverlayBehavior,
+    /// Redraw rate (5–30 FPS) of the countdown overlays (timers, effects,
+    /// raid frames, alerts, cooldowns, DoTs) while locked
+    #[serde(default = "default_overlay_fps")]
+    pub overlay_fps: u8,
     #[serde(default)]
     pub hotkeys: HotkeySettings,
     #[serde(default)]
@@ -276,6 +280,10 @@ pub struct AppConfig {
     pub log_limits_seen: bool,
 }
 
+fn default_overlay_fps() -> u8 {
+    10
+}
+
 fn default_ocr_debug_max_dumps() -> u32 {
     100
 }
@@ -329,6 +337,7 @@ impl AppConfig {
             web_overlay_enabled: false,
             overlay_settings: OverlaySettings::default(),
             overlay_behavior: Default::default(),
+            overlay_fps: default_overlay_fps(),
             hotkeys: HotkeySettings::default(),
             profiles: Vec::new(),
             active_profile_name: None,

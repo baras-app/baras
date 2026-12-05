@@ -138,6 +138,9 @@ impl AppConfigExt for AppConfig {
             })
         }) {
             Ok(mut config) => {
+                if let Some(fps) = super::config_migrate::legacy_overlay_fps(&raw) {
+                    config.overlay_fps = fps;
+                }
                 if let Some(behavior) = super::config_migrate::legacy_behavior(&raw) {
                     config.overlay_behavior = behavior;
                 }
