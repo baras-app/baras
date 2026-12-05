@@ -60,9 +60,10 @@ pub fn ProfilesSection(
                                 let is_active = active_profile().as_ref() == Some(&profile_name);
                                 let is_renaming = renaming_profile().as_ref() == Some(&profile_name);
                                 let only_profile = profile_names().len() <= 1;
+                                let editing = editing_conditions().as_ref() == Some(&profile_name);
                                 rsx! {
+                                    div { key: "{profile_name}", class: "profile-entry",
                                     div {
-                                        key: "{profile_name}",
                                         class: if is_active { "profile-item active" } else { "profile-item" },
                                         // Profile name: inline rename input or static text
                                         if is_renaming {
@@ -105,21 +106,23 @@ pub fn ProfilesSection(
                                                 let rule_summary = info.as_ref().map(|p| summary(&p.rule)).unwrap_or_default();
                                                 let is_default = info.as_ref().is_some_and(|p| p.is_default);
                                                 rsx! {
-                                                    span { class: "profile-name", title: "{rule_summary}", "{profile_name}" }
+                                                    div { class: "profile-label",
+                                                        span { class: "profile-name", "{profile_name}" }
+                                                        if !rule_summary.is_empty() {
+                                                            span { class: "profile-rule", "Switches in: {rule_summary}" }
+                                                        }
+                                                    }
                                                     if is_default {
                                                         span { class: "auto-switch-tag", title: "Loads when no profile's conditions match", "Default" }
-                                                    }
-                                                    if !rule_summary.is_empty() {
-                                                        span { class: "auto-switch-tag", title: "{rule_summary}", "Auto" }
                                                     }
                                                 }
                                             }
                                         }
                                         div { class: "profile-actions",
-                                            // Auto-switch conditions, edited below the list
+                                            // Auto-switch conditions, edited under the row
                                             button {
-                                                class: if editing_conditions().as_ref() == Some(&profile_name) { "btn btn-small btn-rename active" } else { "btn btn-small btn-rename" },
-                                                title: "Auto-switch conditions",
+                                                class: if editing { "btn btn-small btn-auto-switch active" } else { "btn btn-small btn-auto-switch" },
+                                                title: "When this profile loads by itself: character, instance, group size, role",
                                                 onclick: {
                                                     let pname = profile_name.clone();
                                                     move |_| {
@@ -127,7 +130,8 @@ pub fn ProfilesSection(
                                                         editing_conditions.set((!open).then(|| pname.clone()));
                                                     }
                                                 },
-                                                i { class: "fa-solid fa-wand-magic-sparkles" }
+                                                i { class: if editing { "fa-solid fa-chevron-up" } else { "fa-solid fa-chevron-down" } }
+                                                " Auto-switch"
                                             }
                                             // Load button
                                             button {
@@ -262,6 +266,15 @@ pub fn ProfilesSection(
                                             }
                                         }
                                     }
+                                    if editing {
+                                        AutoSwitchEditor {
+                                            name: profile_name.clone(),
+                                            profiles,
+                                            characters: characters().unwrap_or_default(),
+                                            on_changed: move |_| reload_profiles(),
+                                        }
+                                    }
+                                    }
                                 }
                             }
                         }
@@ -285,7 +298,7 @@ pub fn ProfilesSection(
                             input {
                                 r#type: "text",
                                 class: "profile-name-input",
-                                placeholder: "New profile name…",
+                                placeholder: "Name for a copy of the current layout…",
                                 maxlength: "32",
                                 value: new_profile_name,
                                 oninput: move |e| new_profile_name.set(e.value()),
@@ -311,23 +324,15 @@ pub fn ProfilesSection(
                                             profile_names.set(api::get_profile_names().await);
                                             active_profile.set(Some(name.clone()));
                                             new_profile_name.set(String::new());
-                                            profile_status.set(format!("Created '{}'", name));
+                                            profile_status.set(format!("Created '{}' from the current layout", name));
                                         }
                                     });
                                 },
-                                "+ New"
+                                title: "Save the overlays, positions and styles you have now as a new profile",
+                                "+ Save as new"
                             }
                         }
-                    }
-                }
-
-                // Conditions of the profile picked in the list
-                if let Some(editing) = editing_conditions() {
-                    AutoSwitchEditor {
-                        name: editing,
-                        profiles,
-                        characters: characters().unwrap_or_default(),
-                        on_changed: move |_| reload_profiles(),
+                        p { class: "hint", "A new profile starts as a copy of the overlays, positions and styles on screen now, and becomes the active one." }
                     }
                 }
 

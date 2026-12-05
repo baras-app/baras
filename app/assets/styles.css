@@ -2699,17 +2699,35 @@ details[open] .collapsible-summary::before {
 
 /* profile-current styles removed — profile selector consolidated to header */
 
+/* Grows with its profiles (12 at most); the page scrolls */
 .profile-list {
   display: flex;
   flex-direction: column;
   gap: 0.35em;
   margin-bottom: 0.6em;
-  max-height: 180px;
-  overflow-y: auto;
+}
+
+.profile-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+.profile-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.profile-rule {
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
 
 .profile-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5em;
   min-height: 2.2em;
@@ -2888,14 +2906,21 @@ details[open] .collapsible-summary::before {
   color: var(--text-accent);
 }
 
-.profile-actions .btn-rename.active {
+.profile-actions .btn-auto-switch {
+  background: transparent;
+  border-color: var(--border-light);
+  color: var(--text-secondary);
+}
+
+.profile-actions .btn-auto-switch:hover,
+.profile-actions .btn-auto-switch.active {
   background: var(--blue-alpha-10);
   border-color: var(--border-accent-medium);
   color: var(--text-accent);
 }
 
 .auto-switch-editor {
-  margin-bottom: 0.6em;
+  margin: 0 0 0.3em 1em;
   padding: 0.6em 0.7em;
   background: var(--bg-light);
   border: 1px solid var(--border-light);

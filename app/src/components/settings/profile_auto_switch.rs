@@ -116,7 +116,7 @@ pub fn AutoSwitchEditor(
 
     rsx! {
         div { class: "auto-switch-editor",
-            h5 { "Auto-switch when: {name}" }
+            h5 { "Load this profile automatically when" }
             p { class: "hint",
                 "Character beats instance, instance beats group size, group size beats role. Group size only applies in flashpoints and operations."
             }
