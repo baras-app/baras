@@ -1,16 +1,19 @@
 //! Builds the roster: every character the logs name, merged with the store.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use hashbrown::HashMap;
 
 use baras_types::characters::{
-    CharacterRecord, CharacterRoster, CharacterRow, IconLabel, OperationRef, TierBosses, character_key, operation_key,
+    CharacterRecord, CharacterRoster, CharacterRow, IconLabel, OperationRef, TierBosses, TimerCount, character_key,
+    operation_key,
 };
-use baras_types::history::PullRow;
+use baras_types::history::{PullFilter, PullRow};
 
 use super::lockouts::{lockouts, next_reset, now_utc_ms};
 use super::store::CharacterStore;
 use crate::game_data::{Class, Discipline, Role};
-use crate::history::{AreaCatalog, PullIndex};
+use crate::history::{AreaCatalog, LibraryMeta, PullIndex, history_file_name};
 
 #[derive(Default)]
 struct Seen<'a> {
@@ -57,16 +60,59 @@ fn iso_local(ms: i64) -> String {
         .unwrap_or_default()
 }
 
-/// `last_events` maps log filename → last event time (local millis) from the
+/// Timed runs the logs prove: character key → area id → count. Runs hidden
+/// in History don't count.
+fn logged_timers(
+    index: &PullIndex,
+    catalog: &AreaCatalog,
+    meta: &LibraryMeta,
+    log_keys: &HashMap<&str, String>,
+) -> HashMap<String, BTreeMap<i64, u32>> {
+    let filter = PullFilter {
+        timed_only: true,
+        ..Default::default()
+    };
+    let mut out: HashMap<String, BTreeMap<i64, u32>> = HashMap::new();
+    for run in index.runs(catalog, &filter, meta) {
+        // The index keys logs by history file name, runs carry the log's own
+        if let Some(key) = log_keys.get(history_file_name(&run.filename).as_str()) {
+            *out.entry(key.clone()).or_default().entry(run.area_id).or_default() += 1;
+        }
+    }
+    out
+}
+
+/// Logged timers and the hand adjustment per operation. An adjustment that
+/// cancels the logged ones stays listed, so the editor can show and undo it.
+fn timer_counts(logged: Option<&BTreeMap<i64, u32>>, manual: &BTreeMap<i64, i32>) -> Vec<TimerCount> {
+    let ids: BTreeSet<i64> = manual
+        .keys()
+        .chain(logged.into_iter().flat_map(|m| m.keys()))
+        .copied()
+        .collect();
+    ids.into_iter()
+        .map(|area_id| TimerCount {
+            area_id,
+            logged: logged.and_then(|m| m.get(&area_id)).copied().unwrap_or(0),
+            manual: manual.get(&area_id).copied().unwrap_or(0),
+        })
+        .filter(|c| c.logged > 0 || c.manual != 0)
+        .collect()
+}
+
+/// `last_events` maps history file name → last event time (local millis) from the
 /// directory index, for logs the history has no pulls for.
 pub fn roster(
     index: &PullIndex,
     store: &CharacterStore,
     catalog: &AreaCatalog,
+    meta: &LibraryMeta,
     last_events: &std::collections::HashMap<String, i64>,
 ) -> CharacterRoster {
     let now_ms = now_utc_ms();
     let mut seen: HashMap<String, Seen> = HashMap::new();
+    // History file name → the character key its log was credited to
+    let mut log_keys: HashMap<&str, String> = HashMap::new();
     let mut unplaced = Vec::new();
     for log in index
         .logs()
@@ -76,13 +122,13 @@ pub fn roster(
             unplaced.push(log);
             continue;
         }
-        let s = seen
-            .entry(character_key(log.character, log.server))
-            .or_insert_with(|| Seen {
-                name: log.character.to_string(),
-                server: log.server.to_string(),
-                ..Default::default()
-            });
+        let key = character_key(log.character, log.server);
+        log_keys.insert(log.filename, key.clone());
+        let s = seen.entry(key).or_insert_with(|| Seen {
+            name: log.character.to_string(),
+            server: log.server.to_string(),
+            ..Default::default()
+        });
         s.note(log.started_ms, last_events.get(log.filename).copied(), log.rows);
         s.rows.extend(log.rows);
     }
@@ -95,7 +141,7 @@ pub fn roster(
             .chain(store.characters.values().map(|r| (&r.name, &r.server)))
             .filter(|(n, _)| n.as_str() == log.character)
             .map(|(n, s)| character_key(n, s))
-            .collect::<std::collections::BTreeSet<_>>()
+            .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
         let key = match candidates.as_slice() {
@@ -104,6 +150,7 @@ pub fn roster(
         };
         let (name, server) = key.rsplit_once('@').unwrap_or((&key, ""));
         let (name, server) = (name.to_string(), server.to_string());
+        log_keys.insert(log.filename, key.clone());
         let s = seen.entry(key).or_insert_with(|| Seen {
             name,
             server,
@@ -113,6 +160,7 @@ pub fn roster(
         s.rows.extend(log.rows);
     }
 
+    let logged = logged_timers(index, catalog, meta, &log_keys);
     let empty = CharacterRecord::default();
     let mut keys: Vec<String> = seen.keys().chain(store.characters.keys()).cloned().collect();
     keys.sort();
@@ -161,6 +209,7 @@ pub fn roster(
                 note: r.note.clone(),
                 last_seen: iso_local(s.map_or(0, |s| s.last_ms)),
                 lockouts: lockouts(pulls, &r.manual_locks, catalog, store.reset_hour_utc, now_ms),
+                timers: timer_counts(logged.get(&key), &r.timers),
                 saved: record.is_some(),
                 hidden: store.hidden.contains(&key),
                 key,
@@ -219,10 +268,20 @@ pub fn roster(
         })
         .collect();
     operations.sort_by(|a, b| a.name.cmp(&b.name));
+    let mut timer_operations: Vec<OperationRef> = catalog
+        .timed_areas()
+        .map(|(area_id, a)| OperationRef {
+            name: a.name.clone(),
+            area_id,
+            tiers: Vec::new(),
+        })
+        .collect();
+    timer_operations.sort_by(|a, b| a.name.cmp(&b.name));
     CharacterRoster {
         rows,
         servers,
         operations,
+        timer_operations,
         reset_hour_utc: store.reset_hour_utc,
         next_weekly_reset_ms: next_reset(now_ms, true, store.reset_hour_utc),
         next_daily_reset_ms: next_reset(now_ms, false, store.reset_hour_utc),
@@ -235,4 +294,22 @@ fn capitalize(s: &str) -> String {
     chars
         .next()
         .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn timer_counts_add_logged_and_manual() {
+        let logged = BTreeMap::from([(1, 2), (2, 1), (5, 1)]);
+        let manual = BTreeMap::from([(2, 3), (3, 1), (4, 0), (5, -1)]);
+        let counts = timer_counts(Some(&logged), &manual);
+        let got: Vec<(i64, u32, i32, u32)> = counts
+            .iter()
+            .map(|c| (c.area_id, c.logged, c.manual, c.total()))
+            .collect();
+        assert_eq!(got, vec![(1, 2, 0, 2), (2, 1, 3, 4), (3, 0, 1, 1), (5, 1, -1, 0)]);
+        assert!(timer_counts(None, &BTreeMap::new()).is_empty());
+    }
 }

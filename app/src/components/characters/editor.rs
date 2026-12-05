@@ -4,11 +4,12 @@
 use dioxus::prelude::*;
 
 use baras_types::characters::{
-    CHARACTER_NOTE_MAX, CLASSES, CREW_SKILLS, CharacterRecord, CharacterRow, Faction, Lockout, ManualLock, OperationRef,
+    CHARACTER_NOTE_MAX, CLASSES, CREW_SKILLS, CharacterRecord, CharacterRow, Faction, Lockout, ManualLock,
+    OperationRef, TimerCount,
 };
 
 use crate::api;
-use crate::components::{ToastSeverity, use_toast};
+use crate::components::{NumberInput, ToastSeverity, use_toast};
 
 use super::lockouts::{tier_short, until};
 
@@ -26,6 +27,7 @@ pub struct EditTarget {
     pub record: CharacterRecord,
     pub previous_key: Option<String>,
     pub lockouts: Vec<Lockout>,
+    pub timers: Vec<TimerCount>,
 }
 
 impl From<&CharacterRow> for EditTarget {
@@ -45,9 +47,16 @@ impl From<&CharacterRow> for EditTarget {
                 faction: Some(row.faction).filter(|f| *f != Faction::Unknown),
                 note: row.note.clone(),
                 manual_locks: Vec::new(),
+                timers: row
+                    .timers
+                    .iter()
+                    .filter(|t| t.manual != 0)
+                    .map(|t| (t.area_id, t.manual))
+                    .collect(),
             },
             previous_key: Some(row.key.clone()),
             lockouts: row.lockouts.clone(),
+            timers: row.timers.clone(),
         }
     }
 }
@@ -70,6 +79,8 @@ pub fn CharacterEditor(
     target: EditTarget,
     servers: Vec<String>,
     operations: Vec<OperationRef>,
+    /// Operations with a timed run, for the timers section
+    timer_operations: Vec<OperationRef>,
     on_close: EventHandler<()>,
     /// Something was written; the roster should reload
     on_saved: EventHandler<()>,
@@ -184,6 +195,42 @@ pub fn CharacterEditor(
                     div { class: "form-row span-2",
                         label { "Note" }
                         textarea { rows: "3", maxlength: "{CHARACTER_NOTE_MAX}", value: "{rec.read().note}", oninput: move |e| rec.write().note = e.value() }
+                    }
+                    if !timer_operations.is_empty() {
+                        div { class: "form-row span-2 character-timers",
+                            label { "Timers" span { class: "hint", " · add timed runs cleared without logging" } }
+                            div { class: "character-timer-grid",
+                                div { class: "character-timer-row character-timer-head",
+                                    span {}
+                                    span { title: "Timed runs found in your logs", "Logged" }
+                                    span { title: "Added by hand; negative to discount logged runs", "Adjust" }
+                                }
+                                for o in timer_operations.iter() {
+                                    {
+                                        let area_id = o.area_id;
+                                        let logged = target.timers.iter().find(|t| t.area_id == area_id).map_or(0, |t| t.logged);
+                                        let added = rec.read().timers.get(&area_id).copied().unwrap_or(0);
+                                        rsx! {
+                                            div { class: "character-timer-row", key: "{area_id}",
+                                                span { class: "character-timer-op", "{o.name}" }
+                                                span { class: "character-timer-logged", "{logged}" }
+                                                // Never below minus the logged count: the total stays at or above zero
+                                                NumberInput {
+                                                    value: added as f64,
+                                                    min: -(logged as f64),
+                                                    max: 999.0,
+                                                    on_change: move |v: f64| {
+                                                        let n = v.round() as i32;
+                                                        let mut r = rec.write();
+                                                        if n != 0 { r.timers.insert(area_id, n); } else { r.timers.remove(&area_id); }
+                                                    },
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     if !is_new {
                         div { class: "form-row span-2 character-locks",
