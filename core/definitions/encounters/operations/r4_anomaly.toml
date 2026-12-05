@@ -106,7 +106,7 @@ increment_on = { type = "entity_death", selector = ["Intrusion ID Unit"] }
 [[boss.counters]]
 id = "ip_cpt_big_bombs"
 name = "Big Grenades"
-increment_on = { type = "effect_applied", effects = [4471271408533778], source = "any", target = "any" }
+increment_on = { type = "effect_applied", effects = [4471271408533778, 4605008100196669] }
 
 [[boss.counters]]
 id = "ip_cpt_bomb_phase"
@@ -128,7 +128,7 @@ metric = "effect_count"
 columns = "total_only"
 difficulties = ["story", "veteran"]
 conditions = [
-  { type = "effect", effect_ids = [4471271408533778] },
+  { type = "effect", effect_ids = [4471271408533778, 4605008100196669] },
   { type = "target", match = "any_player" },
 ]
 
@@ -218,7 +218,20 @@ difficulties = ["veteran"]
 id = "ip_cpt_1st_intrusion_units"
 name = "1st Intrusion Units"
 display_text = "Intrusion Units"
+trigger = { type = "combat_start" }
+duration_secs = 72.5
+color = [0, 238, 255, 255]
+icon_ability_id = 4470747422523392
+difficulties = ["story", "veteran"]
+show_at_secs = 10.0
+
+[[boss.timer]]
+id = "ip_cpt_1st_intrusion_units_fallback"
+name = "1st Intrusion Units (Fallback)"
+display_text = "Intrusion Units"
+note = "Only runs when the combat start bar did not start."
 trigger = { type = "counter_reaches", counter_id = "ip_cpt_big_bombs", value = 1 }
+conditions = [{ type = "not", condition = { type = "timer_time_remaining", timer_id = "ip_cpt_1st_intrusion_units", operator = "gt", value = 0.0 } }]
 duration_secs = 68.0
 color = [0, 238, 255, 255]
 icon_ability_id = 4470747422523392
@@ -229,7 +242,10 @@ show_at_secs = 10.0
 id = "ip_cpt_1st_droids"
 name = "1st Enforcers"
 display_text = "Enforcers"
-trigger = { type = "timer_expires", timer_id = "ip_cpt_1st_intrusion_units" }
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "ip_cpt_1st_intrusion_units" },
+  { type = "timer_expires", timer_id = "ip_cpt_1st_intrusion_units_fallback" },
+] }
 duration_secs = 16.0
 color = [0, 100, 255, 255]
 icon_ability_id = 4480204940509454
@@ -239,7 +255,10 @@ difficulties = ["story", "veteran"]
 id = "ip_cpt_2nd_intrusion_units"
 name = "2nd Intrusion Units"
 display_text = "Intrusion Units"
-trigger = { type = "timer_expires", timer_id = "ip_cpt_1st_intrusion_units" }
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "ip_cpt_1st_intrusion_units" },
+  { type = "timer_expires", timer_id = "ip_cpt_1st_intrusion_units_fallback" },
+] }
 duration_secs = 45.0
 color = [0, 238, 255, 255]
 icon_ability_id = 4470747422523392
@@ -674,835 +693,619 @@ area_name = "R4"
 area_id = 833571547775799
 area_type = "operation"
 difficulties = ["story", "veteran"]
-map_pages = [
-    "r4_anomaly__creep_room.webp",
-]
+map_pages = ["r4_anomaly__creep_room.webp"]
 
 [[boss.entities]]
 name = "Kanoth"
 ids = [4494876548792320, 4466190462222336]
 is_boss = true
 is_kill_target = true
-
-[[boss.entities.hp_markers]]
-hp_percent = 72.5
-label = "Phase 2"
-
-[[boss.entities.hp_markers]]
-hp_percent = 48.7
-label = "Phase 3"
-
-[[boss.entities.hp_markers]]
-hp_percent = 17.0
-label = "Burn"
+hp_markers = [
+  { hp_percent = 72.5, label = "Phase 2", difficulties = ["veteran"] },
+  { hp_percent = 66.7, label = "Phase 2", difficulties = ["story"] },
+  { hp_percent = 48.7, label = "Phase 3", difficulties = ["veteran"] },
+  { hp_percent = 38.0, label = "Phase 3", difficulties = ["story"] },
+  { hp_percent = 17.0, label = "Burn", difficulties = ["veteran"] },
+]
 
 [[boss.entities.shields]]
 label = "Surging Growth"
 start_trigger = { type = "effect_applied", effects = [4601859889168384] }
 end_trigger = { type = "effect_removed", effects = [4601859889168384] }
+hp = [{ total = 1316090 }]
 
-[[boss.entities.shields.hp]]
-total = 1316090
-
+# -- Phases
 [[boss.phases]]
 id = "kanoth_p1"
 name = "Phase 1"
-enabled = true
-
-[boss.phases.start_trigger]
-type = "combat_start"
+start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
 id = "kanoth_p2"
-name = "Phase 2 (opener)"
-enabled = true
-
-[boss.phases.start_trigger]
-type = "boss_hp_below"
-hp_percent = 72.5
-selector = ["Kanoth"]
+name = "Surging Growth"
+difficulties = ["veteran"]
+start_trigger = { type = "boss_hp_below", hp_percent = 72.5, selector = ["Kanoth"] }
 
 [[boss.phases]]
-id = "kanoth_p3"
-name = "Phase 3 (Apparitions)"
-enabled = true
-
-[boss.phases.start_trigger]
-type = "any_of"
-
-[[boss.phases.start_trigger.conditions]]
-type = "boss_hp_below"
-hp_percent = 48.7
-selector = ["Kanoth"]
-
-[[boss.phases.start_trigger.conditions]]
-type = "ability_cast"
-abilities = [4602418234916864]
-source = "any"
-target = "any"
-
-[[boss.phases]]
-id = "kanoth_p4"
-name = "Phase 4 (pre burn intermission)"
-enabled = true
-
-[boss.phases.start_trigger]
-type = "effect_applied"
-effects = [4602461184589824]
-source = "any"
-target = "any"
-
-[[boss.phases]]
-id = "kanoth_p5"
-name = "Phase 5 (burn)"
-enabled = true
-
-[boss.phases.start_trigger]
-type = "effect_removed"
-effects = [4602461184589824]
-source = "any"
-target = "any"
+id = "kanoth_p2_story"
+name = "Surging Growth"
+difficulties = ["story"]
+start_trigger = { type = "boss_hp_below", hp_percent = 66.7, selector = ["Kanoth"] }
 
 [[boss.phases]]
 id = "kanoth_p2_1"
 name = "Phase 2"
-enabled = true
+start_trigger = { type = "effect_removed", effects = [4601829824397312] }
 
-[boss.phases.start_trigger]
-type = "effect_removed"
-effects = [4601829824397312]
-source = "any"
-target = "any"
+[[boss.phases]]
+id = "kanoth_p3"
+name = "Apparitions"
+difficulties = ["veteran"]
+start_trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 48.7, selector = ["Kanoth"] },
+  { type = "ability_cast", abilities = [4602418234916864] },
+] }
+
+[[boss.phases]]
+id = "kanoth_p3_story"
+name = "Apparitions"
+difficulties = ["story"]
+start_trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 38.0, selector = ["Kanoth"] },
+  { type = "ability_cast", abilities = [4602418234916864] },
+] }
 
 [[boss.phases]]
 id = "kanoth_p3_1"
 name = "Phase 3"
-enabled = true
+start_trigger = { type = "timer_expires", timer_id = "kanoth_p3" }
 
-[boss.phases.start_trigger]
-type = "timer_expires"
-timer_id = "kanoth_p3"
+[[boss.phases]]
+id = "kanoth_p4"
+name = "Barrier"
+start_trigger = { type = "effect_applied", effects = [4602461184589824] }
 
+[[boss.phases]]
+id = "kanoth_p5"
+name = "Burn"
+start_trigger = { type = "effect_removed", effects = [4602461184589824] }
+
+# -- Challenges
 [[boss.challenges]]
 id = "kanoth_grenades_thrown"
-name = "Grenades thrown"
+name = "Grenades Thrown"
 metric = "ability_count"
 columns = "total_only"
+conditions = [{ type = "ability", ability_ids = [4482674546704384] }]
 
-[[boss.challenges.conditions]]
-type = "ability"
-ability_ids = [4482674546704384]
-
+# -- Counters
 [[boss.counters]]
 id = "kanoth_p3_f_b"
 name = "Fortify Ground Blocker"
-enabled = true
-initial_value = 0
-decrement = false
-
-[boss.counters.increment_on]
-type = "timer_expires"
-timer_id = "kanoth_p3"
-
-[boss.counters.reset_on]
-type = "any_of"
-
-[[boss.counters.reset_on.conditions]]
-type = "timer_started"
-timer_id = "kanoth_gs_p3_2nd"
-
-[[boss.counters.reset_on.conditions]]
-type = "phase_entered"
-phase_id = "kanoth_p5"
+increment_on = { type = "timer_expires", timer_id = "kanoth_p3" }
+reset_on = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4485827052699648] },
+  { type = "phase_entered", phase_id = "kanoth_p5" },
+] }
 
 [[boss.counters]]
 id = "kanoth_cg_b"
 name = "Creeping Growth Blocker"
-enabled = true
-initial_value = 0
-decrement = false
+increment_on = { type = "ability_cast", abilities = [4485827052699648] }
+reset_on = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "kanoth_p3" },
+  { type = "phase_entered", phase_id = "kanoth_p3_story" },
+] }
 
-[boss.counters.increment_on]
-type = "ability_cast"
-abilities = [4485827052699648]
-source = "any"
-target = "any"
-
-[boss.counters.reset_on]
-type = "phase_entered"
-phase_id = "kanoth_p3"
-
+# -- Timers: Phase 1
 [[boss.timer]]
 id = "kanoth_gs_p1_1st"
 name = "Growth Seed"
+trigger = { type = "phase_entered", phase_id = "kanoth_p1" }
 duration_secs = 6.0
 color = [255, 128, 0, 255]
 icon_ability_id = 4481819848212480
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p1"
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/GrowthSeed.mp3" }
 
 [[boss.timer]]
 id = "kanoth_soe_p1_1st"
 name = "Seed of Echoes"
+trigger = { type = "phase_entered", phase_id = "kanoth_p1" }
 duration_secs = 12.0
 color = [146, 0, 214, 255]
 icon_ability_id = 4484697476300800
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p1"
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/SeedofEchoes.mp3" }
 
 [[boss.timer]]
 id = "kanoth_lg_p1_1st"
 name = "Lateral Growth"
+trigger = { type = "phase_entered", phase_id = "kanoth_p1" }
 duration_secs = 24.0
 color = [239, 241, 136, 255]
 icon_ability_id = 4483095453499392
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p1"
+audio = { enabled = false, file = "mechanic-sounds/LateralGrowth.mp3" }
 
 [[boss.timer]]
 id = "kanoth_vg_p1_1st"
 name = "Vertical Growth"
-duration_secs = 32.0
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "phase_entered", phase_id = "kanoth_p1" }
+cancel_trigger = { type = "ability_cast", abilities = [4483121223303168] }
+duration_secs = 34.5
+window_gcds = 2
 color = [251, 255, 0, 255]
 icon_ability_id = 4483121223303168
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p1"
+audio = { enabled = false, file = "mechanic-sounds/VerticalGrowth.mp3" }
 
 [[boss.timer]]
 id = "kanoth_dg_p1_1st"
 name = "Directional Growth"
+trigger = { type = "phase_entered", phase_id = "kanoth_p1" }
 duration_secs = 40.0
 color = [162, 164, 30, 255]
 icon_ability_id = 4485088318324736
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p1"
+audio = { enabled = false, file = "mechanic-sounds/DirectionalGrowth.mp3" }
 
 [[boss.timer]]
 id = "kanoth_fp_r_p1_1st"
 name = "Fire Probe + Repel"
+trigger = { type = "phase_entered", phase_id = "kanoth_p1" }
 duration_secs = 45.0
 color = [87, 43, 0, 255]
 icon_ability_id = 4483082568597504
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p1"
-
-[[boss.timer]]
-id = "kanoth_fg"
-name = "Fortify Ground"
-duration_secs = 7.0
-color = [255, 128, 0, 255]
-icon_ability_id = 4483005259186176
-difficulties = ["story", "veteran", "master"]
-can_be_refreshed = true
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4481819848212480]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "counter_compare"
-counter_id = "kanoth_p3_f_b"
-operator = "lte"
-value = 0
-
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
-
-[[boss.timer]]
-id = "kanoth_gs"
-name = "Growth Seed"
-duration_secs = 7.0
-color = [255, 128, 0, 255]
-icon_ability_id = 4481819848212480
-difficulties = ["story", "veteran", "master"]
-can_be_refreshed = true
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4483005259186176]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
-
-[[boss.timer]]
-id = "kanoth_soe"
-name = "Seed of Echoes"
-duration_secs = 18.0
-color = [161, 0, 219, 255]
-icon_ability_id = 4484697476300800
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4484697476300800]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
+audio = { enabled = false, file = "mechanic-sounds/Probe.mp3" }
 
 [[boss.timer]]
 id = "kanoth_vg"
 name = "Vertical Growth"
-duration_secs = 45.0
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "ability_cast", abilities = [4483121223303168] }
+conditions = [{ type = "phase_active", phase_ids = ["kanoth_p1"] }]
+cancel_trigger = { type = "timer_started", timer_id = "kanoth_p_s" }
+duration_secs = 46.5
+window_gcds = 1
+can_be_refreshed = true
 color = [251, 255, 0, 255]
 icon_ability_id = 4483121223303168
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4483121223303168]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "phase_active"
-phase_ids = ["kanoth_p1"]
-
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
+audio = { enabled = false, file = "mechanic-sounds/VerticalGrowth.mp3" }
 
 [[boss.timer]]
 id = "kanoth_lg"
 name = "Lateral Growth"
-duration_secs = 45.0
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "ability_cast", abilities = [4483095453499392] }
+conditions = [{ type = "phase_active", phase_ids = ["kanoth_p1"] }]
+cancel_trigger = { type = "timer_started", timer_id = "kanoth_p_s" }
+duration_secs = 46.5
+window_gcds = 1
+can_be_refreshed = true
 color = [239, 241, 136, 255]
 icon_ability_id = 4483095453499392
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4483095453499392]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "phase_active"
-phase_ids = ["kanoth_p1"]
-
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
+audio = { enabled = false, file = "mechanic-sounds/LateralGrowth.mp3" }
 
 [[boss.timer]]
 id = "kanoth_dg"
 name = "Directional Growth"
-duration_secs = 46.5
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "ability_cast", abilities = [4485088318324736] }
+conditions = [{ type = "phase_active", phase_ids = ["kanoth_p1"] }]
+cancel_trigger = { type = "timer_started", timer_id = "kanoth_p_s" }
+duration_secs = 48.0
+window_gcds = 1
+can_be_refreshed = true
 color = [162, 164, 30, 255]
 icon_ability_id = 4485088318324736
-difficulties = ["story", "veteran", "master"]
-can_be_refreshed = true
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
+audio = { enabled = false, file = "mechanic-sounds/DirectionalGrowth.mp3" }
 
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4485088318324736]
-source = "any"
-target = "any"
+[[boss.timer]]
+id = "kanoth_abduct_p1"
+name = "Abduct"
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "ability_cast", abilities = [4483082568597504] }
+conditions = [{ type = "phase_active", phase_ids = ["kanoth_p1"] }]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "kanoth_p_s" },
+  { type = "ability_cast", abilities = [4483065388728320] },
+] }
+duration_secs = 31.5
+window_gcds = 3
+can_be_refreshed = true
+color = [0, 219, 216, 255]
+icon_ability_id = 4483065388728320
+difficulties = ["story", "veteran"]
+show_at_secs = 15.0
+audio = { enabled = false, file = "mechanic-sounds/Abduct.mp3" }
 
-[[boss.timer.conditions]]
-type = "phase_active"
-phase_ids = ["kanoth_p1"]
+# -- Timers: Rotation
+[[boss.timer]]
+id = "kanoth_fg"
+name = "Fortify Ground"
+note = "Earliest possible cast."
+trigger = { type = "ability_cast", abilities = [4481819848212480] }
+conditions = [{ type = "counter_compare", counter_id = "kanoth_p3_f_b", operator = "lte", value = 0 }]
+cancel_trigger = { type = "timer_started", timer_id = "kanoth_p_s" }
+duration_secs = 7.5
+can_be_refreshed = true
+color = [200, 160, 90, 255]
+icon_ability_id = 4483005259186176
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/FortifyGround.mp3" }
 
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
+[[boss.timer]]
+id = "kanoth_gs"
+name = "Growth Seed"
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "ability_cast", abilities = [4483005259186176] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "kanoth_p_s" },
+  { type = "ability_cast", abilities = [4481819848212480] },
+] }
+duration_secs = 9.0
+window_gcds = 1
+can_be_refreshed = true
+color = [255, 128, 0, 255]
+icon_ability_id = 4481819848212480
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/GrowthSeed.mp3" }
+
+[[boss.timer]]
+id = "kanoth_soe"
+name = "Seed of Echoes"
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "ability_cast", abilities = [4484697476300800] }
+cancel_trigger = { type = "timer_started", timer_id = "kanoth_p_s" }
+duration_secs = 19.5
+window_gcds = 1
+can_be_refreshed = true
+color = [161, 0, 219, 255]
+icon_ability_id = 4484697476300800
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/SeedofEchoes.mp3" }
 
 [[boss.timer]]
 id = "kanoth_abduct"
 name = "Abduct"
-duration_secs = 27.0
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "ability_cast", abilities = [4483082568597504] }
+conditions = [{ type = "not", condition = { type = "phase_active", phase_ids = ["kanoth_p1"] } }]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "kanoth_p_s" },
+  { type = "ability_cast", abilities = [4483065388728320] },
+] }
+duration_secs = 28.5
+window_gcds = 1
+can_be_refreshed = true
 color = [0, 219, 216, 255]
 icon_ability_id = 4483065388728320
-difficulties = ["story", "veteran", "master"]
-can_be_refreshed = true
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4483082568597504]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
+audio = { enabled = false, file = "mechanic-sounds/Abduct.mp3" }
 
 [[boss.timer]]
 id = "kanoth_repel"
 name = "Repel"
-duration_secs = 25.0
+note = "Earliest possible cast."
+trigger = { type = "ability_cast", abilities = [4483065388728320] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "kanoth_p_s" },
+  { type = "timer_started", timer_id = "kanoth_abduct" },
+  { type = "timer_started", timer_id = "kanoth_abduct_p1" },
+] }
+duration_secs = 25.5
+can_be_refreshed = true
 color = [201, 64, 64, 255]
 icon_ability_id = 4483082568597504
-difficulties = ["story", "veteran", "master"]
-can_be_refreshed = true
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4483065388728320]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_started"
-timer_id = "kanoth_p_s"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_started"
-timer_id = "kanoth_abduct"
+audio = { enabled = false, file = "mechanic-sounds/Knockback.mp3" }
 
 [[boss.timer]]
 id = "kanoth_repel_n"
 name = "Repel"
-duration_secs = 6.0
+trigger = { type = "timer_expires", timer_id = "kanoth_abduct" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "kanoth_repel" },
+  { type = "timer_started", timer_id = "kanoth_p_s" },
+] }
+duration_secs = 4.5
 color = [201, 64, 64, 255]
 icon_ability_id = 4483082568597504
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Knockback.mp3" }
 
-[boss.timer.trigger]
-type = "timer_expires"
-timer_id = "kanoth_abduct"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_started"
-timer_id = "kanoth_repel"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_started"
-timer_id = "kanoth_p_s"
-
+# -- Timers: Phase 2
 [[boss.timer]]
-id = "kanoth_burn_stun"
-name = "Shield Down"
-duration_secs = 10.0
-color = [255, 0, 0, 255]
-icon_ability_id = 4602461184590088
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4602435414786048]
-source = "any"
-target = "any"
+id = "kanoth_surging_growth"
+name = "Surging Growth"
+trigger = { type = "ability_cast", abilities = [4601829824397312] }
+cancel_trigger = { type = "effect_removed", effects = [4601829824397312] }
+duration_secs = 60.0
+color = [0, 120, 60, 255]
+icon_ability_id = 4601829824397312
+difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "kanoth_fp_p2_1st"
 name = "Fire Probe"
-duration_secs = 24.0
+trigger = { type = "phase_entered", phase_id = "kanoth_p2_1" }
+duration_secs = 3.0
 color = [107, 54, 0, 255]
 icon_ability_id = 4602448299687936
-difficulties = ["story", "veteran", "master"]
-show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p2"
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Probe.mp3" }
 
 [[boss.timer]]
 id = "kanoth_p2_rng_g"
 name = "Random Growth"
+trigger = { type = "phase_entered", phase_id = "kanoth_p2_1" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "kanoth_p3" },
+  { type = "phase_entered", phase_id = "kanoth_p3_story" },
+] }
 duration_secs = 6.0
 color = [254, 245, 1, 255]
 icon_ability_id = 4483095453499392
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p2_1"
-
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p3"
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/RNGGrowth.mp3" }
 
 [[boss.timer]]
 id = "kanoth_gs_p2_1st"
 name = "Growth Seed"
+trigger = { type = "phase_entered", phase_id = "kanoth_p2_1" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "kanoth_p3" },
+  { type = "phase_entered", phase_id = "kanoth_p3_story" },
+] }
 duration_secs = 12.0
 color = [255, 128, 0, 255]
 icon_ability_id = 4481819848212480
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p2_1"
-
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p3"
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/GrowthSeed.mp3" }
 
 [[boss.timer]]
 id = "kanoth_repel_p2_1st"
 name = "Repel"
+trigger = { type = "phase_entered", phase_id = "kanoth_p2_1" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "kanoth_p3" },
+  { type = "phase_entered", phase_id = "kanoth_p3_story" },
+] }
 duration_secs = 30.0
 color = [201, 64, 64, 255]
 icon_ability_id = 4483082568597504
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p2_1"
-
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p3"
+audio = { enabled = false, file = "mechanic-sounds/Knockback.mp3" }
 
 [[boss.timer]]
 id = "kanoth_beckon_p2_1st"
-name = "Monstrosity + SoE"
-duration_secs = 45.0
+name = "Monstrosity"
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "phase_entered", phase_id = "kanoth_p2_1" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "kanoth_p3" },
+  { type = "phase_entered", phase_id = "kanoth_p3_story" },
+  { type = "ability_cast", abilities = [4601305838387200] },
+] }
+duration_secs = 49.5
+window_gcds = 3
 color = [0, 173, 12, 255]
 icon_ability_id = 4602615803412480
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p2_1"
-
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p3"
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 
 [[boss.timer]]
 id = "kanoth_beckon"
 name = "Monstrosity"
+trigger = { type = "ability_cast", abilities = [4601305838387200] }
+conditions = [{ type = "phase_active", phase_ids = ["kanoth_p2_1"] }]
+cancel_trigger = { type = "timer_started", timer_id = "kanoth_p_s" }
 duration_secs = 63.0
+can_be_refreshed = true
 color = [0, 173, 12, 255]
 icon_ability_id = 4602615803412480
-difficulties = ["story", "veteran", "master"]
-can_be_refreshed = true
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4601305838387200]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "phase_active"
-phase_ids = ["kanoth_p2_1"]
-
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 
 [[boss.timer]]
 id = "kanoth_dg_p2"
 name = "Directional Growth"
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "ability_cast", abilities = [4483121223303168, 4483095453499392] }
+conditions = [{ type = "phase_active", phase_ids = ["kanoth_p2_1"] }]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "kanoth_p_s" },
+  { type = "ability_cast", abilities = [4485088318324736] },
+] }
 duration_secs = 18.0
+window_gcds = 2
+can_be_refreshed = true
 color = [254, 245, 1, 255]
 icon_ability_id = 4485088318324736
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4483121223303168, 4483095453499392]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "phase_active"
-phase_ids = ["kanoth_p2_1"]
-
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/DirectionalGrowth.mp3" }
 
 [[boss.timer]]
 id = "kanoth_lg_vg_p2"
 name = "Random Growth"
+trigger = { type = "ability_cast", abilities = [4485088318324736] }
+conditions = [{ type = "phase_active", phase_ids = ["kanoth_p2_1"] }]
+cancel_trigger = { type = "timer_started", timer_id = "kanoth_p_s" }
 duration_secs = 18.0
 color = [254, 245, 1, 255]
 icon_ability_id = 4483095453499392
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/RNGGrowth.mp3" }
 
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4485088318324736]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "phase_active"
-phase_ids = ["kanoth_p2_1"]
-
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
+# -- Timers: Phase 3
+[[boss.timer]]
+id = "kanoth_apparitions_loop"
+name = "Apparitions (Loop)"
+display_text = "Apparitions"
+trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "kanoth_p3" },
+  { type = "phase_entered", phase_id = "kanoth_p3_story" },
+] }
+cancel_trigger = { type = "phase_entered", phase_id = "kanoth_p4" }
+duration_secs = 12.0
+color = [255, 0, 0, 255]
+icon_ability_id = 4498608875372544
+difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "kanoth_p3"
 name = "Kanoth Reveals"
+trigger = { type = "ability_cast", abilities = [4498608875372544] }
+cancel_trigger = { type = "timer_started", timer_id = "kanoth_p_s" }
 duration_secs = 16.0
-color = [245, 0, 0, 255]
-icon_ability_id = 813445331025920
-difficulties = ["story", "veteran", "master"]
 can_be_refreshed = true
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4498608875372544]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "timer_started"
-timer_id = "kanoth_p_s"
+color = [245, 0, 0, 255]
+icon_ability_id = 4498608875372544
+difficulties = ["story", "veteran"]
 
 [[boss.timer]]
 id = "kanoth_soe_p3_1st"
 name = "Seed of Echoes"
+trigger = { type = "phase_entered", phase_id = "kanoth_p3_1" }
+cancel_trigger = { type = "phase_entered", phase_id = "kanoth_p4" }
 duration_secs = 9.0
 color = [161, 0, 219, 255]
 icon_ability_id = 4484697476300800
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p3_1"
-
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p4"
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/SeedofEchoes.mp3" }
 
 [[boss.timer]]
 id = "kanoth_cg_p3_1st"
 name = "Creeping Growth"
+trigger = { type = "phase_entered", phase_id = "kanoth_p3_1" }
+cancel_trigger = { type = "phase_entered", phase_id = "kanoth_p4" }
 duration_secs = 15.0
 color = [0, 17, 255, 255]
 icon_ability_id = 4485827052699648
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p3_1"
-
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p4"
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/CreepingGrowth.mp3" }
 
 [[boss.timer]]
 id = "kanoth_gs_p3_2nd"
 name = "Growth Seed"
-duration_secs = 13.0
+trigger = { type = "phase_entered", phase_id = "kanoth_p3_1" }
+cancel_trigger = { type = "phase_entered", phase_id = "kanoth_p4" }
+duration_secs = 20.0
 color = [255, 128, 0, 255]
 icon_ability_id = 4481819848212480
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4481819848212480]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "counter_compare"
-counter_id = "kanoth_p3_f_b"
-operator = "gt"
-value = 0
-
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p4"
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/GrowthSeed.mp3" }
 
 [[boss.timer]]
 id = "kanoth_repel_p3_1st"
 name = "Repel"
+trigger = { type = "phase_entered", phase_id = "kanoth_p3_1" }
+cancel_trigger = { type = "phase_entered", phase_id = "kanoth_p4" }
 duration_secs = 24.0
 color = [201, 64, 64, 255]
 icon_ability_id = 4483082568597504
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p3_1"
-
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p4"
+audio = { enabled = false, file = "mechanic-sounds/Knockback.mp3" }
 
 [[boss.timer]]
 id = "kanoth_beckon_p3"
 name = "Monstrosity"
+trigger = { type = "phase_entered", phase_id = "kanoth_p3_1" }
+cancel_trigger = { type = "phase_entered", phase_id = "kanoth_p4" }
 duration_secs = 67.0
 color = [0, 173, 12, 255]
 icon_ability_id = 4602615803412480
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p3_1"
-
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p4"
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 
 [[boss.timer]]
 id = "kanoth_apparitions"
 name = "Apparitions"
-duration_secs = 90.0
+trigger = { type = "phase_entered", phase_id = "kanoth_p3_1" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "kanoth_p4" },
+  { type = "phase_entered", phase_id = "kanoth_p3" },
+  { type = "phase_entered", phase_id = "kanoth_p3_story" },
+] }
+duration_secs = 102.0
 color = [255, 0, 0, 255]
 icon_ability_id = 4498608875372544
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p3_1"
-
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p4"
-
-[[boss.timer]]
-id = "kanoth_gs_b_1st"
-name = "Growth Seed "
-duration_secs = 8.0
-color = [255, 128, 0, 255]
-icon_ability_id = 4481819848212480
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "phase_entered"
-phase_id = "kanoth_p5"
-
-[[boss.timer]]
-id = "kanoth_p_s"
-name = "Phase Swap"
-duration_secs = 30.0
-is_alert = true
-color = [255, 0, 0, 255]
-difficulties = ["story", "veteran", "master"]
-roles = ["Tank", "Healer", "Dps"]
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "phase_entered"
-phase_id = "kanoth_p2"
-
-[[boss.timer.trigger.conditions]]
-type = "phase_entered"
-phase_id = "kanoth_p3"
-
-[[boss.timer.trigger.conditions]]
-type = "phase_entered"
-phase_id = "kanoth_p4"
-
-[[boss.timer.trigger.conditions]]
-type = "phase_entered"
-phase_id = "kanoth_p5"
-
-[[boss.timer.trigger.conditions]]
-type = "phase_entered"
-phase_id = "kanoth_p2_1"
-
-[[boss.timer.trigger.conditions]]
-type = "phase_entered"
-phase_id = "kanoth_p3_1"
 
 [[boss.timer]]
 id = "kanoth_p3_cg"
 name = "Creeping Growth"
+trigger = { type = "ability_cast", abilities = [4485827052699648] }
+conditions = [{ type = "counter_compare", counter_id = "kanoth_cg_b", operator = "lte", value = 1 }]
+cancel_trigger = { type = "phase_entered", phase_id = "kanoth_p4" }
 duration_secs = 28.5
+can_be_refreshed = true
 color = [0, 17, 255, 255]
 icon_ability_id = 4485827052699648
-difficulties = ["story", "veteran", "master"]
-can_be_refreshed = true
+difficulties = ["story", "veteran"]
 show_at_secs = 15.0
-roles = ["Tank", "Healer", "Dps"]
+audio = { enabled = false, file = "mechanic-sounds/CreepingGrowth.mp3" }
 
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4485827052699648]
-source = "any"
-target = "any"
+# -- Timers: Burn
+[[boss.timer]]
+id = "kanoth_burn_stun"
+name = "Shield Down"
+trigger = { type = "ability_cast", abilities = [4602435414786048] }
+duration_secs = 10.0
+color = [255, 0, 0, 255]
+icon_ability_id = 4602435414786048
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Shield Down.mp3" }
 
-[[boss.timer.conditions]]
-type = "counter_compare"
-counter_id = "kanoth_cg_b"
-operator = "lte"
-value = 1
+[[boss.timer]]
+id = "kanoth_gs_b_1st"
+name = "Growth Seed"
+trigger = { type = "phase_entered", phase_id = "kanoth_p5" }
+duration_secs = 8.0
+color = [255, 128, 0, 255]
+icon_ability_id = 4481819848212480
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/GrowthSeed.mp3" }
 
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "kanoth_p4"
+# -- Alerts
+[[boss.timer]]
+id = "kanoth_p_s"
+name = "Phase Swap"
+trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "kanoth_p2" },
+  { type = "phase_entered", phase_id = "kanoth_p2_story" },
+  { type = "phase_entered", phase_id = "kanoth_p2_1" },
+  { type = "phase_entered", phase_id = "kanoth_p3" },
+  { type = "phase_entered", phase_id = "kanoth_p3_story" },
+  { type = "phase_entered", phase_id = "kanoth_p3_1" },
+  { type = "phase_entered", phase_id = "kanoth_p4" },
+  { type = "phase_entered", phase_id = "kanoth_p5" },
+] }
+duration_secs = 30.0
+is_alert = true
+color = [255, 0, 0, 255]
+difficulties = ["story", "veteran"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Add Encounter: Hallway
@@ -1658,7 +1461,7 @@ target = "local_player"
 [[boss.challenges]]
 id = "dominique_burn"
 name = "Burn"
-description = "Starts when Lady Dominique drops below 25% HP, the game's trigger, so it is the same in every log. Parsely starts on her Unify cast about one GCD later, which players who never hit her with a direct ability don't log, so burn numbers differ slightly between the two."
+description = "Starts when Lady Dominique drops below 25% HP. Parsely starts on her Unify cast about one GCD later."
 metric = "damage"
 columns = "total_per_second"
 
