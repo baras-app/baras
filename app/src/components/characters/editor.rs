@@ -1,14 +1,17 @@
 //! Add / edit one character: the fields the logs cannot know, plus manual
 //! lockout marks for kills made without logging.
 
+use std::collections::BTreeMap;
+
 use dioxus::prelude::*;
 
 use baras_types::characters::{
-    CHARACTER_NOTE_MAX, CLASSES, CREW_SKILLS, CharacterRecord, CharacterRow, Faction, Lockout, ManualLock,
+    CHARACTER_NOTE_MAX, CLASSES, CREW_SKILLS, CharacterRecord, CharacterRow, Faction, IconLabel, Lockout, ManualLock,
     OperationRef, TimerCount,
 };
 
 use crate::api;
+use crate::components::class_icons::get_class_icon;
 use crate::components::{NumberInput, ToastSeverity, use_toast};
 
 use super::lockouts::{tier_short, until};
@@ -28,6 +31,8 @@ pub struct EditTarget {
     pub previous_key: Option<String>,
     pub lockouts: Vec<Lockout>,
     pub timers: Vec<TimerCount>,
+    /// The row's classes, logged ones included
+    pub classes: Vec<String>,
 }
 
 impl From<&CharacterRow> for EditTarget {
@@ -58,6 +63,7 @@ impl From<&CharacterRow> for EditTarget {
             previous_key: Some(row.key.clone()),
             lockouts: row.lockouts.clone(),
             timers: row.timers.clone(),
+            classes: row.classes.iter().map(|c| c.name.clone()).collect(),
         }
     }
 }
@@ -82,6 +88,7 @@ pub fn CharacterEditor(
     operations: Vec<OperationRef>,
     /// Operations with a timed run, for the timers section
     timer_operations: Vec<OperationRef>,
+    class_disciplines: BTreeMap<String, Vec<IconLabel>>,
     on_close: EventHandler<()>,
     /// Something was written; the roster should reload
     on_saved: EventHandler<()>,
@@ -141,6 +148,13 @@ pub fn CharacterEditor(
         }
     };
 
+    // Assigned styles, else the ones the logs showed
+    let mut styles: Vec<String> = rec.read().classes.iter().filter(|c| !c.is_empty()).cloned().collect();
+    if styles.is_empty() {
+        styles = target.classes.clone();
+    }
+    styles.dedup();
+
     rsx! {
         div { class: "modal-overlay", onclick: move |_| on_close.call(()),
             div { class: "modal-content character-editor", onclick: move |e| e.stop_propagation(),
@@ -178,6 +192,38 @@ pub fn CharacterEditor(
                                 select { onchange: move |e| set_slot(&mut rec.write().classes, i, e.value()),
                                     option { value: "", "—" }
                                     for c in CLASSES.iter() { option { value: "{c}", selected: slot(&rec.read().classes, i) == *c, "{c}" } }
+                                }
+                            }
+                        }
+                    }
+                    if !styles.is_empty() {
+                        div { class: "form-row span-2",
+                            label { "Disciplines geared" }
+                            div { class: "char-icons",
+                                for style in styles.iter() {
+                                    span { class: "char-gear-group", key: "{style}",
+                                        for d in class_disciplines.get(style).into_iter().flatten() {
+                                            {
+                                                let on = rec.read().geared.contains(&d.name);
+                                                let name = d.name.clone();
+                                                rsx! {
+                                                    button {
+                                                        r#type: "button",
+                                                        class: if on { "char-gear active" } else { "char-gear" },
+                                                        title: "{d.name}",
+                                                        "aria-pressed": "{on}",
+                                                        onclick: move |_| {
+                                                            let geared = &mut rec.write().geared;
+                                                            if !geared.remove(&name) {
+                                                                geared.insert(name.clone());
+                                                            }
+                                                        },
+                                                        if let Some(src) = get_class_icon(&d.icon) { img { src: *src, alt: "{d.name}" } }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

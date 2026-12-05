@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use hashbrown::HashMap;
 
 use baras_types::characters::{
-    CharacterRecord, CharacterRoster, CharacterRow, IconLabel, OperationRef, TierBosses, TimerCount, character_key,
-    operation_key,
+    CLASSES, CharacterRecord, CharacterRoster, CharacterRow, IconLabel, OperationRef, TierBosses, TimerCount,
+    character_key, operation_key,
 };
 use baras_types::history::{PullFilter, PullRow};
 
@@ -51,6 +51,17 @@ fn logged_classes(rows: &[&PullRow]) -> Vec<Class> {
         }
     }
     classes
+}
+
+fn disciplines_of(class: Class) -> Vec<IconLabel> {
+    Discipline::all()
+        .iter()
+        .filter(|d| d.class() == class)
+        .map(|d| IconLabel {
+            name: d.name().to_string(),
+            icon: d.icon_name().to_string(),
+        })
+        .collect()
 }
 
 fn iso_local(ms: i64) -> String {
@@ -197,19 +208,7 @@ pub fn roster(
                     })
                     .collect(),
                 classes_auto,
-                disciplines: classes
-                    .iter()
-                    .map(|c| {
-                        Discipline::all()
-                            .iter()
-                            .filter(|d| d.class() == *c)
-                            .map(|d| IconLabel {
-                                name: d.name().to_string(),
-                                icon: d.icon_name().to_string(),
-                            })
-                            .collect()
-                    })
-                    .collect(),
+                disciplines: classes.iter().map(|c| disciplines_of(*c)).collect(),
                 geared: r.geared.clone(),
                 geared_roles: r
                     .geared
@@ -303,6 +302,11 @@ pub fn roster(
     timer_operations.sort_by_key(|o| release_rank(o.area_id).unwrap_or(usize::MAX));
     CharacterRoster {
         rows,
+        class_disciplines: CLASSES
+            .iter()
+            .filter_map(|n| Class::from_name(n))
+            .map(|c| (c.name().to_string(), disciplines_of(c)))
+            .collect(),
         servers,
         operations,
         timer_operations,

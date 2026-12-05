@@ -318,6 +318,11 @@ span.char-gear {
   filter: grayscale(1);
 }
 
+button.char-gear img {
+  width: 24px;
+  height: 24px;
+}
+
 button.char-gear:hover img {
   opacity: 0.7;
 }

@@ -245,7 +245,7 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
                 }
                 button {
                     class: "btn btn-xs characters-add",
-                    onclick: move |_| editing.set(Some(EditTarget { record: CharacterRecord::default(), previous_key: None, lockouts: Vec::new(), timers: Vec::new() })),
+                    onclick: move |_| editing.set(Some(EditTarget { record: CharacterRecord::default(), previous_key: None, lockouts: Vec::new(), timers: Vec::new(), classes: Vec::new() })),
                     i { class: "fa-solid fa-plus" }
                     " Add character"
                 }
@@ -316,6 +316,7 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
                     servers: data.servers.clone(),
                     operations: data.operations.clone(),
                     timer_operations: data.timer_operations.clone(),
+                    class_disciplines: data.class_disciplines.clone(),
                     on_close: move |_| editing.set(None),
                     on_saved: reload,
                 }

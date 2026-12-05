@@ -235,6 +235,9 @@ pub fn operation_key(area_id: i64, name: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct CharacterRoster {
     pub rows: Vec<CharacterRow>,
+    /// Every class with its disciplines, for the editor
+    #[serde(default)]
+    pub class_disciplines: BTreeMap<String, Vec<IconLabel>>,
     /// Servers seen on any row, sorted
     pub servers: Vec<String>,
     /// Operations seen in any log, sorted by name
