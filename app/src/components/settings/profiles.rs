@@ -1,8 +1,8 @@
-//! Profile list, create/rename/delete, and per-role default profiles.
+//! Profile list, create/rename/delete, and the conditions that switch profiles automatically.
 
 use dioxus::prelude::*;
-use std::collections::HashMap;
 
+use super::profile_auto_switch::{AutoSwitchEditor, ProfileConditions, summary};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::{MAX_PROFILES, OverlaySettings};
@@ -24,9 +24,28 @@ pub fn ProfilesSection(
     let mut overwriting_profile: Signal<Option<String>> = use_signal(|| None);
     let mut toast = use_toast();
 
-    let mut role_defaults: Signal<HashMap<String, String>> = use_signal(HashMap::new);
-    use_future(move || async move {
-        role_defaults.set(api::get_default_profiles_per_role().await);
+    // Conditions and default flag of every profile; reloaded whenever the list changes
+    let mut profiles: Signal<Vec<ProfileConditions>> = use_signal(Vec::new);
+    let mut editing_conditions: Signal<Option<String>> = use_signal(|| None);
+    let reload_profiles = move || {
+        spawn(async move {
+            if let Some(config) = api::get_config().await {
+                profiles.set(config.profiles.into_iter().map(ProfileConditions::from).collect());
+            }
+        });
+    };
+    use_effect(move || {
+        let _ = profile_names.read();
+        reload_profiles();
+    });
+    let characters = use_resource(|| async move {
+        let mut names: Vec<String> = api::get_character_roster()
+            .await
+            .map(|roster| roster.rows.into_iter().map(|row| row.name).collect())
+            .unwrap_or_default();
+        names.sort();
+        names.dedup();
+        names
     });
 
     rsx! {
@@ -81,9 +100,35 @@ pub fn ProfilesSection(
                                                 },
                                             }
                                         } else {
-                                            span { class: "profile-name", "{profile_name}" }
+                                            {
+                                                let info = profiles.read().iter().find(|p| p.name == profile_name).cloned();
+                                                let rule_summary = info.as_ref().map(|p| summary(&p.rule)).unwrap_or_default();
+                                                let is_default = info.as_ref().is_some_and(|p| p.is_default);
+                                                rsx! {
+                                                    span { class: "profile-name", title: "{rule_summary}", "{profile_name}" }
+                                                    if is_default {
+                                                        span { class: "auto-switch-tag", title: "Loads when no profile's conditions match", "Default" }
+                                                    }
+                                                    if !rule_summary.is_empty() {
+                                                        span { class: "auto-switch-tag", title: "{rule_summary}", "Auto" }
+                                                    }
+                                                }
+                                            }
                                         }
                                         div { class: "profile-actions",
+                                            // Auto-switch conditions, edited below the list
+                                            button {
+                                                class: if editing_conditions().as_ref() == Some(&profile_name) { "btn btn-small btn-rename active" } else { "btn btn-small btn-rename" },
+                                                title: "Auto-switch conditions",
+                                                onclick: {
+                                                    let pname = profile_name.clone();
+                                                    move |_| {
+                                                        let open = editing_conditions().as_ref() == Some(&pname);
+                                                        editing_conditions.set((!open).then(|| pname.clone()));
+                                                    }
+                                                },
+                                                i { class: "fa-solid fa-wand-magic-sparkles" }
+                                            }
                                             // Load button
                                             button {
                                                 class: "btn btn-small btn-load",
@@ -276,6 +321,18 @@ pub fn ProfilesSection(
                     }
                 }
 
+                // Conditions of the profile picked in the list
+                if let Some(editing) = editing_conditions()
+                    && let Some(profile) = profiles.read().iter().find(|p| p.name == editing).cloned()
+                {
+                    AutoSwitchEditor {
+                        profile,
+                        profiles: profiles(),
+                        characters: characters().unwrap_or_default(),
+                        on_changed: move |_| reload_profiles(),
+                    }
+                }
+
                 if profile_names().len() >= MAX_PROFILES {
                     p { class: "hint hint-warning compact", "Maximum {MAX_PROFILES} profiles" }
                 }
@@ -283,54 +340,6 @@ pub fn ProfilesSection(
                     p { class: "profile-status", "{profile_status}" }
                 }
 
-            }
-        }
-
-        // Role default profiles, in their own card
-        if !profile_names().is_empty() {
-            div { class: "settings-section",
-                h4 { "Role Defaults" }
-                p { class: "hint", "Auto-switch profile when your role changes" }
-                div { class: "role-defaults-section",
-                    for (role, label) in [("Tank", "Tank"), ("Healer", "Healer"), ("Dps", "DPS")] {
-                        {
-                            let current_default = role_defaults().get(role).cloned().unwrap_or_default();
-                            let role_key = role.to_string();
-                            rsx! {
-                                div { class: "role-default-row",
-                                    label { class: "role-default-label", "{label}" }
-                                    select {
-                                        class: "role-default-select",
-                                        value: "{current_default}",
-                                        onchange: {
-                                            let role_key = role_key.clone();
-                                            move |e: Event<FormData>| {
-                                                let selected = e.value();
-                                                let role = role_key.clone();
-                                                spawn(async move {
-                                                    let profile = if selected.is_empty() { None } else { Some(selected.as_str()) };
-                                                    if let Err(err) = api::set_default_profile_for_role(&role, profile).await {
-                                                        toast.show(format!("Failed to set default: {}", err), ToastSeverity::Normal);
-                                                    } else {
-                                                        role_defaults.set(api::get_default_profiles_per_role().await);
-                                                    }
-                                                });
-                                            }
-                                        },
-                                        option { value: "", "None" }
-                                        for pname in profile_names().iter() {
-                                            option {
-                                                value: "{pname}",
-                                                selected: current_default == *pname,
-                                                "{pname}"
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
     }

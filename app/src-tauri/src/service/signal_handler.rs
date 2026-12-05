@@ -167,7 +167,7 @@ impl SignalHandler for CombatSignalHandler {
                 }
             }
             GameSignal::PlayerInitialized { entity_id, name, .. } => {
-                self.profile_context.set_character(&resolve(*name));
+                self.profile_context.set_character(resolve(*name));
                 // Emitted only for the local player, before the paired
                 // DisciplineChanged. Adopting the ID here corrects the stale seed
                 // restored from SharedState when a new log file belongs to a

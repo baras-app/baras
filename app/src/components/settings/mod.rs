@@ -21,6 +21,7 @@ mod notes;
 mod operation_timer;
 mod overrides;
 mod personal;
+mod profile_auto_switch;
 mod profiles;
 mod pvp_scorecard;
 mod raid;

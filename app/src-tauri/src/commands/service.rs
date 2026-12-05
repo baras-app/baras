@@ -577,17 +577,29 @@ pub async fn rename_profile(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Role Default Profile Commands
+// Profile Auto-Switch Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Set the conditions that load a profile automatically
 #[tauri::command]
-pub async fn get_default_profiles_per_role() -> Result<std::collections::HashMap<String, String>, String> {
-    Ok(Default::default())
+pub async fn set_profile_match(
+    name: String,
+    rule: baras_types::ProfileMatch,
+    handle: State<'_, ServiceHandle>,
+) -> Result<(), String> {
+    let dir = profiles_dir()?;
+    let mut config = handle.shared.config.write().await;
+    config.set_profile_match(&name, rule).map_err(|e| e.to_string())?;
+    config.write_profiles(&dir).map_err(|e| e.to_string())
 }
 
+/// Make a profile the one that loads when no conditions match
 #[tauri::command]
-pub async fn set_default_profile_for_role(_role: String, _profile_name: Option<String>) -> Result<(), String> {
-    Err("Role defaults moved into profile match conditions".into())
+pub async fn set_default_profile(name: String, handle: State<'_, ServiceHandle>) -> Result<(), String> {
+    let dir = profiles_dir()?;
+    let mut config = handle.shared.config.write().await;
+    config.set_default_profile(&name).map_err(|e| e.to_string())?;
+    config.write_profiles(&dir).map_err(|e| e.to_string())
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

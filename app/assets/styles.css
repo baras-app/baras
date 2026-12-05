@@ -2877,39 +2877,48 @@ details[open] .collapsible-summary::before {
   color: var(--color-success);
 }
 
-/* ─── Role Default Profiles ─── */
+/* ─── Profile Auto-Switch ─── */
 
-.role-defaults-section {
+.auto-switch-tag {
+  flex-shrink: 0;
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--border-accent-medium);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  color: var(--text-accent);
+}
+
+.profile-actions .btn-rename.active {
+  background: var(--blue-alpha-10);
+  border-color: var(--border-accent-medium);
+  color: var(--text-accent);
+}
+
+.auto-switch-editor {
+  margin-bottom: 0.6em;
+  padding: 0.6em 0.7em;
+  background: var(--bg-light);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+}
+
+.auto-switch-editor h5 {
+  margin: 0 0 0.3em;
+  font-size: 0.85em;
+  color: var(--text-primary);
+}
+
+.auto-switch-grid {
   display: grid;
-  grid-template-columns: 3.5em 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
-  gap: 0.35em 0.5em;
+  gap: 0.35em 0.6em;
+  margin: 0.5em 0;
 }
 
-/* Rows flatten into the section grid so labels and selects align in columns */
-.role-default-row {
-  display: contents;
-}
-
-.role-default-label {
+.auto-switch-grid > label {
   font-size: 0.8em;
   color: var(--text-muted);
-}
-
-.role-default-select {
-  height: 2em;
-  padding: 0 0.4em;
-  background-color: var(--bg-card-input);
-  color: var(--text-primary);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-md);
-  font-size: 0.8em;
-  cursor: pointer;
-}
-
-.role-default-select:focus {
-  outline: none;
-  border-color: var(--swtor-blue);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
