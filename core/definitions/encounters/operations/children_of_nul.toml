@@ -1,17 +1,447 @@
 [area]
 name = "Children of Nul"
 id = 945872057663605
+area_type = "operation"
 
 [[boss]]
-id = "nul_acolyte"
-name = "Nul Acolyte"
+id = "kenox_oro"
+name = "Kenox Oro"
 difficulties = ["story", "veteran"]
 
 [[boss.entities]]
-name = "Nul Acolyte"
+name = "Kenox Oro"
 ids = [4922389003501568]
 is_boss = true
 triggers_encounter = true
+
+[[boss.counters]]
+id = "kenox_oro_radiance_claim"
+name = "Radiance's Claim Stacks"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "ability_cast"
+abilities = []
+source = "any"
+target = "any"
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[boss.counters.track_effect_stacks]
+effects = [4968658686181674]
+target = "any"
+aggregation = "max"
+
+[[boss.counters]]
+id = "kenox_oro_shadow_claim"
+name = "Shadow's Claim Stacks"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "ability_cast"
+abilities = []
+source = "any"
+target = "any"
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[boss.counters.track_effect_stacks]
+effects = [4968658686181682]
+target = "any"
+aggregation = "max"
+
+[[boss.counters]]
+id = "kenox_oro_jedi_side"
+name = "Jedi Side Tracker"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "effect_applied"
+effects = [4987792765485324]
+source = "any"
+target = "any"
+
+[boss.counters.reset_on]
+type = "any_of"
+
+[[boss.counters.reset_on.conditions]]
+type = "effect_applied"
+effects = [4987797060452620]
+source = "any"
+target = "any"
+
+[[boss.counters.reset_on.conditions]]
+type = "combat_end"
+
+[[boss.counters]]
+id = "kenox_oro_sith_side"
+name = "Sith Side Tracker"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "effect_applied"
+effects = [4987797060452620]
+source = "any"
+target = "any"
+
+[boss.counters.reset_on]
+type = "any_of"
+
+[[boss.counters.reset_on.conditions]]
+type = "effect_applied"
+effects = [4987792765485324]
+source = "any"
+target = "any"
+
+[[boss.counters.reset_on.conditions]]
+type = "combat_end"
+
+[[boss.timer]]
+id = "kenox_oro_split_forces_side_switch"
+name = "Split Forces After Side switch"
+display_text = "Split Forces"
+duration_secs = 11.1
+color = [29, 228, 31, 255]
+icon_ability_id = 4969234211799040
+difficulties = ["story", "veteran"]
+can_be_refreshed = true
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "counter_changes"
+counter_id = "kenox_oro_radiance_claim"
+
+[[boss.timer.trigger.conditions]]
+type = "counter_changes"
+counter_id = "kenox_oro_shadow_claim"
+
+[[boss.timer]]
+id = "kenox_oro_split_forces_after_venn_freeze_sm"
+name = "Split Forces After Venn/Freeze SM"
+display_text = "Split Forces"
+duration_secs = 7.1
+color = [29, 228, 31, 255]
+icon_ability_id = 4969234211799040
+difficulties = ["story"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4925593049104886, 4970050255585536, 4971841256948002]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "kenox_oro_split_forces_after_venn_freeze"
+name = "Split Forces After Venn/Freeze"
+display_text = "Split Forces"
+duration_secs = 8.1
+color = [29, 228, 31, 255]
+icon_ability_id = 4969234211799040
+difficulties = ["veteran"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4925593049104886, 4970050255585536, 4971841256948002]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "kenox_oro_split_forces_side_switch"
+
+[[boss.timer]]
+id = "kenox_oro_split_forces"
+name = "Split Forces"
+duration_secs = 40.0
+color = [29, 228, 31, 255]
+icon_ability_id = 4969234211799040
+difficulties = ["story", "veteran"]
+show_at_secs = 15.0
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [4969234211799040]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "timer_started"
+timer_id = "kenox_oro_split_forces_side_switch"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "timer_started"
+timer_id = "kenox_oro_split_forces_after_venn_freeze_sm"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "timer_started"
+timer_id = "kenox_oro_split_forces_after_venn_freeze"
+
+[[boss.timer]]
+id = "kenox_oro_deadly_dual_saber_throw"
+name = "Deadly Dual Saber Throw"
+duration_secs = 4.7
+color = [29, 28, 231, 255]
+icon_ability_id = 4984683209162752
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [4969234211799040]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "kenox_oro_dual_saber_throw"
+name = "Dual Saber Throw"
+duration_secs = 8.5
+color = [29, 28, 231, 255]
+icon_ability_id = 4968620031475712
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [4969234211799040]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "kenox_oro_freeze_after_split_forces"
+name = "Freeze"
+duration_secs = 13.0
+color = [129, 28, 231, 255]
+icon_ability_id = 4925593049104384
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [4969234211799040]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "kenox_oro_split_forces_side_switch"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "kenox_oro_sith_side"
+operator = "gte"
+value = 1
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "kenox_oro_freeze_tag"
+operator = "gte"
+value = 13.0
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "kenox_oro_freeze_tag_high_stacks"
+operator = "gte"
+value = 13.0
+
+[[boss.timer]]
+id = "kenox_oro_venn_diagram_after_split_forces"
+name = "Venn Diagram"
+duration_secs = 13.0
+color = [29, 228, 231, 255]
+icon_ability_id = 4925593049104384
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [4969234211799040]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "kenox_oro_jedi_side"
+operator = "gte"
+value = 1
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "kenox_oro_split_forces_side_switch"
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "kenox_oro_venn_diagram"
+operator = "gte"
+value = 13.0
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "kenox_oro_venn_diagram_high_stacks"
+operator = "gte"
+value = 13.0
+
+[[boss.timer]]
+id = "kenox_oro_freeze_tag"
+name = "Freeze"
+duration_secs = 60.0
+color = [129, 28, 231, 255]
+icon_ability_id = 4925593049104384
+difficulties = ["story", "veteran"]
+show_at_secs = 20.0
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4925593049104886]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "kenox_oro_shadow_claim"
+operator = "lt"
+value = 3
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "kenox_oro_split_forces_side_switch"
+
+[[boss.timer]]
+id = "kenox_oro_venn_diagram"
+name = "Venn Diagramm"
+duration_secs = 60.0
+color = [29, 228, 231, 255]
+icon_ability_id = 4924167119962112
+difficulties = ["story", "veteran"]
+show_at_secs = 20.0
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4970050255585536, 4971841256948002]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "kenox_oro_radiance_claim"
+operator = "lt"
+value = 3
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "kenox_oro_split_forces_side_switch"
+
+[[boss.timer]]
+id = "kenox_oro_freeze_tag_high_stacks"
+name = "Freeze"
+duration_secs = 50.0
+color = [129, 28, 231, 255]
+icon_ability_id = 4925593049104384
+difficulties = ["story", "veteran"]
+show_at_secs = 20.0
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4925593049104886]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "kenox_oro_shadow_claim"
+operator = "gte"
+value = 3
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "kenox_oro_split_forces_side_switch"
+
+[[boss.timer]]
+id = "kenox_oro_venn_diagram_high_stacks"
+name = "Venn Diagramm"
+duration_secs = 50.0
+color = [29, 228, 231, 255]
+icon_ability_id = 4924167119962112
+difficulties = ["story", "veteran"]
+show_at_secs = 20.0
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4970050255585536, 4971841256948002]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "kenox_oro_radiance_claim"
+operator = "gte"
+value = 3
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "kenox_oro_split_forces_side_switch"
+
+[[boss.timer]]
+id = "kenox_oro_high_stacks"
+name = "Boss At High Stacks"
+duration_secs = 10.0
+is_alert = true
+color = [150, 0, 0, 255]
+difficulties = ["veteran"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4987792765485330, 4987797060452626]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "kenox_oro_punishment_effect"
+name = "Stack Punishment Received"
+duration_secs = 10.0
+is_alert = true
+color = [150, 0, 0, 255]
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4968555606966533, 4968559901933841]
+source = "any"
+target = "local_player"
+
+[[boss.timer]]
+id = "kenox_oro_enrage"
+name = "Enrage"
+duration_secs = 480.0
+color = [255, 0, 0, 255]
+icon_ability_id = 3229914190839808
+difficulties = ["story", "veteran"]
+show_at_secs = 30.0
+
+[boss.timer.trigger]
+type = "combat_start"
 
 [[boss]]
 id = "force_beast"
