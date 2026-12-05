@@ -138,6 +138,9 @@ value = 1
 hp_percent = 5.0
 label = "Soft Enrage"
 difficulties = ["veteran", "master"]
+conditions = [
+  { type = "counter_compare", counter_id = "zt_enraged_or_dead", operator = "eq", value = 0 },
+]
 
 [[boss.entities]]
 name = "Toth"
@@ -249,6 +252,25 @@ value = 1
 hp_percent = 5.0
 label = "Soft Enrage"
 difficulties = ["veteran", "master"]
+conditions = [
+  { type = "counter_compare", counter_id = "zt_enraged_or_dead", operator = "eq", value = 0 },
+]
+
+# Either beast dying or enraging ends the soft enrage window.
+[[boss.counters]]
+id = "zt_enraged_or_dead"
+name = "Enraged or Dead"
+increment_on = { type = "any_of", conditions = [
+  { type = "entity_death", selector = ["Zorn", "Toth"] },
+  { type = "effect_applied", effects = [
+    2832496571973632, 2832500866940928, 2832715615305728, 2832745680076800,
+    2857149684252672, 2857153979219968, 2857342957780992, 2857347252748288,
+    2860418154364928, 2860426744299520, 2860555593318400, 2860559888285696,
+    2877726872567808, 2877731167535104, 2877838541717504, 2877842836684800,
+  ] },
+] }
+reset_on = { type = "combat_end" }
+initial_value = 0
 
 [[boss.counters]]
 id = "zorn_toth_below_90"
@@ -591,6 +613,9 @@ id = "zt_soft_enrage"
 name = "Soft Enrage"
 is_alert = true
 trigger = { type = "boss_hp_below", hp_percent = 5.0, selector = ["Toth"] }
+conditions = [
+  { type = "counter_compare", counter_id = "zt_enraged_or_dead", operator = "eq", value = 0 },
+]
 alert_text = "Soft Enrage"
 color = [219, 31, 28, 255]
 icon_ability_id = 2698025440903168
