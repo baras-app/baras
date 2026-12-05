@@ -7,7 +7,7 @@ use crate::{
     ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsAConfig,
     EffectsBConfig, EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides,
     NotesOverlayConfig, OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig,
-    PersonalOverlayConfig, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
+    PersonalOverlayConfig, ProfileMatch, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -23,12 +23,21 @@ pub const MAX_PROFILES: usize = 12;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OverlayProfile {
     pub name: String,
+    /// Conditions that load this profile automatically
+    #[serde(default, rename = "match")]
+    pub match_rule: ProfileMatch,
+    /// Loads when no profile's conditions match
+    #[serde(default)]
+    pub is_default: bool,
+    /// Position in the profile list; breaks ties between equal matches
+    #[serde(default)]
+    pub order: u16,
     pub settings: OverlaySettings,
 }
 
 impl OverlayProfile {
     pub fn new(name: String, settings: OverlaySettings) -> Self {
-        Self { name, settings }
+        Self { name, match_rule: ProfileMatch::default(), is_default: false, order: 0, settings }
     }
 }
 
