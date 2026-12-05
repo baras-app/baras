@@ -2936,12 +2936,13 @@ details[open] .collapsible-summary::before {
   color: var(--text-accent);
 }
 
-.profile-info p {
+.profile-info ul {
   margin: 0;
+  padding-left: 1.1em;
 }
 
-.profile-info p + p {
-  margin-top: 0.4em;
+.profile-info li + li {
+  margin-top: 0.15em;
 }
 
 .auto-switch-editor {

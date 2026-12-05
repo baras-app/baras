@@ -337,14 +337,12 @@ pub fn ProfilesSection(
 
                 div { class: "profile-info",
                     i { class: "fa-solid fa-circle-info" }
-                    div {
-                        p {
-                            "On each loading screen, the profile whose auto-switch conditions match best loads by itself. "
-                            "Character beats instance, instance beats group size, group size beats role. "
-                            "Group size only applies in flashpoints and operations. "
-                            "Equal matches go to the profile higher in the list; with no match, the default profile loads."
-                        }
-                        p { "Save as new copies the overlays, positions and styles on screen now into a new profile and makes it the active one." }
+                    ul {
+                        li { "Auto-switch: Character > Instance > Group size > Role" }
+                        li { "Group size: flashpoints and operations only" }
+                        li { "Tie: higher in the list wins" }
+                        li { "No match: Default profile" }
+                        li { "Save as new: copies the current overlays" }
                     }
                 }
 
