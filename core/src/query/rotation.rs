@@ -4,8 +4,13 @@
 
 use std::collections::HashMap;
 
+use super::channels::{channel_ids, classify_channels};
+use super::gcd_summary::gcd_summary;
 use super::*;
 use crate::game_data::{effect_id, is_off_gcd};
+
+/// Seconds past the range end still searched for a channel's ticks
+const CHANNEL_TAIL_SECS: f32 = 5.0;
 
 /// A damage or heal event to attribute to a rotation cycle.
 struct ValueEvent {
@@ -86,8 +91,25 @@ impl EncounterQuery<'_> {
             }
         }
 
-        // 3. Group into GCD slots and split into cycles
-        let slots = group_into_gcd_slots(&events);
+        // 3. Group into GCD slots, classify channel presses, split into cycles
+        let mut slots = group_into_gcd_slots(&events);
+        let presses: Vec<(f32, i64)> = slots
+            .iter()
+            .map(|s| (s.gcd_ability.time_secs, s.gcd_ability.ability_id))
+            .collect();
+        // Ticks of a channel pressed near the range end land after it
+        let tick_range = time_range.map(|tr| TimeRange::new(tr.start, tr.end + CHANNEL_TAIL_SECS));
+        let channel_events = self
+            .query_channel_events(
+                source_name,
+                &channel_ids(&presses),
+                &pre_combat_time_filter(tick_range.as_ref()),
+            )
+            .await?;
+        for (slot, channel) in slots.iter_mut().zip(classify_channels(&presses, &channel_events)) {
+            slot.channel = channel;
+        }
+        let summary = gcd_summary(&slots.iter().collect::<Vec<_>>());
         let mut cycles = split_into_cycles(slots, anchor_ability_id);
 
         // 4. Fetch damage/heal events to compute per-cycle stats
@@ -165,7 +187,11 @@ impl EncounterQuery<'_> {
             cycle.hit_count = hits;
         }
 
-        Ok(RotationAnalysis { cycles, abilities })
+        Ok(RotationAnalysis {
+            cycles,
+            abilities,
+            summary,
+        })
     }
 }
 
@@ -186,6 +212,7 @@ fn group_into_gcd_slots(events: &[RotationEvent]) -> Vec<GcdSlot> {
                 gcd_ability: event.clone(),
                 off_gcd: std::mem::take(&mut pending_off_gcd),
                 gcd_gap,
+                channel: None,
             });
         }
     }

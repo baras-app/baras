@@ -14,6 +14,7 @@ mod effects;
 mod enemies;
 pub mod error;
 mod gcd;
+mod gcd_summary;
 mod overview;
 mod pre_combat;
 mod raid_debuffs;

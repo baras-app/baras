@@ -6,7 +6,8 @@ use std::collections::HashMap;
 
 use baras_types::{ChannelOutcome, ChannelPress};
 
-use crate::game_data::{channel_secs, channel_ticks};
+use super::*;
+use crate::game_data::{channel_secs, channel_ticks, effect_id, effect_type_id};
 
 /// Hits this close together are one tick (several targets, both weapons),
 /// and a press's last tick may be logged this long after its end
@@ -23,9 +24,57 @@ pub(super) struct ChannelEvents {
     pub ends: HashMap<i64, Vec<(f32, bool)>>,
 }
 
+impl EncounterQuery<'_> {
+    /// Damage/heal lines and Cancel/Interrupt events of `ids` cast by
+    /// `source_name`, from the `log` table (pre-combat rows have negative
+    /// times) narrowed by `time_condition`
+    pub(super) async fn query_channel_events(
+        &self,
+        source_name: &str,
+        ids: &[i64],
+        time_condition: &str,
+    ) -> Result<ChannelEvents, String> {
+        let mut events = ChannelEvents::default();
+        if ids.is_empty() {
+            return Ok(events);
+        }
+        let ids: Vec<String> = ids.iter().map(i64::to_string).collect();
+        let sql = format!(
+            "{LOG_CTE} SELECT combat_time_secs, ability_id, effect_id FROM log \
+             WHERE ability_id IN ({}) AND source_name = '{}' AND {time_condition} AND ( \
+               (effect_type_id = {} AND effect_id IN ({}, {})) \
+               OR (effect_type_id = {} AND effect_id IN ({}, {}))) \
+             ORDER BY combat_time_secs ASC, line_number ASC",
+            ids.join(", "),
+            sql_escape(source_name),
+            effect_type_id::APPLYEFFECT,
+            effect_id::DAMAGE,
+            effect_id::HEAL,
+            effect_type_id::EVENT,
+            effect_id::ABILITYCANCEL,
+            effect_id::ABILITYINTERRUPT,
+        );
+        for batch in &self.sql(&sql).await? {
+            let (times, abilities, effects) = (col_f32(batch, 0)?, col_i64(batch, 1)?, col_i64(batch, 2)?);
+            for ((t, ability), effect) in times.into_iter().zip(abilities).zip(effects) {
+                match effect {
+                    effect_id::ABILITYCANCEL => events.ends.entry(ability).or_default().push((t, false)),
+                    effect_id::ABILITYINTERRUPT => events.ends.entry(ability).or_default().push((t, true)),
+                    _ => events.ticks.entry(ability).or_default().push(t),
+                }
+            }
+        }
+        Ok(events)
+    }
+}
+
 /// Ability ids among `presses` that are channels with a known tick count
 pub(super) fn channel_ids(presses: &[(f32, i64)]) -> Vec<i64> {
-    let mut ids: Vec<i64> = presses.iter().map(|p| p.1).filter(|id| channel_ticks(*id).is_some()).collect();
+    let mut ids: Vec<i64> = presses
+        .iter()
+        .map(|p| p.1)
+        .filter(|id| channel_ticks(*id).is_some())
+        .collect();
     ids.sort_unstable();
     ids.dedup();
     ids
@@ -163,7 +212,10 @@ mod tests {
 
     #[test]
     fn full_channel() {
-        let c = first(&[(0.0, INNERVATE), (2.6, OTHER)], &events(&[0.0, 0.85, 1.70, 2.55], &[]));
+        let c = first(
+            &[(0.0, INNERVATE), (2.6, OTHER)],
+            &events(&[0.0, 0.85, 1.70, 2.55], &[]),
+        );
         assert_eq!((c.outcome, c.ticks, c.full_ticks), (ChannelOutcome::Full, 4, 4));
         assert!((c.expected_secs - 2.55).abs() < 0.01);
     }
@@ -183,7 +235,10 @@ mod tests {
 
     #[test]
     fn last_tick_just_after_next_press() {
-        let c = first(&[(0.0, INNERVATE), (2.50, OTHER)], &events(&[0.0, 0.85, 1.70, 2.58], &[]));
+        let c = first(
+            &[(0.0, INNERVATE), (2.50, OTHER)],
+            &events(&[0.0, 0.85, 1.70, 2.58], &[]),
+        );
         assert_eq!((c.outcome, c.ticks), (ChannelOutcome::Full, 4));
     }
 
@@ -231,6 +286,9 @@ mod tests {
 
     #[test]
     fn non_channel_has_no_result() {
-        assert_eq!(classify_channels(&[(0.0, OTHER)], &ChannelEvents::default()), vec![None]);
+        assert_eq!(
+            classify_channels(&[(0.0, OTHER)], &ChannelEvents::default()),
+            vec![None]
+        );
     }
 }
