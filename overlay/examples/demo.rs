@@ -190,6 +190,7 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
                     return None;
                 }
                 Some(TimerEntry {
+                    key: 0,
                     name: name.to_string(),
                     // a dropped bar holds still where it was dropped
                     remaining_secs: if dropped { DROP_AT } else { remaining },
@@ -206,6 +207,7 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
             .collect::<Vec<_>>();
         let since_zero = elapsed % (HEAVE_SECS + HEAVE_LATE) - HEAVE_SECS;
         entries.push(TimerEntry {
+            key: 0,
             name: "Heave".to_string(),
             remaining_secs: (-since_zero).max(0.0),
             total_secs: HEAVE_SECS,

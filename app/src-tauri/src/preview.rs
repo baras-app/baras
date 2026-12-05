@@ -78,6 +78,7 @@ impl ActivePreview {
         let remaining_secs = self.remaining_secs();
         match data {
             OverlayData::TimersA(d) | OverlayData::TimersB(d) => d.entries.push(TimerEntry {
+                key: 0,
                 name: self.text.clone(),
                 remaining_secs,
                 total_secs: self.total_secs,

@@ -4,6 +4,7 @@ use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::timers::FiredAlert;
 use baras_overlay::{TimerData, TimerEntry};
+use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
@@ -14,6 +15,12 @@ pub(super) struct TimerDataBundle {
     pub(super) ability_queue: baras_overlay::AbilityQueueData,
     pub(super) countdowns: Vec<(String, u8, String)>,
     pub(super) alerts: Vec<FiredAlert>,
+}
+
+fn bar_key(definition_id: &str, target_entity_id: Option<i64>) -> u64 {
+    let mut hasher = std::hash::DefaultHasher::new();
+    (definition_id, target_entity_id).hash(&mut hasher);
+    hasher.finish()
 }
 
 /// Build timer data with audio events (countdowns and alerts).
@@ -153,6 +160,7 @@ pub(super) async fn build_timer_data_with_audio(
             && (timer.displays_on(TimerDisplayTarget::TimersA) || timer.displays_on(TimerDisplayTarget::TimersB))
         {
             let entry = TimerEntry {
+                key: bar_key(&timer.definition_id, timer.target_entity_id),
                 name: timer.name.clone(),
                 remaining_secs: remaining,
                 total_secs,

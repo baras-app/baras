@@ -11,11 +11,13 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{IconBarRow, ProgressBar, RowIcon, colors, darken_color};
+use crate::widgets::{IconBarRow, ProgressBar, ReadyPulses, RowIcon, colors, darken_color, lighten_color};
 
 /// A single timer entry for display
 #[derive(Debug, Clone)]
 pub struct TimerEntry {
+    /// Stable per running bar (definition and target), across data updates
+    pub key: u64,
     /// Timer display name
     pub name: String,
     /// Remaining time in seconds
@@ -148,6 +150,13 @@ const BASE_HEIGHT: f32 = 150.0;
 const BASE_BAR_HEIGHT: f32 = 18.0;
 const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
+/// The outline flashed as a timer enters its last seconds
+const FLASH_WIDTH: f32 = 2.0;
+/// A forecast has to move this far back out of the last seconds to flash again
+const FLASH_REARM_SECS: f32 = 1.5;
+/// How far the flash lightens the user's border color (0-1)
+const FLASH_LIGHTEN: f32 = 0.7;
+
 /// Above this perceived brightness (0-1) a bar is light, and its window outline turns dark
 const LIGHT_BAR: f32 = 0.6;
 
@@ -174,6 +183,7 @@ fn sample_timers(n: usize) -> Vec<TimerEntry> {
     const REMAINING: [f32; 3] = [45.0, 24.0, 6.0];
     (0..n)
         .map(|i| TimerEntry {
+            key: i as u64,
             name: format!("Timer {}", i + 1),
             remaining_secs: REMAINING[i % REMAINING.len()],
             total_secs: 60.0,
@@ -198,6 +208,10 @@ pub struct TimerOverlay {
     config: TimerOverlayConfig,
     data: TimerData,
     european_number_format: bool,
+    flashes: ReadyPulses,
+    /// Bars already in their last seconds. Tracked rather than read off the
+    /// time left: a forecast can jump a bar past the threshold, or start it inside
+    in_last_secs: Vec<u64>,
 }
 
 impl TimerOverlay {
@@ -211,6 +225,8 @@ impl TimerOverlay {
             config,
             data: TimerData::default(),
             european_number_format: false,
+            flashes: ReadyPulses::default(),
+            in_last_secs: Vec::new(),
         })
     }
 
@@ -235,9 +251,34 @@ impl TimerOverlay {
         self.data = data;
     }
 
+    /// Flashes follow the screen: only bars within `max_display` count, so one
+    /// still hidden flashes when it appears. One flash at a time, on the soonest
+    /// bar to arrive; any other arriving with or during it never flashes
+    fn start_flashes(&mut self) {
+        let under = self.config.emphasize_under_secs;
+        let max_display = self.config.max_display as usize;
+        let shown = || self.data.entries.iter().take(max_display);
+        self.in_last_secs
+            .retain(|key| shown().any(|e| e.key == *key && e.remaining_secs <= under + FLASH_REARM_SECS));
+        let mut soonest: Option<&TimerEntry> = None;
+        for entry in shown() {
+            if under > 0.0 && entry.remaining_secs <= under && !entry.dropped && !self.in_last_secs.contains(&entry.key)
+            {
+                self.in_last_secs.push(entry.key);
+                if soonest.is_none_or(|s| entry.remaining_secs < s.remaining_secs) {
+                    soonest = Some(entry);
+                }
+            }
+        }
+        if baras_types::TIMER_FLASH_ENABLED && !self.flashes.is_animating() {
+            self.flashes.start(soonest.map(|e| e.key));
+        }
+    }
+
     /// Render the overlay
     pub fn render(&mut self) {
         let width = self.frame.width() as f32;
+        self.flashes.prune();
 
         let padding = self.frame.edge_margin();
         let bar_height = self.frame.scaled(BASE_BAR_HEIGHT);
@@ -252,6 +293,7 @@ impl TimerOverlay {
         if self.config.sort_by_remaining {
             sort_entries(&mut self.data.entries);
         }
+        self.start_flashes();
 
         // Compute content height for dynamic background
         let max_display = self.config.max_display as usize;
@@ -353,6 +395,12 @@ impl TimerOverlay {
             if let Some(c) = border {
                 row.outline(&mut self.frame, y, 0.8 * scale, c);
             }
+            let flash = self.flashes.flash(entry.key);
+            if flash > 0.0 && !entry.dropped && crate::animation::is_enabled() {
+                let mut color = lighten_color(color_from_rgba(self.config.border_color), FLASH_LIGHTEN);
+                color.apply_opacity(flash);
+                row.outline(&mut self.frame, y, FLASH_WIDTH * scale, color);
+            }
 
             y += bar_height + entry_spacing;
         }
@@ -411,6 +459,7 @@ mod tests {
 
     fn entry(name: &str, remaining_secs: f32) -> TimerEntry {
         TimerEntry {
+            key: 0,
             name: name.into(),
             remaining_secs,
             total_secs: 30.0,

@@ -109,7 +109,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                 }
                 "Animations"
             }
-            p { class: "hint", "A glow when a cooldown comes off cooldown, and a flash when a timer enters its final seconds." }
+            p { class: "hint", "A glow when a cooldown comes off cooldown." }
             label { class: "settings-check",
                 input {
                     r#type: "checkbox",
