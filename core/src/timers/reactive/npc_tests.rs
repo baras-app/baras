@@ -528,3 +528,34 @@ fn a_higher_rival_ready_within_one_swing_of_an_idle_slot_is_a_near_tie() {
         );
     }
 }
+
+#[test]
+fn barrage_gate_holds_for_the_window_until_the_stage_leaves() {
+    // XRR-3: Allow Missile Attack opens a 9s hidden barrage that outranks everything; its logged side
+    // (Groundfire, not picked by priority) comes every 0.3s and must not push past the window
+    const G: i64 = 7;
+    const BARRAGE: i64 = 8;
+    const GROUNDFIRE: i64 = 9;
+    let mut m = started(json!({
+        "abilities": [
+            with(ab(A, 50, 10.0), json!({"stages": [4, 5]})),
+            with(ab(G, 110, 40.0), json!({"stages": [5]})),
+            with(ab(BARRAGE, 120, 0.0), json!({"stages": [5], "lockout": 0.25, "hidden": true,
+                "requires": {"ability": G, "window": 9.0}})),
+            with(ab(H, 1000, 3000.0), json!({"gate": "hp"})),
+            {"id": GROUNDFIRE, "cd": 0.0},
+        ],
+        "rules": [
+            {"on": {"kind": "combat_start"}, "steps": [{"stage": 5}]},
+            {"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 4}]},
+        ],
+    }));
+    m.on_cast(0.0, A, 100.0);
+    m.on_cast(15.0, G, 100.0);
+    m.on_cast(16.5, GROUNDFIRE, 100.0);
+    m.on_cast(16.8, GROUNDFIRE, 100.0);
+    assert_eq!(time(&mut m, A, 17.0), Some(24.25));
+    // health phase: stage 4 has no barrage, the window is over; the gate takes its own turn
+    m.on_cast(18.0, H, 100.0);
+    assert_eq!(time(&mut m, A, 18.0), Some(19.5));
+}

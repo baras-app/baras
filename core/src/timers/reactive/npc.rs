@@ -99,6 +99,11 @@ pub struct NpcModel {
     entered: Option<(f64, u8)>,
     /// Set when the model plays the turns forward
     forward: Option<forward::Forward>,
+    /// (gate, barrage): a hidden, cooldown-free ability that outranks every turn in its stages while
+    /// the gate's effect is up (XRR-3's missile barrage): the gate holds the NPC for the whole window
+    barrages: Vec<(usize, usize)>,
+    /// The open window: (when it closes, barrage index)
+    barrage: Option<(f64, usize)>,
 }
 
 /// How long a cast keeps the caster from picking its next ability
@@ -218,6 +223,20 @@ impl NpcModel {
                 });
         }
 
+        let barrages = (0..abilities.len())
+            .filter_map(|i| {
+                let a = &source.abilities[abilities[i].src];
+                let req = a.requires.as_ref().filter(|r| r.window > 0.0)?;
+                let outranks = !pushers.iter().any(|&p| {
+                    let rival = &source.abilities[abilities[p].src];
+                    rival.prio >= a.prio && (a.stages.is_empty() || rival.stages.iter().any(|s| a.stages.contains(s)))
+                });
+                (a.hidden && a.prio.is_some() && a.cd == 0.0 && outranks)
+                    .then(|| by_id.get(&req.ability).map(|&gate| (gate, i)))
+                    .flatten()
+            })
+            .collect();
+
         let mut rule_stages = Vec::new();
         for rule in source.rules.iter().filter(|r| r.on.kind != RuleKind::Spawn) {
             for step in &rule.steps {
@@ -245,6 +264,8 @@ impl NpcModel {
             entered: None,
             seq: 0,
             forward: None,
+            barrages,
+            barrage: None,
         };
         if model.data.forward.applies(master) {
             model.forward = Some(forward::Forward::new(&model));
@@ -325,6 +346,11 @@ impl NpcModel {
         self.advance(t, hp);
         let index = self.by_id.get(&ability_id).copied();
         let mut lockout = DEFAULT_LOCKOUT;
+        // inside an open barrage window a cast the AI does not pick by priority is the barrage's own
+        // logged turn (XRR-3's Groundfire): it holds the NPC for the barrage's lockout
+        let barrage_turn = self.barrage.filter(|&(end, b)| {
+            t <= end + JITTER && allowed(self.src(b), self.stage) && index.is_none_or(|i| self.src(i).prio.is_none())
+        });
         let mut takes_turn = true;
         if let Some(i) = index {
             let a = self.src(i);
@@ -346,6 +372,15 @@ impl NpcModel {
             // health-driven and cast inside a lockout: takes no turn
             takes_turn = !((a.gate.is_some() || a.hp.is_some()) && t < self.busy_until - JITTER);
             self.mark_cast(i, t);
+            if let Some(&(_, b)) = self.barrages.iter().find(|&&(gate, _)| gate == i)
+                && allowed(self.src(b), self.stage)
+                && let Some(req) = &self.src(b).requires
+            {
+                self.barrage = Some((t + req.window, b));
+            }
+        }
+        if let Some((_, b)) = barrage_turn {
+            lockout = hold(self.src(b));
         }
         if takes_turn {
             self.busy_until = self.busy_until.max(t + lockout);
@@ -466,6 +501,15 @@ impl NpcModel {
 
     // ─── Prediction ──────────────────────────────────────────────────────────
 
+    /// When the NPC can pick its next turn: its lockout, or the end of an open barrage window while
+    /// the stage still allows the barrage
+    fn free_at(&self) -> f64 {
+        match self.barrage {
+            Some((end, b)) if allowed(self.src(b), self.stage) => self.busy_until.max(end + hold(self.src(b))),
+            _ => self.busy_until,
+        }
+    }
+
     /// Future stage changes, firing pending rules with the current HP
     fn timeline(&self, hp: f64) -> Vec<(f64, u8)> {
         let mut out = Vec::new();
@@ -506,7 +550,7 @@ impl NpcModel {
             // usable only while the gate ability's effect is up: the gate paces it, not its own cooldown
             let gate = self.by_id.get(&req.ability).copied();
             let opened = gate.and_then(|g| self.last_cast[g]);
-            let base = now.max(self.busy_until);
+            let base = now.max(self.free_at());
             if let Some(opened) = opened
                 && opened + req.window > base
                 && last.is_none_or(|used| used < opened)
@@ -523,7 +567,7 @@ impl NpcModel {
             return f64::INFINITY;
         }
         let off_cooldown = last.map_or(now, |t| t + a.cast + a.cd).max(self.group_free[index]);
-        let t = self.mode_ready(index, now.max(self.busy_until).max(off_cooldown));
+        let t = self.mode_ready(index, now.max(self.free_at()).max(off_cooldown));
         if t.is_finite() {
             self.mode_ready(index, self.past_switches(t))
         } else {
@@ -589,7 +633,7 @@ impl NpcModel {
         // In an idle gap the NPC swings its filler, so a higher-priority rival ready within one swing
         // may go first: a near tie (Revan after Force Bond: Overcharge or Trail of Agony)
         let tied = !after_cast
-            && slot > self.busy_until + TIE_EPS
+            && slot > self.free_at() + TIE_EPS
             && self
                 .fillers
                 .iter()

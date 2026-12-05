@@ -133,7 +133,7 @@ impl NpcModel {
     /// Runs on the model's own state; the caller restores it
     fn play(&mut self, fwd: &Forward, index: usize, now: f64, hp: f64, timeline: &[(f64, u8)]) -> Option<f64> {
         let a = self.src(index);
-        let mut cursor = now.max(self.busy_until);
+        let mut cursor = now.max(self.free_at());
         // never usable from here: not allowed now and no coming stage allows it
         if !allowed(a, self.stage_at(timeline, cursor)) && !timeline.iter().any(|&(w, s)| w > cursor && allowed(a, s)) {
             return None;
