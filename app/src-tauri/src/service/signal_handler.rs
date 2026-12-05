@@ -4,8 +4,8 @@ use super::operation_timer::{AreaKind, secs_since};
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, raid_detection};
 use crate::state::MutexExt;
 use crate::state::SharedState;
-use baras_core::context::resolve;
-use baras_core::game_data::{Discipline, Role};
+use baras_core::context::{ProfileContextTracker, resolve};
+use baras_core::game_data::Discipline;
 use baras_core::{GameSignal, SignalHandler};
 use baras_overlay::{BossHealthData, NotesData};
 use std::sync::Arc;
@@ -25,8 +25,8 @@ pub(super) struct CombatSignalHandler {
     cmd_tx: mpsc::Sender<ServiceCommand>,
     /// Local player entity ID (set on first DisciplineChanged)
     local_player_id: Option<i64>,
-    /// Current role of the local player (for auto-switching profiles on role change)
-    current_role: Option<Role>,
+    /// Character, role and area of the local player, for profile auto-switching
+    profile_context: ProfileContextTracker,
     /// Whether we've already requested the process monitor for this tailing session
     monitor_requested: bool,
     /// Whether the active boss definition has is_final_boss = true.
@@ -46,7 +46,6 @@ impl CombatSignalHandler {
     ) -> Self {
         let last_id = shared.last_player_id.load(Ordering::SeqCst);
         let local_player_id = if last_id != 0 { Some(last_id) } else { None };
-        let current_role = Role::from_u8(shared.last_player_role.load(Ordering::SeqCst));
         Self {
             shared,
             trigger_tx,
@@ -54,7 +53,7 @@ impl CombatSignalHandler {
             overlay_tx,
             cmd_tx,
             local_player_id,
-            current_role,
+            profile_context: ProfileContextTracker::default(),
             monitor_requested: false,
             current_boss_is_final: false,
         }
@@ -106,9 +105,6 @@ impl SignalHandler for CombatSignalHandler {
             let id = self.shared.last_player_id.load(Ordering::SeqCst);
             if id != 0 {
                 self.local_player_id = Some(id);
-                if self.current_role.is_none() {
-                    self.current_role = Role::from_u8(self.shared.last_player_role.load(Ordering::SeqCst));
-                }
             }
         }
 
@@ -170,7 +166,8 @@ impl SignalHandler for CombatSignalHandler {
                     self.current_boss_is_final = false;
                 }
             }
-            GameSignal::PlayerInitialized { entity_id, .. } => {
+            GameSignal::PlayerInitialized { entity_id, name, .. } => {
+                self.profile_context.set_character(&resolve(*name));
                 // Emitted only for the local player, before the paired
                 // DisciplineChanged. Adopting the ID here corrects the stale seed
                 // restored from SharedState when a new log file belongs to a
@@ -180,9 +177,6 @@ impl SignalHandler for CombatSignalHandler {
                 if self.local_player_id != Some(*entity_id) {
                     self.local_player_id = Some(*entity_id);
                     self.shared.last_player_id.store(*entity_id, Ordering::SeqCst);
-                    // Force role re-evaluation so the DisciplineChanged that
-                    // follows fires AutoSwitchProfile for the new character
-                    self.current_role = None;
                     // A different character's casts must not linger
                     let _ = self.overlay_tx.try_send(OverlayUpdate::AbilityCastCleared);
                 }
@@ -220,13 +214,11 @@ impl SignalHandler for CombatSignalHandler {
                 if self.local_player_id == Some(*entity_id)
                     && let Some(discipline) = Discipline::from_guid(*discipline_id) {
                         let new_role = discipline.role();
-                        let role_changed = self.current_role != Some(new_role);
-                        self.current_role = Some(new_role);
                         self.shared.last_player_role.store(new_role.to_u8(), Ordering::SeqCst);
                         let _ = self.cmd_tx.try_send(ServiceCommand::ApplyAlacrityPreset);
-                        if role_changed {
-                            let role_name = format!("{:?}", new_role);
-                            let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile { role_name });
+                        // Follows every AreaEntered and PlayerInitialized: one switch per zone-in at most
+                        if let Some(context) = self.profile_context.set_role(new_role) {
+                            let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile { context });
                         }
                     }
             }
@@ -258,6 +250,7 @@ impl SignalHandler for CombatSignalHandler {
                 timestamp,
                 ..
             } => {
+                self.profile_context.set_area(*area_id, *difficulty_id);
                 // Note: Boss definitions are loaded synchronously in process_event via definition_loader
                 let current = self.shared.current_area_id.load(Ordering::SeqCst);
                 let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);

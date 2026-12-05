@@ -398,6 +398,7 @@ impl EventProcessor {
             if cache.player_initialized {
                 out.push(GameSignal::PlayerInitialized {
                     entity_id: cache.player.id,
+                    name: cache.player.name,
                     timestamp: event.timestamp,
                 });
             }

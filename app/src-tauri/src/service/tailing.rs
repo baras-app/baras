@@ -9,11 +9,12 @@ use super::signal_handler::CombatSignalHandler;
 use super::timer_data::build_timer_data_with_audio;
 use super::{CombatService, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
 use crate::audio::AudioEvent;
-use baras_core::context::ParsingSession;
+use baras_core::context::{ParsingSession, instance_context, resolve};
 use baras_core::effects::EffectAudio;
 use baras_core::encounter::PhaseType;
 use baras_core::game_data::{Difficulty, Discipline};
 use baras_core::{DisplayTarget, Reader};
+use baras_types::ProfileContext;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -291,7 +292,8 @@ impl CombatService {
                             .get(&cache.player.id)
                             .map(|p| p.discipline_id)
                             .unwrap_or(0);
-                        player_context = Some((cache.player.id, disc_id));
+                        let area = (cache.current_area.area_id, cache.current_area.difficulty_id);
+                        player_context = Some((cache.player.id, disc_id, cache.player.name, area));
                     }
 
                     // Check if there's an incomplete encounter (parquet file exists but no summary)
@@ -343,7 +345,7 @@ impl CombatService {
                 // Sync player context to effect tracker and shared state so
                 // discipline-scoped effects and profile auto-switching work
                 // immediately (handler missed historical signals from subprocess)
-                if let Some((player_id, discipline_id)) = player_context {
+                if let Some((player_id, discipline_id, name, (area_id, difficulty_id))) = player_context {
                     if let Some(tracker) = session_guard.effect_tracker()
                         && let Ok(mut tracker) = tracker.lock()
                     {
@@ -353,15 +355,19 @@ impl CombatService {
                     if let Some(discipline) = Discipline::from_guid(discipline_id) {
                         let role = discipline.role();
                         self.shared.last_player_role.store(role.to_u8(), Ordering::SeqCst);
-                        // Apply role-based profile now: the DisciplineChanged signal
-                        // that normally drives auto-switching was consumed by the
-                        // subprocess, so a role change while the app was closed would
-                        // otherwise keep the wrong profile until the next area
-                        // transition. Idempotent (skips if already active) and gated
-                        // on is_live_tailing, so historical opens never switch.
-                        let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile {
-                            role_name: format!("{role:?}"),
-                        });
+                        // Pick the profile now: the signals that normally drive
+                        // auto-switching were consumed by the subprocess, so a change
+                        // while the app was closed would otherwise keep the wrong profile
+                        // until the next area transition. Idempotent (skips if already
+                        // active) and gated on is_live_tailing, so historical opens never switch.
+                        let (instance, group_size) = instance_context(area_id, difficulty_id);
+                        let context = ProfileContext {
+                            character: resolve(name).to_string(),
+                            instance,
+                            group_size,
+                            role,
+                        };
+                        let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile { context });
                     }
                 }
 

@@ -99,9 +99,9 @@ pub enum ServiceCommand {
     SetOperationTimerContext {
         operation_name: Option<String>,
     },
-    /// Auto-switch profile based on role change (triggered by DisciplineChanged)
+    /// The local player's character, role or area changed: load the best matching profile
     AutoSwitchProfile {
-        role_name: String,
+        context: baras_types::ProfileContext,
     },
     /// The local player's discipline changed: use its saved alacrity, if any
     ApplyAlacrityPreset,
@@ -485,15 +485,29 @@ impl CombatService {
                                 self.apply_alacrity_preset(&*session.read().await).await;
                             }
                         }
-                        ServiceCommand::AutoSwitchProfile { role_name } => {
+                        ServiceCommand::AutoSwitchProfile { context } => {
                             // Only auto-switch profiles during live tailing — historical
                             // file playback should never change the user's active profile.
                             if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                                debug!("Ignoring auto-switch profile for role {} (not live tailing)", role_name);
+                                debug!(?context, "Ignoring profile auto-switch (not live tailing)");
                                 continue;
                             }
-                            // Role defaults moved into profile match conditions; switching on them lands next
-                            debug!("Auto-switch for role {role_name} not wired yet");
+                            let config = self.shared.config.read().await;
+                            let target = baras_core::context::resolve_profile(&config.profiles, &context)
+                                .filter(|name| config.active_profile_name.as_deref() != Some(*name))
+                                .map(str::to_string);
+                            drop(config);
+                            if let Some(profile_name) = target {
+                                let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
+                                let service_handle = self.app_handle.state::<ServiceHandle>();
+                                match crate::commands::apply_profile(&profile_name, &service_handle, &overlay_state).await {
+                                    Ok(()) => {
+                                        info!(?context, "Auto-switched to profile '{profile_name}'");
+                                        let _ = self.app_handle.emit("profile-auto-switched", &profile_name);
+                                    }
+                                    Err(e) => warn!("Failed to auto-switch profile '{profile_name}': {e}"),
+                                }
+                            }
                         }
                     }
                 }
