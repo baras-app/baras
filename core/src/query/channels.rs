@@ -317,6 +317,12 @@ mod tests {
     }
 
     #[test]
+    fn mirror_class_proc_is_entered() {
+        // Pulse Cannon with Pulse Engine
+        assert_eq!(channel_proc(4547064696406016), Some((3172602147241984, 4)));
+    }
+
+    #[test]
     fn non_channel_has_no_result() {
         assert_eq!(
             classify_channels(&[(0.0, OTHER)], &ChannelEvents::default(), GCD),

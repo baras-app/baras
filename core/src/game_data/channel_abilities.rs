@@ -24,7 +24,8 @@ pub fn channel_ticks(ability_id: i64) -> Option<u8> {
 }
 
 /// A proc that, consumed when the channel is pressed, shortens it to fewer
-/// ticks (data/channel_procs.csv): (proc effect id, ticks)
+/// ticks (data/channel_procs.csv): (proc effect id, ticks). Mirror-class
+/// abilities are entered at build time
 pub fn channel_proc(ability_id: i64) -> Option<(i64, u8)> {
     CHANNEL_PROCS
         .get(&ability_id)

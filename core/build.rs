@@ -173,9 +173,12 @@ fn generate_channel_times_map(out_dir: &str) {
     }
     writeln!(file, "static CHANNEL_TICKS: phf::Map<i64, u8> = {};", builder.build()).unwrap();
 
-    // Channels a consumed proc shortens: ability → (proc effect id, ticks)
+    // Channels a consumed proc shortens: ability → (proc effect id, ticks),
+    // each line also entered for the mirror class's ability and proc
     let procs = fs::read_to_string("data/channel_procs.csv").expect("data/channel_procs.csv");
-    let mut builder = phf_codegen::Map::new();
+    let mirrors = mirror_entries();
+    let mirror = |id: i64| mirrors.get(&id).map_or(id, |m| m.0);
+    let mut entries = BTreeMap::new();
     for line in procs.lines().skip(1) {
         let f: Vec<&str> = line.split(',').collect();
         if let (Some(Ok(id)), Some(Ok(proc_id)), Some(Ok(n))) = (
@@ -183,8 +186,13 @@ fn generate_channel_times_map(out_dir: &str) {
             f.get(1).map(|s| s.parse::<i64>()),
             f.get(2).map(|s| s.parse::<u8>()),
         ) {
-            builder.entry(id, format!("({proc_id}i64, {n}u8)"));
+            entries.insert(id, format!("({proc_id}i64, {n}u8)"));
+            entries.insert(mirror(id), format!("({}i64, {n}u8)", mirror(proc_id)));
         }
+    }
+    let mut builder = phf_codegen::Map::new();
+    for (id, value) in &entries {
+        builder.entry(*id, value);
     }
     writeln!(
         file,
