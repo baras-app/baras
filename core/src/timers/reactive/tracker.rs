@@ -16,6 +16,8 @@ pub enum Forecast {
     /// The NPC cannot cast it now (wrong stage, locked)
     NotPossible,
     At(NaiveDateTime),
+    /// A near tie with a higher-priority rival: an opted-in bar moves later to it, never earlier
+    Tied(NaiveDateTime),
 }
 
 pub struct ReactiveTracker {
@@ -39,6 +41,11 @@ impl ReactiveTracker {
             combat_start: None,
             just_cast: None,
         })
+    }
+
+    /// The model knows this NPC (some difficulty's id can be missing from it)
+    pub fn tracks(&self, npc_id: i64) -> bool {
+        self.models.contains_key(&npc_id)
     }
 
     pub fn reset(&mut self) {
@@ -155,20 +162,27 @@ impl ReactiveTracker {
             return Forecast::Unknown;
         };
         let t = now.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
-        let (mut earliest, mut modelled, mut open) = (None::<f64>, false, false);
+        let (mut earliest, mut modelled, mut open) = (None::<(f64, bool)>, false, false);
         for (entity, model) in &mut self.instances {
             let hp = self.hp.get(entity).copied().unwrap_or(100.0);
             for prediction in abilities.iter().filter_map(|&a| model.predict(a as i64, t, hp)) {
                 modelled = true;
                 match prediction.time {
-                    Some(time) if !prediction.contested => earliest = Some(earliest.map_or(time, |e| e.min(time))),
+                    Some(time) if !prediction.contested => {
+                        if earliest.is_none_or(|(e, _)| time < e) {
+                            earliest = Some((time, prediction.tied));
+                        }
+                    }
                     Some(_) => open = true,
                     None => {}
                 }
             }
         }
         match earliest {
-            Some(time) => Forecast::At(start + Duration::milliseconds((time * 1000.0).round() as i64)),
+            Some((time, tied)) => {
+                let at = start + Duration::milliseconds((time * 1000.0).round() as i64);
+                if tied { Forecast::Tied(at) } else { Forecast::At(at) }
+            }
             None if modelled && !open => Forecast::NotPossible,
             None => Forecast::Unknown,
         }

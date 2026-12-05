@@ -143,6 +143,9 @@ pub struct SharedState {
     pub watching: AtomicBool,
     /// Whether we're in live tailing mode (vs viewing historical file)
     pub is_live_tailing: AtomicBool,
+    /// "Dynamic boss timers" (mirrors the config for the sync definition loaders): off loads the
+    /// legacy bosses
+    pub dynamic_timers: AtomicBool,
     /// Raid frame slot assignments (persists player positions)
     pub raid_registry: Mutex<RaidSlotRegistry>,
     /// Lazily built index over recorded pull history (History tab)
@@ -237,6 +240,7 @@ pub struct SharedState {
 impl SharedState {
     pub fn new(config: AppConfig, directory_index: DirectoryIndex) -> Self {
         let raid_slots = config.overlay_settings.raid_overlay.total_slots();
+        let dynamic_timers = config.timer_display.dynamic_timers;
         Self {
             config: RwLock::new(config),
             directory_index: RwLock::new(directory_index),
@@ -244,6 +248,7 @@ impl SharedState {
             in_combat: AtomicBool::new(false),
             watching: AtomicBool::new(false),
             is_live_tailing: AtomicBool::new(true), // Start in live tailing mode
+            dynamic_timers: AtomicBool::new(dynamic_timers),
             raid_registry: Mutex::new(RaidSlotRegistry::new(raid_slots)),
             pull_index: Mutex::new(PullIndex::default()),
             library_meta: Mutex::new(LibraryMeta::load()),

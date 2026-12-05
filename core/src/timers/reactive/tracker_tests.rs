@@ -14,21 +14,21 @@ use crate::signal_processor::{GameSignal, SignalHandler};
 use crate::timers::{TimerDefinition, TimerManager};
 
 const NPC: i64 = 500;
-const A: i64 = 1;
-const H: i64 = 2;
+pub(super) const A: i64 = 1;
+pub(super) const H: i64 = 2;
 
-fn t0() -> NaiveDateTime {
+pub(super) fn t0() -> NaiveDateTime {
     NaiveDate::from_ymd_opt(2026, 1, 1)
         .unwrap()
         .and_hms_opt(20, 0, 0)
         .unwrap()
 }
 
-fn at(secs: f64) -> NaiveDateTime {
+pub(super) fn at(secs: f64) -> NaiveDateTime {
     t0() + Duration::milliseconds((secs * 1000.0) as i64)
 }
 
-fn models(a_extra: serde_json::Value, rules: serde_json::Value) -> AreaModels {
+pub(super) fn models(a_extra: serde_json::Value, rules: serde_json::Value) -> AreaModels {
     let mut a = json!({"id": A, "prio": 50, "cd": 30.0, "lockout": 1.5});
     for (k, v) in a_extra.as_object().unwrap() {
         a[k] = v.clone();
@@ -40,7 +40,7 @@ fn models(a_extra: serde_json::Value, rules: serde_json::Value) -> AreaModels {
 }
 
 /// A manager with one 30s timer started by a cast of A that waits for A
-fn manager(models: AreaModels) -> TimerManager {
+pub(super) fn manager(models: AreaModels) -> TimerManager {
     let timer: TimerDefinition = toml::from_str(
         r#"
 id = "t_a"
@@ -58,14 +58,14 @@ wait_for_ability = [1]
     manager
 }
 
-fn encounter(id: u64, state: EncounterState, start: Option<NaiveDateTime>) -> CombatEncounter {
+pub(super) fn encounter(id: u64, state: EncounterState, start: Option<NaiveDateTime>) -> CombatEncounter {
     let mut enc = CombatEncounter::new(id, ProcessingMode::Live);
     enc.enter_combat_time = start;
     enc.state = state;
     enc
 }
 
-fn cast(ability: i64, entity: i64, secs: f64) -> GameSignal {
+pub(super) fn cast(ability: i64, entity: i64, secs: f64) -> GameSignal {
     GameSignal::AbilityActivated {
         ability_id: ability,
         ability_name: empty_istr(),
@@ -133,7 +133,7 @@ fn not_possible_cancels() {
     m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
     assert!(end_of(&m).is_some());
     m.handle_signal(&cast(H, 7, 5.0), Some(&enc));
-    assert!(end_of(&m).is_none());
+    assert!(m.active_timers().iter().all(|t| t.is_dropped()), "shows its X");
     assert!(m.canceled_timer_ids().iter().any(|id| id == "t_a"));
 }
 
@@ -260,4 +260,108 @@ fn only_effects_the_model_uses_report_a_change() {
     // a player's debuff on the boss: nothing the model follows
     assert!(!tracker.observe(&effect_on(7, 4242, 2.0), Some(t0()), false));
     assert!(tracker.observe(&effect_on(7, 77, 3.0), Some(t0()), false)); // the boss's own mode
+}
+
+#[test]
+fn a_bar_started_on_a_signal_the_model_ignores_still_gets_its_forecast() {
+    // Revan's first log line came after combat start: his model starts, then the combat-start
+    // bar opens on a signal that changes nothing in the model
+    let mut m = manager(models(json!({}), json!([])));
+    let mut timer = m.definitions.get("t_a").unwrap().as_ref().clone();
+    timer.trigger = toml::from_str::<TimerDefinition>(
+        "id = \"x\"\nname = \"X\"\ntrigger = { type = \"ability_cast\", abilities = [9] }\nduration_secs = 1.0",
+    )
+    .unwrap()
+    .trigger;
+    m.load_definitions(vec![timer]);
+    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    m.handle_signal(&effect_on(7, 4242, 0.5), Some(&enc)); // the model starts
+    let mut other = cast(9, 8, 0.6);
+    if let GameSignal::AbilityActivated { source_npc_id, .. } = &mut other {
+        *source_npc_id = 999; // an NPC without a model
+    }
+    m.handle_signal(&other, Some(&enc));
+    assert_eq!(end_of(&m), Some(at(3.6))); // A is ready, the never-cast H goes first for its 3s
+}
+
+#[test]
+fn a_first_forecast_never_cancels_a_bar_the_model_has_not_caught_up_with() {
+    // a floor's bar opens on its phase before the boss's model sees the new stage: it keeps its time
+    let mut m = manager(models(json!({"stages": [3]}), json!([])));
+    let mut timer = m.definitions.get("t_a").unwrap().as_ref().clone();
+    timer.trigger = toml::from_str::<TimerDefinition>(
+        "id = \"x\"\nname = \"X\"\ntrigger = { type = \"ability_cast\", abilities = [9] }\nduration_secs = 1.0",
+    )
+    .unwrap()
+    .trigger;
+    m.load_definitions(vec![timer]);
+    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    m.handle_signal(&effect_on(7, 4242, 0.5), Some(&enc)); // the model starts, stage 1: A not possible
+    let mut other = cast(9, 8, 0.6);
+    if let GameSignal::AbilityActivated { source_npc_id, .. } = &mut other {
+        *source_npc_id = 999;
+    }
+    m.handle_signal(&other, Some(&enc));
+    assert_eq!(end_of(&m), Some(at(30.6)));
+}
+
+#[test]
+fn dynamic_timers_off_runs_model_timers_fixed() {
+    // the opt-out: no model, no smoothing, the authored duration
+    let mut m = manager(models(json!({}), json!([])));
+    m.set_display(baras_types::TimerDisplay {
+        dynamic_timers: false,
+        smooth_model_bars: false,
+    });
+    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    m.handle_signal(&cast(H, 7, 0.0), Some(&enc));
+    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    assert_eq!(end_of(&m), Some(at(30.0)));
+    m.handle_signal(&cast(H, 7, 29.0), Some(&enc)); // would push the model's answer
+    assert_eq!(end_of(&m), Some(at(30.0)));
+    assert!(m.active_timers().first().is_some_and(|t| t.shown.is_none()));
+}
+
+#[test]
+fn a_restarted_bar_runs_its_own_duration_not_the_last_forecast() {
+    let mut m = manager(models(json!({}), json!([])));
+    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    m.handle_signal(&cast(H, 7, 0.0), Some(&enc));
+    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    assert_eq!(end_of(&m), Some(at(33.0))); // the model moved the 30s bar to 33s
+    // without the model the restart is a plain refresh: the authored 30s
+    m.set_display(baras_types::TimerDisplay {
+        dynamic_timers: false,
+        smooth_model_bars: false,
+    });
+    m.handle_signal(&cast(A, 7, 31.0), Some(&enc));
+    assert_eq!(end_of(&m), Some(at(61.0)));
+}
+
+#[test]
+fn a_cast_from_an_npc_the_model_does_not_know_restarts_the_bar_like_a_fixed_timer() {
+    let mut m = manager(models(json!({}), json!([])));
+    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    let unknown_caster = |secs| match cast(A, 8, secs) {
+        GameSignal::AbilityActivated {
+            timestamp, ability_id, ..
+        } => GameSignal::AbilityActivated {
+            ability_id,
+            ability_name: empty_istr(),
+            source_id: 8,
+            source_entity_type: EntityType::Npc,
+            source_name: empty_istr(),
+            source_npc_id: 999, // another difficulty's id, missing from the model
+            target_id: 0,
+            target_name: empty_istr(),
+            target_entity_type: EntityType::Player,
+            target_npc_id: 0,
+            timestamp,
+        },
+        _ => unreachable!(),
+    };
+    m.handle_signal(&unknown_caster(10.0), Some(&enc));
+    assert_eq!(m.active_timers().first().map(|t| t.started_at), Some(at(10.0)));
+    assert_eq!(end_of(&m), Some(at(40.0)));
 }

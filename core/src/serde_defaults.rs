@@ -17,7 +17,6 @@ pub fn is_false(b: &bool) -> bool {
     !*b
 }
 
-/// Skip serializing if u8 is zero
 pub fn is_zero_u8(n: &u8) -> bool {
     *n == 0
 }

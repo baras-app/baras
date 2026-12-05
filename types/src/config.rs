@@ -157,6 +157,8 @@ pub struct AppConfig {
     #[serde(default)]
     pub audio: AudioSettings,
     #[serde(default)]
+    pub timer_display: crate::TimerDisplay,
+    #[serde(default)]
     pub show_only_bosses: bool,
     /// Hide Parsely percentile badges in the Data Explorer (display only)
     #[serde(default)]
@@ -317,6 +319,7 @@ impl AppConfig {
             active_profile_name: None,
             parsely: ParselySettings::default(),
             audio: AudioSettings::default(),
+            timer_display: crate::TimerDisplay::default(),
             show_only_bosses: false,
             hide_percentiles: false,
             show_log_ids: false,

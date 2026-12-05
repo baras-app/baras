@@ -710,6 +710,13 @@ impl ParsingSession {
         }
     }
 
+    /// How model-driven timer bars are shown (bars started from now on)
+    pub fn set_timer_display(&self, display: baras_types::TimerDisplay) {
+        if let Some(timers) = self.timer_manager() {
+            timers.lock().unwrap_or_else(|p| p.into_inner()).set_display(display);
+        }
+    }
+
     /// Set player alacrity for effect duration calculations.
     /// No-op in Historical mode (session has no effect tracker).
     pub fn set_effect_alacrity(&self, alacrity_percent: f32) {

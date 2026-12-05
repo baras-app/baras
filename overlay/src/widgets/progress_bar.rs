@@ -5,6 +5,29 @@ use tiny_skia::Color;
 use crate::frame::OverlayFrame;
 use crate::widgets::colors;
 
+/// Opacity of a timer's shaded "could land now" zone
+const WINDOW_ALPHA: f32 = 0.35;
+
+/// Offsets left of the zero for the dividers between a zone's GCD cells (`zone` and `cell` in px)
+fn gcd_dividers(zone: f32, cell: f32) -> impl Iterator<Item = f32> {
+    // a partial cell at the bar's start still gets its divider; none within half a pixel of the edge
+    let cells = if cell > 0.0 { (zone / cell).ceil() as usize } else { 0 };
+    (1..cells)
+        .map(move |k| k as f32 * cell)
+        .filter(move |&d| d < zone - 0.5)
+}
+
+/// An X of half-size `half` centred on (`cx`, `cy`), drawn as small diamonds along both diagonals
+fn draw_cross(frame: &mut OverlayFrame, cx: f32, cy: f32, half: f32, scale: f32, color: Color) {
+    let dot = 1.2 * scale;
+    let steps = (half * 2.0 / (dot * 0.6)).ceil() as i32;
+    for i in 0..=steps {
+        let d = -half + 2.0 * half * i as f32 / steps as f32;
+        frame.fill_diamond(cx + d, cy + d, dot, color);
+        frame.fill_diamond(cx + d, cy - d, dot, color);
+    }
+}
+
 /// Lighten a color by blending it toward white
 /// `amount` is 0.0 (no change) to 1.0 (full white)
 pub fn lighten_color(color: Color, amount: f32) -> Color {
@@ -91,6 +114,10 @@ pub struct ProgressBar {
     /// How strongly the gradient darkens the leading edge (0.0 = flat).
     /// Defaults to `GRADIENT_DARKEN`.
     pub gradient_intensity: f32,
+    /// Outlined zone from the left edge: (share of the bar, share of one GCD cell, outline colour)
+    pub window: Option<(f32, f32, Color)>,
+    /// An X in this colour where the right text goes (a timer's time left)
+    pub cross: Option<Color>,
 }
 
 impl ProgressBar {
@@ -111,6 +138,8 @@ impl ProgressBar {
             text_glow: false,
             gradient: false,
             gradient_intensity: GRADIENT_DARKEN,
+            window: None,
+            cross: None,
         }
     }
 
@@ -156,6 +185,18 @@ impl ProgressBar {
 
     pub fn with_text_color(mut self, color: Color) -> Self {
         self.text_color = color;
+        self
+    }
+
+    /// Outline the bar from its left edge to `fraction` (a timer's "could land now" zone)
+    pub fn with_window(mut self, fraction: f32, cell_fraction: f32, color: Color) -> Self {
+        self.window = Some((fraction.clamp(0.0, 1.0), cell_fraction.max(0.0), color));
+        self
+    }
+
+    /// Draw an X where the right text goes (a timer whose ability is no longer coming)
+    pub fn with_cross(mut self, color: Color) -> Self {
+        self.cross = Some(color);
         self
     }
 
@@ -274,7 +315,35 @@ impl ProgressBar {
             }
         }
 
-        let text_padding = 4.0 * frame.scale_factor();
+        let scale = frame.scale_factor();
+        if let Some((fraction, cell_fraction, mut color)) = self.window
+            && fraction > 0.0
+        {
+            // outline only: the fill and text underneath stay untouched
+            color.set_alpha(WINDOW_ALPHA);
+            let zone = width * fraction;
+            let line = scale;
+            frame.fill_rect(x, y, zone, line, color);
+            frame.fill_rect(x, y + height - line, zone, line, color);
+            frame.fill_rect(x, y, line, height, color);
+            frame.fill_rect(x + zone - line, y, line, height, color);
+            // one cell per GCD, counted back from the zero
+            for offset in gcd_dividers(zone, width * cell_fraction) {
+                frame.fill_rect(x + zone - offset - line / 2.0, y, line, height, color);
+            }
+        }
+        let text_padding = 4.0 * scale;
+        if let Some(color) = self.cross {
+            let half = height * 0.28;
+            draw_cross(
+                frame,
+                x + width - text_padding - half,
+                y + height / 2.0,
+                half,
+                scale,
+                color,
+            );
+        }
         let is_three_col = self.is_three_column();
         let bold = self.bold_text;
 
@@ -368,5 +437,19 @@ impl ProgressBar {
                 draw_bar_text(frame, center, center_pos, text_y, self.text_color);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::gcd_dividers;
+
+    #[test]
+    fn one_divider_per_inner_gcd() {
+        // a 3-GCD zone of 30px with 10px cells: dividers 10 and 20px left of the zero
+        assert_eq!(gcd_dividers(30.0, 10.0).collect::<Vec<_>>(), vec![10.0, 20.0]);
+        assert_eq!(gcd_dividers(10.0, 10.0).count(), 0, "a 1-GCD zone has no inner divider");
+        // clamped to the bar's start: only whole cells from the zero get a divider
+        assert_eq!(gcd_dividers(25.0, 10.0).collect::<Vec<_>>(), vec![10.0, 20.0]);
     }
 }

@@ -8,6 +8,8 @@ mod tracker;
 #[cfg(test)]
 mod npc_tests;
 #[cfg(test)]
+mod shown_bar_tests;
+#[cfg(test)]
 mod tracker_tests;
 
 pub use data::{AreaModels, NpcData, load_area_models, model_path_for};

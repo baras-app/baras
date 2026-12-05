@@ -26,6 +26,7 @@ mod onedrive_note;
 mod parsely_settings;
 mod replay_map_settings;
 mod settings_page;
+mod timer_display_settings;
 
 use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, set_overlay_enabled};
 use settings_page::SettingsPage;

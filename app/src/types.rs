@@ -591,6 +591,12 @@ pub struct BossTimerDefinition {
     /// Ability ids whose predicted cast the timer's zero follows (no editor control yet; kept on save)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub wait_for_ability: Vec<u64>,
+    /// A near tie never moves the model-driven bar earlier (no editor control yet; kept on save)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hold_on_near_tie: bool,
+    /// Outlined zone before the bar's zero, in boss GCDs (no editor control yet; kept on save)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window_gcds: Option<f32>,
     /// If true, timer holds at zero as "queued/ready" instead of being removed.
     #[serde(default)]
     pub queue_on_expire: bool,

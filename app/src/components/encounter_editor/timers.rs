@@ -55,6 +55,8 @@ fn default_timer(name: String) -> BossTimerDefinition {
         roles: vec!["Tank".into(), "Healer".into(), "Dps".into()],
         gcd_secs: None,
         wait_for_ability: Vec::new(),
+        hold_on_near_tie: false,
+        window_gcds: None,
         queue_on_expire: false,
         queue_priority: 0,
         queue_remove_trigger: None,

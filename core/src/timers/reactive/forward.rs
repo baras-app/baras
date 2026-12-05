@@ -7,6 +7,10 @@ use super::{IMPOSSIBLE, NpcModel, Prediction, allowed, hold};
 /// An ability this close to ready at a free moment goes (0 and 0.25 score worse in the sim)
 const READY_EPS: f64 = 0.1;
 const MAX_TURNS: usize = 96;
+/// A lower-priority turn this close before the predicted ability is ready is a near tie: the NPC's
+/// turns drift late, so the predicted one may win the slot. Its bar takes that earlier moment (a later
+/// cast holds it at zero as "~0"; a bar never jumps down). One boss GCD
+const NEAR_TIE: f64 = 1.5;
 const MAX_AHEAD: f64 = 180.0;
 
 pub(super) struct Forward {
@@ -122,6 +126,7 @@ impl NpcModel {
         Some(at.map_or(IMPOSSIBLE, |t| Prediction {
             time: Some((t * 1000.0).round() / 1000.0),
             contested: false,
+            tied: false,
         }))
     }
 
@@ -165,6 +170,19 @@ impl NpcModel {
             };
             if b == index {
                 return Some(cursor);
+            }
+            if self.src(b).prio < self.src(index).prio {
+                let mine = self.ready(index, cursor, hp);
+                let stage = self.stage_at(timeline, mine);
+                // only a tie with the lower turn: nothing above it is ready by then
+                let clear = fwd
+                    .actors
+                    .iter()
+                    .take_while(|&&c| self.src(c).prio > self.src(index).prio)
+                    .all(|&c| !allowed(self.src(c), stage) || self.ready(c, cursor, hp) > mine + READY_EPS);
+                if mine <= cursor + NEAR_TIE && allowed(self.src(index), stage) && clear {
+                    return Some(mine);
+                }
             }
             if fwd.moves_stage[b] {
                 return None;

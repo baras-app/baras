@@ -23,6 +23,10 @@ const JITTER: f64 = 0.25;
 const SCRIPTED_CD: f64 = 1000.0;
 /// A timed stage step can run this far behind the logged pull start
 const LATE_STAGE: f64 = 3.0;
+/// A ready time this close past busy-until is on time: the NPC was not idle
+const TIE_EPS: f64 = 0.01;
+/// A hold this short (Revan's pool spawner, 0.1s) does not take the NPC's turn
+const INSTANT_HOLD: f64 = 0.5;
 const HORIZON: f64 = 600.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -30,11 +34,15 @@ pub struct Prediction {
     /// None = not possible now (stage, or a pending step overrides it first)
     pub time: Option<f64>,
     pub contested: bool,
+    /// A higher-priority rival may go first (a near tie in an idle gap): a timer that opts in
+    /// (`hold_on_near_tie`) never moves earlier on it
+    pub tied: bool,
 }
 
 const IMPOSSIBLE: Prediction = Prediction {
     time: None,
     contested: false,
+    tied: false,
 };
 
 #[derive(Clone, Copy)]
@@ -52,6 +60,9 @@ struct Ability {
     block: Vec<u16>,
     /// Predicted: a pusher, or bound to a mode the model cannot follow
     candidate: bool,
+    /// The AI's once-a-stage opener (Revan's Shatter): cd >= 1000 with a stage list and no
+    /// equal-priority twin in those stages (Soa's Final Hurl Target variants are a choice of one)
+    opener: bool,
 }
 
 struct TagFx {
@@ -78,6 +89,9 @@ pub struct NpcModel {
     /// Per ability: when its cooldown group is free again
     group_free: Vec<f64>,
     busy_until: f64,
+    /// Abilities with no cooldown or condition (a saber swing), highest priority first: what the NPC
+    /// swings in an idle gap
+    fillers: Vec<usize>,
     stage: u8,
     pending: Vec<(f64, u64, Pending)>,
     seq: u64,
@@ -159,6 +173,7 @@ impl NpcModel {
                 need,
                 block,
                 candidate,
+                opener: false,
             };
             let index = match by_id.get(&a.id) {
                 Some(&i) => {
@@ -177,6 +192,31 @@ impl NpcModel {
             }
         }
         pushers.sort_by_key(|&i| std::cmp::Reverse(source.abilities[abilities[i].src].prio));
+        let mut fillers: Vec<usize> = (0..abilities.len())
+            .filter(|&i| {
+                let a = &source.abilities[abilities[i].src];
+                a.prio.is_some()
+                    && a.cd == 0.0
+                    && !a.passive
+                    && !a.hidden
+                    && a.gate.is_none()
+                    && a.hp.is_none()
+                    && a.requires.is_none()
+                    && a.tags
+                        .as_ref()
+                        .is_none_or(|t| t.requires.is_empty() && t.blocked.is_empty())
+            })
+            .collect();
+        fillers.sort_by_key(|&i| std::cmp::Reverse(source.abilities[abilities[i].src].prio));
+        let once = |a: &AbilityData| a.prio.is_some() && a.cd >= SCRIPTED_CD && !a.stages.is_empty();
+        for i in 0..abilities.len() {
+            let a = &source.abilities[abilities[i].src];
+            abilities[i].opener = once(a)
+                && !abilities.iter().enumerate().any(|(j, b)| {
+                    let b = &source.abilities[b.src];
+                    j != i && once(b) && b.prio == a.prio && b.stages.iter().any(|s| a.stages.contains(s))
+                });
+        }
 
         let mut rule_stages = Vec::new();
         for rule in source.rules.iter().filter(|r| r.on.kind != RuleKind::Spawn) {
@@ -199,6 +239,7 @@ impl NpcModel {
             rule_stages,
             tag_fx,
             busy_until: f64::NEG_INFINITY,
+            fillers,
             stage: 1,
             pending: Vec::new(),
             entered: None,
@@ -477,8 +518,8 @@ impl NpcModel {
         if a.hp.is_some_and(|test| !test.passes(hp)) {
             return f64::INFINITY;
         }
-        // enabled only by another ability's reset: locked until seen
-        if last.is_none() && a.cd >= SCRIPTED_CD {
+        // enabled only by another ability's reset: locked until seen. An opener is ready in its stage until used
+        if last.is_none() && a.cd >= SCRIPTED_CD && !self.abilities[index].opener {
             return f64::INFINITY;
         }
         let off_cooldown = last.map_or(now, |t| t + a.cast + a.cd).max(self.group_free[index]);
@@ -515,13 +556,26 @@ impl NpcModel {
             }
         }
         let mut slot = ready;
+        // a real cast before it (not an instant like Revan's pool spawner) sets the moment of its turn
+        let mut after_cast = false;
         for &h in &self.pushers {
             let rival = self.src(h);
-            if !pushes(rival, a) {
+            if !pushes(rival, a, hp) {
                 continue;
             }
-            if rival.prio > a.prio && allowed(rival, self.stage_at(&timeline, slot)) && self.ready(h, now, hp) <= slot {
-                slot += hold(rival);
+            let at = self.ready(h, now, hp);
+            if rival.prio > a.prio && allowed(rival, self.stage_at(&timeline, slot)) && at <= slot {
+                // a rival still on its cooldown has a known turn: if that starts before the ability is ready
+                // it only pushes by the part of its hold past that moment, none when done by then. One off
+                // cooldown but not cast is held back by something unseen: it goes first (Force Wield)
+                let cooling = self.last_cast[h].is_some_and(|t| t + rival.cast + rival.cd > now + JITTER);
+                let push = if cooling {
+                    (at + hold(rival) - at.max(ready)).max(0.0)
+                } else {
+                    hold(rival)
+                };
+                slot += push;
+                after_cast |= push > 0.0 && hold(rival) >= INSTANT_HOLD;
                 // then the group it shares is on cooldown
                 if rival.group_cd > 0.0 && rival.group == a.group {
                     slot = slot.max(self.ready(h, now, hp) + rival.cast + rival.group_cd);
@@ -532,11 +586,31 @@ impl NpcModel {
         if !allowed(a, stage) {
             return Some(IMPOSSIBLE);
         }
+        // In an idle gap the NPC swings its filler, so a higher-priority rival ready within one swing
+        // may go first: a near tie (Revan after Force Bond: Overcharge or Trail of Agony)
+        let tied = !after_cast
+            && slot > self.busy_until + TIE_EPS
+            && self
+                .fillers
+                .iter()
+                .find(|&&f| allowed(self.src(f), stage))
+                .is_some_and(|&f| {
+                    let swing = hold(self.src(f));
+                    self.pushers.iter().any(|&r| {
+                        let rival = self.src(r);
+                        let at = self.ready(r, now, hp);
+                        rival.prio > a.prio
+                            && pushes(rival, a, hp)
+                            && allowed(rival, stage)
+                            && at > slot
+                            && at <= slot + swing
+                    })
+                });
         let contested = a.chance < 100
             || self.pushers.iter().any(|&r| {
                 let rival = self.src(r);
                 r != index
-                    && pushes(rival, a)
+                    && pushes(rival, a, hp)
                     && rival.prio == a.prio
                     && allowed(rival, stage)
                     && self.ready(r, now, hp) <= slot
@@ -546,12 +620,13 @@ impl NpcModel {
         Some(Prediction {
             time: Some((slot * 1000.0).round() / 1000.0),
             contested,
+            tied,
         })
     }
 }
 
-/// An ability usable only past a health test is predicted, but what else holds it back is unknown:
-/// it pushes only the members of its own cooldown group.
-fn pushes(rival: &AbilityData, a: &AbilityData) -> bool {
-    rival.hp.is_none() || (rival.group_cd > 0.0 && rival.group == a.group)
+/// An ability with a health test pushes when the test passes now (Revan's Force Wield, below 96%,
+/// goes before Trail of Agony); otherwise only the members of its own cooldown group.
+fn pushes(rival: &AbilityData, a: &AbilityData, hp: f64) -> bool {
+    rival.hp.is_none_or(|test| test.passes(hp)) || (rival.group_cd > 0.0 && rival.group == a.group)
 }

@@ -68,6 +68,24 @@ fn higher_priority_pushes() {
 }
 
 #[test]
+fn higher_priority_done_before_ready_does_not_push() {
+    // H is ready at 25 and done at 28, before A is ready at 30 (Chest Laser before a burn barrage)
+    let mut m = started(json!({"abilities": [ab(A, 50, 30.0), with(ab(H, 90, 20.0), json!({"lockout": 3.0}))]}));
+    m.on_cast(0.0, A, 100.0);
+    m.on_cast(5.0, H, 100.0);
+    assert_eq!(time(&mut m, A, 10.0), Some(30.0));
+}
+
+#[test]
+fn higher_priority_overlapping_ready_pushes_by_the_overlap() {
+    // H goes at 29 and holds to 32: A waits until 32, not 30 + 3
+    let mut m = started(json!({"abilities": [ab(A, 50, 30.0), with(ab(H, 90, 24.0), json!({"lockout": 3.0}))]}));
+    m.on_cast(0.0, A, 100.0);
+    m.on_cast(5.0, H, 100.0);
+    assert_eq!(time(&mut m, A, 10.0), Some(32.0));
+}
+
+#[test]
 fn stage_gate_none() {
     let mut m = started(json!({
         "abilities": [with(ab(A, 50, 30.0), json!({"stages": [4]}))],
@@ -209,7 +227,8 @@ fn equal_priority_out_of_its_mode_does_not_contest() {
         m.predict(B, 1.0, 100.0),
         Some(Prediction {
             time: Some(61.5),
-            contested: false
+            contested: false,
+            tied: false
         })
     );
 }
@@ -275,7 +294,30 @@ fn health_conditioned_group_member_still_pushes_its_group() {
     ]}));
     assert_eq!(m.predict(A, 0.0, 50.0).unwrap().time, Some(0.0));
     assert_eq!(m.predict(B, 0.0, 50.0).unwrap().time, Some(9.0));
-    assert_eq!(m.predict(H, 0.0, 50.0).unwrap().time, Some(3.0)); // pushed by B only
+    // A's "below 98%" passes at 50%: A (1.5) and B (3.0) both push
+    assert_eq!(m.predict(H, 0.0, 50.0).unwrap().time, Some(4.5));
+}
+
+#[test]
+fn health_test_met_now_pushes() {
+    // Revan's Force Wield (below 96%) goes before Trail of Agony on floors 2 and 3
+    let wield = |op: &str| {
+        with(
+            ab(B, 72, 60.0),
+            json!({"channel": 1.4, "gcd_missing": true, "hp": {"op": op, "value": 96.0}}),
+        )
+    };
+    let trail = ab(A, 70, 30.0);
+    for (op, hp, want) in [
+        ("lt", 50.0, 31.5),
+        ("lt", 99.0, 30.0),
+        ("gt", 99.0, 31.5),
+        ("gt", 50.0, 30.0),
+    ] {
+        let mut m = started(json!({"abilities": [trail.clone(), wield(op)]}));
+        m.on_cast(0.0, A, hp);
+        assert_eq!(m.predict(A, 1.0, hp).unwrap().time, Some(want), "{op} at {hp}");
+    }
 }
 
 #[test]
@@ -386,7 +428,8 @@ fn forward_higher_priority_ready_mid_chain_goes_first() {
         m.predict(A, 0.0, 100.0),
         Some(Prediction {
             time: Some(6.0),
-            contested: false
+            contested: false,
+            tied: false
         })
     );
 }
@@ -419,4 +462,69 @@ fn forward_mode_paced_ability_takes_turns() {
         "tag_effects": [tagged("m", 4.0, json!({"at_start": true}))],
     }));
     assert_eq!(time(&mut m, A, 0.0), Some(4.5));
+}
+
+// ─── Stage openers ──────────────────────────────────────────────────────────
+
+/// Revan, floor 2: the setup cast (stage 4) is followed by Shatter and Bloodfury, once-a-fight
+/// abilities (cd 3600) of that stage with no GCD of their own, then Heave (log: setup +5.7)
+fn opener_npc() -> NpcModel {
+    let heave = with(ab(A, 96, 30.0), json!({"lockout": 3.0, "stages": [1, 4]}));
+    let setup = with(ab(B, 100, 3600.0), json!({"lockout": 3.0, "stages": [4]}));
+    let shatter = with(
+        ab(R, 99, 3600.0),
+        json!({"cast": 1.0, "gcd_missing": true, "stages": [4]}),
+    );
+    let bloodfury = with(
+        ab(H, 97, 3600.0),
+        json!({"cast": 1.5, "gcd_missing": true, "stages": [4, 7]}),
+    );
+    let script_only = ab(X, 98, 3600.0); // no stage list: only a script casts it
+    started(json!({"abilities": [heave, setup, shatter, bloodfury, script_only]}))
+}
+
+#[test]
+fn stage_openers_go_first_once() {
+    let mut m = opener_npc();
+    m.on_cast(100.0, B, 100.0);
+    assert_eq!(time(&mut m, A, 100.0), Some(105.5));
+    m.on_cast(103.1, R, 100.0);
+    assert_eq!(time(&mut m, A, 103.2), Some(105.6));
+    m.on_cast(104.1, H, 100.0);
+    assert_eq!(time(&mut m, A, 104.2), Some(105.6)); // both used: nothing left ahead of Heave
+}
+
+#[test]
+fn equal_priority_once_a_fight_twins_are_a_choice_not_openers() {
+    // Soa's Final Hurl Target: many variants, same priority and stages, one is cast
+    let mind_trap = with(ab(A, 320, 18.0), json!({"stages": [6]}));
+    let hurl = |id: i64| with(ab(id, 1000, 3600.0), json!({"stages": [6, 7, 8]}));
+    let mut m = started(json!({
+        "abilities": [mind_trap, hurl(R), hurl(H), ab(B, 900, 3600.0)],
+        "rules": [{"on": {"kind": "combat_start"}, "steps": [{"stage": 6}]}],
+    }));
+    m.on_cast(10.0, A, 100.0);
+    assert_eq!(time(&mut m, A, 10.0), Some(28.0));
+}
+
+#[test]
+fn a_higher_rival_ready_within_one_swing_of_an_idle_slot_is_a_near_tie() {
+    // Revan: Force Bond ends, Overcharge is up 0.3s before Trail of Agony: either may go first
+    let trail = with(ab(B, 70, 30.0), json!({"cast": 2.0, "gcd_missing": true}));
+    for (filler, tied) in [(true, true), (false, false)] {
+        let mut abilities = vec![ab(A, 40, 15.0), trail.clone()];
+        if filler {
+            abilities.push(ab(X, 10, 0.0));
+        }
+        let mut m = started(json!({ "abilities": abilities }));
+        m.on_cast(0.0, B, 100.0);
+        m.on_cast(16.7, A, 100.0);
+        m.on_cast(29.0, X, 100.0);
+        let p = m.predict(A, 30.0, 100.0).unwrap();
+        assert_eq!(
+            (p.time, p.contested, p.tied),
+            (Some(31.7), false, tied),
+            "filler {filler}"
+        );
+    }
 }

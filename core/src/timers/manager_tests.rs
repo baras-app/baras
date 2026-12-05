@@ -50,6 +50,8 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         queue_remove_trigger: None,
         queue_blocking_timers: Vec::new(),
         wait_for_ability: Vec::new(),
+        hold_on_near_tie: false,
+        window_gcds: None,
         queue_blocking_condition: None,
         queue_next_audio: None,
         queue_countdown_bar: false,
@@ -590,9 +592,12 @@ fn test_cancel_on_timer() {
         Some(&enc2),
     );
 
+    // Timer A shows its X for one GCD beside the running Timer B
     let active = manager.active_timers();
-    assert_eq!(active.len(), 1, "Only Timer B should remain");
-    assert_eq!(active[0].name, "Timer B");
+    let running: Vec<_> = active.iter().filter(|t| !t.is_dropped()).collect();
+    assert_eq!(running.len(), 1, "Only Timer B should still run");
+    assert_eq!(running[0].name, "Timer B");
+    assert!(active.iter().any(|t| t.name == "Timer A" && t.is_dropped()));
 }
 
 #[test]
@@ -996,9 +1001,25 @@ fn test_any_phase_change_cancel_trigger() {
         },
         None,
     );
+    // a cancelled bar stays dimmed with an X for one GCD, then leaves
+    let active = manager.active_timers();
+    assert_eq!(active.len(), 1, "the cancelled bar shows its X");
+    assert!(active[0].is_dropped());
+    assert_eq!(manager.canceled_timer_ids(), ["ability_timer"]);
+    manager.handle_signal(
+        &GameSignal::PhaseChanged {
+            boss_id: "test_boss".to_string(),
+            old_phase: Some("phase_2".to_string()),
+            new_phase: "phase_3".to_string(),
+            timestamp: now() + chrono::Duration::milliseconds(500),
+        },
+        None,
+    );
+    assert!(manager.canceled_timer_ids().is_empty(), "an X is not cancelled again");
+    manager.tick_at(now() + chrono::Duration::milliseconds(1600), None);
     assert!(
         manager.active_timers().is_empty(),
-        "Timer with AnyPhaseChange cancel_trigger should be canceled on phase change"
+        "Timer with AnyPhaseChange cancel_trigger should be gone after its X"
     );
 }
 
@@ -1324,8 +1345,10 @@ fn test_cancel_on_timer_with_chain() {
     manager.tick(None);
 
     let active = manager.active_timers();
-    assert_eq!(active.len(), 1, "Only Timer C should remain (Timer B canceled)");
-    assert_eq!(active[0].name, "Timer C");
+    let running: Vec<_> = active.iter().filter(|t| !t.is_dropped()).collect();
+    assert_eq!(running.len(), 1, "Only Timer C should still run (Timer B canceled)");
+    assert_eq!(running[0].name, "Timer C");
+    assert!(active.iter().any(|t| t.name == "Timer B" && t.is_dropped()));
 }
 
 #[test]

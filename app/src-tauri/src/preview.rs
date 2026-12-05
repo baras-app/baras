@@ -84,6 +84,10 @@ impl ActivePreview {
                 color: self.color,
                 icon_ability_id: self.show_icon.then_some(self.icon_ability_id),
                 icon: self.icon.clone().filter(|_| self.show_icon),
+                upcoming: false,
+                window_secs: 0.0,
+                near_age_secs: None,
+                dropped: false,
             }),
             OverlayData::EffectsA(d) | OverlayData::EffectsB(d) | OverlayData::EffectsC(d) => {
                 d.effects.push(EffectABEntry {

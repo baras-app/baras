@@ -669,7 +669,8 @@ can_be_refreshed = true
 wait_for_ability = [3285972103987200]
 alert_on = "countdown"
 alert_countdown_secs = 3.0
-cancel_trigger = { type = "timer_started", timer_id = "corruptor_zero_gravity_ranged_mode" }
+# Ranged Mode (a dynamic timer never hangs off another timer)
+cancel_trigger = { type = "effect_applied", effects = [3284760923209990] }
 color = [200, 200, 30, 255]
 icon_ability_id = 3285972103987200
 difficulties = ["veteran", "master"]
@@ -691,7 +692,41 @@ can_be_refreshed = true
 wait_for_ability = [3321882325549056, 3344271990063104]
 color = [255, 0, 111, 255]
 icon_ability_id = 3321882325549056
-difficulties = ["veteran", "master"]
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Mine.mp3"
+
+# Master opener pair: the first mine comes after the Leap he makes when the tank taunts him from
+# range (usual tactic), at 15.3-21.5s in logs. Zero late so early mines land in the window
+[[boss.timer]]
+id = "corruptor_zero_concussion_mine_cs"
+name = "Concussion Mine Start"
+display_text = "Concussion Mine"
+trigger = { type = "combat_start" }
+duration_secs = 19.5
+window_gcds = 4
+cancel_trigger = { type = "ability_cast", abilities = [3321882325549056, 3344271990063104] }
+color = [255, 0, 111, 255]
+icon_ability_id = 3321882325549056
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Mine.mp3"
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "corruptor_zero_concussion_mine_master"
+name = "Concussion Mine"
+trigger = { type = "ability_cast", abilities = [3321882325549056, 3344271990063104] }
+duration_secs = 21.5
+can_be_refreshed = true
+wait_for_ability = [3321882325549056, 3344271990063104]
+color = [255, 0, 111, 255]
+icon_ability_id = 3321882325549056
+difficulties = ["master"]
 
 [boss.timer.audio]
 enabled = false
@@ -729,9 +764,15 @@ duration_secs = 15.0
 show_at_secs = 10.0
 can_be_refreshed = true
 wait_for_ability = [3285409463271424]
+# the transition's beam script blocks it for 34.5s: no bar from Frenzy on (it would refill at every beam)
+cancel_trigger = { type = "effect_applied", effects = [3287793170121044] }
 color = [255, 135, 0, 255]
 icon_ability_id = 3285409463271424
 difficulties = ["veteran", "master"]
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["cz_melee", "cz_ranged"]
 
 [boss.timer.audio]
 enabled = false
@@ -758,6 +799,47 @@ difficulties = ["veteran", "master"]
 [[boss.timer.conditions]]
 type = "phase_active"
 phase_ids = ["cz_melee", "cz_ranged"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile Barrage.mp3"
+
+# Burn: Missile Barrage is the only bar after the transition.
+# Burn opener pair: the first barrage comes 8.6-13.4s after the invulnerability ends (Single Laser and
+# Chest Laser first). Zero late so an early one lands in the window
+[[boss.timer]]
+id = "corruptor_zero_missile_barrage_burn_cs"
+name = "Missile Barrage (Burn Start)"
+display_text = "Missile Barrage"
+trigger = { type = "phase_entered", phase_id = "cz_burn" }
+duration_secs = 13.5
+window_gcds = 3
+cancel_trigger = { type = "ability_cast", abilities = [3286483205095424] }
+color = [125, 0, 0, 255]
+icon_ability_id = 3286483205095424
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile Barrage.mp3"
+
+# DRAFT reactive: review in Replay
+# then every 15.1-18s (cooldown 15s plus Chest Laser and Single Laser in front)
+[[boss.timer]]
+id = "corruptor_zero_missile_barrage_burn"
+name = "Missile Barrage (Burn)"
+display_text = "Missile Barrage"
+trigger = { type = "ability_cast", abilities = [3286483205095424] }
+duration_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3286483205095424]
+color = [125, 0, 0, 255]
+icon_ability_id = 3286483205095424
+difficulties = ["veteran", "master"]
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["cz_burn"]
 
 [boss.timer.audio]
 enabled = false

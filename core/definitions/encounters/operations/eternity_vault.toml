@@ -230,7 +230,6 @@ duration_secs = 14.0
 wait_for_ability = [2508385454915584, 2508943800664064]
 color = [224, 118, 29, 255]
 icon_ability_id = 2508892261056512
-cancel_trigger = { type = "timer_expires", timer_id = "gharj_platform_collapse" }
 
 [[boss.timer]]
 id = "gharj_jump"

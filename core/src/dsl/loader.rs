@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use tracing;
 
+use super::legacy::{LEGACY_CUSTOM_SUFFIX, replace_with_legacy};
 use super::{AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError};
 use crate::timers::reactive::model_path_for;
 
@@ -38,6 +39,19 @@ pub type AreaIndex = HashMap<i64, AreaIndexEntry>;
 /// Load boss definitions from a single TOML file
 /// Handles both legacy format (area_name on each boss) and new consolidated format
 pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
+    let bosses = parse_bosses_file(path)?;
+    if let Some(boss) = bosses.iter().find(|b| !b.dynamic_timer_conflicts().is_empty()) {
+        let err = DslError::DynamicTimerFeedsState {
+            boss: boss.id.clone(),
+            timer: boss.dynamic_timer_conflicts()[0].to_string(),
+        };
+        return Err(format!("{}: {err}", path.display()));
+    }
+    Ok(bosses)
+}
+
+/// [`load_bosses_from_file`] without the dynamic timer check, for the editor to open and fix such a file
+pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
     let content = fs::read_to_string(path).map_err(|e| format!("Failed to read {}: {}", path.display(), e))?;
 
     let config: BossConfig =
@@ -63,13 +77,6 @@ pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>
     for boss in &mut bosses {
         boss.build_indexes();
         boss.model_path = model_path.clone();
-        if let Some(timer) = boss.dynamic_timer_conflicts().first() {
-            let err = DslError::DynamicTimerFeedsState {
-                boss: boss.id.clone(),
-                timer: timer.to_string(),
-            };
-            return Err(format!("{}: {err}", path.display()));
-        }
     }
 
     Ok(bosses)
@@ -291,25 +298,18 @@ pub fn save_bosses_to_file_with_area(
 /// Find the custom overlay file for a bundled file
 /// e.g., dxun.toml -> dxun_custom.toml in user config dir
 pub fn find_custom_file(bundled_path: &Path, user_dir: &Path) -> Option<PathBuf> {
-    let stem = bundled_path.file_stem()?.to_str()?;
-    let custom_name = format!("{}_custom.toml", stem);
+    find_user_file(bundled_path, user_dir, "_custom.toml")
+}
 
-    // Look in same relative path within user directory
-    let relative = bundled_path.parent()?;
-    if let Some(category) = relative.file_name() {
-        let custom_path = user_dir.join(category).join(&custom_name);
-        if custom_path.exists() {
-            return Some(custom_path);
-        }
-    }
-
-    // Also check user directory root
-    let custom_path = user_dir.join(&custom_name);
-    if custom_path.exists() {
-        return Some(custom_path);
-    }
-
-    None
+/// The user's `<stem><suffix>` for a bundled file: in its category folder, else the user dir root
+pub(super) fn find_user_file(bundled_path: &Path, user_dir: &Path, suffix: &str) -> Option<PathBuf> {
+    let name = format!("{}{suffix}", bundled_path.file_stem()?.to_str()?);
+    let category = bundled_path.parent()?.file_name();
+    category
+        .map(|c| user_dir.join(c).join(&name))
+        .into_iter()
+        .chain([user_dir.join(&name)])
+        .find(|p| p.exists())
 }
 
 /// Load bosses from a file, merging with custom overlay if the file is bundled.
@@ -318,8 +318,22 @@ pub fn load_bosses_with_custom(
     file_path: &Path,
     user_dir: Option<&Path>,
 ) -> Result<Vec<BossEncounterDefinition>, String> {
+    load_bosses_with_custom_legacy(file_path, user_dir, false)
+}
+
+/// As [`load_bosses_with_custom`]; with `legacy` (dynamic boss timers off) the bosses in the bundled
+/// `<stem>.legacy.toml` beside the file replace theirs by id before custom edits apply
+pub fn load_bosses_with_custom_legacy(
+    file_path: &Path,
+    user_dir: Option<&Path>,
+    legacy: bool,
+) -> Result<Vec<BossEncounterDefinition>, String> {
     // Load definitions from the file
     let mut bosses = load_bosses_from_file(file_path)?;
+    let replaced = match legacy {
+        true => replace_with_legacy(&mut bosses, file_path),
+        false => Vec::new(),
+    };
 
     // Only look for custom overlay if this file is NOT already in the user directory
     // (user-created standalone encounters don't need overlays)
@@ -331,35 +345,37 @@ pub fn load_bosses_with_custom(
             .is_some_and(|(fp, ud)| fp.starts_with(ud))
     });
 
-    if !is_user_file
-        && let Some(user_dir) = user_dir
-        && let Some(custom_path) = find_custom_file(file_path, user_dir)
-    {
-        match load_bosses_from_file(&custom_path) {
-            Ok(custom_bosses) => {
-                tracing::info!(
-                    count = custom_bosses.len(),
-                    path = %custom_path.display(),
-                    "Merging custom boss definitions"
-                );
-                bosses = merge_boss_lists(bosses, custom_bosses);
-
-                // Rebuild indexes after merge (custom may have added entities)
-                for boss in &mut bosses {
-                    boss.build_indexes();
-                }
-            }
-            Err(e) => {
-                tracing::warn!(
-                    path = %custom_path.display(),
-                    error = %e,
-                    "Failed to load custom boss file"
-                );
+    if !is_user_file && let Some(user_dir) = user_dir {
+        // edits to a legacy boss come from the legacy custom file, the rest from the custom file
+        let custom = find_custom_file(file_path, user_dir).and_then(|p| load_custom(&p));
+        let legacy_custom = match replaced.is_empty() {
+            true => None,
+            false => find_user_file(file_path, user_dir, LEGACY_CUSTOM_SUFFIX).and_then(|p| load_custom(&p)),
+        };
+        let edits: Vec<_> = custom
+            .into_iter()
+            .flatten()
+            .filter(|b| !replaced.contains(&b.id))
+            .chain(legacy_custom.into_iter().flatten().filter(|b| replaced.contains(&b.id)))
+            .collect();
+        if !edits.is_empty() {
+            bosses = merge_boss_lists(bosses, edits);
+            // Rebuild indexes after merge (custom may have added entities)
+            for boss in &mut bosses {
+                boss.build_indexes();
             }
         }
     }
 
     Ok(bosses)
+}
+
+/// A user's custom file, logged and skipped when it fails to parse
+fn load_custom(path: &Path) -> Option<Vec<BossEncounterDefinition>> {
+    load_bosses_from_file(path)
+        .inspect(|b| tracing::info!(count = b.len(), path = %path.display(), "Merging custom boss definitions"))
+        .inspect_err(|e| tracing::warn!(path = %path.display(), error = %e, "Failed to load custom boss file"))
+        .ok()
 }
 
 /// Merge two lists of boss definitions by ID
@@ -786,6 +802,51 @@ area_type = "operation"
         assert_eq!(entry.file_path, bundled);
 
         // Cleanup
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn legacy_bosses_replace_bundled_ones_when_asked() {
+        let dir = std::env::temp_dir().join(format!("baras_test_legacy_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let boss = |id: &str, timer: &str| {
+            format!(
+                "[[boss]]\nid = \"{id}\"\nname = \"{id}\"\n\n[[boss.timer]]\nid = \"{timer}\"\nname = \"T\"\ntrigger = {{ type = \"combat_start\" }}\nduration_secs = 10.0\n"
+            )
+        };
+        let bundled = dir.join("op.toml");
+        fs::write(
+            &bundled,
+            format!(
+                "[area]\nname = \"Op\"\narea_id = 7\n\n{}\n{}",
+                boss("rev", "new"),
+                boss("other", "kept")
+            ),
+        )
+        .unwrap();
+        fs::write(dir.join("op.legacy.toml"), boss("rev", "old")).unwrap();
+        let timers = |legacy: bool| -> Vec<(String, String)> {
+            load_bosses_with_custom_legacy(&bundled, None, legacy)
+                .unwrap()
+                .iter()
+                .flat_map(|b| b.timers.iter().map(|t| (b.id.clone(), t.id.clone())))
+                .collect()
+        };
+        let pair = |b: &str, t: &str| (b.to_string(), t.to_string());
+        assert_eq!(timers(false), vec![pair("rev", "new"), pair("other", "kept")]);
+        assert_eq!(timers(true), vec![pair("rev", "old"), pair("other", "kept")]);
+        let rev = load_bosses_with_custom_legacy(&bundled, None, true).unwrap().remove(0);
+        assert_eq!(
+            (rev.area_name.as_str(), rev.area_id),
+            ("Op", 7),
+            "keeps the bundled area"
+        );
+        assert_eq!(
+            build_area_index(&dir).unwrap().len(),
+            1,
+            "the legacy file is no area of its own"
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 

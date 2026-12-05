@@ -148,6 +148,9 @@ pub struct ReplayTimers {
     /// Phases entered and counter values changing, in the order they were evaluated
     #[serde(default)]
     pub state: Vec<ReplayStateChange>,
+    /// Replayed with "Smooth model-driven bars" on
+    #[serde(default)]
+    pub smoothed: bool,
 }
 
 /// A phase entered (`counter` false, `value` 0) or a counter taking a new value
@@ -180,9 +183,60 @@ pub struct ReplayTimer {
     /// The zero's history if the boss model moved it: (from when, `end`), the first from `start`
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub moves: Vec<(f32, f32)>,
+    /// A model-driven bar that held at zero as "~0" until the cast (`stop` past `end`)
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    pub upcoming: bool,
+    /// Width of the shaded "could land now" zone before the zero (0 = none)
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_f32_ref")]
+    pub window_secs: f32,
+}
+
+/// One boss GCD: the unit of a model-driven bar's window, drawn as one cell per GCD
+pub const BOSS_GCD_SECS: f32 = 1.5;
+
+/// Under this many seconds left a bar keeps its slot in a timer list
+pub const SLOT_FREEZE_SECS: f32 = 10.0;
+
+/// Order of bars in a timer list, from `(seconds since the bar entered its last 10s, seconds left)`:
+/// bars in their last 10s first, in the order they entered (ties by time left), then the rest by time left
+pub fn slot_order(a: (Option<f32>, f32), b: (Option<f32>, f32)) -> std::cmp::Ordering {
+    use std::cmp::Ordering::{Greater, Less};
+    match (a.0, b.0) {
+        (Some(x), Some(y)) => y.total_cmp(&x).then(a.1.total_cmp(&b.1)),
+        (Some(_), None) => Less,
+        (None, Some(_)) => Greater,
+        (None, None) => a.1.total_cmp(&b.1),
+    }
 }
 
 impl ReplayTimer {
+    /// When the bar entered the last 10s it is in at `t` (`None` while further out). A jump within
+    /// the last 10s keeps the entry; a jump back out of them loses it
+    pub fn near_since(&self, t: f32) -> Option<f32> {
+        let fixed = [(self.start, self.end)];
+        let segments = if self.moves.is_empty() {
+            &fixed[..]
+        } else {
+            &self.moves[..]
+        };
+        let mut entered = None;
+        for (i, &(from, zero)) in segments.iter().enumerate() {
+            if from > t {
+                break;
+            }
+            let until = segments.get(i + 1).map_or(t, |next| next.0.min(t));
+            let near_from = from.max(zero - SLOT_FREEZE_SECS);
+            entered = if near_from > until {
+                None
+            } else if near_from == from && entered.is_some() {
+                entered
+            } else {
+                Some(near_from)
+            };
+        }
+        entered
+    }
+
     /// Where the zero stood at playback time `t`: the boss model moves it while the bar runs
     pub fn end_at(&self, t: f32) -> f32 {
         self.moves
@@ -228,6 +282,62 @@ pub struct ReplayAlert {
 mod tests {
     use super::*;
 
+    fn run(end: f32, moves: Vec<(f32, f32)>) -> ReplayTimer {
+        ReplayTimer {
+            id: String::new(),
+            name: String::new(),
+            start: 0.0,
+            end,
+            stop: 40.0,
+            ended: ReplayTimerEnd::Expired,
+            show_at_secs: 0.0,
+            color: [0; 4],
+            icon_ability_id: None,
+            moves,
+            upcoming: false,
+            window_secs: 0.0,
+        }
+    }
+
+    #[test]
+    fn near_since_from_moves() {
+        let jumped_in = run(19.0, vec![(0.0, 30.0), (15.0, 19.0)]);
+        assert_eq!(jumped_in.near_since(16.0), Some(15.0));
+        let fixed = run(30.0, Vec::new());
+        assert_eq!(fixed.near_since(21.0), Some(20.0));
+        assert_eq!(fixed.near_since(19.0), None);
+        let jumped_out = run(25.0, vec![(0.0, 18.0), (9.0, 25.0)]);
+        assert_eq!(jumped_out.near_since(10.0), None);
+        assert_eq!(jumped_out.near_since(16.0), Some(15.0));
+        let jump_inside = run(14.0, vec![(0.0, 18.0), (11.0, 14.0)]);
+        assert_eq!(
+            jump_inside.near_since(12.0),
+            Some(8.0),
+            "a jump inside the near zone keeps the slot"
+        );
+    }
+
+    #[test]
+    fn slot_order_cases() {
+        use std::cmp::Ordering::*;
+        assert_eq!(
+            slot_order((Some(5.0), 1.0), (Some(2.0), 0.5)),
+            Less,
+            "entered earlier stays above"
+        );
+        assert_eq!(
+            slot_order((None, 3.0), (Some(0.0), 9.0)),
+            Greater,
+            "near bars above far ones"
+        );
+        assert_eq!(slot_order((None, 3.0), (None, 9.0)), Less);
+        assert_eq!(
+            slot_order((Some(1.0), 3.0), (Some(1.0), 2.0)),
+            Greater,
+            "same entry: by time left"
+        );
+    }
+
     #[test]
     fn end_at_follows_the_moves() {
         let timer = ReplayTimer {
@@ -241,6 +351,8 @@ mod tests {
             color: [0; 4],
             icon_ability_id: None,
             moves: vec![(0.0, 61.5), (3.0, 63.5), (60.0, 63.0)],
+            upcoming: false,
+            window_secs: 0.0,
         };
         assert_eq!(timer.end_at(1.0), 61.5);
         assert_eq!(timer.end_at(3.0), 63.5);

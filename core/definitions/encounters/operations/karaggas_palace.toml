@@ -56,10 +56,9 @@ ids = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832]
 
 # ─── Gamorrean ────────────────────────────────────────────────────────────────
 # Thrown in at 80/60/40/20%. 20s later he drops all threat and goes to eat it: kill it before zero.
-# DRAFT: review in Replay
 [[boss.timer]]
 id = "bonethrasher_gamorrean"
-name = "Gamorrean"
+name = "Eats Gamorrean"
 trigger = { type = "ability_cast", abilities = [2068658113216512, 2068662408183808, 2068670998118400, 2068675293085696] }
 duration_secs = 20.0
 cancel_trigger = { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] }

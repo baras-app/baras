@@ -13,7 +13,7 @@ use hashbrown::HashMap;
 use memchr::memchr_iter;
 use memmap2::Mmap;
 
-use baras_types::{ReplayAlert, ReplayStateChange, ReplayTimer, ReplayTimerEnd, ReplayTimers};
+use baras_types::{ReplayAlert, ReplayStateChange, ReplayTimer, ReplayTimerEnd, ReplayTimers, TimerDisplay};
 
 use super::{TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
 use crate::combat_log::LogParser;
@@ -42,8 +42,22 @@ pub struct ReplayLines<'a> {
 struct OpenTimer {
     index: usize,
     started_at: NaiveDateTime,
+    /// The zero as shown
     expires_at: NaiveDateTime,
+    /// From here a leaving bar was on time: the shaded window's start, or the forecast without one
+    on_time_from: NaiveDateTime,
     queued: bool,
+    /// Held at zero at the last look
+    held: bool,
+}
+
+/// Why a run left the list: restarted, on time (from the window's start, or queued), or canceled early
+fn end_reason(restarted: bool, queued: bool, now: NaiveDateTime, on_time_from: NaiveDateTime) -> ReplayTimerEnd {
+    match (restarted, queued || now >= on_time_from) {
+        (true, _) => ReplayTimerEnd::Restarted,
+        (false, true) => ReplayTimerEnd::Expired,
+        (false, false) => ReplayTimerEnd::Canceled,
+    }
 }
 
 /// Phase and counter changes, in the order their signals were evaluated
@@ -97,14 +111,15 @@ impl Recorder {
 
     fn close(&mut self, timer: OpenTimer, now: NaiveDateTime, restarted: bool) {
         // A timer that ran out was dropped on the first look after it
-        let stop = if timer.queued { now } else { now.min(timer.expires_at) };
+        // held at zero (ready or "~0"): listed until it left
+        let stop = if timer.queued || timer.held {
+            now
+        } else {
+            now.min(timer.expires_at)
+        };
         let stop = self.secs(stop);
         let out = &mut self.out.timers[timer.index];
-        out.ended = match (restarted, timer.queued || now >= timer.expires_at) {
-            (true, _) => ReplayTimerEnd::Restarted,
-            (false, true) => ReplayTimerEnd::Expired,
-            (false, false) => ReplayTimerEnd::Canceled,
-        };
+        out.ended = end_reason(restarted, timer.queued, now, timer.on_time_from);
         out.stop = stop;
     }
 
@@ -165,17 +180,23 @@ impl Recorder {
             ]
             .into_iter()
             .any(|target| timer.displays_on(target));
-            if !listed {
+            // a dropped ability's bar left the list (its X is drawn from the run's end)
+            if !listed || timer.is_dropped() {
                 continue;
             }
             let key = TimerKey::new(&timer.definition_id, timer.target_entity_id);
             match self.open.get_mut(&key) {
                 Some(open) if open.started_at == timer.started_at => {
                     open.queued |= timer.is_queued;
-                    // a wait_for_ability timer's end moves with the boss model
-                    if open.expires_at != timer.expires_at {
-                        open.expires_at = timer.expires_at;
-                        let end = (timer.expires_at - timer.started_at).num_milliseconds() as f32 / 1000.0;
+                    open.on_time_from = timer.window_start().min(timer.expires_at);
+                    open.held = timer.is_held(now);
+                    self.out.timers[open.index].upcoming |= timer.is_held(now);
+                    // a wait_for_ability timer's end moves with the boss model; recorded as the player
+                    // sees it (a late move in the last seconds holds the bar as "~0")
+                    let shown = timer.shown_end();
+                    if open.expires_at != shown {
+                        open.expires_at = shown;
+                        let end = (shown - timer.started_at).num_milliseconds() as f32 / 1000.0;
                         let run = &mut self.out.timers[open.index];
                         if run.moves.is_empty() {
                             run.moves.push((run.start, run.end));
@@ -183,6 +204,8 @@ impl Recorder {
                         run.end = run.start + end;
                         run.stop = run.end;
                         run.moves.push((at, run.end));
+                        // clamped to the bar's start: a bar moved out of a short start draws its full window
+                        run.window_secs = timer.window_secs();
                     }
                 }
                 _ => {
@@ -196,7 +219,9 @@ impl Recorder {
                             index: self.out.timers.len(),
                             started_at: timer.started_at,
                             expires_at: timer.expires_at,
+                            on_time_from: timer.window_start().min(timer.expires_at),
                             queued: timer.is_queued,
+                            held: false,
                         },
                     );
                     self.out.timers.push(ReplayTimer {
@@ -210,6 +235,8 @@ impl Recorder {
                         color: timer.color,
                         icon_ability_id: timer.icon_ability_id,
                         moves: Vec::new(),
+                        upcoming: false,
+                        window_secs: timer.window_secs(),
                     });
                 }
             }
@@ -252,6 +279,7 @@ pub fn replay_timers(
     lines: ReplayLines,
     bosses: Vec<BossEncounterDefinition>,
     preferences: TimerPreferences,
+    display: TimerDisplay,
     local_player_id: Option<i64>,
 ) -> std::io::Result<ReplayTimers> {
     let file = std::fs::File::open(lines.path)?;
@@ -263,11 +291,13 @@ pub fn replay_timers(
         .without_role_filtering()
         .with_model_removals();
     manager.set_preferences(preferences);
+    manager.set_display(display);
     // A log resumed after a disconnect has no entry line to learn the player from
     if let Some(id) = local_player_id {
         manager.set_local_player_id(id);
     }
     let mut recorder = Recorder::default();
+    recorder.out.smoothed = display.smooth_model_bars;
     let mut session = ParsingSession::timer_replay(manager);
     session.add_signal_handler(Box::new(recorder.state.clone()));
     session.load_boss_definitions(bosses, false);
@@ -323,4 +353,25 @@ pub fn replay_timers(
         }
     }
     Ok(recorder.out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(secs: i64) -> NaiveDateTime {
+        chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
+            .unwrap()
+            .and_hms_opt(12, 0, 0)
+            .unwrap()
+            + Duration::seconds(secs)
+    }
+
+    #[test]
+    fn cast_inside_window_is_expired_not_canceled() {
+        // window opens at 28, forecast zero 30: the cast at 29 left the bar on time
+        assert_eq!(end_reason(false, false, at(29), at(28)), ReplayTimerEnd::Expired);
+        assert_eq!(end_reason(false, false, at(27), at(28)), ReplayTimerEnd::Canceled);
+        assert_eq!(end_reason(true, false, at(27), at(28)), ReplayTimerEnd::Restarted);
+    }
 }
