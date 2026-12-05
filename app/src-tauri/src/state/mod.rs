@@ -192,6 +192,8 @@ pub struct SharedState {
     pub last_player_id: AtomicI64,
     /// Last known local player role as u8 (0=unknown, 1=Tank, 2=Healer, 3=Dps)
     pub last_player_role: std::sync::atomic::AtomicU8,
+    /// Profile context restored from the parse worker, for the signal handler to start from
+    pub restored_profile_context: Mutex<Option<baras_types::ProfileContext>>,
 
     // ─── Overlay status flags (for skipping work when not needed) ───
     /// Whether raid overlay is currently running
@@ -269,6 +271,7 @@ impl SharedState {
             current_area_id: AtomicI64::new(0),
             last_player_id: AtomicI64::new(0),
             last_player_role: std::sync::atomic::AtomicU8::new(0),
+            restored_profile_context: Mutex::new(None),
             // Overlay status flags - updated by OverlayManager
             raid_overlay_active: AtomicBool::new(false),
             boss_health_overlay_active: AtomicBool::new(false),

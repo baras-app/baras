@@ -360,14 +360,19 @@ impl CombatService {
                         // while the app was closed would otherwise keep the wrong profile
                         // until the next area transition. Idempotent (skips if already
                         // active) and gated on is_live_tailing, so historical opens never switch.
-                        let (instance, group_size) = instance_context(area_id, difficulty_id);
-                        let context = ProfileContext {
-                            character: resolve(name).to_string(),
-                            instance,
-                            group_size,
-                            role,
-                        };
-                        let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile { context });
+                        // A file without an area yet (disconnect log) waits for its AreaEntered.
+                        if area_id != 0 {
+                            let (instance, group_size) = instance_context(area_id, difficulty_id);
+                            let context = ProfileContext {
+                                character: resolve(name).to_string(),
+                                instance,
+                                group_size,
+                                role,
+                            };
+                            // The live handler starts from it, so the next pull doesn't re-decide
+                            *self.shared.restored_profile_context.locked() = Some(context.clone());
+                            let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile { context });
+                        }
                     }
                 }
 
