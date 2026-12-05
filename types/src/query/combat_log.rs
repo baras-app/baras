@@ -40,7 +40,7 @@ pub struct CombatLogRow {
     pub ability_id: i64,
     /// Effect/result name (for buffs/debuffs)
     pub effect_name: String,
-    /// Damage or heal value (effective)
+    /// Effective damage or heal, stack count or resource amount
     pub value: i32,
     /// Absorbed amount
     pub absorbed: i32,

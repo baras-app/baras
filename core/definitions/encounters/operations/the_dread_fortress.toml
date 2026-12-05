@@ -3,6 +3,7 @@ name = "The Dread Fortress"
 id = 137438993402
 area_type = "operation"
 timed_run_minutes = 60
+timed_run_title = "Gatecrasher"
 
 # Story doesn't need the puzzle, so nobody runs up to kill Qor'thest's shield
 # guards. They follow the raid to Draxus and the game never exits combat.
@@ -580,6 +581,14 @@ ids = [3273933310656512, 3303542815195136, 3303534225260544, 3303551405129728]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 95.0
+label = "Adds"
+
+[[boss.entities.hp_markers]]
+hp_percent = 35.0
+label = "Frenzy"
+
 [[boss.entities]]
 name = "D-13 Corruption Droid"
 ids = [3282596259692544]
@@ -590,148 +599,412 @@ name = "D-15 Corruption Droid"
 ids = [3282639209365504]
 is_boss = false
 
+# ─── Phases ──────────────────────────────────────────────────────────────────
+# Melee Mode and Ranged Mode alternate every 60s (the first Melee Mode is not logged: the pull).
+# 20s after 35% he gains Frenzy, turns invulnerable for 34.5s and fires four Unified Beams; the
+# current mode is removed and never comes back.
+[[boss.phases]]
+id = "cz_melee"
+name = "Melee Mode"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "effect_applied", effects = [3284760923209990] },
+] }
+
+[[boss.phases]]
+id = "cz_ranged"
+name = "Ranged Mode"
+trigger = { type = "effect_applied", effects = [3284760923209993] }
+
+[[boss.phases]]
+id = "cz_transition"
+name = "Transition"
+trigger = { type = "effect_applied", effects = [3287793170121044] }
+
+# the invulnerability's end; its cast line is missing in some logs, so also 34.5s after Frenzy
+[[boss.phases]]
+id = "cz_burn"
+name = "Burn"
+preceded_by = "cz_transition"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3321903800385536] },
+  { type = "timer_expires", timer_id = "corruptor_zero_burn_immune" },
+] }
+
+# ─── Mode kit (boss model) ───────────────────────────────────────────────────
+# The boss model sets each bar's zero: the mode clock, the switch's 1.5s, the shared lockout of the
+# field and the mines, and the burn. A bar whose ability cannot come again is removed.
+# First field of each Ranged Mode: the switch, then its 1.5s. Static: nothing delays it
+[[boss.timer]]
+id = "corruptor_zero_gravity_ranged_mode"
+name = "Gravity - Ranged Mode Start"
+display_text = "Anti-Gravity Field"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "effect_applied", effects = [3284760923209990] },
+] }
+duration_secs = 61.5
+show_at_secs = 30.0
+alert_on = "countdown"
+alert_countdown_secs = 3.0
+cancel_trigger = { type = "effect_applied", effects = [3287793170121044] }
+color = [200, 200, 30, 255]
+icon_ability_id = 3285972103987200
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/GravityField.mp3"
+
+# Second field: 33s cooldown, pushed by mines (the boss model sets the zero); hands over to the
+# Ranged Mode bar at the next Melee Mode
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "corruptor_zero_gravity_field"
+name = "Gravity Field (Cooldown)"
+display_text = "Anti-Gravity Field"
+trigger = { type = "ability_cast", abilities = [3285972103987200] }
+duration_secs = 33.0
+show_at_secs = 30.0
+can_be_refreshed = true
+wait_for_ability = [3285972103987200]
+alert_on = "countdown"
+alert_countdown_secs = 3.0
+# Ranged Mode (a dynamic timer never hangs off another timer)
+cancel_trigger = { type = "effect_applied", effects = [3284760923209990] }
+color = [200, 200, 30, 255]
+icon_ability_id = 3285972103987200
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/GravityField.mp3"
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "corruptor_zero_concussion_mine"
+name = "Concussion Mine"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3321882325549056, 3344271990063104] },
+] }
+duration_secs = 21.5
+can_be_refreshed = true
+wait_for_ability = [3321882325549056, 3344271990063104]
+color = [255, 0, 111, 255]
+icon_ability_id = 3321882325549056
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Mine.mp3"
+
+# Master opener pair: the first mine comes after the Leap he makes when the tank taunts him from
+# range (usual tactic), at 15.3-21.5s in logs. Zero late so early mines land in the window
+[[boss.timer]]
+id = "corruptor_zero_concussion_mine_cs"
+name = "Concussion Mine Start"
+display_text = "Concussion Mine"
+trigger = { type = "combat_start" }
+duration_secs = 19.5
+window_gcds = 4
+cancel_trigger = { type = "ability_cast", abilities = [3321882325549056, 3344271990063104] }
+color = [255, 0, 111, 255]
+icon_ability_id = 3321882325549056
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Mine.mp3"
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "corruptor_zero_concussion_mine_master"
+name = "Concussion Mine"
+trigger = { type = "ability_cast", abilities = [3321882325549056, 3344271990063104] }
+duration_secs = 21.5
+can_be_refreshed = true
+wait_for_ability = [3321882325549056, 3344271990063104]
+color = [255, 0, 111, 255]
+icon_ability_id = 3321882325549056
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Mine.mp3"
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "corruptor_zero_heavy_slash"
+name = "Heavy Slash"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3286530449735680] },
+] }
+duration_secs = 20.0
+show_at_secs = 10.0
+can_be_refreshed = true
+wait_for_ability = [3286530449735680]
+color = [200, 0, 0, 255]
+icon_ability_id = 3286530449735680
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/HeavySlash.mp3"
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "corruptor_zero_chest_laser"
+name = "Chest Laser"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3285409463271424] },
+] }
+duration_secs = 15.0
+show_at_secs = 10.0
+can_be_refreshed = true
+wait_for_ability = [3285409463271424]
+# the transition's beam script blocks it for 34.5s: no bar from Frenzy on (it would refill at every beam)
+cancel_trigger = { type = "effect_applied", effects = [3287793170121044] }
+color = [255, 135, 0, 255]
+icon_ability_id = 3285409463271424
+difficulties = ["veteran", "master"]
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["cz_melee", "cz_ranged"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/ChestLaser.mp3"
+
+# DRAFT reactive: review in Replay
+[[boss.timer]]
+id = "corruptor_zero_missile_barrage"
+name = "Missile Barrage"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3286483205095424] },
+] }
+duration_secs = 15.0
+show_at_secs = 10.0
+can_be_refreshed = true
+wait_for_ability = [3286483205095424]
+# He keeps casting it in the burn, but there it is plain spam: no bar from Frenzy on
+cancel_trigger = { type = "effect_applied", effects = [3287793170121044] }
+color = [125, 0, 0, 255]
+icon_ability_id = 3286483205095424
+difficulties = ["veteran", "master"]
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["cz_melee", "cz_ranged"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile Barrage.mp3"
+
+# Burn: Missile Barrage is the only bar after the transition.
+# Burn opener pair: the first barrage comes 8.6-13.4s after the invulnerability ends (Single Laser and
+# Chest Laser first). Zero late so an early one lands in the window
+[[boss.timer]]
+id = "corruptor_zero_missile_barrage_burn_cs"
+name = "Missile Barrage (Burn Start)"
+display_text = "Missile Barrage"
+trigger = { type = "phase_entered", phase_id = "cz_burn" }
+duration_secs = 13.5
+window_gcds = 3
+cancel_trigger = { type = "ability_cast", abilities = [3286483205095424] }
+color = [125, 0, 0, 255]
+icon_ability_id = 3286483205095424
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile Barrage.mp3"
+
+# DRAFT reactive: review in Replay
+# then every 15.1-18s (cooldown 15s plus Chest Laser and Single Laser in front)
+[[boss.timer]]
+id = "corruptor_zero_missile_barrage_burn"
+name = "Missile Barrage (Burn)"
+display_text = "Missile Barrage"
+trigger = { type = "ability_cast", abilities = [3286483205095424] }
+duration_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3286483205095424]
+color = [125, 0, 0, 255]
+icon_ability_id = 3286483205095424
+difficulties = ["veteran", "master"]
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["cz_burn"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile Barrage.mp3"
+
+# ─── Unified Beam ────────────────────────────────────────────────────────────
+# Master: at the pull and at every return to Melee Mode he teleports and fires a beam across the room
+# (script: 1.5s wait, teleport, 3s wait, 1.5s cast). Zero at the hit.
+[[boss.timer]]
+id = "corruptor_zero_beam_cs"
+name = "Beam (Pull)"
+display_text = "Unified Beam"
+trigger = { type = "combat_start" }
+duration_secs = 9.5
+color = [219, 96, 28, 255]
+icon_ability_id = 3309761927839744
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Beam.mp3"
+
+[[boss.timer]]
+id = "corruptor_zero_beam_melee_mode"
+name = "Beam (Melee Mode)"
+display_text = "Unified Beam"
+trigger = { type = "effect_applied", effects = [3284760923209993] }
+duration_secs = 67.5
+cancel_trigger = { type = "effect_applied", effects = [3287793170121044] }
+color = [219, 96, 28, 255]
+icon_ability_id = 3309761927839744
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Beam.mp3"
+
+# ─── Transition: Frenzy, invulnerable, four beams from four positions ────────
+[[boss.timer]]
+id = "corruptor_zero_burn_beam_1"
+name = "Transition Beam 1"
+display_text = "Unified Beam"
+trigger = { type = "effect_applied", effects = [3287793170121044] }
+duration_secs = 7.5
+color = [219, 96, 28, 255]
+icon_ability_id = 3309761927839744
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Beam.mp3"
+
+[[boss.timer]]
+id = "corruptor_zero_burn_beam_next"
+name = "Transition Beams 2-4"
+display_text = "Unified Beam"
+trigger = { type = "timer_expires", timer_id = "corruptor_zero_burn_beam_1" }
+duration_secs = 9.0
+repeats = 2
+color = [219, 96, 28, 255]
+icon_ability_id = 3309761927839744
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Beam.mp3"
+
+[[boss.timer]]
+id = "corruptor_zero_burn_immune"
+name = "Transition: Invulnerable"
+display_text = "Immune Ends"
+trigger = { type = "effect_applied", effects = [3287793170121044] }
+duration_secs = 34.5
+color = [120, 120, 220, 255]
+icon_ability_id = 3321899505418496
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Invulnerable.mp3"
+
+[[boss.timer]]
+id = "corruptor_zero_burn_adds"
+name = "Transition: Droid Guards"
+is_alert = true
+alert_text = "Adds"
+trigger = { type = "effect_applied", effects = [3287793170121044] }
+color = [27, 158, 20, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+# ─── Add waves ───────────────────────────────────────────────────────────────
+# From 95% a wave a minute, alternating ranged (D-15) and melee (D-13); none from the 35% fuse on
 [[boss.timer]]
 id = "corruptor_zero_ranged_adds"
 name = "Ranged Adds"
 trigger = { type = "npc_appears", selector = ["D-13 Corruption Droid"] }
 duration_secs = 60.0
+show_at_secs = 30.0
+cancel_trigger = { type = "boss_hp_below", hp_percent = 35.0, selector = ["Corruptor Zero"] }
 color = [27, 158, 20, 255]
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/RangedAdds.mp3"
 
 [[boss.timer]]
 id = "corruptor_zero_melee_adds"
 name = "Melee Adds"
 trigger = { type = "npc_appears", selector = ["D-15 Corruption Droid"] }
 duration_secs = 60.0
+show_at_secs = 30.0
+cancel_trigger = { type = "boss_hp_below", hp_percent = 35.0, selector = ["Corruptor Zero"] }
 color = [27, 158, 20, 255]
 difficulties = ["veteran", "master"]
 
-[[boss.timer]]
-id = "corruptor_zero_missile_barrage"
-name = "Missile Barrage"
-trigger = { type = "ability_cast", abilities = [3286483205095424] }
-icon_ability_id = 3286483205095424
-duration_secs = 15.0
-color = [125, 0, 0, 255]
-difficulties = ["veteran", "master"]
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/MeleeAdds.mp3"
 
 [[boss.timer]]
-id = "corruptor_zero_heavy_slash"
-name = "Heavy Slash"
-trigger = { type = "ability_cast", abilities = [3286530449735680] }
-icon_ability_id = 3286530449735680
-duration_secs = 20.0
-color = [200, 0, 0, 255]
+id = "corruptor_zero_ranged_adds_alert"
+name = "Ranged Adds (Alert)"
+is_alert = true
+alert_text = "Ranged Adds"
+trigger = { type = "npc_appears", selector = ["D-15 Corruption Droid"] }
+color = [27, 158, 20, 255]
 difficulties = ["veteran", "master"]
 
-[[boss.timer]]
-id = "corruptor_zero_chest_laser"
-name = "Chest Laser"
-trigger = { type = "ability_cast", abilities = [3285409463271424] }
-icon_ability_id = 3285409463271424
-duration_secs = 15.0
-color = [255, 135, 0, 255]
-difficulties = ["veteran", "master"]
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/RangedAdds.mp3"
 
 [[boss.timer]]
-id = "corruptor_zero_beam_melee_mode"
-name = "Beam (Melee Mode)"
-display_text = "Overcharged Beam"
-trigger = { type = "effect_applied", effects = [3284760923209993] }
-duration_secs = 60.0
-color = [219, 96, 28, 255]
-icon_ability_id = 3284760923209993
+id = "corruptor_zero_melee_adds_alert"
+name = "Melee Adds (Alert)"
+is_alert = true
+alert_text = "Melee Adds"
+trigger = { type = "npc_appears", selector = ["D-13 Corruption Droid"] }
+color = [27, 158, 20, 255]
 difficulties = ["veteran", "master"]
 
-[[boss.timer]]
-id = "corruptor_zero_gravity_ranged_mode"
-name = "Gravity - Ranged Mode Start"
-display_text = "Anti-Gravity Field"
-icon_ability_id = 3284760923209990
-duration_secs = 60.0
-color = [219, 30, 28, 255]
-difficulties = ["veteran", "master"]
-trigger = { type = "any_of", conditions = [
-  { type = "combat_start" },
-  { type = "effect_applied", effects = [
-    3284760923209990,
-  ] },
-] }
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/MeleeAdds.mp3"
 
+# ─── Alerts ──────────────────────────────────────────────────────────────────
 [[boss.timer]]
-id = "corruptor_zero_concussion_mine"
-name = "Concussion Mine"
-trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [
-    3321882325549056,
-  ] },
-  { type = "ability_cast", abilities = [
-    3344271990063104,
-  ] },
-] }
-icon_ability_id = 3321882325549056
-duration_secs = 21.5
+id = "corruptor_zero_mine_alert"
+name = "Concussion Mine on you"
+is_alert = true
+alert_text = "Concussion Mine"
+trigger = { type = "effect_applied", effects = [3321882325549324, 3344271990063374, 3367035316732192], target = "local_player" }
 color = [255, 0, 111, 255]
+icon_ability_id = 3321882325549056
 difficulties = ["veteran", "master"]
 
-[[boss.timer]]
-id = "corruptor_zero_gravity_delay"
-name = "Gravity Field (Delayed)"
-display_text = "Anti-Gravity Field"
-icon_ability_id = 3285972103987200
-duration_secs = 11.5
-color = [200, 200, 30, 255]
-difficulties = ["veteran", "master"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [3344271990063104]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "all_of"
-
-[[boss.timer.conditions.conditions]]
-type = "not"
-
-[boss.timer.conditions.conditions.condition]
-type = "timer_time_remaining"
-timer_id = "corruptor_zero_gravity_field"
-operator = "gt"
-value = 11.5
-
-[[boss.timer.conditions.conditions]]
-type = "timer_time_remaining"
-timer_id = "corruptor_zero_beam_melee_mode"
-operator = "gte"
-value = 0.0
-
-[[boss.timer]]
-id = "corruptor_zero_gravity_field"
-name = "Gravity Field (Cooldown)"
-display_text = "Anti-Gravity Field"
-icon_ability_id = 3285972103987200
-duration_secs = 33.0
-color = [200, 200, 30, 255]
-difficulties = ["veteran", "master"]
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [3285972103987200]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_started"
-timer_id = "corruptor_zero_gravity_delay"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_started"
-timer_id = "corruptor_zero_gravity_ranged_mode"
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Mine.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 5: Dread Master Brontes

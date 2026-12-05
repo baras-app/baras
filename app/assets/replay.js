@@ -202,6 +202,7 @@ window.BarasReplay = (() => {
     // Ids of the entities dimmed from their cards
     let dimmed = new Set();
     // The one from the right column, marked in its own colour
+    let leftPick = null;
     let rightPick = null;
     let raf = 0;
     // A span of the fight to play over and over ({ from, to }), or null
@@ -755,10 +756,13 @@ window.BarasReplay = (() => {
         });
       }
       for (const i of picked) {
-        const on = entities[i].id === rightPick ? showRings.right : showRings.left;
+        const id = entities[i].id;
+        const on = id === rightPick ? showRings.right : id === leftPick && showRings.left;
         if (on) drawRings(entities[i], states[i], v);
       }
-      if (picked.length === 2) drawGap(v, entities[picked[0]], entities[picked[1]], states[picked[0]], states[picked[1]]);
+      // The gap between the last pick of each column
+      const [l, r] = [byId.get(leftPick), byId.get(rightPick)];
+      if (l != null && r != null && visible(l) && visible(r)) drawGap(v, entities[l], entities[r], states[l], states[r]);
       // Dimmed entities under everyone, NPCs under players, the highlighted entities on top
       const plain = (e, i) => !highlights.includes(e.id) && visible(i);
       entities.forEach((e, i) => {
@@ -847,7 +851,7 @@ window.BarasReplay = (() => {
       canvas.style.cursor = "";
       if (wasDrag || !pickCb) return;
       const rect = canvas.getBoundingClientRect();
-      pickCb(pickAt(ev.clientX - rect.left, ev.clientY - rect.top));
+      pickCb(pickAt(ev.clientX - rect.left, ev.clientY - rect.top), ev.ctrlKey || ev.metaKey);
     }
     // Zoom keeping one screen point fixed: the cursor, or the centre
     function zoomTo(next, at) {
@@ -947,8 +951,10 @@ window.BarasReplay = (() => {
         pan = { x: 0, y: 0 };
         requestDraw();
       },
-      setHighlights(left, right) {
-        highlights = [left, right].filter((id) => id != null);
+      // The last pick of each column, then more of the left column (Ctrl-click)
+      setHighlights(left, right, more) {
+        highlights = [left, right, ...(more || [])].filter((id) => id != null);
+        leftPick = left;
         rightPick = right;
         requestDraw();
       },

@@ -8,16 +8,18 @@ mod lockouts;
 mod matrix;
 mod settings;
 mod table;
+mod timers;
 
-use crate::components::multi_select::{Entry, MultiSelect, class_entries, plain_entries};
+use crate::components::multi_select::{Entry, MultiSelect, class_entries, discipline_entries, plain_entries};
 use crate::components::toggle_switch::ToggleSwitch;
-use baras_types::history::keeps;
+use baras_types::history::{PullFilter, keeps};
 use dioxus::prelude::*;
 
 use baras_types::characters::{CharacterRecord, CharacterRow};
 
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
+use crate::types::{MainTab, UiSessionState};
 
 pub use settings::LockoutResetSetting;
 
@@ -26,6 +28,14 @@ use filter::{LockFilter, lock_filter_block};
 use lockouts::until;
 use matrix::{LockoutMatrix, TierPicks};
 use table::{CharacterTable, SortKey, sort_rows};
+use timers::TimerMatrix;
+
+#[derive(Clone, Copy, PartialEq)]
+enum View {
+    Roster,
+    Lockouts,
+    Timers,
+}
 
 /// Toolbar multi-selects; each empty list means "any"
 #[derive(Clone, PartialEq, Default)]
@@ -34,14 +44,24 @@ struct RosterFilter {
     roles: Vec<String>,
     factions: Vec<String>,
     classes: Vec<String>,
+    /// Disciplines the character is geared for
+    geared: Vec<String>,
 }
 
 impl RosterFilter {
     fn keeps(&self, row: &CharacterRow) -> bool {
         keeps(&self.servers, &row.server)
             && keeps(&self.factions, row.faction.label())
-            && keeps_any(&self.roles, row.roles.iter().map(|r| r.name.as_str()))
+            && keeps_any(&self.roles, row.geared_roles.iter().map(String::as_str))
             && keeps_any(&self.classes, row.classes.iter().map(|c| c.name.as_str()))
+            && keeps_any(
+                &self.geared,
+                row.disciplines
+                    .iter()
+                    .flatten()
+                    .filter(|d| row.geared.contains(&d.name))
+                    .map(|d| d.name.as_str()),
+            )
     }
 }
 
@@ -68,14 +88,13 @@ fn matches(row: &CharacterRow, search: &str, filter: &RosterFilter) -> bool {
 }
 
 #[component]
-pub fn CharactersPanel() -> Element {
+pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
     let mut toast = use_toast();
     let mut roster = use_resource(|| async move { api::get_character_roster().await.unwrap_or_default() });
     let mut search = use_signal(String::new);
     let mut filter: Signal<RosterFilter> = use_signal(RosterFilter::default);
     let mut show_hidden = use_signal(|| false);
-    // Which view: the roster table, or the lockout matrix
-    let mut matrix = use_signal(|| false);
+    let mut view = use_signal(|| View::Roster);
     // Modes the lockout matrix draws (Story, Veteran, Master)
     let mut matrix_tiers = use_signal(|| [true; 3]);
     // Saved by `TierPicks`; restored once per mount
@@ -143,6 +162,30 @@ pub fn CharactersPanel() -> Element {
         });
     };
 
+    let on_toggle = move |(key, name): (String, String)| {
+        spawn(async move {
+            match api::toggle_geared(&key, &name).await {
+                Ok(true) => roster.restart(),
+                _ => toast.show("Could not save the character", ToastSeverity::Normal),
+            }
+        });
+    };
+
+    // Boss Statistics narrowed to this character; the other filters start clean
+    let on_history = move |row: CharacterRow| {
+        let mut state = state;
+        let mut s = state.write();
+        let old = std::mem::take(&mut s.history.filter);
+        s.history.filter = PullFilter {
+            characters: vec![row.name],
+            servers: Some(row.server).filter(|v| !v.is_empty()).into_iter().collect(),
+            flashpoints: old.flashpoints,
+            min_pull_secs: old.min_pull_secs,
+            ..Default::default()
+        };
+        s.active_tab = MainTab::BossStats;
+    };
+
     rsx! {
         div { class: "history-panel characters-panel",
             div { class: "history-toolbar",
@@ -169,7 +212,17 @@ pub fn CharactersPanel() -> Element {
                     on_change: move |v| filter.write().classes = v,
                 }
                 MultiSelect {
-                    any_label: "Any role",
+                    any_label: "Any geared discipline",
+                    noun: "disciplines",
+                    title: "Characters geared for it; mirror disciplines count as one",
+                    entries: discipline_entries(
+                        &data.rows.iter().flat_map(|r| r.disciplines.iter().flatten().map(|d| d.name.clone())).collect::<Vec<_>>(),
+                    ),
+                    picked: f.geared.clone(),
+                    on_change: move |v| filter.write().geared = v,
+                }
+                MultiSelect {
+                    any_label: "Any geared role",
                     noun: "roles",
                     entries: entries(&[("Tank", "Tank"), ("Healer", "Healer"), ("Dps", "DPS")]),
                     picked: f.roles.clone(),
@@ -192,7 +245,7 @@ pub fn CharactersPanel() -> Element {
                 }
                 button {
                     class: "btn btn-xs characters-add",
-                    onclick: move |_| editing.set(Some(EditTarget { record: CharacterRecord::default(), previous_key: None, lockouts: Vec::new() })),
+                    onclick: move |_| editing.set(Some(EditTarget { record: CharacterRecord::default(), previous_key: None, lockouts: Vec::new(), timers: Vec::new(), classes: Vec::new() })),
                     i { class: "fa-solid fa-plus" }
                     " Add character"
                 }
@@ -215,38 +268,55 @@ pub fn CharactersPanel() -> Element {
                 {lock_filter_block(&data.operations, &pool, locked_for)}
             }
             div { class: "data-tab-selector characters-views",
-                button { class: if !*matrix.read() { "data-tab active" } else { "data-tab" }, title: "Every character with its details", onclick: move |_| matrix.set(false),
-                    i { class: "fa-solid fa-table-list" } " Roster"
+                for (v, icon, label, title) in [
+                    (View::Roster, "fa-table-list", "Roster", "Every character with its details"),
+                    (View::Lockouts, "fa-table-cells", "Lockouts", "Who is locked out of what, boss by boss"),
+                    (View::Timers, "fa-stopwatch", "Timers", "Timed runs cleared per operation, for the timer titles"),
+                ] {
+                    button { class: if *view.read() == v { "data-tab active" } else { "data-tab" }, title, onclick: move |_| view.set(v),
+                        i { class: "fa-solid {icon}" } " {label}"
+                    }
                 }
-                button { class: if *matrix.read() { "data-tab active" } else { "data-tab" }, title: "Who is locked out of what, boss by boss", onclick: move |_| matrix.set(true),
-                    i { class: "fa-solid fa-table-cells" } " Lockouts"
-                }
-                if *matrix.read() {
+                if *view.read() == View::Lockouts {
                     TierPicks { tiers: matrix_tiers }
                 }
             }
-            if *matrix.read() {
-                LockoutMatrix {
-                    rows,
-                    operations: data.operations.clone(),
-                    tiers: *matrix_tiers.read(),
-                    on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
-                }
-            } else {
-                CharacterTable {
-                    rows,
-                    sort_key,
-                    sort_desc,
-                    on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
-                    on_delete,
-                    on_restore,
-                }
+            match *view.read() {
+                View::Lockouts => rsx! {
+                    LockoutMatrix {
+                        rows,
+                        operations: data.operations.clone(),
+                        tiers: *matrix_tiers.read(),
+                        on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
+                    }
+                },
+                View::Timers => rsx! {
+                    TimerMatrix {
+                        rows,
+                        operations: data.timer_operations.clone(),
+                        on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
+                    }
+                },
+                View::Roster => rsx! {
+                    CharacterTable {
+                        rows,
+                        sort_key,
+                        sort_desc,
+                        on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
+                        on_delete,
+                        on_restore,
+                        on_toggle,
+                        on_history,
+                    }
+                },
             }
             if let Some(target) = editing.read().clone() {
                 CharacterEditor {
                     target,
                     servers: data.servers.clone(),
                     operations: data.operations.clone(),
+                    timer_operations: data.timer_operations.clone(),
+                    class_disciplines: data.class_disciplines.clone(),
                     on_close: move |_| editing.set(None),
                     on_saved: reload,
                 }

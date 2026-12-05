@@ -14,29 +14,39 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
     let current_settings = draft.current();
 
     // Behaviour flags persist on toggle, independent of the draft and its Save
-    let mut hide_when_not_live = use_signal(|| current_settings.hide_when_not_live);
-    let mut hide_during_conversations = use_signal(|| current_settings.hide_during_conversations);
+    let mut hide_when_not_live = use_signal(|| false);
+    let mut hide_during_conversations = use_signal(|| false);
+    let mut overlay_fps = use_signal(|| 10u8);
+    let mut show_cancelled = use_signal(|| true);
+    use_hook(move || {
+        spawn(async move {
+            if let Some(cfg) = api::get_config().await {
+                hide_when_not_live.set(cfg.overlay_behavior.hide_when_not_live);
+                hide_during_conversations.set(cfg.overlay_behavior.hide_during_conversations);
+                overlay_fps.set(cfg.overlay_fps);
+                show_cancelled.set(cfg.timer_display.show_cancelled);
+            }
+        });
+    });
     let mut animations = use_signal(|| current_settings.animations);
     let mut icon_wipe = use_signal(|| current_settings.icon_wipe);
     let mut toast = use_toast();
 
     rsx! {
         div { class: "settings-section",
-            h4 { "All Overlays" }
+            h4 { "Overlay Behavior" }
             p { class: "hint", "Always apply to every overlay. These cannot be overridden per overlay." }
             Slider {
                 label: "Countdown Frame Rate",
-                value: current_settings.overlay_fps as f64,
+                value: overlay_fps() as f64,
                 min: 5.0,
                 max: 30.0,
                 suffix: "FPS",
                 tooltip: "How often timers, effects, raid frames, alerts, cooldowns and DoTs redraw. Higher is smoother but uses more CPU.",
                 on_change: move |v: f64| {
                     let fps = v as u8;
-                    let mut new_settings = draft.current();
-                    new_settings.overlay_fps = fps;
-                    draft.update(new_settings);
-                    // Applies to all overlays immediately, independent of Save
+                    overlay_fps.set(fps);
+                    // Persists and applies immediately, independent of Save
                     spawn(async move {
                         let _ = api::set_overlay_fps(fps).await;
                     });
@@ -51,7 +61,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                         hide_when_not_live.set(enabled);
                         spawn(async move {
                             if let Some(mut cfg) = api::get_config().await {
-                                cfg.overlay_settings.hide_when_not_live = enabled;
+                                cfg.overlay_behavior.hide_when_not_live = enabled;
                                 if let Err(err) = api::update_config(&cfg).await {
                                     toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
                                 } else {
@@ -73,7 +83,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                         hide_during_conversations.set(enabled);
                         spawn(async move {
                             if let Err(err) = api::patch_config(|cfg| {
-                                cfg.overlay_settings.hide_during_conversations = enabled;
+                                cfg.overlay_behavior.hide_during_conversations = enabled;
                             }).await {
                                 toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
                             }
@@ -101,7 +111,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                 }
                 "Animations"
             }
-            p { class: "hint", "A glow when a cooldown comes off cooldown, and a flash when a timer enters its final seconds." }
+            p { class: "hint", "A glow when a cooldown comes off cooldown." }
             label { class: "settings-check",
                 input {
                     r#type: "checkbox",
@@ -121,6 +131,25 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                 "Icon countdown wipe"
             }
             p { class: "hint", "Dim icons from the top down as an effect runs out; cooldowns start dimmed and clear as they come ready." }
+            label { class: "settings-check",
+                input {
+                    r#type: "checkbox",
+                    checked: show_cancelled(),
+                    onchange: move |e: Event<FormData>| {
+                        let enabled = e.checked();
+                        show_cancelled.set(enabled);
+                        spawn(async move {
+                            if let Err(err) = api::patch_config(|cfg| {
+                                cfg.timer_display.show_cancelled = enabled;
+                            }).await {
+                                toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
+                            }
+                        });
+                    },
+                }
+                "Cancelled timer X"
+            }
+            p { class: "hint", "A cancelled timer bar stays in place, dimmed with an X, for a moment before it leaves. Off removes it at once." }
         }
 
         h4 { class: "overlay-options-title", "Overlay Defaults" }

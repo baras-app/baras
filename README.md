@@ -100,8 +100,8 @@ cp target/release/baras-parse-worker app/src-tauri/binaries/baras-parse-worker-<
 #   Windows: baras-parse-worker-x86_64-pc-windows-msvc.exe
 #   macOS:   baras-parse-worker-aarch64-apple-darwin
 
-# 3. Build the app
-cd app && cargo tauri build
+# 3. Build the app (the release config bundles the parse-worker; without it the app ships without one)
+cd app && cargo tauri build --config "$PWD/src-tauri/tauri.release.conf.json"
 ```
 
 ### Validate Definitions

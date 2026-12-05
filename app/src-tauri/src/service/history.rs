@@ -129,7 +129,7 @@ pub async fn restore_parsely_links(session: &Arc<RwLock<ParsingSession>>, shared
 
 /// Sidecar location: Tauri bundle name with target triple, plain name next to
 /// the exe, else PATH.
-pub fn worker_binary_path() -> PathBuf {
+fn worker_binary_path() -> PathBuf {
     std::env::current_exe()
         .ok()
         .and_then(|exe| {
@@ -144,6 +144,19 @@ pub fn worker_binary_path() -> PathBuf {
             candidates.into_iter().find(|p| p.exists())
         })
         .unwrap_or_else(|| PathBuf::from("baras-parse-worker"))
+}
+
+/// The worker to spawn. Debug builds first rebuild it and check it matches the app's build
+pub async fn worker_binary() -> Result<PathBuf, String> {
+    let path = worker_binary_path();
+    #[cfg(debug_assertions)]
+    {
+        let check = path.clone();
+        tokio::task::spawn_blocking(move || super::dev_worker::ensure(&check))
+            .await
+            .map_err(|e| e.to_string())??;
+    }
+    Ok(path)
 }
 
 /// Run `baras-parse-worker --backfill` over the configured log directory,
@@ -164,7 +177,14 @@ pub async fn run_backfill(shared: Arc<SharedState>, app: AppHandle, stale_only: 
         .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
         .ok();
 
-    let mut cmd = tokio::process::Command::new(worker_binary_path());
+    let worker = match worker_binary().await {
+        Ok(worker) => worker,
+        Err(e) => {
+            shared.history_backfill_running.store(false, Ordering::SeqCst);
+            return Err(e);
+        }
+    };
+    let mut cmd = tokio::process::Command::new(worker);
     cmd.arg("--backfill").arg(&log_dir);
     if let Some(defs) = definitions_dir {
         cmd.arg(defs);

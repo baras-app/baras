@@ -213,16 +213,10 @@ pub enum GameSignal {
     },
 
     /// Entity cleared their target (TARGETCLEARED effect)
-    TargetCleared {
-        source_id: i64,
-        timestamp: NaiveDateTime,
-    },
+    TargetCleared { source_id: i64, timestamp: NaiveDateTime },
 
     /// A player crossed the area's `[area.timer_start]` region.
-    OperationTimerStart {
-        entity_id: i64,
-        timestamp: NaiveDateTime,
-    },
+    OperationTimerStart { entity_id: i64, timestamp: NaiveDateTime },
 
     /// The area being played was re-entered as a new instance (the group
     /// reset it). `run_started` is its run clock start when that already
@@ -244,6 +238,8 @@ pub enum GameSignal {
     // Player initialization
     PlayerInitialized {
         entity_id: i64,
+        /// Character name
+        name: IStr,
         timestamp: NaiveDateTime,
     },
 
@@ -299,10 +295,7 @@ pub enum GameSignal {
 
     /// A phase has ended — either via its explicit end_trigger or by being replaced
     /// by another phase. This is the canonical signal for PhaseEnded trigger matching.
-    PhaseEndTriggered {
-        phase_id: String,
-        timestamp: NaiveDateTime,
-    },
+    PhaseEndTriggered { phase_id: String, timestamp: NaiveDateTime },
 
     /// Counter value has changed
     CounterChanged {
@@ -313,22 +306,13 @@ pub enum GameSignal {
     },
 
     /// A timer was started (synthesized in the timer feedback loop).
-    TimerStarted {
-        timer_id: String,
-        timestamp: NaiveDateTime,
-    },
+    TimerStarted { timer_id: String, timestamp: NaiveDateTime },
 
     /// A timer expired (synthesized in the timer feedback loop).
-    TimerExpired {
-        timer_id: String,
-        timestamp: NaiveDateTime,
-    },
+    TimerExpired { timer_id: String, timestamp: NaiveDateTime },
 
     /// A timer was canceled (synthesized in the timer feedback loop).
-    TimerCanceled {
-        timer_id: String,
-        timestamp: NaiveDateTime,
-    },
+    TimerCanceled { timer_id: String, timestamp: NaiveDateTime },
 }
 
 impl GameSignal {

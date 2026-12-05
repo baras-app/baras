@@ -30,7 +30,7 @@ pub use boss_registry::{clear_boss_registry, is_registered_boss, lookup_register
 pub use bosses::{
     BossInfo, ContentType, Difficulty, difficulty_id, get_boss_ids, is_boss, lookup_area_content_type, lookup_boss,
 };
-pub use channel_abilities::{cast_secs, channel_secs};
+pub use channel_abilities::{cast_secs, channel_proc, channel_proc_effects, channel_secs, channel_ticks};
 pub use defensive_cooldowns::{is_defensive_ability, is_defensive_effect};
 pub use discipline::{Class, Discipline, DisciplineFilter, Role};
 pub use discipline_abilities::{narrow_disciplines, resolved_discipline};
@@ -40,13 +40,13 @@ pub use internal_names::internal_name;
 pub use interrupt_abilities::{CLEANSE_ABILITIES, INTERRUPT_ABILITIES};
 pub use mirror_abilities::{MIRROR_ABILITIES, MirrorAbility};
 pub use npc_radius::npc_radius;
-pub use off_gcd_abilities::is_off_gcd;
+pub use off_gcd_abilities::{is_conditional_off_gcd, is_off_gcd};
 pub use pvp_instance::{
     ARENA_ROUND_END_ABILITY_IDS, DESERTER_DETECTION_EFFECT_IDS, MEDALS_EFFECT_ID, PvpAreaKind, REBIRTH_ABILITY_ID,
     is_pvp_area, pvp_area_ids, pvp_area_kind, pvp_match_label,
 };
 pub use raid_debuffs::{RAID_DEBUFF_DISCIPLINES, RAID_DEBUFFS};
-pub use raids::{OPERATION_AREAS, get_operation_name, is_operation, is_world_boss};
+pub use raids::{OPERATION_AREAS, get_operation_name, is_operation, is_world_boss, release_rank};
 pub use shield_absorbs::{ShieldInfo, get_shield_info};
 pub use taunt_effects::TAUNT_EFFECTS;
 

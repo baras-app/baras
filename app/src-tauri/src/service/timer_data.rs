@@ -4,6 +4,7 @@ use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::timers::FiredAlert;
 use baras_overlay::{TimerData, TimerEntry};
+use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
@@ -14,6 +15,12 @@ pub(super) struct TimerDataBundle {
     pub(super) ability_queue: baras_overlay::AbilityQueueData,
     pub(super) countdowns: Vec<(String, u8, String)>,
     pub(super) alerts: Vec<FiredAlert>,
+}
+
+fn bar_key(definition_id: &str, target_entity_id: Option<i64>) -> u64 {
+    let mut hasher = std::hash::DefaultHasher::new();
+    (definition_id, target_entity_id).hash(&mut hasher);
+    hasher.finish()
 }
 
 /// Build timer data with audio events (countdowns and alerts).
@@ -81,10 +88,10 @@ pub(super) async fn build_timer_data_with_audio(
     let blocker_remaining: std::collections::HashMap<&str, f32> = {
         let mut map: std::collections::HashMap<&str, f32> = std::collections::HashMap::new();
         for t in timer_mgr.active_timers() {
-            if t.is_queued {
+            // as the player sees it: a held bar is at zero, an X blocks nothing
+            let Some(rem) = interp_time.map_or(Some(0.0), |ti| t.blocker_secs(ti)) else {
                 continue;
-            }
-            let rem = interp_time.map(|ti| t.remaining_secs(ti)).unwrap_or(0.0);
+            };
             map.entry(t.definition_id.as_str())
                 .and_modify(|cur| *cur = cur.max(rem))
                 .or_insert(rem);
@@ -130,7 +137,10 @@ pub(super) async fn build_timer_data_with_audio(
             continue;
         }
 
-        let remaining = interp_time.map(|t| timer.remaining_secs(t)).unwrap_or(0.0);
+        // what the player sees: a model-driven bar may hold at zero as "~0"
+        let remaining = interp_time.map(|t| timer.shown_remaining_secs(t)).unwrap_or(0.0);
+        let held = interp_time.is_some_and(|t| timer.is_held(t));
+        let dropped = timer.is_dropped();
 
         // Load icon from cache if ability ID is set
         let icon = timer
@@ -140,21 +150,26 @@ pub(super) async fn build_timer_data_with_audio(
         let total_secs = if timer.show_at_secs > 0.0 {
             timer.show_at_secs
         } else {
-            timer.duration.as_secs_f32()
+            // the bar as shown: an absorbed forecast move must not rescale it
+            timer.shown_total_secs()
         };
 
         // Timers A / B: progress-bar entries. Filtered to active, visible timers.
-        let bar_visible = remaining > 0.0 && timer.is_visible(remaining);
+        let bar_visible = (remaining > 0.0 || held || dropped) && timer.is_visible(remaining);
         if bar_visible
             && (timer.displays_on(TimerDisplayTarget::TimersA) || timer.displays_on(TimerDisplayTarget::TimersB))
         {
             let entry = TimerEntry {
+                key: bar_key(&timer.definition_id, timer.target_entity_id),
                 name: timer.name.clone(),
                 remaining_secs: remaining,
                 total_secs,
                 color: timer.color,
                 icon_ability_id: timer.icon_ability_id,
                 icon: icon.clone(),
+                upcoming: held,
+                window_secs: timer.window_secs(),
+                dropped,
             };
             if timer.displays_on(TimerDisplayTarget::TimersA) {
                 entries_a.push(entry.clone());
@@ -172,7 +187,11 @@ pub(super) async fn build_timer_data_with_audio(
         // reflow on the rows below.
         let pending_queue = timer.queue_on_expire && !timer.is_queued && !timer.can_repeat() && remaining <= 0.0;
         let display_is_queued = timer.is_queued || pending_queue;
-        if timer.displays_on(TimerDisplayTarget::AbilityQueue) && (display_is_queued || remaining > 0.0) {
+        // a model-driven bar held at zero keeps its row until the cast
+        if timer.displays_on(TimerDisplayTarget::AbilityQueue)
+            && !dropped
+            && (display_is_queued || remaining > 0.0 || held)
+        {
             let blocked_by_timer = timer.queue_blocking_timers.iter().any(|id| {
                 blocker_remaining
                     .get(id.as_str())

@@ -2,23 +2,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::RatingSource;
+use super::{ChannelPress, RatingSource};
 
 /// A press is drawn as long when the next one follows this far past the
 /// time its ability takes
 pub const LONG_GCD_MARGIN_SECS: f32 = 0.2;
-
-/// How far a channelled press ran before the next press.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct ChannelPress {
-    /// Ticks that landed before the next press
-    pub ticks: u8,
-    /// Ticks of a full channel of this ability, as seen in this parse
-    pub full_ticks: u8,
-    /// Fewer ticks landed than a full channel's: the next press cut it short.
-    /// Not a mistake in itself, some rotations clip a channel on purpose.
-    pub clipped: bool,
-}
 
 /// One on-GCD press and how long until the next one.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -31,8 +19,8 @@ pub struct GcdPress {
     pub ability_id: i64,
     pub next: String,
     pub next_id: i64,
-    /// Time `ability` takes: the typical GCD, or for a channel the median
-    /// time to the next press after its full channels in this parse
+    /// Time `ability` takes: the expected GCD, its scaled cast time, or for a
+    /// channel the full channel at this press's tick rate
     pub expected_secs: f32,
     /// Set when `ability` is a channel
     pub channel: Option<ChannelPress>,
@@ -45,7 +33,7 @@ impl GcdPress {
     }
 
     pub fn is_clipped(&self) -> bool {
-        self.channel.is_some_and(|c| c.clipped)
+        self.channel.is_some_and(|c| c.is_cut())
     }
 }
 
@@ -66,13 +54,13 @@ pub struct AbilityInterval {
     pub expected_secs: f32,
 }
 
-/// A player's on-GCD presses and the time between them, as logged: what a
-/// press should take is the parse's own median, per channel for channels.
+/// A player's on-GCD presses and the time between them, as logged; channels
+/// are judged against their game-data tick count.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct GcdAnalysis {
     /// On-GCD abilities activated
     pub gcd_count: u32,
-    /// Median time between two on-GCD activations
+    /// Expected GCD: median time after instant on-GCD activations
     pub typical_gcd_secs: f32,
     /// Time between each two consecutive on-GCD activations, ascending
     pub intervals_secs: Vec<f32>,

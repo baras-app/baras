@@ -3,7 +3,7 @@
 :root[data-theme="kyber-blush"] {
   color-scheme: light;
 
-  --accent-rgb: 166, 78, 124;
+  --accent-rgb: 158, 70, 116;
   --swtor-blue: #c8347f;
   --swtor-gold: #a3691a;
   --accent-gold: #a3691a;
@@ -13,9 +13,9 @@
   --color-error: #b53a2a;
   --color-warning: #836609;
   --text-primary: #3a2230;
-  --text-secondary: #543a4a;
-  --text-tertiary: #6a5060;
-  --text-muted: #84687a;
+  --text-secondary: #4e3544;
+  --text-tertiary: #5f4555;
+  --text-muted: #735869;
   --text-red: #b53a2a;
   --text-orange: #a4511e;
   --text-yellow: #836609;
@@ -45,7 +45,7 @@
   --text-gold: #a3691a;
   --text-accent: #b33173;
   --text-heading: #9d2f67;
-  --text-disabled: #b4a0ac;
+  --text-disabled: #a996a2;
   --series-9: #0f8fa3;
   --series-10: #6a8a00;
   --series-11: #a23bb3;

@@ -45,7 +45,7 @@ extern "C" {
     #[wasm_bindgen(method, js_name = resetView)]
     fn reset_view(this: &Handle);
     #[wasm_bindgen(method, js_name = setHighlights)]
-    fn set_highlights(this: &Handle, left: JsValue, right: JsValue);
+    fn set_highlights(this: &Handle, left: JsValue, right: JsValue, more: JsValue);
     #[wasm_bindgen(method, js_name = setMaps)]
     fn set_maps(this: &Handle, entries: &JsValue, phases: &JsValue);
     #[wasm_bindgen(method, js_name = setMapImage)]
@@ -55,7 +55,7 @@ extern "C" {
     #[wasm_bindgen(method, js_name = onTick)]
     fn on_tick(this: &Handle, cb: &Closure<dyn FnMut(f64, bool)>);
     #[wasm_bindgen(method, js_name = onPick)]
-    fn on_pick(this: &Handle, cb: &Closure<dyn FnMut(JsValue)>);
+    fn on_pick(this: &Handle, cb: &Closure<dyn FnMut(JsValue, bool)>);
     #[wasm_bindgen(method, js_name = onScale)]
     fn on_scale(this: &Handle, cb: &Closure<dyn FnMut(f64)>);
     #[wasm_bindgen(method, js_name = onMapChange)]
@@ -85,7 +85,7 @@ pub struct DotMeta {
 pub struct Player {
     handle: Handle,
     _tick: Closure<dyn FnMut(f64, bool)>,
-    _pick: Closure<dyn FnMut(JsValue)>,
+    _pick: Closure<dyn FnMut(JsValue, bool)>,
     _map: Closure<dyn FnMut(f64)>,
     _scale: Closure<dyn FnMut(f64)>,
 }
@@ -106,7 +106,7 @@ impl Player {
         meta: &DotMeta,
         mut time: Signal<f32>,
         mut playing: Signal<bool>,
-        on_pick: impl FnMut(Option<i64>) + 'static,
+        on_pick: impl FnMut(Option<i64>, bool) + 'static,
         mut shown_map: Signal<Option<usize>>,
         mut scale: Signal<f64>,
     ) -> Option<Self> {
@@ -124,7 +124,9 @@ impl Player {
             }
         });
         let mut on_pick = on_pick;
-        let pick = Closure::<dyn FnMut(JsValue)>::new(move |id: JsValue| on_pick(id.as_f64().map(|id| id as i64)));
+        let pick = Closure::<dyn FnMut(JsValue, bool)>::new(move |id: JsValue, add: bool| {
+            on_pick(id.as_f64().map(|id| id as i64), add)
+        });
         let map = Closure::<dyn FnMut(f64)>::new(move |index: f64| shown_map.set(Some(index as usize)));
         handle.on_tick(&tick);
         handle.on_pick(&pick);
@@ -198,9 +200,10 @@ impl Player {
         self.handle.reset_view();
     }
 
-    pub fn set_highlights(&self, picks: Picks) {
+    pub fn set_highlights(&self, picks: &Picks) {
         let id = |pick: Option<i64>| pick.map_or(JsValue::NULL, |id| JsValue::from_f64(id as f64));
-        self.handle.set_highlights(id(picks.left), id(picks.right));
+        self.handle
+            .set_highlights(id(picks.left), id(picks.right), to_js(&picks.more));
     }
 
     /// Map entries, one image URL per entry (None until it is loaded) and the

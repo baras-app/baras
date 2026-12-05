@@ -27,7 +27,8 @@ pub use pull_challenge::{BestOccurrence, PullChallenge};
 pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 pub use runs::{
     AreaSeen, InstanceVisit, LogContinuity, NPC_COUNTER_SPAN, PlayerSpec, RunBoss, RunDetail, RunLink, RunList,
-    RunMeta, RunPlayer, RunSummary, RunTimer, TimerStart, TrashFight, difficulty_parts, iso_to_ms, short_difficulty,
+    RunMeta, RunPlayer, RunSummary, RunTimer, TIERS, TimerStart, TrashFight, difficulty_parts, iso_to_ms,
+    short_difficulty,
 };
 pub use totals::Totals;
 
@@ -127,6 +128,18 @@ pub struct BossNode {
     pub is_operation: bool,
     #[serde(default)]
     pub is_flashpoint: bool,
+    /// World boss in a lair area (an operation by content kind)
+    #[serde(default)]
+    pub is_lair: bool,
+    /// Release order among operations and lairs; `None` for anything else
+    #[serde(default)]
+    pub release: Option<u16>,
+    /// Operation name for an operation area ("Terror From Beyond" for Asation)
+    #[serde(default)]
+    pub operation_name: Option<String>,
+    /// Pulls per difficulty, in `TIERS` order
+    #[serde(default)]
+    pub tier_pulls: [u32; 3],
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -271,6 +284,15 @@ pub enum HistorySubTab {
     Dummy,
 }
 
+/// Boss Statistics: the section under the charts
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BossStatTab {
+    #[default]
+    Disciplines,
+    Challenges,
+    Pulls,
+}
+
 /// History tab selections kept across tab switches (see `UiSessionState`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct HistoryState {
@@ -283,6 +305,8 @@ pub struct HistoryState {
     pub boss_search: String,
     pub sort_key: PullSortKey,
     pub sort_desc: bool,
+    /// Boss Statistics: the section open under the charts, kept across bosses
+    pub stat_tab: BossStatTab,
     /// Operations rail selection: (filename, first pull start_ms)
     pub selected_run: Option<(String, i64)>,
     /// Operations rail: the area whose run table is open, and the search box
@@ -312,6 +336,7 @@ impl Default for HistoryState {
             boss_search: String::new(),
             sort_key: PullSortKey::Date,
             sort_desc: true,
+            stat_tab: BossStatTab::Disciplines,
             selected_run: None,
             run_area: None,
             run_search: String::new(),

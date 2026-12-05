@@ -6,10 +6,6 @@
 }
 
 @media (max-width: 1100px) {
-  .replay-layout {
-    display: none;
-  }
-
   .replay-too-narrow {
     display: block;
   }
@@ -20,14 +16,17 @@
   --replay-ui: 1;
   /* Marks the selection of the right column; the left column's is gold */
   --replay-pick-right: #f0306a;
-  /* Holds the timer log drawer */
-  position: relative;
   display: grid;
   min-width: 860px;
   grid-template-columns: minmax(200px, 260px) minmax(0, 1fr) minmax(200px, 260px);
   gap: 10px;
   height: 100%;
   min-height: 0;
+}
+
+/* The timer log gets its own column between the map and the enemies */
+.replay-layout.with-log {
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr) minmax(220px, 300px) minmax(200px, 260px);
 }
 
 .replay-cards {
@@ -205,7 +204,9 @@
 .replay-card.selected {
   --pick: var(--swtor-gold);
   border-color: var(--pick);
-  background: color-mix(in srgb, var(--pick) 10%, var(--bg-mid));
+  background: color-mix(in srgb, var(--pick) 8%, var(--bg-mid));
+  /* Muted text is too faint on the tint */
+  --text-muted: var(--text-secondary);
   box-shadow: inset 0 0 0 1px var(--pick);
 }
 
@@ -317,12 +318,6 @@
   font-size: 0.8em;
 }
 
-.replay-card-rates {
-  display: flex;
-  gap: 10px;
-  font-family: var(--font-mono);
-}
-
 /* A fixed row each for buffs and debuffs, so cards keep their height; the
    selected card has room for two */
 .replay-effects {
@@ -390,6 +385,10 @@
   color: var(--text-primary);
   font-size: 0.75em;
   line-height: 18px;
+  /* A halo of the card's shade keeps the name readable over the fill */
+  text-shadow:
+    0 0 2px var(--bg-mid),
+    0 0 2px var(--bg-mid);
   white-space: nowrap;
 }
 
@@ -582,7 +581,7 @@
   box-sizing: border-box;
   padding: 0 4px;
   border-left: 1px solid var(--border-medium);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 0.7em;
   line-height: 14px;
   white-space: nowrap;
@@ -746,6 +745,43 @@
   opacity: 0.45;
 }
 
+/* A boss-model bar's "could land now" zone, from the bar's left edge */
+.replay-timer-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 2px;
+  /* outline only, as on the overlay: the bar and name underneath stay untouched */
+  color: var(--text-primary);
+  border: 1px solid currentColor;
+  box-sizing: border-box;
+  opacity: 0.35;
+  /* one cell per GCD, counted back from the zero (--cell: a GCD's share of the zone) */
+  background: repeating-linear-gradient(
+    to left,
+    transparent 0 calc(var(--cell, 100%) - 1px),
+    currentColor calc(var(--cell, 100%) - 1px) var(--cell, 100%)
+  );
+}
+
+.replay-timer-window.light {
+  color: #000;
+}
+
+/* The boss model dropped the ability: the bar holds still, dimmed, with an X for its time, for one GCD */
+.replay-timer-cross .replay-meter-bar {
+  opacity: 0.2;
+}
+
+.replay-timer-cross .replay-meter-name {
+  opacity: 0.55;
+}
+
+.replay-timer-cross .replay-meter-value {
+  font-weight: 700;
+}
+
 /* Ran out or canceled: stays a moment with the time it ended at */
 .replay-timer-ended {
   opacity: 0.55;
@@ -762,24 +798,18 @@
   text-align: center;
 }
 
-/* Timer log: every timer run and alert of the fight, in a drawer over the
-   right column of cards; a row seeks to its start */
+/* Timer log: every timer run and alert of the fight, in a column between the
+   map and the enemies; a row seeks to its start */
 .replay-timer-log {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
-  width: min(30rem, 100%);
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px;
+  min-height: 0;
+  min-width: 0;
+  padding: var(--space-sm);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   background: var(--bg-mid);
-  border-left: 1px solid var(--border-accent-strong);
-  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
-  animation: settings-drawer-in 0.18s ease-out;
 }
 
 .replay-timer-log-header {
@@ -823,7 +853,7 @@
   top: 0;
   padding: 3px 6px;
   background: var(--bg-mid);
-  /* The shared table header's text (data-explorer.css) on the drawer's own shade */
+  /* The shared table header's text (data-explorer.css) on the log's own shade */
   color: var(--text-secondary);
   font-size: 0.75rem;
   font-weight: 600;
@@ -844,7 +874,7 @@
 }
 
 .replay-timer-log-table td.replay-timer-log-time:hover {
-  color: var(--text-accent);
+  color: var(--text-primary);
   text-decoration: underline;
 }
 
@@ -880,6 +910,11 @@
   margin-left: auto;
   color: var(--text-orange);
   font-size: 0.6875rem;
+}
+
+/* The theme's orange is too faint on a lit row */
+.replay-timer-log-table tbody tr.on .replay-timer-log-canceled {
+  color: inherit;
 }
 
 .replay-meter.dps {
@@ -980,7 +1015,7 @@
 }
 
 .replay-focus-who,
-.replay-focus-doing,
+.replay-focus-health,
 .replay-focus-item {
   display: flex;
   align-items: center;
@@ -988,15 +1023,24 @@
   min-width: 0;
 }
 
-.replay-focus-doing {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
+/* The tag sits at the right end of the name line */
+.replay-focus-who .replay-card-tag {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Label, what it names, and its value, aligned down the box */
+.replay-focus-row {
+  display: grid;
+  grid-template-columns: 3.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
   color: var(--text-secondary);
 }
 
-.replay-focus-item .replay-focus-value {
-  margin-left: auto;
+.replay-focus-label {
+  color: var(--text-muted);
+  font-size: 0.85em;
 }
 
 .replay-focus .class-icon {
@@ -1013,7 +1057,7 @@
   white-space: nowrap;
 }
 
-.replay-focus-doing .replay-focus-name {
+.replay-focus-row .replay-focus-name {
   font-weight: 400;
 }
 

@@ -112,7 +112,7 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
 /// A toast event is emitted so the frontend can inform the user.
 async fn toggle_all_overlays(overlay_state: Arc<Mutex<OverlayState>>, service_handle: ServiceHandle) {
     let config = service_handle.config().await;
-    let currently_visible = config.overlay_settings.overlays_visible;
+    let currently_visible = config.overlay_behavior.overlays_visible;
 
     // OverlayManager::hide_all and show_all already update the config visibility
     if currently_visible {

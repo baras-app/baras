@@ -141,15 +141,7 @@ impl NotesOverlay {
             self.frame.begin_frame();
         }
 
-        // If no data, show placeholder
         if self.data.text.is_empty() && self.data.boss_name.is_empty() {
-            self.frame.draw_text_glowed(
-                "No notes",
-                padding,
-                padding + font_size,
-                font_size,
-                color_from_rgba([128, 128, 128, 128]),
-            );
             self.frame.end_frame();
             return;
         }

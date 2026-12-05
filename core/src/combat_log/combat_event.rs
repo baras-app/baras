@@ -110,7 +110,8 @@ pub struct Details {
     pub heal_effective: i32,
     pub charges: i32,
     pub ability_id: i64,
-    pub spend: f32,
+    /// Spend or Restore amount
+    pub resource_amount: f32,
 }
 
 impl Default for Details {
@@ -129,7 +130,7 @@ impl Default for Details {
             heal_effective: 0,
             charges: 0,
             ability_id: 0,
-            spend: 0.0,
+            resource_amount: 0.0,
         }
     }
 }

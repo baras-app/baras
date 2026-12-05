@@ -3,7 +3,7 @@
 :root[data-theme="everforest"] {
   color-scheme: dark;
 
-  --accent-rgb: 156, 173, 135;
+  --accent-rgb: 167, 180, 140;
   --swtor-blue: #a7c080;
   --swtor-gold: #dbbc7f;
   --accent-gold: #dbbc7f;
@@ -13,9 +13,9 @@
   --color-error: #e38986;
   --color-warning: #dbbc7f;
   --text-primary: #d3c6aa;
-  --text-secondary: #bcb7a0;
-  --text-tertiary: #a8a998;
-  --text-muted: #919a8e;
+  --text-secondary: #c4bca4;
+  --text-tertiary: #b6b39e;
+  --text-muted: #a7a998;
   --text-red: #e38986;
   --text-orange: #e69875;
   --text-yellow: #dbbc7f;
@@ -45,7 +45,7 @@
   --text-gold: #dabe85;
   --text-accent: #b4c28d;
   --text-heading: #708161;
-  --text-disabled: #646d69;
+  --text-disabled: #70756e;
   --bg-body: #2d353b;
   --bg-dark: #232a2e;
   --bg-mid: #30393f;

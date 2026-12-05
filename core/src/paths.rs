@@ -30,3 +30,12 @@ pub fn config_file() -> Result<PathBuf, confy::ConfyError> {
         None => confy::get_configuration_file_path("baras", "config"),
     }
 }
+
+/// Overlay profiles, one file each, next to `config.toml`
+pub fn profiles_dir() -> Result<PathBuf, confy::ConfyError> {
+    let file = config_file()?;
+    Ok(file
+        .parent()
+        .map(|p| p.join("profiles"))
+        .unwrap_or_else(|| PathBuf::from("profiles")))
+}

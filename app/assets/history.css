@@ -20,10 +20,6 @@
   gap: var(--space-sm);
 }
 
-.history-toolbar select {
-  min-width: 10rem;
-}
-
 .history-toggle {
   display: flex;
   align-items: center;
@@ -878,21 +874,26 @@
   margin-bottom: var(--space-sm);
 }
 
-.history-chart {
-  height: 190px;
+/* Plot surface of every history chart (boss, dummy, PvP): the same as the
+   Data Explorer charts, near-white on light */
+.hist-chart-surface {
   min-width: 0;
-  /* Same plot surface as the Data Explorer charts: near-white on light */
   background: var(--chart-bg);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
 }
 
-.history-chart.chart-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Empty state in a chart's place (.chart-empty, data-explorer.css): plain
+   muted text on the same surface */
+.hist-chart-surface.chart-empty {
+  border-color: var(--border-subtle);
+  border-radius: 6px;
   font-size: 0.85em;
-  color: var(--text-muted);
+  font-style: normal;
+}
+
+.history-chart {
+  height: 190px;
 }
 
 /* Chart click → table filter */
@@ -1701,22 +1702,16 @@
   flex: 1 1 0;
 }
 
-/* Arenas: win rate over time beside the record cards, the rest of the row */
+/* Arenas: win rate over time beside the record cards, the rest of the row;
+   the chart inside fills the tile */
 .pvp-winrate {
+  display: flex;
   flex: 1;
-  min-width: 0;
   min-height: 150px;
-  background: var(--chart-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
 }
 
-.pvp-winrate.chart-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.85em;
-  color: var(--text-muted);
+.pvp-winrate-chart {
+  flex: 1;
 }
 
 /* Personal bests: a card opens its match */
@@ -1761,10 +1756,6 @@
 
 .pvp-trend {
   height: 150px;
-  min-width: 0;
-  background: var(--chart-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
 }
 
 /* Expand button in each chart's corner, quiet until the tile is hovered */
@@ -1792,9 +1783,6 @@
 .pvp-zoom-chart {
   height: min(60vh, 40rem);
   min-height: 18rem;
-  background: var(--chart-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
 }
 
 .pvp-zoom .modal-footer {
@@ -2516,4 +2504,105 @@ button.multi-select-group.pickable:hover {
 
 .challenge-table th {
   position: static;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Boss Statistics landing page: operation cards with per-boss pull counts
+   ───────────────────────────────────────────────────────────────────────── */
+.boss-splash {
+  display: grid;
+  /* Wide enough for ~26-char boss names beside the three count columns */
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  align-items: start;
+  gap: var(--space-sm);
+}
+
+.boss-splash .panel-placeholder {
+  grid-column: 1 / -1;
+}
+
+.boss-splash-op {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5em 0.6em;
+  /* Raised like .history-card */
+  background:
+    linear-gradient(180deg, rgba(var(--fg-rgb), 0.045), rgba(var(--fg-rgb), 0) 60%),
+    var(--bg-input);
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+}
+
+.boss-splash-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 2.6em);
+  align-items: center;
+  gap: 0.2em;
+}
+
+.boss-splash-head {
+  padding: 0.1em 0 0.4em 0.3em;
+  margin-bottom: 0.2em;
+  border-bottom: 1px solid var(--border-medium);
+}
+
+.boss-splash-name {
+  font-weight: 600;
+}
+
+.boss-splash-tier {
+  font-size: 0.75em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.boss-splash-boss,
+.boss-splash-count {
+  padding: 0.25em 0.3em;
+  font: inherit;
+  color: var(--text-primary);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.boss-splash-boss {
+  font-size: 0.9em;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boss-splash-count {
+  font-size: 0.85em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.boss-splash-boss:hover,
+.boss-splash-count:hover:not(:disabled) {
+  background: rgba(var(--fg-rgb), 0.06);
+}
+
+.boss-splash-count:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* Tier colours as on .lib-tag.sm / .hm / .nim */
+.boss-splash-tier.sm,
+.boss-splash-count.sm:not(:disabled) {
+  color: var(--color-success);
+}
+
+.boss-splash-tier.vm,
+.boss-splash-count.vm:not(:disabled) {
+  color: var(--text-gold);
+}
+
+.boss-splash-tier.mm,
+.boss-splash-count.mm:not(:disabled) {
+  color: var(--text-red);
 }

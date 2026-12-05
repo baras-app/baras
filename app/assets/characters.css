@@ -291,9 +291,50 @@
   gap: 0.35em;
 }
 
-.char-icons .role-icon {
-  width: 18px;
-  height: 18px;
+.char-gear-group {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.char-gear {
+  display: inline-flex;
+  padding: 2px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+span.char-gear {
+  cursor: default;
+  /* The icon plus padding and border, held even when the slot is empty */
+  width: 26px;
+}
+
+.char-gear img {
+  width: 20px;
+  height: 20px;
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+button.char-gear img {
+  width: 24px;
+  height: 24px;
+}
+
+button.char-gear:hover img {
+  opacity: 0.7;
+}
+
+button.char-gear.active {
+  border-color: var(--border-medium);
+}
+
+button.char-gear.active img,
+.char-gear.active img {
+  opacity: 1;
+  filter: none;
 }
 
 /* Dark outline around the tinted class glyph (as in the overlays) */
@@ -317,6 +358,9 @@
 }
 
 .char-actions .btn {
+  min-width: 2rem;
+  min-height: 2rem;
+  font-size: 1rem;
   opacity: 0.6;
 }
 
@@ -422,6 +466,74 @@
   white-space: nowrap;
 }
 
+.character-timers {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-sm);
+}
+
+.character-timer-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.character-timer-row {
+  display: grid;
+  grid-template-columns: 1fr 3.5em 4.5em;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 0.85em;
+}
+
+.character-timer-op {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.character-timer-row .slider-number {
+  justify-self: center;
+}
+
+.character-timer-row input.slider-value-input {
+  width: 2.625rem;
+  text-align: center;
+  padding: 2px 4px;
+  font-size: 0.95em;
+  border: 1px solid var(--border-medium);
+  border-right: none;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background-color: var(--bg-input);
+  box-shadow: none;
+}
+
+.character-timer-head {
+  font-size: 0.75em;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.character-timer-logged {
+  text-align: center;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.timer-matrix .timer-cell {
+  text-align: center;
+}
+
+/* A cell with a timer: tinted in the theme's success shade */
+.timer-matrix .timer-cell.earned {
+  background: var(--color-success-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-success) 25%, transparent);
+}
+
+.timer-matrix .timer-cell.earned .timer-count {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
 .character-editor .modal-footer {
   display: flex;
   justify-content: flex-end;
@@ -444,6 +556,14 @@
   line-height: 1.2;
   font-size: 0.8em;
   text-align: center;
+}
+
+.matrix-op-title {
+  display: block;
+  margin-top: 2px;
+  font-size: max(0.9em, 0.6875rem);
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .matrix-op-count {

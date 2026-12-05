@@ -232,7 +232,7 @@ impl OverlayType {
             .or_else(|| MetricType::from_config_key(key).map(Self::Metric))
     }
 
-    /// Overlays with live countdowns, redrawn at `OverlaySettings::overlay_fps`
+    /// Overlays with live countdowns, redrawn at `AppConfig::overlay_fps`
     /// while locked; the rest poll at a fixed 10 per second
     pub fn is_animated(&self) -> bool {
         matches!(

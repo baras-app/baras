@@ -34,6 +34,7 @@ pub struct TimerRule {
     /// Config keys ("master", "veteran_8")
     tiers: Vec<String>,
     pub limit_secs: Option<u32>,
+    pub title: Option<String>,
 }
 
 impl TimerRule {
@@ -177,6 +178,7 @@ impl AreaCatalog {
                 TimerRule {
                     tiers,
                     limit_secs: Some(m * 60),
+                    title: area.timed_run_title.clone(),
                 }
             });
             areas.insert(
@@ -194,5 +196,13 @@ impl AreaCatalog {
 
     pub fn area(&self, area_id: i64) -> Option<&AreaDef> {
         self.areas.get(&area_id)
+    }
+
+    /// Areas with a timed run: `(area_id, definition)`
+    pub fn timed_areas(&self) -> impl Iterator<Item = (i64, &AreaDef)> {
+        self.areas
+            .iter()
+            .filter(|(_, a)| a.timer.is_some())
+            .map(|(id, a)| (*id, a))
     }
 }

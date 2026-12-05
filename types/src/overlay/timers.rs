@@ -42,10 +42,13 @@ pub struct TimerOverlayConfig {
     /// Fade each bar's fill from its color (left) to a darkened version (right).
     #[serde(default)]
     pub bar_gradient: bool,
-    /// In a timer's last this-many seconds its bar flashes, then stays brighter; 0 = off
+    /// A timer's outline flashes as it enters its last this-many seconds; 0 = off
     #[serde(default = "default_emphasize_under_secs")]
     pub emphasize_under_secs: f32,
 }
+
+/// The timer outline flash is parked for reuse: false hides its setting and never starts it
+pub const TIMER_FLASH_ENABLED: bool = false;
 
 pub const MAX_TIMER_EMPHASIS_SECS: f32 = 15.0;
 

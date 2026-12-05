@@ -15,7 +15,7 @@ use crate::service::{ServiceHandle, map_store};
 /// definitions and timer preferences in use now. Empty for anything else.
 #[tauri::command]
 pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx: u32) -> Result<ReplayTimers, String> {
-    let (path, session_date, lines, bosses, preferences, local_player_id) = {
+    let (path, session_date, lines, bosses, (preferences, display), local_player_id) = {
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
@@ -43,16 +43,20 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
             .as_ref()
             .filter(|cache| cache.player_initialized)
             .map(|cache| cache.player.id);
-        let preferences = session
+        // the user's timer preferences and display settings
+        let settings = session
             .timer_manager()
-            .map(|mgr| mgr.lock().unwrap_or_else(|p| p.into_inner()).preferences().clone())
+            .map(|mgr| {
+                let mgr = mgr.lock().unwrap_or_else(|p| p.into_inner());
+                (mgr.preferences().clone(), mgr.display())
+            })
             .unwrap_or_default();
         (
             session.active_file.clone().ok_or("No active log file")?,
             session.game_session_date.ok_or("Log has no date")?,
             (summary.area_entered_line, start, end, fight_start),
             bosses,
-            preferences,
+            settings,
             local_player_id,
         )
     };
@@ -66,7 +70,12 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
             end,
             fight_start,
         };
-        replay_timers(lines, bosses, preferences, local_player_id)
+        // the Replay tab always shows smoothed bars; the rest is the user's setting
+        let display = baras_types::TimerDisplay {
+            smooth_model_bars: true,
+            ..display
+        };
+        replay_timers(lines, bosses, preferences, display, local_player_id)
             .map_err(|e| format!("Failed to read {}: {e}", path.display()))
     })
     .await

@@ -26,6 +26,7 @@ mod onedrive_note;
 mod parsely_settings;
 mod replay_map_settings;
 mod settings_page;
+mod timer_display_settings;
 
 use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, set_overlay_enabled};
 use settings_page::SettingsPage;
@@ -203,11 +204,6 @@ pub fn App() -> Element {
             overlay_settings.set(config.overlay_settings);
             profile_names.set(config.profiles.iter().map(|p| p.name.clone()).collect());
             active_profile.set(config.active_profile_name);
-            // Auto-create a "Default" profile for new users
-            if config.profiles.is_empty() && api::save_profile("Default").await.is_ok() {
-                profile_names.set(vec!["Default".to_string()]);
-                active_profile.set(Some("Default".to_string()));
-            }
             hide_small_log_files.set(config.hide_small_log_files);
             european_number_format.set(config.european_number_format);
             ocr_enabled.set(config.ocr_enabled && !is_macos());
@@ -330,7 +326,7 @@ pub fn App() -> Element {
         closure.forget();
     });
 
-    // Listen for profile auto-switch events (role-based default profiles)
+    // Listen for profile auto-switch events (profile match conditions)
     api::use_tauri_event("profile-auto-switched", move |_event: JsValue| {
         spawn_local(async move {
             // Refresh profile state from backend
@@ -1415,7 +1411,7 @@ pub fn App() -> Element {
                 // Characters Tab
                 // ─────────────────────────────────────────────────────────────
                 if active_tab() == MainTab::Characters {
-                    CharactersPanel {}
+                    CharactersPanel { state: ui_state }
                 }
 
                 // ─────────────────────────────────────────────────────────────

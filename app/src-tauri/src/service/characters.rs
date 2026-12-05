@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use baras_core::characters::CharacterStore;
+use baras_core::history::history_file_name;
 use baras_types::characters::{CharacterRecord, CharacterRoster, ManualLock};
 
 use super::handler::ServiceHandle;
@@ -24,12 +25,14 @@ impl ServiceHandle {
             .into_iter()
             .map(|e| {
                 let t = e.last_event_time.unwrap_or(e.created_at);
-                (e.filename.clone(), t.and_utc().timestamp_millis())
+                // Keyed like the pull index: by history file name
+                (history_file_name(&e.filename), t.and_utc().timestamp_millis())
             })
             .collect();
         self.with_pull_index(move |index| {
             let store = shared.character_store.locked();
-            baras_core::characters::roster(index, &store, &catalog, &last_events)
+            let meta = shared.library_meta.locked();
+            baras_core::characters::roster(index, &store, &catalog, &meta, &last_events)
         })
         .await
         .unwrap_or_default()
@@ -64,6 +67,10 @@ impl ServiceHandle {
         self.edit_characters(|s| {
             s.restore(key);
         })
+    }
+
+    pub fn toggle_geared(&self, key: &str, name: &str) -> bool {
+        self.edit_characters(|s| s.toggle_geared(key, name))
     }
 
     pub fn lockout_reset_hour(&self) -> u8 {

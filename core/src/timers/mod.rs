@@ -22,11 +22,15 @@ mod error;
 mod manager;
 mod matching;
 mod preferences;
+pub mod reactive;
 mod replay;
+mod shown;
 mod signal_handlers;
 
 #[cfg(test)]
 mod manager_tests;
+#[cfg(test)]
+mod shown_tests;
 
 pub use active::{ActiveGcd, ActiveTimer, TimerKey, TriggerContext};
 pub use definition::{
@@ -41,6 +45,7 @@ pub use preferences::{
     boss_phase_key, boss_timer_key, standalone_timer_key,
 };
 pub use replay::{ReplayLines, replay_timers};
+pub use shown::{BarChange, ShownBar};
 
 use std::path::Path;
 

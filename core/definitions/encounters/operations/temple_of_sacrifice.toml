@@ -422,12 +422,16 @@ is_kill_target = false    # Core is the actual kill target
 pushes_at = 10.0
 
 [[boss.entities.hp_markers]]
-hp_percent = 65.0
-label = "HK Arrives"
+hp_percent = 88.0
+label = "HK-47 Snipes"
 
 [[boss.entities.hp_markers]]
-hp_percent = 28.0
-label = "Floor 3"
+hp_percent = 64.5
+label = "HK-47"
+
+[[boss.entities.hp_markers]]
+hp_percent = 29.0
+label = "Resonance"
 
 [[boss.entities.hp_markers]]
 hp_percent = 10.0
@@ -489,10 +493,17 @@ is_boss = false
 is_kill_target = false
 
 [[boss.entities]]
+name = "Entropy Enhancer"
+ids = [3514880975962112]  # Meatbag Entropy Enhancer, HK-47's probe
+is_boss = false
+is_kill_target = false
+
+[[boss.entities]]
 name = "Machine Core"
 ids = [3447583133401088]
 is_boss = true
 is_kill_target = true
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Counters
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -520,7 +531,10 @@ trigger = { type = "combat_start" }
 id = "revan_hk47"
 name = "HK-47"
 preceded_by = "revan_p1"
-trigger = { type = "boss_hp_below", hp_percent = 65.0, selector = ["Revan"] }
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3447437104513024] },
+  { type = "boss_hp_below", hp_percent = 64.5, selector = ["Revan"] },
+] }
 
 # -- Foci Transition (runs to Floor 2) --
 [[boss.phases]]
@@ -541,15 +555,22 @@ trigger = { type = "counter_reaches", counter_id = "foci_deaths", value = 4 }
 id = "revan_resonance"
 name = "Resonance"
 preceded_by = "revan_p3"
-trigger = { type = "boss_hp_below", hp_percent = 28.1, selector = ["Revan"] }
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3447574543466496] },
+  { type = "boss_hp_below", hp_percent = 29.0, selector = ["Revan"] },
+] }
 
 # -- Phase 4: Third Floor - Revan 28% to 9% --
-# Triggers when Resonance shield effect is removed (interrupted by damage)
+# Triggers when Resonance shield effect is removed (interrupted by damage). A player revived during
+# Resonance never logs that removal: the first Trail of Agony on floor 3 is the fallback
 [[boss.phases]]
 id = "revan_p4"
 name = "Floor 3 - Revan"
 preceded_by = "revan_resonance"
-trigger = { type = "effect_removed", effects = [3447578838433792] }
+trigger = { type = "any_of", conditions = [
+  { type = "effect_removed", effects = [3447578838433792] },
+  { type = "effect_applied", effects = [3443275281203200] },
+] }
 
 # -- Phase 5: Burn Phase - Machine Core --
 # Triggers when Machine Core spawns (at ~10% Revan HP)
@@ -563,18 +584,29 @@ trigger = { type = "npc_appears", selector = [3447583133401088] }
 # Timers - Phase 1 (Floor 1 - Revan)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# -- Impel: Frontal cone knockback, aimed at pillars --
+# -- Impel: Frontal cone knockback, aimed at pillars (floor 1). Model-driven --
 [[boss.timer]]
 id = "rev_impel"
 name = "Impel"
-trigger = { type = "ability_cast", abilities = [3514803666550784] }
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3514803666550784] },
+] }
 duration_secs = 20
+show_at_secs = 15
+can_be_refreshed = true
+wait_for_ability = [3514803666550784]
+window_gcds = 2
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "revan_hk47" },
+] }
 color = [219, 32, 28, 255]
 icon_ability_id = 3514803666550784
 difficulties = ["story", "veteran"]
 
-[boss.timer.cancel_trigger]
-type = "any_phase_change"
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Impel.mp3"
 
 # -- Force Wield: Spawns two Blades --
 [[boss.timer]]
@@ -582,59 +614,114 @@ id = "rev_blades"
 name = "Blades Spawn"
 trigger = { type = "ability_cast", abilities = [3453089281474560] }
 duration_secs = 60
+show_at_secs = 15
 color = [20, 138, 32, 255]
 icon_ability_id = 3453080691539968
 difficulties = ["story", "veteran"]
 
+# every phase change, the core burn included
 [boss.timer.cancel_trigger]
 type = "any_phase_change"
 
-# -- Saber Overcharge: Next 3 attacks cleave --
+# -- Saber Overcharge: Next 3 attacks cleave (floors 1-3). Model-driven --
 [[boss.timer]]
 id = "rev_overcharge"
 name = "Saber Overcharge"
-trigger = { type = "ability_cast", abilities = [3442094165196800] }
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "phase_entered", phase_id = "revan_p3" },
+  { type = "phase_entered", phase_id = "revan_p4" },
+  { type = "ability_cast", abilities = [3442094165196800] },
+] }
 duration_secs = 16
+show_at_secs = 15
+can_be_refreshed = true
+wait_for_ability = [3442094165196800]
+window_gcds = 2
+# after floor-1 Force Bond, Overcharge and Trail of Agony are up within one saber swing: hold, do not jump ahead
+hold_on_near_tie = true
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "revan_hk47" },
+  { type = "phase_entered", phase_id = "revan_resonance" },
+  { type = "phase_entered", phase_id = "revan_core" },
+] }
 color = [255, 100, 255, 255]
 icon_ability_id = 3442094165196800
 difficulties = ["story", "veteran"]
 
-[boss.timer.cancel_trigger]
-type = "any_phase_change"
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Overcharge.mp3"
 
-
+# -- Heave: raid-wide hit (floors 1-3 and the core). Model-driven --
 [[boss.timer]]
 id = "rev_heave"
 name = "Heave"
-trigger = { type = "ability_cast", abilities = [3462632698806272] }
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "phase_entered", phase_id = "revan_p3" },
+  { type = "phase_entered", phase_id = "revan_p4" },
+  { type = "ability_cast", abilities = [3462632698806272] },
+] }
 duration_secs = 30
+can_be_refreshed = true
+wait_for_ability = [3462632698806272]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "revan_hk47" },
+  { type = "phase_entered", phase_id = "revan_resonance" },
+] }
 color = [255, 187, 0, 255]
 icon_ability_id = 3462632698806272
 difficulties = ["veteran"]
 
-[boss.timer.cancel_trigger]
-type = "any_of"
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Heave.mp3"
 
-[[boss.timer.cancel_trigger.conditions]]
-type = "phase_ended"
-phase_id = "revan_p1"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "phase_ended"
-phase_id = "revan_p3"
-
-# -- Trail of Agony: Tank drops pink circles for 10s (HM) --
+# -- Trail of Agony: Tank drops pink circles for 10s (floors 1-3). Model-driven --
 [[boss.timer]]
 id = "rev_trail"
 name = "Trail of Agony"
-trigger = { type = "ability_cast", abilities = [3443275281203200] }
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "phase_entered", phase_id = "revan_p3" },
+  { type = "phase_entered", phase_id = "revan_p4" },
+  { type = "ability_cast", abilities = [3443275281203200] },
+] }
 duration_secs = 32
+show_at_secs = 15
+can_be_refreshed = true
+wait_for_ability = [3443275281203200]
+window_gcds = 2
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "revan_hk47" },
+  { type = "phase_entered", phase_id = "revan_resonance" },
+  { type = "phase_entered", phase_id = "revan_core" },
+] }
 color = [175, 0, 200, 255]
 icon_ability_id = 3443275281203200
 difficulties = ["veteran"]
 
-[boss.timer.cancel_trigger]
-type = "any_phase_change"
+# -- Essence Corruption: floor 1, cd 10 after a 1s cast; log gaps 11.5-17s (pushed by the big abilities). Model-driven --
+[[boss.timer]]
+id = "rev_essence_corruption"
+name = "Essence Corruption"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3447359795101696] },
+] }
+duration_secs = 11
+can_be_refreshed = true
+wait_for_ability = [3447359795101696]
+window_gcds = 2
+cancel_trigger = { type = "phase_entered", phase_id = "revan_hk47" }
+color = [100, 0, 200, 255]
+icon_ability_id = 3447359795101696
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Corruption.mp3"
 
 # -- Essence Corruption Alert on local player --
 [[boss.timer]]
@@ -644,39 +731,83 @@ is_alert = true
 trigger = { type = "effect_applied", effects = [
   3447359795101696,
 ], target = "local_player" }
-alert_text = "Move out and wait for cleanse!"
+alert_text = "Essence Corruption"
 color = [150, 0, 255, 255]
 icon_ability_id = 3447359795101696
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Corruption.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Timers - Phase 2 (HK-47)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# -- Force Imbue → Force-Imbued Killshot: Tank must hide behind beam (HM) --
+# -- Force Imbued Killshot: the tank keeps a pillar between them and HK-47 --
+# Zero = the shot lands: data cast 7.5, the hit lands 7.9-8.3s after HK's cast (16 of 16)
 [[boss.timer]]
 id = "rev_killshot"
 name = "Killshot"
-trigger = { type = "ability_cast", abilities = [3447677622681600] }
-duration_secs = 5
+trigger = { type = "ability_cast", abilities = [3447673327714304] }
+duration_secs = 8.0
+cancel_trigger = { type = "phase_ended", phase_id = "revan_hk47" }
 color = [200, 0, 0, 255]
 icon_ability_id = 3447673327714304
 difficulties = ["veteran"]
 
-[boss.timer.cancel_trigger]
-type = "any_phase_change"
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/KillShot.mp3"
 
+# -- Force Imbue: Revan's clock for the HK-47 floor (45s cooldown + 5s cast; log 50.1-51.4) --
 [[boss.timer]]
 id = "rev_force_imbue"
 name = "Force Imbue"
-trigger = { type = "timer_expires", timer_id = "rev_killshot" }
-duration_secs = 40
+trigger = { type = "ability_cast", abilities = [3447677622681600] }
+duration_secs = 50
+# Revan casts it again 0-2s after the push: only the HK-47 floor's casts start a bar
+phases = ["revan_hk47"]
+cancel_trigger = { type = "phase_ended", phase_id = "revan_hk47" }
 color = [200, 0, 0, 255]
 icon_ability_id = 3447677622681600
 difficulties = ["veteran"]
 
-[boss.timer.cancel_trigger]
-type = "any_phase_change"
+# -- Probes: Deploy Entropy Enhancers → the Meatbag Entropy Enhancer fires 11s later --
+[[boss.timer]]
+id = "rev_enhancer"
+name = "Entropy Enhancer"
+trigger = { type = "ability_cast", abilities = [3518020597055488] }
+duration_secs = 11  # log: Deploy +10.4-12.2
+# one probe per Deploy (61 of 61): its death ends the threat
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_ended", phase_id = "revan_hk47" },
+  { type = "entity_death", selector = ["Entropy Enhancer"] },
+] }
+color = [255, 140, 0, 255]
+icon_ability_id = 3518905360318464
+difficulties = ["veteran"]
+note = "Kill it before it finishes casting."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Probe.mp3"
+
+# -- Probes: "Soon..." marks you; the Entropic Surprise probe fires at you 4-8s later until interrupted --
+[[boss.timer]]
+id = "rev_entropic_surprise"
+name = "Entropic Surprise"
+is_alert = true
+trigger = { type = "effect_applied", effects = [3518763626397962], target = "local_player" }
+alert_text = "Entropic Surprise"
+color = [255, 140, 0, 255]
+icon_ability_id = 3518535993131008
+difficulties = ["veteran"]
+note = "You are the probe's target: keep a defensive ready in case the interrupt is missed."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Interrupt.mp3"
 
 # -- Handful of Grenades: Planted on everyone, explode after 5s --
 [[boss.timer]]
@@ -684,10 +815,14 @@ id = "rev_grenades"
 name = "Grenades"
 is_alert = true
 trigger = { type = "ability_cast", abilities = [3447669032747008] }
-alert_text = "Spread!"
+alert_text = "Grenades"
 color = [224, 168, 33, 255]
 icon_ability_id = 3447669032747008
 difficulties = ["story", "veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Grenade.mp3"
 
 # -- Reactive Shield: HK reflects damage from >10m (at 80% HP in HM) --
 [[boss.timer]]
@@ -709,8 +844,9 @@ difficulties = ["veteran"]
 id = "rev_aberration_p3"
 name = "Force Aberration"
 trigger = { type = "ability_cast", abilities = [3447523003858944] }
-icon_ability_id = 3449073487052800
+icon_ability_id = 3447711982419968
 duration_secs = 23.5
+show_at_secs = 15
 color = [104, 33, 224, 255]
 difficulties = ["story", "veteran"]
 
@@ -903,15 +1039,91 @@ file = "Push.mp3"
 offset = 3
 
 
-# -- Heave in Phase 4 --
+# -- Floor 3 first push for a player revived during Resonance (no Resonance removal line) --
+# Trail of Agony lands on the tank 12.5s after the break; the first push comes at break + 16.
+# Blocked whenever the normal chain is running, so it only fires for revived players.
+# (`not ... gte 0.01`: timer_time_remaining on a stopped timer is false, not 0.0)
 [[boss.timer]]
-id = "rev_heave_p4"
-name = "Heave"
-trigger = { type = "effect_removed", effects = [3449047717249024] }
-duration_secs = 25
-color = [255, 187, 0, 255]
-icon_ability_id = 3462632698806272
+id = "rev_push_p4_fb"
+name = "Push (Floor 3 1st, revived)"
+display_text = "Push"
+trigger = { type = "effect_applied", effects = [3443275281203200] }
+duration_secs = 3.5
+color = [219, 30, 28, 255]
 difficulties = ["veteran"]
+chains_to = "rev_pull_p4"
+display_targets = ["timers_a"]
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["revan_resonance", "revan_p4"]
+
+[[boss.timer.conditions]]
+type = "not"
+condition = { type = "timer_time_remaining", timer_id = "rev_push_p4", operator = "gte", value = 0.01 }
+
+[[boss.timer.conditions]]
+type = "not"
+condition = { type = "timer_time_remaining", timer_id = "rev_pull_p4", operator = "gte", value = 0.01 }
+
+[[boss.timer.conditions]]
+type = "not"
+condition = { type = "timer_time_remaining", timer_id = "rev_push_p4_loop", operator = "gte", value = 0.01 }
+
+[boss.timer.audio]
+enabled = true
+file = "Push.mp3"
+offset = 3
+
+# -- Unstable Aberration: the first add detonates 25s after the cast (data 4 + 21; log 25.0 in 42 casts) --
+[[boss.timer]]
+id = "rev_detonation"
+name = "Detonation"
+trigger = { type = "ability_cast", abilities = [3449073487052800] }
+duration_secs = 25
+color = [160, 80, 255, 255]
+icon_ability_id = 3449073487052800
+difficulties = ["veteran"]
+note = "Face the exploding add. Three more follow 3s apart."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Detonator.mp3"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Fail states
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# -- Resonance: the transition. The raid dies when the 125s channel completes (veteran); breaking it
+# ends the bar. A player revived during Resonance never logs the removal: floor 3 starting (its Trail
+# of Agony fallback) ends it then --
+[[boss.timer]]
+id = "rev_resonance"
+name = "Resonance"
+trigger = { type = "ability_cast", abilities = [3447578838433792] }
+duration_secs = 125
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "effect_removed", effects = [3447578838433792] },
+  { type = "phase_entered", phase_id = "revan_p4" },
+  { type = "phase_entered", phase_id = "revan_core" },
+] }
+color = [220, 0, 0, 255]
+icon_ability_id = 3447578838433792
+difficulties = ["veteran"]
+
+# -- Enrage: 660s from combat start (veteran) --
+[[boss.timer]]
+id = "rev_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 660
+show_at_secs = 60
+color = [220, 0, 0, 255]
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Challenges
@@ -946,19 +1158,32 @@ match = { selector = [3447583133401088] }
 # ═══════════════════════════════════════════════════════════════════════════════
 
 [[boss.timer]]
-id = "rev_corruption_cs"
-name = "Essence Corruption Start"
-trigger = { type = "combat_start" }
-duration_secs = 10
-color = [100, 0, 200, 255]
-icon_ability_id = 3447359795101696
-difficulties = ["veteran"]
-
-[[boss.timer]]
 id = "rev_cleanse_pools_cs"
 name = "Cleanse Pools"
 trigger = { type = "combat_start" }
 duration_secs = 50
+show_at_secs = 15
 color = [112, 158, 17, 255]
 icon_ability_id = 3450125754040320
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/CleansePools.mp3"
+
+# -- Cleanse pools after the first (data cd 40; log 40.0-41) --
+[[boss.timer]]
+id = "rev_cleanse_pools"
+name = "Cleanse Pools Rotation"
+display_text = "Cleanse Pools"
+trigger = { type = "ability_cast", abilities = [3450125754040320] }
+duration_secs = 40
+show_at_secs = 15
+cancel_trigger = { type = "phase_ended", phase_id = "revan_p1" }
+color = [112, 158, 17, 255]
+icon_ability_id = 3450125754040320
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/CleansePools.mp3"

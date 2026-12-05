@@ -3,7 +3,7 @@
 :root[data-theme="lavender"] {
   color-scheme: light;
 
-  --accent-rgb: 118, 89, 168;
+  --accent-rgb: 112, 84, 163;
   --swtor-blue: #7c4dcc;
   --swtor-gold: #b4497a;
   --accent-gold: #b4497a;
@@ -13,9 +13,9 @@
   --color-error: #b03a4a;
   --color-warning: #82610c;
   --text-primary: #2d2640;
-  --text-secondary: #443c58;
-  --text-tertiary: #584f6d;
-  --text-muted: #6f6585;
+  --text-secondary: #403954;
+  --text-tertiary: #514866;
+  --text-muted: #645b7a;
   --text-red: #b03a4a;
   --text-orange: #a35120;
   --text-yellow: #82610c;
@@ -45,7 +45,7 @@
   --text-gold: #b4497a;
   --text-accent: #7047b7;
   --text-heading: #6441a2;
-  --text-disabled: #a59eb4;
+  --text-disabled: #9e98ae;
   --series-9: #0f8fa3;
   --series-10: #6a8a00;
   --series-11: #a23bb3;

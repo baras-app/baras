@@ -117,12 +117,44 @@ const PULL_TOOLTIP: &str = "var img = function (u) { return u ? '<img src=\"' + 
         + '<div style=\"color:' + d.rc + ';font-weight:600\">' + (d.result || '') + '</div>';\
     }).join('<div style=\"height:6px\"></div>');";
 
+// ─── Shared look of every history chart (boss, dummy, PvP) ───────────────
+
+/// Title top left, the same on every chart
+pub(super) fn chart_title(text: &str) -> Value {
+    json!({ "text": text, "left": 8, "top": 6, "textStyle": { "color": css_var("--text-primary"), "fontSize": 12, "fontWeight": 600 } })
+}
+
+/// Tooltip box; `trigger` is "axis" or "item"
+pub(super) fn chart_tooltip(trigger: &str) -> Value {
+    json!({ "trigger": trigger, "backgroundColor": css_var("--bg-elevated"), "borderColor": css_var("--border-strong"), "textStyle": { "color": css_var("--text-primary") } })
+}
+
+/// Axis tick labels and axis names
+pub(super) fn axis_text() -> Value {
+    json!({ "color": css_var("--text-muted"), "fontSize": 10 })
+}
+
+/// Gridlines across the plot
+pub(super) fn grid_lines() -> Value {
+    json!({ "lineStyle": { "color": css_var("--border-subtle") } })
+}
+
+/// Legend text
+pub(super) fn legend_text() -> Value {
+    json!({ "color": css_var("--text-secondary"), "fontSize": 10 })
+}
+
+/// Value axis with the shared labels and gridlines
+fn value_axis() -> Value {
+    json!({ "type": "value", "axisLabel": axis_text(), "splitLine": grid_lines() })
+}
+
 fn base_option(title: &str) -> Value {
     json!({
-        "title": { "text": title, "left": "center", "textStyle": { "color": css_var("--text-primary"), "fontSize": 12 } },
-        "grid": { "left": 52, "right": 16, "top": 32, "bottom": 28 },
+        "title": chart_title(title),
+        "grid": { "left": 52, "right": 16, "top": 34, "bottom": 28 },
         "animation": false,
-        "tooltip": { "trigger": "axis", "backgroundColor": css_var("--bg-elevated"), "borderColor": css_var("--border-strong"), "textStyle": { "color": css_var("--text-primary") } },
+        "tooltip": chart_tooltip("axis"),
         "axisPointer": { "triggerEmphasis": false },
     })
 }
@@ -228,14 +260,16 @@ fn metric_option(rows: &[PullRow], title: &str, pick: impl Fn(&PullRow) -> Optio
     opt["xAxis"]["name"] = json!("Pull #");
     opt["xAxis"]["nameLocation"] = json!("middle");
     opt["xAxis"]["nameGap"] = json!(22);
-    opt["xAxis"]["nameTextStyle"] = json!({ "color": css_var("--text-muted"), "fontSize": 10 });
+    opt["xAxis"]["nameTextStyle"] = axis_text();
     opt["grid"]["bottom"] = json!(40);
-    opt["yAxis"] = json!({ "type": "value", "axisLabel": { "color": css_var("--text-muted") }, "splitLine": { "lineStyle": { "color": css_var("--border-light") } }, "scale": true });
+    opt["yAxis"] = value_axis();
+    opt["yAxis"]["scale"] = json!(true);
     opt["dataZoom"] = json!([{ "type": "inside", "zoomOnMouseWheel": true, "moveOnMouseMove": true }]);
     // Legend only when more than one role shows; clicking an entry hides that line.
     // Under the axis labels, so it never runs into the title
     if series.len() > 1 {
-        opt["legend"] = json!({ "bottom": 0, "left": "center", "itemWidth": 14, "itemHeight": 8, "textStyle": { "color": css_var("--text-muted"), "fontSize": 10 } });
+        opt["legend"] =
+            json!({ "bottom": 0, "left": "center", "itemWidth": 14, "itemHeight": 8, "textStyle": legend_text() });
         opt["grid"]["bottom"] = json!(58);
     }
     opt["series"] = Value::Array(series);
@@ -262,8 +296,9 @@ fn ttk_option(rows: &[PullRow]) -> Option<Value> {
     opt["_mmss"] = json!(true);
     opt["xAxis"]["axisLabel"]["align"] = json!("left");
     opt["xAxis"]["splitLine"] =
-        json!({ "show": true, "lineStyle": { "color": css_var("--border-light"), "type": "dashed" } });
-    opt["yAxis"] = json!({ "type": "value", "axisLabel": { "color": css_var("--text-muted") }, "splitLine": { "lineStyle": { "color": css_var("--border-light") } }, "scale": true });
+        json!({ "show": true, "lineStyle": { "color": css_var("--border-subtle"), "type": "dashed" } });
+    opt["yAxis"] = value_axis();
+    opt["yAxis"]["scale"] = json!(true);
     opt["dataZoom"] = json!([{ "type": "inside", "zoomOnMouseWheel": true, "moveOnMouseMove": true }]);
     opt["series"] = json!([{
         "type": "line", "name": "Time to kill", "data": data, "symbol": "circle", "symbolSize": 9, "showAllSymbol": true,
@@ -340,7 +375,8 @@ fn nights_option(rows: &[PullRow]) -> Option<Value> {
         .collect();
     let mut opt = base_option("Pulls per session");
     opt["xAxis"] = pull_axis(labels);
-    opt["yAxis"] = json!({ "type": "value", "minInterval": 1, "axisLabel": { "color": css_var("--text-muted") }, "splitLine": { "lineStyle": { "color": css_var("--border-light") } } });
+    opt["yAxis"] = value_axis();
+    opt["yAxis"]["minInterval"] = json!(1);
     opt["dataZoom"] = json!([{ "type": "inside", "zoomOnMouseWheel": true, "moveOnMouseMove": true }]);
     opt["series"] = json!([{
         "type": "bar", "name": "Pulls", "data": data, "barMaxWidth": 28,
@@ -462,11 +498,11 @@ pub fn PullCharts(pulls: Resource<Option<Vec<PullRow>>>, pick: Signal<Option<Cha
 fn ChartSlot(id: &'static str, has_data: bool, loading: bool, empty: &'static str) -> Element {
     rsx! {
         if has_data {
-            div { id: "{id}", class: "history-chart" }
+            div { id: "{id}", class: "hist-chart-surface history-chart" }
         } else if loading {
-            div { class: "history-chart" }
+            div { class: "hist-chart-surface history-chart" }
         } else {
-            div { class: "history-chart chart-empty", "{empty}" }
+            div { class: "hist-chart-surface history-chart chart-empty", "{empty}" }
         }
     }
 }

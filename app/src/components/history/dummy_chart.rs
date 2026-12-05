@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use baras_types::formatting;
 use baras_types::history::{DummyRow, discipline_mirror};
 
+use super::charts::{axis_text, chart_title, chart_tooltip, grid_lines, legend_text};
 use super::overview::short_ts;
 use crate::components::echarts::{
     dispose_chart, escape, init_chart, json_to_js, next_animation_frame, set_js_fn, set_option_replace,
@@ -65,22 +66,22 @@ fn trend_option(rows: &[DummyRow], european: bool) -> Option<Value> {
     Some(json!({
         "animation": false,
         "grid": { "left": 52, "right": 16, "top": 34, "bottom": 40 },
-        "title": { "text": "DPS by Discipline", "left": 10, "top": 6, "textStyle": { "color": css_var("--text-primary"), "fontSize": 12 } },
-        "legend": { "type": "scroll", "top": 4, "left": 150, "right": 10, "textStyle": { "color": css_var("--text-secondary"), "fontSize": 11 }, "pageIconColor": muted, "pageTextStyle": { "color": muted } },
-        "tooltip": { "trigger": "item", "backgroundColor": css_var("--bg-elevated"), "borderColor": css_var("--border-strong"), "textStyle": { "color": css_var("--text-primary") } },
+        "title": chart_title("DPS by Discipline"),
+        "legend": { "type": "scroll", "top": 4, "left": 150, "right": 10, "textStyle": legend_text(), "pageIconColor": muted, "pageTextStyle": { "color": muted } },
+        "tooltip": chart_tooltip("item"),
         "xAxis": {
             "type": "category",
             "data": (1..=count).collect::<Vec<_>>(),
             "name": "Parse #",
             "nameLocation": "middle",
             "nameGap": 22,
-            "nameTextStyle": { "color": muted, "fontSize": 10 },
+            "nameTextStyle": axis_text(),
             "boundaryGap": false,
-            "axisLabel": { "color": muted, "fontSize": 10 },
+            "axisLabel": axis_text(),
             "axisTick": { "alignWithLabel": true },
             "splitLine": { "show": true, "lineStyle": { "color": css_var("--border-subtle") } },
         },
-        "yAxis": { "type": "value", "scale": true, "axisLabel": { "color": muted, "fontSize": 10 }, "splitLine": { "lineStyle": { "color": css_var("--border-subtle") } } },
+        "yAxis": { "type": "value", "scale": true, "axisLabel": axis_text(), "splitLine": grid_lines() },
         "series": series,
     }))
 }
@@ -123,7 +124,7 @@ pub(super) fn DummyTrend(rows: Vec<DummyRow>, european: bool) -> Element {
     rsx! {
         if has_data {
             div { class: "history-charts",
-                div { id: CHART_ID, class: "history-chart" }
+                div { id: CHART_ID, class: "hist-chart-surface history-chart" }
             }
         }
     }

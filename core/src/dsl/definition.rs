@@ -77,6 +77,10 @@ pub struct AreaConfig {
     /// difficulty has a timed run (R-4's is Veteran because it has no Master).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timed_run_minutes: Option<u32>,
+
+    /// Title the timed run awards
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timed_run_title: Option<String>,
 }
 
 /// Region-based operation timer start. Fires once per area visit when any
@@ -524,6 +528,10 @@ pub struct BossEncounterDefinition {
 
     #[serde(skip)]
     pub all_npc_ids: HashSet<i64>,
+
+    /// Generated boss model beside the definition file, when one ships (set by the loader)
+    #[serde(skip)]
+    pub model_path: Option<std::path::PathBuf>,
 }
 
 fn is_zero(v: &i64) -> bool {
@@ -559,6 +567,7 @@ impl Default for BossEncounterDefinition {
             parsely_slug: None,
             is_optional_boss: false,
             all_npc_ids: HashSet::new(),
+            model_path: None,
         }
     }
 }
@@ -730,6 +739,21 @@ pub struct BossTimerDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gcd_secs: Option<f32>,
 
+    /// Ability ids (one per NPC tier) whose predicted cast this timer's zero follows.
+    /// Such a timer is display only: it may not drive phases, counters or conditions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wait_for_ability: Vec<u64>,
+
+    /// A near tie in the model's forecast (a higher-priority ability may go first) never moves the
+    /// bar earlier, only later. Only with `wait_for_ability`
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
+    pub hold_on_near_tie: bool,
+
+    /// Width of the outlined "could land now" zone before the bar's zero, in boss GCDs (1.5s).
+    /// Model-driven bars default to 1; a fixed timer draws one only when this is set
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window_gcds: Option<f32>,
+
     /// If true, timer holds at zero as "queued/ready" after expiring.
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub queue_on_expire: bool,
@@ -826,6 +850,9 @@ impl BossTimerDefinition {
             per_target: self.per_target,
             icon_ability_id: self.icon_ability_id,
             gcd_secs: self.gcd_secs,
+            wait_for_ability: self.wait_for_ability.clone(),
+            hold_on_near_tie: self.hold_on_near_tie,
+            window_gcds: self.window_gcds,
             queue_on_expire: self.queue_on_expire,
             queue_priority: self.queue_priority,
             queue_remove_trigger: self.queue_remove_trigger.clone(),
@@ -1147,6 +1174,37 @@ impl BossEncounterDefinition {
         relevant
     }
 
+    /// Timers with `wait_for_ability` wired to other timers or to encounter state. Must be empty:
+    /// their end moves with the model, so they run on game events only (casts, effects, phases, HP)
+    /// and nothing may hang off them
+    pub fn dynamic_timer_conflicts(&self) -> Vec<&str> {
+        if self.timers.iter().all(|t| t.wait_for_ability.is_empty()) {
+            return Vec::new();
+        }
+        let timer_refs = |t: &BossTimerDefinition| {
+            let mut refs = std::collections::HashSet::new();
+            t.trigger.collect_timer_refs(&mut refs);
+            if let Some(cancel) = &t.cancel_trigger {
+                cancel.collect_timer_refs(&mut refs);
+            }
+            refs.extend(t.chains_to.iter().cloned());
+            for cond in &t.conditions {
+                Self::collect_condition_timer_refs(cond, &mut refs);
+            }
+            refs
+        };
+        // every timer some other timer starts, ends, chains to or checks
+        let mut referenced = self.phase_relevant_timer_ids();
+        for t in &self.timers {
+            referenced.extend(timer_refs(t).into_iter().filter(|id| *id != t.id));
+        }
+        self.timers
+            .iter()
+            .filter(|t| !t.wait_for_ability.is_empty() && (referenced.contains(&t.id) || !timer_refs(t).is_empty()))
+            .map(|t| t.id.as_str())
+            .collect()
+    }
+
     /// Extract timer IDs from TimerTimeRemaining conditions (recursive).
     fn collect_condition_timer_refs(cond: &Condition, out: &mut std::collections::HashSet<String>) {
         match cond {
@@ -1183,6 +1241,18 @@ mod timer_start_tests {
             .expect("parse")
             .and_then(|a| a.timer_start)
             .expect("[area.timer_start] present")
+    }
+
+    #[test]
+    fn window_gcds_is_optional() {
+        let parse = |extra: &str| -> BossTimerDefinition {
+            toml::from_str(&format!(
+                "id = \"t\"\nname = \"T\"\nduration_secs = 10\n{extra}trigger = {{ type = \"combat_start\" }}\n"
+            ))
+            .expect("parse")
+        };
+        assert_eq!(parse("").window_gcds, None);
+        assert_eq!(parse("window_gcds = 2\n").window_gcds, Some(2.0));
     }
 
     /// Coordinates below are from live logs (see PR feature/dxun-gods-r4-timers).

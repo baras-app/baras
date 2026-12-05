@@ -403,7 +403,6 @@ impl ServiceHandle {
 
     /// Update the configuration
     pub async fn update_config(&self, mut config: AppConfig) -> Result<(), String> {
-        config.sync_active_profile();
         let old_config = self.shared.config.read().await.clone();
         let old_dir = old_config.log_directory.clone();
         let new_dir = config.log_directory.clone();
@@ -416,6 +415,7 @@ impl ServiceHandle {
 
         let alacrity_changed = old_config.alacrity_percent != config.alacrity_percent;
         let latency_changed = old_config.latency_ms != config.latency_ms;
+        let timer_display = (old_config.timer_display != config.timer_display).then_some(config.timer_display);
         let new_alacrity = config.alacrity_percent;
         let new_latency = config.latency_ms;
         baras_overlay::colors::set_color_vision(&config.display.color_vision);
@@ -427,6 +427,7 @@ impl ServiceHandle {
             // archive folder since `old_config` was read
             let mut current = self.shared.config.write().await;
             config.keep_backend_owned(&current);
+            config.sync_active_profile();
             *current = config.clone();
         }
         if let Err(e) = config.save() {
@@ -451,6 +452,23 @@ impl ServiceHandle {
                 if latency_changed {
                     tracker.set_latency(new_latency);
                 }
+            }
+        }
+
+        if let Some(display) = timer_display {
+            if let Some(session) = self.shared.session.read().await.as_ref() {
+                session.read().await.set_timer_display(display);
+            }
+            // turning dynamic timers on or off swaps the reworked bosses' definitions
+            let was = self
+                .shared
+                .dynamic_timers
+                .swap(display.dynamic_timers, Ordering::Relaxed);
+            if was != display.dynamic_timers {
+                self.cmd_tx
+                    .send(ServiceCommand::ReloadTimerDefinitions)
+                    .await
+                    .map_err(|e| e.to_string())?;
             }
         }
 

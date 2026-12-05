@@ -16,7 +16,7 @@ const PATCHES: &[(&str, &str)] = &[
     ("2025-05-28", "7.7"),
     ("2025-12-09", "7.8"),
     ("2026-06-02", "7.9"),
-    // 8.0: holiday 2026 window announced; add its date when it ships
+    ("2026-12-15", "8.0"),
 ];
 
 /// Patch live on `day` (`YYYY-MM-DD`); empty before 7.0

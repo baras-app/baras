@@ -9,11 +9,12 @@ use super::signal_handler::CombatSignalHandler;
 use super::timer_data::build_timer_data_with_audio;
 use super::{CombatService, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
 use crate::audio::AudioEvent;
-use baras_core::context::ParsingSession;
+use baras_core::context::{ParsingSession, instance_context, resolve};
 use baras_core::effects::EffectAudio;
 use baras_core::encounter::PhaseType;
 use baras_core::game_data::{Difficulty, Discipline};
 use baras_core::{DisplayTarget, Reader};
+use baras_types::ProfileContext;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -130,14 +131,20 @@ impl CombatService {
             warn!(error = %e, "Failed to load timer preferences");
         }
 
+        // Before the initial parse: a fight in progress at open gets the chosen bars (re-applied after
+        // the parse for a change made meanwhile)
+        session.set_timer_display(self.shared.config.read().await.timer_display);
+
         // Set up sync definition loader for AreaEntered events (fixes race condition)
         let area_index = self.area_index.clone();
         let user_encounters_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
+        let shared = self.shared.clone();
         let loader: baras_core::context::DefinitionLoader = Box::new(move |area_id: i64| {
-            use baras_core::boss::load_bosses_with_custom;
-            area_index
-                .get(&area_id)
-                .and_then(|entry| load_bosses_with_custom(&entry.file_path, user_encounters_dir.as_deref()).ok())
+            use baras_core::boss::load_bosses_with_custom_legacy;
+            let legacy = !shared.dynamic_timers.load(Ordering::Relaxed);
+            area_index.get(&area_id).and_then(|entry| {
+                load_bosses_with_custom_legacy(&entry.file_path, user_encounters_dir.as_deref(), legacy).ok()
+            })
         });
         session.set_definition_loader(std::sync::Arc::new(loader));
 
@@ -210,31 +217,26 @@ impl CombatService {
             .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
             .ok();
 
-        // Spawn parse worker subprocess
-        // Check multiple locations: bundled sidecar (with target triple), next to exe, fallback to PATH
-        let worker_path = history::worker_binary_path();
-
-        debug!(worker_path = ?worker_path, "Using parse worker");
-
-        let mut cmd = std::process::Command::new(&worker_path);
-        cmd.arg(&path).arg(&session_id).arg(&encounters_dir);
-
-        // Pass definitions directory if available
-        if let Some(ref def_dir) = definitions_dir {
-            cmd.arg(def_dir);
-            debug!(definitions_path = ?def_dir, "Using definitions directory");
-        }
-
-        // Pass log path so subprocess writes to same log file
-        if let Some(log_path) = baras_core::paths::config_dir().map(|p| p.join("baras.log")) {
-            cmd.env("BARAS_LOG_PATH", &log_path);
-        }
-
-        // Run subprocess on a blocking thread so it doesn't stall the tokio runtime
-        let output = tokio::task::spawn_blocking(move || cmd.output()).await;
-        // Flatten: JoinError<io::Result<Output>> -> treat JoinError as spawn failure
-        let output = match output {
-            Ok(inner) => inner,
+        // Spawn parse worker subprocess on a blocking thread so it doesn't stall the tokio
+        // runtime. Any failure, a dev worker failing its build check included, falls back to
+        // the in-process parse
+        let output = match history::worker_binary().await {
+            Ok(worker_path) => {
+                debug!(worker_path = ?worker_path, "Using parse worker");
+                let mut cmd = std::process::Command::new(&worker_path);
+                cmd.arg(&path).arg(&session_id).arg(&encounters_dir);
+                if let Some(ref def_dir) = definitions_dir {
+                    cmd.arg(def_dir);
+                    debug!(definitions_path = ?def_dir, "Using definitions directory");
+                }
+                // Pass log path so subprocess writes to same log file
+                if let Some(log_path) = baras_core::paths::config_dir().map(|p| p.join("baras.log")) {
+                    cmd.env("BARAS_LOG_PATH", &log_path);
+                }
+                tokio::task::spawn_blocking(move || cmd.output())
+                    .await
+                    .unwrap_or_else(|e| Err(std::io::Error::other(e)))
+            }
             Err(e) => Err(std::io::Error::other(e)),
         };
 
@@ -290,7 +292,8 @@ impl CombatService {
                             .get(&cache.player.id)
                             .map(|p| p.discipline_id)
                             .unwrap_or(0);
-                        player_context = Some((cache.player.id, disc_id));
+                        let area = (cache.current_area.area_id, cache.current_area.difficulty_id);
+                        player_context = Some((cache.player.id, disc_id, cache.player.name, area));
                     }
 
                     // Check if there's an incomplete encounter (parquet file exists but no summary)
@@ -342,7 +345,7 @@ impl CombatService {
                 // Sync player context to effect tracker and shared state so
                 // discipline-scoped effects and profile auto-switching work
                 // immediately (handler missed historical signals from subprocess)
-                if let Some((player_id, discipline_id)) = player_context {
+                if let Some((player_id, discipline_id, name, (area_id, difficulty_id))) = player_context {
                     if let Some(tracker) = session_guard.effect_tracker()
                         && let Ok(mut tracker) = tracker.lock()
                     {
@@ -352,15 +355,24 @@ impl CombatService {
                     if let Some(discipline) = Discipline::from_guid(discipline_id) {
                         let role = discipline.role();
                         self.shared.last_player_role.store(role.to_u8(), Ordering::SeqCst);
-                        // Apply role-based profile now: the DisciplineChanged signal
-                        // that normally drives auto-switching was consumed by the
-                        // subprocess, so a role change while the app was closed would
-                        // otherwise keep the wrong profile until the next area
-                        // transition. Idempotent (skips if already active) and gated
-                        // on is_live_tailing, so historical opens never switch.
-                        let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile {
-                            role_name: format!("{role:?}"),
-                        });
+                        // Pick the profile now: the signals that normally drive
+                        // auto-switching were consumed by the subprocess, so a change
+                        // while the app was closed would otherwise keep the wrong profile
+                        // until the next area transition. Idempotent (skips if already
+                        // active) and gated on is_live_tailing, so historical opens never switch.
+                        // A file without an area yet (disconnect log) waits for its AreaEntered.
+                        if area_id != 0 {
+                            let (instance, group_size) = instance_context(area_id, difficulty_id);
+                            let context = ProfileContext {
+                                character: resolve(name).to_string(),
+                                instance,
+                                group_size,
+                                role,
+                            };
+                            // The live handler starts from it, so the next pull doesn't re-decide
+                            *self.shared.profile_context.locked() = Some(context.clone());
+                            let _ = self.cmd_tx.try_send(ServiceCommand::AutoSwitchProfile { context });
+                        }
                     }
                 }
 
@@ -597,6 +609,7 @@ impl CombatService {
             let config = self.shared.config.read().await;
             session_guard.set_effect_alacrity(config.alacrity_percent);
             session_guard.set_effect_latency(config.latency_ms);
+            session_guard.set_timer_display(config.timer_display);
         }
 
         // Alerts at or before the file's last line at open (e.g. an encounter the

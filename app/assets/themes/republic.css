@@ -3,7 +3,7 @@
 :root[data-theme="republic"] {
   color-scheme: light;
 
-  --accent-rgb: 66, 106, 134;
+  --accent-rgb: 64, 104, 130;
   --swtor-blue: #2a6a93;
   --swtor-gold: #1d4b6a;
   --accent-gold: #1d4b6a;
@@ -13,9 +13,9 @@
   --color-error: #b03a35;
   --color-warning: #836609;
   --text-primary: #14202b;
-  --text-secondary: #2d3a46;
-  --text-tertiary: #42515d;
-  --text-muted: #5b6b78;
+  --text-secondary: #2b3844;
+  --text-tertiary: #3e4d59;
+  --text-muted: #556572;
   --text-red: #b03a35;
   --text-orange: #a8531d;
   --text-yellow: #836609;
@@ -45,7 +45,7 @@
   --text-gold: #1d4b6a;
   --text-accent: #275f83;
   --text-heading: #235474;
-  --text-disabled: #99a3ac;
+  --text-disabled: #959fa8;
   --series-9: #0f8fa3;
   --series-10: #6a8a00;
   --series-11: #a23bb3;

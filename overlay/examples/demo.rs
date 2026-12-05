@@ -165,26 +165,59 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
         bar_gradient: true,
         ..Default::default()
     };
-    let overlay = TimerOverlay::new(window("baras-timers", 240, 180), config, "Timers")?;
+    let overlay = TimerOverlay::new(window("baras-timers", 240, 210), config, "Timers")?;
     let mechanics: [(&str, f32, [u8; 4]); 5] = [
-        ("Doom", 30.0, [200, 50, 50, 255]),
+        ("Doom", 30.0, [255, 180, 50, 255]),
         ("Lightning Storm", 20.0, [100, 150, 255, 255]),
-        ("Adds Spawn", 45.0, [180, 100, 220, 255]),
+        ("Adds Spawn", 20.0, [180, 100, 220, 255]),
         ("Enrage Check", 60.0, [255, 180, 50, 255]),
         ("A VERY LONG Tank Swap", 15.0, [100, 220, 100, 255]),
     ];
+    // Adds Spawn: the boss model drops it with 8s left; its X shows for one GCD, then the slot clears
+    const DROP_AT: f32 = 8.0;
+    const X_SECS: f32 = 1.5;
+    // Heave: a 12s bar with a 2-GCD window whose cast comes late; it holds at 0 labelled "~0",
+    // and restarts when the cast lands 3.5s past its zero
+    const HEAVE_SECS: f32 = 12.0;
+    const HEAVE_LATE: f32 = 3.5;
     run(overlay, 10, |overlay, elapsed| {
-        let entries = mechanics
+        let mut entries = mechanics
             .iter()
-            .map(|&(name, cycle, color)| TimerEntry {
-                name: name.to_string(),
-                remaining_secs: cycle - elapsed % cycle,
-                total_secs: cycle,
-                color,
-                icon_ability_id: None,
-                icon: None,
+            .filter_map(|&(name, cycle, color)| {
+                let remaining = cycle - elapsed % cycle;
+                let dropped = name == "Adds Spawn" && remaining <= DROP_AT;
+                if dropped && remaining <= DROP_AT - X_SECS {
+                    return None;
+                }
+                Some(TimerEntry {
+                    key: 0,
+                    name: name.to_string(),
+                    // a dropped bar holds still where it was dropped
+                    remaining_secs: if dropped { DROP_AT } else { remaining },
+                    total_secs: cycle,
+                    color,
+                    icon_ability_id: None,
+                    icon: None,
+                    upcoming: false,
+                    // model-driven look: a 3-GCD window on Doom
+                    window_secs: if name == "Doom" { 4.5 } else { 0.0 },
+                    dropped,
+                })
             })
-            .collect();
+            .collect::<Vec<_>>();
+        let since_zero = elapsed % (HEAVE_SECS + HEAVE_LATE) - HEAVE_SECS;
+        entries.push(TimerEntry {
+            key: 0,
+            name: "Heave".to_string(),
+            remaining_secs: (-since_zero).max(0.0),
+            total_secs: HEAVE_SECS,
+            color: [60, 90, 200, 255],
+            icon_ability_id: None,
+            icon: None,
+            upcoming: since_zero >= 0.0,
+            window_secs: 3.0,
+            dropped: false,
+        });
         overlay.set_data(TimerData { entries });
     });
     Ok(())

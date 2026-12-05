@@ -461,6 +461,10 @@ pub async fn get_active_profile(handle: State<'_, ServiceHandle>) -> Result<Opti
     Ok(config.active_profile_name.clone())
 }
 
+fn profiles_dir() -> Result<PathBuf, String> {
+    baras_core::paths::profiles_dir().map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn save_profile(
     name: String,
@@ -474,7 +478,7 @@ pub async fn save_profile(
     // When auto-hidden or globally hidden, overlays are temporarily shut down
     // so running state doesn't reflect the user's intent — the config's
     // enabled map is already authoritative from show()/hide() calls.
-    if config.overlay_settings.overlays_visible && !handle.shared.auto_hide.is_auto_hidden() {
+    if config.overlay_behavior.overlays_visible && !handle.shared.auto_hide.is_auto_hidden() {
         if let Ok(state) = overlay_state.lock() {
             sync_enabled_with_running(&mut config, &state);
         }
@@ -483,7 +487,7 @@ pub async fn save_profile(
         OverlayManager::flush_positions(&overlay_state, &mut config).await;
     }
 
-    config.save_profile(name).map_err(|e| e.to_string())?;
+    config.save_profile(name, &profiles_dir()?).map_err(|e| e.to_string())?;
     *handle.shared.config.write().await = config.clone();
     config.save().map_err(|e| e.to_string())?;
     Ok(())
@@ -542,7 +546,9 @@ pub async fn delete_profile(
 ) -> Result<(), String> {
     let mut config = handle.config().await;
     let was_active = config.active_profile_name.as_deref() == Some(name.as_str());
-    config.delete_profile(&name).map_err(|e| e.to_string())?;
+    config
+        .delete_profile(&name, &profiles_dir()?)
+        .map_err(|e| e.to_string())?;
     let next_active = config.active_profile_name.clone();
     *handle.shared.config.write().await = config.clone();
     config.save().map_err(|e| e.to_string())?;
@@ -562,46 +568,38 @@ pub async fn rename_profile(
     handle: State<'_, ServiceHandle>,
 ) -> Result<(), String> {
     let mut config = handle.config().await;
-    config.rename_profile(&old_name, new_name).map_err(|e| e.to_string())?;
+    config
+        .rename_profile(&old_name, new_name, &profiles_dir()?)
+        .map_err(|e| e.to_string())?;
     *handle.shared.config.write().await = config.clone();
     config.save().map_err(|e| e.to_string())?;
     Ok(())
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Role Default Profile Commands
+// Profile Auto-Switch Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Set the conditions that load a profile automatically
 #[tauri::command]
-pub async fn get_default_profiles_per_role(
-    handle: State<'_, ServiceHandle>,
-) -> Result<std::collections::HashMap<String, String>, String> {
-    let config = handle.config().await;
-    Ok(config.default_profile_per_role.clone())
-}
-
-#[tauri::command]
-pub async fn set_default_profile_for_role(
-    role: String,
-    profile_name: Option<String>,
+pub async fn set_profile_match(
+    name: String,
+    rule: baras_types::ProfileMatch,
     handle: State<'_, ServiceHandle>,
 ) -> Result<(), String> {
-    let mut config = handle.config().await;
-    match profile_name {
-        Some(name) => {
-            // Validate the profile exists
-            if !config.profiles.iter().any(|p| p.name == name) {
-                return Err("Profile not found".to_string());
-            }
-            config.default_profile_per_role.insert(role, name);
-        }
-        None => {
-            config.default_profile_per_role.remove(&role);
-        }
-    }
-    *handle.shared.config.write().await = config.clone();
-    config.save().map_err(|e| e.to_string())?;
-    Ok(())
+    let dir = profiles_dir()?;
+    let mut config = handle.shared.config.write().await;
+    config.set_profile_match(&name, rule).map_err(|e| e.to_string())?;
+    config.write_profiles(&dir).map_err(|e| e.to_string())
+}
+
+/// Make a profile the one that loads when no conditions match
+#[tauri::command]
+pub async fn set_default_profile(name: String, handle: State<'_, ServiceHandle>) -> Result<(), String> {
+    let dir = profiles_dir()?;
+    let mut config = handle.shared.config.write().await;
+    config.set_default_profile(&name).map_err(|e| e.to_string())?;
+    config.write_profiles(&dir).map_err(|e| e.to_string())
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

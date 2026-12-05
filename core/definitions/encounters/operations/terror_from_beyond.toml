@@ -8,6 +8,7 @@
 name = "Terror From Beyond"
 id = 137438992720
 timed_run_minutes = 120
+timed_run_title = "From Beyond"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 1: The Writhing Horror

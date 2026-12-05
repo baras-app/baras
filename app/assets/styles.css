@@ -921,27 +921,11 @@ button:active:not(:disabled),
 
 /* Base text input */
 .input {
-  padding: var(--space-sm) var(--space-md);
-  background: var(--bg-input);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  font-size: 0.9em;
   transition: border-color var(--transition-normal);
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--swtor-blue-dim);
 }
 
 .input::placeholder {
   color: var(--text-disabled);
-}
-
-.input-sm {
-  padding: var(--space-xs) var(--space-sm);
-  font-size: 0.85em;
 }
 
 /* Form layout helpers */
@@ -1401,7 +1385,6 @@ button:active:not(:disabled),
   gap: 0.5em;
   height: 30px;
   box-sizing: border-box;
-  padding: 0 0.8em;
   border-radius: var(--radius-md);
   font-size: 0.85em;
   font-weight: 600;
@@ -1829,10 +1812,6 @@ button:active:not(:disabled),
 
 .btn-close {
   min-width: auto;
-  padding: 0.3em 0.6em;
-  font-size: 0.9em;
-  background: transparent;
-  border: 1px solid var(--border-strong);
 }
 
 .btn-close:hover {
@@ -2302,12 +2281,6 @@ details[open] .collapsible-summary::before {
 
 /* Color picker - clean native styling */
 .color-picker {
-  width: 50px;
-  height: 30px;
-  padding: 2px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  cursor: pointer;
   background: transparent;
 }
 
@@ -2699,17 +2672,49 @@ details[open] .collapsible-summary::before {
 
 /* profile-current styles removed — profile selector consolidated to header */
 
+/* Grows with its profiles (12 at most); the page scrolls */
 .profile-list {
   display: flex;
   flex-direction: column;
   gap: 0.35em;
   margin-bottom: 0.6em;
-  max-height: 180px;
-  overflow-y: auto;
+}
+
+.profile-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+.profile-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2em;
+  min-width: 0;
+}
+
+.profile-label .tag {
+  margin-left: 0.5em;
+  font-weight: 600;
+}
+
+.profile-conditions {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.profile-rules {
+  margin: 0.9em 0 0;
+  padding-left: 1.2em;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
 }
 
 .profile-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5em;
   min-height: 2.2em;
@@ -2877,39 +2882,14 @@ details[open] .collapsible-summary::before {
   color: var(--color-success);
 }
 
-/* ─── Role Default Profiles ─── */
+/* ─── Profile Auto-Switch ─── */
 
-.role-defaults-section {
-  display: grid;
-  grid-template-columns: 3.5em 1fr;
-  align-items: center;
-  gap: 0.35em 0.5em;
-}
-
-/* Rows flatten into the section grid so labels and selects align in columns */
-.role-default-row {
-  display: contents;
-}
-
-.role-default-label {
-  font-size: 0.8em;
-  color: var(--text-muted);
-}
-
-.role-default-select {
-  height: 2em;
-  padding: 0 0.4em;
-  background-color: var(--bg-card-input);
-  color: var(--text-primary);
-  border: 1px solid var(--border-medium);
+.auto-switch-editor {
+  margin: 0 0 0.3em 1em;
+  padding: 0.6em 0.7em;
+  background: var(--bg-light);
+  border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  font-size: 0.8em;
-  cursor: pointer;
-}
-
-.role-default-select:focus {
-  outline: none;
-  border-color: var(--swtor-blue);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -3978,25 +3958,11 @@ a.contributor-name:hover {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 0.4em;
   min-width: 0;
 }
 
 .tab-btn {
-  padding: 0.35em 0.75em;
-  background: linear-gradient(
-    180deg,
-    var(--swtor-bg-light) 0%,
-    var(--swtor-bg-mid) 100%
-  );
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 0.8em;
   font-weight: 500;
-  transition: var(--transition-normal);
-  transition-property: var(--transition-props);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4005,25 +3971,10 @@ a.contributor-name:hover {
 }
 
 .tab-btn:hover {
-  background: linear-gradient(
-    180deg,
-    var(--swtor-bg-light) 0%,
-    var(--btn-hover-top) 100%
-  );
-  color: var(--text-secondary);
   border-color: var(--swtor-border);
 }
 
 .tab-btn.active {
-  background: linear-gradient(
-    180deg,
-    var(--blue-alpha-15) 0%,
-    var(--blue-alpha-5) 100%
-  );
-  color: var(--text-primary);
-  font-weight: 600;
-  border-color: var(--swtor-blue-dim);
-  border-bottom: 2px solid var(--swtor-blue);
   box-shadow:
     0 0 10px var(--swtor-blue-glow),
     inset 0 1px 0 rgba(var(--fg-rgb), 0.1);
@@ -4276,9 +4227,6 @@ a.contributor-name:hover {
 
 /* Small: compress the overlay controls too */
 @media (max-width: 53.125rem) {
-  .tab-btn {
-    padding: 0.35em 0.6em;
-  }
   /* Further compress overlay controls */
   .header-overlay-controls {
     gap: 0.2em;
@@ -4393,16 +4341,6 @@ a.contributor-name:hover {
   gap: 0.4em;
 }
 
-.btn-compose {
-  padding: 0.2em 0.5em;
-  background: rgba(60, 80, 100, 0.4);
-  border: 1px solid rgba(100, 140, 180, 0.3);
-  border-radius: 3px;
-  color: var(--text-accent);
-  font-size: 0.75em;
-  cursor: pointer;
-}
-
 .btn-compose:hover {
   background: rgba(70, 100, 130, 0.5);
 }
@@ -4410,24 +4348,11 @@ a.contributor-name:hover {
 /* Composite Trigger */
 .composite-trigger {
   background: rgba(40, 50, 60, calc(0.5 * var(--recess-k)));
-  border: 1px solid rgba(100, 140, 180, 0.3);
-  border-radius: var(--radius-md);
-  padding: 0.5em;
 }
 
 .composite-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  margin-bottom: 0.5em;
   padding-bottom: 0.4em;
   border-bottom: 1px solid rgba(var(--fg-rgb), 0.1);
-}
-
-.composite-label {
-  color: var(--text-accent);
-  font-weight: 500;
-  font-size: 0.85em;
 }
 
 .composite-conditions {
@@ -4437,12 +4362,6 @@ a.contributor-name:hover {
   margin-left: 0.5em;
   padding-left: 0.5em;
   border-left: 2px solid rgba(100, 140, 180, 0.3);
-}
-
-.condition-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5em;
 }
 
 /* ─── State Conditions Editor ─────────────────────────────────────────── */
@@ -5434,7 +5353,6 @@ a.contributor-name:hover {
   display: flex;
   gap: 1em;
   height: 100%;
-  overflow: hidden;
   box-sizing: border-box;
   background: var(--gradient-panel);
   border-radius: var(--radius-xl);

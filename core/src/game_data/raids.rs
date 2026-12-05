@@ -11,7 +11,7 @@ pub struct OperationInfo {
     pub encounter_type: u8,
 }
 
-/// Map of area_id -> operation info
+/// Map of area_id -> operation info, operations in release order
 pub static OPERATION_AREAS: &[(i64, OperationInfo)] = &[
     // Operations
     (
@@ -105,7 +105,7 @@ pub static OPERATION_AREAS: &[(i64, OperationInfo)] = &[
     (
         833571547775799,
         OperationInfo {
-            name: "R4",
+            name: "R-4 Anomaly",
             log_name: "R-4 Anomaly",
             encounter_type: 1,
         },
@@ -124,6 +124,14 @@ pub static OPERATION_AREAS: &[(i64, OperationInfo)] = &[
         OperationInfo {
             name: "Eyeless",
             log_name: "Lair of the Eyeless",
+            encounter_type: 2,
+        },
+    ),
+    (
+        137438993312,
+        OperationInfo {
+            name: "Toborro's Courtyard",
+            log_name: "Toborro's Courtyard",
             encounter_type: 2,
         },
     ),
@@ -151,7 +159,6 @@ pub static OPERATION_AREAS: &[(i64, OperationInfo)] = &[
             encounter_type: 2,
         },
     ),
-    // Note: Toborro's Palace has LogId "0" in source data - may need special handling
 ];
 
 /// Look up operation name by area ID
@@ -160,6 +167,11 @@ pub fn get_operation_name(area_id: i64) -> Option<&'static str> {
         .iter()
         .find(|(id, _)| *id == area_id)
         .map(|(_, info)| info.name)
+}
+
+/// Release order of an operation or lair (its index in `OPERATION_AREAS`)
+pub fn release_rank(area_id: i64) -> Option<usize> {
+    OPERATION_AREAS.iter().position(|(id, _)| *id == area_id)
 }
 
 /// Check if an area ID is an operation

@@ -1,0 +1,569 @@
+# Revan as of v2026.12.3, before dynamic boss timers. Used instead of the Revan in temple_of_sacrifice.toml
+# when "Dynamic boss timers" is off (Settings, Boss Timers). Kept as shipped: do not edit for the new
+# timers, edit temple_of_sacrifice.toml instead.
+
+[[boss]]
+id = "revan"
+parsely_slug = "revan"
+name = "Revan"
+difficulties = ["story", "veteran"]
+is_final_boss = true
+hold_combat_until_victory = true
+victory_trigger = { type = "entity_death", selector = ["Machine Core"] }
+victory_trigger_difficulties = ["veteran"]
+map_pages = [
+    "temple_of_sacrifice__revan_boss_lvl_2.webp",
+    "temple_of_sacrifice__revan_boss_lvl_3.webp",
+    "temple_of_sacrifice__revan_boss.webp",
+]
+
+# -- Entities --
+[[boss.entities]]
+name = "Revan"
+ids = [3431605855059968]
+is_boss = true
+triggers_encounter = true
+is_kill_target = false    # Core is the actual kill target
+pushes_at = 10.0
+
+[[boss.entities.hp_markers]]
+hp_percent = 65.0
+label = "HK Arrives"
+
+[[boss.entities.hp_markers]]
+hp_percent = 28.0
+label = "Floor 3"
+
+[[boss.entities.hp_markers]]
+hp_percent = 10.0
+label = "Core Burn"
+
+[[boss.entities.shields]]
+label = "Resonance Shield"
+
+[boss.entities.shields.start_trigger]
+type = "effect_applied"
+effects = [3447578838433792]
+source = "any"
+target = "any"
+
+[boss.entities.shields.end_trigger]
+type = "effect_removed"
+effects = [3447578838433792]
+source = "any"
+target = "any"
+
+[[boss.entities.shields.hp]]
+difficulties = ["story"]
+group_size = 8
+total = 892961
+
+[[boss.entities.shields.hp]]
+difficulties = ["story"]
+group_size = 16
+total = 892961
+
+[[boss.entities.shields.hp]]
+difficulties = ["veteran"]
+group_size = 8
+total = 568227
+
+[[boss.entities.shields.hp]]
+difficulties = ["veteran"]
+group_size = 16
+total = 2000000
+
+[[boss.entities]]
+name = "HK-47"
+ids = [3444310368321536]
+is_boss = true
+is_kill_target = false
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Reactive Shield"
+
+[[boss.entities.hp_markers]]
+hp_percent = 10.0
+label = "HK Pushes"
+
+[[boss.entities]]
+name = "Machine Focus"
+ids = [3440805675008000]
+is_boss = false
+is_kill_target = false
+
+[[boss.entities]]
+name = "Machine Core"
+ids = [3447583133401088]
+is_boss = true
+is_kill_target = true
+# ═══════════════════════════════════════════════════════════════════════════════
+# Counters
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# Track Machine Focus deaths for Foci phase transition
+[[boss.counters]]
+id = "foci_deaths"
+name = "Foci Deaths"
+increment_on = { type = "entity_death", selector = ["Machine Focus"] }
+reset_on = { type = "combat_end" }
+initial_value = 0
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Phases
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# -- Phase 1: First Floor - Revan 100% to 64% --
+[[boss.phases]]
+id = "revan_p1"
+name = "Floor 1 - Revan"
+trigger = { type = "combat_start" }
+
+# -- Phase 2: HK-47 --
+[[boss.phases]]
+id = "revan_hk47"
+name = "HK-47"
+preceded_by = "revan_p1"
+trigger = { type = "boss_hp_below", hp_percent = 65.0, selector = ["Revan"] }
+
+# -- Foci Transition (runs to Floor 2) --
+[[boss.phases]]
+id = "revan_foci"
+name = "Foci"
+preceded_by = "revan_hk47"
+trigger = { type = "boss_hp_below", hp_percent = 10.0, selector = ["HK-47"] }
+
+# -- Phase 3: Second Floor - Revan 64% to 28% --
+# Triggers when all 4 Machine Foci are destroyed
+[[boss.phases]]
+id = "revan_p3"
+name = "Floor 2 - Revan"
+trigger = { type = "counter_reaches", counter_id = "foci_deaths", value = 4 }
+
+# -- Resonance Transition (Revan channels for 120s) --
+[[boss.phases]]
+id = "revan_resonance"
+name = "Resonance"
+preceded_by = "revan_p3"
+trigger = { type = "boss_hp_below", hp_percent = 28.1, selector = ["Revan"] }
+
+# -- Phase 4: Third Floor - Revan 28% to 9% --
+# Triggers when Resonance shield effect is removed (interrupted by damage)
+[[boss.phases]]
+id = "revan_p4"
+name = "Floor 3 - Revan"
+preceded_by = "revan_resonance"
+trigger = { type = "effect_removed", effects = [3447578838433792] }
+
+# -- Phase 5: Burn Phase - Machine Core --
+# Triggers when Machine Core spawns (at ~10% Revan HP)
+[[boss.phases]]
+id = "revan_core"
+name = "Core"
+preceded_by = "revan_p4"
+trigger = { type = "npc_appears", selector = [3447583133401088] }
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Timers - Phase 1 (Floor 1 - Revan)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# -- Impel: Frontal cone knockback, aimed at pillars --
+[[boss.timer]]
+id = "rev_impel"
+name = "Impel"
+trigger = { type = "ability_cast", abilities = [3514803666550784] }
+duration_secs = 20
+color = [219, 32, 28, 255]
+icon_ability_id = 3514803666550784
+difficulties = ["story", "veteran"]
+
+[boss.timer.cancel_trigger]
+type = "any_phase_change"
+
+# -- Force Wield: Spawns two Blades --
+[[boss.timer]]
+id = "rev_blades"
+name = "Blades Spawn"
+trigger = { type = "ability_cast", abilities = [3453089281474560] }
+duration_secs = 60
+color = [20, 138, 32, 255]
+icon_ability_id = 3453080691539968
+difficulties = ["story", "veteran"]
+
+[boss.timer.cancel_trigger]
+type = "any_phase_change"
+
+# -- Saber Overcharge: Next 3 attacks cleave --
+[[boss.timer]]
+id = "rev_overcharge"
+name = "Saber Overcharge"
+trigger = { type = "ability_cast", abilities = [3442094165196800] }
+duration_secs = 16
+color = [255, 100, 255, 255]
+icon_ability_id = 3442094165196800
+difficulties = ["story", "veteran"]
+
+[boss.timer.cancel_trigger]
+type = "any_phase_change"
+
+
+[[boss.timer]]
+id = "rev_heave"
+name = "Heave"
+trigger = { type = "ability_cast", abilities = [3462632698806272] }
+duration_secs = 30
+color = [255, 187, 0, 255]
+icon_ability_id = 3462632698806272
+difficulties = ["veteran"]
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_ended"
+phase_id = "revan_p1"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_ended"
+phase_id = "revan_p3"
+
+# -- Trail of Agony: Tank drops pink circles for 10s (HM) --
+[[boss.timer]]
+id = "rev_trail"
+name = "Trail of Agony"
+trigger = { type = "ability_cast", abilities = [3443275281203200] }
+duration_secs = 32
+color = [175, 0, 200, 255]
+icon_ability_id = 3443275281203200
+difficulties = ["veteran"]
+
+[boss.timer.cancel_trigger]
+type = "any_phase_change"
+
+# -- Essence Corruption Alert on local player --
+[[boss.timer]]
+id = "rev_corruption_alert"
+name = "Corrupted"
+is_alert = true
+trigger = { type = "effect_applied", effects = [
+  3447359795101696,
+], target = "local_player" }
+alert_text = "Move out and wait for cleanse!"
+color = [150, 0, 255, 255]
+icon_ability_id = 3447359795101696
+difficulties = ["veteran"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Timers - Phase 2 (HK-47)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# -- Force Imbue → Force-Imbued Killshot: Tank must hide behind beam (HM) --
+[[boss.timer]]
+id = "rev_killshot"
+name = "Killshot"
+trigger = { type = "ability_cast", abilities = [3447677622681600] }
+duration_secs = 5
+color = [200, 0, 0, 255]
+icon_ability_id = 3447673327714304
+difficulties = ["veteran"]
+
+[boss.timer.cancel_trigger]
+type = "any_phase_change"
+
+[[boss.timer]]
+id = "rev_force_imbue"
+name = "Force Imbue"
+trigger = { type = "timer_expires", timer_id = "rev_killshot" }
+duration_secs = 40
+color = [200, 0, 0, 255]
+icon_ability_id = 3447677622681600
+difficulties = ["veteran"]
+
+[boss.timer.cancel_trigger]
+type = "any_phase_change"
+
+# -- Handful of Grenades: Planted on everyone, explode after 5s --
+[[boss.timer]]
+id = "rev_grenades"
+name = "Grenades"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [3447669032747008] }
+alert_text = "Spread!"
+color = [224, 168, 33, 255]
+icon_ability_id = 3447669032747008
+difficulties = ["story", "veteran"]
+
+# -- Reactive Shield: HK reflects damage from >10m (at 80% HP in HM) --
+[[boss.timer]]
+id = "rev_reactive_hp"
+name = "Reactive Shield"
+is_alert = true
+trigger = { type = "boss_hp_below", hp_percent = 80.0, selector = ["HK-47"] }
+alert_text = "Reactive Shield"
+color = [224, 29, 30, 255]
+icon_ability_id = 3465948413558784
+difficulties = ["veteran"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Timers - Phase 3 (Floor 2 - Revan)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# -- Force Aberration: Four spawn, two inner, two outer --
+[[boss.timer]]
+id = "rev_aberration_p3"
+name = "Force Aberration"
+trigger = { type = "ability_cast", abilities = [3447523003858944] }
+icon_ability_id = 3449073487052800
+duration_secs = 23.5
+color = [104, 33, 224, 255]
+difficulties = ["story", "veteran"]
+
+[boss.timer.cancel_trigger]
+type = "any_phase_change"
+
+# -- Floor 2 Push/Pull Chain (HM) --
+
+[[boss.timer]]
+id = "rev_push_p3"
+name = "Push (Floor 2 1st)"
+display_text = "Push"
+duration_secs = 9.5
+color = [214, 33, 32, 255]
+difficulties = ["veteran"]
+chains_to = "rev_pull_p3"
+display_targets = ["timers_a"]
+roles = []
+queue_countdown_bar = false
+queue_hide_from_next = false
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3455881010216960]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["revan_p3"]
+
+[boss.timer.cancel_trigger]
+type = "phase_ended"
+phase_id = "revan_p3"
+
+[boss.timer.audio]
+enabled = true
+file = "Push.mp3"
+offset = 3
+
+[[boss.timer]]
+id = "rev_pull_p3"
+name = "Pull (Floor 2 Chain)"
+display_text = "Pull"
+duration_secs = 15.0
+color = [32, 214, 214, 255]
+difficulties = ["veteran"]
+chains_to = "rev_push_p3_loop"
+display_targets = ["timers_a"]
+roles = []
+queue_countdown_bar = false
+queue_hide_from_next = false
+
+[boss.timer.trigger]
+type = "manual"
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["revan_p3"]
+
+[boss.timer.cancel_trigger]
+type = "phase_ended"
+phase_id = "revan_p3"
+
+[boss.timer.audio]
+enabled = true
+file = "Pull.mp3"
+offset = 3
+
+[[boss.timer]]
+id = "rev_push_p3_loop"
+name = "Push (Floor 2 Chain)"
+display_text = "Push"
+duration_secs = 15.0
+color = [214, 33, 32, 255]
+difficulties = ["veteran"]
+chains_to = "rev_pull_p3"
+display_targets = ["timers_a"]
+roles = []
+queue_countdown_bar = false
+queue_hide_from_next = false
+
+[boss.timer.trigger]
+type = "manual"
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["revan_p3"]
+
+[boss.timer.cancel_trigger]
+type = "phase_ended"
+phase_id = "revan_p3"
+
+[boss.timer.audio]
+enabled = true
+file = "Push.mp3"
+offset = 3
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Timers - Phase 4 (Floor 3 - Revan)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# -- Unstable Aberration: Stationary, explode - must face them --
+[[boss.timer]]
+id = "rev_unstable"
+name = "Unstable Aberration"
+trigger = { type = "ability_cast", abilities = [3449073487052800] }
+icon_ability_id = 3449073487052800
+duration_secs = 40
+color = [104, 33, 224, 255]
+difficulties = ["story", "veteran"]
+
+# -- Floor 3 Push/Pull Chain (HM) --
+
+# Initial Push after Resonance ends → chains to Pull
+
+[[boss.timer]]
+id = "rev_push_p4"
+name = "Push (Floor 3 1st)"
+display_text = "Push"
+duration_secs = 16.0
+color = [219, 30, 28, 255]
+difficulties = ["veteran"]
+chains_to = "rev_pull_p4"
+display_targets = ["timers_a"]
+roles = []
+queue_countdown_bar = false
+queue_hide_from_next = false
+
+[boss.timer.trigger]
+type = "effect_removed"
+effects = [3447578838433792]
+source = "any"
+target = "any"
+
+[boss.timer.audio]
+enabled = true
+file = "Push.mp3"
+offset = 3
+
+[[boss.timer]]
+id = "rev_pull_p4"
+name = "Pull (Floor 3 Chain)"
+display_text = "Pull"
+duration_secs = 15.0
+color = [28, 219, 214, 255]
+difficulties = ["veteran"]
+chains_to = "rev_push_p4_loop"
+display_targets = ["timers_a"]
+roles = []
+queue_countdown_bar = false
+queue_hide_from_next = false
+
+[boss.timer.trigger]
+type = "manual"
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["revan_p4", "revan_core"]
+
+[boss.timer.audio]
+enabled = true
+file = "Pull.mp3"
+offset = 3
+
+[[boss.timer]]
+id = "rev_push_p4_loop"
+name = "Push (Floor 3 Chain)"
+display_text = "Push"
+duration_secs = 15.0
+color = [219, 36, 32, 255]
+difficulties = ["veteran"]
+chains_to = "rev_pull_p4"
+display_targets = ["timers_a"]
+roles = []
+queue_countdown_bar = false
+queue_hide_from_next = false
+
+[boss.timer.trigger]
+type = "manual"
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["revan_p4", "revan_core"]
+
+[boss.timer.audio]
+enabled = true
+file = "Push.mp3"
+offset = 3
+
+
+# -- Heave in Phase 4 --
+[[boss.timer]]
+id = "rev_heave_p4"
+name = "Heave"
+trigger = { type = "effect_removed", effects = [3449047717249024] }
+duration_secs = 25
+color = [255, 187, 0, 255]
+icon_ability_id = 3462632698806272
+difficulties = ["veteran"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Challenges
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# Set on the first hit on the Machine Core, so the burn is timed from the
+# first damage rather than from the core spawning
+[[boss.counters]]
+id = "rev_core_hit"
+name = "Machine Core Hit"
+increment_on = { type = "damage_taken", target = { selector = [3447583133401088] } }
+set_value = 1
+
+# Track DPS during the Machine Core burn, from its first hit
+[[boss.challenge]]
+id = "rev_core_dps"
+name = "Machine Core Burn"
+metric = "damage"
+
+[[boss.challenge.conditions]]
+type = "counter"
+counter_id = "rev_core_hit"
+operator = "eq"
+value = 1
+
+[[boss.challenge.conditions]]
+type = "target"
+match = { selector = [3447583133401088] }
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Combat Start Timers
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss.timer]]
+id = "rev_corruption_cs"
+name = "Essence Corruption Start"
+trigger = { type = "combat_start" }
+duration_secs = 10
+color = [100, 0, 200, 255]
+icon_ability_id = 3447359795101696
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "rev_cleanse_pools_cs"
+name = "Cleanse Pools"
+trigger = { type = "combat_start" }
+duration_secs = 50
+color = [112, 158, 17, 255]
+icon_ability_id = 3450125754040320
+difficulties = ["veteran"]

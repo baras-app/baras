@@ -398,6 +398,7 @@ impl EventProcessor {
             if cache.player_initialized {
                 out.push(GameSignal::PlayerInitialized {
                     entity_id: cache.player.id,
+                    name: cache.player.name,
                     timestamp: event.timestamp,
                 });
             }
@@ -1348,7 +1349,7 @@ impl EventProcessor {
                 out.push(GameSignal::ResourceSpent {
                     source_id: event.source_entity.log_id,
                     source_entity_type: event.source_entity.entity_type,
-                    amount: event.details.spend,
+                    amount: event.details.resource_amount,
                     timestamp: event.timestamp,
                 });
             }

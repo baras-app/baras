@@ -71,11 +71,23 @@ const MIN_INFO_RATIO: f32 = 0.55;
 /// Size of single-letter value prefixes ("e" effective, "d" defense, "s" shield)
 const LETTER_PREFIX_SCALE: f32 = 0.7;
 
+/// Byte length of an encounter name's pull count with its separator
+/// (" - 3" or " 3"), 0 without one
+fn pull_count_len(name: &str) -> usize {
+    let head = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    if head.len() == name.len() {
+        return 0;
+    }
+    let head = head.strip_suffix(" - ").or_else(|| head.strip_suffix(' '));
+    head.map_or(0, |h| name.len() - h.len())
+}
+
 /// One drawable row after filtering
 enum Row {
     Separator,
-    /// Label-less info text (encounter name, difficulty, spec), left-aligned and bold
-    Heading(String, Color),
+    /// Label-less info text (encounter name, difficulty, spec), left-aligned and bold.
+    /// The last field is the byte length of a tail that truncation keeps
+    Heading(String, Color, usize),
     Labeled(LabeledValue),
     /// `true` when the row shares the column grid with other compound rows
     Compound(CompoundRow, bool),
@@ -331,7 +343,12 @@ impl PersonalOverlay {
             } else {
                 let (label, value) = self.stat_display(stat);
                 if label.is_empty() {
-                    Row::Heading(value, value_color)
+                    let tail = if stat == PersonalStat::EncounterName {
+                        pull_count_len(&value)
+                    } else {
+                        0
+                    };
+                    Row::Heading(value, value_color, tail)
                 } else {
                     Row::Labeled(
                         LabeledValue::new(label, value)
@@ -344,6 +361,20 @@ impl PersonalOverlay {
             rows.push(row);
         }
         rows
+    }
+
+    /// Truncate a heading to `max_width`, cutting the name ahead of its kept tail
+    fn fit_heading(&mut self, text: &str, tail_len: usize, max_width: f32, font_size: f32) -> String {
+        if self.frame.measure_text_styled(text, font_size, true, false).0 <= max_width {
+            return text.to_string();
+        }
+        let (name, tail) = text.split_at(text.len() - tail_len);
+        let tail_width = self.frame.measure_text_styled(tail, font_size, true, false).0;
+        let mut fitted = self
+            .frame
+            .truncate_to_width(name, max_width - tail_width, font_size, true);
+        fitted.push_str(tail);
+        fitted
     }
 
     /// Render the overlay
@@ -383,7 +414,7 @@ impl PersonalOverlay {
         // Heading rows share one font size: the smallest any of them needs to fit
         let mut info_fs = heading_fs;
         for row in &rows {
-            if let Row::Heading(text, _) = row {
+            if let Row::Heading(text, ..) = row {
                 let (w, _) = self.frame.measure_text_styled(text, heading_fs, true, false);
                 if w > content_width {
                     info_fs = info_fs.min((heading_fs * content_width / w).max(heading_fs * MIN_INFO_RATIO));
@@ -432,8 +463,8 @@ impl PersonalOverlay {
                     self.frame
                         .fill_rect(padding, y, content_width, separator_thickness, colors::separator_line())
                 }
-                Row::Heading(text, color) => {
-                    let text = self.frame.truncate_to_width(text, content_width, info_fs, true);
+                Row::Heading(text, color, tail_len) => {
+                    let text = self.fit_heading(text, *tail_len, content_width, info_fs);
                     self.frame
                         .draw_text_with_glow(&text, padding, y, info_fs, *color, true, false);
                 }

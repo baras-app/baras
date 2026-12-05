@@ -1,10 +1,12 @@
 //! Per-overlay configuration
 
+mod behavior;
 mod boss_health;
 mod challenge;
 mod effects;
 mod misc;
 mod personal;
+mod profile_match;
 mod pvp_scorecard;
 mod raid;
 mod settings;
@@ -12,11 +14,13 @@ mod step;
 mod style_preset;
 mod timers;
 
+pub use behavior::OverlayBehavior;
 pub use boss_health::*;
 pub use challenge::*;
 pub use effects::*;
 pub use misc::*;
 pub use personal::*;
+pub use profile_match::{InstanceKind, ProfileContext, ProfileMatch};
 pub use pvp_scorecard::*;
 pub use raid::*;
 pub use settings::*;

@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::ChannelPress;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Rotation Analysis Types
 // ─────────────────────────────────────────────────────────────────────────────
@@ -23,6 +25,12 @@ pub struct GcdSlot {
     pub off_gcd: Vec<RotationEvent>,
     /// Seconds since the previous GCD activation (None for the first slot).
     pub gcd_gap: Option<f32>,
+    /// Downtime within `gcd_gap`: the raid dealt no damage or the player was dead
+    #[serde(default)]
+    pub gap_downtime_secs: f32,
+    /// How the GCD ability ran, when it is a channel
+    #[serde(default)]
+    pub channel: Option<ChannelPress>,
 }
 
 /// One rotation cycle (anchor-to-anchor).
@@ -43,6 +51,29 @@ pub struct RotationAnalysis {
     pub cycles: Vec<RotationCycle>,
     /// Distinct abilities for the anchor dropdown: (ability_id, ability_name).
     pub abilities: Vec<(i64, String)>,
+    /// One GCD summary over every cycle (in-combat presses only)
+    #[serde(default)]
+    pub summary: GcdSummary,
+}
+
+/// How well a player kept the GCD rolling over the range shown
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct GcdSummary {
+    /// On-GCD presses
+    pub gcd_count: u32,
+    /// The player's GCD: the lowest spike of gaps after instant on-GCD presses
+    pub expected_gcd_secs: f32,
+    pub median_gap_secs: f32,
+    /// Gaps longer than what the press before them takes, past the margin
+    pub long_gaps: u32,
+    /// Summed time of those gaps beyond what their press takes, downtime excluded
+    pub lost_secs: f32,
+    /// Gap time while the rest of the raid dealt no damage or the player was dead
+    #[serde(default)]
+    pub downtime_secs: f32,
+    pub channels_full: u32,
+    pub channels_clipped: u32,
+    pub channels_interrupted: u32,
 }
 
 /// Per-ability usage statistics for a single player.

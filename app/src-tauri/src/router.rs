@@ -951,7 +951,7 @@ async fn process_overlay_update(
         }
         OverlayUpdate::ConversationStarted => {
             // Check if auto-hide during conversations is enabled
-            let hide_enabled = shared.config.read().await.overlay_settings.hide_during_conversations;
+            let hide_enabled = shared.config.read().await.overlay_behavior.hide_during_conversations;
             if !hide_enabled {
                 return;
             }
@@ -996,7 +996,7 @@ async fn process_overlay_update(
             shared.auto_hide.set_session_not_live(!is_live);
 
             // Check if auto-hide when not live is enabled
-            let hide_enabled = shared.config.read().await.overlay_settings.hide_when_not_live;
+            let hide_enabled = shared.config.read().await.overlay_behavior.hide_when_not_live;
             if !hide_enabled {
                 return;
             }

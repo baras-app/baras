@@ -99,7 +99,7 @@ fn spawn_auto_show_overlays(overlay_state: SharedOverlayState, service_handle: S
         let config = service_handle.config().await;
 
         // Only show overlays if global visibility is enabled
-        if !config.overlay_settings.overlays_visible {
+        if !config.overlay_behavior.overlays_visible {
             return;
         }
 
@@ -115,7 +115,7 @@ fn spawn_auto_show_overlays(overlay_state: SharedOverlayState, service_handle: S
         // The initial file parse may have completed during our delay, revealing a stale
         // or empty session. In that case, skip showing overlays and mark the auto-hide
         // as active so they restore when the session becomes live.
-        if config.overlay_settings.hide_when_not_live && service_handle.shared.is_session_not_live().await {
+        if config.overlay_behavior.hide_when_not_live && service_handle.shared.is_session_not_live().await {
             service_handle.shared.auto_hide.set_session_not_live(true);
             service_handle.shared.auto_hide.set_not_live(true);
             return;
@@ -338,6 +338,7 @@ pub fn run() {
             commands::save_character,
             commands::delete_character,
             commands::restore_character,
+            commands::toggle_geared,
             commands::get_lockout_reset_hour,
             commands::set_lockout_reset_hour,
             commands::add_manual_lock,
@@ -372,8 +373,8 @@ pub fn run() {
             commands::load_profile,
             commands::delete_profile,
             commands::rename_profile,
-            commands::get_default_profiles_per_role,
-            commands::set_default_profile_for_role,
+            commands::set_profile_match,
+            commands::set_default_profile,
             // Encounter editor commands
             commands::get_area_index,
             commands::fetch_area_bosses,

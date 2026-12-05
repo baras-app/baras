@@ -3,7 +3,7 @@
 :root[data-theme="one-dark"] {
   color-scheme: dark;
 
-  --accent-rgb: 116, 158, 196;
+  --accent-rgb: 122, 164, 201;
   --swtor-blue: #61afef;
   --swtor-gold: #e5c07b;
   --accent-gold: #e5c07b;
@@ -13,9 +13,9 @@
   --color-error: #d57a84;
   --color-warning: #e5c07b;
   --text-primary: #abb2bf;
-  --text-secondary: #9fa5b1;
-  --text-tertiary: #949aa6;
-  --text-muted: #888d98;
+  --text-secondary: #a2a9b5;
+  --text-tertiary: #9ba1ad;
+  --text-muted: #9298a3;
   --text-red: #d57a84;
   --text-orange: #d19a66;
   --text-yellow: #e5c07b;
@@ -45,7 +45,7 @@
   --text-gold: #dcbe85;
   --text-accent: #77b0e1;
   --text-heading: #47749b;
-  --text-disabled: #5d616b;
+  --text-disabled: #626771;
   --bg-body: #282c34;
   --bg-dark: #21252b;
   --bg-mid: #2a2e36;

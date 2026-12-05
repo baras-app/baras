@@ -72,6 +72,7 @@ pub struct EventRow {
     // ─── Other Combat Values ─────────────────────────────────────────────────
     pub threat: f32,
     pub charges: i32,
+    pub resource_amount: f32,
 
     // ─── Denormalized Encounter Metadata ─────────────────────────────────────
     pub encounter_idx: u32,
@@ -139,6 +140,7 @@ impl EventRow {
             // Other combat values
             threat: event.details.threat,
             charges: event.details.charges,
+            resource_amount: event.details.resource_amount,
 
             // Encounter metadata
             encounter_idx: metadata.encounter_idx,
@@ -331,6 +333,7 @@ impl EncounterWriter {
             // ─── Other Combat Values ─────────────────────────────────────────
             Field::new("threat", DataType::Float32, false),
             Field::new("charges", DataType::Int32, false),
+            Field::new("resource_amount", DataType::Float32, false),
             // ─── Denormalized Encounter Metadata ─────────────────────────────
             Field::new("encounter_idx", DataType::UInt32, false),
             Field::new("combat_time_secs", DataType::Float32, true),
@@ -433,6 +436,7 @@ impl EncounterWriter {
         // ─── Other Combat Values ─────────────────────────────────────────────
         let mut threat = Float32Builder::with_capacity(len);
         let mut charges = Int32Builder::with_capacity(len);
+        let mut resource_amount = Float32Builder::with_capacity(len);
 
         // ─── Denormalized Encounter Metadata ─────────────────────────────────
         let mut encounter_idx = UInt32Builder::with_capacity(len);
@@ -507,6 +511,7 @@ impl EncounterWriter {
             // Other combat values
             threat.append_value(row.threat);
             charges.append_value(row.charges);
+            resource_amount.append_value(row.resource_amount);
 
             // Encounter metadata
             encounter_idx.append_value(row.encounter_idx);
@@ -628,6 +633,7 @@ impl EncounterWriter {
             // Other combat values
             Arc::new(threat.finish()),
             Arc::new(charges.finish()),
+            Arc::new(resource_amount.finish()),
             // Encounter metadata
             Arc::new(encounter_idx.finish()),
             Arc::new(combat_time_secs.finish()),

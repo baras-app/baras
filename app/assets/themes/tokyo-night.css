@@ -3,7 +3,7 @@
 :root[data-theme="tokyo-night"] {
   color-scheme: dark;
 
-  --accent-rgb: 120, 144, 206;
+  --accent-rgb: 126, 149, 212;
   --swtor-blue: #7aa2f7;
   --swtor-gold: #e0af68;
   --accent-gold: #e0af68;
@@ -13,9 +13,9 @@
   --color-error: #f7768e;
   --color-warning: #e0af68;
   --text-primary: #c0caf5;
-  --text-secondary: #a6afd9;
-  --text-tertiary: #9199c2;
-  --text-muted: #777ea6;
+  --text-secondary: #aab3dd;
+  --text-tertiary: #979fc9;
+  --text-muted: #8188b1;
   --text-red: #f7768e;
   --text-orange: #ff9e64;
   --text-yellow: #e0af68;
@@ -45,7 +45,7 @@
   --text-gold: #dbb37d;
   --text-accent: #8faef6;
   --text-heading: #4f6599;
-  --text-disabled: #4d516c;
+  --text-disabled: #535772;
   --bg-body: #1a1b26;
   --bg-dark: #16161e;
   --bg-mid: #1c1e2c;

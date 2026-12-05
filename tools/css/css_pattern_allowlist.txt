@@ -1,0 +1,377 @@
+characters.css|raw-color|.char-class-glyph { filter }|rgba(0, 0, 0, 0.85)
+characters.css|raw-color|.char-class-glyph { filter }|rgba(0, 0, 0, 0.85)
+characters.css|raw-color|.character-form input[type="text"]:focus, .character-form textarea:focus { border-color }|#6a8aba
+characters.css|raw-color|.lock-bar.tier-master .seg.on { background }|#e05a5a
+characters.css|raw-color|.lock-bar.tier-story .seg.on { background }|#5fc47a
+characters.css|raw-color|.lock-bar.tier-veteran .seg.on { background }|#d9a441
+characters.css|raw-color|.matrix-op-count { background }|rgba(217, 164, 65, 0.15)
+characters.css|raw-color|.matrix-tier-pick.tier-master.on { background }|rgba(224, 90, 90, 0.18)
+characters.css|raw-color|.matrix-tier-pick.tier-master.on { border-color }|#e05a5a
+characters.css|raw-color|.matrix-tier-pick.tier-story.on { background }|rgba(95, 196, 122, 0.18)
+characters.css|raw-color|.matrix-tier-pick.tier-story.on { border-color }|#5fc47a
+characters.css|raw-color|.matrix-tier-pick.tier-veteran.on { background }|rgba(217, 164, 65, 0.18)
+characters.css|raw-color|.op-filter-badge.active { background }|rgba(74, 158, 255, 0.22)
+characters.css|raw-color|.op-filter-badge.free { border-left-color }|rgba(120, 200, 120, 0.7)
+characters.css|raw-color|.op-seg button.on { background }|rgba(74, 158, 255, 0.22)
+data-explorer.css|raw-color|.ability-icon-fallback { background }|rgba(100, 100, 100, 0.5)
+data-explorer.css|raw-color|.ability-icon-fallback { border }|rgba(150, 150, 150, 0.3)
+data-explorer.css|raw-color|.context-menu-item:hover { color }|#ffc832
+data-explorer.css|raw-color|.data-tab:nth-child(10).active::after { background }|hsl(320, 60%, 55%)
+data-explorer.css|raw-color|.data-tab:nth-child(11).active::after { background }|hsl(85, 55%, 45%)
+data-explorer.css|raw-color|.data-tab:nth-child(12).active::after { background }|hsl(245, 60%, 65%)
+data-explorer.css|raw-color|.data-tab:nth-child(2).active::after { background }|hsl(270, 60%, 55%)
+data-explorer.css|raw-color|.data-tab:nth-child(3).active::after { background }|hsl(0, 70%, 50%)
+data-explorer.css|raw-color|.data-tab:nth-child(4).active::after { background }|hsl(120, 60%, 45%)
+data-explorer.css|raw-color|.data-tab:nth-child(5).active::after { background }|hsl(30, 80%, 50%)
+data-explorer.css|raw-color|.data-tab:nth-child(6).active::after { background }|hsl(180, 60%, 45%)
+data-explorer.css|raw-color|.data-tab:nth-child(7).active::after { background }|hsl(210, 50%, 55%)
+data-explorer.css|raw-color|.data-tab:nth-child(8).active::after { background }|hsl(200, 70%, 55%)
+data-explorer.css|raw-color|.data-tab:nth-child(9).active::after { background }|hsl(45, 80%, 55%)
+data-explorer.css|raw-color|.death-recap-drawer { box-shadow }|rgba(0, 0, 0, 0.5)
+data-explorer.css|raw-color|.effect-table tbody tr.selected { background }|rgba(255, 200, 50, 0.2)
+data-explorer.css|raw-color|.effect-track { background }|hsla(0, 0%, 50%, 0.18)
+data-explorer.css|raw-color|.effect-track.stacked .effect-seg { color }|#fff
+data-explorer.css|raw-color|.entity-caret:hover { background }|rgba(255, 200, 50, 0.15)
+data-explorer.css|raw-color|.explorer-views .data-tab:nth-child(13).active::after { background }|hsl(150, 55%, 45%)
+data-explorer.css|raw-color|.ledger-hp-bar { background }|hsla(0, 0%, 50%, 0.25)
+data-explorer.css|raw-color|.log-clear-filters.active { background }|rgba(217, 164, 65, 0.12)
+data-explorer.css|raw-color|.log-clear-filters.active { border-color }|rgba(217, 164, 65, 0.7)
+data-explorer.css|raw-color|.log-clear-filters.active:hover { background }|rgba(217, 164, 65, 0.24)
+data-explorer.css|raw-color|.log-context-menu { box-shadow }|rgba(0, 0, 0, 0.5)
+data-explorer.css|raw-color|.log-damage-row { background }|hsla(0, 50%, 30%, 0.15)
+data-explorer.css|raw-color|.log-damage-row:nth-child(even) { background }|hsla(0, 50%, 30%, 0.2)
+data-explorer.css|raw-color|.log-heal-row { background }|hsla(120, 50%, 30%, 0.15)
+data-explorer.css|raw-color|.log-heal-row:nth-child(even) { background }|hsla(120, 50%, 30%, 0.2)
+data-explorer.css|raw-color|.log-resize-handle:hover { background }|rgba(255, 200, 50, 0.3)
+data-explorer.css|raw-color|.log-row-highlighted { background }|hsla(45, 80%, 50%, 0.3)
+data-explorer.css|raw-color|.phase-timeline-selection { background }|hsl(45, 90%, 55%)
+data-explorer.css|raw-color|.phase-timeline-selection { border-left }|hsl(45, 100%, 65%)
+data-explorer.css|raw-color|.phase-timeline-selection { border-right }|hsl(45, 100%, 65%)
+data-explorer.css|raw-color|.phase-timeline-selection.preview { background }|hsl(45, 100%, 55%)
+data-explorer.css|raw-color|.phase-timeline-selection.preview { border-color }|hsl(45, 100%, 70%)
+data-explorer.css|raw-color|.phase-timeline-selection.preview { box-shadow }|hsl(45, 100%, 50%)
+data-explorer.css|raw-color|.recap-phase-chip { background }|rgba(74, 158, 255, 0.1)
+data-explorer.css|raw-color|.recap-phase-chip { border }|rgba(74, 158, 255, 0.2)
+data-explorer.css|raw-color|.selected-entity-indicator { background }|rgba(255, 200, 50, 0.08)
+data-explorer.css|raw-color|.selected-entity-indicator { border }|rgba(255, 200, 50, 0.2)
+data-explorer.css|raw-color|0% { background }|rgba(217, 164, 65, 0.45)
+data-explorer.css|raw-color|0% { box-shadow }|rgba(217, 164, 65, 0.5)
+data-explorer.css|raw-color|100% { background }|rgba(217, 164, 65, 0.12)
+history.css|base-family|.modal-content|
+history.css|base-family|.modal-footer|
+history.css|raw-color|.challenge-best { box-shadow }|rgba(0, 0, 0, 0.2)
+history.css|raw-color|.heatmap-cell.archived::after { background }|rgba(0, 0, 0, 0.55)
+history.css|raw-color|.heatmap-cell.hm.l1 { background }|rgba(220, 160, 40, 0.3)
+history.css|raw-color|.heatmap-cell.hm.l2 { background }|rgba(220, 160, 40, 0.5)
+history.css|raw-color|.heatmap-cell.hm.l3 { background }|rgba(230, 180, 70, 0.75)
+history.css|raw-color|.heatmap-cell.hm.l4 { background }|#e8c060
+history.css|raw-color|.heatmap-cell.nim.l1 { background }|rgba(220, 60, 60, 0.3)
+history.css|raw-color|.heatmap-cell.nim.l2 { background }|rgba(220, 60, 60, 0.5)
+history.css|raw-color|.heatmap-cell.nim.l3 { background }|rgba(230, 80, 80, 0.75)
+history.css|raw-color|.heatmap-cell.nim.l4 { background }|#f08080
+history.css|raw-color|.heatmap-cell.part-archived::after { background }|rgba(0, 0, 0, 0.6)
+history.css|raw-color|.heatmap-cell.pvp.l1 { background }|rgba(74, 158, 255, 0.3)
+history.css|raw-color|.heatmap-cell.pvp.l2 { background }|rgba(74, 158, 255, 0.5)
+history.css|raw-color|.heatmap-cell.pvp.l3 { background }|rgba(90, 170, 255, 0.75)
+history.css|raw-color|.heatmap-cell.pvp.l4 { background }|#7ab8ff
+history.css|raw-color|.heatmap-cell.sm.l1 { background }|rgba(80, 200, 120, 0.3)
+history.css|raw-color|.heatmap-cell.sm.l2 { background }|rgba(80, 200, 120, 0.5)
+history.css|raw-color|.heatmap-cell.sm.l3 { background }|rgba(90, 210, 130, 0.75)
+history.css|raw-color|.heatmap-cell.sm.l4 { background }|#6fd98a
+history.css|raw-color|.heatmap-cell.wb.l1 { background }|rgba(170, 110, 230, 0.3)
+history.css|raw-color|.heatmap-cell.wb.l2 { background }|rgba(170, 110, 230, 0.5)
+history.css|raw-color|.heatmap-cell.wb.l3 { background }|rgba(180, 130, 235, 0.75)
+history.css|raw-color|.heatmap-cell.wb.l4 { background }|#c58ee8
+history.css|raw-color|.history-card { box-shadow }|rgba(0, 0, 0, 0.25)
+history.css|raw-color|.history-clear.active .history-more-count { background }|#d9a441
+history.css|raw-color|.history-clear.active .history-more-count { color }|#1a1a1a
+history.css|raw-color|.history-clear.active { background }|rgba(217, 164, 65, 0.12)
+history.css|raw-color|.history-clear.active { border-color }|rgba(217, 164, 65, 0.7)
+history.css|raw-color|.history-clear.active:hover { background }|rgba(217, 164, 65, 0.22)
+history.css|raw-color|.history-more-count { color }|#fff
+history.css|raw-color|.history-pick { background }|rgba(74, 158, 255, 0.1)
+history.css|raw-color|.lib-tag.dc { border }|rgba(220, 160, 40, 0.35)
+history.css|raw-color|.lib-tag.hm { background }|rgba(220, 160, 40, 0.12)
+history.css|raw-color|.lib-tag.nim { background }|rgba(220, 60, 60, 0.12)
+history.css|raw-color|.lib-tag.pvp { background }|rgba(74, 158, 255, 0.15)
+history.css|raw-color|.lib-tag.wb { background }|rgba(170, 110, 230, 0.14)
+history.css|raw-color|.library-day-pick { background }|rgba(74, 158, 255, 0.12)
+history.css|raw-color|.pvp-board tr.active td { background }|rgba(74, 144, 217, 0.12)
+history.css|raw-color|.run-badge.best { background }|rgba(201, 162, 39, 0.12)
+history.css|raw-color|.run-badge.timer-ok { background }|rgba(201, 162, 39, 0.08)
+history.css|raw-color|.run-player-me td { background }|rgba(74, 158, 255, 0.06)
+history.css|raw-color|.run-seg.kill { background }|#2ecc71
+history.css|raw-color|.run-seg.wipe { background }|#c0392b
+history.css|raw-color|.run-seg.wipe { background }|#c0392b
+history.css|raw-color|.run-tag { background }|rgba(74, 158, 255, 0.12)
+history.css|raw-color|.subset-chip.size { background }|rgba(74, 158, 255, 0.18)
+history.css|raw-color|.subset-chip.tier-master { background }|rgba(220, 60, 60, 0.15)
+history.css|raw-color|.subset-chip.tier-story { background }|rgba(46, 204, 113, 0.18)
+history.css|raw-color|.subset-chip.tier-veteran { background }|rgba(220, 160, 40, 0.15)
+replay.css|base-family|.modal-content|
+replay.css|raw-color|.replay-hp-text { color }|#fff
+replay.css|raw-color|.replay-hp-text { text-shadow }|#000
+replay.css|raw-color|.replay-hp-text { text-shadow }|#000
+replay.css|raw-color|.replay-hp-text { text-shadow }|#000
+replay.css|raw-color|.replay-layout { --replay-pick-right }|#f0306a
+replay.css|raw-color|.replay-play { color }|#111
+replay.css|raw-color|.replay-timer-window.light { color }|#000
+styles.css|base-family|.btn-active|
+styles.css|base-family|.btn-add-stat|
+styles.css|base-family|.btn-browse|
+styles.css|base-family|.btn-clear-frames|
+styles.css|base-family|.btn-close|
+styles.css|base-family|.btn-compose|
+styles.css|base-family|.btn-control|
+styles.css|base-family|.btn-danger|
+styles.css|base-family|.btn-dashed|
+styles.css|base-family|.btn-ghost|
+styles.css|base-family|.btn-header-overlay|
+styles.css|base-family|.btn-hidden|
+styles.css|base-family|.btn-locked|
+styles.css|base-family|.btn-primary|
+styles.css|base-family|.btn-rearrange|
+styles.css|base-family|.btn-reset|
+styles.css|base-family|.btn-save|
+styles.css|base-family|.btn-session-settings|
+styles.css|base-family|.btn-session-upload-result|
+styles.css|base-family|.btn-session-upload|
+styles.css|base-family|.btn-small|
+styles.css|base-family|.btn-sm|
+styles.css|base-family|.btn-success|
+styles.css|base-family|.btn-unlocked|
+styles.css|base-family|.btn-visible|
+styles.css|base-family|.btn-warning|
+styles.css|base-family|.btn-xs|
+styles.css|base-family|.btn|
+styles.css|base-family|.empty-state-guidance|
+styles.css|base-family|.empty-state-icon|
+styles.css|base-family|.empty-state|
+styles.css|base-family|.filter-pills|
+styles.css|base-family|.flex-1|
+styles.css|base-family|.flex-col|
+styles.css|base-family|.flex-fill|
+styles.css|base-family|.flex-row|
+styles.css|base-family|.flex-wrap|
+styles.css|base-family|.flex|
+styles.css|base-family|.form-card-action|
+styles.css|base-family|.form-card-content|
+styles.css|base-family|.form-card-header|
+styles.css|base-family|.form-card|
+styles.css|base-family|.form-field|
+styles.css|base-family|.form-row|
+styles.css|base-family|.gap-lg|
+styles.css|base-family|.gap-md|
+styles.css|base-family|.gap-sm|
+styles.css|base-family|.gap-xs|
+styles.css|base-family|.hint-subtle|
+styles.css|base-family|.hint-warning|
+styles.css|base-family|.hint|
+styles.css|base-family|.input-inline|
+styles.css|base-family|.input-sm|
+styles.css|base-family|.input|
+styles.css|base-family|.modal-backdrop|
+styles.css|base-family|.modal-content|
+styles.css|base-family|.modal-footer|
+styles.css|base-family|.modal-header|
+styles.css|base-family|.modal-overlay|
+styles.css|base-family|.panel|
+styles.css|base-family|.tag-alert|
+styles.css|base-family|.tag-muted|
+styles.css|base-family|.tag-success|
+styles.css|base-family|.tag|
+styles.css|base-family|.text-accent|
+styles.css|base-family|.text-button-style|
+styles.css|base-family|.text-center|
+styles.css|base-family|.text-error|
+styles.css|base-family|.text-left|
+styles.css|base-family|.text-lg|
+styles.css|base-family|.text-mono|
+styles.css|base-family|.text-muted|
+styles.css|base-family|.text-primary|
+styles.css|base-family|.text-secondary|
+styles.css|base-family|.text-sm|
+styles.css|base-family|.text-success|
+styles.css|base-family|.text-warning|
+styles.css|base-family|.text-xs|
+styles.css|base-family|.w-auto|
+styles.css|base-family|.w-fit|
+styles.css|base-family|.w-full|
+styles.css|base-family|.w-lg|
+styles.css|base-family|.w-md|
+styles.css|base-family|.w-sm|
+styles.css|base-family|.w-xs|
+styles.css|raw-color|.ability-table.damage-tab .pct-bar-fill { background }|hsla(0, 55%, 60%, 0.55)
+styles.css|raw-color|.ability-table.healing-tab .pct-bar-fill { background }|hsla(120, 45%, 55%, 0.55)
+styles.css|raw-color|.app-header .header-version.update-available { background }|rgba(255, 193, 7, 0.15)
+styles.css|raw-color|.app-header .header-version.update-available { background }|rgba(255, 193, 7, 0.25)
+styles.css|raw-color|.app-header .header-version.update-available { border }|rgba(255, 193, 7, 0.6)
+styles.css|raw-color|.app-header .header-version.update-available.updating { background }|rgba(255, 183, 77, 0.15)
+styles.css|raw-color|.app-header .header-version.update-available.updating { border-color }|rgba(255, 183, 77, 0.5)
+styles.css|raw-color|.app-header .header-version.update-available:hover { background }|rgba(255, 193, 7, 0.25)
+styles.css|raw-color|.app-header .header-version.update-available:hover { background }|rgba(255, 193, 7, 0.35)
+styles.css|raw-color|.app-header .header-version.update-available:hover { border-color }|rgba(255, 193, 7, 0.8)
+styles.css|raw-color|.auto-hide-indicator, .offscreen-alert { background }|rgba(255, 170, 50, 0.12)
+styles.css|raw-color|.auto-hide-indicator, .offscreen-alert { border }|rgba(255, 170, 50, 0.3)
+styles.css|raw-color|.btn-clear-frames { border-color }|rgba(100, 100, 110, 0.4)
+styles.css|raw-color|.btn-clear-frames:hover:not(:disabled) { box-shadow }|rgba(255, 74, 74, 0.2)
+styles.css|raw-color|.btn-compose:hover { background }|rgba(70, 100, 130, 0.5)
+styles.css|raw-color|.btn-control { border }|rgba(80, 80, 90, 0.4)
+styles.css|raw-color|.btn-hidden { border-color }|rgba(80, 80, 90, 0.4)
+styles.css|raw-color|.btn-locked { border-color }|rgba(80, 80, 90, 0.4)
+styles.css|raw-color|.btn-rearrange { border-color }|rgba(100, 100, 110, 0.4)
+styles.css|raw-color|.btn-rearrange.btn-active { background }|rgba(60, 100, 80, 0.2)
+styles.css|raw-color|.btn-rearrange.btn-active { background }|rgba(90, 154, 122, 0.25)
+styles.css|raw-color|.btn-rearrange.btn-active { border-color }|#5a9a7a
+styles.css|raw-color|.btn-rearrange.btn-active { box-shadow }|rgba(90, 154, 122, 0.1)
+styles.css|raw-color|.btn-rearrange.btn-active { box-shadow }|rgba(90, 154, 122, 0.3)
+styles.css|raw-color|.btn-rearrange:hover:not(:disabled) { border-color }|#5a9a7a
+styles.css|raw-color|.btn-rearrange:hover:not(:disabled) { box-shadow }|rgba(90, 154, 122, 0.2)
+styles.css|raw-color|.btn-reset { background }|rgba(100, 100, 100, 0.3)
+styles.css|raw-color|.btn-reset:hover { background }|rgba(100, 100, 100, 0.5)
+styles.css|raw-color|.btn-save.btn-unsaved { background }|rgba(140, 100, 30, 0.4)
+styles.css|raw-color|.btn-save.btn-unsaved { background }|rgba(180, 140, 50, 0.3)
+styles.css|raw-color|.btn-save.btn-unsaved { border-color }|rgba(200, 160, 60, 0.6)
+styles.css|raw-color|.btn-save.btn-unsaved:hover { background }|rgba(160, 120, 40, 0.5)
+styles.css|raw-color|.btn-save.btn-unsaved:hover { background }|rgba(200, 160, 60, 0.4)
+styles.css|raw-color|.btn-save.btn-unsaved:hover { border-color }|rgba(220, 180, 80, 0.8)
+styles.css|raw-color|.btn-success:hover:not(:disabled) { box-shadow }|rgba(95, 217, 142, 0.2)
+styles.css|raw-color|.btn-unlocked { background }|rgba(140, 100, 40, 0.2)
+styles.css|raw-color|.btn-unlocked { background }|rgba(180, 140, 60, 0.25)
+styles.css|raw-color|.btn-unlocked { border-color }|#b89040
+styles.css|raw-color|.btn-unlocked { box-shadow }|rgba(180, 140, 60, 0.2)
+styles.css|raw-color|.btn-unlocked:hover:not(:disabled) { background }|rgba(160, 115, 50, 0.25)
+styles.css|raw-color|.btn-unlocked:hover:not(:disabled) { background }|rgba(200, 155, 70, 0.3)
+styles.css|raw-color|.btn-unlocked:hover:not(:disabled) { box-shadow }|rgba(180, 140, 60, 0.25)
+styles.css|raw-color|.btn-visible { background }|rgba(45, 90, 140, 0.15)
+styles.css|raw-color|.btn-visible:hover { background }|rgba(55, 100, 155, 0.2)
+styles.css|raw-color|.btn-visible:hover { background }|rgba(74, 158, 255, 0.28)
+styles.css|raw-color|.changelog-footer .btn-primary { background }|#c9a227
+styles.css|raw-color|.changelog-footer .btn-primary { color }|#1a1a2e
+styles.css|raw-color|.changelog-footer .btn-primary:hover { box-shadow }|rgba(255, 215, 0, 0.3)
+styles.css|raw-color|.changelog-modal { box-shadow }|rgba(0, 0, 0, 0.5)
+styles.css|raw-color|.composite-condition--all-of > .composite-conditions { border-left-color }|rgba(100, 180, 100, 0.35)
+styles.css|raw-color|.composite-condition--all-of { background }|rgba(30, 50, 30, 0.4)
+styles.css|raw-color|.composite-condition--all-of { border }|rgba(100, 180, 100, 0.35)
+styles.css|raw-color|.composite-condition--any-of > .composite-conditions { border-left-color }|rgba(100, 140, 180, 0.35)
+styles.css|raw-color|.composite-condition--any-of { background }|rgba(30, 40, 55, 0.4)
+styles.css|raw-color|.composite-condition--any-of { border }|rgba(100, 140, 180, 0.35)
+styles.css|raw-color|.composite-conditions { border-left }|rgba(100, 140, 180, 0.3)
+styles.css|raw-color|.condition-not > .composite-conditions { border-left-color }|rgba(255, 100, 100, 0.35)
+styles.css|raw-color|.condition-not { background }|rgba(60, 25, 25, 0.4)
+styles.css|raw-color|.condition-not { border }|rgba(255, 100, 100, 0.35)
+styles.css|raw-color|.condition-simple { background }|rgba(40, 50, 60, 0.3)
+styles.css|raw-color|.condition-simple { border }|rgba(100, 120, 140, 0.2)
+styles.css|raw-color|.drawer { box-shadow }|rgba(0, 0, 0, 0.6)
+styles.css|raw-color|.editor-drawer { box-shadow }|rgba(0, 0, 0, 0.25)
+styles.css|raw-color|.editor-drawer { box-shadow }|rgba(0, 0, 0, 0.5)
+styles.css|raw-color|.effect-status.disabled { background }|rgba(100, 100, 100, 0.1)
+styles.css|raw-color|.effect-status.enabled { background }|rgba(100, 200, 100, 0.1)
+styles.css|raw-color|.entity-row.selected { background }|rgba(255, 200, 50, 0.15)
+styles.css|raw-color|.entity-row.selected { box-shadow }|rgba(255, 200, 50, 0.1)
+styles.css|raw-color|.file-areas .area-tag.diff-fp { background }|rgba(80, 140, 220, 0.2)
+styles.css|raw-color|.file-areas .area-tag.diff-fp { border-color }|rgba(80, 140, 220, 0.4)
+styles.css|raw-color|.file-areas .area-tag.diff-fp:hover { background }|rgba(80, 140, 220, 0.3)
+styles.css|raw-color|.file-areas .area-tag.diff-hm { background }|rgba(220, 160, 40, 0.2)
+styles.css|raw-color|.file-areas .area-tag.diff-hm { border-color }|rgba(220, 160, 40, 0.4)
+styles.css|raw-color|.file-areas .area-tag.diff-hm:hover { background }|rgba(220, 160, 40, 0.3)
+styles.css|raw-color|.file-areas .area-tag.diff-nim { background }|rgba(220, 60, 60, 0.2)
+styles.css|raw-color|.file-areas .area-tag.diff-nim { border-color }|rgba(220, 60, 60, 0.4)
+styles.css|raw-color|.file-areas .area-tag.diff-nim:hover { background }|rgba(220, 60, 60, 0.3)
+styles.css|raw-color|.file-areas .area-tag.diff-pvp { background }|rgba(74, 158, 255, 0.12)
+styles.css|raw-color|.file-areas .area-tag.diff-pvp { border-color }|rgba(74, 158, 255, 0.45)
+styles.css|raw-color|.file-areas .area-tag.diff-sm { background }|rgba(60, 180, 120, 0.2)
+styles.css|raw-color|.file-areas .area-tag.diff-sm { border-color }|rgba(60, 180, 120, 0.4)
+styles.css|raw-color|.file-areas .area-tag.diff-sm:hover { background }|rgba(60, 180, 120, 0.3)
+styles.css|raw-color|.file-item .btn-open:hover:not(:disabled) { border-color }|rgba(74, 158, 255, 0.5)
+styles.css|raw-color|.file-item .file-dc { border }|rgba(220, 160, 40, 0.35)
+styles.css|raw-color|.file-open-banner { box-shadow }|rgba(0, 0, 0, 0.4)
+styles.css|raw-color|.filter-pills .seg.active { box-shadow }|rgba(0, 0, 0, 0.18)
+styles.css|raw-color|.floating-menu { box-shadow }|rgba(0, 0, 0, 0.5)
+styles.css|raw-color|.header-overlay-controls { border }|rgba(80, 80, 90, 0.3)
+styles.css|raw-color|.header-profile-dropdown { border }|rgba(80, 80, 90, 0.4)
+styles.css|raw-color|.hotkey-clear:hover { background }|rgba(255, 100, 100, 0.3)
+styles.css|raw-color|.hotkey-input--capturing { background }|rgba(224, 160, 48, 0.15)
+styles.css|raw-color|.hotkey-input--capturing { border-color }|#e0a030
+styles.css|raw-color|.hotkey-input:focus { border-color }|#4a90a0
+styles.css|raw-color|.import-badge.add, .import-badge.new { background }|rgba(46, 204, 113, 0.15)
+styles.css|raw-color|.import-badge.add, .import-badge.new { color }|#2ecc71
+styles.css|raw-color|.import-badge.replace { background }|rgba(217, 164, 65, 0.15)
+styles.css|raw-color|.import-errors { background }|rgba(231, 76, 60, 0.1)
+styles.css|raw-color|.import-errors { border }|rgba(231, 76, 60, 0.5)
+styles.css|raw-color|.import-errors { color }|#e74c3c
+styles.css|raw-color|.legacy-conditions-banner { background }|rgba(80, 70, 30, 0.3)
+styles.css|raw-color|.legacy-conditions-banner { border }|rgba(200, 180, 80, 0.3)
+styles.css|raw-color|.list-item-header:has(.unsaved-indicator) + .list-item-body { outline }|#f0ad4e
+styles.css|raw-color|.list-item.expanded > .list-item-header, .list-item.expanded > .list-item-header:hover { background }|rgba(74, 158, 255, 0.18)
+styles.css|raw-color|.modal-backdrop { background }|rgba(0, 0, 0, 0.6)
+styles.css|raw-color|.modal-overlay { background }|rgba(0, 0, 0, 0.7)
+styles.css|raw-color|.nav-menu-list { box-shadow }|rgba(0, 0, 0, 0.5)
+styles.css|raw-color|.offscreen-alert:hover { background }|rgba(255, 170, 50, 0.22)
+styles.css|raw-color|.origin-badge.custom { background }|#2ecc71
+styles.css|raw-color|.origin-badge.new { border }|#2ecc71
+styles.css|raw-color|.overlay-toggle.editing, .overlay-toggle.editing:hover { background }|rgba(74, 158, 255, 0.26)
+styles.css|raw-color|.overlay-toggle.editing, .overlay-toggle.editing:hover { box-shadow }|rgba(74, 158, 255, 0.45)
+styles.css|raw-color|.overlay-toggle:hover { background }|rgba(74, 158, 255, 0.06)
+styles.css|raw-color|.overlay-toolbar .btn-clear-frames:hover:not(:disabled) { background }|rgba(255, 74, 74, 0.08)
+styles.css|raw-color|.overlay-toolbar .btn-clear-frames:hover:not(:disabled) { border-color }|rgba(255, 74, 74, 0.35)
+styles.css|raw-color|.overlay-toolbar .btn-unlocked, .overlay-toolbar .btn-unlocked:hover:not(:disabled) { background }|rgba(180, 140, 60, 0.14)
+styles.css|raw-color|.parsely-upload-btn.success:hover { background }|rgba(74, 222, 128, 0.1)
+styles.css|raw-color|.parsely-upload-btn:hover { background }|rgba(74, 158, 255, 0.1)
+styles.css|raw-color|.parsely-upload-modal { box-shadow }|rgba(0, 0, 0, 0.5)
+styles.css|raw-color|.pct-bar-fill { background }|hsla(210, 60%, 55%, 0.5)
+styles.css|raw-color|.pct-bar-track { background }|hsla(0, 0%, 50%, 0.2)
+styles.css|raw-color|.pct-text { color }|hsla(0, 0%, 100%, 0.9)
+styles.css|raw-color|.save-status.error { background }|rgba(200, 60, 60, 0.1)
+styles.css|raw-color|.search-input { border }|rgba(100, 140, 200, 0.3)
+styles.css|raw-color|.search-input:focus { border-color }|rgba(100, 160, 255, 0.5)
+styles.css|raw-color|.search-input:focus { box-shadow }|rgba(100, 160, 255, 0.15)
+styles.css|raw-color|.session-dashboard-bar.historical { background }|rgba(212, 168, 80, 0.08)
+styles.css|raw-color|.session-dashboard-bar.historical { border-top }|rgba(212, 168, 80, 0.3)
+styles.css|raw-color|.session-settings-pop { box-shadow }|rgba(0, 0, 0, 0.5)
+styles.css|raw-color|.session-status-chip.live .status-dot { box-shadow }|rgba(95, 217, 142, 0.6)
+styles.css|raw-color|.session-status-chip.prior .status-dot, .session-status-chip.historical .status-dot { background }|#d4a850
+styles.css|raw-color|.session-status-chip.prior .status-dot, .session-status-chip.historical .status-dot { box-shadow }|rgba(212, 168, 80, 0.5)
+styles.css|raw-color|.session-status-resume { background }|rgba(95, 217, 142, 0.08)
+styles.css|raw-color|.session-status-resume { border }|rgba(95, 217, 142, 0.25)
+styles.css|raw-color|.setting-row input.slider-value-input:focus { border-color }|#6a8aba
+styles.css|raw-color|.settings-footer.unsaved { background }|rgba(240, 173, 78, 0.08)
+styles.css|raw-color|.settings-footer.unsaved { border }|rgba(240, 173, 78, 0.45)
+styles.css|raw-color|.sidebar-boss-item .boss-final { color }|#d9a441
+styles.css|raw-color|.sidebar-collapsed-badge { background }|#d9a441
+styles.css|raw-color|.sidebar-collapsed-badge { color }|#1a1a1a
+styles.css|raw-color|.sidebar-encounter-item.live-query-item.selected { background }|rgba(95, 217, 142, 0.10)
+styles.css|raw-color|.sidebar-encounter-item.live-query-item.selected { border }|rgba(95, 217, 142, 0.30)
+styles.css|raw-color|.sidebar-encounter-item.live-query-item.selected:hover { background }|rgba(95, 217, 142, 0.16)
+styles.css|raw-color|.sortable-header.active { background-color }|rgba(100, 150, 200, 0.15)
+styles.css|raw-color|.stat-order-item .btn-remove { background }|rgba(200, 50, 50, 0.3)
+styles.css|raw-color|.stat-order-item .btn-remove { border }|rgba(200, 50, 50, 0.5)
+styles.css|raw-color|.stat-order-item .btn-remove:hover { background }|rgba(200, 50, 50, 0.5)
+styles.css|raw-color|.status-dot.status-on { background-color }|#4a4
+styles.css|raw-color|.status-row.historical { background }|rgba(212, 168, 80, 0.08)
+styles.css|raw-color|.status-row.historical { border-top-color }|rgba(212, 168, 80, 0.3)
+styles.css|raw-color|.toast { border }|#f9a825
+styles.css|raw-color|.toast { box-shadow }|rgba(0, 0, 0, 0.3)
+styles.css|raw-color|.toast-critical .toast-icon { color }|#ef5350
+styles.css|raw-color|.toast-critical { background }|rgba(239, 83, 80, 0.15)
+styles.css|raw-color|.toast-critical { border-color }|#ef5350
+styles.css|raw-color|.toast-icon { color }|#f9a825
+styles.css|raw-color|.toast-success .toast-icon { color }|#5fd98e
+styles.css|raw-color|.toast-success { background }|rgba(95, 217, 142, 0.15)
+styles.css|raw-color|.toast-success { border-color }|#5fd98e
+styles.css|raw-color|.toggle-slider::before { background }|#888
+styles.css|raw-color|.toggle-switch input:checked + .toggle-slider { background }|rgba(106, 138, 186, 0.3)
+styles.css|raw-color|.toggle-switch input:checked + .toggle-slider { border-color }|#6a8aba
+styles.css|raw-color|.toggle-switch input:checked + .toggle-slider::before { background }|#8ab4f8
+styles.css|raw-color|.toggle-switch-label:hover input:checked + .toggle-slider { border-color }|#7a9aca
+styles.css|raw-color|.unsaved-indicator { background }|rgba(240, 173, 78, 0.12)
+styles.css|raw-color|.unsaved-indicator { border }|rgba(240, 173, 78, 0.35)
+styles.css|raw-color|0%, 100% { box-shadow }|rgba(224, 160, 48, 0.4)
+styles.css|raw-color|0%, 100% { box-shadow }|rgba(255, 193, 7, 0.4)
+styles.css|raw-color|50% { box-shadow }|rgba(224, 160, 48, 0)
+styles.css|raw-color|50% { box-shadow }|rgba(255, 193, 7, 0.7)
+styles.css|raw-color|:is(.header-nav, .settings-top-tabs) .tab-btn.active { box-shadow }|rgba(0, 0, 0, 0.18)
+styles.css|raw-color|a:hover { color }|#6ab0ff
+styles.css|raw-color|button:active { background-color }|rgba(15, 15, 15, 0.4)
+styles.css|raw-color|from { background }|rgba(74, 170, 74, 0.28)
+styles.css|raw-color|select:focus, .select-trigger:focus { border-color }|#6a8aba

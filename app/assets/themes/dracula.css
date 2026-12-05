@@ -3,7 +3,7 @@
 :root[data-theme="dracula"] {
   color-scheme: dark;
 
-  --accent-rgb: 158, 144, 217;
+  --accent-rgb: 170, 153, 222;
   --swtor-blue: #bd93f9;
   --swtor-gold: #ffb86c;
   --accent-gold: #ffb86c;
@@ -13,9 +13,9 @@
   --color-error: #fe6565;
   --color-warning: #f1fa8c;
   --text-primary: #f8f8f2;
-  --text-secondary: #ced2de;
-  --text-tertiary: #aab2cd;
-  --text-muted: #808cb9;
+  --text-secondary: #d6d9e2;
+  --text-tertiary: #b8bed3;
+  --text-muted: #969fc3;
   --text-red: #fe6565;
   --text-orange: #ffb86c;
   --text-yellow: #f1fa8c;
@@ -45,7 +45,7 @@
   --text-gold: #fec280;
   --text-accent: #cfb1f7;
   --text-heading: #7a64a1;
-  --text-disabled: #58607e;
+  --text-disabled: #646a84;
   --bg-body: #282a36;
   --bg-dark: #21222c;
   --bg-mid: #2d2f3c;

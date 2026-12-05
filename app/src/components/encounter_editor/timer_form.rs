@@ -11,6 +11,7 @@ use crate::components::editor_drawer::EditorDrawer;
 use crate::types::{AlertTrigger, BossTimerDefinition, BossWithPath, EncounterItem, TimerDisplayTarget};
 
 use super::tabs::EncounterData;
+use super::timer_form_dynamic::DynamicTimerCard;
 use super::timer_form_queue::AbilityQueueCard;
 use super::timer_form_sections::{AlertSoundCard, BasicsCard, DisplayCard, TimingCard};
 use super::timer_form_trigger::TriggerCard;
@@ -166,6 +167,7 @@ pub(super) fn TimerEditForm(
                         if d.display_targets.contains(&TimerDisplayTarget::AbilityQueue) {
                             AbilityQueueCard { draft, all_timers: all_timers.clone(), encounter_data: encounter_data.clone() }
                         }
+                        DynamicTimerCard { draft }
                     }
                 }
             }

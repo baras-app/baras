@@ -14,26 +14,13 @@ use std::time::Duration;
 
 use chrono::NaiveDateTime;
 
-use crate::context::IStr;
+use super::shown::ShownBar;
 use crate::dsl::AudioConfig;
 
-/// Context from the triggering event, used for `{source}` / `{target}` template substitution.
-#[derive(Debug, Clone, Copy)]
-pub struct TriggerContext {
-    pub source_name: IStr,
-    pub target_name: IStr,
-}
+mod shown_bar;
+mod trigger_context;
 
-impl TriggerContext {
-    pub fn format(&self, text: &str) -> String {
-        crate::dsl::Placeholders {
-            source: Some(crate::context::resolve(self.source_name)),
-            target: Some(crate::context::resolve(self.target_name)),
-            ..Default::default()
-        }
-        .format(text)
-    }
-}
+pub use trigger_context::TriggerContext;
 
 /// An active timer instance
 ///
@@ -58,8 +45,10 @@ pub struct ActiveTimer {
     /// When the timer will expire (game time)
     pub expires_at: NaiveDateTime,
 
-    /// Total duration
+    /// Total duration (moved by the boss model for model-driven bars)
     pub duration: Duration,
+    /// The authored duration: every restart starts from it
+    base_duration: Duration,
 
     // ─── State ──────────────────────────────────────────────────────────────
     /// How many times this timer has repeated (0 = first run)
@@ -128,6 +117,22 @@ pub struct ActiveTimer {
     pub role_hidden: bool,
 
     // ─── State ──────────────────────────────────────────────────────────────
+    /// What a model-driven bar shows ("Smooth model-driven bars" on); `None` shows `expires_at` as is
+    pub(crate) shown: Option<ShownBar>,
+    /// A fixed timer's authored window before its zero (zero without one; cosmetic only)
+    pub(crate) fixed_window: chrono::Duration,
+    /// A model-driven bar not yet moved to the model's answer (started on a signal after the forecast)
+    pub(crate) forecast_pending: bool,
+
+    /// The shown bar's hold ran out (or its cast came): it ends
+    over: bool,
+
+    /// The boss model dropped this bar's ability: its slot shows an X until one GCD later
+    pub(crate) dropped_at: Option<NaiveDateTime>,
+
+    /// The expiry cue (sound, alert) fired at the cue point: the real expiry stays silent
+    pub shown_expiry_fired: bool,
+
     /// Whether this timer is in "queued/ready" state (held at zero, not removed).
     /// Set to true when a timer with `queue_on_expire` reaches zero.
     pub is_queued: bool,
@@ -199,6 +204,7 @@ impl ActiveTimer {
             started_at: event_timestamp,
             expires_at,
             duration,
+            base_duration: duration,
             repeat_count: 0,
             max_repeats,
             alert_fired: false,
@@ -219,6 +225,12 @@ impl ActiveTimer {
             audio_offset_fired: false,
             display_targets,
             role_hidden,
+            shown: None,
+            fixed_window: chrono::Duration::zero(),
+            forecast_pending: false,
+            over: false,
+            dropped_at: None,
+            shown_expiry_fired: false,
             is_queued: false,
             queue_on_expire,
             queue_priority,
@@ -234,10 +246,17 @@ impl ActiveTimer {
     /// Refresh the timer (restart from event timestamp)
     pub fn refresh(&mut self, event_timestamp: NaiveDateTime) {
         self.started_at = event_timestamp;
+        self.duration = self.base_duration;
         self.expires_at = event_timestamp + chrono::Duration::milliseconds(self.duration.as_millis() as i64);
         self.alert_fired = false;
         self.audio_offset_fired = false;
         self.countdown_announced = [false; 10];
+        self.shown_expiry_fired = false;
+        self.over = false;
+        self.dropped_at = None;
+        if let Some(shown) = &mut self.shown {
+            shown.reset(event_timestamp, self.expires_at);
+        }
     }
 
     /// Repeat the timer (increment count, restart)
@@ -252,9 +271,14 @@ impl ActiveTimer {
         true
     }
 
-    /// Check if the timer has expired
+    /// Check if the timer has expired. A shown bar ends when its hold runs out or its cast comes;
+    /// a dropped one leaves after its X, never through expiry
     pub fn has_expired(&self, current_game_time: NaiveDateTime) -> bool {
-        current_game_time >= self.expires_at
+        match &self.shown {
+            _ if self.dropped_at.is_some() => false,
+            Some(_) => self.over,
+            None => current_game_time >= self.expires_at,
+        }
     }
 
     /// Get fill percentage for countdown display (1.0 = full, 0.0 = expired)
@@ -383,6 +407,10 @@ impl ActiveTimer {
 
         false
     }
+}
+
+fn secs_until(end: NaiveDateTime, now: NaiveDateTime) -> f32 {
+    (end.signed_duration_since(now).num_milliseconds().max(0) as f32) / 1000.0
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

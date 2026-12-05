@@ -43,6 +43,9 @@ mod user_overrides;
 #[cfg(test)]
 mod tracker_tests;
 
+#[cfg(test)]
+mod bundled_tests;
+
 pub use active::{ActiveEffect, EffectKey};
 pub use audio::EffectAudio;
 pub use def_id::DefId;

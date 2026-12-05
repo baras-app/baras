@@ -31,6 +31,7 @@ and/or Lucasfilm Ltd., included for identification and interoperability only:
 
 - Text-to-speech voice clips, created by Keetsune and provided to BARAS with permission
 - Star Wars film audio clips, property of Lucasfilm Ltd.
+- Countdown voices taken from Starparse
 
 **Fonts and icon sets** under their own licenses:
 

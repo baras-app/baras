@@ -140,7 +140,6 @@ impl OverlayManager {
             }
         };
 
-        super::set_overlay_fps(settings.overlay_fps);
         // Apply the font and window style to the freshly-spawned overlay.
         // Buffered into the command channel; processed once the loop starts.
         // The overlay thread holds its first frame for the first of these.
@@ -531,7 +530,6 @@ impl OverlayManager {
         };
         preview.positions = saved.positions.clone();
         preview.enabled = saved.enabled.clone();
-        preview.overlays_visible = saved.overlays_visible;
         Cow::Owned(preview)
     }
 
@@ -550,7 +548,7 @@ impl OverlayManager {
         service.update_config(config.clone()).await?;
 
         // Only spawn if global visibility is enabled
-        if !config.overlay_settings.overlays_visible {
+        if !config.overlay_behavior.overlays_visible {
             return Ok(true);
         }
 
@@ -689,7 +687,7 @@ impl OverlayManager {
     pub async fn show_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<Vec<MetricType>, String> {
         // Update visibility in config (always — this records user intent)
         let mut config = service.config().await;
-        config.overlay_settings.overlays_visible = true;
+        config.overlay_behavior.overlays_visible = true;
         service.update_config(config.clone()).await?;
 
         // If auto-hide is active, don't spawn — intent is recorded, overlays
@@ -776,7 +774,7 @@ impl OverlayManager {
     pub async fn hide_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {
         // Update visibility in config
         let mut config = service.config().await;
-        config.overlay_settings.overlays_visible = false;
+        config.overlay_behavior.overlays_visible = false;
         service.update_config(config).await?;
 
         // Drain and shutdown all overlays
@@ -829,7 +827,7 @@ impl OverlayManager {
         let config = service.config().await;
 
         // Only restore if global visibility is still enabled in config
-        if !config.overlay_settings.overlays_visible {
+        if !config.overlay_behavior.overlays_visible {
             return Ok(());
         }
 
@@ -958,7 +956,7 @@ impl OverlayManager {
     pub async fn set_fps(service: &ServiceHandle, fps: u8) -> Result<(), String> {
         let fps = fps.clamp(5, 30);
         let mut config = service.config().await;
-        config.overlay_settings.overlay_fps = fps;
+        config.overlay_fps = fps;
         service.update_config(config).await?;
         super::set_overlay_fps(fps);
         Ok(())
@@ -1038,8 +1036,7 @@ impl OverlayManager {
 
         let config = service.config().await;
         let settings = &config.overlay_settings;
-        let globally_visible = settings.overlays_visible;
-        super::set_overlay_fps(settings.overlay_fps);
+        let globally_visible = config.overlay_behavior.overlays_visible;
 
         // Handle each overlay type, collecting newly spawned overlays for initial data
         let mut newly_spawned: Vec<(OverlayType, tokio::sync::mpsc::Sender<OverlayCommand>)> = Vec::new();

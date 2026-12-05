@@ -34,6 +34,11 @@ pub async fn restore_character(key: String, handle: State<'_, ServiceHandle>) ->
 }
 
 #[tauri::command]
+pub async fn toggle_geared(key: String, name: String, handle: State<'_, ServiceHandle>) -> Result<bool, String> {
+    Ok(handle.toggle_geared(&key, &name))
+}
+
+#[tauri::command]
 pub async fn get_lockout_reset_hour(handle: State<'_, ServiceHandle>) -> Result<u8, String> {
     Ok(handle.lockout_reset_hour())
 }

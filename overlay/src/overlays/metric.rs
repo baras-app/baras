@@ -409,6 +409,14 @@ impl MetricOverlay {
             .collect();
         if visible_idx.len() > max_entries {
             visible_idx.select_nth_unstable_by_key(max_entries - 1, |&i| std::cmp::Reverse(self.entries[i].value));
+            if self.appearance.always_show_self
+                && let Some(own) = visible_idx[max_entries..]
+                    .iter()
+                    .copied()
+                    .find(|&i| self.entries[i].is_local)
+            {
+                visible_idx[max_entries - 1] = own;
+            }
             visible_idx.truncate(max_entries);
             visible_idx.sort_unstable();
         }
@@ -464,18 +472,21 @@ impl MetricOverlay {
             0.0
         };
 
+        // A total of nothing is noise: the footer waits for data. Bars keep its
+        // space reserved, so they don't shift when it appears
+        let show_footer =
+            self.appearance.show_footer && visible_entries.iter().any(|e| e.value != 0 || e.total_value != 0);
+        let content_footer_space = if show_footer { footer_space } else { 0.0 };
+
         // Compute content height for dynamic background
-        let content_height = if num_entries == 0
-            && !self.appearance.show_header
-            && !self.appearance.show_footer
-            && !self.show_empty_bars
-        {
-            0.0
-        } else if num_entries == 0 && !self.show_empty_bars {
-            padding * 2.0 + header_space + footer_space
-        } else {
-            padding * 2.0 + header_space + total_bars_height + footer_space
-        };
+        let content_height =
+            if num_entries == 0 && !self.appearance.show_header && !show_footer && !self.show_empty_bars {
+                0.0
+            } else if num_entries == 0 && !self.show_empty_bars {
+                padding * 2.0 + header_space + content_footer_space
+            } else {
+                padding * 2.0 + header_space + total_bars_height + content_footer_space
+            };
 
         // Calculate bar start position based on stack direction
         // (computed before begin_frame so we can position the dynamic background)
@@ -536,9 +547,10 @@ impl MetricOverlay {
             base_text_size
         };
 
-        // Calculate footer sums (friendly players only — enemy rows would
-        // inflate the group total in PvP)
-        let rate_sum: i64 = visible_entries.iter().filter(|e| !e.is_enemy).map(|e| e.value).sum();
+        // Group sums cover every friendly player, shown or cut by `max_entries`
+        // (enemy rows would inflate the group total in PvP)
+        let friendly = || self.entries.iter().filter(|e| !e.is_enemy);
+        let rate_sum: i64 = friendly().map(|e| e.value).sum();
 
         // Icon rendering setup
         // Discipline icons are opaque squares, so they get a dedicated
@@ -692,9 +704,9 @@ impl MetricOverlay {
         }
 
         // Draw footer using Footer widget
-        if self.appearance.show_footer {
+        if show_footer {
             let eu = self.european_number_format;
-            let friendly = || visible_entries.iter().copied().filter(|e| !e.is_enemy);
+            let friendly = || self.entries.iter().filter(|e| !e.is_enemy);
             let value = |var| footer_value(var, friendly(), eu);
             let mut footer = Footer::new(metric_template::render(&template.right, value)).with_color(font_color);
             if !template.center.is_empty() {

@@ -143,6 +143,12 @@ pub struct EncounterSummary {
     pub partial: bool,
 }
 
+/// Open world fights are named by area: "Tatooine - 3"
+pub fn open_world_name(area_name: &str, count: u32) -> String {
+    let area = if area_name.is_empty() { "Open World" } else { area_name };
+    format!("{area} - {count}")
+}
+
 /// Tracks encounter history for the current log file session
 #[derive(Debug, Clone, Default)]
 pub struct EncounterHistory {
@@ -265,7 +271,13 @@ impl EncounterHistory {
     }
 
     /// Generate a human-readable name for an encounter based on its type and boss
-    pub fn generate_name(&mut self, encounter_type: PhaseType, boss_name: Option<&str>, area_id: i64) -> String {
+    pub fn generate_name(
+        &mut self,
+        encounter_type: PhaseType,
+        boss_name: Option<&str>,
+        area_id: i64,
+        area_name: &str,
+    ) -> String {
         match (encounter_type, boss_name) {
             // Boss encounter: "Brontes - 7"
             (_, Some(name)) => {
@@ -291,7 +303,7 @@ impl EncounterHistory {
             }
             (PhaseType::OpenWorld, None) => {
                 self.trash_pull_count += 1;
-                format!("Open World {}", self.trash_pull_count)
+                open_world_name(area_name, self.trash_pull_count)
             }
         }
     }
@@ -522,7 +534,12 @@ pub fn create_encounter_summary(
             }
         });
 
-    let display_name = history.generate_name(encounter_type, boss_name.as_deref(), area_id_for_classification);
+    let display_name = history.generate_name(
+        encounter_type,
+        boss_name.as_deref(),
+        area_id_for_classification,
+        &encounter_area_name,
+    );
 
     // Calculate metrics and filter to players seen during actual combat
     let combat_start = encounter.enter_combat_time;

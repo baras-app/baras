@@ -1,10 +1,10 @@
-//! Drawer over the replay's right column listing every encounter timer run and
+//! Column beside the replay's map listing every encounter timer run and
 //! alert of the fight in time order. A row seeks the playback to its start;
 //! the rows on show at the playback time are lit.
 
 use dioxus::prelude::*;
 
-use baras_types::{ReplayAlert, ReplayTimer, ReplayTimerEnd};
+use baras_types::{ReplayAlert, ReplayTimer};
 
 use super::ReplayState;
 use super::controls::clock;
@@ -146,8 +146,8 @@ fn name_cell(row: &Row) -> Element {
                         AbilityIcon { ability_id: id as i64, size: 14 }
                     }
                     "{timer.name}"
-                    if timer.ended == ReplayTimerEnd::Canceled {
-                        span { class: "replay-timer-log-canceled", "Canceled" }
+                    if let Some(label) = timer.ended.label() {
+                        span { class: "replay-timer-log-canceled", "{label}" }
                     }
                 }
             }

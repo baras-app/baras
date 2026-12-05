@@ -5,6 +5,8 @@
 //! (crew skills, guild, note, overrides) lives in `CharacterRecord`, stored
 //! in `~/.config/baras/characters.json`.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use serde::{Deserialize, Serialize};
 
 /// Base class display names, Imperial first, in mirror order
@@ -110,6 +112,27 @@ pub struct CharacterRecord {
     pub note: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub manual_locks: Vec<ManualLock>,
+    /// Hand adjustment to the logged timers, by operation area id: positive
+    /// for timed runs cleared off-log, negative to discount logged ones
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub timers: BTreeMap<i64, i32>,
+    /// Discipline names marked as geared
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub geared: BTreeSet<String>,
+}
+
+/// Timed runs (timers) of one operation: proven by the logs plus the hand adjustment
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct TimerCount {
+    pub area_id: i64,
+    pub logged: u32,
+    pub manual: i32,
+}
+
+impl TimerCount {
+    pub fn total(&self) -> u32 {
+        self.logged.saturating_add_signed(self.manual)
+    }
 }
 
 /// A class or role with its icon filename (resolved by the frontend registry)
@@ -154,12 +177,23 @@ pub struct CharacterRow {
     pub classes_auto: bool,
     /// Union of what the classes can fill: Tank, Healer, Dps order
     pub roles: Vec<IconLabel>,
+    /// Disciplines of each class, in the order of `classes`
+    #[serde(default)]
+    pub disciplines: Vec<Vec<IconLabel>>,
+    #[serde(default)]
+    pub geared: BTreeSet<String>,
+    /// Roles the geared disciplines of `classes` fill
+    #[serde(default)]
+    pub geared_roles: BTreeSet<String>,
     pub crew_skills: Vec<String>,
     pub guild: String,
     pub note: String,
     /// ISO 8601 local time of the newest log event; empty when never logged
     pub last_seen: String,
     pub lockouts: Vec<Lockout>,
+    /// Operations with logged timers or a hand adjustment
+    #[serde(default)]
+    pub timers: Vec<TimerCount>,
     /// Has a record in the store (not just discovered from logs)
     pub saved: bool,
     pub hidden: bool,
@@ -172,6 +206,9 @@ pub struct CharacterRow {
 pub struct OperationRef {
     pub name: String,
     pub area_id: i64,
+    /// Title the timed run awards; only set on `timer_operations`
+    #[serde(default)]
+    pub timer_title: Option<String>,
     /// The modes this operation has, each with its bosses in order (empty
     /// when the area has no definition)
     #[serde(default)]
@@ -198,10 +235,16 @@ pub fn operation_key(area_id: i64, name: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct CharacterRoster {
     pub rows: Vec<CharacterRow>,
+    /// Every class with its disciplines, for the editor
+    #[serde(default)]
+    pub class_disciplines: BTreeMap<String, Vec<IconLabel>>,
     /// Servers seen on any row, sorted
     pub servers: Vec<String>,
     /// Operations seen in any log, sorted by name
     pub operations: Vec<OperationRef>,
+    /// Operations with a timed run, from the definitions, in release order
+    #[serde(default)]
+    pub timer_operations: Vec<OperationRef>,
     pub reset_hour_utc: u8,
     pub next_weekly_reset_ms: i64,
     pub next_daily_reset_ms: i64,
