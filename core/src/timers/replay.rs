@@ -191,6 +191,10 @@ impl Recorder {
                     open.on_time_from = timer.window_start().min(timer.expires_at);
                     open.held = timer.is_held(now);
                     self.out.timers[open.index].upcoming |= timer.is_held(now);
+                    let ties = &mut self.out.timers[open.index].ties;
+                    if ties.last().map_or(0, |s| s.1) != timer.block {
+                        ties.push((at, timer.block));
+                    }
                     // a wait_for_ability timer's end moves with the boss model; recorded as the player
                     // sees it (a late move in the last seconds holds the bar as "~0")
                     let shown = timer.shown_end();
@@ -237,6 +241,12 @@ impl Recorder {
                         moves: Vec::new(),
                         upcoming: false,
                         window_secs: timer.window_secs(),
+                        model: timer.model,
+                        ties: if timer.block > 0 {
+                            vec![(at, timer.block)]
+                        } else {
+                            Vec::new()
+                        },
                     });
                 }
             }

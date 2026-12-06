@@ -123,6 +123,15 @@ pub struct ActiveTimer {
     pub(crate) fixed_window: chrono::Duration,
     /// A model-driven bar not yet moved to the model's answer (started on a signal after the forecast)
     pub(crate) forecast_pending: bool,
+    /// Follows the boss model (`wait_for_ability` with the model on)
+    pub model: bool,
+    /// The slot the boss model sees this bar's ability share with equal-priority ones: a random pick decides
+    pub(crate) tie_slot: Option<NaiveDateTime>,
+    /// Bars with the same nonzero id share one slot in the latest forecast
+    pub(crate) tie: u8,
+    /// The block the bar is shown in (0 = none): the boss's pool of equal-priority abilities ready
+    /// together. The bar leaves it by its own cast (display only)
+    pub block: u8,
 
     /// The shown bar's hold ran out (or its cast came): it ends
     over: bool,
@@ -228,6 +237,10 @@ impl ActiveTimer {
             shown: None,
             fixed_window: chrono::Duration::zero(),
             forecast_pending: false,
+            model: false,
+            tie_slot: None,
+            tie: 0,
+            block: 0,
             over: false,
             dropped_at: None,
             shown_expiry_fired: false,
@@ -254,6 +267,9 @@ impl ActiveTimer {
         self.shown_expiry_fired = false;
         self.over = false;
         self.dropped_at = None;
+        self.tie_slot = None;
+        self.tie = 0;
+        self.block = 0;
         if let Some(shown) = &mut self.shown {
             shown.reset(event_timestamp, self.expires_at);
         }

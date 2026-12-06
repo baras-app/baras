@@ -73,6 +73,21 @@ impl ShownBar {
         BarChange::Moved
     }
 
+    /// Follow a forecast with no hold at zero: a later one shows at once (a bar waiting in a block
+    /// counts to the pool's next turn)
+    pub fn update_unheld(&mut self, forecast: NaiveDateTime, now: NaiveDateTime) -> BarChange {
+        if self.is_later(forecast) {
+            self.zero = forecast;
+            return BarChange::Moved;
+        }
+        self.update(forecast, now)
+    }
+
+    /// The forecast is past the shown zero by more than the deadband
+    pub fn is_later(&self, forecast: NaiveDateTime) -> bool {
+        (forecast - self.zero).num_milliseconds() >= DEADBAND_MS
+    }
+
     /// The awaited cast came or the timer restarted: show `zero` as is
     pub fn reset(&mut self, started_at: NaiveDateTime, zero: NaiveDateTime) {
         self.started_at = started_at;

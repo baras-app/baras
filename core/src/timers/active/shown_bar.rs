@@ -32,11 +32,17 @@ impl ActiveTimer {
     pub fn follow_forecast(&mut self, now: NaiveDateTime) {
         let cued = self.has_cued();
         let Some(shown) = &mut self.shown else { return };
-        // once its audio has played the bar is locked, both ways, until its hold at zero runs out
-        if cued && !shown.hold_over(now) {
+        // once its audio has played the bar is locked, both ways, until its hold at zero runs out.
+        // Not a bar waiting in a block: the turn went to another, it counts to the pool's next one
+        let waits_in_block = self.block != 0 && shown.is_later(self.expires_at);
+        if cued && !shown.hold_over(now) && !waits_in_block {
             return;
         }
-        match shown.update(self.expires_at, now) {
+        let change = match self.block {
+            0 => shown.update(self.expires_at, now),
+            _ => shown.update_unheld(self.expires_at, now),
+        };
+        match change {
             BarChange::Unchanged => {}
             BarChange::Over => self.over = true,
             // a bar whose cue point moved ahead of now cues again

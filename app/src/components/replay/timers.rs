@@ -4,7 +4,7 @@
 use dioxus::prelude::*;
 
 use baras_types::formatting::{format_countdown, format_duration_ms};
-use baras_types::{BOSS_GCD_SECS, ReplayTimerEnd};
+use baras_types::{BOSS_GCD_SECS, NEXT_PICK_SECS, ReplayTimer, ReplayTimerEnd};
 
 use super::ReplayState;
 use super::floating::{FloatBox, Floating};
@@ -61,7 +61,7 @@ pub(super) fn TimerBox() -> Element {
         .enumerate()
         .filter(|(_, alert)| alert.t <= t && t < alert.t + ALERT_SECS)
         .collect();
-    let mut timers: Vec<_> = replayed
+    let timers: Vec<_> = replayed
         .timers
         .iter()
         .enumerate()
@@ -80,7 +80,7 @@ pub(super) fn TimerBox() -> Element {
     if alerts.is_empty() && timers.is_empty() {
         return rsx! {};
     }
-    timers.sort_by(|a, b| a.2.total_cmp(&b.2));
+    let slots = slots(timers, t);
 
     rsx! {
         Floating { which: FloatBox::Timers, class: "replay-timers",
@@ -92,60 +92,74 @@ pub(super) fn TimerBox() -> Element {
                     "{alert.text}"
                 }
             }
-            for (index, timer, left) in timers {
-                // a dropped ability: an X in the slot for one GCD
-                if timer.ended == ReplayTimerEnd::Removed && t >= timer.stop {
-                    div {
-                        key: "{index}",
-                        class: "replay-meter-row replay-timer-cross",
-                        title: "Not coming",
-                        // held still where it was dropped
-                        div {
-                            class: "replay-meter-bar",
-                            style: "width: {fill(timer.show_at_secs, timer.end_at(timer.stop) - timer.start, timer.end_at(timer.stop) - timer.stop):.1}%; background: {rgb(timer.color)}",
+            for slot in slots {
+                div {
+                    key: "{slot.rows[0].0}",
+                    class: "replay-timer-slot",
+                    class: if slot.tied { "tied" },
+                    class: if slot.next { "next" },
+                    class: if slot.rows.len() > 1 { "shared" },
+                    if slot.rows.len() > 1 {
+                        span { class: "replay-meter-value replay-timer-slot-time",
+                            {format!("~{}", format_countdown(slot.time(), "", "0", state.european))}
                         }
-                        if let Some(id) = timer.icon_ability_id {
-                            AbilityIcon { ability_id: id as i64, size: 14 }
-                        }
-                        span { class: "replay-meter-name", "{timer.name}" }
-                        span { class: "replay-meter-value", "✕" }
                     }
-                } else {
-                    div {
-                        key: "{index}",
-                        class: "replay-meter-row",
-                        class: if t >= timer.stop { "replay-timer-ended" },
-                        class: if t >= timer.stop && timer.ended.label().is_some() { "canceled" },
-                        title: if t >= timer.stop { timer.ended.label() },
-                        div {
-                            class: "replay-meter-bar",
-                            // The bar empties over the time the timer is on show
-                            style: "width: {fill(timer.show_at_secs, timer.end_at(t) - timer.start, left):.1}%; background: {rgb(timer.color)}",
-                        }
-                        if timer.window_secs > 0.0 && t < timer.stop {
+                    for (index, timer, left) in slot.rows.iter().copied() {
+                        // a dropped ability: an X in the slot for one GCD
+                        if timer.ended == ReplayTimerEnd::Removed && t >= timer.stop {
                             div {
-                                class: if is_light(timer.color) { "replay-timer-window light" } else { "replay-timer-window" },
-                                style: "width: {fill(timer.show_at_secs, timer.end_at(t) - timer.start, timer.window_secs):.1}%; --cell: {100.0 * BOSS_GCD_SECS / timer.window_secs:.2}%",
+                                key: "{index}",
+                                class: "replay-meter-row replay-timer-cross",
+                                title: "Not coming",
+                                // held still where it was dropped
+                                div {
+                                    class: "replay-meter-bar",
+                                    style: "width: {fill(timer.show_at_secs, timer.end_at(timer.stop) - timer.start, timer.end_at(timer.stop) - timer.stop):.1}%; background: {rgb(timer.color)}",
+                                }
+                                if let Some(id) = timer.icon_ability_id {
+                                    AbilityIcon { ability_id: id as i64, size: 14 }
+                                }
+                                span { class: "replay-meter-name", "{timer.name}" }
+                                span { class: "replay-meter-value", "✕" }
                             }
-                        }
-                        if let Some(id) = timer.icon_ability_id {
-                            AbilityIcon { ability_id: id as i64, size: 14 }
-                        }
-                        span { class: "replay-meter-name", "{timer.name}" }
-                        span { class: "replay-meter-value",
-                            if t >= timer.stop {
-                                "{format_duration_ms(timer.stop)}"
-                            } else {
-                                {
-                                    // a bar with a window counts to an approximate time
-                                    let approx = if timer.window_secs > 0.0 && left > 0.0 { "~" } else { "" };
-                                    let time = format_countdown(
-                                        left,
-                                        "",
-                                        if timer.upcoming { "~0" } else { "Ready" },
-                                        state.european,
-                                    );
-                                    format!("{approx}{time}")
+                        } else {
+                            div {
+                                key: "{index}",
+                                class: "replay-meter-row",
+                                class: if t >= timer.stop { "replay-timer-ended" },
+                                class: if t >= timer.stop && timer.ended.label().is_some() { "canceled" },
+                                title: if t >= timer.stop { timer.ended.label() },
+                                div {
+                                    class: "replay-meter-bar",
+                                    // The bar empties over the time the timer is on show
+                                    style: "width: {fill(timer.show_at_secs, timer.end_at(t) - timer.start, left):.1}%; background: {rgb(timer.color)}",
+                                }
+                                if timer.window_secs > 0.0 && t < timer.stop {
+                                    div {
+                                        class: if is_light(timer.color) { "replay-timer-window light" } else { "replay-timer-window" },
+                                        style: "width: {fill(timer.show_at_secs, timer.end_at(t) - timer.start, timer.window_secs):.1}%; --cell: {100.0 * BOSS_GCD_SECS / timer.window_secs:.2}%",
+                                    }
+                                }
+                                if let Some(id) = timer.icon_ability_id {
+                                    AbilityIcon { ability_id: id as i64, size: 14 }
+                                }
+                                span { class: "replay-meter-name", "{timer.name}" }
+                                span { class: "replay-meter-value",
+                                    if t >= timer.stop {
+                                        "{format_duration_ms(timer.stop)}"
+                                    } else {
+                                        {
+                                            // a bar with a window counts to an approximate time
+                                            let approx = if timer.window_secs > 0.0 && left > 0.0 { "~" } else { "" };
+                                            let time = format_countdown(
+                                                left,
+                                                "",
+                                                if timer.upcoming { "~0" } else { "Ready" },
+                                                state.european,
+                                            );
+                                            format!("{approx}{time}")
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -154,6 +168,66 @@ pub(super) fn TimerBox() -> Element {
             }
         }
     }
+}
+
+/// One bar, or the bars sharing a slot in the boss model: a block on one countdown
+struct Slot<'a> {
+    /// Soonest first
+    rows: Vec<(usize, &'a ReplayTimer, f32)>,
+    tied: bool,
+    /// The boss's next cast, or one of these is
+    next: bool,
+}
+
+impl Slot<'_> {
+    /// The block's countdown: its soonest bar still counting (zero once all are held)
+    fn time(&self) -> f32 {
+        self.rows
+            .iter()
+            .map(|row| row.2)
+            .find(|left| *left > 0.0)
+            .unwrap_or(0.0)
+    }
+}
+
+/// Soonest first; bars sharing a slot stay together at the soonest one's place (as on the overlay)
+fn slots<'a>(mut timers: Vec<(usize, &'a ReplayTimer, f32)>, t: f32) -> Vec<Slot<'a>> {
+    let tie = |timer: &ReplayTimer| if t < timer.stop { timer.tie_at(t) } else { 0 };
+    let place = |timers: &[(usize, &ReplayTimer, f32)], row: &(usize, &ReplayTimer, f32)| match tie(row.1) {
+        0 => row.2,
+        id => timers
+            .iter()
+            .filter(|other| tie(other.1) == id)
+            .fold(f32::INFINITY, |soonest, other| soonest.min(other.2)),
+    };
+    let places: Vec<(usize, f32)> = timers.iter().map(|row| (row.0, place(&timers, row))).collect();
+    let at = |index: usize| places.iter().find(|p| p.0 == index).map_or(0.0, |p| p.1);
+    timers.sort_by(|a, b| {
+        at(a.0)
+            .total_cmp(&at(b.0))
+            .then(tie(a.1).cmp(&tie(b.1)))
+            .then(a.2.total_cmp(&b.2))
+            .then(a.0.cmp(&b.0))
+    });
+    let next = timers
+        .iter()
+        .filter(|row| row.1.model && t < row.1.stop && row.2 <= NEXT_PICK_SECS)
+        .min_by(|a, b| a.2.total_cmp(&b.2))
+        .map(|row| (row.0, tie(row.1)));
+    let mut slots: Vec<Slot> = Vec::new();
+    for row in timers {
+        let id = tie(row.1);
+        let is_next = next.is_some_and(|(index, next_tie)| index == row.0 || (id != 0 && id == next_tie));
+        match slots.last_mut() {
+            Some(slot) if id != 0 && slot.tied && tie(slot.rows[0].1) == id => slot.rows.push(row),
+            _ => slots.push(Slot {
+                rows: vec![row],
+                tied: id != 0,
+                next: is_next,
+            }),
+        }
+    }
+    slots
 }
 
 /// Share of the bar left, in percent

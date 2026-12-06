@@ -186,7 +186,21 @@ pub struct ReplayTimer {
     /// Width of the shaded "could land now" zone before the zero (0 = none)
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_f32_ref")]
     pub window_secs: f32,
+    /// Follows the boss model
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    pub model: bool,
+    /// The block the bar was shown in: (from when, block id; 0 = none). Bars with the same id at one
+    /// time are equal-priority abilities ready together, a random pick decides
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ties: Vec<(f32, u8)>,
 }
+
+/// A model-driven bar this close to its zero is the boss's next cast: it, or its whole shared slot, is highlighted
+pub const NEXT_PICK_SECS: f32 = 3.0;
+
+/// Bars sharing a slot in the boss model are drawn as one block once this close to their zero: further
+/// out the slots still regroup with every cast
+pub const SLOT_SHOW_SECS: f32 = 10.0;
 
 /// One boss GCD: the unit of a model-driven bar's window, drawn as one cell per GCD
 pub const BOSS_GCD_SECS: f32 = 1.5;
@@ -199,6 +213,15 @@ impl ReplayTimer {
             .take_while(|(at, _)| *at <= t)
             .last()
             .map_or(self.end, |m| m.1)
+    }
+
+    /// The shared slot the bar was in at playback time `t` (0 = none)
+    pub fn tie_at(&self, t: f32) -> u8 {
+        self.ties
+            .iter()
+            .take_while(|(at, _)| *at <= t)
+            .last()
+            .map_or(0, |s| s.1)
     }
 }
 
@@ -251,6 +274,8 @@ mod tests {
             moves,
             upcoming: false,
             window_secs: 0.0,
+            model: false,
+            ties: Vec::new(),
         }
     }
 

@@ -767,7 +767,7 @@ fn draw_bar_border(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h: f32, rad
 
 /// Layered gold glow marking the "next cast" row(s): outer halo, thick gold
 /// border, and a subtle inner tint. Drawn on top of the progress bar.
-fn draw_highlight_glow(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h: f32, radius: f32) {
+pub(super) fn draw_highlight_glow(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h: f32, radius: f32) {
     let scale = frame.scale_factor();
 
     // Inner tint for glow depth

@@ -24,6 +24,15 @@ use super::{ActiveTimer, TimerDefinition, TimerKey, TimerPreferences, TimerTrigg
 
 use crate::dsl::{TriggerExt, TriggerKind};
 
+/// Forecasts this close together are the same boss turn (a model's `tie_window` puts an ability
+/// that comes ready just after the turn starts up to 0.75s behind it)
+const TIE_SLOT_MS: i64 = 800;
+/// Shown zeros this close together (one boss GCD) are due at the same turn of a block
+const BLOCK_TURN_MS: i64 = 1500;
+/// A bar this far behind its block's next turn has missed it (wider than `BLOCK_TURN_MS`, so a bar at
+/// the edge does not step in and out)
+const BLOCK_LEAVE_MS: i64 = 2250;
+
 // EncounterContext removed: context now read directly from CombatEncounter
 
 /// A fired alert (ephemeral notification, not a countdown timer)
@@ -83,6 +92,10 @@ pub struct TimerManager {
 
     /// Timers the boss model removed (it can no longer come), kept until taken; `None` (live) keeps none
     model_removals: Option<Vec<String>>,
+
+    /// Blocks on show, oldest first
+    blocks: Vec<u8>,
+    last_block: u8,
 
     /// How model-driven bars are shown; read when a bar starts
     display: baras_types::TimerDisplay,
@@ -235,6 +248,8 @@ impl TimerManager {
             started_this_tick: Vec::new(),
             canceled_this_tick: Vec::new(),
             model_removals: None,
+            blocks: Vec::new(),
+            last_block: 0,
             // raw until the app sets the user's choice (tests and tools build managers directly)
             display: baras_types::TimerDisplay {
                 smooth_model_bars: false,
@@ -1088,6 +1103,7 @@ impl TimerManager {
         if self.model_on() && !def.wait_for_ability.is_empty() {
             timer.apply_display(self.display, def.window_gcds);
             timer.forecast_pending = true;
+            timer.model = true;
         } else if let Some(gcds) = def.window_gcds {
             timer.fixed_window =
                 chrono::Duration::milliseconds((gcds.max(0.0) * baras_types::BOSS_GCD_SECS * 1000.0) as i64);
@@ -1512,6 +1528,7 @@ impl TimerManager {
         {
             timer.follow_forecast(current_time);
         }
+        self.latch_blocks(current_time);
         self.cue_shown_bars(current_time);
 
         // Find expired timer keys
@@ -1714,7 +1731,8 @@ impl TimerManager {
                 timer.end_at_cast(now);
                 continue;
             }
-            let end = match reactive.forecast(&def.wait_for_ability, now) {
+            timer.tie_slot = None;
+            let (end, tie_slot) = match reactive.forecast(&def.wait_for_ability, now) {
                 Forecast::Unknown => continue,
                 // only a change in the model removes a bar: a first forecast may predate its phase
                 Forecast::NotPossible if !changed => continue,
@@ -1722,23 +1740,125 @@ impl TimerManager {
                     canceled.push(key.clone());
                     continue;
                 }
-                Forecast::At(time) => time.max(now),
+                Forecast::At(time) => (time.max(now), None),
+                Forecast::Shared(time, _) => (time.max(now), Some(time)),
                 // a near tie never pulls an opted-in running bar earlier (Overcharge after Revan's Force Bond)
                 Forecast::Tied(time) if def.hold_on_near_tie && timer.started_at != now && time < timer.expires_at => {
                     continue;
                 }
-                Forecast::Tied(time) => time.max(now),
+                Forecast::Tied(time) => (time.max(now), None),
             };
+            timer.tie_slot = tie_slot;
             if end != timer.expires_at {
                 timer.move_end(end, now);
             }
         }
+        self.group_ties();
+        self.latch_blocks(now);
         for key in canceled {
             if let Some(removals) = &mut self.model_removals {
                 removals.push(key.definition_id.clone());
             }
             self.cancel_active(key);
         }
+    }
+
+    /// Number the shared slots, soonest first: bars forecast into the same slot get the same id
+    fn group_ties(&mut self) {
+        let mut slots: Vec<NaiveDateTime> = self.active_timers.values().filter_map(|t| t.tie_slot).collect();
+        slots.sort_unstable();
+        slots.dedup_by(|later, first| (*later - *first).num_milliseconds() <= TIE_SLOT_MS);
+        for timer in self.active_timers.values_mut() {
+            timer.tie = timer.tie_slot.map_or(0, |slot| {
+                let before = slots.partition_point(|s| (slot - *s).num_milliseconds() > TIE_SLOT_MS);
+                (before + 1).min(u8::MAX as usize) as u8
+            });
+        }
+    }
+
+    /// Bars sharing a slot become a block once they are near their zero: the boss's pool of
+    /// equal-priority abilities ready for its next turn. A bar due at that turn stays, whatever later
+    /// forecasts say about its slot, until its own cast (or the model dropping it). A bar joins when it
+    /// shares a slot with a member and is due at the block's next turn, bringing its own block along;
+    /// one due a turn later (still on cooldown) waits in a block of its own
+    fn latch_blocks(&mut self, now: NaiveDateTime) {
+        if self.blocks.is_empty() && self.active_timers.values().all(|t| t.tie == 0) {
+            return;
+        }
+        let mut blocks = std::mem::take(&mut self.blocks);
+        let far = |timer: &ActiveTimer| timer.shown_remaining_secs(now) > baras_types::SLOT_SHOW_SECS;
+        let same_turn = |a: NaiveDateTime, b: NaiveDateTime| (a - b).num_milliseconds().abs() <= BLOCK_TURN_MS;
+
+        // uncontested and far out again: the forecast moved away (a stage change)
+        for timer in self.active_timers.values_mut().filter(|t| t.block != 0) {
+            if timer.is_dropped() || (timer.tie == 0 && far(timer)) {
+                timer.block = 0;
+            }
+        }
+        // (block, slot, zero) of every bar in a block
+        let bars = |timers: &HashMap<TimerKey, ActiveTimer>| -> Vec<(u8, u8, NaiveDateTime)> {
+            timers
+                .values()
+                .filter(|t| t.block != 0)
+                .map(|t| (t.block, t.tie, t.shown_end().max(now)))
+                .collect()
+        };
+        // a block's next turn: its soonest bar
+        let turn = |bars: &[(u8, u8, NaiveDateTime)], id: u8| bars.iter().filter(|b| b.0 == id).map(|b| b.2).min();
+
+        // blocks sharing a slot and due together are one pool: the younger joins the older (oldest first)
+        let latched = bars(&self.active_timers);
+        for (i, older) in blocks.iter().enumerate() {
+            for younger in &blocks[i + 1..] {
+                let shares = latched
+                    .iter()
+                    .any(|a| a.0 == *older && a.1 != 0 && latched.iter().any(|b| b.0 == *younger && b.1 == a.1));
+                if shares
+                    && let (Some(a), Some(b)) = (turn(&latched, *older), turn(&latched, *younger))
+                    && same_turn(a, b)
+                {
+                    for timer in self.active_timers.values_mut().filter(|t| t.block == *younger) {
+                        timer.block = *older;
+                    }
+                }
+            }
+        }
+
+        // a bar due after the block's next turn is still on cooldown for it: it waits outside
+        let latched = bars(&self.active_timers);
+        for timer in self.active_timers.values_mut().filter(|t| t.block != 0) {
+            let behind = turn(&latched, timer.block)
+                .is_some_and(|t| (timer.shown_end().max(now) - t).num_milliseconds() > BLOCK_LEAVE_MS);
+            if behind {
+                timer.block = 0;
+            }
+        }
+
+        let mut latched = bars(&self.active_timers);
+        for timer in self.active_timers.values_mut() {
+            if timer.block != 0
+                || timer.tie == 0
+                || far(timer)
+                || timer.is_queued
+                || timer.is_dropped()
+                || timer.is_held(now)
+            {
+                continue;
+            }
+            let zero = timer.shown_end().max(now);
+            let joins = blocks.iter().copied().find(|id| {
+                latched.iter().any(|b| b.0 == *id && b.1 == timer.tie)
+                    && turn(&latched, *id).is_some_and(|t| same_turn(t, zero))
+            });
+            timer.block = joins.unwrap_or_else(|| {
+                self.last_block = self.last_block % u8::MAX + 1;
+                blocks.push(self.last_block);
+                self.last_block
+            });
+            latched.push((timer.block, timer.tie, zero));
+        }
+        blocks.retain(|id| self.active_timers.values().any(|t| t.block == *id));
+        self.blocks = blocks;
     }
 
     /// Cancel active timers that have cancel_trigger matching the expired timer ID

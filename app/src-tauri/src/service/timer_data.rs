@@ -131,11 +131,24 @@ pub(super) async fn build_timer_data_with_audio(
         });
     }
 
+    // the boss's next cast: the model-driven bar closest to its zero, with every bar sharing its slot
+    let next_pick: Option<(u64, u8)> = interp_time.and_then(|t| {
+        timer_mgr
+            .active_timers()
+            .into_iter()
+            .filter(|timer| timer.model && !timer.role_hidden && !timer.is_dropped())
+            .map(|timer| (timer.shown_remaining_secs(t), timer))
+            .filter(|(left, timer)| *left <= baras_types::NEXT_PICK_SECS && timer.is_visible(*left))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, timer)| (bar_key(&timer.definition_id, timer.target_entity_id), timer.block))
+    });
+
     for timer in timer_mgr.active_timers() {
         // Skip timers hidden by role filtering
         if timer.role_hidden {
             continue;
         }
+        let timer_key = bar_key(&timer.definition_id, timer.target_entity_id);
 
         // what the player sees: a model-driven bar may hold at zero as "~0"
         let remaining = interp_time.map(|t| timer.shown_remaining_secs(t)).unwrap_or(0.0);
@@ -160,7 +173,7 @@ pub(super) async fn build_timer_data_with_audio(
             && (timer.displays_on(TimerDisplayTarget::TimersA) || timer.displays_on(TimerDisplayTarget::TimersB))
         {
             let entry = TimerEntry {
-                key: bar_key(&timer.definition_id, timer.target_entity_id),
+                key: timer_key,
                 name: timer.name.clone(),
                 remaining_secs: remaining,
                 total_secs,
@@ -170,6 +183,8 @@ pub(super) async fn build_timer_data_with_audio(
                 upcoming: held,
                 window_secs: timer.window_secs(),
                 dropped,
+                tie: timer.block,
+                next: next_pick.is_some_and(|(key, tie)| key == timer_key || (tie != 0 && tie == timer.block)),
             };
             if timer.displays_on(TimerDisplayTarget::TimersA) {
                 entries_a.push(entry.clone());

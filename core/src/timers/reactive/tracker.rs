@@ -18,6 +18,8 @@ pub enum Forecast {
     At(NaiveDateTime),
     /// A near tie with a higher-priority rival: an opted-in bar moves later to it, never earlier
     Tied(NaiveDateTime),
+    /// The slot is shared with this many equal-priority rivals: a random pick decides who takes it
+    Shared(NaiveDateTime, u8),
 }
 
 pub struct ReactiveTracker {
@@ -162,15 +164,15 @@ impl ReactiveTracker {
             return Forecast::Unknown;
         };
         let t = now.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
-        let (mut earliest, mut modelled, mut open) = (None::<(f64, bool)>, false, false);
+        let (mut earliest, mut modelled, mut open) = (None::<(f64, bool, u8)>, false, false);
         for (entity, model) in &mut self.instances {
             let hp = self.hp.get(entity).copied().unwrap_or(100.0);
             for prediction in abilities.iter().filter_map(|&a| model.predict(a as i64, t, hp)) {
                 modelled = true;
                 match prediction.time {
                     Some(time) if !prediction.contested => {
-                        if earliest.is_none_or(|(e, _)| time < e) {
-                            earliest = Some((time, prediction.tied));
+                        if earliest.is_none_or(|(e, ..)| time < e) {
+                            earliest = Some((time, prediction.tied, prediction.rivals));
                         }
                     }
                     Some(_) => open = true,
@@ -179,9 +181,13 @@ impl ReactiveTracker {
             }
         }
         match earliest {
-            Some((time, tied)) => {
+            Some((time, tied, rivals)) => {
                 let at = start + Duration::milliseconds((time * 1000.0).round() as i64);
-                if tied { Forecast::Tied(at) } else { Forecast::At(at) }
+                match (tied, rivals) {
+                    (true, _) => Forecast::Tied(at),
+                    (false, 0) => Forecast::At(at),
+                    (false, n) => Forecast::Shared(at, n),
+                }
             }
             None if modelled && !open => Forecast::NotPossible,
             None => Forecast::Unknown,

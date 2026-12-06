@@ -2,7 +2,7 @@
 //! after turn, until the predicted one does. Used only where that order is certain (`ordered`) and
 //! only for NPCs whose model turns it on. Bounded in turns and seconds ahead.
 
-use super::{IMPOSSIBLE, NpcModel, Prediction, allowed, hold};
+use super::{IMPOSSIBLE, NpcModel, Prediction, Step, allowed, hold};
 
 /// An ability this close to ready at a free moment goes (0 and 0.25 score worse in the sim)
 const READY_EPS: f64 = 0.1;
@@ -19,10 +19,13 @@ pub(super) struct Forward {
     actors: Vec<usize>,
     /// Per ability: the turns up to it can be played forward
     ordered: Vec<bool>,
-    /// Per ability: a cast rule fires on it, so nothing is known past its cast
+    /// Per ability: a cast rule with a stage step fires on it, so nothing is known past its cast
     moves_stage: Vec<bool>,
+    /// Per ability: cooldown steps its cast runs (rule, step, seconds after the cast)
+    cast_sets: Vec<Vec<(usize, usize, f64)>>,
     /// The real state, kept while a play runs on the model's own fields
     last_cast: Vec<Option<f64>>,
+    ready_at: Vec<Option<f64>>,
     group_free: Vec<f64>,
     active: Vec<Option<f64>>,
 }
@@ -45,16 +48,33 @@ impl Forward {
         actors.sort_by_key(|&i| std::cmp::Reverse(model.src(i).prio));
 
         let mut moves_stage = vec![false; n];
-        for rule in model.data.rules.iter().filter(|r| r.on.kind == super::RuleKind::Cast) {
-            if let Some(&i) = rule.on.ability.and_then(|id| model.by_id.get(&id)) {
+        let mut cast_sets = vec![Vec::new(); n];
+        for (r, rule) in model.data.rules.iter().enumerate() {
+            if rule.on.kind != super::RuleKind::Cast {
+                continue;
+            }
+            let Some(&i) = rule.on.ability.and_then(|id| model.by_id.get(&id)) else {
+                continue;
+            };
+            if rule.steps.iter().any(|s| matches!(s, Step::Stage { .. })) {
                 moves_stage[i] = true;
+                continue;
+            }
+            let mut after = rule.on.delay;
+            for (k, step) in rule.steps.iter().enumerate() {
+                match step {
+                    Step::Wait { wait } => after += wait,
+                    _ => cast_sets[i].push((r, k, after)),
+                }
             }
         }
         let mut forward = Self {
             ordered: Vec::new(),
             actors,
             moves_stage,
+            cast_sets,
             last_cast: Vec::with_capacity(n),
+            ready_at: Vec::with_capacity(n),
             group_free: Vec::with_capacity(n),
             active: Vec::with_capacity(model.active.len()),
         };
@@ -72,6 +92,9 @@ impl Forward {
         }
         if self.moves_stage[index] {
             return false;
+        }
+        if model.data.ties {
+            return true;
         }
         self.actors.iter().all(|&b| {
             let rival = model.src(b);
@@ -107,6 +130,7 @@ impl NpcModel {
         now: f64,
         hp: f64,
         timeline: &[(f64, u8)],
+        sets: &[(f64, usize, usize)],
     ) -> Option<Prediction> {
         let mut fwd = self.forward.take()?;
         if !fwd.ordered[index] {
@@ -114,36 +138,56 @@ impl NpcModel {
             return None;
         }
         fwd.last_cast.clone_from(&self.last_cast);
+        fwd.ready_at.clone_from(&self.ready_at);
         fwd.group_free.clone_from(&self.group_free);
         fwd.active.clone_from(&self.active);
         let busy_until = self.busy_until;
-        let at = self.play(&fwd, index, now, hp, timeline);
+        let at = self.play(&fwd, index, now, hp, timeline, sets);
         std::mem::swap(&mut self.last_cast, &mut fwd.last_cast);
+        std::mem::swap(&mut self.ready_at, &mut fwd.ready_at);
         std::mem::swap(&mut self.group_free, &mut fwd.group_free);
         std::mem::swap(&mut self.active, &mut fwd.active);
         self.busy_until = busy_until;
         self.forward = Some(fwd);
-        Some(at.map_or(IMPOSSIBLE, |t| Prediction {
+        Some(at.map_or(IMPOSSIBLE, |(t, rivals)| Prediction {
             time: Some((t * 1000.0).round() / 1000.0),
             contested: false,
             tied: false,
+            rivals,
         }))
     }
 
-    /// Runs on the model's own state; the caller restores it
-    fn play(&mut self, fwd: &Forward, index: usize, now: f64, hp: f64, timeline: &[(f64, u8)]) -> Option<f64> {
+    /// Runs on the model's own state; the caller restores it. Returns the turn's time and how many
+    /// equal-priority rivals are ready at it
+    fn play(
+        &mut self,
+        fwd: &Forward,
+        index: usize,
+        now: f64,
+        hp: f64,
+        timeline: &[(f64, u8)],
+        sets: &[(f64, usize, usize)],
+    ) -> Option<(f64, u8)> {
         let a = self.src(index);
+        let ties = self.data.ties;
+        let mut sets = sets.to_vec();
         let mut cursor = now.max(self.free_at());
         // never usable from here: not allowed now and no coming stage allows it
         if !allowed(a, self.stage_at(timeline, cursor)) && !timeline.iter().any(|&(w, s)| w > cursor && allowed(a, s)) {
             return None;
         }
-        if self.ready(index, cursor, hp).is_infinite() {
+        if self.ready(index, cursor, hp).is_infinite() && !self.resettable[index] {
             return None;
         }
         for _ in 0..MAX_TURNS {
             if cursor > now + MAX_AHEAD {
                 return None;
+            }
+            while let Some(&(when, rule, step)) = sets.first()
+                && when <= cursor + READY_EPS
+            {
+                sets.remove(0);
+                self.apply_set(when, rule, step);
             }
             self.busy_until = cursor;
             let stage = self.stage_at(timeline, cursor);
@@ -160,16 +204,45 @@ impl NpcModel {
                 }
                 next = next.min(ready);
             }
-            let Some(b) = due else {
+            let Some(mut b) = due else {
                 let stage_change = timeline.iter().map(|w| w.0).find(|&w| w > cursor);
-                cursor = next.min(stage_change.unwrap_or(f64::INFINITY));
+                let step = sets.first().map(|s| s.0);
+                let wake = stage_change.unwrap_or(f64::INFINITY).min(step.unwrap_or(f64::INFINITY));
+                // an idle NPC is mid filler swing when the ability comes ready: the turn starts late
+                cursor = if next <= wake {
+                    next + self.data.idle_delay
+                } else {
+                    wake
+                };
                 if cursor.is_infinite() {
                     return None;
                 }
                 continue;
             };
+            // a random pick among equal priorities: play it as won by the predicted ability. A turn's
+            // time is only known to within the filler swing in progress: one ready that close is in the pick
+            let pick_eps = READY_EPS.max(self.data.tie_window);
+            if ties
+                && self.src(b).prio == self.src(index).prio
+                && allowed(self.src(index), stage)
+                && self.ready(index, cursor, hp) <= cursor + pick_eps
+            {
+                b = index;
+            }
             if b == index {
-                return Some(cursor);
+                let cursor = cursor.max(self.ready(index, cursor, hp).min(cursor + pick_eps));
+                let prio = self.src(index).prio;
+                let rivals = fwd
+                    .actors
+                    .iter()
+                    .filter(|&&c| {
+                        ties && c != index
+                            && self.src(c).prio == prio
+                            && allowed(self.src(c), stage)
+                            && self.ready(c, cursor, hp) <= cursor + pick_eps
+                    })
+                    .count();
+                return Some((cursor, rivals.min(255) as u8));
             }
             if self.src(b).prio < self.src(index).prio {
                 let mine = self.ready(index, cursor, hp);
@@ -181,7 +254,7 @@ impl NpcModel {
                     .take_while(|&&c| self.src(c).prio > self.src(index).prio)
                     .all(|&c| !allowed(self.src(c), stage) || self.ready(c, cursor, hp) > mine + READY_EPS);
                 if mine <= cursor + NEAR_TIE && allowed(self.src(index), stage) && clear {
-                    return Some(mine);
+                    return Some((mine, 0));
                 }
             }
             if fwd.moves_stage[b] {
@@ -189,6 +262,14 @@ impl NpcModel {
             }
             self.mark_cast(b, cursor);
             self.start_cast_effects(self.src(b).id, cursor);
+            for &(rule, step, after) in &fwd.cast_sets[b] {
+                if after <= READY_EPS {
+                    self.apply_set(cursor + after, rule, step);
+                } else {
+                    let at = sets.partition_point(|s| s.0 <= cursor + after);
+                    sets.insert(at, (cursor + after, rule, step));
+                }
+            }
             cursor += hold(self.src(b));
         }
         None

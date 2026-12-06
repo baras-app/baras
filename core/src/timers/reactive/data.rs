@@ -19,6 +19,14 @@ pub struct NpcData {
     pub tag_effects: Vec<TagEffect>,
     /// Play the turns forward in priority order where that order is certain
     pub forward: ForwardPlay,
+    /// Equal-priority abilities ready together are a random pick (XR-53): forward play goes through
+    /// the tie as if the predicted ability wins it, and reports how many rivals share the slot
+    pub ties: bool,
+    /// Seconds a turn starts late when the NPC was idle (swinging its filler) before it; measured
+    pub idle_delay: f64,
+    /// With `ties`: an equal-priority ability ready within this many seconds after a turn starts is
+    /// in that turn's pick (the turn's time is known only to within the filler swing in progress)
+    pub tie_window: f64,
 }
 
 /// `"forward"` in the model file: `true`, `false` or `"master"` (master mode only)
@@ -241,11 +249,24 @@ impl HpTest {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum Step {
-    Wait { wait: f64 },
-    Stage { stage: u8 },
+    Wait {
+        wait: f64,
+    },
+    Stage {
+        stage: u8,
+    },
+    /// Cooldown actions: each ability (by id) is ready this many seconds from now, replacing any
+    /// running cooldown; null = locked until a later step frees it
+    Cooldowns {
+        cooldowns: std::collections::HashMap<String, Option<f64>>,
+    },
+    /// ModifyCooldown -100%: ready now
+    Reset {
+        reset: Vec<i64>,
+    },
 }
 
 #[derive(Deserialize)]

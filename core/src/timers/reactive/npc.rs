@@ -37,18 +37,23 @@ pub struct Prediction {
     /// A higher-priority rival may go first (a near tie in an idle gap): a timer that opts in
     /// (`hold_on_near_tie`) never moves earlier on it
     pub tied: bool,
+    /// Equal-priority abilities ready at the same slot: the time holds only if it wins the pick
+    pub rivals: u8,
 }
 
 const IMPOSSIBLE: Prediction = Prediction {
     time: None,
     contested: false,
     tied: false,
+    rivals: 0,
 };
 
 #[derive(Clone, Copy)]
 enum Pending {
     Stage(u8),
     Fire(usize),
+    /// A cooldown step: (rule, step)
+    Set(usize, usize),
 }
 
 struct Ability {
@@ -86,6 +91,10 @@ pub struct NpcModel {
     /// Per tagged effect: when it was applied
     active: Vec<Option<f64>>,
     last_cast: Vec<Option<f64>>,
+    /// Per ability: a cooldown step set it ready at this time (infinite = locked); cleared by its cast
+    ready_at: Vec<Option<f64>>,
+    /// Per ability: some cooldown step names it
+    resettable: Vec<bool>,
     /// Per ability: when its cooldown group is free again
     group_free: Vec<f64>,
     busy_until: f64,
@@ -237,6 +246,17 @@ impl NpcModel {
             })
             .collect();
 
+        let mut resettable = vec![false; abilities.len()];
+        for step in source.rules.iter().flat_map(|r| &r.steps) {
+            let ids: Vec<i64> = match step {
+                Step::Cooldowns { cooldowns } => cooldowns.keys().filter_map(|id| id.parse().ok()).collect(),
+                Step::Reset { reset } => reset.clone(),
+                _ => continue,
+            };
+            for i in ids.iter().filter_map(|id| by_id.get(id)) {
+                resettable[*i] = true;
+            }
+        }
         let mut rule_stages = Vec::new();
         for rule in source.rules.iter().filter(|r| r.on.kind != RuleKind::Spawn) {
             for step in &rule.steps {
@@ -250,6 +270,8 @@ impl NpcModel {
         let mut model = Self {
             active: vec![None; tag_fx.len()],
             last_cast: vec![None; abilities.len()],
+            ready_at: vec![None; abilities.len()],
+            resettable,
             group_free: vec![f64::NEG_INFINITY; abilities.len()],
             data,
             abilities,
@@ -290,11 +312,32 @@ impl NpcModel {
 
     fn expand(&mut self, mut t: f64, rule: usize) {
         let data = Arc::clone(&self.data);
-        for step in &data.rules[rule].steps {
+        for (k, step) in data.rules[rule].steps.iter().enumerate() {
             match step {
                 Step::Wait { wait } => t += wait,
                 Step::Stage { stage } => self.push(t, Pending::Stage(*stage)),
+                Step::Cooldowns { .. } | Step::Reset { .. } => self.push(t, Pending::Set(rule, k)),
             }
+        }
+    }
+
+    /// A cooldown step taking effect at `t`
+    fn apply_set(&mut self, t: f64, rule: usize, step: usize) {
+        let data = Arc::clone(&self.data);
+        match &data.rules[rule].steps[step] {
+            Step::Cooldowns { cooldowns } => {
+                for (id, secs) in cooldowns {
+                    if let Some(&i) = id.parse().ok().and_then(|id: i64| self.by_id.get(&id)) {
+                        self.ready_at[i] = Some(secs.map_or(f64::INFINITY, |s| t + s));
+                    }
+                }
+            }
+            Step::Reset { reset } => {
+                for &i in reset.iter().filter_map(|id| self.by_id.get(id)) {
+                    self.ready_at[i] = Some(t);
+                }
+            }
+            Step::Wait { .. } | Step::Stage { .. } => {}
         }
     }
 
@@ -337,6 +380,7 @@ impl NpcModel {
                         self.expand(when, rule);
                     }
                 }
+                Pending::Set(rule, step) => self.apply_set(when, rule, step),
             }
         }
     }
@@ -398,6 +442,8 @@ impl NpcModel {
                 self.last_cast[j] = Some(t);
             }
         }
+        // its own cooldown runs again; one that only a reset frees is locked until the next reset
+        self.ready_at[i] = (self.resettable[i] && self.src(i).cd >= SCRIPTED_CD).then_some(f64::INFINITY);
         let free_at = t + self.src(i).cast + self.src(i).group_cd;
         if self.src(i).group_cd > 0.0 {
             for j in 0..self.abilities.len() {
@@ -510,29 +556,35 @@ impl NpcModel {
         }
     }
 
-    /// Future stage changes, firing pending rules with the current HP
-    fn timeline(&self, hp: f64) -> Vec<(f64, u8)> {
-        let mut out = Vec::new();
+    /// Future stage changes and cooldown steps (when, rule, step), firing pending rules with the current HP
+    fn schedule(&self, hp: f64) -> (Vec<(f64, u8)>, Vec<(f64, usize, usize)>) {
+        let (mut stages, mut sets) = (Vec::new(), Vec::new());
         let mut queue = self.pending.clone();
         while !queue.is_empty() {
             let (when, seq, item) = queue.remove(0);
             match item {
-                Pending::Stage(stage) => out.push((when, stage)),
-                Pending::Fire(rule) => {
-                    let rule = &self.data.rules[rule];
+                Pending::Stage(stage) => stages.push((when, stage)),
+                Pending::Set(rule, step) => sets.push((when, rule, step)),
+                Pending::Fire(index) => {
+                    let rule = &self.data.rules[index];
                     if rule.on.hp.is_none_or(|test| test.passes(hp)) {
                         let mut t = when;
-                        for step in &rule.steps {
-                            match step {
-                                Step::Wait { wait } => t += wait,
-                                Step::Stage { stage } => insert_sorted(&mut queue, (t, seq, Pending::Stage(*stage))),
-                            }
+                        for (k, step) in rule.steps.iter().enumerate() {
+                            let item = match step {
+                                Step::Wait { wait } => {
+                                    t += wait;
+                                    continue;
+                                }
+                                Step::Stage { stage } => Pending::Stage(*stage),
+                                Step::Cooldowns { .. } | Step::Reset { .. } => Pending::Set(index, k),
+                            };
+                            insert_sorted(&mut queue, (t, seq, item));
                         }
                     }
                 }
             }
         }
-        out
+        (stages, sets)
     }
 
     fn stage_at(&self, timeline: &[(f64, u8)], t: f64) -> u8 {
@@ -562,11 +614,14 @@ impl NpcModel {
         if a.hp.is_some_and(|test| !test.passes(hp)) {
             return f64::INFINITY;
         }
-        // enabled only by another ability's reset: locked until seen. An opener is ready in its stage until used
-        if last.is_none() && a.cd >= SCRIPTED_CD && !self.abilities[index].opener {
-            return f64::INFINITY;
+        let off_cooldown = match self.ready_at[index] {
+            Some(at) if at.is_infinite() => return at,
+            Some(at) => at,
+            // enabled only by another ability's reset: locked until seen. An opener is ready in its stage until used
+            None if last.is_none() && a.cd >= SCRIPTED_CD && !self.abilities[index].opener => return f64::INFINITY,
+            None => last.map_or(now, |t| t + a.cast + a.cd),
         }
-        let off_cooldown = last.map_or(now, |t| t + a.cast + a.cd).max(self.group_free[index]);
+        .max(self.group_free[index]);
         let t = self.mode_ready(index, now.max(self.free_at()).max(off_cooldown));
         if t.is_finite() {
             self.mode_ready(index, self.past_switches(t))
@@ -581,8 +636,8 @@ impl NpcModel {
         if !self.abilities[index].candidate {
             return None;
         }
-        let timeline = self.timeline(hp);
-        if let Some(played) = self.play_forward(index, now, hp, &timeline) {
+        let (timeline, sets) = self.schedule(hp);
+        if let Some(played) = self.play_forward(index, now, hp, &timeline, &sets) {
             return Some(played);
         }
         let a = self.src(index);
@@ -665,6 +720,7 @@ impl NpcModel {
             time: Some((slot * 1000.0).round() / 1000.0),
             contested,
             tied,
+            rivals: 0,
         })
     }
 }

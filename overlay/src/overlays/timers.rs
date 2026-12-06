@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use baras_core::context::TimerOverlayConfig;
 
+use super::ability_queue::draw_highlight_glow;
 use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
@@ -36,6 +37,11 @@ pub struct TimerEntry {
     pub window_secs: f32,
     /// Cancelled: the slot shows an X for one GCD
     pub dropped: bool,
+    /// Bars with the same nonzero id are equal-priority abilities ready for the same boss turn (a
+    /// random pick decides): they stay together inside one outline, on one countdown
+    pub tie: u8,
+    /// The boss's next cast (with `tie`: one of its block is)
+    pub next: bool,
 }
 
 impl TimerEntry {
@@ -150,6 +156,16 @@ const BASE_HEIGHT: f32 = 150.0;
 const BASE_BAR_HEIGHT: f32 = 18.0;
 const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
+/// Gap between a shared slot's bars and the outline around them
+const GROUP_PAD: f32 = 1.0;
+/// A block before it is the boss's next cast: a bold outline in the bars' border colour, with the
+/// outlines of the rows inside faded
+const BLOCK_BORDER_WIDTH: f32 = 2.0;
+const BLOCK_INNER_OPACITY: f32 = 0.2;
+/// Baseline below a text's vertical centre, as a share of the font size
+const BASELINE_DROP: f32 = 0.35;
+/// Shared slots told apart in one frame (ids wrap past it)
+const TIE_SLOTS: usize = 16;
 /// The outline flashed as a timer enters its last seconds
 const FLASH_WIDTH: f32 = 2.0;
 /// A forecast has to move this far back out of the last seconds to flash again
@@ -193,13 +209,32 @@ fn sample_timers(n: usize) -> Vec<TimerEntry> {
             upcoming: false,
             window_secs: 0.0,
             dropped: false,
+            tie: 0,
+            next: false,
         })
         .collect()
 }
 
-/// Soonest first
+/// Soonest first; bars sharing a slot stay together at the soonest one's place, in a fixed order
 fn sort_entries(entries: &mut [TimerEntry]) {
-    entries.sort_by(|a, b| a.remaining_secs.total_cmp(&b.remaining_secs));
+    let mut soonest = [f32::INFINITY; TIE_SLOTS];
+    for e in entries.iter().filter(|e| e.tie != 0) {
+        let slot = &mut soonest[e.tie as usize % TIE_SLOTS];
+        *slot = slot.min(e.remaining_secs);
+    }
+    let place = |e: &TimerEntry| match e.tie {
+        0 => e.remaining_secs,
+        tie => soonest[tie as usize % TIE_SLOTS],
+    };
+    entries.sort_by(|a, b| {
+        place(a)
+            .total_cmp(&place(b))
+            .then(a.tie.cmp(&b.tie))
+            .then_with(|| match a.tie {
+                0 => std::cmp::Ordering::Equal,
+                _ => a.name.cmp(&b.name),
+            })
+    });
 }
 
 /// Timer bar overlay
@@ -362,9 +397,28 @@ impl TimerOverlay {
             entries.iter().take(max_display).collect()
         };
 
-        for entry in visible {
+        let group_pad = (GROUP_PAD * scale).min(entry_spacing * 0.5);
+        // top edge and soonest member of the block being drawn
+        let mut group: Option<(f32, &TimerEntry)> = None;
+        let mut next_block = None;
+        for (i, entry) in visible.iter().enumerate() {
             let bar_color = color_from_rgba(entry.color);
-            let time_text = entry.format_time(self.european_number_format);
+            let shares = |other: Option<&&TimerEntry>| entry.tie != 0 && other.is_some_and(|o| o.tie == entry.tie);
+            let (joins_above, joins_below) = (i > 0 && shares(visible.get(i - 1)), shares(visible.get(i + 1)));
+            // a block of two or more shows one countdown, drawn once it is complete
+            let time_text = if joins_above || joins_below {
+                String::new()
+            } else {
+                entry.format_time(self.european_number_format)
+            };
+            group = match group {
+                // the soonest bar still counting
+                Some((top, soonest)) if joins_above => {
+                    let sooner = !entry.upcoming && (soonest.upcoming || entry.remaining_secs < soonest.remaining_secs);
+                    Some((top, if sooner { entry } else { soonest }))
+                }
+                _ => Some((y, entry)),
+            };
 
             let icon = match entry.icon_ability_id {
                 Some(id) => RowIcon::lookup(id, row.icon_px(), entry.icon.as_deref()),
@@ -392,7 +446,11 @@ impl TimerOverlay {
                 );
             }
             row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
-            if let Some(c) = border {
+            if let Some(mut c) = border {
+                // inside a block the rows' own outlines step back: the block's outline carries it
+                if joins_above || joins_below {
+                    c.apply_opacity(BLOCK_INNER_OPACITY);
+                }
                 row.outline(&mut self.frame, y, 0.8 * scale, c);
             }
             let flash = self.flashes.flash(entry.key);
@@ -401,8 +459,42 @@ impl TimerOverlay {
                 color.apply_opacity(flash);
                 row.outline(&mut self.frame, y, FLASH_WIDTH * scale, color);
             }
+            // the block is complete: one outline (gold once it is the boss's next cast) and one countdown
+            if let Some((top, soonest)) = group
+                && !joins_below
+                && (entry.tie != 0 || entry.next)
+            {
+                let (gx, gy) = (row.x - group_pad, top - group_pad);
+                let (gw, gh) = (row.width + group_pad * 2.0, y + bar_height - top + group_pad * 2.0);
+                let mut time = joins_above.then(|| {
+                    let time = soonest.format_time(self.european_number_format);
+                    let (time_w, _) = self.frame.measure_text_styled(&time, font_size, true, false);
+                    let baseline = top + (y + bar_height - top) / 2.0 + font_size * BASELINE_DROP;
+                    (time, row.x + row.width - time_w - 8.0 * scale, baseline)
+                });
+                if entry.next {
+                    next_block = Some(((gx, gy, gw, gh), time));
+                    time = None;
+                } else {
+                    let border = color_from_rgba(self.config.border_color);
+                    self.frame
+                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, border);
+                }
+                if let Some((time, x, baseline)) = time {
+                    self.frame
+                        .draw_text_with_glow(&time, x, baseline, font_size, font_color, true, false);
+                }
+            }
 
             y += bar_height + entry_spacing;
+        }
+        // the gold goes on last: no neighbouring block's outline may cover it
+        if let Some(((gx, gy, gw, gh), time)) = next_block {
+            draw_highlight_glow(&mut self.frame, gx, gy, gw, gh, radius);
+            if let Some((time, x, baseline)) = time {
+                self.frame
+                    .draw_text_with_glow(&time, x, baseline, font_size, font_color, true, false);
+            }
         }
 
         // End frame (resize indicator, commit)
@@ -469,6 +561,8 @@ mod tests {
             upcoming: false,
             window_secs: 0.0,
             dropped: false,
+            tie: 0,
+            next: false,
         }
     }
 
