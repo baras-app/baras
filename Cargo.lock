@@ -805,6 +805,7 @@ dependencies = [
  "ashpd",
  "baras-core",
  "baras-types",
+ "chrono",
  "core-graphics",
  "cosmic-text",
  "dispatch",
