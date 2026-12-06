@@ -46,14 +46,13 @@ struct OpenTimer {
     expires_at: NaiveDateTime,
     /// From here a leaving bar was on time: the shaded window's start, or the forecast without one
     on_time_from: NaiveDateTime,
-    queued: bool,
     /// Held at zero at the last look
     held: bool,
 }
 
-/// Why a run left the list: restarted, on time (from the window's start, or queued), or canceled early
-fn end_reason(restarted: bool, queued: bool, now: NaiveDateTime, on_time_from: NaiveDateTime) -> ReplayTimerEnd {
-    match (restarted, queued || now >= on_time_from) {
+/// Why a run left the list: restarted, on time (from the window's start), or canceled early
+fn end_reason(restarted: bool, now: NaiveDateTime, on_time_from: NaiveDateTime) -> ReplayTimerEnd {
+    match (restarted, now >= on_time_from) {
         (true, _) => ReplayTimerEnd::Restarted,
         (false, true) => ReplayTimerEnd::Expired,
         (false, false) => ReplayTimerEnd::Canceled,
@@ -111,15 +110,11 @@ impl Recorder {
 
     fn close(&mut self, timer: OpenTimer, now: NaiveDateTime, restarted: bool) {
         // A timer that ran out was dropped on the first look after it
-        // held at zero (ready or "~0"): listed until it left
-        let stop = if timer.queued || timer.held {
-            now
-        } else {
-            now.min(timer.expires_at)
-        };
+        // held at zero ("~0"): listed until it left
+        let stop = if timer.held { now } else { now.min(timer.expires_at) };
         let stop = self.secs(stop);
         let out = &mut self.out.timers[timer.index];
-        out.ended = end_reason(restarted, timer.queued, now, timer.on_time_from);
+        out.ended = end_reason(restarted, now, timer.on_time_from);
         out.stop = stop;
     }
 
@@ -173,13 +168,9 @@ impl Recorder {
         let active = if over { Vec::new() } else { timers.active_timers() };
         let mut seen = Vec::with_capacity(active.len());
         for timer in active {
-            let listed = [
-                TimerDisplayTarget::TimersA,
-                TimerDisplayTarget::TimersB,
-                TimerDisplayTarget::AbilityQueue,
-            ]
-            .into_iter()
-            .any(|target| timer.displays_on(target));
+            let listed = [TimerDisplayTarget::TimersA, TimerDisplayTarget::TimersB]
+                .into_iter()
+                .any(|target| timer.displays_on(target));
             // a dropped ability's bar left the list (its X is drawn from the run's end)
             if !listed || timer.is_dropped() {
                 continue;
@@ -187,7 +178,6 @@ impl Recorder {
             let key = TimerKey::new(&timer.definition_id, timer.target_entity_id);
             match self.open.get_mut(&key) {
                 Some(open) if open.started_at == timer.started_at => {
-                    open.queued |= timer.is_queued;
                     open.on_time_from = timer.window_start().min(timer.expires_at);
                     open.held = timer.is_held(now);
                     self.out.timers[open.index].upcoming |= timer.is_held(now);
@@ -224,7 +214,6 @@ impl Recorder {
                             started_at: timer.started_at,
                             expires_at: timer.expires_at,
                             on_time_from: timer.window_start().min(timer.expires_at),
-                            queued: timer.is_queued,
                             held: false,
                         },
                     );
@@ -275,7 +264,7 @@ impl Recorder {
         let next = self
             .open
             .values()
-            .filter(|timer| !timer.queued && timer.expires_at > now)
+            .filter(|timer| timer.expires_at > now)
             .map(|timer| timer.expires_at)
             .min()
             .map_or(step, |expiry| expiry.min(step));
@@ -355,10 +344,9 @@ pub fn replay_timers(
         }
     }
     // The log ended mid-fight: what is still running runs out
-    if let Some(now) = clock {
+    if clock.is_some() {
         for timer in std::mem::take(&mut recorder.open).into_values() {
-            let stop = if timer.queued { now } else { timer.expires_at };
-            recorder.out.timers[timer.index].stop = recorder.secs(stop);
+            recorder.out.timers[timer.index].stop = recorder.secs(timer.expires_at);
         }
     }
     Ok(recorder.out)
@@ -379,8 +367,8 @@ mod tests {
     #[test]
     fn cast_inside_window_is_expired_not_canceled() {
         // window opens at 28, forecast zero 30: the cast at 29 left the bar on time
-        assert_eq!(end_reason(false, false, at(29), at(28)), ReplayTimerEnd::Expired);
-        assert_eq!(end_reason(false, false, at(27), at(28)), ReplayTimerEnd::Canceled);
-        assert_eq!(end_reason(true, false, at(27), at(28)), ReplayTimerEnd::Restarted);
+        assert_eq!(end_reason(false, at(29), at(28)), ReplayTimerEnd::Expired);
+        assert_eq!(end_reason(false, at(27), at(28)), ReplayTimerEnd::Canceled);
+        assert_eq!(end_reason(true, at(27), at(28)), ReplayTimerEnd::Restarted);
     }
 }

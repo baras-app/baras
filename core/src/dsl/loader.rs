@@ -496,6 +496,54 @@ trigger = { type = "timer_expires", timer_id = "t" }
     }
 
     #[test]
+    fn removed_ability_queue_fields_still_load() {
+        let path = std::env::temp_dir().join(format!("baras_old_queue_{}.toml", std::process::id()));
+        let toml = r#"
+[[boss]]
+id = "b"
+name = "B"
+area_name = "A"
+
+[[boss.timer]]
+id = "only_queue"
+name = "Q"
+trigger = { type = "combat_start" }
+duration_secs = 30.0
+display_targets = ["ability_queue"]
+gcd_secs = 1.5
+queue_on_expire = true
+queue_priority = 7
+queue_remove_trigger = { type = "ability_cast", abilities = [1] }
+queue_blocking_timers = ["mixed"]
+queue_blocking_condition = { type = "phase_active", phase_ids = ["p1"] }
+queue_next_audio = { enabled = true, at_gcd_remaining = 0.5 }
+queue_countdown_bar = true
+queue_hide_from_next = true
+
+[[boss.timer]]
+id = "mixed"
+name = "M"
+trigger = { type = "combat_start" }
+duration_secs = 30.0
+display_targets = ["timers_a", "ability_queue"]
+
+[[boss.timer]]
+id = "legacy"
+name = "L"
+trigger = { type = "combat_start" }
+duration_secs = 30.0
+display_target = "ability_queue"
+"#;
+        fs::write(&path, toml).unwrap();
+        let result = load_bosses_from_file(&path);
+        let _ = fs::remove_file(&path);
+        let timers = &result.unwrap()[0].timers;
+        assert!(timers[0].display_targets.is_empty());
+        assert_eq!(timers[1].display_targets, [crate::timers::TimerDisplayTarget::TimersA]);
+        assert!(timers[2].display_targets.is_empty());
+    }
+
+    #[test]
     fn dynamic_timer_alone_loads() {
         let bosses = load_dynamic_boss("dyn_alone", "").unwrap();
         assert_eq!(bosses[0].timers[0].wait_for_ability, vec![1]);

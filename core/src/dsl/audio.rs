@@ -32,14 +32,6 @@ pub struct AudioConfig {
     /// If non-empty, sends this text to the alert overlay.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alert_text: Option<String>,
-
-    /// Defer the audio cue until this many seconds remain on the GCD.
-    /// Only consulted when this `AudioConfig` is used as a timer's
-    /// `queue_next_audio` (the rising-edge "becomes next cast" cue) — other
-    /// audio paths ignore it. `None` (or unset) plays immediately when the
-    /// timer becomes the unique highest-priority next cast.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub at_gcd_remaining: Option<f32>,
 }
 
 impl AudioConfig {

@@ -182,8 +182,6 @@ pub enum OverlayType {
     CombatTime,
     /// Persistent operation timer (tracks entire raid run)
     OperationTimer,
-    /// Ability queue overlay (GCD bar + queued/ready + active countdowns)
-    AbilityQueue,
     /// Enemy HP frames (PvP)
     EnemyFrames,
     /// Recently cast abilities (local player)
@@ -194,7 +192,7 @@ pub enum OverlayType {
 
 impl OverlayType {
     /// Every overlay that is not a metric
-    pub const FIXED: [OverlayType; 20] = [
+    pub const FIXED: [OverlayType; 19] = [
         Self::Personal,
         Self::Raid,
         Self::BossHealth,
@@ -213,7 +211,6 @@ impl OverlayType {
         Self::OperationTimer,
         Self::EnemyFrames,
         Self::AbilityCast,
-        Self::AbilityQueue,
         Self::PvpScorecard,
     ];
 
@@ -270,7 +267,6 @@ impl OverlayType {
             OverlayType::Notes => "notes",
             OverlayType::CombatTime => "combat_time",
             OverlayType::OperationTimer => "operation_timer",
-            OverlayType::AbilityQueue => "ability_queue",
             OverlayType::EnemyFrames => "enemy_frames",
             OverlayType::AbilityCast => "ability_cast",
             OverlayType::PvpScorecard => "pvp_scorecard",
@@ -297,7 +293,6 @@ impl OverlayType {
             OverlayType::Notes => "baras-notes".to_string(),
             OverlayType::CombatTime => "baras-combat-time".to_string(),
             OverlayType::OperationTimer => "baras-operation-timer".to_string(),
-            OverlayType::AbilityQueue => "baras-ability-queue".to_string(),
             OverlayType::EnemyFrames => "baras-enemy-frames".to_string(),
             OverlayType::AbilityCast => "baras-ability-cast".to_string(),
             OverlayType::PvpScorecard => "baras-pvp-scorecard".to_string(),
@@ -324,7 +319,6 @@ impl OverlayType {
             OverlayType::Notes => (950, 550),
             OverlayType::CombatTime => (400, 100),
             OverlayType::OperationTimer => (400, 160),
-            OverlayType::AbilityQueue => (650, 850),
             OverlayType::EnemyFrames => (900, 200),
             OverlayType::AbilityCast => (50, 800),
             OverlayType::PvpScorecard => (350, 620),

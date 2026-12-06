@@ -1,4 +1,4 @@
-//! Notes, combat time, ability cast, operation timer and ability queue overlays
+//! Notes, combat time, ability cast and operation timer overlays
 
 use crate::appearance::default_font_color;
 use crate::serde_defaults::{default_scaling_factor, default_true};
@@ -154,49 +154,6 @@ impl Default for OperationTimerOverlayConfig {
             font_scale: 1.0,
             font_color: overlay_colors::WHITE,
             dynamic_background: false,
-        }
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Ability Queue Overlay Configuration
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Configuration for the ability queue overlay
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AbilityQueueOverlayConfig {
-    /// Maximum entries to display across all tiers
-    #[serde(default = "default_max_display")]
-    pub max_display: u8,
-    /// Font scale multiplier (default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
-    /// Font color (RGBA)
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
-    /// GCD bar accent color (RGBA)
-    #[serde(default = "default_gcd_color")]
-    pub gcd_color: Color,
-    /// When true, background shrinks to fit content
-    #[serde(default = "default_true")]
-    pub dynamic_background: bool,
-}
-
-fn default_max_display() -> u8 {
-    12
-}
-fn default_gcd_color() -> Color {
-    [120, 200, 255, 255]
-}
-
-impl Default for AbilityQueueOverlayConfig {
-    fn default() -> Self {
-        Self {
-            max_display: 12,
-            font_scale: 1.0,
-            font_color: overlay_colors::WHITE,
-            gcd_color: [120, 200, 255, 255],
-            dynamic_background: true,
         }
     }
 }

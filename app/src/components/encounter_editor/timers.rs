@@ -53,18 +53,9 @@ fn default_timer(name: String) -> BossTimerDefinition {
         display_targets: vec![TimerDisplayTarget::TimersA],
         audio: AudioConfig::default(),
         roles: vec!["Tank".into(), "Healer".into(), "Dps".into()],
-        gcd_secs: None,
         wait_for_ability: Vec::new(),
         hold_on_near_tie: false,
         window_gcds: None,
-        queue_on_expire: false,
-        queue_priority: 0,
-        queue_remove_trigger: None,
-        queue_blocking_timers: Vec::new(),
-        queue_blocking_condition: None,
-        queue_next_audio: None,
-        queue_countdown_bar: false,
-        queue_hide_from_next: false,
     }
 }
 

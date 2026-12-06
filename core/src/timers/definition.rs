@@ -30,10 +30,9 @@ pub enum TimerDisplayTarget {
     TimersA,
     /// Show on Timers B overlay
     TimersB,
-    /// No overlay display (alerts only)
+    /// No overlay display (alerts only). `ability_queue` is a removed overlay: its timers show nowhere
+    #[serde(alias = "ability_queue")]
     None,
-    /// Show on Ability Queue overlay
-    AbilityQueue,
 }
 
 /// Definition of a timer (loaded from config)
@@ -92,7 +91,7 @@ pub struct TimerDefinition {
     /// Which overlays should display this timer.
     ///
     /// A single timer can be shown on multiple overlays simultaneously
-    /// (e.g. an ability cooldown can appear on both AbilityQueue and TimersA).
+    /// (e.g. both TimersA and TimersB).
     ///
     /// Backwards-compatible with the legacy `display_target = "..."` single-value
     /// form via a custom deserializer. `"none"` deserializes to an empty Vec.
@@ -188,12 +187,6 @@ pub struct TimerDefinition {
     #[serde(default = "crate::serde_defaults::default_true")]
     pub per_target: bool,
 
-    // ─── Ability Queue ──────────────────────────────────────────────────────
-    /// GCD duration in seconds. When set, firing this timer also creates
-    /// a synthetic GCD countdown bar in the ability queue overlay.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub gcd_secs: Option<f32>,
-
     /// Ability ids whose predicted cast this timer's zero follows (reactive boss model)
     #[serde(default)]
     pub wait_for_ability: Vec<u64>,
@@ -206,54 +199,6 @@ pub struct TimerDefinition {
     /// Width of the outlined zone before the bar's zero, in boss GCDs (see the boss definition)
     #[serde(default)]
     pub window_gcds: Option<f32>,
-
-    /// If true, timer holds at zero as "queued/ready" instead of being removed.
-    /// The timer stays in active_timers with is_queued = true.
-    #[serde(default)]
-    pub queue_on_expire: bool,
-
-    /// Sort priority for queued entries in tier 2 (higher = higher priority, 255 = first).
-    #[serde(default)]
-    pub queue_priority: u8,
-
-    /// Trigger that clears a queued entry. Evaluation stubbed as no-op in v1.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub queue_remove_trigger: Option<Trigger>,
-
-    /// Definition IDs of other timers in the same encounter that block this
-    /// ability from appearing as "next to cast" when any of them is currently
-    /// active. OR semantics — any one active blocker marks this timer as
-    /// blocked. Names are not used because they aren't guaranteed unique.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub queue_blocking_timers: Vec<String>,
-
-    /// Audio cue to play once when this timer becomes the unique highest-
-    /// priority "next cast" in the ability queue. Suppressed during
-    /// priority ties, and rate-limited per definition_id (see service-
-    /// side dedup window). None disables.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub queue_next_audio: Option<crate::dsl::AudioConfig>,
-
-    /// State condition that, when satisfied, blocks this entry in the ability
-    /// queue (dimmed, excluded from "next cast"). Logically OR'd with
-    /// `queue_blocking_timers` — either signal blocks the entry. Compose
-    /// multi-clause logic via the `all_of` / `any_of` / `not` Condition
-    /// variants rather than introducing a Vec here.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub queue_blocking_condition: Option<Condition>,
-
-    /// When true, render this timer's ability-queue row as a trickling-down
-    /// bar (full → empty as the cooldown elapses) instead of the default
-    /// filling-up progress bar. Only has an effect when `display_target` is
-    /// `AbilityQueue`.
-    #[serde(default)]
-    pub queue_countdown_bar: bool,
-
-    /// When true, this timer is never a "next cast" candidate even when
-    /// eligible by timing. Useful for display-only rows (incoming debuffs,
-    /// lockout windows, mechanic timers) that the player doesn't cast.
-    #[serde(default)]
-    pub queue_hide_from_next: bool,
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -279,7 +224,7 @@ pub fn default_display_targets() -> Vec<TimerDisplayTarget> {
 
 /// Deserialize `display_targets` accepting either a single bare value
 /// (legacy `display_target = "timers_a"`) or an array
-/// (`display_targets = ["timers_a", "ability_queue"]`).
+/// (`display_targets = ["timers_a", "timers_b"]`).
 /// `None` values are filtered out so explicit `"none"` / `[]` = no overlay display.
 pub fn deserialize_display_targets<'de, D>(deserializer: D) -> Result<Vec<TimerDisplayTarget>, D::Error>
 where

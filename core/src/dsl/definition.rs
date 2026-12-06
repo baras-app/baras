@@ -734,11 +734,6 @@ pub struct BossTimerDefinition {
     #[serde(default)]
     pub roles: Vec<String>,
 
-    // ─── Ability Queue ────────────────────────────────────────────────────────
-    /// Creates a GCD countdown bar when this timer fires (ability queue overlay only).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub gcd_secs: Option<f32>,
-
     /// Ability ids (one per NPC tier) whose predicted cast this timer's zero follows.
     /// Such a timer is display only: it may not drive phases, counters or conditions.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -753,49 +748,6 @@ pub struct BossTimerDefinition {
     /// Model-driven bars default to 1; a fixed timer draws one only when this is set
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window_gcds: Option<f32>,
-
-    /// If true, timer holds at zero as "queued/ready" after expiring.
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
-    pub queue_on_expire: bool,
-
-    /// Sort priority for queued entries (higher = shown first, 0–255).
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_u8")]
-    pub queue_priority: u8,
-
-    /// Trigger that clears a queued/ready entry from the ability queue.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub queue_remove_trigger: Option<crate::timers::TimerTrigger>,
-
-    /// Definition IDs of other timers in the same encounter that block this
-    /// ability queue entry from appearing as "next to cast" when any of them
-    /// is currently active (OR semantics). Use definition IDs, not names —
-    /// names are display strings and not guaranteed unique.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub queue_blocking_timers: Vec<String>,
-
-    /// State condition that, when satisfied, blocks this entry in the ability
-    /// queue. OR'd with `queue_blocking_timers`. Compose multi-clause logic
-    /// via `all_of` / `any_of` / `not` Condition variants.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub queue_blocking_condition: Option<Condition>,
-
-    /// Audio cue played once when this timer becomes the unique highest-
-    /// priority "next cast" in the ability queue. Silent during ties,
-    /// rate-limited per definition_id.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub queue_next_audio: Option<crate::dsl::AudioConfig>,
-
-    /// When true, render this timer's ability-queue row as a trickling-down
-    /// bar (full → empty as cooldown elapses). Only applies when
-    /// `display_target = AbilityQueue`.
-    #[serde(default)]
-    pub queue_countdown_bar: bool,
-
-    /// When true, this timer is never a "next cast" candidate. Used for
-    /// display-only entries (incoming debuffs, lockout windows, mechanic
-    /// timers) that aren't castable abilities.
-    #[serde(default)]
-    pub queue_hide_from_next: bool,
 }
 
 impl BossTimerDefinition {
@@ -849,18 +801,9 @@ impl BossTimerDefinition {
             // Boss timers default to single-instance (per_target = false)
             per_target: self.per_target,
             icon_ability_id: self.icon_ability_id,
-            gcd_secs: self.gcd_secs,
             wait_for_ability: self.wait_for_ability.clone(),
             hold_on_near_tie: self.hold_on_near_tie,
             window_gcds: self.window_gcds,
-            queue_on_expire: self.queue_on_expire,
-            queue_priority: self.queue_priority,
-            queue_remove_trigger: self.queue_remove_trigger.clone(),
-            queue_blocking_timers: self.queue_blocking_timers.clone(),
-            queue_blocking_condition: self.queue_blocking_condition.clone(),
-            queue_next_audio: self.queue_next_audio.clone(),
-            queue_countdown_bar: self.queue_countdown_bar,
-            queue_hide_from_next: self.queue_hide_from_next,
         }
     }
 }

@@ -276,11 +276,37 @@ phase_id = "dg_ciphas"
 [[boss.timer]]
 id = "dg_lightning_field_explosion"
 name = "Field Explosion"
-duration_secs = 7.0
+duration_secs = 6.7
 color = [140, 0, 255, 255]
 icon_ability_id = 3014637545062400
 difficulties = ["master", "veteran", "story"]
-can_be_refreshed = false
+
+[boss.timer.trigger]
+type = "damage_taken"
+abilities = [3014637545062400, 3021840205217792]
+
+[[boss.timer.conditions]]
+type = "any_of"
+
+[[boss.timer.conditions.conditions]]
+type = "timer_time_remaining"
+timer_id = "dg_lightning_field_lockout"
+operator = "lte"
+value = 0.0
+
+[[boss.timer.conditions.conditions]]
+type = "timer_time_remaining"
+timer_id = "dg_lightning_field_lockout"
+operator = "gte"
+value = 11.5
+
+[[boss.timer]]
+id = "dg_lightning_field_lockout"
+name = "Lightning Field Lockout"
+duration_secs = 12.0
+color = [140, 0, 255, 255]
+difficulties = ["master", "veteran", "story"]
+display_target = "none"
 
 [boss.timer.trigger]
 type = "damage_taken"

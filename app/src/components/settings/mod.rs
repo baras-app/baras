@@ -214,7 +214,6 @@ pub fn SettingsPanel(
                 config.overlay_settings.notes_overlay = new_settings.notes_overlay.clone();
                 config.overlay_settings.combat_time = new_settings.combat_time.clone();
                 config.overlay_settings.operation_timer = new_settings.operation_timer.clone();
-                config.overlay_settings.ability_queue = new_settings.ability_queue.clone();
                 config.overlay_settings.enemy_frames = new_settings.enemy_frames.clone();
                 config.overlay_settings.pvp_scorecard = new_settings.pvp_scorecard.clone();
                 config.overlay_settings.ability_cast = new_settings.ability_cast.clone();

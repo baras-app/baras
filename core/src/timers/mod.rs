@@ -32,7 +32,7 @@ mod manager_tests;
 #[cfg(test)]
 mod shown_tests;
 
-pub use active::{ActiveGcd, ActiveTimer, TimerKey, TriggerContext};
+pub use active::{ActiveTimer, TimerKey, TriggerContext};
 pub use definition::{
     TimerConfig, TimerDefinition, TimerDisplayTarget, TimerTrigger, default_display_targets,
     deserialize_display_targets,

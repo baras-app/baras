@@ -918,14 +918,6 @@ impl CombatService {
                         }
                     }
 
-                    // Ability queue: always send (overlay gates on its own active flag)
-                    if overlay_tx
-                        .try_send(OverlayUpdate::AbilityQueueUpdated(bundle.ability_queue))
-                        .is_err()
-                    {
-                        warn!("Overlay channel full, dropped ability queue update");
-                    }
-
                     // Send countdown audio events (only when in combat)
                     if in_combat {
                         for (name, seconds, voice_pack) in bundle.countdowns {

@@ -10,7 +10,6 @@
 //! interface for the application layer to interact with any overlay type.
 
 mod ability_cast;
-mod ability_queue;
 mod alerts;
 mod boss_health;
 mod challenges;
@@ -32,7 +31,6 @@ mod samples;
 mod timers;
 
 pub use ability_cast::{AbilityCastConfig, AbilityCastData, AbilityCastEntry, AbilityCastOverlay};
-pub use ability_queue::{AbilityQueueConfig, AbilityQueueOverlay};
 pub use alerts::{AlertEntry, AlertsData, AlertsOverlay};
 pub use boss_health::{BossEffectIcon, BossHealthData, BossHealthOverlay};
 pub use challenges::{ChallengeData, ChallengeEntry, ChallengeOverlay, PlayerContribution};
@@ -65,7 +63,7 @@ pub use raid::{
     SwapState,
     raid_slot_rects,
 };
-pub use timers::{AbilityQueueData, AbilityQueueEntry, TimerData, TimerEntry, TimerOverlay};
+pub use timers::{TimerData, TimerEntry, TimerOverlay};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Registry Action (for raid overlay → service communication)
@@ -141,8 +139,6 @@ pub enum OverlayData {
     CombatTime(CombatTimeData),
     /// Operation timer (persistent across encounters)
     OperationTimer(OperationTimerData),
-    /// Ability queue (GCD + queued + active countdown entries)
-    AbilityQueue(AbilityQueueData),
     /// Enemy HP frames (PvP)
     EnemyFrames(EnemyFramesData),
     /// Local player's PvP scorecard (None = nothing to show)
@@ -203,8 +199,6 @@ pub enum OverlayConfigUpdate {
     CombatTime(CombatTimeConfig, bool),
     /// Config for operation timer overlay
     OperationTimer(OperationTimerConfig),
-    /// Config for ability queue overlay
-    AbilityQueue(AbilityQueueConfig),
     /// Config for enemy frames overlay (+ european)
     EnemyFrames(EnemyFramesConfig, bool),
     /// Config for ability cast overlay

@@ -131,10 +131,4 @@ impl ActiveTimer {
             None => (self.expires_at - self.fixed_window).max(self.started_at),
         }
     }
-
-    /// Seconds this bar still blocks an ability-queue entry, as the player sees it; a queued bar
-    /// or an X blocks nothing
-    pub fn blocker_secs(&self, now: NaiveDateTime) -> Option<f32> {
-        (!self.is_queued && !self.is_dropped()).then(|| self.shown_remaining_secs(now))
-    }
 }

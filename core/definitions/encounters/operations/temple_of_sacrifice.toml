@@ -865,8 +865,6 @@ difficulties = ["veteran"]
 chains_to = "rev_pull_p3"
 display_targets = ["timers_a"]
 roles = []
-queue_countdown_bar = false
-queue_hide_from_next = false
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -897,8 +895,6 @@ difficulties = ["veteran"]
 chains_to = "rev_push_p3_loop"
 display_targets = ["timers_a"]
 roles = []
-queue_countdown_bar = false
-queue_hide_from_next = false
 
 [boss.timer.trigger]
 type = "manual"
@@ -926,8 +922,6 @@ difficulties = ["veteran"]
 chains_to = "rev_pull_p3"
 display_targets = ["timers_a"]
 roles = []
-queue_countdown_bar = false
-queue_hide_from_next = false
 
 [boss.timer.trigger]
 type = "manual"
@@ -974,8 +968,6 @@ difficulties = ["veteran"]
 chains_to = "rev_pull_p4"
 display_targets = ["timers_a"]
 roles = []
-queue_countdown_bar = false
-queue_hide_from_next = false
 
 [boss.timer.trigger]
 type = "effect_removed"
@@ -998,8 +990,6 @@ difficulties = ["veteran"]
 chains_to = "rev_push_p4_loop"
 display_targets = ["timers_a"]
 roles = []
-queue_countdown_bar = false
-queue_hide_from_next = false
 
 [boss.timer.trigger]
 type = "manual"
@@ -1023,8 +1013,6 @@ difficulties = ["veteran"]
 chains_to = "rev_pull_p4"
 display_targets = ["timers_a"]
 roles = []
-queue_countdown_bar = false
-queue_hide_from_next = false
 
 [boss.timer.trigger]
 type = "manual"

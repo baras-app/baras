@@ -141,10 +141,6 @@ pub(super) const OVERLAY_CATEGORIES: [(&str, &[OverlayDef]); 3] = [
         overlay(OverlayType::TimersA, "timers_a", "Timers A", "fa-solid fa-clock", "Displays encounter-specific timers and phase markers (Group A)"),
         overlay(OverlayType::TimersB, "timers_b", "Timers B", "fa-solid fa-clock", "Displays encounter-specific timers and phase markers (Group B)"),
         overlay(OverlayType::Notes, "notes", "Notes", "fa-solid fa-note-sticky", "Displays encounter notes written in the Encounter Editor"),
-        OverlayDef {
-            has_settings: false,
-            ..overlay(OverlayType::AbilityQueue, "ability_queue", "Ability Queue", "fa-solid fa-layer-group", "Displays GCD bar, queued/ready abilities, and active ability countdowns")
-        },
     ]),
     ("Effects", &[
         overlay(OverlayType::EffectsA, "effects_a", "Effects A", "fa-solid fa-bolt", "Displays tracked buffs and effects (Group A)"),

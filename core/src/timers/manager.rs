@@ -74,9 +74,6 @@ pub struct TimerManager {
     /// Currently active timers (countdown timers with duration > 0)
     pub(super) active_timers: HashMap<TimerKey, ActiveTimer>,
 
-    /// Active GCD countdown (single slot, replaced on re-fire per D-03)
-    pub(super) active_gcd: Option<super::ActiveGcd>,
-
     /// Fired alerts (ephemeral notifications, not countdown timers)
     pub(super) fired_alerts: Vec<FiredAlert>,
 
@@ -100,12 +97,6 @@ pub struct TimerManager {
     /// How model-driven bars are shown; read when a bar starts
     display: baras_types::TimerDisplay,
 
-    /// Timers that transitioned to queued/READY during the current signal.
-    queued_this_tick: Vec<String>,
-
-    /// Timers removed from queued state by queue_remove_trigger during the current signal.
-    removed_queued_this_tick: Vec<String>,
-
     /// Batch-level accumulation of expired timer IDs across all signals in a
     /// `handle_signals` or `tick` call. Read by the timer feedback loop.
     batch_expired: Vec<String>,
@@ -115,12 +106,6 @@ pub struct TimerManager {
 
     /// Batch-level accumulation of canceled timer IDs.
     batch_canceled: Vec<String>,
-
-    /// Batch-level accumulation of timers that transitioned to queued/READY state.
-    batch_queued: Vec<String>,
-
-    /// Batch-level accumulation of timers removed from queued state.
-    batch_removed_queued: Vec<String>,
 
     /// Boss models for timers with `wait_for_ability`; None when no loaded timer has one
     pub(super) reactive: Option<ReactiveTracker>,
@@ -181,27 +166,6 @@ pub struct TimerManager {
     /// Fingerprint of loaded definitions (hash of definition IDs + count)
     /// Used to detect when definitions actually change vs. redundant reloads.
     definitions_fingerprint: u64,
-
-    // ─── Ability Queue: Unique-Next Tracking ────────────────────────────────
-    /// Definition ID of the timer currently solo-occupying the highest-priority
-    /// "next cast" slot in the ability queue. `None` when there is a tie or
-    /// nothing eligible. Used to detect session boundaries — when this id
-    /// transitions to a different value, the audio cue arms for the new id.
-    last_uniquely_next: Option<String>,
-
-    /// Definition ID we've already fired the "becomes next" audio cue for in
-    /// the current uniquely-next session. Cleared when `last_uniquely_next`
-    /// transitions to a different id (or to `None`), so the next emergence
-    /// of an ability can fire its cue exactly once. Without this, deferred
-    /// firing (waiting on `at_gcd_remaining`) would replay every subsequent
-    /// frame because the threshold stays satisfied.
-    last_audio_fired_for: Option<String>,
-
-    /// Game-time of the last audio fire. Acts as a cross-id jitter floor:
-    /// even if the uniquely-next id flaps None→A→None→A within the floor
-    /// window, the second A won't refire. Distinct from `last_audio_fired_for`
-    /// because that field is cleared on session boundaries.
-    last_audio_fired_at: Option<NaiveDateTime>,
 }
 
 impl Default for TimerManager {
@@ -242,7 +206,6 @@ impl TimerManager {
             active_timers: HashMap::new(),
             reactive: None,
             cast_unmodelled: false,
-            active_gcd: None,
             fired_alerts: Vec::new(),
             expired_this_tick: Vec::new(),
             started_this_tick: Vec::new(),
@@ -255,13 +218,9 @@ impl TimerManager {
                 smooth_model_bars: false,
                 ..Default::default()
             },
-            queued_this_tick: Vec::new(),
-            removed_queued_this_tick: Vec::new(),
             batch_expired: Vec::new(),
             batch_started: Vec::new(),
             batch_canceled: Vec::new(),
-            batch_queued: Vec::new(),
-            batch_removed_queued: Vec::new(),
             in_combat: false,
             combat_start_time: None,
             last_timestamp: None,
@@ -276,72 +235,6 @@ impl TimerManager {
             combat_time_started: HashSet::new(),
             active_encounter_id: None,
             definitions_fingerprint: 0,
-            last_uniquely_next: None,
-            last_audio_fired_for: None,
-            last_audio_fired_at: None,
-        }
-    }
-
-    /// Decide whether the "becomes next cast" audio cue should fire on this
-    /// frame for the given uniquely-next definition_id. Returns `Some(id)`
-    /// at most once per uniquely-next session for a given id.
-    ///
-    /// A "session" begins when an id first becomes uniquely-next (or when it
-    /// returns to uniquely-next after the slot transitions to a different id
-    /// or to `None`). Within a single session, the cue fires exactly once —
-    /// on the first frame after `threshold_met` becomes true — and is then
-    /// suppressed for every subsequent frame, even if the threshold remains
-    /// satisfied. This is the fix for deferred (`at_gcd_remaining`) cues
-    /// that would otherwise replay every frame the GCD is below threshold.
-    ///
-    /// `jitter_floor` adds a global rate limit so brief None spikes (from a
-    /// momentary priority tie that resolves back to the same id) cannot
-    /// retrigger the cue: even if the session technically ended, the cue
-    /// is suppressed until at least `jitter_floor` has elapsed since the
-    /// last fire.
-    pub fn update_uniquely_next(
-        &mut self,
-        current: Option<&str>,
-        threshold_met: bool,
-        now: NaiveDateTime,
-        jitter_floor: chrono::Duration,
-    ) -> Option<String> {
-        match current {
-            None => {
-                // Session boundary: clear the per-id arm so the next emergence
-                // can fire. Keep `last_audio_fired_at` so jitter_floor still
-                // applies across the gap.
-                self.last_uniquely_next = None;
-                self.last_audio_fired_for = None;
-                None
-            }
-            Some(id) => {
-                // Different id than last frame? That's a session change for
-                // both the previous occupant (which leaves) and the new one
-                // (which is fresh-eligible). Clear the per-id arm.
-                let id_changed = self.last_uniquely_next.as_deref() != Some(id);
-                if id_changed {
-                    self.last_audio_fired_for = None;
-                }
-                self.last_uniquely_next = Some(id.to_string());
-
-                if self.last_audio_fired_for.as_deref() == Some(id) {
-                    return None;
-                }
-                if !threshold_met {
-                    return None;
-                }
-                if self
-                    .last_audio_fired_at
-                    .is_some_and(|t| now.signed_duration_since(t) < jitter_floor)
-                {
-                    return None;
-                }
-
-                self.last_audio_fired_for = Some(id.to_string());
-                self.last_audio_fired_at = Some(now);
-                Some(id.to_string())
-            }
         }
     }
 
@@ -374,11 +267,6 @@ impl TimerManager {
     /// Get a reference to current preferences
     pub fn preferences(&self) -> &TimerPreferences {
         &self.preferences
-    }
-
-    /// Get the current active GCD (if any)
-    pub fn active_gcd(&self) -> Option<&super::ActiveGcd> {
-        self.active_gcd.as_ref()
     }
 
     /// Get a mutable reference to preferences (for updating)
@@ -661,24 +549,13 @@ impl TimerManager {
             self.started_this_tick.clear();
             self.canceled_this_tick.clear();
             self.expired_this_tick.clear();
-            self.queued_this_tick.clear();
-            self.removed_queued_this_tick.clear();
             self.batch_expired.clear();
             self.batch_started.clear();
             self.batch_canceled.clear();
-            self.batch_queued.clear();
-            self.batch_removed_queued.clear();
 
             // Evaluate combat-time triggers (CombatStart + TimeElapsed) so they
             // fire even during idle periods (no combat events arriving).
             signal_handlers::handle_combat_time_triggers(self, encounter);
-
-            // Prune expired GCD
-            if let Some(ref gcd) = self.active_gcd
-                && gcd.has_expired(interp_time)
-            {
-                self.active_gcd = None;
-            }
 
             self.process_expirations(interp_time, encounter);
 
@@ -700,8 +577,6 @@ impl TimerManager {
             self.batch_expired.append(&mut self.expired_this_tick);
             self.batch_started.append(&mut self.started_this_tick);
             self.batch_canceled.append(&mut self.canceled_this_tick);
-            self.batch_queued.append(&mut self.queued_this_tick);
-            self.batch_removed_queued.append(&mut self.removed_queued_this_tick);
         }
     }
 
@@ -936,16 +811,6 @@ impl TimerManager {
         &self.batch_canceled
     }
 
-    /// Get timer IDs that transitioned to queued/READY state across the batch.
-    pub fn batch_queued_timer_ids(&self) -> &[String] {
-        &self.batch_queued
-    }
-
-    /// Get timer IDs that were cleared from queued state via queue_remove_trigger.
-    pub fn batch_removed_queued_timer_ids(&self) -> &[String] {
-        &self.batch_removed_queued
-    }
-
     /// Check if a timer definition is active for current encounter context.
     /// Reads context directly from the encounter (single source of truth).
     /// Also checks preference override for enabled state.
@@ -1033,12 +898,9 @@ impl TimerManager {
         let key = TimerKey::new(&def.id, target_id);
 
         // Check if timer already exists
-        // a queued entry or a dropped ability's X restarts fresh
-        let existing_is_queued = self.active_timers.get(&key).map(|t| t.is_queued || t.is_dropped());
-        match existing_is_queued {
+        // a dropped ability's X restarts fresh
+        match self.active_timers.get(&key).map(|t| t.is_dropped()) {
             Some(true) => {
-                // Queued/ready timer: always restart fresh when trigger fires again.
-                // Remove the queued entry and fall through to create a new countdown.
                 self.active_timers.remove(&key);
             }
             Some(false) => {
@@ -1049,9 +911,6 @@ impl TimerManager {
                 {
                     let existing = self.active_timers.get_mut(&key).unwrap();
                     existing.refresh(timestamp);
-                    if let Some(secs) = def.gcd_secs {
-                        self.active_gcd = Some(super::ActiveGcd::new(timestamp, secs));
-                    }
                     self.cancel_timers_on_start(&def.id);
                 }
                 return;
@@ -1067,7 +926,6 @@ impl TimerManager {
             countdown_start: def.audio.countdown_start,
             countdown_voice: def.audio.countdown_voice.clone(),
             alert_text: def.audio.alert_text.clone(),
-            at_gcd_remaining: def.audio.at_gcd_remaining,
         };
 
         // Create new timer
@@ -1091,13 +949,6 @@ impl TimerManager {
             def.alert_countdown_secs
                 .filter(|_| matches!(def.alert_on, baras_types::AlertTrigger::Countdown)),
             role_hidden,
-            def.queue_on_expire,
-            def.queue_priority,
-            def.queue_blocking_timers.clone(),
-            def.queue_blocking_condition.clone(),
-            def.queue_next_audio.clone(),
-            def.queue_countdown_bar,
-            def.queue_hide_from_next,
             trigger_context,
         );
         if self.model_on() && !def.wait_for_ability.is_empty() {
@@ -1109,12 +960,6 @@ impl TimerManager {
                 chrono::Duration::milliseconds((gcds.max(0.0) * baras_types::BOSS_GCD_SECS * 1000.0) as i64);
         }
         self.active_timers.insert(key, timer);
-
-        // Create GCD entry if this timer has gcd_secs configured (per D-02)
-        // Replace policy: any existing GCD is overwritten (per D-03)
-        if let Some(secs) = def.gcd_secs {
-            self.active_gcd = Some(super::ActiveGcd::new(timestamp, secs));
-        }
 
         // Track that this timer started (for counter triggers)
         self.started_this_tick.push(def.id.clone());
@@ -1175,32 +1020,10 @@ impl TimerManager {
         for key in keys_to_cancel {
             self.cancel_active(key);
         }
-
-        // Also remove queued entries whose queue_remove_trigger matches timer started
-        let keys_to_remove: Vec<_> = self
-            .active_timers
-            .iter()
-            .filter_map(|(key, timer)| {
-                if timer.is_queued
-                    && let Some(def) = self.definitions.get(&timer.definition_id)
-                    && let Some(ref remove_trigger) = def.queue_remove_trigger
-                    && remove_trigger.matches_timer_started(started_timer_id)
-                {
-                    Some(key.clone())
-                } else {
-                    None
-                }
-            })
-            .collect();
-
-        for key in keys_to_remove {
-            self.active_timers.remove(&key);
-            self.canceled_this_tick.push(key.definition_id);
-        }
     }
 
     /// A cancelled bar stays where it is, dimmed with an X, for one GCD (silent, blocks nothing),
-    /// then leaves. A queued entry, or any bar with `show_cancelled` off, goes at once; one already
+    /// then leaves. Any bar with `show_cancelled` off goes at once; one already
     /// showing its X is not cancelled again
     fn cancel_active(&mut self, key: TimerKey) {
         let now = self.last_timestamp;
@@ -1208,7 +1031,7 @@ impl TimerManager {
         match self.active_timers.get_mut(&key) {
             None => return,
             Some(timer) if timer.is_dropped() => return,
-            Some(timer) if show_x && !timer.is_queued && now.is_some() => timer.drop_at(now.unwrap_or_default()),
+            Some(timer) if show_x && now.is_some() => timer.drop_at(now.unwrap_or_default()),
             Some(_) => {
                 self.active_timers.remove(&key);
             }
@@ -1339,100 +1162,6 @@ impl TimerManager {
         }
     }
 
-    /// Remove queued/ready timers whose queue_remove_trigger matches the given predicate
-    pub(super) fn remove_queued_matching<F>(&mut self, trigger_matches: F)
-    where
-        F: Fn(&TimerTrigger) -> bool,
-    {
-        let keys: Vec<_> = self
-            .active_timers
-            .iter()
-            .filter_map(|(key, timer)| {
-                if timer.is_queued
-                    && let Some(def) = self.definitions.get(&timer.definition_id)
-                    && let Some(ref remove_trigger) = def.queue_remove_trigger
-                    && trigger_matches(remove_trigger)
-                {
-                    Some(key.clone())
-                } else {
-                    None
-                }
-            })
-            .collect();
-
-        for key in keys {
-            self.active_timers.remove(&key);
-            self.canceled_this_tick.push(key.definition_id.clone());
-            self.removed_queued_this_tick.push(key.definition_id);
-        }
-    }
-
-    /// Remove queued/ready timers whose queue_remove_trigger matches, with entity filters
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn remove_queued_matching_with_source_target<F>(
-        &mut self,
-        entities: &[crate::dsl::EntityDefinition],
-        source_id: i64,
-        source_type: crate::combat_log::EntityType,
-        source_name: crate::context::IStr,
-        source_npc_id: i64,
-        target_id: i64,
-        target_type: crate::combat_log::EntityType,
-        target_name: crate::context::IStr,
-        target_npc_id: i64,
-        pvp_factions: Option<&crate::encounter::PvpFactionMap>,
-        source_pos: Option<crate::combat_log::Position>,
-        target_pos: Option<crate::combat_log::Position>,
-        trigger_matches: F,
-    ) where
-        F: Fn(&TimerTrigger) -> bool,
-    {
-        let local_player_id = self.local_player_id;
-        let current_target_id = self.current_target_id;
-        let boss_entity_ids = &self.boss_entity_ids;
-
-        let keys: Vec<_> = self
-            .active_timers
-            .iter()
-            .filter_map(|(key, timer)| {
-                if !timer.is_queued {
-                    return None;
-                }
-                let def = self.definitions.get(&timer.definition_id)?;
-                let remove_trigger = def.queue_remove_trigger.as_ref()?;
-                if trigger_matches(remove_trigger)
-                    && matches_source_target_filters(
-                        remove_trigger,
-                        entities,
-                        source_id,
-                        source_type,
-                        source_name,
-                        source_npc_id,
-                        target_id,
-                        target_type,
-                        target_name,
-                        target_npc_id,
-                        local_player_id,
-                        current_target_id,
-                        boss_entity_ids,
-                        pvp_factions,
-                        source_pos,
-                        target_pos,
-                    )
-                {
-                    Some(key.clone())
-                } else {
-                    None
-                }
-            })
-            .collect();
-
-        for key in keys {
-            self.active_timers.remove(&key);
-            self.canceled_this_tick.push(key.definition_id);
-        }
-    }
-
     /// Emit a fresh FiredAlert each tick for any active timer whose
     /// remaining time is inside its configured countdown window. The alert
     /// carries the timer's definition id so the alerts overlay can dedupe
@@ -1440,7 +1169,7 @@ impl TimerManager {
     fn process_countdown_alerts(&mut self, current_time: NaiveDateTime) {
         for timer in self.active_timers.values() {
             // a bar held at "~0" has counted down already: no repeating "(0.0)"
-            if timer.is_queued || timer.role_hidden || timer.is_dropped() || timer.is_held(current_time) {
+            if timer.role_hidden || timer.is_dropped() || timer.is_held(current_time) {
                 continue;
             }
             let Some(window) = timer.alert_countdown_secs else {
@@ -1521,11 +1250,7 @@ impl TimerManager {
         self.expired_this_tick.clear();
         // shown bars follow the forecast (a hold running out); a dropped one leaves after its X
         self.active_timers.retain(|_, t| !t.drop_done(current_time));
-        for timer in self
-            .active_timers
-            .values_mut()
-            .filter(|t| !t.is_queued && !t.is_dropped())
-        {
+        for timer in self.active_timers.values_mut().filter(|t| !t.is_dropped()) {
             timer.follow_forecast(current_time);
         }
         self.latch_blocks(current_time);
@@ -1543,59 +1268,12 @@ impl TimerManager {
         let mut chains_to_start: Vec<(String, Option<i64>)> = Vec::new();
 
         for key in expired_keys {
-            if let Some(timer) = self.active_timers.get_mut(&key) {
-                // Skip already-queued timers — they stay indefinitely until combat end
-                if timer.is_queued {
-                    continue;
-                }
-
-                // Check if timer can repeat
-                if timer.can_repeat() {
-                    timer.repeat(current_time);
-                    self.expired_this_tick.push(key.definition_id);
-                    continue;
-                }
-
-                // Check if timer should hold as queued (per D-07)
-                // Fire alerts and chains on the transition tick BEFORE marking queued
-                if timer.queue_on_expire {
-                    self.expired_this_tick.push(key.definition_id.clone());
-                    self.queued_this_tick.push(key.definition_id.clone());
-
-                    // already cued at its cue point (a shown model-driven bar)
-                    let cued = timer.shown_expiry_fired;
-                    let should_fire_audio =
-                        !cued && !timer.role_hidden && timer.audio_enabled && timer.audio_offset == 0;
-                    let should_fire_expire_alert = !cued && !timer.role_hidden && timer.alert_on_expire;
-                    if should_fire_audio || should_fire_expire_alert {
-                        let raw_text = timer.alert_text.as_deref().unwrap_or(&timer.name);
-                        let text = match &timer.trigger_context {
-                            Some(ctx) => ctx.format(raw_text),
-                            None => raw_text.to_string(),
-                        };
-                        self.fired_alerts.push(FiredAlert {
-                            id: timer.definition_id.clone(),
-                            name: timer.name.clone(),
-                            text,
-                            color: Some(timer.color),
-                            timestamp: current_time,
-                            alert_text_enabled: should_fire_expire_alert,
-                            audio_enabled: should_fire_audio,
-                            audio_file: timer.audio_file.clone(),
-                            icon_ability_id: timer.icon_ability_id,
-                            remaining_secs: None,
-                        });
-                    }
-
-                    // Fire chain on the transition tick
-                    if let Some(next_timer_id) = timer.triggers_timer.clone() {
-                        chains_to_start.push((next_timer_id, timer.target_entity_id));
-                    }
-
-                    // NOW mark as queued — timer stays in active_timers indefinitely
-                    timer.is_queued = true;
-                    continue;
-                }
+            if let Some(timer) = self.active_timers.get_mut(&key)
+                && timer.can_repeat()
+            {
+                timer.repeat(current_time);
+                self.expired_this_tick.push(key.definition_id);
+                continue;
             }
 
             // Timer is fully expired — remove it, fire alerts, chain
@@ -1718,7 +1396,7 @@ impl TimerManager {
                 continue;
             };
             let pending = std::mem::take(&mut timer.forecast_pending);
-            if def.wait_for_ability.is_empty() || timer.is_queued || timer.is_dropped() || !(changed || pending) {
+            if def.wait_for_ability.is_empty() || timer.is_dropped() || !(changed || pending) {
                 continue;
             }
             // the awaited cast happened: a refreshable timer starts over, any other is at zero now
@@ -1836,13 +1514,7 @@ impl TimerManager {
 
         let mut latched = bars(&self.active_timers);
         for timer in self.active_timers.values_mut() {
-            if timer.block != 0
-                || timer.tie == 0
-                || far(timer)
-                || timer.is_queued
-                || timer.is_dropped()
-                || timer.is_held(now)
-            {
+            if timer.block != 0 || timer.tie == 0 || far(timer) || timer.is_dropped() || timer.is_held(now) {
                 continue;
             }
             let zero = timer.shown_end().max(now);
@@ -1881,28 +1553,6 @@ impl TimerManager {
         for key in keys_to_cancel {
             self.cancel_active(key);
         }
-
-        // Also remove queued entries whose queue_remove_trigger matches timer expired
-        let keys_to_remove: Vec<_> = self
-            .active_timers
-            .iter()
-            .filter_map(|(key, timer)| {
-                if timer.is_queued
-                    && let Some(def) = self.definitions.get(&timer.definition_id)
-                    && let Some(ref remove_trigger) = def.queue_remove_trigger
-                    && remove_trigger.matches_timer_expires(expired_timer_id)
-                {
-                    Some(key.clone())
-                } else {
-                    None
-                }
-            })
-            .collect();
-
-        for key in keys_to_remove {
-            self.active_timers.remove(&key);
-            self.canceled_this_tick.push(key.definition_id);
-        }
     }
 
     pub fn start_timers_on_cancel(
@@ -1923,7 +1573,7 @@ impl TimerManager {
         }
     }
 
-    /// Cancel active timers (and clear queued entries) whose triggers match the canceled timer ID.
+    /// Cancel active timers whose triggers match the canceled timer ID.
     fn cancel_timers_on_cancel(&mut self, canceled_timer_id: &str) {
         let keys_to_cancel: Vec<_> = self
             .active_timers
@@ -1942,28 +1592,6 @@ impl TimerManager {
 
         for key in keys_to_cancel {
             self.cancel_active(key);
-        }
-
-        // Also remove queued entries whose queue_remove_trigger matches timer canceled
-        let keys_to_remove: Vec<_> = self
-            .active_timers
-            .iter()
-            .filter_map(|(key, timer)| {
-                if timer.is_queued
-                    && let Some(def) = self.definitions.get(&timer.definition_id)
-                    && let Some(ref remove_trigger) = def.queue_remove_trigger
-                    && remove_trigger.matches_timer_canceled(canceled_timer_id)
-                {
-                    Some(key.clone())
-                } else {
-                    None
-                }
-            })
-            .collect();
-
-        for key in keys_to_remove {
-            self.active_timers.remove(&key);
-            self.canceled_this_tick.push(key.definition_id);
         }
     }
 
@@ -2021,16 +1649,12 @@ impl SignalHandler for TimerManager {
         self.batch_expired.clear();
         self.batch_started.clear();
         self.batch_canceled.clear();
-        self.batch_queued.clear();
-        self.batch_removed_queued.clear();
         for signal in signals {
             self.handle_signal(signal, encounter);
             // Accumulate per-signal events into batch-level vectors
             self.batch_expired.append(&mut self.expired_this_tick);
             self.batch_started.append(&mut self.started_this_tick);
             self.batch_canceled.append(&mut self.canceled_this_tick);
-            self.batch_queued.append(&mut self.queued_this_tick);
-            self.batch_removed_queued.append(&mut self.removed_queued_this_tick);
         }
     }
 

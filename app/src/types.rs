@@ -303,7 +303,6 @@ pub enum OverlayType {
     Notes,
     CombatTime,
     OperationTimer,
-    AbilityQueue,
     EnemyFrames,
     AbilityCast,
     PvpScorecard,
@@ -339,11 +338,6 @@ pub struct AudioConfig {
     /// Alert overlay text; not editable here, carried so a save keeps it
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alert_text: Option<String>,
-
-    /// Defer the "becomes next cast" cue until GCD remaining ≤ this value.
-    /// Only meaningful when used as a timer's `queue_next_audio`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub at_gcd_remaining: Option<f32>,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -437,9 +431,8 @@ pub enum TimerDisplayTarget {
     TimersA,
     /// Show on Timers B overlay
     TimersB,
-    /// Show on Ability Queue overlay
-    AbilityQueue,
-    /// No overlay display (alerts only)
+    /// No overlay display (alerts only); also what the removed `ability_queue` target loads as
+    #[serde(alias = "ability_queue")]
     None,
 }
 
@@ -448,13 +441,12 @@ impl TimerDisplayTarget {
         match self {
             Self::TimersA => "Timers A",
             Self::TimersB => "Timers B",
-            Self::AbilityQueue => "Ability Queue",
             Self::None => "None",
         }
     }
 
     pub fn all() -> &'static [TimerDisplayTarget] {
-        &[Self::TimersA, Self::TimersB, Self::AbilityQueue, Self::None]
+        &[Self::TimersA, Self::TimersB, Self::None]
     }
 }
 
@@ -467,7 +459,7 @@ fn default_timer_display_targets() -> Vec<TimerDisplayTarget> {
 
 /// Deserialize `display_targets` accepting either a single bare value
 /// (legacy `display_target = "timers_a"`) or an array
-/// (`display_targets = ["timers_a", "ability_queue"]`).
+/// (`display_targets = ["timers_a", "timers_b"]`).
 /// `None` values are filtered out so explicit `"none"` / `[]` = no overlay display.
 fn deserialize_timer_display_targets<'de, D>(deserializer: D) -> Result<Vec<TimerDisplayTarget>, D::Error>
 where
@@ -584,10 +576,6 @@ pub struct BossTimerDefinition {
     /// Role filter: which roles should see this timer (empty vec = hidden for all roles)
     #[serde(default)]
     pub roles: Vec<String>,
-    // ─── Ability Queue ────────────────────────────────────────────────────────
-    /// GCD duration (seconds). Creates a GCD bar in the ability queue overlay when fired.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub gcd_secs: Option<f32>,
     /// Ability ids whose predicted cast the timer's zero follows (no editor control yet; kept on save)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub wait_for_ability: Vec<u64>,
@@ -597,38 +585,6 @@ pub struct BossTimerDefinition {
     /// Outlined zone before the bar's zero, in boss GCDs (no editor control yet; kept on save)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window_gcds: Option<f32>,
-    /// If true, timer holds at zero as "queued/ready" instead of being removed.
-    #[serde(default)]
-    pub queue_on_expire: bool,
-    /// Sort priority for queued entries in tier 2 (higher = higher priority).
-    #[serde(default)]
-    pub queue_priority: u8,
-    /// Trigger that clears a queued/ready entry from the ability queue.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub queue_remove_trigger: Option<Trigger>,
-    /// Definition IDs of other timers in the same encounter that block this
-    /// ability from appearing as "next cast" while any of them is active.
-    /// OR semantics. Use IDs, not names — names are display-only.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub queue_blocking_timers: Vec<String>,
-    /// State condition that, when satisfied, blocks this entry in the ability
-    /// queue. OR'd with `queue_blocking_timers`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub queue_blocking_condition: Option<Condition>,
-    /// Audio cue played once when this timer becomes the unique highest-
-    /// priority "next cast" in the ability queue. Silent on ties.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub queue_next_audio: Option<AudioConfig>,
-    /// When true, render this timer's ability-queue row as a trickling-down
-    /// bar instead of the default filling-up progress bar. Only applies when
-    /// `display_target = AbilityQueue`.
-    #[serde(default)]
-    pub queue_countdown_bar: bool,
-    /// When true, this timer is never highlighted as the "next cast" in the
-    /// ability queue. Used for display-only entries (incoming debuffs,
-    /// mechanic timers) that aren't castable abilities.
-    #[serde(default)]
-    pub queue_hide_from_next: bool,
 }
 
 fn default_timer_color() -> [u8; 4] {

@@ -44,18 +44,9 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         phases: Vec::new(),
         counter_condition: None,
         per_target: true, // Tests use per-target behavior by default
-        gcd_secs: None,
-        queue_on_expire: false,
-        queue_priority: 0,
-        queue_remove_trigger: None,
-        queue_blocking_timers: Vec::new(),
         wait_for_ability: Vec::new(),
         hold_on_near_tie: false,
         window_gcds: None,
-        queue_blocking_condition: None,
-        queue_next_audio: None,
-        queue_countdown_bar: false,
-        queue_hide_from_next: false,
     }
 }
 

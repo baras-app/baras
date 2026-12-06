@@ -1,6 +1,5 @@
 //! Timer edit form, shown in the editor drawer: how the timer presents
-//! (basics, display, alert and sound) beside its mechanics (trigger, timing,
-//! ability queue)
+//! (basics, display, alert and sound) beside its mechanics (trigger, timing)
 
 use baras_types::preview::{OverlayPreviewRequest, PreviewAlertTiming, PreviewTarget};
 use dioxus::prelude::*;
@@ -12,7 +11,6 @@ use crate::types::{AlertTrigger, BossTimerDefinition, BossWithPath, EncounterIte
 
 use super::tabs::EncounterData;
 use super::timer_form_dynamic::DynamicTimerCard;
-use super::timer_form_queue::AbilityQueueCard;
 use super::timer_form_sections::{AlertSoundCard, BasicsCard, DisplayCard, TimingCard};
 use super::timer_form_trigger::TriggerCard;
 
@@ -163,10 +161,6 @@ pub(super) fn TimerEditForm(
                     TriggerCard { draft, encounter_data: encounter_data.clone() }
                     if !d.is_alert {
                         TimingCard { draft, all_timers: all_timers.clone(), had_chain: timer.chains_to.is_some() }
-                        // Only when the Ability Queue overlay is a target
-                        if d.display_targets.contains(&TimerDisplayTarget::AbilityQueue) {
-                            AbilityQueueCard { draft, all_timers: all_timers.clone(), encounter_data: encounter_data.clone() }
-                        }
                         DynamicTimerCard { draft }
                     }
                 }
@@ -202,7 +196,7 @@ fn preview_request(timer: &BossTimerDefinition) -> OverlayPreviewRequest {
         targets.extend(timer.display_targets.iter().filter_map(|t| match t {
             TimerDisplayTarget::TimersA => Some(PreviewTarget::TimersA),
             TimerDisplayTarget::TimersB => Some(PreviewTarget::TimersB),
-            TimerDisplayTarget::AbilityQueue | TimerDisplayTarget::None => None,
+            TimerDisplayTarget::None => None,
         }));
     }
     if timer.is_alert || timer.alert_on != AlertTrigger::None {

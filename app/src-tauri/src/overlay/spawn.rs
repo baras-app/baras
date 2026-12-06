@@ -62,17 +62,17 @@ use baras_core::context::{
     PersonalOverlayConfig, TimerOverlayConfig,
 };
 use baras_overlay::{
-    AbilityCastConfig, AbilityCastOverlay, AbilityQueueConfig, AbilityQueueOverlay, AlertsOverlay, BossHealthOverlay,
-    ChallengeOverlay, CombatTimeConfig, CombatTimeOverlay, CooldownConfig, CooldownOverlay, DotTrackerConfig,
-    DotTrackerOverlay, EffectsABConfig, EffectsABOverlay, MetricOverlay, NotesConfig, NotesOverlay,
-    OperationTimerConfig, OperationTimerOverlay, Overlay, OverlayConfig, PersonalOverlay, PvpScorecardOverlay,
-    RaidGridLayout, RaidOverlay, RaidOverlayConfig, RaidRegistryAction, TimerOverlay,
+    AbilityCastConfig, AbilityCastOverlay, AlertsOverlay, BossHealthOverlay, ChallengeOverlay, CombatTimeConfig,
+    CombatTimeOverlay, CooldownConfig, CooldownOverlay, DotTrackerConfig, DotTrackerOverlay, EffectsABConfig,
+    EffectsABOverlay, MetricOverlay, NotesConfig, NotesOverlay, OperationTimerConfig, OperationTimerOverlay, Overlay,
+    OverlayConfig, PersonalOverlay, PvpScorecardOverlay, RaidGridLayout, RaidOverlay, RaidOverlayConfig,
+    RaidRegistryAction, TimerOverlay,
 };
 use baras_types::{
-    AbilityCastOverlayConfig as TypesAbilityCastConfig, AbilityQueueOverlayConfig as TypesAbilityQueueConfig,
-    ClassIconMode, CombatTimeOverlayConfig as TypesCombatTimeConfig, CooldownTrackerConfig,
-    DotTrackerConfig as TypesDotTrackerConfig, EffectsAConfig as TypesEffectsAConfig,
-    NotesOverlayConfig as TypesNotesOverlayConfig, OperationTimerOverlayConfig as TypesOperationTimerConfig,
+    AbilityCastOverlayConfig as TypesAbilityCastConfig, ClassIconMode,
+    CombatTimeOverlayConfig as TypesCombatTimeConfig, CooldownTrackerConfig, DotTrackerConfig as TypesDotTrackerConfig,
+    EffectsAConfig as TypesEffectsAConfig, NotesOverlayConfig as TypesNotesOverlayConfig,
+    OperationTimerOverlayConfig as TypesOperationTimerConfig,
 };
 
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
@@ -1012,30 +1012,6 @@ pub fn create_operation_timer_overlay(
     let factory = move || {
         OperationTimerOverlay::new(config, overlay_config)
             .map_err(|e| format!("Failed to create operation timer overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the ability queue overlay
-pub fn create_ability_queue_overlay(
-    position: OverlayPositionConfig,
-    aq_config: TypesAbilityQueueConfig,
-) -> Result<OverlayHandle, String> {
-    let kind = OverlayType::AbilityQueue;
-
-    let overlay_config = AbilityQueueConfig {
-        max_display: aq_config.max_display,
-        font_scale: aq_config.font_scale,
-        font_color: aq_config.font_color,
-        gcd_color: aq_config.gcd_color,
-        dynamic_background: aq_config.dynamic_background,
-    };
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        AbilityQueueOverlay::new(config, overlay_config)
-            .map_err(|e| format!("Failed to create ability queue overlay: {}", e))
     };
 
     spawn_simple(kind, factory)

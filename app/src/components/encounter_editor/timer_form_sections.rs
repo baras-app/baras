@@ -106,15 +106,6 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>) -> Element {
                     on_change: move |picked: Vec<String>| {
                         let mut d = draft.write();
                         d.display_targets = timer_targets().filter(|t| picked.iter().any(|p| p == t.label())).collect();
-                        // Clear queue-only fields when AbilityQueue is removed
-                        if !d.display_targets.contains(&TimerDisplayTarget::AbilityQueue) {
-                            d.queue_on_expire = false;
-                            d.gcd_secs = None;
-                            d.queue_priority = 0;
-                            d.queue_remove_trigger = None;
-                            d.queue_countdown_bar = false;
-                            d.queue_hide_from_next = false;
-                        }
                     },
                 }
                 TextField {

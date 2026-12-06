@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use baras_core::context::TimerOverlayConfig;
 
-use super::ability_queue::draw_highlight_glow;
 use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
@@ -98,56 +97,6 @@ pub struct TimerData {
     pub entries: Vec<TimerEntry>,
 }
 
-/// A single entry in the ability queue overlay.
-///
-/// - GCD entries: `is_pinned = true` → tier-1 accent bar (pinned top)
-/// - Queued/ready entries: `is_queued = true` → tier-2 "READY" label
-/// - Active countdown entries: both flags false → tier-3 progress bar
-#[derive(Debug, Clone)]
-pub struct AbilityQueueEntry {
-    /// Stable identifier from the source `TimerDefinition`. Use this for any
-    /// downstream lookups — names are display strings and not guaranteed unique.
-    pub definition_id: String,
-    pub name: String,
-    pub remaining_secs: f32,
-    pub total_secs: f32,
-    pub color: [u8; 4],
-    /// Sort priority for tier-2 queued entries (higher = higher on screen).
-    pub queue_priority: u8,
-    /// True for the synthetic GCD entry — pinned at tier 1.
-    pub is_pinned: bool,
-    /// True when the timer has expired and is held in ready/queued state.
-    pub is_queued: bool,
-    /// True when one or more of this entry's configured blocking timers is
-    /// currently active. Blocked entries are dimmed in the overlay and
-    /// excluded from the "next cast" highlight set.
-    pub is_blocked: bool,
-    /// When true, this row's bar renders as a trickling-down bar (full → empty
-    /// as the cooldown elapses) instead of the default filling-up progress bar.
-    pub countdown_bar: bool,
-    /// When true, this row is excluded from the "next cast" highlight set —
-    /// used for display-only rows that aren't castable abilities.
-    pub hide_from_next: bool,
-    pub icon_ability_id: Option<u64>,
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
-}
-
-impl AbilityQueueEntry {
-    pub fn progress(&self) -> f32 {
-        if self.total_secs <= 0.0 {
-            return 1.0;
-        }
-        let elapsed = self.total_secs - self.remaining_secs;
-        (elapsed / self.total_secs).clamp(0.0, 1.0)
-    }
-}
-
-/// Snapshot delivered to the Ability Queue overlay on every timer tick.
-#[derive(Debug, Clone, Default)]
-pub struct AbilityQueueData {
-    pub entries: Vec<AbilityQueueEntry>,
-}
-
 /// Base dimensions for scaling calculations
 const BASE_WIDTH: f32 = 220.0;
 const BASE_HEIGHT: f32 = 150.0;
@@ -208,6 +157,39 @@ const DROPPED_TEXT_ALPHA: f32 = 0.55;
 fn dim(mut color: tiny_skia::Color) -> tiny_skia::Color {
     color.set_alpha(color.alpha() * DROPPED_TEXT_ALPHA);
     color
+}
+
+/// Gold glow color for the bar (or tied block) that would be cast next.
+/// Split across outer halo, main border, and inner tint for a layered glow.
+const NEXT_HALO: [u8; 4] = [255, 210, 90, 140];
+const NEXT_BORDER: [u8; 4] = [255, 210, 90, 255];
+const NEXT_TINT: [u8; 4] = [255, 210, 90, 45];
+
+/// Layered gold glow marking the "next cast" row(s): outer halo, thick gold
+/// border, and a subtle inner tint. Drawn on top of the progress bar.
+fn draw_highlight_glow(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h: f32, radius: f32) {
+    let scale = frame.scale_factor();
+
+    // Inner tint for glow depth
+    let tint = color_from_rgba(NEXT_TINT);
+    frame.fill_rounded_rect(x, y, w, h, radius, tint);
+
+    // Outer halo: expanded rect, thicker low-alpha stroke
+    let expand = 2.0 * scale;
+    let halo = color_from_rgba(NEXT_HALO);
+    frame.stroke_rounded_rect(
+        x - expand,
+        y - expand,
+        w + expand * 2.0,
+        h + expand * 2.0,
+        radius + expand,
+        2.5 * scale,
+        halo,
+    );
+
+    // Main gold border — thicker than the standard 1.5px stroke
+    let border = color_from_rgba(NEXT_BORDER);
+    frame.stroke_rounded_rect(x, y, w, h, radius, 2.0 * scale, border);
 }
 
 fn sample_timers(n: usize) -> Vec<TimerEntry> {
