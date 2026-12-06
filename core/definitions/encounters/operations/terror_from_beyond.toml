@@ -210,6 +210,19 @@ name = "Kel'sara"
 preceded_by = "dg_ciphas"
 trigger = { type = "entity_death", selector = ["Ciphas"] }
 
+[[boss.timer]]
+id = "dg_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 440.0
+color = [200, 0, 0, 255]
+difficulties = ["veteran", "master"]
+show_at_secs = 60.0
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
 # -- Heirad phase --
 [[boss.timer]]
 id = "dg_barrier_cs"
@@ -223,14 +236,15 @@ difficulties = ["story", "veteran", "master"]
 [[boss.timer]]
 id = "dg_barrier"
 name = "Ciphas Barrier"
-duration_secs = 25.0
+duration_secs = 47.0
 color = [150, 0, 150, 255]
 icon_ability_id = 2989877058600960
-difficulties = ["story", "veteran", "master"]
+difficulties = ["master"]
+window_gcds = 3
 
 [boss.timer.trigger]
-type = "effect_applied"
-effects = [3014637545062400, 3021840205217792]
+type = "effect_removed"
+effects = [2989877058600960]
 
 [boss.timer.cancel_trigger]
 type = "any_of"
@@ -244,12 +258,29 @@ type = "phase_entered"
 phase_id = "dg_ciphas"
 
 [[boss.timer]]
+id = "dg_lightning_field"
+name = "Lightning Field"
+duration_secs = 18.0
+color = [140, 0, 255, 255]
+icon_ability_id = 3014637545062400
+difficulties = ["master"]
+
+[boss.timer.trigger]
+type = "effect_removed"
+effects = [2989877058600960]
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "dg_ciphas"
+
+[[boss.timer]]
 id = "dg_lightning_field_explosion"
-name = "Lightning field explosion"
-duration_secs = 6.7
+name = "Field Explosion"
+duration_secs = 7.0
 color = [140, 0, 255, 255]
 icon_ability_id = 3014637545062400
 difficulties = ["master", "veteran", "story"]
+can_be_refreshed = false
 
 [boss.timer.trigger]
 type = "damage_taken"
@@ -258,7 +289,7 @@ abilities = [3014637545062400, 3021840205217792]
 # -- Ciphas phase --
 [[boss.timer]]
 id = "dg_choke_cs"
-name = "Choke"
+name = "Strangle"
 trigger = { type = "phase_entered", phase_id = "dg_ciphas" }
 duration_secs = 17.0
 color = [255, 128, 0, 255]
@@ -267,7 +298,7 @@ difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "dg_choke"
-name = "Choke"
+name = "Strangle"
 duration_secs = 31.0
 color = [255, 128, 0, 255]
 icon_ability_id = 3014620365193216
@@ -284,9 +315,50 @@ type = "phase_entered"
 phase_id = "dg_kelsara"
 
 [[boss.timer]]
+id = "dg_doom_cs"
+name = "Doom Start"
+display_text = "Doom"
+trigger = { type = "phase_entered", phase_id = "dg_ciphas" }
+duration_secs = 33.0
+color = [150, 0, 0, 255]
+icon_ability_id = 3014573120552960
+difficulties = ["veteran", "master"]
+window_gcds = 2
+
+[boss.timer.cancel_trigger]
+type = "effect_applied"
+effects = [3014573120552960, 3021681291427840]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Doom.mp3"
+
+[[boss.timer]]
+id = "dg_doom"
+name = "Doom"
+duration_secs = 33.0
+color = [150, 0, 0, 255]
+icon_ability_id = 3014573120552960
+difficulties = ["veteran", "master"]
+can_be_refreshed = true
+window_gcds = 2
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3014573120552960, 3021681291427840]
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "dg_kelsara"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Doom.mp3"
+
+[[boss.timer]]
 id = "dg_doom_hm"
-name = "Doom hm"
-display_text = "Doom on you"
+name = "Doom Veteran"
+display_text = "Doom On You"
 duration_secs = 24.0
 alert_on = "countdown"
 alert_countdown_secs = 3.0
@@ -305,8 +377,8 @@ phase_id = "dg_kelsara"
 
 [[boss.timer]]
 id = "dg_doom_nim"
-name = "Doom nim"
-display_text = "Doom on you"
+name = "Doom Master"
+display_text = "Doom On You"
 duration_secs = 34.0
 alert_on = "countdown"
 alert_countdown_secs = 3.0
@@ -325,7 +397,8 @@ phase_id = "dg_kelsara"
 
 [[boss.timer]]
 id = "dg_doom_sm"
-name = "Doom"
+name = "Doom Story"
+display_text = "Doom On You"
 trigger = { type = "effect_applied", effects = [3014573120552960, 3021681291427840] }
 duration_secs = 34.0
 alert_on = "countdown"
@@ -336,7 +409,7 @@ difficulties = ["story"]
 
 [[boss.timer]]
 id = "dg_vitality_ext"
-name = "Dropping circle"
+name = "Dropping Circle"
 is_alert = true
 color = [0, 222, 123, 255]
 icon_ability_id = 3014512991010816
@@ -349,7 +422,7 @@ target = "local_player"
 
 [[boss.timer]]
 id = "dg_circle_tracker_not_displayed"
-name = "Circle tracker, not displayed"
+name = "Circle Tracker"
 duration_secs = 10.0
 color = [0, 100, 0, 255]
 difficulties = ["master"]
@@ -362,7 +435,7 @@ effects = [3014512991011084, 3021612571951372]
 
 [[boss.timer]]
 id = "dg_at_12_circles"
-name = "At 12 circles"
+name = "12 Circles"
 is_alert = true
 color = [0, 150, 0, 255]
 difficulties = ["master"]
@@ -377,7 +450,7 @@ phase_ids = ["dg_ciphas"]
 
 [[boss.timer]]
 id = "dg_take_kelsara_away"
-name = "Take kelsara away"
+name = "Kel'sara Adds Soon"
 duration_secs = 30.0
 is_alert = true
 color = [255, 128, 0, 255]
@@ -408,7 +481,7 @@ selector = [3013344759906304]
 
 [[boss.timer]]
 id = "dg_1st_leech_soon"
-name = "1st leech soon"
+name = "Leech Soon"
 duration_secs = 30.0
 is_alert = true
 color = [150, 0, 255, 255]
@@ -418,6 +491,24 @@ difficulties = ["veteran", "master"]
 [boss.timer.trigger]
 type = "phase_entered"
 phase_id = "dg_kelsara"
+
+[[boss.timer]]
+id = "dg_leech_cs"
+name = "Leech Start"
+display_text = "Leech"
+trigger = { type = "phase_entered", phase_id = "dg_kelsara" }
+duration_secs = 8.5
+color = [150, 0, 255, 255]
+icon_ability_id = 3014530170880000
+difficulties = ["veteran", "master"]
+
+[boss.timer.cancel_trigger]
+type = "effect_applied"
+effects = [3014530170880000, 3021629751820288]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Leech.mp3"
 
 [[boss.timer]]
 id = "dg_leech"
@@ -449,7 +540,7 @@ effects = [3014530170880000, 3021629751820288]
 
 [[boss.timer]]
 id = "dg_overload"
-name = "Overload + marked"
+name = "Overload + Mark"
 duration_secs = 18.0
 color = [0, 150, 255, 255]
 icon_ability_id = 3014551645716480

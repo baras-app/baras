@@ -131,17 +131,25 @@ pub(super) async fn build_timer_data_with_audio(
         });
     }
 
-    // the boss's next cast: the model-driven bar closest to its zero, with every bar sharing its slot
-    let next_pick: Option<(u64, u8)> = interp_time.and_then(|t| {
+    // the boss's next cast on one overlay: the model-driven bar shown there closest to its zero, with
+    // every bar sharing its block
+    let next_pick = |target: TimerDisplayTarget| -> Option<(u64, u8)> {
+        let t = interp_time?;
         timer_mgr
             .active_timers()
             .into_iter()
-            .filter(|timer| timer.model && !timer.role_hidden && !timer.is_dropped())
+            .filter(|timer| timer.model && !timer.role_hidden && !timer.is_dropped() && timer.displays_on(target))
             .map(|timer| (timer.shown_remaining_secs(t), timer))
-            .filter(|(left, timer)| *left <= baras_types::NEXT_PICK_SECS && timer.is_visible(*left))
+            .filter(|(left, timer)| {
+                *left <= baras_types::NEXT_PICK_SECS && (*left > 0.0 || timer.is_held(t)) && timer.is_visible(*left)
+            })
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, timer)| (bar_key(&timer.definition_id, timer.target_entity_id), timer.block))
-    });
+    };
+    let (next_a, next_b) = (
+        next_pick(TimerDisplayTarget::TimersA),
+        next_pick(TimerDisplayTarget::TimersB),
+    );
 
     for timer in timer_mgr.active_timers() {
         // Skip timers hidden by role filtering
@@ -184,13 +192,22 @@ pub(super) async fn build_timer_data_with_audio(
                 window_secs: timer.window_secs(),
                 dropped,
                 tie: timer.block,
-                next: next_pick.is_some_and(|(key, tie)| key == timer_key || (tie != 0 && tie == timer.block)),
+                next: false,
+            };
+            let is_next = |pick: Option<(u64, u8)>| {
+                pick.is_some_and(|(key, tie)| key == timer_key || (tie != 0 && tie == timer.block))
             };
             if timer.displays_on(TimerDisplayTarget::TimersA) {
-                entries_a.push(entry.clone());
+                entries_a.push(TimerEntry {
+                    next: is_next(next_a),
+                    ..entry.clone()
+                });
             }
             if timer.displays_on(TimerDisplayTarget::TimersB) {
-                entries_b.push(entry);
+                entries_b.push(TimerEntry {
+                    next: is_next(next_b),
+                    ..entry
+                });
             }
         }
 

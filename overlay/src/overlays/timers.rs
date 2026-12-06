@@ -164,6 +164,21 @@ const BLOCK_BORDER_WIDTH: f32 = 2.0;
 const BLOCK_INNER_OPACITY: f32 = 0.2;
 /// Baseline below a text's vertical centre, as a share of the font size
 const BASELINE_DROP: f32 = 0.35;
+/// An unsorted list has no blocks (their bars are not together): every bar keeps its own countdown
+/// and only the soonest of the next cast's bars is marked
+fn unblock(entries: &mut [TimerEntry]) {
+    let soonest = entries
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.next)
+        .min_by(|a, b| a.1.remaining_secs.total_cmp(&b.1.remaining_secs))
+        .map(|(i, _)| i);
+    for (i, e) in entries.iter_mut().enumerate() {
+        e.tie = 0;
+        e.next = soonest == Some(i);
+    }
+}
+
 /// Shared slots told apart in one frame (ids wrap past it)
 const TIE_SLOTS: usize = 16;
 /// The outline flashed as a timer enters its last seconds
@@ -327,6 +342,8 @@ impl TimerOverlay {
         // timers; rendering order is reversed below when stacking from bottom.
         if self.config.sort_by_remaining {
             sort_entries(&mut self.data.entries);
+        } else {
+            unblock(&mut self.data.entries);
         }
         self.start_flashes();
 
