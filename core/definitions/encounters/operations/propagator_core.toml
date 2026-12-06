@@ -162,31 +162,170 @@ target = "any"
 type = "phase_active"
 phase_ids = ["propagator_core_xr53_prime_directive"]
 
+# ─── Rotation: zero follows the boss model ───
+
 [[boss.timer]]
 id = "propagator_core_xr53_lethal_strike"
 name = "Lethal Strike"
 duration_secs = 31.5
+can_be_refreshed = true
+wait_for_ability = [4826160261234688]
 color = [28, 113, 216, 255]
 icon_ability_id = 4826160261234688
 difficulties = ["story", "veteran", "master"]
 display_target = "timers_a"
 
 [boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "combat_start"
+
+[[boss.timer.trigger.conditions]]
 type = "ability_cast"
-abilities = [4826160261234688]
+abilities = [4826160261234688, 4832241934925824]
 source = "any"
 target = "any"
 
-[boss.timer.cancel_trigger]
+[[boss.timer]]
+id = "propagator_core_xr53_prepare_for_harvest"
+name = "Prepare for Harvest"
+duration_secs = 18.0
+can_be_refreshed = true
+wait_for_ability = [4824914720718848]
+color = [134, 94, 60, 255]
+icon_ability_id = 4824914720718848
+difficulties = ["story", "veteran", "master"]
+display_target = "timers_a"
+
+[boss.timer.trigger]
 type = "any_of"
 
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
+[[boss.timer.trigger.conditions]]
+type = "combat_start"
 
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
+[[boss.timer.trigger.conditions]]
+type = "ability_cast"
+abilities = [4824914720718848, 4832241934925824]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "propagator_core_xr53_hungering_bite"
+name = "Hungering Bite"
+duration_secs = 22.5
+can_be_refreshed = true
+wait_for_ability = [4825975577640960]
+color = [237, 23, 93, 255]
+icon_ability_id = 4825876793393152
+difficulties = ["story", "veteran", "master"]
+display_target = "timers_a"
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "combat_start"
+
+[[boss.timer.trigger.conditions]]
+type = "ability_cast"
+abilities = [4825975577640960, 4832241934925824]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "propagator_core_xr53_acidic_rocketry"
+name = "Acidic Rocketry"
+duration_secs = 21.0
+can_be_refreshed = true
+wait_for_ability = [4827160988614656]
+color = [246, 211, 45, 255]
+icon_ability_id = 4827160988614656
+difficulties = ["story", "veteran", "master"]
+display_target = "timers_a"
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "combat_start"
+
+[[boss.timer.trigger.conditions]]
+type = "ability_cast"
+abilities = [4827160988614656, 4832241934925824]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "propagator_core_xr53_extraneous_expulsion"
+name = "Extraneous Expulsion"
+duration_secs = 27.5
+can_be_refreshed = true
+wait_for_ability = [4825717879603200]
+color = [255, 128, 0, 255]
+icon_ability_id = 4825717879603200
+difficulties = ["story", "veteran", "master"]
+display_target = "timers_a"
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "combat_start"
+
+[[boss.timer.trigger.conditions]]
+type = "ability_cast"
+abilities = [4825717879603200, 4832241934925824]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "propagator_core_xr53_hunting_grounds"
+name = "Hunting Grounds"
+duration_secs = 30.0
+can_be_refreshed = true
+wait_for_ability = [4828045751877632]
+color = [133, 19, 32, 255]
+icon_ability_id = 4828045751877632
+difficulties = ["veteran", "master"]
+display_target = "timers_a"
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "combat_start"
+
+[[boss.timer.trigger.conditions]]
+type = "ability_cast"
+abilities = [4828045751877632, 4832241934925824]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "propagator_core_xr53_prey_seeker"
+name = "Prey Seeker"
+duration_secs = 46.0
+can_be_refreshed = true
+wait_for_ability = [4829463091085312]
+color = [46, 194, 126, 255]
+icon_ability_id = 4829463091085312
+difficulties = ["story", "veteran", "master"]
+display_target = "timers_a"
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "combat_start"
+
+[[boss.timer.trigger.conditions]]
+type = "ability_cast"
+abilities = [4829463091085312, 4832241934925824]
+source = "any"
+target = "any"
+
+# ─── Stage clock and master adds ───
 
 [[boss.timer]]
 id = "propagator_core_xr53_lethal_strike_rc"
@@ -195,6 +334,46 @@ display_text = "Lethal Strike"
 duration_secs = 32.0
 color = [28, 113, 216, 255]
 icon_ability_id = 4826160261234688
+difficulties = ["story", "veteran", "master"]
+display_target = "none"
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [4832241934925824]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "propagator_core_xr53_1st_prime_directive"
+name = "1st Prime Directive"
+duration_secs = 120.0
+color = [129, 61, 156, 255]
+icon_ability_id = 4859643826274304
+difficulties = ["story", "veteran", "master"]
+display_target = "timers_a"
+
+[boss.timer.trigger]
+type = "combat_start"
+
+[[boss.timer]]
+id = "propagator_core_xr53_prime_directive"
+name = "Prime Directive"
+duration_secs = 118.0
+color = [129, 61, 156, 255]
+icon_ability_id = 4859643826274304
+difficulties = ["story", "veteran", "master"]
+display_target = "timers_a"
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "propagator_core_xr53_lethal_strike_rc"
+
+[[boss.timer]]
+id = "propagator_core_xr53_recovery_ends"
+name = "Recovery Ends"
+duration_secs = 30.0
+color = [154, 153, 150, 255]
+icon_ability_id = 4832241934925824
 difficulties = ["story", "veteran", "master"]
 display_target = "timers_a"
 
@@ -248,395 +427,6 @@ type = "effect_removed"
 effects = [4861069755416832]
 source = "any"
 target = "any"
-
-[[boss.timer]]
-id = "propagator_core_xr53_1st_prime_directive"
-name = "1st Prime Directive"
-duration_secs = 120.0
-color = [129, 61, 156, 255]
-icon_ability_id = 4859643826274304
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[[boss.timer]]
-id = "propagator_core_xr53_prime_directive"
-name = "Prime Directive"
-duration_secs = 118.0
-color = [129, 61, 156, 255]
-icon_ability_id = 4859643826274304
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_lethal_strike_rc"
-
-[[boss.timer]]
-id = "propagator_core_xr53_prepare_for_harvest"
-name = "Prepare for Harvest"
-duration_secs = 18.0
-color = [134, 94, 60, 255]
-icon_ability_id = 4824914720718848
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4824914720718848]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
-
-[[boss.timer]]
-id = "propagator_core_xr53_hungering_bite"
-name = "Hungering Bite"
-duration_secs = 22.5
-color = [237, 23, 93, 255]
-icon_ability_id = 4825876793393152
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4825975577640960]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
-
-[[boss.timer]]
-id = "propagator_core_xr53_acidic_rocketry"
-name = "Acidic Rocketry"
-duration_secs = 21.0
-color = [246, 211, 45, 255]
-icon_ability_id = 4827160988614656
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4827160988614656]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
-
-[[boss.timer]]
-id = "propagator_core_xr53_extraneous_expulsion"
-name = "Extraneous Expulsion"
-duration_secs = 27.5
-color = [255, 128, 0, 255]
-icon_ability_id = 4825717879603200
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4825717879603200]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
-
-[[boss.timer]]
-id = "propagator_core_xr53_hunting_grounds"
-name = "Hunting Grounds"
-duration_secs = 30.0
-color = [133, 19, 32, 255]
-icon_ability_id = 4828045751877632
-difficulties = ["veteran", "master"]
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4828045751877632]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
-
-[[boss.timer]]
-id = "propagator_core_xr53_prey_seeker"
-name = "Prey Seeker"
-duration_secs = 46.0
-color = [46, 194, 126, 255]
-icon_ability_id = 4829463091085312
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4829463091085312]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
-
-# ─── Cycle start: combat start and the end of Recovery Protocol apply the same cooldown table ───
-
-[[boss.timer]]
-id = "propagator_core_xr53_recovery_ends"
-name = "Recovery Ends"
-duration_secs = 30.0
-color = [154, 153, 150, 255]
-icon_ability_id = 4832241934925824
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4832241934925824]
-source = "any"
-target = "any"
-
-[[boss.timer]]
-id = "propagator_core_xr53_extraneous_expulsion_cs"
-name = "Extraneous Expulsion Start"
-display_text = "Extraneous Expulsion"
-duration_secs = 7.5
-color = [255, 128, 0, 255]
-icon_ability_id = 4825717879603200
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-note = "First cast after combat start or Recovery Protocol. Earliest possible."
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "combat_start"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_recovery_ends"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "ability_cast"
-abilities = [4825717879603200]
-source = "any"
-target = "any"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
-
-[[boss.timer]]
-id = "propagator_core_xr53_hunting_grounds_cs"
-name = "Hunting Grounds Start"
-display_text = "Hunting Grounds"
-duration_secs = 15.0
-color = [133, 19, 32, 255]
-icon_ability_id = 4828045751877632
-difficulties = ["veteran", "master"]
-display_target = "timers_a"
-note = "First cast after combat start or Recovery Protocol. Earliest possible."
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "combat_start"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_recovery_ends"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "ability_cast"
-abilities = [4828045751877632]
-source = "any"
-target = "any"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
-
-[[boss.timer]]
-id = "propagator_core_xr53_acidic_rocketry_cs"
-name = "Acidic Rocketry Start"
-display_text = "Acidic Rocketry"
-duration_secs = 24.0
-color = [246, 211, 45, 255]
-icon_ability_id = 4827160988614656
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-note = "First cast after combat start or Recovery Protocol. Earliest possible."
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "combat_start"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_recovery_ends"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "ability_cast"
-abilities = [4827160988614656]
-source = "any"
-target = "any"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
-
-[[boss.timer]]
-id = "propagator_core_xr53_hungering_bite_cs"
-name = "Hungering Bite Start"
-display_text = "Hungering Bite"
-duration_secs = 25.0
-color = [237, 23, 93, 255]
-icon_ability_id = 4825876793393152
-difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
-note = "First cast after combat start or Recovery Protocol. Earliest possible."
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "combat_start"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_recovery_ends"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "ability_cast"
-abilities = [4825975577640960]
-source = "any"
-target = "any"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
-
-[[boss.timer]]
-id = "propagator_core_xr53_prey_seeker_soon"
-name = "Prey Seeker Soon"
-duration_secs = 30.0
-color = [46, 194, 126, 255]
-icon_ability_id = 4829463091085312
-difficulties = ["story", "veteran", "master"]
-display_target = "none"
-alert_on = "on_expire"
-alert_text = "Prey Seeker Soon"
-note = "No bar: the first cast after a cycle start varies by about 10s."
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "combat_start"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_recovery_ends"
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "ability_cast"
-abilities = [4829463091085312]
-source = "any"
-target = "any"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_1st_prime_directive"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "timer_expires"
-timer_id = "propagator_core_xr53_prime_directive"
 
 [[boss.timer]]
 id = "propagator_core_xr53_hungering_bite_alert"
