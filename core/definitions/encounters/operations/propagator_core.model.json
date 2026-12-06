@@ -456,7 +456,8 @@
      "gcd_set": 0.0,
      "min_range": 0.0,
      "requires": null,
-     "tags": null
+     "tags": null,
+     "off_gcd": true
     },
     {
      "id": 4832156035579904,
@@ -1287,7 +1288,8 @@
      "gcd_set": 0.0,
      "min_range": 0.0,
      "requires": null,
-     "tags": null
+     "tags": null,
+     "off_gcd": true
     },
     {
      "id": 4832156035579904,

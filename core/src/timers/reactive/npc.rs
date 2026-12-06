@@ -98,6 +98,10 @@ pub struct NpcModel {
     /// Per ability: when its cooldown group is free again
     group_free: Vec<f64>,
     busy_until: f64,
+    /// When an off-GCD ability is free: casts and channels, and no GCD past the default
+    off_gcd_until: f64,
+    /// `start_after` NPCs not dead yet; the last death restarts the opening delays
+    start_after: Vec<i64>,
     /// Abilities with no cooldown or condition (a saber swing), highest priority first: what the NPC
     /// swings in an idle gap
     fillers: Vec<usize>,
@@ -267,6 +271,7 @@ impl NpcModel {
                 }
             }
         }
+        let start_after = data.start_after.clone();
         let mut model = Self {
             active: vec![None; tag_fx.len()],
             last_cast: vec![None; abilities.len()],
@@ -280,6 +285,8 @@ impl NpcModel {
             rule_stages,
             tag_fx,
             busy_until: f64::NEG_INFINITY,
+            off_gcd_until: f64::NEG_INFINITY,
+            start_after,
             fillers,
             stage: 1,
             pending: Vec::new(),
@@ -426,6 +433,12 @@ impl NpcModel {
         if let Some((_, b)) = barrage_turn {
             lockout = hold(self.src(b));
         }
+        if let Some(i) = index {
+            let a = self.src(i);
+            self.off_gcd_until = self
+                .off_gcd_until
+                .max(t + (a.cast + a.channel).max(lockout.min(DEFAULT_LOCKOUT)));
+        }
         if takes_turn {
             self.busy_until = self.busy_until.max(t + lockout);
         }
@@ -499,6 +512,7 @@ impl NpcModel {
     /// Another NPC died: an add's death can fire a rule (Bonethrasher's Gamorrean ends the chase)
     pub fn on_npc_death(&mut self, t: f64, npc_id: i64, hp: f64) {
         self.advance(t, hp);
+        self.on_starter_death(t, npc_id);
         let data = Arc::clone(&self.data);
         for (i, rule) in data.rules.iter().enumerate() {
             if rule.on.kind == RuleKind::NpcDeath && rule.on.npcs.contains(&npc_id) {
@@ -506,6 +520,23 @@ impl NpcModel {
             }
         }
         self.advance(t, hp);
+    }
+
+    /// The death of a `start_after` NPC; the last one starts the opening delays (tag effects on at
+    /// combat start) over from `t`. Returns whether it was one of them.
+    pub fn on_starter_death(&mut self, t: f64, npc_id: i64) -> bool {
+        let Some(at) = self.start_after.iter().position(|&n| n == npc_id) else {
+            return false;
+        };
+        self.start_after.swap_remove(at);
+        if self.start_after.is_empty() {
+            for (i, e) in self.data.tag_effects.iter().enumerate() {
+                if e.at_start {
+                    self.active[i] = Some(t);
+                }
+            }
+        }
+        true
     }
 
     /// A logged ApplyEffect / RemoveEffect on this NPC. Returns whether the model used it: only the
@@ -538,7 +569,9 @@ impl NpcModel {
         {
             let a = self.src(i);
             if a.channel > 0.0 && t < cast_at + a.cast + a.channel - JITTER && self.busy_until > t {
+                let off_gcd_end = t.max(cast_at + a.lockout.min(DEFAULT_LOCKOUT));
                 self.busy_until = (t + a.end_gcd).max(cast_at + a.lockout);
+                self.off_gcd_until = self.off_gcd_until.min(off_gcd_end);
                 used = true;
             }
         }
@@ -553,6 +586,16 @@ impl NpcModel {
         match self.barrage {
             Some((end, b)) if allowed(self.src(b), self.stage) => self.busy_until.max(end + hold(self.src(b))),
             _ => self.busy_until,
+        }
+    }
+
+    /// An ability with no GCD field in the data waits out a cast or channel but no GCD longer than the
+    /// default (Ruugar's Land Mine 1.7-6.0s into Hostage's 8s lockout, while Dart and Jet Boost wait 8.0)
+    fn free_for(&self, a: &AbilityData) -> f64 {
+        match self.barrage {
+            Some((_, b)) if allowed(self.src(b), self.stage) => self.free_at(),
+            _ if a.off_gcd => self.off_gcd_until,
+            _ => self.free_at(),
         }
     }
 
@@ -622,7 +665,7 @@ impl NpcModel {
             None => last.map_or(now, |t| t + a.cast + a.cd),
         }
         .max(self.group_free[index]);
-        let t = self.mode_ready(index, now.max(self.free_at()).max(off_cooldown));
+        let t = self.mode_ready(index, now.max(self.free_for(a)).max(off_cooldown));
         if t.is_finite() {
             self.mode_ready(index, self.past_switches(t))
         } else {

@@ -657,3 +657,20 @@ fn idle_turn_starts_late_by_the_measured_delay() {
     // A is ready at 30; B's turn at 22.0 is long over
     assert_eq!(time(&mut m, A, 3.0), Some(30.5));
 }
+
+#[test]
+fn off_gcd_ability_skips_a_long_gcd_but_not_a_channel() {
+    // Ruugar: Hostage's 8s GCD holds Dart, not Land Mine (no GCD field); Cull's channel holds both
+    let mut m = started(json!({"abilities": [
+        with(ab(A, 30, 10.0), json!({"off_gcd": true})),
+        ab(B, 40, 10.0),
+        with(ab(H, 10, 60.0), json!({"lockout": 8.0})),
+        with(ab(X, 20, 20.0), json!({"channel": 3.0})),
+    ]}));
+    m.on_cast(0.0, H, 100.0);
+    assert_eq!(time(&mut m, A, 0.0), Some(1.5));
+    assert_eq!(time(&mut m, B, 0.0), Some(8.0));
+    m.on_cast(25.0, B, 100.0); // on cooldown past the channel's end: no push
+    m.on_cast(30.0, X, 100.0);
+    assert_eq!(time(&mut m, A, 30.0), Some(33.0));
+}

@@ -1608,6 +1608,7 @@ name = "Jet Boost 1st"
 display_text = "Jet Boost"
 trigger = { type = "phase_entered", phase_id = "coratanni_ruugar" }
 duration_secs = 15.0
+wait_for_ability = [3514734947074048]
 color = [224, 113, 33, 255]
 icon_ability_id = 3514734947074048
 difficulties = ["veteran"]
@@ -1618,6 +1619,7 @@ name = "Grapple 1st"
 display_text = "Grapple"
 trigger = { type = "phase_entered", phase_id = "coratanni_ruugar" }
 duration_secs = 15.0
+wait_for_ability = [3378185051832320]
 color = [13, 103, 51, 255]
 difficulties = ["veteran"]
 
@@ -1627,6 +1629,7 @@ name = "Death Mouse 1st"
 display_text = "Death Mouse"
 trigger = { type = "phase_entered", phase_id = "coratanni_ruugar" }
 duration_secs = 22.0
+wait_for_ability = [3438825695084544]
 color = [28, 184, 20, 255]
 difficulties = ["veteran"]
 
@@ -1636,18 +1639,20 @@ name = "Cull 1st"
 display_text = "Cull"
 trigger = { type = "phase_entered", phase_id = "coratanni_ruugar" }
 duration_secs = 30.0
+wait_for_ability = [3438778450444288]
 color = [25, 114, 194, 255]
 icon_ability_id = 3438778450444288
 difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "coratanni_focus_hostage_1st"
-name = "Focus + Hostage 1st"
-display_text = "Focus + Hostage"
+name = "Focus 1st"
+display_text = "Focus"
 trigger = { type = "phase_entered", phase_id = "coratanni_ruugar" }
 duration_secs = 40.0
-color = [224, 33, 29, 255]
-icon_ability_id = 3438765565542400
+wait_for_ability = [3438829990051840]
+color = [141, 29, 224, 255]
+icon_ability_id = 3438829990051840
 difficulties = ["veteran"]
 
 [[boss.timer]]
@@ -1666,7 +1671,9 @@ effects = [3438765565542666]
 id = "coratanni_jet_boost"
 name = "Jet Boost"
 trigger = { type = "ability_cast", abilities = [3514734947074048] }
-duration_secs = 15.6
+duration_secs = 30.0
+can_be_refreshed = true
+wait_for_ability = [3514734947074048]
 color = [224, 113, 33, 255]
 icon_ability_id = 3514734947074048
 difficulties = ["veteran"]
@@ -1676,6 +1683,8 @@ id = "coratanni_grapple"
 name = "Grapple"
 trigger = { type = "ability_cast", abilities = [3378185051832320] }
 duration_secs = 30.0
+can_be_refreshed = true
+wait_for_ability = [3378185051832320]
 color = [13, 103, 51, 255]
 difficulties = ["veteran"]
 
@@ -1684,6 +1693,8 @@ id = "coratanni_cull"
 name = "Cull"
 trigger = { type = "ability_cast", abilities = [3438778450444288] }
 duration_secs = 20.0
+can_be_refreshed = true
+wait_for_ability = [3438778450444288]
 color = [25, 114, 194, 255]
 icon_ability_id = 3438778450444288
 difficulties = ["veteran"]
@@ -1693,6 +1704,8 @@ id = "coratanni_death_mouse"
 name = "Death Mouse"
 trigger = { type = "ability_cast", abilities = [3438825695084544] }
 duration_secs = 20.0
+can_be_refreshed = true
+wait_for_ability = [3438825695084544]
 color = [28, 184, 20, 255]
 difficulties = ["veteran"]
 
@@ -1701,22 +1714,36 @@ id = "coratanni_focus"
 name = "Focus"
 trigger = { type = "ability_cast", abilities = [3438829990051840] }
 duration_secs = 40.0
+can_be_refreshed = true
+wait_for_ability = [3438829990051840]
 color = [141, 29, 224, 255]
 difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "coratanni_hostage"
 name = "Hostage"
-trigger = { type = "ability_cast", abilities = [3438765565542400] }
 duration_secs = 60.0
+can_be_refreshed = true
+wait_for_ability = [3438765565542400]
 color = [219, 26, 24, 255]
 icon_ability_id = 3438765565542400
 difficulties = ["veteran"]
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "phase_entered"
+phase_id = "coratanni_ruugar"
+
+[[boss.timer.trigger.conditions]]
+type = "ability_cast"
+abilities = [3438765565542400]
 
 [[boss.timer]]
 id = "coratanni_cant_grapple"
 name = "Can't Grapple"
 trigger = { type = "ability_cast", abilities = [3441853647028224] }
-duration_secs = 5.0
+duration_secs = 6.0
 color = [13, 103, 51, 255]
 difficulties = ["veteran"]

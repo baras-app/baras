@@ -27,6 +27,9 @@ pub struct NpcData {
     /// With `ties`: an equal-priority ability ready within this many seconds after a turn starts is
     /// in that turn's pick (the turn's time is known only to within the filler swing in progress)
     pub tie_window: f64,
+    /// NPC class ids whose deaths start this NPC's combat (a script sets it on them when they are all
+    /// dead: Ruugar after the bridge crew); its opening delays run from the last of these deaths
+    pub start_after: Vec<i64>,
 }
 
 /// `"forward"` in the model file: `true`, `false` or `"master"` (master mode only)
@@ -98,6 +101,8 @@ pub struct AbilityData {
     /// Seconds from the cast line a GlobalCooldown action of its effects keeps the caster busy
     pub gcd_set: f64,
     pub gcd_missing: bool,
+    /// No GCD field at all in the data: no GCD longer than the default holds it, only casts and channels
+    pub off_gcd: bool,
     /// Busy this long after its channel effect is ended early
     pub end_gcd: f64,
     pub min_range: f64,
@@ -127,6 +132,7 @@ impl Default for AbilityData {
             gate: None,
             gcd_set: 0.0,
             gcd_missing: false,
+            off_gcd: false,
             end_gcd: 0.0,
             min_range: 0.0,
             requires: None,

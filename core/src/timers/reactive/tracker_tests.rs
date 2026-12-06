@@ -367,3 +367,58 @@ fn a_cast_from_an_npc_the_model_does_not_know_restarts_the_bar_like_a_fixed_time
     assert_eq!(m.active_timers().first().map(|t| t.started_at), Some(at(10.0)));
     assert_eq!(end_of(&m), Some(at(40.0)));
 }
+
+#[test]
+fn an_npc_started_by_deaths_runs_its_clocks_from_the_last_one() {
+    // Ruugar: the script sets him on the raid when the last bridge crew dies, before players see him
+    let npc = json!({
+        "abilities": [{"id": A, "prio": 50, "cd": 30.0, "lockout": 1.5,
+                       "tags": {"requires": [], "blocked": [{"tag": "d", "on": "caster", "count": 1}]}}],
+        "tag_effects": [{"effect": 9, "tags": ["d"], "duration": 15.0, "at_start": true}],
+        "start_after": [70, 71],
+    });
+    let models: AreaModels = [(NPC, Arc::new(serde_json::from_value(npc).unwrap()))]
+        .into_iter()
+        .collect();
+    let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect()).unwrap();
+    let death = |npc_id: i64, secs: f64| GameSignal::EntityDeath {
+        entity_id: npc_id * 10,
+        entity_type: EntityType::Npc,
+        npc_id,
+        entity_name: String::new(),
+        killer_id: 0,
+        timestamp: at(secs),
+    };
+    tracker.observe(&death(70, 196.0), Some(t0()), false);
+    tracker.observe(&death(71, 198.5), Some(t0()), false);
+    let seen = GameSignal::NpcFirstSeen {
+        entity_id: 7,
+        npc_id: NPC,
+        entity_name: String::new(),
+        timestamp: at(200.0),
+    };
+    tracker.observe(&seen, Some(t0()), false);
+    assert_eq!(tracker.forecast(&[A as u64], at(200.0)), Forecast::At(at(213.5)));
+}
+
+#[test]
+fn an_npc_joining_late_starts_its_clocks_when_first_seen() {
+    // Ruugar joins minutes into the pull: his 15s opening delay runs from his first line
+    let npc = json!({
+        "abilities": [{"id": A, "prio": 50, "cd": 30.0, "lockout": 1.5,
+                       "tags": {"requires": [], "blocked": [{"tag": "d", "on": "caster", "count": 1}]}}],
+        "tag_effects": [{"effect": 9, "tags": ["d"], "duration": 15.0, "at_start": true}],
+    });
+    let models: AreaModels = [(NPC, Arc::new(serde_json::from_value(npc).unwrap()))]
+        .into_iter()
+        .collect();
+    let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect()).unwrap();
+    let seen = GameSignal::NpcFirstSeen {
+        entity_id: 7,
+        npc_id: NPC,
+        entity_name: String::new(),
+        timestamp: at(200.0),
+    };
+    assert!(tracker.observe(&seen, Some(t0()), false));
+    assert_eq!(tracker.forecast(&[A as u64], at(200.0)), Forecast::At(at(215.0)));
+}
