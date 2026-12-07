@@ -18,6 +18,7 @@ use baras_core::boss::{
     load_bosses_from_file, load_bosses_with_custom, load_bosses_with_custom_legacy, load_bosses_with_paths,
     merge_boss_definition, opted_out_edit_target, save_bosses_to_file, save_bosses_to_file_with_area,
 };
+use baras_core::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
 use baras_core::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
 
 use crate::service::ServiceHandle;
@@ -1630,13 +1631,14 @@ pub struct ExportResult {
     pub is_bundled: bool,
 }
 
-/// Export user-customized encounter definition(s) as a TOML string.
-/// For bundled areas, exports only the `_custom.toml` overlay content.
-/// For user areas, exports the file as-is.
+/// Export user-customized encounter definition(s) as a TOML string, with the player's timer
+/// preferences folded in. For bundled areas: the `_custom.toml` overlay content plus every bundled
+/// timer the player set preferences on. For user areas: the file.
 /// Returns Err if there are no user customizations to export.
 #[tauri::command]
 pub async fn export_encounter_toml(
     app_handle: AppHandle,
+    service: State<'_, ServiceHandle>,
     boss_id: Option<String>,
     file_path: String,
 ) -> Result<ExportResult, String> {
@@ -1647,15 +1649,22 @@ pub async fn export_encounter_toml(
 
     let is_bundled = get_custom_path_if_bundled(&path, &app_handle).is_some();
 
+    let prefs = load_timer_preferences();
     let mut bosses = if let Some(custom_path) = get_custom_path_if_bundled(&path, &app_handle) {
-        // Bundled area — only export custom overlay content
-        if !custom_path.exists() {
-            return Err("No custom definitions to export".to_string());
-        }
-        load_bosses_from_file(&custom_path)?
+        // Bundled area — custom overlay content plus the bundled timers carrying preferences
+        let mut bosses = match custom_path.exists() {
+            true => load_bosses_from_file(&custom_path)?,
+            false => Vec::new(),
+        };
+        let bundled = load_bosses_with_custom_legacy(&path, None, opted_out(&service)).unwrap_or_default();
+        super::timer_prefs_edit::fold_prefs_for_export(&mut bosses, &bundled, &prefs, boss_id.as_deref());
+        bosses
     } else {
         // User area — export file directly
-        load_bosses_from_file(&path)?
+        let mut bosses = load_bosses_from_file(&path)?;
+        let own = bosses.clone();
+        super::timer_prefs_edit::fold_prefs_for_export(&mut bosses, &own, &prefs, None);
+        bosses
     };
 
     if let Some(ref id) = boss_id {
@@ -1995,18 +2004,37 @@ pub async fn import_encounter_toml(
         }
         Some(ref tp) => {
             let file_path = PathBuf::from(tp);
-            let write_path = if let Some(custom_path) = get_custom_path_if_bundled(&file_path, &app_handle) {
-                // Bundled area → merge into _custom.toml
-                custom_path
-            } else {
-                file_path.clone()
-            };
+            let custom_path = get_custom_path_if_bundled(&file_path, &app_handle);
+            let mut imported = config.bosses;
+            if custom_path.is_some() {
+                // Bundled area: cosmetic values become preferences, structural edits merge below
+                let bundled = load_bosses_with_custom_legacy(&file_path, None, opted_out(&service)).unwrap_or_default();
+                let history = get_bundled_encounters_dir(&app_handle)
+                    .and_then(|d| TimerHistory::load(&d.join(TIMER_HISTORY_FILE)).ok())
+                    .unwrap_or_default();
+                let mut prefs = load_timer_preferences();
+                if super::timer_prefs_edit::split_import(&mut imported, &bundled, &history, &mut prefs) > 0 {
+                    if let Some(prefs_path) = timer_preferences_path() {
+                        super::timer_prefs_edit::backup_before_import(&prefs_path)?;
+                    }
+                    save_timer_preferences(&prefs)?;
+                    super::timer_prefs_edit::push_to_session(&service, prefs).await;
+                }
+                imported.retain(|b| !is_bare_boss_entry(b));
+            }
+            // Bundled area → merge into _custom.toml
+            let write_path = custom_path.unwrap_or_else(|| file_path.clone());
+            if imported.is_empty() {
+                let _ = service.reload_timer_definitions().await;
+                return Ok(());
+            }
+            super::timer_prefs_edit::backup_before_import(&write_path)?;
 
             // Load existing bosses from write target
             let mut existing_bosses = load_bosses_for_edit(&write_path)?;
 
             // Merge each imported boss
-            for imported_boss in config.bosses {
+            for imported_boss in imported {
                 if let Some(existing) = existing_bosses.iter_mut().find(|b| b.id == imported_boss.id) {
                     merge_boss_definition(existing, imported_boss);
                 } else {

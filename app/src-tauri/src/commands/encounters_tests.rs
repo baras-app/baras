@@ -86,3 +86,80 @@ fn own_timer_sets_no_cosmetic_preference() {
     apply_timer_edit_prefs(&mut prefs, "k", None, &edited);
     assert!(prefs.get("k").is_none_or(|p| !p.has_cosmetic()));
 }
+
+// ─── Export / import ───────────────────────────────────────────────────────
+
+use crate::commands::timer_prefs_edit::{backup_before_import, fold_prefs_for_export, split_import};
+use baras_core::timers::history::TimerHistory;
+use baras_core::timers::{TimerPreference, boss_timer_key};
+
+fn bundled_bosses(name: &str) -> Vec<BossEncounterDefinition> {
+    load_bosses_from_file(&setup(name).0).unwrap()
+}
+
+fn key() -> String {
+    boss_timer_key("Op", "B", "t")
+}
+
+#[test]
+fn export_includes_preferences_of_bundled_timers() {
+    let bundled = bundled_bosses("export");
+    let mut prefs = TimerPreferences::new();
+    prefs.set(
+        key(),
+        TimerPreference {
+            color: Some([0, 0, 255, 255]),
+            ..Default::default()
+        },
+    );
+    let mut exported = Vec::new();
+    fold_prefs_for_export(&mut exported, &bundled, &prefs, None);
+    assert_eq!(exported.len(), 1);
+    assert_eq!(exported[0].timers[0].id, "t");
+    assert_eq!(exported[0].timers[0].color, [0, 0, 255, 255]);
+}
+
+#[test]
+fn import_cosmetic_only_sets_prefs_without_custom_copy() {
+    let bundled = bundled_bosses("import_cosmetic");
+    let mut imported = bundled.clone();
+    imported[0].timers[0].color = [0, 0, 255, 255];
+    let mut prefs = TimerPreferences::new();
+    split_import(&mut imported, &bundled, &TimerHistory::default(), &mut prefs);
+    assert!(imported[0].timers.is_empty());
+    assert_eq!(prefs.get(&key()).unwrap().color, Some([0, 0, 255, 255]));
+}
+
+#[test]
+fn import_older_shipped_structure_not_pinned() {
+    let bundled = bundled_bosses("import_older");
+    let mut old = bundled.clone();
+    old[0].timers[0].duration_secs = 8.0;
+    old[0].timers[0].color = [0, 255, 0, 255];
+    let mut history = TimerHistory::default();
+    history.add("b", &old[0].timers[0]);
+    let mut prefs = TimerPreferences::new();
+    split_import(&mut old, &bundled, &history, &mut prefs);
+    assert!(old[0].timers.is_empty(), "an old shipped version is not a player edit");
+    assert!(prefs.get(&key()).is_none());
+}
+
+#[test]
+fn import_structural_edit_kept() {
+    let bundled = bundled_bosses("import_struct");
+    let mut imported = bundled.clone();
+    imported[0].timers[0].duration_secs = 99.0;
+    let mut prefs = TimerPreferences::new();
+    split_import(&mut imported, &bundled, &TimerHistory::default(), &mut prefs);
+    assert_eq!(imported[0].timers[0].duration_secs, 99.0);
+}
+
+#[test]
+fn import_backs_up_before_write() {
+    let (bundled, custom) = setup("import_backup");
+    assert_eq!(backup_before_import(&custom).unwrap(), None, "nothing to back up yet");
+    fs::write(&custom, "x = 1\n").unwrap();
+    let backup = backup_before_import(&custom).unwrap().unwrap();
+    assert_eq!(fs::read_to_string(&backup).unwrap(), "x = 1\n");
+    assert!(backup.starts_with(bundled.parent().unwrap()));
+}
