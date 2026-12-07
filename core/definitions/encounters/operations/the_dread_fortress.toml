@@ -399,7 +399,7 @@ reset_on = { type = "timer_started", timer_id = "draxus_escape" }
 id = "draxus_grenade"
 name = "Grenade"
 trigger = { type = "ability_cast", abilities = [3289043005603840] }
-cancel_trigger = { type = "timer_expires", timer_id = "draxus_escape" }
+cancel_trigger = { type = "timer_started", timer_id = "draxus_escape" }
 icon_ability_id = 3289043005603840
 duration_secs = 15.0
 can_be_refreshed = true
@@ -445,6 +445,21 @@ trigger = { type = "any_of", conditions = [
     "Draxus",
   ] },
 ] }
+
+[[boss.timer]]
+id = "draxus_threat_drop"
+name = "Threat Drop"
+alert_text = "Threat Drop"
+trigger = { type = "ability_cast", abilities = [3289038710636544] }
+icon_ability_id = 3289038710636544
+color = [150, 0, 0, 255]
+difficulties = ["veteran", "master"]
+roles = ["Tank"]
+is_alert = true
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/AgroDrop.mp3"
 
 [[boss.timer]]
 id = "draxus_w1"
@@ -758,24 +773,15 @@ ids = [3307678868701184]
 is_boss = false
 
 [[boss.timer]]
-id = "grobthok_pipe_smash_cs"
-name = "Pipe Smash"
-icon_ability_id = 3307601559289856
-trigger = { type = "combat_start" }
-duration_secs = 61.0
-color = [204, 182, 30, 255]
-difficulties = ["veteran", "master"]
-chains_to = "grobthok_pipe_smash"
-
-[boss.timer.audio]
-enabled = false
-file = "mechanic-sounds/PipeSmash.mp3"
-
-[[boss.timer]]
 id = "grobthok_pipe_smash"
 name = "Pipe Smash"
 icon_ability_id = 3307601559289856
-trigger = { type = "ability_cast", abilities = [3307601559289856] }
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3307601559289856] },
+  { type = "effect_applied", effects = [3286745198100762] },
+] }
+wait_for_ability = [3307601559289856]
 duration_secs = 63.0
 can_be_refreshed = true
 color = [204, 182, 30, 255]
@@ -804,6 +810,7 @@ file = "mechanic-sounds/Adds.mp3"
 id = "grobthok_adds"
 name = "Adds"
 trigger = { type = "ability_cast", abilities = [3307717523406848] }
+wait_for_ability = [3307717523406848]
 duration_secs = 25.0
 can_be_refreshed = true
 color = [25, 148, 13, 255]
@@ -833,6 +840,8 @@ file = "mechanic-sounds/Lava.mp3"
 id = "grobthok_lava_dot"
 name = "Mining Droid"
 trigger = { type = "ability_cast", abilities = [3294703772499968] }
+wait_for_ability = [3294703772499968]
+can_be_refreshed = true
 icon_ability_id = 3294703772500224
 duration_secs = 30.0
 show_at_secs = 15.0
@@ -862,7 +871,12 @@ file = "mechanic-sounds/Lava.mp3"
 [[boss.timer]]
 id = "grobthok_overhead_smash"
 name = "Overhead Smash"
-trigger = { type = "ability_cast", abilities = [3285993578823680] }
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3285993578823680] },
+  { type = "effect_applied", effects = [3286745198100762] },
+] }
+wait_for_ability = [3285993578823680]
+can_be_refreshed = true
 icon_ability_id = 3285993578823680
 duration_secs = 33.0
 show_at_secs = 15.0
@@ -876,7 +890,12 @@ file = "mechanic-sounds/Smash.mp3"
 [[boss.timer]]
 id = "grobthok_roar"
 name = "Roar"
-trigger = { type = "ability_cast", abilities = [3285997873790976] }
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3285997873790976] },
+  { type = "effect_applied", effects = [3286745198100762] },
+] }
+wait_for_ability = [3285997873790976]
+can_be_refreshed = true
 icon_ability_id = 3285997873790976
 duration_secs = 15.0
 color = [219, 28, 28, 255]
