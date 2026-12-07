@@ -29,6 +29,51 @@ ids = [3153571147153408, 3058837053505536, 3153575442120704, 3153558262251520]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities]]
+name = "Environmental Isolation Field Generator"
+ids = [3061740451397632]
+
+[[boss.entities]]
+name = "Voracious Xuvva"
+ids = [3120628747993088]
+
+[[boss.entities]]
+name = "Power Converter"
+ids = [3120950870540288]
+
+# -- Phases --
+
+[[boss.phases]]
+id = "dash_melee"
+name = "Melee"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3063806330667008, 3063810625634304, 3134548736999424, 3121285877989376] },
+] }
+
+[[boss.phases.conditions]]
+type = "not"
+condition = { type = "phase_active", phase_ids = ["dash_melee"] }
+
+[[boss.phases]]
+id = "dash_get_lost"
+name = "Get Lost"
+trigger = { type = "ability_cast", abilities = [3064046848835584] }
+
+# -- Counters --
+
+[[boss.counters]]
+id = "dash_sandstorm"
+name = "Sandstorm"
+increment_on = { type = "ability_cast" }
+
+[boss.counters.track_effect_stacks]
+effects = [3061684616822784]
+target = "local_player"
+aggregation = "max"
+
+# -- Timers --
+
 [[boss.timer]]
 id = "dash_xuvvas_1st"
 name = "Xuvvas CS"
@@ -37,15 +82,30 @@ trigger = { type = "combat_start" }
 duration_secs = 15.0
 color = [17, 153, 21, 255]
 difficulties = ["veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 
 [[boss.timer]]
 id = "dash_roode_xuvvas"
 name = "Xuvvas"
 display_text = "Adds"
 trigger = { type = "ability_cast", abilities = [3121285877989376] }
+cancel_trigger = { type = "phase_entered", phase_id = "dash_get_lost" }
 duration_secs = 20.0
 color = [17, 153, 21, 255]
 difficulties = ["veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
+
+[[boss.timer]]
+id = "dash_xuvvas_after_get_lost"
+name = "Xuvvas After Get Lost"
+display_text = "Adds"
+trigger = { type = "ability_cast", abilities = [3064046848835584] }
+duration_secs = 60.0
+window_gcds = 1
+show_at_secs = 20.0
+color = [17, 153, 21, 255]
+difficulties = ["veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 
 [[boss.timer]]
 id = "dash_roode_updraft_1st"
@@ -55,24 +115,43 @@ trigger = { type = "combat_start" }
 duration_secs = 30.0
 color = [219, 110, 32, 255]
 icon_ability_id = 3134548736999424
-difficulties = ["veteran", "master"]
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Updraft.mp3" }
 
 [[boss.timer]]
 id = "dash_groundshatter"
 name = "Groundshatter"
 trigger = { type = "ability_cast", abilities = [3063810625634304] }
+cancel_trigger = { type = "phase_entered", phase_id = "dash_get_lost" }
 duration_secs = 20.0
 color = [219, 32, 35, 255]
-difficulties = ["veteran", "master"]
+note = "Earliest possible. Shares a slot with Kick."
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/GroundShatter.mp3" }
 
 [[boss.timer]]
 id = "dash_roode_updraft"
 name = "Updraft"
 trigger = { type = "ability_cast", abilities = [3134548736999424] }
+cancel_trigger = { type = "phase_entered", phase_id = "dash_get_lost" }
 duration_secs = 30.0
 color = [219, 110, 32, 255]
 icon_ability_id = 3134548736999424
-difficulties = ["veteran", "master"]
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Updraft.mp3" }
+
+[[boss.timer]]
+id = "dash_updraft_after_get_lost"
+name = "Updraft After Get Lost"
+display_text = "Updraft"
+trigger = { type = "ability_cast", abilities = [3064046848835584] }
+duration_secs = 75.0
+window_gcds = 1
+show_at_secs = 20.0
+color = [219, 110, 32, 255]
+icon_ability_id = 3134548736999424
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Updraft.mp3" }
 
 [[boss.timer]]
 id = "dash_roode_kick"
@@ -86,9 +165,126 @@ trigger = { type = "any_of", conditions = [
     3063810625634304,
   ] },
 ] }
+cancel_trigger = { type = "phase_entered", phase_id = "dash_get_lost" }
 duration_secs = 8.0
 color = [39, 32, 219, 255]
-difficulties = ["veteran", "master"]
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Kick.mp3" }
+
+[[boss.timer]]
+id = "dash_shield_down_cs"
+name = "Shield Down CS"
+display_text = "Shield Down"
+trigger = { type = "combat_start" }
+duration_secs = 59.0
+show_at_secs = 20.0
+color = [32, 180, 219, 255]
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Shield Down.mp3" }
+
+[[boss.timer]]
+id = "dash_shield_down"
+name = "Shield Down"
+trigger = { type = "npc_appears", selector = ["Environmental Isolation Field Generator"] }
+conditions = [{ type = "not", condition = { type = "timer_time_remaining", timer_id = "dash_shield_down_cs", operator = "gte", value = 0.01 } }]
+duration_secs = 60.0
+show_at_secs = 20.0
+color = [32, 180, 219, 255]
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Shield Down.mp3" }
+
+[[boss.timer]]
+id = "dash_oil_sand"
+name = "Oil Sand"
+is_alert = true
+alert_text = "Oil Sand"
+trigger = { type = "ability_cast", abilities = [3064046848835584] }
+color = [160, 120, 40, 255]
+icon_ability_id = 3201331183484928
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "dash_get_lost"
+name = "Get Lost"
+trigger = { type = "ability_cast", abilities = [3064046848835584] }
+duration_secs = 10.5
+window_gcds = 1
+color = [170, 60, 200, 255]
+icon_ability_id = 3063857870274560
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Teleport.mp3" }
+
+[[boss.timer]]
+id = "dash_get_lost_alert"
+name = "Get Lost On Me"
+is_alert = true
+alert_text = "Get Lost"
+trigger = { type = "effect_applied", effects = [3063857870274822], target = "local_player" }
+color = [170, 60, 200, 255]
+icon_ability_id = 3063857870274560
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Teleport.mp3" }
+
+[[boss.timer]]
+id = "dash_core"
+name = "Shield Core"
+display_text = "Core"
+trigger = { type = "effect_applied", effects = [3067710455939072] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "npc_appears", selector = ["Environmental Isolation Field Generator"] },
+  { type = "effect_applied", effects = [3067710455939350] },
+] }
+duration_secs = 60.0
+color = [90, 220, 240, 255]
+icon_ability_id = 3067710455939072
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Shield.mp3" }
+
+[[boss.timer]]
+id = "dash_core_master"
+name = "Shield Core Master"
+display_text = "Core"
+trigger = { type = "effect_applied", effects = [3067710455939072] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "npc_appears", selector = ["Environmental Isolation Field Generator"] },
+  { type = "effect_applied", effects = [3067710455939350] },
+] }
+duration_secs = 30.0
+color = [90, 220, 240, 255]
+icon_ability_id = 3067710455939072
+difficulties = ["master"]
+audio = { enabled = false, file = "mechanic-sounds/Shield.mp3" }
+
+[[boss.timer]]
+id = "dash_core_expired"
+name = "Core Expired"
+is_alert = true
+alert_text = "Core Expired"
+trigger = { type = "effect_applied", effects = [3067710455939350], target = "local_player" }
+color = [90, 220, 240, 255]
+icon_ability_id = 3067710455939072
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "dash_sandstorm_stacks"
+name = "Sandstorm Stacks"
+is_alert = true
+alert_text = "Sandstorm 10 Stacks"
+trigger = { type = "counter_reaches", counter_id = "dash_sandstorm", value = 10 }
+color = [200, 150, 60, 255]
+icon_ability_id = 3061684616822784
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/sandstorm.mp3" }
+
+[[boss.timer]]
+id = "dash_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 540.0
+show_at_secs = 60.0
+color = [200, 0, 0, 255]
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Titan 6
@@ -121,13 +317,37 @@ trigger = { type = "combat_start" }
 [[boss.phases]]
 id = "titan_6_burn"
 name = "Burn"
-trigger = { type = "boss_hp_below", hp_percent = 20.0, boss = ["Titan 6"] }
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3154752263159808] },
+  { type = "boss_hp_below", hp_percent = 10.0, boss = ["Titan 6"] },
+] }
 
 [[boss.timer]]
 id = "titan_6_reposition"
 name = "Reposition"
 trigger = { type = "ability_cast", abilities = [3152269772062720] }
-duration_secs = 16.5
+duration_secs = 18.0
+color = [37, 216, 219, 255]
+icon_ability_id = 3152269772062720
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "titan_6_reposition_master"
+name = "Reposition Master"
+display_text = "Reposition"
+trigger = { type = "ability_cast", abilities = [3152269772062720] }
+duration_secs = 17.0
+color = [37, 216, 219, 255]
+icon_ability_id = 3152269772062720
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "titan_6_launch"
+name = "Launch"
+trigger = { type = "ability_cast", abilities = [3152119448207360] }
+cancel_trigger = { type = "phase_entered", phase_id = "titan_6_burn" }
+duration_secs = 65.0
+window_gcds = 1
 color = [37, 216, 219, 255]
 icon_ability_id = 3152269772062720
 difficulties = ["veteran", "master"]
@@ -138,14 +358,14 @@ name = "Huge Grenade"
 display_text = "Huge Grenade"
 trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
-  { type = "timer_expires", timer_id = "titan_6_reposition" },
+  { type = "ability_cast", abilities = [3152119448207360] },
 ] }
 cancel_trigger = { type = "phase_entered", phase_id = "titan_6_burn" }
-duration_secs = 45.0
+duration_secs = 46.5
+window_gcds = 1
 color = [169, 194, 25, 255]
 difficulties = ["veteran", "master"]
 icon_ability_id = 3064205762625536
-phase = ["titan_6_main"]
 show_at_secs = 10.0
 
 [[boss.timer]]
@@ -153,14 +373,13 @@ id = "titan_6_airstrike"
 name = "Airstrike"
 trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
-  { type = "timer_expires", timer_id = "titan_6_reposition" },
+  { type = "ability_cast", abilities = [3152119448207360] },
 ] }
 cancel_trigger = { type = "phase_entered", phase_id = "titan_6_burn" }
 duration_secs = 35.0
 color = [219, 28, 32, 255]
 icon_ability_id = 3064197172690944
 difficulties = ["veteran", "master"]
-phase = ["titan_6_main"]
 show_at_secs = 10.0
 
 [[boss.timer]]
@@ -168,14 +387,12 @@ id = "titan_6_lots_of_missiles"
 # orbs_id = "5699af46-0485-44a0-b813-eac71a94b1a1"
 name = "Lots of Missiles"
 display_text = "Missiles"
-trigger = { type = "any_of", conditions = [
-  { type = "combat_start" },
-  { type = "ability_cast", abilities = [
-    3153901859635200,
-  ] },
+trigger = { type = "ability_cast", abilities = [3153901859635200] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "titan_6_burn" },
+  { type = "ability_cast", abilities = [3152269772062720] },
 ] }
-cancel_trigger = { type = "phase_entered", phase_id = "titan_6_burn" }
-duration_secs = 40.0
+duration_secs = 40.5
 color = [224, 98, 24, 255]
 icon_ability_id = 3153901859635200
 difficulties = ["veteran", "master"]
@@ -186,12 +403,13 @@ id = "titan_6_kick_lom"
 name = "Kick + Missiles"
 trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
-  { type = "timer_expires", timer_id = "titan_6_reposition" },
+  { type = "ability_cast", abilities = [3152119448207360] },
 ] }
 duration_secs = 15.0
 cancel_trigger = { type = "phase_entered", phase_id = "titan_6_burn" }
 icon_ability_id = 3153901859635200
 difficulties = ["veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Kick.mp3" }
 
 [[boss.timer]]
 id = "titan_6_huge_grenade_b"
@@ -218,6 +436,16 @@ difficulties = ["veteran", "master"]
 type = "effect_applied"
 effects = [3064205762625536, 3255761304027441]
 target = "local_player"
+
+[[boss.timer]]
+id = "titan_6_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 440.0
+show_at_secs = 60.0
+color = [200, 0, 0, 255]
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Secret Boss: Hateful Entity
@@ -341,31 +569,44 @@ trigger = { type = "combat_start" }
 duration_secs = 15.0
 color = [10, 118, 21, 255]
 icon_ability_id = 3060692479377408
-difficulties = ["veteran", "master"]
+difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
 id = "thrasher_adds"
 name = "Adds"
-trigger = { type = "ability_cast", abilities = [3060692479377408] }
+trigger = { type = "ability_cast", abilities = [3060692479377408, 3262208049938432] }
 duration_secs = 45.0
+show_at_secs = 15.0
 color = [10, 118, 21, 255]
 icon_ability_id = 3060692479377408
-difficulties = ["veteran", "master"]
+difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
 id = "thrasher_firebug"
 name = "Firebug"
-trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [
-    3067100570583040,
-  ] },
-  { type = "ability_cast", abilities = [
-    3060692479377408,
-  ] },
-] }
+trigger = { type = "ability_cast", abilities = [3060692479377408] }
 duration_secs = 25.0
 color = [219, 91, 32, 255]
 difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "thrasher_firebug_nm"
+name = "Firebug Double Wave"
+display_text = "Firebug"
+trigger = { type = "ability_cast", abilities = [3262208049938432] }
+duration_secs = 6.0
+color = [219, 91, 32, 255]
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "thrasher_firebug_nm_2"
+name = "Firebug Double Wave 2"
+display_text = "Firebug"
+trigger = { type = "ability_cast", abilities = [3067100570583040] }
+conditions = [{ type = "timer_time_remaining", timer_id = "thrasher_knockback_360", operator = "gte", value = 0.01 }]
+duration_secs = 25.0
+color = [219, 91, 32, 255]
+difficulties = ["master"]
 
 [[boss.timer]]
 id = "thrasher_knockback_180"
@@ -380,7 +621,7 @@ difficulties = ["story", "veteran", "master"]
 id = "thrasher_knockback_360"
 name = "Knockback 360"
 trigger = { type = "ability_cast", abilities = [3262208049938432] }
-duration_secs = 8.5
+duration_secs = 9.0
 color = [33, 224, 220, 255]
 icon_ability_id = 3045857662337024
 difficulties = ["master"]
@@ -417,7 +658,7 @@ target = "any"
 [[boss.timer]]
 id = "thrasher_swipe"
 name = "Swipe"
-duration_secs = 10.0
+duration_secs = 10.5
 color = [237, 23, 93, 255]
 difficulties = ["story", "veteran", "master"]
 display_target = "timers_a"
@@ -437,7 +678,7 @@ target = "any"
 [[boss.timer]]
 id = "thrasher_singlewave_lockout"
 name = "Swipe & Stomp"
-duration_secs = 25.0
+duration_secs = 26.5
 color = [129, 61, 156, 255]
 difficulties = ["story", "veteran", "master"]
 display_target = "timers_a"
@@ -452,6 +693,7 @@ target = "any"
 id = "thrasher_doublewave_lockout"
 name = "Stomp"
 duration_secs = 38.0
+show_at_secs = 15.0
 color = [246, 211, 45, 255]
 difficulties = ["master"]
 display_target = "timers_a"
@@ -461,6 +703,38 @@ type = "ability_cast"
 abilities = [3262208049938432]
 source = "any"
 target = "any"
+
+[[boss.timer]]
+id = "thrasher_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 420.0
+show_at_secs = 60.0
+color = [200, 0, 0, 255]
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
+
+[[boss.timer]]
+id = "thrasher_enrage_master_8"
+name = "Enrage Master 8"
+display_text = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 300.0
+show_at_secs = 60.0
+color = [200, 0, 0, 255]
+difficulties = ["master_8"]
+audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
+
+[[boss.timer]]
+id = "thrasher_enrage_master_16"
+name = "Enrage Master 16"
+display_text = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 335.0
+show_at_secs = 60.0
+color = [200, 0, 0, 255]
+difficulties = ["master_16"]
+audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Operations Chief
@@ -486,15 +760,17 @@ id = "operations_chief_flash_bang"
 name = "Flash Bang"
 trigger = { type = "ability_cast", abilities = [3146325537325056] }
 duration_secs = 30.0
+show_at_secs = 10.0
 color = [130, 130, 130, 255]
 icon_ability_id = 3146325537325056
-difficulties = ["veteran", "master"]
+difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
 id = "operations_chief_terminate"
 name = "Terminate"
 trigger = { type = "ability_cast", abilities = [3146334127259648] }
 duration_secs = 24.0
+show_at_secs = 10.0
 color = [224, 28, 24, 255]
 icon_ability_id = 3146334127259648
 difficulties = ["master"]
@@ -502,20 +778,13 @@ difficulties = ["master"]
 [[boss.timer]]
 id = "operations_chief_explosive_probe"
 name = "Explosive Probe"
+display_text = "Probe + Turrets"
 trigger = { type = "ability_cast", abilities = [3146329832292352] }
 duration_secs = 32.0
+show_at_secs = 10.0
 color = [224, 88, 29, 255]
 icon_ability_id = 3146329832292352
-difficulties = ["veteran", "master"]
-
-[[boss.timer]]
-id = "operations_chief_turrets"
-name = "Turrets"
-trigger = { type = "ability_cast", abilities = [3158012143337472] }
-duration_secs = 32.0
-color = [214, 32, 206, 255]
-icon_ability_id = 3158012143337472
-difficulties = ["veteran", "master"]
+difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
 id = "operations_chief_impulse"
@@ -524,16 +793,51 @@ trigger = { type = "ability_cast", abilities = [2166591957499904] }
 duration_secs = 15.0
 color = [255, 200, 0, 255]
 icon_ability_id = 2166591957499904
-difficulties = ["veteran", "master"]
+difficulties = ["story", "veteran", "master"]
 
 [[boss.timer]]
 id = "operations_chief_thermal_grenade"
 name = "Thermal Grenade"
 trigger = { type = "ability_cast", abilities = [3145707062034432] }
 duration_secs = 20.0
+show_at_secs = 10.0
 color = [12, 133, 17, 255]
 icon_ability_id = 3145707062034432
-difficulties = ["veteran", "master"]
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "operations_chief_terminate_sv"
+name = "Terminate Story Veteran"
+display_text = "Terminate"
+trigger = { type = "ability_cast", abilities = [3146334127259648] }
+duration_secs = 43.0
+show_at_secs = 10.0
+color = [224, 28, 24, 255]
+icon_ability_id = 3146334127259648
+difficulties = ["story", "veteran"]
+
+[[boss.timer]]
+id = "operations_chief_enrage"
+name = "Enrage"
+trigger = { type = "target_set", selector = ["Operations Chief"], target = "any_player" }
+retrigger_lockout_secs = 600.0
+duration_secs = 180.0
+show_at_secs = 60.0
+color = [200, 0, 0, 255]
+difficulties = ["story", "veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
+
+[[boss.timer]]
+id = "operations_chief_enrage_master"
+name = "Enrage Master"
+display_text = "Enrage"
+trigger = { type = "target_set", selector = ["Operations Chief"], target = "any_player" }
+retrigger_lockout_secs = 600.0
+duration_secs = 150.0
+show_at_secs = 60.0
+color = [200, 0, 0, 255]
+difficulties = ["master"]
+audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 5: Olok the Shadow
@@ -577,10 +881,7 @@ selector = ["Wealthy Buyer"]
 [[boss.phases]]
 id = "olok_olok"
 name = "Olok"
-[boss.phases.start_trigger]
-type = "damage_taken"
-[boss.phases.start_trigger.source]
-selector = ["Olok the Shadow"]
+start_trigger = { type = "npc_appears", selector = ["Olok the Shadow"] }
 
 [[boss.timer]]
 id = "olok_the_shadow_stealthed"
@@ -716,11 +1017,29 @@ ids = [3054400352288768, 3032770896986112]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Heal"
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Rivals"
+difficulties = ["master"]
+
 [[boss.entities]]
 name = "Garr"
 ids = [3032753717116928, 3054408942223360]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Heal"
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Rivals"
+difficulties = ["master"]
 
 [[boss.entities]]
 name = "Tuchuk"
@@ -734,11 +1053,29 @@ ids = [
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Heal"
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Rivals"
+difficulties = ["master"]
+
 [[boss.entities]]
 name = "Sunder"
 ids = [3054404647256064, 3032766602018816]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Heal"
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Rivals"
+difficulties = ["master"]
 
 [[boss.phases]]
 id = "cartel_warlords_4_bosses"
@@ -788,11 +1125,21 @@ selector = ["Horic", "Sunder", "Garr", "Tuchuk"]
 type = "combat_end"
 
 [[boss.timer]]
+id = "cartel_warlords_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 420.0
+show_at_secs = 60.0
+color = [200, 0, 0, 255]
+difficulties = ["story", "veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
+
+[[boss.timer]]
 id = "cartel_warlords_horic_spray"
 name = "Horic Spray"
 trigger = { type = "ability_cast", abilities = [3126156370903040] }
 cancel_trigger = { type = "entity_death", selector = ["Horic"] }
-duration_secs = 15.0
+duration_secs = 15.5
 color = [255, 60, 100, 255]
 icon_ability_id = 3126156370903040
 difficulties = ["veteran", "master"]
@@ -802,7 +1149,7 @@ id = "cartel_warlords_horic_grenade"
 name = "Horic Grenade"
 trigger = { type = "ability_cast", abilities = [3126843565670400] }
 cancel_trigger = { type = "entity_death", selector = ["Horic"] }
-duration_secs = 15.0
+duration_secs = 15.5
 color = [25, 164, 48, 255]
 icon_ability_id = 3126843565670400
 difficulties = ["veteran", "master"]
@@ -810,7 +1157,7 @@ difficulties = ["veteran", "master"]
 [[boss.timer]]
 id = "cartel_warlords_cleanse_destroy_armor"
 name = "Cleanse (destroy armor)"
-duration_secs = 6.3
+duration_secs = 6.0
 color = [255, 128, 0, 255]
 icon_ability_id = 3283107360801024
 difficulties = ["master"]
@@ -835,7 +1182,7 @@ id = "cartel_warlords_garr_shivve"
 name = "Garr Shiv"
 trigger = { type = "ability_cast", abilities = [3129673949118464] }
 cancel_trigger = { type = "entity_death", selector = ["Garr"] }
-duration_secs = 11.0
+duration_secs = 11.5
 color = [150, 0, 0, 255]
 icon_ability_id = 3129673949118464
 difficulties = ["veteran", "master"]
@@ -845,7 +1192,7 @@ id = "cartel_warlords_sunder_fixate"
 name = "Sunder Fixate"
 trigger = { type = "ability_cast", abilities = [3239758255882240] }
 cancel_trigger = { type = "entity_death", selector = ["Sunder"] }
-duration_secs = 12.0
+duration_secs = 13.5
 color = [189, 169, 50, 255]
 icon_ability_id = 3239758255882240
 difficulties = ["veteran", "master"]
@@ -880,6 +1227,7 @@ color = [224, 29, 32, 255]
 icon_ability_id = 3145926105366528
 difficulties = ["master"]
 group_size = 8
+can_be_refreshed = true
 
 [[boss.timer]]
 id = "cartel_warlords_sunder_the_end_16m"
@@ -891,6 +1239,16 @@ color = [219, 31, 28, 255]
 icon_ability_id = 3145926105366528
 difficulties = ["master"]
 group_size = 16
+
+[[boss.timer]]
+id = "cartel_warlords_sunder_the_end_alert"
+name = "Sunder The End Alert"
+trigger = { type = "ability_cast", abilities = [3145926105366528] }
+is_alert = true
+alert_text = "The End"
+color = [224, 35, 33, 255]
+icon_ability_id = 3145926105366528
+difficulties = ["veteran", "master"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 7: Dread Master Styrak
