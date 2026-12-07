@@ -1140,7 +1140,7 @@ phase_id = "master_blaster_p2_t"
 [[boss.timer]]
 id = "master_blaster_ep_p1"
 name = "Explosive Probes"
-duration_secs = 26.0
+duration_secs = 25.0
 show_at_secs = 15.0
 can_be_refreshed = true
 color = [255, 128, 0, 255]
@@ -1169,7 +1169,7 @@ phase_id = "master_blaster_p2_t"
 [[boss.timer]]
 id = "master_blaster_rm_p1"
 name = "Rocket Mortar"
-duration_secs = 26.5
+duration_secs = 26.0
 show_at_secs = 15.0
 color = [238, 255, 0, 255]
 icon_ability_id = 3421916408840192
@@ -1449,6 +1449,7 @@ timer_id = "master_blaster_ep_p2_s"
 id = "master_blaster_rm_p2"
 name = "Rocket Mortar"
 duration_secs = 23.5
+window_gcds = 1.0
 show_at_secs = 15.0
 color = [255, 234, 0, 255]
 icon_ability_id = 3421916408840192
