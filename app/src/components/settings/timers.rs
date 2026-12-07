@@ -4,10 +4,13 @@ use baras_types::{MAX_TIMER_EMPHASIS_SECS, TIMER_FLASH_ENABLED};
 use dioxus::prelude::*;
 
 use crate::components::Slider;
-use crate::types::{OverlaySettings, TimerOverlayConfig};
+use crate::types::{LeadIn, OverlaySettings, TimerOverlayConfig};
 
 use super::draft::SettingsDraft;
-use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, FontScale, Group, ResetRow, Section};
+use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, FontScale, Group, ResetRow, Section, SelectRow};
+
+/// "Within" starts here when picked
+const DEFAULT_WITHIN_SECS: u16 = 15;
 
 /// Which of the timer overlays this tab edits
 #[derive(Clone, Copy, PartialEq)]
@@ -52,6 +55,37 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
             }
             Section { group: Group::Layout,
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
+            }
+            Section { group: Group::Content,
+                SelectRow {
+                    label: "Bar Lead-in",
+                    tooltip: "When bars appear. As designed: each timer's own lead-in. A lead-in you set on a timer in the encounter editor always wins.",
+                    value: match cfg.lead_in {
+                        LeadIn::AsDesigned => "designed",
+                        LeadIn::ShowAll => "all",
+                        LeadIn::Within(_) => "within",
+                    }.to_string(),
+                    options: vec![("designed", "As designed"), ("all", "Show all"), ("within", "Within…")],
+                    on_change: move |v: String| draft.edit(|s| {
+                        group.config_mut(s).lead_in = match v.as_str() {
+                            "all" => LeadIn::ShowAll,
+                            "within" => LeadIn::Within(DEFAULT_WITHIN_SECS),
+                            _ => LeadIn::AsDesigned,
+                        }
+                    }),
+                }
+                if let LeadIn::Within(secs) = cfg.lead_in {
+                    Slider {
+                        label: "Show Within",
+                        tooltip: "No bar appears earlier than this before zero. Bars that normally show from the start appear here.",
+                        value: secs as f64,
+                        min: 5.0,
+                        max: 60.0,
+                        step: 5.0,
+                        suffix: "s",
+                        on_change: move |v: f64| draft.edit(|s| group.config_mut(s).lead_in = LeadIn::Within(v as u16)),
+                    }
+                }
             }
             if TIMER_FLASH_ENABLED {
                 Section { group: Group::Content,

@@ -32,6 +32,17 @@ pub(super) async fn build_timer_data_with_audio(
 ) -> Option<TimerDataBundle> {
     use baras_core::timers::TimerDisplayTarget;
 
+    // each overlay's lead-in setting, read before the session locks
+    let lead_ins = {
+        let config = shared.config.read().await;
+        let o = &config.overlay_settings;
+        (o.timers_a_overlay.lead_in, o.timers_b_overlay.lead_in)
+    };
+    let lead_in = |target: TimerDisplayTarget| match target {
+        TimerDisplayTarget::TimersB => lead_ins.1,
+        _ => lead_ins.0,
+    };
+
     let session_guard = shared.session.read().await;
     let session = session_guard.as_ref()?;
     let session = session.read().await;
@@ -82,7 +93,9 @@ pub(super) async fn build_timer_data_with_audio(
             .filter(|timer| timer.model && !timer.role_hidden && !timer.is_dropped() && timer.displays_on(target))
             .map(|timer| (timer.shown_remaining_secs(t), timer))
             .filter(|(left, timer)| {
-                *left <= baras_types::NEXT_PICK_SECS && (*left > 0.0 || timer.is_held(t)) && timer.is_visible(*left)
+                *left <= baras_types::NEXT_PICK_SECS
+                    && (*left > 0.0 || timer.is_held(t))
+                    && lead_in(target).shows(*left, timer.show_at_secs, timer.show_at_from_pref)
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, timer)| (bar_key(&timer.definition_id, timer.target_entity_id), timer.block))
@@ -109,47 +122,41 @@ pub(super) async fn build_timer_data_with_audio(
             .icon_ability_id
             .and_then(|ability_id| icon_cache.and_then(|cache| cache.get_icon(ability_id)));
 
-        let total_secs = if timer.show_at_secs > 0.0 {
-            timer.show_at_secs
-        } else {
-            // the bar as shown: an absorbed forecast move must not rescale it
-            timer.shown_total_secs()
+        // Timers A / B: progress-bar entries for active timers inside each overlay's lead-in
+        if !(remaining > 0.0 || held || dropped) {
+            continue;
+        }
+        let is_next = |pick: Option<(u64, u8)>| {
+            pick.is_some_and(|(key, tie)| key == timer_key || (tie != 0 && tie == timer.block))
         };
-
-        // Timers A / B: progress-bar entries. Filtered to active, visible timers.
-        let bar_visible = (remaining > 0.0 || held || dropped) && timer.is_visible(remaining);
-        if bar_visible
-            && (timer.displays_on(TimerDisplayTarget::TimersA) || timer.displays_on(TimerDisplayTarget::TimersB))
-        {
-            let entry = TimerEntry {
+        for (target, entries, next) in [
+            (TimerDisplayTarget::TimersA, &mut entries_a, next_a),
+            (TimerDisplayTarget::TimersB, &mut entries_b, next_b),
+        ] {
+            let show_at = lead_in(target).show_at(timer.show_at_secs, timer.show_at_from_pref);
+            if !timer.displays_on(target) || !baras_core::timers::ActiveTimer::is_visible_at(remaining, show_at) {
+                continue;
+            }
+            entries.push(TimerEntry {
                 key: timer_key,
                 name: timer.name.clone(),
                 remaining_secs: remaining,
-                total_secs,
+                // a bar with a lead-in fills over it; else the bar as shown (an absorbed
+                // forecast move must not rescale it)
+                total_secs: if show_at > 0.0 {
+                    show_at
+                } else {
+                    timer.shown_total_secs()
+                },
                 color: timer.color,
                 icon_ability_id: timer.icon_ability_id,
-                icon,
+                icon: icon.clone(),
                 upcoming: held,
                 window_secs: timer.window_secs(),
                 dropped,
                 tie: timer.block,
-                next: false,
-            };
-            let is_next = |pick: Option<(u64, u8)>| {
-                pick.is_some_and(|(key, tie)| key == timer_key || (tie != 0 && tie == timer.block))
-            };
-            if timer.displays_on(TimerDisplayTarget::TimersA) {
-                entries_a.push(TimerEntry {
-                    next: is_next(next_a),
-                    ..entry.clone()
-                });
-            }
-            if timer.displays_on(TimerDisplayTarget::TimersB) {
-                entries_b.push(TimerEntry {
-                    next: is_next(next_b),
-                    ..entry
-                });
-            }
+                next: is_next(next),
+            });
         }
     }
 

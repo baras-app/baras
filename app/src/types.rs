@@ -57,6 +57,7 @@ pub use baras_types::{
     SortColumn,
     SortDirection,
     SoundCategory,
+    LeadIn,
     StackAggregation,
     TimerOverlayConfig,
     // Trigger type (shared across timers, phases, counters)
