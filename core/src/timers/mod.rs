@@ -19,6 +19,7 @@ use tracing;
 mod active;
 mod definition;
 mod error;
+pub mod history;
 mod manager;
 mod matching;
 mod preference_fields;
@@ -28,6 +29,8 @@ mod replay;
 mod shown;
 mod signal_handlers;
 
+#[cfg(test)]
+mod history_tests;
 #[cfg(test)]
 mod manager_tests;
 #[cfg(test)]
