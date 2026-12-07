@@ -864,6 +864,17 @@ impl TimerManager {
             self.last_fired.insert(key.clone(), timestamp);
         }
 
+        // A mover never shows a bar: it moves the end of the listed running timers, keeping their fill
+        if !def.moves_timer.is_empty() {
+            let end = timestamp + chrono::Duration::milliseconds((def.duration_secs * 1000.0) as i64);
+            for timer in self.active_timers.values_mut() {
+                if def.moves_timer.contains(&timer.definition_id) {
+                    timer.move_end(end, timestamp);
+                }
+            }
+            return;
+        }
+
         // Material fields (color, audio file) come from the definition.
         // Preferences only override visibility and audio on/off.
         let color = def.color;

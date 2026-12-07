@@ -57,6 +57,7 @@ fn default_timer(name: String) -> BossTimerDefinition {
         wait_for_ability: Vec::new(),
         hold_on_near_tie: false,
         window_gcds: None,
+        moves_timer: Vec::new(),
     }
 }
 

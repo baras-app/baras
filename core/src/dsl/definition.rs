@@ -752,6 +752,11 @@ pub struct BossTimerDefinition {
     /// Model-driven bars default to 1; a fixed timer draws one only when this is set
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window_gcds: Option<f32>,
+
+    /// Instead of showing its own bar, move the end of these running timers to now + this timer's
+    /// duration (a cast that fixes the timing late in a long bar). The moved bar keeps its fill
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moves_timer: Vec<String>,
 }
 
 impl BossTimerDefinition {
@@ -809,6 +814,7 @@ impl BossTimerDefinition {
             wait_for_ability: self.wait_for_ability.clone(),
             hold_on_near_tie: self.hold_on_near_tie,
             window_gcds: self.window_gcds,
+            moves_timer: self.moves_timer.clone(),
         }
     }
 }

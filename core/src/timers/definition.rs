@@ -203,6 +203,10 @@ pub struct TimerDefinition {
     /// Width of the outlined zone before the bar's zero, in boss GCDs (see the boss definition)
     #[serde(default)]
     pub window_gcds: Option<f32>,
+
+    /// Running timers whose end this one moves to now + its duration instead of showing its own bar
+    #[serde(default)]
+    pub moves_timer: Vec<String>,
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

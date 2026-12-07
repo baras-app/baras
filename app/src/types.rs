@@ -587,6 +587,9 @@ pub struct BossTimerDefinition {
     /// Outlined zone before the bar's zero, in boss GCDs (no editor control yet; kept on save)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window_gcds: Option<f32>,
+    /// Running timers whose end this one moves instead of showing a bar (no editor control yet; kept on save)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moves_timer: Vec<String>,
 }
 
 fn default_timer_color() -> [u8; 4] {
