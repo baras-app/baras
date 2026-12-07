@@ -689,14 +689,22 @@ impl NpcModel {
             // usable only while the gate ability's effect is up: the gate paces it, not its own cooldown
             let gate = self.by_id.get(&req.ability).copied();
             let opened = gate.and_then(|g| self.last_cast[g]);
-            let base = now.max(self.free_at());
+            // its cooldown group still holds it, unless the gate is a member (its own cast would close the
+            // window it opens: Corruptor Zero). Tyrans: a marker inside the Inferno group lock never casts
+            let group = match gate {
+                Some(g) if a.group_cd > 0.0 && self.src(g).group != a.group => self.group_free[index],
+                _ => f64::NEG_INFINITY,
+            };
+            let base = now.max(self.free_at()).max(group);
             if let Some(opened) = opened
                 && opened + req.window > base
                 && last.is_none_or(|used| used < opened)
             {
                 return base.max(opened);
             }
-            return gate.map_or(f64::INFINITY, |g| self.ready(g, now, hp) + hold(self.src(g)));
+            return gate.map_or(f64::INFINITY, |g| {
+                (self.ready(g, now, hp) + hold(self.src(g))).max(group)
+            });
         }
         if a.hp.is_some_and(|test| !test.passes(hp)) {
             return f64::INFINITY;

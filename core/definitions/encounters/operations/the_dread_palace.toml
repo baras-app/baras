@@ -59,6 +59,10 @@ value = 10
 type = "timer_expires"
 timer_id = "bestia_coming_down"
 
+[[boss.phases.conditions]]
+type = "not"
+condition = { type = "phase_active", phase_ids = ["bestisa_main", "bestia_plus_monsters", "bestia_phase_3_vm"] }
+
 [[boss.phases]]
 id = "bestia_plus_monsters"
 name = "Bestia and Monsters"
@@ -157,6 +161,10 @@ difficulties = ["veteran", "master"]
 show_at_secs = 30.0
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/BossActive.mp3"
+
 [boss.timer.trigger]
 type = "combat_start"
 
@@ -172,6 +180,12 @@ color = [200, 0, 0, 255]
 icon_ability_id = 3294841211453440
 difficulties = ["veteran", "master"]
 roles = []
+can_be_refreshed = true
+wait_for_ability = [3294841211453440]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/DreadStrike.mp3"
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -189,6 +203,10 @@ icon_ability_id = 3303139088269312
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Tentacles.mp3"
+
 [boss.timer.trigger]
 type = "combat_start"
 
@@ -202,6 +220,10 @@ icon_ability_id = 2025897418817536
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 [boss.timer.trigger]
 type = "timer_expires"
 timer_id = "bestia_tentacle_cs"
@@ -214,6 +236,12 @@ color = [236, 34, 142, 255]
 icon_ability_id = 3294106772045824
 difficulties = ["veteran", "master"]
 roles = []
+can_be_refreshed = true
+wait_for_ability = [3294102477078528]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Seed.mp3"
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -224,11 +252,16 @@ target = "any"
 [[boss.timer]]
 id = "bestia_dp"
 name = "Dread Pool"
-duration_secs = 5.0
-color = [255, 128, 0, 255]
+duration_secs = 6.0
+color = [150, 90, 255, 255]
 icon_ability_id = 3301524180566016
 difficulties = ["veteran", "master"]
 roles = []
+wait_for_ability = [3301519885598720]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/DreadPool.mp3"
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -239,6 +272,7 @@ target = "any"
 [[boss.timer]]
 id = "bestia_ds"
 name = "Dread Scream"
+enabled = false
 duration_secs = 30.0
 is_alert = true
 color = [255, 64, 0, 255]
@@ -246,6 +280,10 @@ icon_ability_id = 3302391763959808
 difficulties = ["veteran", "master"]
 display_targets = []
 roles = []
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Scream.mp3"
 
 [boss.timer.trigger]
 type = "counter_reaches"
@@ -260,6 +298,12 @@ color = [255, 235, 15, 255]
 icon_ability_id = 3294098182111232
 difficulties = ["veteran", "master"]
 roles = []
+can_be_refreshed = true
+wait_for_ability = [3294098182111232]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Despair.mp3"
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -277,6 +321,10 @@ icon_ability_id = 3294098182111232
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/TankSwap.mp3"
+
 [boss.timer.trigger]
 type = "effect_applied"
 effects = [3294098182111232]
@@ -291,6 +339,11 @@ color = [46, 220, 255, 255]
 icon_ability_id = 3297821918757188
 difficulties = ["veteran", "master"]
 roles = []
+repeats = 3
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Explosion.mp3"
 
 [boss.timer.trigger]
 type = "phase_entered"
@@ -303,9 +356,12 @@ operator = "gte"
 value = 1
 
 [boss.timer.cancel_trigger]
-type = "counter_reaches"
-counter_id = "bestia_tac"
-value = 0
+type = "any_of"
+conditions = [
+  { type = "counter_reaches", counter_id = "bestia_tac", value = 0 },
+  { type = "phase_entered", phase_id = "bestia_plus_monsters" },
+  { type = "phase_entered", phase_id = "bestia_phase_3_vm" },
+]
 
 [[boss.timer]]
 id = "bestia_add3"
@@ -315,6 +371,10 @@ color = [50, 200, 50, 255]
 icon_ability_id = 3294815441649664
 difficulties = ["veteran", "master"]
 roles = []
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Larvas.mp3"
 
 [boss.timer.trigger]
 type = "timer_expires"
@@ -329,6 +389,10 @@ icon_ability_id = 2025897418817536
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 [boss.timer.trigger]
 type = "timer_expires"
 timer_id = "bestia_add3"
@@ -341,6 +405,10 @@ color = [50, 200, 50, 255]
 icon_ability_id = 3303139088269312
 difficulties = ["veteran", "master"]
 roles = []
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Tentacles.mp3"
 
 [boss.timer.trigger]
 type = "timer_expires"
@@ -355,6 +423,10 @@ icon_ability_id = 3294815441649664
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Larvas.mp3"
+
 [boss.timer.trigger]
 type = "timer_expires"
 timer_id = "bestia_add5"
@@ -368,6 +440,10 @@ icon_ability_id = 2025897418817536
 difficulties = ["master"]
 show_at_secs = 30.0
 roles = []
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Phase3.mp3"
 
 [boss.timer.trigger]
 type = "combat_start"
@@ -386,6 +462,10 @@ difficulties = ["veteran"]
 show_at_secs = 30.0
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Phase3.mp3"
+
 [boss.timer.trigger]
 type = "combat_start"
 
@@ -403,6 +483,10 @@ difficulties = ["veteran", "master"]
 show_at_secs = 30.0
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
 [boss.timer.trigger]
 type = "combat_start"
 
@@ -414,6 +498,10 @@ color = [50, 200, 50, 255]
 icon_ability_id = 3297821918757167
 difficulties = ["veteran", "master"]
 roles = []
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [boss.timer.trigger]
 type = "any_of"
@@ -436,6 +524,10 @@ icon_ability_id = 2025897418817536
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 [boss.timer.trigger]
 type = "any_of"
 
@@ -455,6 +547,10 @@ color = [50, 200, 50, 255]
 icon_ability_id = 2025897418817536
 difficulties = ["veteran", "master"]
 roles = []
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [boss.timer.trigger]
 type = "any_of"
@@ -476,6 +572,10 @@ icon_ability_id = 2025897418817536
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 [boss.timer.trigger]
 type = "timer_expires"
 timer_id = "bestia_add8"
@@ -488,6 +588,10 @@ color = [50, 200, 50, 255]
 icon_ability_id = 2025897418817536
 difficulties = ["veteran", "master"]
 roles = []
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [boss.timer.trigger]
 type = "timer_expires"
@@ -502,6 +606,10 @@ icon_ability_id = 2025897418817536
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 [boss.timer.trigger]
 type = "timer_expires"
 timer_id = "bestia_add10"
@@ -515,6 +623,10 @@ icon_ability_id = 3303139088269312
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 [boss.timer.trigger]
 type = "timer_expires"
 timer_id = "bestia_add11"
@@ -527,6 +639,10 @@ color = [225, 0, 255, 255]
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Seed.mp3"
+
 [boss.timer.trigger]
 type = "effect_applied"
 effects = [3294106772045824]
@@ -534,208 +650,42 @@ source = "any"
 target = "local_player"
 
 [[boss.timer]]
-id = "bestia_f1"
-name = "Fling Monstrosity 1"
+id = "bestia_fling"
+name = "Fling"
 duration_secs = 25.0
 color = [0, 113, 219, 255]
 icon_ability_id = 3349894102253568
 difficulties = ["veteran", "master"]
 roles = []
+per_target = true
+can_be_refreshed = true
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Knockback.mp3"
 
 [boss.timer.trigger]
-type = "damage_taken"
+type = "ability_cast"
 abilities = [3349894102253568]
 source = "any"
 target = "any"
 
 [[boss.timer]]
-id = "bestia_f2"
-name = "Fling Monstrosity 2"
-duration_secs = 25.0
-color = [0, 113, 219, 255]
-icon_ability_id = 3349894102253568
-difficulties = ["veteran", "master"]
-roles = []
-
-[boss.timer.trigger]
-type = "damage_taken"
-abilities = [3349894102253568]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_f1"
-operator = "gte"
-value = 0.0
-
-[[boss.timer]]
-id = "bestia_f3"
-name = "Fling Monstrosity 3"
-duration_secs = 25.0
-color = [0, 113, 219, 255]
-icon_ability_id = 3349894102253568
-difficulties = ["veteran", "master"]
-roles = []
-
-[boss.timer.trigger]
-type = "damage_taken"
-abilities = [3349894102253568]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_f1"
-operator = "gte"
-value = 0.0
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_f2"
-operator = "gte"
-value = 0.0
-
-[[boss.timer]]
-id = "bestia_f4"
-name = "Fling Monstrosity 4"
-duration_secs = 25.0
-color = [0, 113, 219, 255]
-icon_ability_id = 3349894102253568
-difficulties = ["veteran", "master"]
-roles = []
-
-[boss.timer.trigger]
-type = "damage_taken"
-abilities = [3349894102253568]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_f1"
-operator = "gte"
-value = 0.0
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_f2"
-operator = "gte"
-value = 0.0
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_f3"
-operator = "gte"
-value = 0.0
-
-[[boss.timer]]
-id = "bestia_pm1"
-name = "Pulverize Monstrosity 1"
+id = "bestia_pulverize"
+name = "Pulverize"
 duration_secs = 12.0
 color = [255, 128, 0, 255]
 icon_ability_id = 3302993059381248
 difficulties = ["veteran", "master"]
 roles = []
+per_target = true
+can_be_refreshed = true
 
 [boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
 type = "ability_cast"
 abilities = [3302993059381248]
 source = "any"
 target = "any"
-
-[[boss.timer]]
-id = "bestia_pm2"
-name = "Pulverize Monstrosity 2"
-duration_secs = 12.0
-color = [255, 128, 0, 255]
-icon_ability_id = 3302993059381248
-difficulties = ["veteran", "master"]
-roles = []
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "ability_cast"
-abilities = [3302993059381248]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_pm1"
-operator = "gte"
-value = 0.0
-
-[[boss.timer]]
-id = "bestia_pm3"
-name = "Pulverize Monstrosity 3"
-duration_secs = 12.0
-color = [255, 128, 0, 255]
-icon_ability_id = 3302993059381248
-difficulties = ["veteran", "master"]
-roles = []
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "ability_cast"
-abilities = [3302993059381248]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_pm1"
-operator = "gte"
-value = 0.0
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_pm2"
-operator = "gte"
-value = 0.0
-
-[[boss.timer]]
-id = "bestia_pm4"
-name = "Pulverize Monstrosity 4"
-duration_secs = 12.0
-color = [255, 128, 0, 255]
-icon_ability_id = 3302993059381248
-difficulties = ["veteran", "master"]
-roles = []
-
-[boss.timer.trigger]
-type = "any_of"
-
-[[boss.timer.trigger.conditions]]
-type = "ability_cast"
-abilities = [3302993059381248]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_pm1"
-operator = "gte"
-value = 0.0
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_pm2"
-operator = "gte"
-value = 0.0
-
-[[boss.timer.conditions]]
-type = "timer_time_remaining"
-timer_id = "bestia_pm3"
-operator = "gte"
-value = 0.0
 
 [[boss]]
 id = "tyrans"
@@ -816,6 +766,10 @@ difficulties = ["veteran", "master"]
 show_at_secs = 30.0
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
 [boss.timer.trigger]
 type = "combat_start"
 
@@ -826,8 +780,12 @@ duration_secs = 20.0
 color = [99, 99, 99, 255]
 icon_ability_id = 3277841730895872
 difficulties = ["veteran", "master"]
-can_be_refreshed = true
 roles = []
+wait_for_ability = [3349606339444736, 3277841730895872]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Simplification.mp3"
 
 [boss.timer.trigger]
 type = "counter_reaches"
@@ -849,6 +807,11 @@ icon_ability_id = 3298934315286528
 difficulties = ["veteran", "master"]
 can_be_refreshed = true
 roles = []
+wait_for_ability = [3298934315286528]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Inferno.mp3"
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -866,6 +829,10 @@ icon_ability_id = 3277841730895872
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Simplification.mp3"
+
 [boss.timer.trigger]
 type = "combat_start"
 
@@ -877,6 +844,10 @@ color = [0, 138, 0, 255]
 icon_ability_id = 3299170538487808
 difficulties = ["veteran", "master"]
 roles = []
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Affliction.mp3"
 
 [boss.timer.trigger]
 type = "combat_start"
@@ -890,6 +861,10 @@ icon_ability_id = 3299200603258880
 difficulties = ["veteran", "master"]
 roles = []
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Smash.mp3"
+
 [boss.timer.trigger]
 type = "combat_start"
 
@@ -901,6 +876,12 @@ color = [0, 138, 0, 255]
 icon_ability_id = 3299170538487808
 difficulties = ["veteran", "master"]
 roles = []
+can_be_refreshed = true
+wait_for_ability = [3299170538487808]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Affliction.mp3"
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -916,6 +897,12 @@ color = [0, 170, 255, 255]
 icon_ability_id = 3299200603258880
 difficulties = ["veteran", "master"]
 roles = []
+can_be_refreshed = true
+wait_for_ability = [3299200603258880]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Smash.mp3"
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -932,6 +919,7 @@ icon_ability_id = 3279619847356416
 difficulties = ["veteran", "master"]
 can_be_refreshed = true
 roles = []
+wait_for_ability = [3279619847356416]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -970,7 +958,7 @@ id = "tyrans_1st_thundering_blast"
 name = "Thundering Blast"
 display_text = "Thundering Blast"
 duration_secs = 4.0
-color = [122, 0, 204, 255]
+color = [123, 0, 189, 255]
 icon_ability_id = 3279619847356416
 difficulties = ["veteran", "master"]
 roles = []
@@ -979,6 +967,10 @@ roles = []
 type = "counter_reaches"
 counter_id = "tyrans_tb_1st"
 value = 1
+
+[boss.timer.cancel_trigger]
+type = "ability_cast"
+abilities = [3279619847356416]
 
 [[boss.timer]]
 id = "tyrans_simp_alert"
@@ -1005,6 +997,10 @@ color = [99, 99, 99, 255]
 icon_ability_id = 3349606339445026
 difficulties = ["master"]
 roles = []
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Death mark.mp3"
 
 [boss.timer.trigger]
 type = "effect_applied"
@@ -1115,6 +1111,11 @@ difficulties = ["veteran", "master"]
 [[boss.entities.hp_markers]]
 hp_percent = 50.0
 label = "Crystal Phase"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 20.0
+label = "Final Phase"
 difficulties = ["veteran", "master"]
 
 [[boss.entities]]
@@ -1280,9 +1281,13 @@ roles = []
 [boss.timer.trigger]
 type = "combat_start"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
 [[boss.timer]]
 id = "calphayus_in_1st"
-name = "Inevitability + Distorted Perceptions"
+name = "Inevitability"
 duration_secs = 30.0
 is_alert = true
 color = [255, 128, 0, 255]
@@ -1294,6 +1299,10 @@ roles = []
 type = "boss_hp_below"
 hp_percent = 97.0
 selector = ["Dread Master Calphayus"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Inevitability.mp3"
 
 [[boss.timer]]
 id = "calphayus_in"
@@ -1312,6 +1321,10 @@ target = "any"
 
 [boss.timer.cancel_trigger]
 type = "any_phase_change"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Inevitability.mp3"
 
 [[boss.timer]]
 id = "calphayus_dp"
@@ -1334,7 +1347,7 @@ type = "any_phase_change"
 [[boss.timer]]
 id = "calphayus_tree"
 name = "Tree"
-duration_secs = 15.0
+duration_secs = 18.5
 color = [50, 200, 50, 255]
 icon_ability_id = 3289425257693184
 difficulties = ["master"]
@@ -1344,10 +1357,14 @@ roles = []
 type = "phase_entered"
 phase_id = "calphayus_p2"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Tree.mp3"
+
 [[boss.timer]]
 id = "calphayus_p_adds1"
 name = "Adds (Past)"
-duration_secs = 9.0
+duration_secs = 6.0
 color = [50, 200, 50, 255]
 icon_ability_id = 3298702387052544
 difficulties = ["veteran", "master"]
@@ -1355,6 +1372,10 @@ roles = []
 
 [boss.timer.trigger]
 type = "any_of"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer.trigger.conditions]]
 type = "timer_expires"
@@ -1377,6 +1398,10 @@ roles = []
 type = "timer_expires"
 timer_id = "calphayus_p_adds1"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 [[boss.timer]]
 id = "calphayus_p_adds3"
 name = "Adds (Past)"
@@ -1390,10 +1415,14 @@ roles = []
 type = "timer_expires"
 timer_id = "calphayus_p_adds2"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 [[boss.timer]]
 id = "calphayus_tree_vm"
 name = "Tree"
-duration_secs = 10.0
+duration_secs = 13.5
 color = [50, 200, 50, 255]
 icon_ability_id = 3289425257693184
 difficulties = ["veteran"]
@@ -1402,6 +1431,10 @@ roles = []
 [boss.timer.trigger]
 type = "phase_entered"
 phase_id = "calphayus_p2"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Tree.mp3"
 
 [[boss.timer]]
 id = "calphayus_ps"
@@ -1420,6 +1453,10 @@ target = "any"
 
 [boss.timer.cancel_trigger]
 type = "any_of"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Seed.mp3"
 
 [[boss.timer.cancel_trigger.conditions]]
 type = "timer_started"
@@ -1454,10 +1491,14 @@ roles = []
 type = "phase_entered"
 phase_id = "calphayus_main"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Inevitability.mp3"
+
 [[boss.timer]]
 id = "calphayus_p2_tp"
 name = "Teleport"
-duration_secs = 12.0
+duration_secs = 12.5
 color = [0, 213, 255, 255]
 icon_ability_id = 3288699408220160
 difficulties = ["veteran", "master"]
@@ -1468,6 +1509,10 @@ type = "effect_removed"
 effects = [3292324360617984]
 source = "any"
 target = "any"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Teleport.mp3"
 
 [[boss.timer]]
 id = "calphayus_p3_tp"
@@ -1480,6 +1525,10 @@ roles = []
 
 [boss.timer.trigger]
 type = "any_of"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Teleport.mp3"
 
 [[boss.timer.trigger.conditions]]
 type = "counter_reaches"
@@ -1498,6 +1547,7 @@ duration_secs = 6.0
 color = [50, 200, 50, 255]
 icon_ability_id = 3350594181922816
 difficulties = ["veteran", "master"]
+note = "Earliest respawn."
 roles = []
 
 [boss.timer.trigger]
@@ -1506,7 +1556,7 @@ selector = [3350598476890112]
 
 [[boss.timer]]
 id = "calphayus_p4_he"
-name = "Seed Of Knowledge Expires"
+name = "Knowledge Expires"
 duration_secs = 25.5
 color = [255, 0, 0, 255]
 icon_ability_id = 3306252939558912
@@ -1529,7 +1579,7 @@ target = "any"
 id = "calphayus_p4_hd"
 name = "Holocron Drop"
 duration_secs = 6.5
-color = [255, 0, 0, 255]
+color = [255, 215, 0, 255]
 icon_ability_id = 3306356018774016
 difficulties = ["veteran", "master"]
 roles = []
@@ -1544,7 +1594,7 @@ target = "any"
 id = "calphayus_p4_ve"
 name = "Shield"
 duration_secs = 10.0
-color = [255, 0, 0, 255]
+color = [150, 100, 255, 255]
 icon_ability_id = 3305260802113536
 difficulties = ["veteran", "master"]
 roles = []
@@ -1554,6 +1604,10 @@ type = "effect_applied"
 effects = [3306356018774284]
 source = "any"
 target = "any"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Shield.mp3"
 
 [[boss.timer]]
 id = "calphayus_p2_def"
@@ -1573,6 +1627,10 @@ target = "any"
 [boss.timer.cancel_trigger]
 type = "any_of"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Defiler.mp3"
+
 [[boss.timer.cancel_trigger.conditions]]
 type = "any_phase_change"
 
@@ -1581,6 +1639,47 @@ type = "effect_applied"
 effects = [3305329521590272]
 source = "any"
 target = "any"
+
+[[boss.timer]]
+id = "calphayus_portals"
+name = "Portals"
+duration_secs = 6.0
+color = [0, 213, 255, 255]
+icon_ability_id = 3288699408220160
+difficulties = ["master"]
+trigger = { type = "ability_cast", abilities = [3297899228168192] }
+audio = { enabled = false, file = "mechanic-sounds/Teleport.mp3" }
+
+[[boss.timer]]
+id = "calphayus_portals_vm"
+name = "Portals"
+duration_secs = 11.0
+color = [0, 213, 255, 255]
+icon_ability_id = 3288699408220160
+difficulties = ["veteran"]
+trigger = { type = "ability_cast", abilities = [3297899228168192] }
+audio = { enabled = false, file = "mechanic-sounds/Teleport.mp3" }
+
+[[boss.timer]]
+id = "calphayus_de"
+name = "Dark Empowerment"
+duration_secs = 30.0
+color = [255, 0, 0, 255]
+icon_ability_id = 3287028665942016
+difficulties = ["veteran", "master"]
+phases = ["calphayus_p3"]
+retrigger_lockout_secs = 10.0
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3287028665942016] },
+  { type = "npc_appears", selector = [3285426643140608] },
+  { type = "npc_appears", selector = [3349812497874944] },
+] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "effect_applied", effects = [3287239119339520] },
+  { type = "entity_death", selector = [3285422348173312] },
+  { type = "any_phase_change" },
+] }
+audio = { enabled = false, file = "mechanic-sounds/CrystalJUMP.mp3" }
 
 [[boss]]
 id = "raptus"
@@ -1655,8 +1754,10 @@ source = "any"
 target = "any"
 
 [[boss.phases.start_trigger.conditions]]
-type = "timer_started"
-timer_id = "raptus_c_p"
+type = "effect_removed"
+effects = [3301008784490496]
+source = "any"
+target = "any"
 
 [[boss.phases.conditions]]
 type = "counter_compare"
@@ -1716,7 +1817,7 @@ target = "any"
 type = "combat_end"
 
 [boss.counters.track_effect_stacks]
-effects = [3292294295847172]
+effects = [3292294295847168, 3292294295847172]
 target = "any"
 aggregation = "max"
 
@@ -1737,7 +1838,7 @@ target = "any"
 type = "combat_end"
 
 [boss.counters.track_effect_stacks]
-effects = [3292285705912580]
+effects = [3292285705912576, 3292285705912580]
 target = "any"
 aggregation = "max"
 
@@ -1750,16 +1851,21 @@ decrement = false
 
 [boss.counters.increment_on]
 type = "ability_cast"
-abilities = [3292290000879872]
+abilities = []
 source = "any"
 target = "any"
 
 [boss.counters.reset_on]
 type = "combat_end"
 
+[boss.counters.track_effect_stacks]
+effects = [3292290000879872, 3292290000879898]
+target = "any"
+aggregation = "max"
+
 [[boss.counters]]
-id = "raptus_cpc"
-name = "Challenge Pass Count"
+id = "raptus_cfc"
+name = "Challenge Fails"
 enabled = true
 initial_value = 0
 decrement = false
@@ -1768,24 +1874,20 @@ decrement = false
 type = "any_of"
 
 [[boss.counters.increment_on.conditions]]
-type = "timer_started"
-timer_id = "raptus_t_chal_p"
+type = "counter_changes"
+counter_id = "raptus_dfc"
 
 [[boss.counters.increment_on.conditions]]
-type = "timer_started"
-timer_id = "raptus_h_chal_p"
+type = "counter_changes"
+counter_id = "raptus_tfc"
 
 [[boss.counters.increment_on.conditions]]
-type = "timer_started"
-timer_id = "raptus_dps_chal_p_vm"
-
-[[boss.counters.increment_on.conditions]]
-type = "timer_started"
-timer_id = "raptus_dps_chal_p"
+type = "counter_changes"
+counter_id = "raptus_hfc"
 
 [boss.counters.reset_on]
-type = "effect_removed"
-effects = [3301008784490496]
+type = "ability_cast"
+abilities = [3301008784490496]
 source = "any"
 target = "any"
 
@@ -1826,16 +1928,20 @@ name = "Enrage"
 duration_secs = 450.0
 color = [255, 0, 0, 255]
 icon_ability_id = 3404732244688896
-difficulties = ["veteran", "master"]
-show_at_secs = 30.0
+difficulties = ["master"]
+show_at_secs = 60.0
 roles = []
 
 [boss.timer.trigger]
 type = "combat_start"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
 [[boss.timer]]
 id = "raptus_void_alert"
-name = "Into The Void Received"
+name = "Into The Void"
 duration_secs = 30.0
 is_alert = true
 color = [0, 204, 255, 255]
@@ -1849,9 +1955,13 @@ effects = [3300673777041696]
 source = "any"
 target = "local_player"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Void.mp3"
+
 [[boss.timer]]
 id = "raptus_spinning_ending"
-name = "Driving Thrust"
+name = "Spin Ends"
 duration_secs = 20.0
 color = [255, 128, 0, 255]
 icon_ability_id = 4471000825593856
@@ -1863,6 +1973,10 @@ type = "effect_applied"
 effects = [3356173344440320]
 source = "any"
 target = "any"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/DrivingThrust.mp3"
 
 [[boss.timer]]
 id = "raptus_shield"
@@ -1877,6 +1991,10 @@ roles = []
 type = "phase_entered"
 phase_id = "raptus_p1_t"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Barrier.mp3"
+
 [[boss.timer]]
 id = "raptus_sa"
 name = "Spinning Attack"
@@ -1890,6 +2008,10 @@ roles = []
 type = "timer_expires"
 timer_id = "raptus_spinning_ending"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Spinning.mp3"
+
 [[boss.timer]]
 id = "raptus_chal"
 name = "Challenges"
@@ -1902,6 +2024,10 @@ roles = []
 [boss.timer.trigger]
 type = "timer_expires"
 timer_id = "raptus_shield"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Challenge.mp3"
 
 [[boss.timer]]
 id = "raptus_t_s"
@@ -1923,6 +2049,10 @@ counter_id = "raptus_sc"
 operator = "eq"
 value = 0
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Teleport.mp3"
+
 [[boss.timer]]
 id = "raptus_c_p"
 name = "Challenge Passed"
@@ -1934,9 +2064,20 @@ difficulties = ["veteran", "master"]
 roles = []
 
 [boss.timer.trigger]
-type = "counter_reaches"
-counter_id = "raptus_cpc"
-value = 3
+type = "effect_removed"
+effects = [3301008784490496]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "raptus_cfc"
+operator = "eq"
+value = 0
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/ChallengePassed.mp3"
 
 [[boss.timer]]
 id = "raptus_c_e"
@@ -1954,6 +2095,10 @@ timer_id = "raptus_chal"
 [boss.timer.cancel_trigger]
 type = "timer_started"
 timer_id = "raptus_c_p"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Challenge.mp3"
 
 [[boss.timer]]
 id = "raptus_c_f"
@@ -1973,7 +2118,7 @@ timer_id = "raptus_c_e"
 id = "raptus_dps_chal"
 name = "DPS Challenge"
 duration_secs = 20.0
-color = [255, 128, 0, 255]
+color = [255, 0, 0, 255]
 icon_ability_id = 3289455322464512
 difficulties = ["veteran", "master"]
 roles = []
@@ -2021,6 +2166,10 @@ roles = []
 type = "counter_changes"
 counter_id = "raptus_dfc"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/DPSFailed.mp3"
+
 [[boss.timer]]
 id = "raptus_dps_chal_p_vm"
 name = "DPS Passed"
@@ -2056,8 +2205,15 @@ type = "npc_appears"
 selector = [3289335063379968]
 
 [boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
 type = "timer_started"
 timer_id = "raptus_h_chal_f"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "entity_death"
+selector = [3289335063379968]
 
 [[boss.timer]]
 id = "raptus_h_chal_f"
@@ -2069,9 +2225,22 @@ icon_ability_id = 3289309293576476
 difficulties = ["veteran", "master"]
 roles = []
 
+retrigger_lockout_secs = 60.0
+
 [boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
 type = "counter_changes"
 counter_id = "raptus_hfc"
+
+[[boss.timer.trigger.conditions]]
+type = "entity_death"
+selector = [3289335063379968]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/HealFailed.mp3"
 
 [[boss.timer]]
 id = "raptus_h_chal_p"
@@ -2087,6 +2256,10 @@ roles = []
 type = "timer_expires"
 timer_id = "raptus_h_chal"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/HealPassed.mp3"
+
 [[boss.timer]]
 id = "raptus_t_chal"
 name = "Tank Challenge"
@@ -2101,8 +2274,15 @@ type = "npc_appears"
 selector = [3289498272137216]
 
 [boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
 type = "timer_started"
 timer_id = "raptus_t_chal_f"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "entity_death"
+selector = [3289498272137216]
 
 [[boss.timer]]
 id = "raptus_t_chal_f"
@@ -2114,9 +2294,18 @@ icon_ability_id = 3316324637868318
 difficulties = ["veteran", "master"]
 roles = []
 
+retrigger_lockout_secs = 60.0
+
 [boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
 type = "counter_changes"
 counter_id = "raptus_tfc"
+
+[[boss.timer.trigger.conditions]]
+type = "entity_death"
+selector = [3289498272137216]
 
 [[boss.timer]]
 id = "raptus_t_chal_p"
@@ -2152,30 +2341,13 @@ counter_id = "raptus_sc"
 operator = "gte"
 value = 2
 
-[[boss.timer]]
-id = "raptus_ns2"
-name = "Spinning Attack"
-duration_secs = 5.5
-color = [255, 0, 0, 255]
-icon_ability_id = 3356173344440320
-difficulties = ["master"]
-roles = []
-
-[boss.timer.trigger]
-type = "effect_removed"
-effects = [3301008784490496]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "counter_compare"
-counter_id = "raptus_as"
-operator = "gte"
-value = 1
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Spinning.mp3"
 
 [[boss.timer]]
 id = "raptus_dt1"
-name = "Driving Thrust"
+name = "Spin or Thrust"
 duration_secs = 3.0
 color = [255, 128, 0, 255]
 icon_ability_id = 4471000825593856
@@ -2215,6 +2387,10 @@ abilities = [3356173344440320]
 source = "any"
 target = "any"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/DrivingThrust.mp3"
+
 [[boss.timer]]
 id = "raptus_fe"
 name = "Force Execution"
@@ -2234,6 +2410,10 @@ target = "any"
 type = "phase_entered"
 phase_id = "raptus_challenges"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Execution.mp3"
+
 [[boss.timer]]
 id = "raptus_ditv"
 name = "Drop In The Void"
@@ -2252,6 +2432,10 @@ target = "any"
 [boss.timer.cancel_trigger]
 type = "phase_entered"
 phase_id = "raptus_challenges"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Void.mp3"
 
 [[boss.timer]]
 id = "raptus_rs"
@@ -2281,6 +2465,10 @@ abilities = [3356173344440320]
 source = "any"
 target = "any"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/RisingSlash.mp3"
+
 [[boss.timer]]
 id = "raptus_ds"
 name = "Deadly Slash"
@@ -2299,6 +2487,10 @@ target = "any"
 [boss.timer.cancel_trigger]
 type = "phase_entered"
 phase_id = "raptus_challenges"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/DeadlySlash.mp3"
 
 [[boss]]
 id = "dread_council"
@@ -2395,17 +2587,11 @@ hp_percent = 26.0
 label = "Beam"
 difficulties = ["master", "veteran"]
 
-[[boss.phases]]
-id = "dread_council_p2_brontes_styrak"
-name = "Transition"
-enabled = true
-display_text = "Lighning"
-
-[boss.phases.start_trigger]
-type = "effect_applied"
-effects = [3309740453003264]
-source = "any"
-target = "any"
+[[boss.entities]]
+name = "Dread Master Styrak"
+ids = [3303830578003968]
+is_boss = true
+is_kill_target = false
 
 [[boss.phases]]
 id = "dread_council_p1"
@@ -2416,6 +2602,18 @@ enabled = true
 type = "combat_start"
 
 [[boss.phases]]
+id = "dread_council_p2_brontes_styrak"
+name = "Transition"
+enabled = true
+display_text = "Transition"
+
+[boss.phases.start_trigger]
+type = "effect_applied"
+effects = [3309740453003264]
+source = "any"
+target = "any"
+
+[[boss.phases]]
 id = "dread_council_p2"
 name = "Brontes And Styrak"
 enabled = true
@@ -2423,7 +2621,7 @@ difficulties = ["veteran", "master"]
 
 [boss.phases.start_trigger]
 type = "npc_appears"
-selector = [3274019210002432, 3303830578003968]
+selector = ["Dread Master Brontes", "Dread Master Styrak"]
 
 [[boss.phases]]
 id = "dread_council_p3"
@@ -2504,8 +2702,15 @@ hp_percent = 50.0
 selector = ["Dread Master Raptus"]
 
 [boss.counters.reset_on]
+type = "any_of"
+
+[[boss.counters.reset_on.conditions]]
 type = "timer_expires"
 timer_id = "dread_council_se_rap"
+
+[[boss.counters.reset_on.conditions]]
+type = "timer_expires"
+timer_id = "dread_council_se_rap_16"
 
 [[boss.counters]]
 id = "dread_council_tyr_se"
@@ -2547,11 +2752,15 @@ timer_id = "dread_council_se_rap"
 
 [[boss.counters.increment_on.conditions]]
 type = "timer_expires"
+timer_id = "dread_council_se_rap_16"
+
+[[boss.counters.increment_on.conditions]]
+type = "timer_expires"
 timer_id = "dread_council_se_tyr"
 
 [boss.counters.reset_on]
 type = "timer_started"
-timer_id = "dread_council_p1_reset"
+timer_id = "dread_council_p1_failed"
 
 [[boss.counters]]
 id = "dread_council_p3_c"
@@ -2562,7 +2771,7 @@ decrement = false
 
 [boss.counters.increment_on]
 type = "entity_death"
-selector = [3303830578003968, 3274019210002432]
+selector = ["Dread Master Styrak", "Dread Master Brontes"]
 
 [boss.counters.reset_on]
 type = "combat_end"
@@ -2616,6 +2825,10 @@ roles = []
 [boss.timer.trigger]
 type = "combat_start"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
 [[boss.timer]]
 id = "dread_council_calp"
 name = "Calphayus"
@@ -2666,6 +2879,10 @@ roles = []
 [boss.timer.trigger]
 type = "combat_start"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Death mark.mp3"
+
 [[boss.timer]]
 id = "dread_council_deathmarks"
 name = "Death Mark"
@@ -2693,6 +2910,10 @@ timer_id = "dread_council_se_tyr"
 type = "phase_entered"
 phase_id = "dread_council_p4"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Death mark.mp3"
+
 [[boss.timer]]
 id = "dread_council_1st_p3_deathmark"
 name = "Death Mark"
@@ -2712,10 +2933,14 @@ target = "any"
 type = "phase_entered"
 phase_id = "dread_council_p4"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Death mark.mp3"
+
 [[boss.timer]]
 id = "dread_council_se_cal"
 name = "Calphayus Heals"
-duration_secs = 15.0
+duration_secs = 14.0
 color = [182, 51, 230, 255]
 icon_ability_id = 3302718181474304
 difficulties = ["master"]
@@ -2733,7 +2958,7 @@ phase_id = "dread_council_p2_brontes_styrak"
 [[boss.timer]]
 id = "dread_council_se_bes"
 name = "Bestia Heals"
-duration_secs = 10.0
+duration_secs = 9.0
 color = [182, 51, 230, 255]
 icon_ability_id = 3302718181474304
 difficulties = ["master"]
@@ -2751,10 +2976,10 @@ phase_id = "dread_council_p2_brontes_styrak"
 [[boss.timer]]
 id = "dread_council_se_rap"
 name = "Raptus Heals"
-duration_secs = 20.0
+duration_secs = 24.0
 color = [182, 51, 230, 255]
 icon_ability_id = 3302718181474304
-difficulties = ["master"]
+difficulties = ["master_8"]
 roles = []
 
 [boss.timer.trigger]
@@ -2769,7 +2994,7 @@ phase_id = "dread_council_p2_brontes_styrak"
 [[boss.timer]]
 id = "dread_council_se_tyr"
 name = "Tyrans Heals"
-duration_secs = 25.0
+duration_secs = 24.0
 color = [182, 51, 230, 255]
 icon_ability_id = 3302718181474304
 difficulties = ["master"]
@@ -2785,25 +3010,109 @@ type = "phase_entered"
 phase_id = "dread_council_p2_brontes_styrak"
 
 [[boss.timer]]
-id = "dread_council_p1_failed"
-name = "Phase 2 Transition Failed"
-is_alert = true
-color = [255, 0, 0, 255]
-icon_ability_id = 3302670936834312
-difficulties = ["veteran", "master"]
+id = "dread_council_se_rap_16"
+name = "Raptus Heals"
+duration_secs = 19.0
+color = [182, 51, 230, 255]
+icon_ability_id = 3302718181474304
+difficulties = ["master_16"]
 roles = []
 
 [boss.timer.trigger]
 type = "counter_reaches"
-counter_id = "dread_council_p2_fail"
+counter_id = "dread_council_rap_se"
 value = 1
 
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "dread_council_p2_brontes_styrak"
+
 [[boss.timer]]
-id = "dread_council_p1_reset"
-name = "Phase 1 Reset"
-duration_secs = 30.0
+id = "dread_council_se_bes_gate"
+name = "Bestia Heals Gate"
+duration_secs = 9.0
+color = [182, 51, 230, 255]
+icon_ability_id = 3302683821735936
+difficulties = ["master"]
+moves_timer = ["dread_council_se_bes"]
+roles = []
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3302683821735936]
+source = { selector = ["Dread Master Bestia"] }
+target = "any"
+
+[[boss.timer]]
+id = "dread_council_se_cal_gate"
+name = "Calphayus Heals Gate"
+duration_secs = 14.0
+color = [182, 51, 230, 255]
+icon_ability_id = 3302683821735936
+difficulties = ["master"]
+moves_timer = ["dread_council_se_cal"]
+roles = []
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3302683821735936]
+source = { selector = ["Dread Master Calphayus"] }
+target = "any"
+
+[[boss.timer]]
+id = "dread_council_se_tyr_gate"
+name = "Tyrans Heals Gate"
+duration_secs = 24.0
+color = [182, 51, 230, 255]
+icon_ability_id = 3302683821735936
+difficulties = ["master"]
+moves_timer = ["dread_council_se_tyr"]
+roles = []
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3302683821735936]
+source = { selector = ["Dread Master Tyrans"] }
+target = "any"
+
+[[boss.timer]]
+id = "dread_council_se_rap_gate"
+name = "Raptus Heals Gate"
+duration_secs = 24.0
+color = [182, 51, 230, 255]
+icon_ability_id = 3302683821735936
+difficulties = ["master_8"]
+moves_timer = ["dread_council_se_rap"]
+roles = []
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3302683821735936]
+source = { selector = ["Dread Master Raptus"] }
+target = "any"
+
+[[boss.timer]]
+id = "dread_council_se_rap_16_gate"
+name = "Raptus Heals Gate"
+duration_secs = 19.0
+color = [182, 51, 230, 255]
+icon_ability_id = 3302683821735936
+difficulties = ["master_16"]
+moves_timer = ["dread_council_se_rap_16"]
+roles = []
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3302683821735936]
+source = { selector = ["Dread Master Raptus"] }
+target = "any"
+
+[[boss.timer]]
+id = "dread_council_p1_failed"
+name = "Phase 2 Transition Failed"
+retrigger_lockout_secs = 30.0
 is_alert = true
-color = [50, 200, 50, 255]
+color = [255, 0, 0, 255]
 icon_ability_id = 3302670936834312
 difficulties = ["veteran", "master"]
 roles = []
@@ -2812,60 +3121,20 @@ roles = []
 type = "any_of"
 
 [[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "dread_council_se_cal"
+type = "healing_taken"
+abilities = [3302718181474304]
+source = "any"
+target = "any"
 
 [[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "dread_council_se_bes"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "dread_council_se_rap"
-
-[[boss.timer.trigger.conditions]]
-type = "timer_expires"
-timer_id = "dread_council_se_tyr"
-
-[[boss.timer.conditions]]
-type = "not"
-
-[boss.timer.conditions.condition]
-type = "timer_time_remaining"
-timer_id = "dread_council_se_cal"
-operator = "gte"
-value = 0.0
-
-[[boss.timer.conditions]]
-type = "not"
-
-[boss.timer.conditions.condition]
-type = "timer_time_remaining"
-timer_id = "dread_council_se_bes"
-operator = "gte"
-value = 0.0
-
-[[boss.timer.conditions]]
-type = "not"
-
-[boss.timer.conditions.condition]
-type = "timer_time_remaining"
-timer_id = "dread_council_se_rap"
-operator = "gte"
-value = 0.0
-
-[[boss.timer.conditions]]
-type = "not"
-
-[boss.timer.conditions.condition]
-type = "timer_time_remaining"
-timer_id = "dread_council_se_tyr"
-operator = "gte"
-value = 0.0
+type = "counter_reaches"
+counter_id = "dread_council_p2_fail"
+value = 1
 
 [[boss.timer]]
 id = "dread_council_p3_t"
 name = "Masters Returns"
+display_text = "Masters Return"
 duration_secs = 150.0
 color = [50, 200, 50, 255]
 icon_ability_id = 3309740453003264
@@ -2882,6 +3151,23 @@ type = "phase_entered"
 phase_id = "dread_council_p3"
 
 [[boss.timer]]
+id = "dread_council_fury"
+name = "Fury of the Masters"
+display_text = "Masters Return"
+duration_secs = 10.0
+color = [50, 200, 50, 255]
+icon_ability_id = 3321757771497472
+difficulties = ["master"]
+retrigger_lockout_secs = 60.0
+roles = []
+
+[boss.timer.trigger]
+type = "effect_removed"
+effects = [3309740453003264]
+source = "any"
+target = "any"
+
+[[boss.timer]]
 id = "dread_council_p2_rea"
 name = "Reaches"
 duration_secs = 30.0
@@ -2895,6 +3181,10 @@ roles = []
 type = "boss_hp_below"
 hp_percent = 50.0
 selector = ["Dread Master Brontes"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Reaches.mp3"
 
 [[boss.timer]]
 id = "dread_council_p2_beam"
@@ -2910,6 +3200,10 @@ roles = []
 type = "boss_hp_below"
 hp_percent = 26.0
 selector = ["Dread Master Brontes"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Beam.mp3"
 
 [[boss.timer]]
 id = "dread_council_p2_tp"
@@ -2930,6 +3224,10 @@ target = "any"
 type = "timer_started"
 timer_id = "dread_council_p2_beam"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Teleport.mp3"
+
 [[boss.timer]]
 id = "dread_council_p2_tp_1st"
 name = "Teleport"
@@ -2942,6 +3240,10 @@ roles = []
 [boss.timer.trigger]
 type = "phase_entered"
 phase_id = "dread_council_p2"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Teleport.mp3"
 
 [[boss.timer]]
 id = "dread_council_p2_slam"
@@ -2960,11 +3262,16 @@ target = "any"
 
 [boss.timer.cancel_trigger]
 type = "entity_death"
-selector = [3303830578003968]
+selector = ["Dread Master Styrak"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Slam.mp3"
 
 [[boss.timer]]
 id = "dread_council_p2_jolt"
 name = "Jolt"
+note = "Earliest possible cast. Often delayed by other abilities."
 duration_secs = 9.0
 color = [238, 255, 0, 255]
 icon_ability_id = 875060931854336
@@ -2996,6 +3303,10 @@ type = "counter_reaches"
 counter_id = "dread_council_bts"
 value = 3
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/TankSwap.mp3"
+
 [[boss.timer]]
 id = "dread_council_p1_bts_vm"
 name = "Bestia Tank Swap"
@@ -3010,6 +3321,10 @@ roles = []
 type = "counter_reaches"
 counter_id = "dread_council_bts"
 value = 5
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/TankSwap.mp3"
 
 [[boss.timer]]
 id = "dread_council_fp_1st"
@@ -3032,9 +3347,14 @@ effects = [3321757771497472]
 source = "any"
 target = "any"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Force Push.mp3"
+
 [[boss.timer]]
 id = "dread_council_fp"
 name = "Force Push"
+note = "Earliest possible cast. Often delayed by other abilities."
 duration_secs = 20.0
 color = [255, 64, 0, 255]
 icon_ability_id = 3301257892593920
@@ -3057,6 +3377,10 @@ timer_id = "dread_council_se_bes"
 [[boss.timer.cancel_trigger.conditions]]
 type = "phase_entered"
 phase_id = "dread_council_p4"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Force Push.mp3"
 
 [[boss.timer]]
 id = "dread_council_fc"
@@ -3084,6 +3408,10 @@ timer_id = "dread_council_se_cal"
 type = "phase_entered"
 phase_id = "dread_council_p4"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Cyclone.mp3"
+
 [[boss.timer]]
 id = "dread_council_fc_1st"
 name = "Force Carry + WW"
@@ -3104,6 +3432,10 @@ type = "effect_applied"
 effects = [3321757771497472]
 source = "any"
 target = "any"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Cyclone.mp3"
 
 [[boss.timer]]
 id = "dread_council_fc_1st_vm"
@@ -3127,10 +3459,14 @@ effects = [3321757771497472]
 source = "any"
 target = "any"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Cyclone.mp3"
+
 [[boss.timer]]
 id = "dread_council_cp"
 name = "Crystal Projection"
-duration_secs = 9.0
+duration_secs = 10.0
 color = [133, 133, 133, 255]
 icon_ability_id = 3317217991065600
 difficulties = ["veteran", "master"]
@@ -3225,6 +3561,10 @@ timer_id = "dread_council_se_rap"
 type = "phase_entered"
 phase_id = "dread_council_p4"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/DeadlySlash.mp3"
+
 [[boss.timer]]
 id = "dread_council_dm_1st_vm"
 name = "Death Mark"
@@ -3237,6 +3577,10 @@ roles = []
 [boss.timer.trigger]
 type = "timer_expires"
 timer_id = "dread_council_tyr"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Death mark.mp3"
 
 [[boss.timer]]
 id = "dread_council_ww_1st_vm"
@@ -3252,7 +3596,7 @@ type = "any_of"
 
 [[boss.timer.trigger.conditions]]
 type = "timer_expires"
-timer_id = "dread_council_se_rap"
+timer_id = "dread_council_rap"
 
 [[boss.timer.trigger.conditions]]
 type = "effect_applied"
@@ -3274,6 +3618,10 @@ roles = []
 type = "target_set"
 selector = [3273997735165952]
 target = "local_player"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/TargetSwap.mp3"
 
 [[boss.timer]]
 id = "dread_council_tyr_to"
@@ -3329,6 +3677,10 @@ roles = []
 [boss.timer.trigger]
 type = "phase_entered"
 phase_id = "dread_council_p2_brontes_styrak"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.challenges]]
 id = "dread_council_burn_dps"

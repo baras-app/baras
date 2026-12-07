@@ -395,6 +395,30 @@ fn forward_conditional_rival_above_is_played() {
 }
 
 #[test]
+fn gated_ability_waits_for_its_group_unless_the_gate_is_a_member() {
+    // Tyrans: Simplification (Q) needs its marker (B) within 10s and shares a group with Inferno (A);
+    // a marker inside the group lock opens a window that closes unused
+    let group = json!({"group": "g", "group_cd": 15.0});
+    let q = |g: Value| {
+        with(
+            with(ab(Q, 110, 20.0), json!({"requires": {"ability": B, "window": 10.0}})),
+            g,
+        )
+    };
+    let mut m = started(json!({"abilities": [
+        q(group.clone()), ab(B, 109, 20.0), with(with(ab(A, 100, 24.0), json!({"cast": 2.0})), group.clone()),
+    ]}));
+    m.on_cast(0.0, A, 100.0); // group free at 17
+    m.on_cast(4.5, B, 100.0); // window to 14.5
+    assert_eq!(time(&mut m, Q, 5.0), Some(26.0)); // after the next marker (24.5 + its hold), past the lock
+    // gate in the same group: its own cast must not lock what it opens
+    let gated = json!({"group": "g", "group_cd": 15.0});
+    let mut m = started(json!({"abilities": [q(gated.clone()), with(ab(B, 109, 20.0), gated)]}));
+    m.on_cast(0.0, B, 100.0);
+    assert_eq!(time(&mut m, Q, 1.0), Some(1.5));
+}
+
+#[test]
 fn forward_equal_priorities_in_different_modes_are_not_twins() {
     // B (melee) and R (ranged) share 80 with different holds, but are never both usable
     let need = |tag: &str| json!({"tags": {"requires": [{"tag": tag, "on": "caster"}], "blocked": []}});
