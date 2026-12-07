@@ -66,6 +66,10 @@ pub struct TimerDefinition {
     #[serde(default)]
     pub can_be_refreshed: bool,
 
+    /// Ignore this timer's own trigger for this many seconds after it last fired (see the boss definition)
+    #[serde(default)]
+    pub retrigger_lockout_secs: Option<f32>,
+
     /// Number of times this repeats after initial trigger (0 = no repeat)
     #[serde(default)]
     pub repeats: u8,

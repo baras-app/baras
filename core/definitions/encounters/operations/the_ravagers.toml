@@ -488,7 +488,7 @@ difficulties = ["veteran"]
 
 [[boss.entities.hp_markers]]
 hp_percent = 24.0
-label = "Phase 3"
+label = "Shielded"
 difficulties = ["veteran"]
 
 [[boss.entities.hp_markers]]
@@ -622,11 +622,37 @@ source = "any"
 target = "any"
 
 [[boss.timer]]
+id = "master_blaster_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 480.0
+color = [200, 0, 0, 255]
+difficulties = ["veteran"]
+show_at_secs = 60.0
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
+[[boss.timer]]
+id = "master_blaster_enrage_sm"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 540.0
+color = [200, 0, 0, 255]
+difficulties = ["story"]
+show_at_secs = 60.0
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
+[[boss.timer]]
 id = "master_blaster_1st_rop_dmg"
 name = "1st RoP DMG"
 display_text = "RoP DMG"
 duration_secs = 11.6
-color = [224, 33, 187, 255]
+color = [150, 60, 255, 255]
 icon_ability_id = 3400759399940096
 difficulties = ["veteran"]
 display_targets = ["timers_a"]
@@ -641,7 +667,7 @@ id = "master_blaster_2nd_rop_dmg"
 name = "2nd RoP DMG"
 display_text = "RoP DMG"
 duration_secs = 9.0
-color = [224, 33, 187, 255]
+color = [150, 60, 255, 255]
 icon_ability_id = 3400759399940096
 difficulties = ["veteran"]
 display_targets = ["timers_a"]
@@ -656,7 +682,7 @@ id = "master_blaster_3rd_rop_dmg"
 name = "3rd RoP DMG"
 display_text = "RoP DMG"
 duration_secs = 9.0
-color = [224, 33, 187, 255]
+color = [150, 60, 255, 255]
 icon_ability_id = 3400759399940096
 difficulties = ["veteran"]
 display_targets = ["timers_a"]
@@ -719,7 +745,7 @@ target = "any"
 id = "master_blaster_scatterblast_p1"
 name = "Scatterblast"
 display_text = "Scatterblast"
-duration_secs = 9.0
+duration_secs = 10.0
 color = [219, 28, 28, 255]
 icon_ability_id = 3393552444817408
 difficulties = ["veteran"]
@@ -755,7 +781,7 @@ timer_id = "master_blaster_sb_p1_r"
 id = "master_blaster_scatterblast_p2"
 name = "Scatterblast"
 display_text = "Scatterblast"
-duration_secs = 18.0
+duration_secs = 19.5
 color = [220, 42, 39, 255]
 icon_ability_id = 3393552444817408
 difficulties = ["veteran"]
@@ -811,7 +837,7 @@ timer_id = "master_blaster_sb_p2_r"
 [[boss.timer]]
 id = "master_blaster_scatterblast_m"
 name = "Scatterblast"
-duration_secs = 9.0
+duration_secs = 10.0
 color = [219, 28, 28, 255]
 icon_ability_id = 3393552444817408
 difficulties = ["veteran"]
@@ -831,7 +857,7 @@ phase_id = "master_blaster_p2_t"
 [[boss.timer]]
 id = "master_blaster_ep_p1"
 name = "Explosive Probes"
-duration_secs = 25.0
+duration_secs = 26.0
 color = [255, 128, 0, 255]
 icon_ability_id = 3400776579809280
 difficulties = ["veteran"]
@@ -858,7 +884,7 @@ phase_id = "master_blaster_p2_t"
 [[boss.timer]]
 id = "master_blaster_rm_p1"
 name = "Rocket Mortar"
-duration_secs = 26.0
+duration_secs = 26.5
 color = [238, 255, 0, 255]
 icon_ability_id = 3421916408840192
 difficulties = ["veteran"]
@@ -1052,7 +1078,7 @@ phase_id = "master_blaster_rop"
 id = "master_blaster_knock"
 name = "Knock Up"
 duration_secs = 7.0
-color = [255, 0, 0, 255]
+color = [80, 140, 255, 255]
 icon_ability_id = 3400772284842287
 difficulties = ["veteran"]
 display_targets = ["timers_a"]
@@ -1132,7 +1158,7 @@ timer_id = "master_blaster_ep_p2_s"
 [[boss.timer]]
 id = "master_blaster_rm_p2"
 name = "Rocket Mortar"
-duration_secs = 22.0
+duration_secs = 23.5
 color = [255, 234, 0, 255]
 icon_ability_id = 3421916408840192
 difficulties = ["veteran"]

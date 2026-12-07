@@ -457,6 +457,18 @@ impl NpcModel {
         }
         // its own cooldown runs again; one that only a reset frees is locked until the next reset
         self.ready_at[i] = (self.resettable[i] && self.src(i).cd >= SCRIPTED_CD).then_some(f64::INFINITY);
+        let id = self.src(i).id;
+        for (k, e) in self.data.tag_effects.iter().enumerate() {
+            if let Some(m) = e.cd_mod.as_ref().filter(|m| m.ability == id)
+                && let Some(start) = self.active[k]
+                && start <= t + JITTER
+                && (self.tag_fx[k].duration <= 0.0 || t < start + self.tag_fx[k].duration)
+            {
+                let a = self.src(i);
+                self.ready_at[i] = Some(t + a.cast + a.cd + m.secs);
+                self.active[k] = None;
+            }
+        }
         let free_at = t + self.src(i).cast + self.src(i).group_cd;
         if self.src(i).group_cd > 0.0 {
             for j in 0..self.abilities.len() {

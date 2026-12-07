@@ -193,3 +193,36 @@ fn opted_out_edits_to_a_reworked_boss_go_to_the_legacy_custom_file() {
     assert_eq!(opted_out_edit_target(&file, custom_path.clone(), "other"), custom_path);
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn a_boss_reworked_in_a_later_release_is_moved_on_an_install_already_migrated() {
+    let (root, _, user) = setup("later");
+    // the first release marked the install with an empty file; `rev` was not one of its bosses
+    fs::write(user.join(MIGRATED_MARKER), "").unwrap();
+
+    assert_eq!(migrate_legacy_customs(&root.join("bundled"), &user), Ok(1));
+    assert_eq!(ids(&custom(&user)), vec!["other"]);
+    assert_eq!(ids(&user.join("operations/op.legacy_custom.toml")), vec!["rev"]);
+
+    // edits to the new boss afterwards stay
+    fs::write(custom(&user), format!("{HEADER}{}", boss("rev", "new", 55.0))).unwrap();
+    assert_eq!(migrate_legacy_customs(&root.join("bundled"), &user), Ok(0));
+    assert_eq!(ids(&custom(&user)), vec!["rev"]);
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn bosses_of_the_first_release_are_not_moved_again() {
+    let (root, _, user) = setup("first");
+    fs::write(
+        root.join("bundled/operations/op.legacy.toml"),
+        boss("revan", "old", 10.0),
+    )
+    .unwrap();
+    fs::write(custom(&user), format!("{HEADER}{}", boss("revan", "new", 55.0))).unwrap();
+    fs::write(user.join(MIGRATED_MARKER), "").unwrap();
+
+    assert_eq!(migrate_legacy_customs(&root.join("bundled"), &user), Ok(0));
+    assert_eq!(ids(&custom(&user)), vec!["revan"]);
+    let _ = fs::remove_dir_all(&root);
+}

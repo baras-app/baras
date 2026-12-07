@@ -197,6 +197,15 @@ pub struct TagEffect {
     pub cast: Option<i64>,
     pub after: Option<i64>,
     pub offset: f64,
+    /// While up, the next cast of `ability` runs its cooldown `secs` longer (negative: shorter); that
+    /// cast ends the effect (Master's strafe cuts Blaster's next Probes cooldown by 10s)
+    pub cd_mod: Option<CdMod>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CdMod {
+    pub ability: i64,
+    pub secs: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]

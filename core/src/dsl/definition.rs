@@ -676,6 +676,10 @@ pub struct BossTimerDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub can_be_refreshed: bool,
 
+    /// Ignore this timer's own trigger for this many seconds after it last fired (alerts included)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retrigger_lockout_secs: Option<f32>,
+
     /// Number of repeats after initial (0 = no repeat)
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_u8")]
     pub repeats: u8,
@@ -770,6 +774,7 @@ impl BossTimerDefinition {
             duration_secs: self.duration_secs,
             is_alert: self.is_alert,
             can_be_refreshed: self.can_be_refreshed,
+            retrigger_lockout_secs: self.retrigger_lockout_secs,
             repeats: self.repeats,
             color: self.color,
             show_on_raid_frames: self.show_on_raid_frames,

@@ -280,33 +280,7 @@ duration_secs = 6.7
 color = [140, 0, 255, 255]
 icon_ability_id = 3014637545062400
 difficulties = ["master", "veteran", "story"]
-
-[boss.timer.trigger]
-type = "damage_taken"
-abilities = [3014637545062400, 3021840205217792]
-
-[[boss.timer.conditions]]
-type = "any_of"
-
-[[boss.timer.conditions.conditions]]
-type = "timer_time_remaining"
-timer_id = "dg_lightning_field_lockout"
-operator = "lte"
-value = 0.0
-
-[[boss.timer.conditions.conditions]]
-type = "timer_time_remaining"
-timer_id = "dg_lightning_field_lockout"
-operator = "gte"
-value = 11.5
-
-[[boss.timer]]
-id = "dg_lightning_field_lockout"
-name = "Lightning Field Lockout"
-duration_secs = 12.0
-color = [140, 0, 255, 255]
-difficulties = ["master", "veteran", "story"]
-display_target = "none"
+retrigger_lockout_secs = 12.0
 
 [boss.timer.trigger]
 type = "damage_taken"
@@ -481,6 +455,7 @@ duration_secs = 30.0
 is_alert = true
 color = [255, 128, 0, 255]
 difficulties = ["veteran", "master"]
+retrigger_lockout_secs = 300.0
 
 [boss.timer.trigger]
 type = "boss_hp_below"

@@ -87,6 +87,9 @@ pub struct TimerManager {
     /// Timers that were canceled during the current signal (cleared per-signal).
     canceled_this_tick: Vec<String>,
 
+    /// When each timer with `retrigger_lockout_secs` last fired (cleared per encounter)
+    last_fired: HashMap<TimerKey, NaiveDateTime>,
+
     /// Timers the boss model removed (it can no longer come), kept until taken; `None` (live) keeps none
     model_removals: Option<Vec<String>>,
 
@@ -210,6 +213,7 @@ impl TimerManager {
             expired_this_tick: Vec::new(),
             started_this_tick: Vec::new(),
             canceled_this_tick: Vec::new(),
+            last_fired: HashMap::new(),
             model_removals: None,
             blocks: Vec::new(),
             last_block: 0,
@@ -851,6 +855,16 @@ impl TimerManager {
         target_id: Option<i64>,
         trigger_context: Option<TriggerContext>,
     ) {
+        let key = TimerKey::new(&def.id, target_id);
+        if let Some(lockout) = def.retrigger_lockout_secs {
+            if let Some(&last) = self.last_fired.get(&key)
+                && ((timestamp - last).num_milliseconds() as f32) < lockout * 1000.0
+            {
+                return;
+            }
+            self.last_fired.insert(key.clone(), timestamp);
+        }
+
         // Material fields (color, audio file) come from the definition.
         // Preferences only override visibility and audio on/off.
         let color = def.color;
@@ -894,8 +908,6 @@ impl TimerManager {
             self.cancel_timers_on_start(&def.id);
             return;
         }
-
-        let key = TimerKey::new(&def.id, target_id);
 
         // Check if timer already exists
         // a dropped ability's X restarts fresh
@@ -1714,6 +1726,7 @@ impl SignalHandler for TimerManager {
             if self.active_encounter_id != Some(current_enc_id) {
                 self.active_timers.clear();
                 self.fired_alerts.clear();
+                self.last_fired.clear();
                 self.combat_time_started.clear();
                 self.active_encounter_id = Some(current_enc_id);
                 if let Some(reactive) = &mut self.reactive {

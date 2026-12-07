@@ -279,6 +279,14 @@ pub(super) fn TimingCard(
                 on_change: move |v| draft.write().can_be_refreshed = v,
             }
             NumberField {
+                label: "Retrigger lockout",
+                help: "Ignores this timer's own trigger for this many seconds after it fires. Empty = off",
+                value: d.retrigger_lockout_secs.map(|v| v.to_string()).unwrap_or_default(),
+                unit: "sec",
+                min: "0",
+                on_input: move |v: String| draft.write().retrigger_lockout_secs = v.parse::<f32>().ok().filter(|&v| v > 0.0),
+            }
+            NumberField {
                 label: "Show at",
                 help: "Only show the timer when this many seconds remain. 0 = always visible",
                 value: d.show_at_secs.to_string(),

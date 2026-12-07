@@ -40,7 +40,7 @@ impl CombatService {
         // Custom definitions: user's config directory
         let custom_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
 
-        // Once: edits made to the old Revan/Corruptor Zero move aside so they stay on the legacy timers
+        // Once per reworked boss: edits made to its old timers move aside so they stay on the legacy timers
         if let (Some(bundled), Some(user)) = (&bundled_dir, &custom_dir) {
             match baras_core::boss::migrate_legacy_customs(bundled, user) {
                 Ok(0) => {}

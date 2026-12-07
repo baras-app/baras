@@ -44,6 +44,7 @@ fn default_timer(name: String) -> BossTimerDefinition {
         group_size: None,
         enabled: true,
         can_be_refreshed: false,
+        retrigger_lockout_secs: None,
         repeats: 0,
         chains_to: None,
         cancel_trigger: None,

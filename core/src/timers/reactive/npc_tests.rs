@@ -674,3 +674,16 @@ fn off_gcd_ability_skips_a_long_gcd_but_not_a_channel() {
     m.on_cast(30.0, X, 100.0);
     assert_eq!(time(&mut m, A, 30.0), Some(33.0));
 }
+
+#[test]
+fn cd_mod_shortens_next_cast_once() {
+    let mut m = started(json!({
+        "abilities": [ab(A, 50, 30.0)],
+        "tag_effects": [{"effect": 9, "cast": X, "cd_mod": {"ability": A, "secs": -10.0}}],
+    }));
+    m.on_cast(5.0, X, 100.0);
+    m.on_cast(10.0, A, 100.0);
+    assert_eq!(time(&mut m, A, 11.0), Some(30.0));
+    m.on_cast(30.0, A, 100.0);
+    assert_eq!(time(&mut m, A, 31.0), Some(60.0));
+}

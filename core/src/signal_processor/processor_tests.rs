@@ -641,6 +641,7 @@ fn test_bestia_complete_encounter() {
             wait_for_ability: Vec::new(),
             hold_on_near_tie: false,
             window_gcds: None,
+            retrigger_lockout_secs: None,
         })
         .collect();
 
