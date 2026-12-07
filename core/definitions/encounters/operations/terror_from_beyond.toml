@@ -797,7 +797,7 @@ selector = ["Data Core"]
 
 [[boss.timer]]
 id = "op_ix_black_obtuse"
-name = "Boss shielding"
+name = "Boss Shields"
 duration_secs = 30.0
 color = [255, 150, 0, 255]
 icon_ability_id = 2998471288160256
@@ -1281,6 +1281,16 @@ trigger = { type = "effect_applied", effects = [
 is_alert = true
 alert_text = "Targeted by boss!"
 color = [217, 76, 30, 255]
+
+[[boss.timer]]
+id = "kephess_laser_blast_target"
+name = "Laser Blast Target"
+is_alert = true
+alert_text = "Laser Blast"
+icon_ability_id = 3012674745008128
+color = [46, 34, 228, 255]
+difficulties = ["veteran", "master"]
+trigger = { type = "ability_cast", abilities = [3012674745008128, 3012683334942720], target = "local_player" }
 
 [[boss.timer]]
 id = "kephess_sphere_target"
@@ -1932,14 +1942,16 @@ file = "mechanic-sounds/SpitPool.mp3"
 [[boss.timer]]
 id = "tfb_spit_pool"
 name = "Spit Pool + Scream"
-duration_secs = 35.0
+duration_secs = 28.0
 color = [228, 127, 40, 255]
 icon_ability_id = 3052914293604352
 difficulties = ["veteran", "master"]
 
 [boss.timer.trigger]
-type = "ability_cast"
-abilities = [3051290795966464]
+type = "effect_applied"
+effects = [3052914293604611]
+source = "any"
+target = "any"
 
 [boss.timer.cancel_trigger]
 type = "any_of"
@@ -1976,7 +1988,7 @@ file = "mechanic-sounds/SpitPool.mp3"
 id = "the_terror_from_beyond_inconsistency"
 name = "Inconsistency"
 is_alert = true
-alert_text = "Run to inconsistency"
+alert_text = "Inconsistency"
 color = [0, 255, 123, 255]
 icon_ability_id = 3245079720361984
 difficulties = ["master"]
@@ -1988,12 +2000,25 @@ source = "any"
 target = "local_player"
 
 [[boss.timer]]
+id = "tfb_anomaly"
+name = "Anomaly Soon"
+is_alert = true
+alert_text = "Anomaly Soon"
+color = [0, 200, 255, 255]
+difficulties = ["veteran", "master"]
+trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 75.0, selector = ["Grasping Tentacle"] },
+  { type = "boss_hp_below", hp_percent = 25.0, selector = ["Grasping Tentacle"] },
+] }
+
+[[boss.timer]]
 id = "the_terror_from_beyond_lake_add_target"
 name = "Lake Add Target"
 is_alert = true
-alert_text = "Targeted by lake add"
+alert_text = "Lake Add Target"
 color = [255, 213, 0, 255]
 difficulties = ["story", "veteran", "master"]
+roles = ["Tank", "Dps"]
 
 [boss.timer.trigger]
 type = "target_set"
