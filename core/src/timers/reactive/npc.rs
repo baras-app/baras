@@ -204,7 +204,11 @@ impl NpcModel {
                 gates
                     .iter()
                     .filter(|g| g.on == "caster")
-                    .filter_map(|g| tag_ids.get(&(g.tag.as_str(), g.count.clamp(1, u8::MAX as u32) as u8)).copied())
+                    .filter_map(|g| {
+                        tag_ids
+                            .get(&(g.tag.as_str(), g.count.clamp(1, u8::MAX as u32) as u8))
+                            .copied()
+                    })
                     .collect::<Vec<u16>>()
             };
             let (need, block, needs_any) = match &a.tags {

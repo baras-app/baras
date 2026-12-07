@@ -733,7 +733,8 @@ fn cd_mod_shortens_next_cast_once() {
 #[test]
 fn stacking_tag_gates_by_charges() {
     // Raptus: each challenge spin end adds a health_50 charge; Driving Thrust needs two
-    let needs = |count: u32| json!({"tags": {"requires": [{"tag": "h", "on": "caster", "count": count}], "blocked": []}});
+    let needs =
+        |count: u32| json!({"tags": {"requires": [{"tag": "h", "on": "caster", "count": count}], "blocked": []}});
     let mut m = started(json!({
         "abilities": [with(ab(A, 50, 15.0), needs(2)), with(ab(B, 40, 20.0), needs(1))],
         "tag_effects": [tagged("h", 0.0, json!({"after": 7, "stacks": 3}))],

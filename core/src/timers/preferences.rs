@@ -1,9 +1,10 @@
 //! Timer preferences - user-specific overrides for timer presentation
 //!
-//! Preferences cover only personal toggles (visibility, role filter, audio
-//! on/off). Material changes — color, audio file, anything that alters what
-//! the timer *is* — live on the definition itself so they sync via
-//! `_custom.toml` and round-trip through encounter export.
+//! Preferences cover everything a player can set without changing how a timer works: visibility,
+//! role filter, audio, and the cosmetic fields in [`super::preference_fields`] (color, icon, sound,
+//! countdown, alert text, lead-in, overlay). They apply on top of whatever the bundled definition
+//! is, so timer fixes reach every player and their setup carries over. Anything structural
+//! (triggers, durations, windows) still lives on the definition.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -50,10 +51,9 @@ impl CounterPreference {
 }
 
 /// Individual timer preference overrides.
-/// All fields are optional - only set fields override the definition.
-///
-/// Material fields (color, audio file, etc.) live on the definition, not here.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+/// All fields are optional - only set fields override the definition. An explicit "none" is written
+/// as an empty string (sound, voice, alert text), `0` (icon) or `0.0` (alert countdown).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct TimerPreference {
     /// Override enabled state
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -67,12 +67,32 @@ pub struct TimerPreference {
     /// None = all roles (default), Some([Tank]) = tank-only, etc.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roles: Option<Vec<Role>>,
+
+    // ─── Cosmetic fields (see `preference_fields`) ────────────────────
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countdown_start: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countdown_voice: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alert_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alert_countdown_secs: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<[u8; 4]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon_ability_id: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_at_secs: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_targets: Option<Vec<super::TimerDisplayTarget>>,
 }
 
 impl TimerPreference {
     /// Check if this preference has any overrides set
     pub fn is_empty(&self) -> bool {
-        self.enabled.is_none() && self.audio_enabled.is_none() && self.roles.is_none()
+        self.enabled.is_none() && self.audio_enabled.is_none() && self.roles.is_none() && !self.has_cosmetic()
     }
 }
 

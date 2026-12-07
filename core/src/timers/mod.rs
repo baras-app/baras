@@ -21,6 +21,7 @@ mod definition;
 mod error;
 mod manager;
 mod matching;
+mod preference_fields;
 mod preferences;
 pub mod reactive;
 mod replay;
@@ -29,6 +30,8 @@ mod signal_handlers;
 
 #[cfg(test)]
 mod manager_tests;
+#[cfg(test)]
+mod preference_fields_tests;
 #[cfg(test)]
 mod shown_tests;
 
@@ -40,6 +43,7 @@ pub use definition::{
 pub use error::TimerError;
 pub use manager::{FiredAlert, TimerManager};
 pub use matching::matches_source_target_filters;
+pub use preference_fields::{COSMETIC_FIELDS, TimerLook, reset_cosmetic};
 pub use preferences::{
     CounterPreference, PhasePreference, PreferencesError, TimerPreference, TimerPreferences, boss_counter_key,
     boss_phase_key, boss_timer_key, standalone_timer_key,

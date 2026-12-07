@@ -163,12 +163,15 @@ impl NpcModel {
         self.busy_until = busy_until;
         self.off_gcd_until = off_gcd_until;
         self.forward = Some(fwd);
-        Some(at.filter(|(t, _)| t.is_finite()).map_or(IMPOSSIBLE, |(t, rivals)| Prediction {
-            time: Some((t * 1000.0).round() / 1000.0),
-            contested: false,
-            tied: false,
-            rivals,
-        }))
+        Some(
+            at.filter(|(t, _)| t.is_finite())
+                .map_or(IMPOSSIBLE, |(t, rivals)| Prediction {
+                    time: Some((t * 1000.0).round() / 1000.0),
+                    contested: false,
+                    tied: false,
+                    rivals,
+                }),
+        )
     }
 
     /// Runs on the model's own state; the caller restores it. Returns the turn's time and how many

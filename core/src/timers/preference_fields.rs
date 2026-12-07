@@ -1,0 +1,178 @@
+//! Cosmetic timer fields a player sets as preferences, applied on top of the bundled definition.
+//!
+//! A field is cosmetic when changing it cannot affect another timer, a phase, a counter or the boss
+//! model. Optional definition values are stored with an explicit "none": an empty string for text,
+//! `0` for the icon and `0.0` for the alert countdown, so clearing a value is not read as unset.
+
+use super::{TimerDefinition, TimerDisplayTarget, TimerPreference, TimerPreferences};
+use crate::dsl::BossTimerDefinition;
+
+/// Preference field names, as serialized and as the editor reports them
+pub const COSMETIC_FIELDS: [&str; 9] = [
+    "audio_file",
+    "countdown_start",
+    "countdown_voice",
+    "alert_text",
+    "alert_countdown_secs",
+    "color",
+    "icon_ability_id",
+    "show_at_secs",
+    "display_targets",
+];
+
+// ─── Explicit-none encoding ────────────────────────────────────────────────
+
+fn encode_text(v: &Option<String>) -> String {
+    v.clone().unwrap_or_default()
+}
+
+fn decode_text(v: &str) -> Option<String> {
+    (!v.is_empty()).then(|| v.to_string())
+}
+
+fn decode_icon(v: u64) -> Option<u64> {
+    (v != 0).then_some(v)
+}
+
+fn decode_countdown(v: f32) -> Option<f32> {
+    (v != 0.0).then_some(v)
+}
+
+/// `Some(edited)` when it differs from `base`
+fn changed<T: PartialEq + Clone>(base: &T, edited: &T) -> Option<T> {
+    (base != edited).then(|| edited.clone())
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TimerPreference
+// ═══════════════════════════════════════════════════════════════════════════
+
+impl TimerPreference {
+    /// The cosmetic fields of `edited` that differ from `base`
+    pub fn from_diff(base: &BossTimerDefinition, edited: &BossTimerDefinition) -> TimerPreference {
+        TimerPreference {
+            audio_file: (base.audio.file != edited.audio.file).then(|| encode_text(&edited.audio.file)),
+            countdown_start: changed(&base.audio.countdown_start, &edited.audio.countdown_start),
+            countdown_voice: (base.audio.countdown_voice != edited.audio.countdown_voice)
+                .then(|| encode_text(&edited.audio.countdown_voice)),
+            alert_text: (base.alert_text != edited.alert_text).then(|| encode_text(&edited.alert_text)),
+            alert_countdown_secs: (base.alert_countdown_secs != edited.alert_countdown_secs)
+                .then(|| edited.alert_countdown_secs.unwrap_or(0.0)),
+            color: changed(&base.color, &edited.color),
+            icon_ability_id: (base.icon_ability_id != edited.icon_ability_id)
+                .then(|| edited.icon_ability_id.unwrap_or(0)),
+            show_at_secs: changed(&base.show_at_secs, &edited.show_at_secs),
+            display_targets: changed(&base.display_targets, &edited.display_targets),
+            ..Default::default()
+        }
+    }
+
+    /// Whether any cosmetic field is set
+    pub fn has_cosmetic(&self) -> bool {
+        self.audio_file.is_some()
+            || self.countdown_start.is_some()
+            || self.countdown_voice.is_some()
+            || self.alert_text.is_some()
+            || self.alert_countdown_secs.is_some()
+            || self.color.is_some()
+            || self.icon_ability_id.is_some()
+            || self.show_at_secs.is_some()
+            || self.display_targets.is_some()
+    }
+
+    /// Write every set cosmetic field onto `t`
+    pub fn apply_to(&self, t: &mut BossTimerDefinition) {
+        if let Some(v) = &self.audio_file {
+            t.audio.file = decode_text(v);
+        }
+        if let Some(v) = self.countdown_start {
+            t.audio.countdown_start = v;
+        }
+        if let Some(v) = &self.countdown_voice {
+            t.audio.countdown_voice = decode_text(v);
+        }
+        if let Some(v) = &self.alert_text {
+            t.alert_text = decode_text(v);
+        }
+        if let Some(v) = self.alert_countdown_secs {
+            t.alert_countdown_secs = decode_countdown(v);
+        }
+        if let Some(v) = self.color {
+            t.color = v;
+        }
+        if let Some(v) = self.icon_ability_id {
+            t.icon_ability_id = decode_icon(v);
+        }
+        if let Some(v) = self.show_at_secs {
+            t.show_at_secs = v;
+        }
+        if let Some(v) = &self.display_targets {
+            t.display_targets = v.clone();
+        }
+    }
+}
+
+/// Copy every preference field (cosmetic, enabled, audio on/off, roles) from `base` onto `t`
+pub fn reset_cosmetic(t: &mut BossTimerDefinition, base: &BossTimerDefinition) {
+    t.audio.file = base.audio.file.clone();
+    t.audio.countdown_start = base.audio.countdown_start;
+    t.audio.countdown_voice = base.audio.countdown_voice.clone();
+    t.alert_text = base.alert_text.clone();
+    t.alert_countdown_secs = base.alert_countdown_secs;
+    t.color = base.color;
+    t.icon_ability_id = base.icon_ability_id;
+    t.show_at_secs = base.show_at_secs;
+    t.display_targets = base.display_targets.clone();
+    t.enabled = base.enabled;
+    t.audio.enabled = base.audio.enabled;
+    t.roles = base.roles.clone();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Resolved values for a running timer
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// A timer's cosmetic values with the player's preferences applied
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimerLook {
+    pub color: [u8; 4],
+    pub icon_ability_id: Option<u64>,
+    pub show_at_secs: f32,
+    /// The lead-in is the player's own: overlay-wide lead-in settings leave it alone
+    pub show_at_from_pref: bool,
+    pub display_targets: Vec<TimerDisplayTarget>,
+    pub alert_text: Option<String>,
+    pub alert_countdown_secs: Option<f32>,
+    pub audio_file: Option<String>,
+    pub countdown_start: u8,
+    pub countdown_voice: Option<String>,
+}
+
+impl TimerPreferences {
+    /// The definition's cosmetic values with this player's preferences applied
+    pub fn look(&self, def: &TimerDefinition) -> TimerLook {
+        let key = Self::key_for_definition(def);
+        let p = self.timers.get(&key);
+        let pick = |f: fn(&TimerPreference) -> Option<&String>, own: &Option<String>| {
+            p.and_then(f).map_or_else(|| own.clone(), |v| decode_text(v))
+        };
+        TimerLook {
+            color: p.and_then(|p| p.color).unwrap_or(def.color),
+            icon_ability_id: p
+                .and_then(|p| p.icon_ability_id)
+                .map_or(def.icon_ability_id, decode_icon),
+            show_at_secs: p.and_then(|p| p.show_at_secs).unwrap_or(def.show_at_secs),
+            show_at_from_pref: p.is_some_and(|p| p.show_at_secs.is_some()),
+            display_targets: p
+                .and_then(|p| p.display_targets.clone())
+                .unwrap_or_else(|| def.display_targets.clone()),
+            alert_text: pick(|p| p.alert_text.as_ref(), &def.alert_text),
+            alert_countdown_secs: p
+                .and_then(|p| p.alert_countdown_secs)
+                .map_or(def.alert_countdown_secs, decode_countdown),
+            audio_file: pick(|p| p.audio_file.as_ref(), &def.audio.file),
+            countdown_start: p.and_then(|p| p.countdown_start).unwrap_or(def.audio.countdown_start),
+            countdown_voice: pick(|p| p.countdown_voice.as_ref(), &def.audio.countdown_voice),
+        }
+    }
+}
