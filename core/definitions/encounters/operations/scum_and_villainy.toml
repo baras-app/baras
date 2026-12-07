@@ -41,25 +41,6 @@ ids = [3120628747993088]
 name = "Power Converter"
 ids = [3120950870540288]
 
-# -- Phases --
-
-[[boss.phases]]
-id = "dash_melee"
-name = "Melee"
-trigger = { type = "any_of", conditions = [
-  { type = "combat_start" },
-  { type = "ability_cast", abilities = [3063806330667008, 3063810625634304, 3134548736999424, 3121285877989376] },
-] }
-
-[[boss.phases.conditions]]
-type = "not"
-condition = { type = "phase_active", phase_ids = ["dash_melee"] }
-
-[[boss.phases]]
-id = "dash_get_lost"
-name = "Get Lost"
-trigger = { type = "ability_cast", abilities = [3064046848835584] }
-
 # -- Counters --
 
 [[boss.counters]]
@@ -89,7 +70,7 @@ id = "dash_roode_xuvvas"
 name = "Xuvvas"
 display_text = "Adds"
 trigger = { type = "ability_cast", abilities = [3121285877989376] }
-cancel_trigger = { type = "phase_entered", phase_id = "dash_get_lost" }
+cancel_trigger = { type = "ability_cast", abilities = [3064046848835584] }
 duration_secs = 20.0
 color = [17, 153, 21, 255]
 difficulties = ["veteran", "master"]
@@ -97,7 +78,7 @@ audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 
 [[boss.timer]]
 id = "dash_xuvvas_after_get_lost"
-name = "Xuvvas After Get Lost"
+name = "Xuvvas Return"
 display_text = "Adds"
 trigger = { type = "ability_cast", abilities = [3064046848835584] }
 duration_secs = 60.0
@@ -122,7 +103,7 @@ audio = { enabled = false, file = "mechanic-sounds/Updraft.mp3" }
 id = "dash_roode_updraft"
 name = "Updraft"
 trigger = { type = "ability_cast", abilities = [3134548736999424] }
-cancel_trigger = { type = "phase_entered", phase_id = "dash_get_lost" }
+cancel_trigger = { type = "ability_cast", abilities = [3064046848835584] }
 duration_secs = 30.0
 color = [219, 110, 32, 255]
 icon_ability_id = 3134548736999424
@@ -131,7 +112,7 @@ audio = { enabled = false, file = "mechanic-sounds/Updraft.mp3" }
 
 [[boss.timer]]
 id = "dash_updraft_after_get_lost"
-name = "Updraft After Get Lost"
+name = "Updraft Return"
 display_text = "Updraft"
 trigger = { type = "ability_cast", abilities = [3064046848835584] }
 duration_secs = 75.0
@@ -156,7 +137,7 @@ trigger = { type = "any_of", conditions = [
     3063810625634304,
   ] },
 ] }
-cancel_trigger = { type = "phase_entered", phase_id = "dash_get_lost" }
+cancel_trigger = { type = "ability_cast", abilities = [3064046848835584] }
 duration_secs = 8.0
 color = [39, 32, 219, 255]
 difficulties = ["story", "veteran", "master"]
@@ -390,6 +371,19 @@ difficulties = ["veteran", "master"]
 show_at_secs = 10.0
 
 [[boss.timer]]
+id = "titan_6_kick_lom"
+name = "Kick + Missiles"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3152119448207360] },
+] }
+duration_secs = 15.0
+cancel_trigger = { type = "phase_entered", phase_id = "titan_6_burn" }
+icon_ability_id = 3153901859635200
+difficulties = ["veteran", "master"]
+audio = { enabled = false, file = "mechanic-sounds/Kick.mp3" }
+
+[[boss.timer]]
 id = "titan_6_missiles_after_launch"
 name = "Lots of Missiles"
 display_text = "Missiles"
@@ -410,19 +404,6 @@ alert_text = "Huge Grenade"
 color = [169, 194, 25, 255]
 icon_ability_id = 3145707062034432
 difficulties = ["veteran", "master"]
-
-[[boss.timer]]
-id = "titan_6_kick_lom"
-name = "Kick + Missiles"
-trigger = { type = "any_of", conditions = [
-  { type = "combat_start" },
-  { type = "ability_cast", abilities = [3152119448207360] },
-] }
-duration_secs = 15.0
-cancel_trigger = { type = "phase_entered", phase_id = "titan_6_burn" }
-icon_ability_id = 3153901859635200
-difficulties = ["veteran", "master"]
-audio = { enabled = false, file = "mechanic-sounds/Kick.mp3" }
 
 [[boss.timer]]
 id = "titan_6_huge_grenade_b"
@@ -767,6 +748,7 @@ name = "Operations Chief"
 ids = [3157552581836800, 3141940375715840, 3157556876804096, 3157548286869504]
 is_boss = true
 is_kill_target = true
+single_instance = true
 
 [[boss.timer]]
 id = "operations_chief_flash_bang"
@@ -1169,7 +1151,7 @@ difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "cartel_warlords_cleanse_destroy_armor"
-name = "Cleanse (destroy armor)"
+name = "Destroy Armor"
 duration_secs = 6.0
 color = [255, 128, 0, 255]
 icon_ability_id = 3283107360801024
@@ -1739,7 +1721,10 @@ icon_ability_id = 3141661202841600
 difficulties = ["veteran", "master"]
 roles = []
 can_be_refreshed = true
-wait_for_ability = [3141656907874304]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "Styrak_k_p2_int" },
+  { type = "timer_started", timer_id = "Styrak_k_kd_ccl_sp" },
+] }
 
 [boss.timer.trigger]
 type = "any_of"
@@ -1754,9 +1739,24 @@ abilities = [3141656907874304]
 source = "any"
 target = "any"
 
-[boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "Styrak_k_p2_int"
+[[boss.timer]]
+id = "Styrak_k_kd_ccl_sp"
+name = "Charge Clone After Spines"
+display_text = "Charge Clone"
+duration_secs = 15.0
+color = [194, 131, 236, 255]
+icon_ability_id = 3141661202841600
+difficulties = ["veteran", "master"]
+roles = []
+trigger = { type = "ability_cast", abilities = [3148979827113984], source = "any", target = "any" }
+conditions = [{ type = "any_of", conditions = [
+  { type = "timer_time_remaining", timer_id = "Styrak_k_kd_ccl", operator = "lte", value = 15.0 },
+  { type = "not", condition = { type = "timer_time_remaining", timer_id = "Styrak_k_kd_ccl", operator = "gte", value = 0.01 } },
+] }]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "Styrak_k_p2_int" },
+  { type = "ability_cast", abilities = [3141656907874304], source = "any", target = "any" },
+] }
 
 [[boss.timer]]
 id = "Styrak_k_kd_kbk"
@@ -1764,7 +1764,7 @@ name = "Headbutt + Spines"
 duration_secs = 60.0
 color = [255, 0, 0, 255]
 icon_ability_id = 3148979827113984
-difficulties = ["veteran"]
+difficulties = ["veteran", "master"]
 roles = []
 can_be_refreshed = true
 wait_for_ability = [3133187232366592]
@@ -1863,6 +1863,62 @@ phase_id = "Styrak_k_p1"
 [[boss.timer.trigger.conditions]]
 type = "ability_cast"
 abilities = [3141601073299456]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "Styrak_k_p2_int"
+
+[[boss.timer]]
+id = "Styrak_k_kd_vpl_vm"
+name = "Vomit Pool"
+duration_secs = 12.0
+color = [120, 200, 40, 255]
+icon_ability_id = 3142150829113344
+difficulties = ["veteran"]
+roles = []
+can_be_refreshed = true
+wait_for_ability = [3142150829113344]
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "phase_entered"
+phase_id = "Styrak_k_p1"
+
+[[boss.timer.trigger.conditions]]
+type = "ability_cast"
+abilities = [3142150829113344]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "Styrak_k_p2_int"
+
+[[boss.timer]]
+id = "Styrak_k_kd_vpl_mm"
+name = "Vomit Pool"
+duration_secs = 10.0
+color = [120, 200, 40, 255]
+icon_ability_id = 3142150829113344
+difficulties = ["master"]
+roles = []
+can_be_refreshed = true
+wait_for_ability = [3142150829113344]
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "phase_entered"
+phase_id = "Styrak_k_p1"
+
+[[boss.timer.trigger.conditions]]
+type = "ability_cast"
+abilities = [3142150829113344]
 source = "any"
 target = "any"
 
