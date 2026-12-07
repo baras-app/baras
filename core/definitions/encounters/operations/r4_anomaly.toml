@@ -937,11 +937,12 @@ audio = { enabled = false, file = "mechanic-sounds/Abduct.mp3" }
 [[boss.timer]]
 id = "kanoth_fg"
 name = "Fortify Ground"
-note = "Earliest possible cast."
+note = "Shaded window starts at the earliest possible cast."
 trigger = { type = "ability_cast", abilities = [4481819848212480] }
 conditions = [{ type = "counter_compare", counter_id = "kanoth_p3_f_b", operator = "lte", value = 0 }]
 cancel_trigger = { type = "timer_started", timer_id = "kanoth_p_s" }
-duration_secs = 7.5
+duration_secs = 10.5
+window_gcds = 2
 can_be_refreshed = true
 color = [200, 160, 90, 255]
 icon_ability_id = 4483005259186176
@@ -957,8 +958,8 @@ cancel_trigger = { type = "any_of", conditions = [
   { type = "timer_started", timer_id = "kanoth_p_s" },
   { type = "ability_cast", abilities = [4481819848212480] },
 ] }
-duration_secs = 9.0
-window_gcds = 1
+duration_secs = 10.5
+window_gcds = 2
 can_be_refreshed = true
 color = [255, 128, 0, 255]
 icon_ability_id = 4481819848212480

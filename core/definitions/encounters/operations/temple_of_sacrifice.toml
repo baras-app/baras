@@ -33,7 +33,8 @@ is_kill_target = true
 id = "mal_adds_cs"
 name = "Adds"
 trigger = { type = "combat_start" }
-duration_secs = 30.0
+duration_secs = 33.0
+window_gcds = 2
 color = [21, 153, 20, 255]
 icon_ability_id = 3440333228605440
 difficulties = ["veteran"]
@@ -57,7 +58,8 @@ audio = { enabled = false, file = "mechanic-sounds/Smash.mp3" }
 id = "mal_adds"
 name = "Adds"
 trigger = { type = "ability_cast", abilities = [3469470286741504] }
-duration_secs = 45.0
+duration_secs = 46.5
+window_gcds = 1
 color = [21, 153, 20, 255]
 icon_ability_id = 3440333228605440
 difficulties = ["veteran"]
@@ -70,6 +72,18 @@ note = "Shaded window starts at the earliest possible cast."
 trigger = { type = "ability_cast", abilities = [3437760543195136] }
 cancel_trigger = { type = "ability_cast", abilities = [3469470286741504] }
 duration_secs = 6.0
+window_gcds = 1
+color = [229, 123, 29, 255]
+icon_ability_id = 3437760543195136
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Smash.mp3" }
+
+[[boss.timer]]
+id = "mal_hammer_smash_adds"
+name = "Hammer Smash After Adds"
+display_text = "Hammer Smash"
+trigger = { type = "ability_cast", abilities = [3469470286741504] }
+duration_secs = 19.5
 window_gcds = 1
 color = [229, 123, 29, 255]
 icon_ability_id = 3437760543195136
@@ -987,8 +1001,11 @@ file = "mechanic-sounds/Corruption.mp3"
 id = "rev_killshot"
 name = "Killshot"
 trigger = { type = "ability_cast", abilities = [3447673327714304] }
-duration_secs = 8.0
-cancel_trigger = { type = "phase_ended", phase_id = "revan_hk47" }
+duration_secs = 9.0
+cancel_trigger = { type = "any_of", conditions = [
+    { type = "phase_ended", phase_id = "revan_hk47" },
+    { type = "effect_removed", effects = [3447677622681600] },
+] }
 color = [200, 0, 0, 255]
 icon_ability_id = 3447673327714304
 difficulties = ["veteran"]
