@@ -105,6 +105,7 @@ fn handle_not_started(
     if (effect_id == effect_id::ENTERCOMBAT || pvp_round_started || boss_pulled) && !after_pvp_match {
         if let Some(enc) = cache.current_encounter_mut() {
             enc.state = EncounterState::InCombat;
+            enc.boss_engaged = boss_pulled;
             enc.enter_combat_time = Some(timestamp);
             enc.track_event_entities(event);
             enc.accumulate_data(event, local_player_id);
@@ -244,9 +245,15 @@ fn handle_in_combat(
     // the re-pull's EnterCombat was already swallowed as a rejoin, so the new
     // encounter starts InCombat immediately instead of waiting for the next
     // EnterCombat.
-    let boss_reset = cache
+    // A boss engaging while the raid still fights the pack before it splits the same way:
+    // the running encounter becomes trash and the pull starts at the boss's engage.
+    let trash_pull = cache
         .current_encounter()
-        .is_some_and(|enc| !enc.victory_triggered && enc.detect_boss_reset(event));
+        .is_some_and(|enc| enc.detect_pull_during_trash(event));
+    let boss_reset = trash_pull
+        || cache
+            .current_encounter()
+            .is_some_and(|enc| !enc.victory_triggered && enc.detect_boss_reset(event));
     if boss_reset {
         let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
         let exit_time = cache
@@ -255,7 +262,8 @@ fn handle_in_combat(
             .unwrap_or(timestamp);
 
         tracing::info!(
-            "[ENCOUNTER] Boss reset detected at {} (new single-instance boss seen), ending encounter {} at {}",
+            "[ENCOUNTER] Boss {} detected at {}, ending encounter {} at {}",
+            if trash_pull { "pulled during trash" } else { "reset" },
             timestamp,
             encounter_id,
             exit_time
@@ -263,7 +271,11 @@ fn handle_in_combat(
 
         if let Some(enc) = cache.current_encounter_mut() {
             enc.exit_combat_time = Some(exit_time);
-            enc.ended_by_reset = true;
+            if trash_pull {
+                enc.demote_to_trash();
+            } else {
+                enc.ended_by_reset = true;
+            }
             enc.state = EncounterState::PostCombat { exit_time };
             let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
             enc.challenge_tracker.finalize(exit_time, duration);
@@ -283,6 +295,7 @@ fn handle_in_combat(
             if let Some(enc) = cache.current_encounter_mut() {
                 enc.state = EncounterState::InCombat;
                 enc.enter_combat_time = Some(timestamp);
+                enc.boss_engaged = is_pull;
                 enc.track_event_entities(event);
                 enc.accumulate_data(event, local_player_id);
                 enc.track_event_line(event.line_number);
@@ -302,6 +315,13 @@ fn handle_in_combat(
         }
 
         return (signals, was_accumulated);
+    }
+
+    if let Some(enc) = cache.current_encounter_mut()
+        && !enc.boss_engaged
+        && enc.detect_boss_pull(event)
+    {
+        enc.boss_engaged = true;
     }
 
     // OOC revive detected (local player revived without a battle rez)
