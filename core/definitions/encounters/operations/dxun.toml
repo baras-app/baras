@@ -1163,6 +1163,14 @@ timer_id = "apex_vanguard_rockets_cd_not_displayed"
 type = "ability_cast"
 abilities = [4308741256118272]
 
+[[boss.counters]]
+id = "apex_vanguard_rockets_cast"
+name = "rockets cast"
+
+[boss.counters.increment_on]
+type = "ability_cast"
+abilities = [4308741256118272]
+
 [[boss.challenges]]
 id = "apex_volt_dmg"
 name = "Voltinator Damage"
@@ -1926,6 +1934,12 @@ type = "counter_compare"
 counter_id = "apex_vanguard_rockets_ready"
 operator = "eq"
 value = 1
+
+[[boss.timer.conditions.conditions]]
+type = "counter_compare"
+counter_id = "apex_vanguard_rockets_cast"
+operator = "eq"
+value = 0
 
 [[boss.timer.conditions]]
 type = "counter_compare"
