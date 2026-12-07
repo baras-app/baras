@@ -48,6 +48,18 @@ trigger = { type = "boss_hp_below", hp_percent = 15.0, selector = [
   "The Writhing Horror",
 ] }
 
+# ─── Counters ───────────────────────────────────────────────────────────────────
+
+[[boss.counters]]
+id = "wh_brood"
+name = "Brood"
+increment_on = { type = "ability_cast" }
+
+[boss.counters.track_effect_stacks]
+effects = [2975132435874048]
+target = "boss"
+aggregation = "max"
+
 # ─── Timers ─────────────────────────────────────────────────────────────────────
 
 [[boss.timer]]
@@ -55,7 +67,7 @@ id = "writhing_horror_enrage"
 name = "Enrage"
 duration_secs = 345.0
 color = [200, 0, 0, 255]
-difficulties = ["story", "veteran", "master"]
+difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
 display_target = "timers_a"
@@ -63,24 +75,36 @@ display_target = "timers_a"
 [boss.timer.trigger]
 type = "combat_start"
 
-# Initial teleport (20s after combat start)
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
 [[boss.timer]]
 id = "wh_burrow_cs"
 name = "Burrow"
 trigger = { type = "combat_start" }
-duration_secs = 20.0
+duration_secs = 21.0
 color = [26, 220, 212, 255]
+icon_ability_id = 3016484380999680
 difficulties = ["veteran", "master"]
-chains_to = "wh_burrow"
 
-# Teleport loop (45s cooldown, triggered by ability cast)
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Teleport.mp3"
+
 [[boss.timer]]
 id = "wh_burrow"
 name = "Burrow"
 trigger = { type = "ability_cast", abilities = [3016484380999680] }
 duration_secs = 45.0
 color = [26, 220, 212, 255]
+icon_ability_id = 3016484380999680
 difficulties = ["veteran", "master"]
+note = "Earliest possible cast. Often up to a second later."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Teleport.mp3"
 
 # -- Jelly Male + Puddle --
 # Spawns a Jealous Male add and creates poison puddles.
@@ -94,6 +118,11 @@ duration_secs = 45.0
 color = [197, 17, 188, 255]
 difficulties = ["veteran", "master"]
 chains_to = "wh_jelly_male"
+note = "Pheromone pools move at the same time."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/JealousMale.mp3"
 
 [[boss.timer]]
 id = "wh_jelly_male"
@@ -102,9 +131,45 @@ duration_secs = 90.0
 color = [197, 17, 188, 255]
 difficulties = ["veteran", "master"]
 repeats = 10
+note = "Pheromone pools move at the same time."
 [boss.timer.trigger]
 type = "timer_expires"
 timer_id = "wh_jelly_male_cs"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/JealousMale.mp3"
+
+[[boss.timer]]
+id = "wh_pools_end"
+name = "Pheromone Pools End"
+display_text = "Pools End"
+duration_secs = 40.0
+color = [110, 200, 90, 255]
+difficulties = ["veteran", "master"]
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "wh_jelly_male_cs" },
+  { type = "timer_expires", timer_id = "wh_jelly_male" },
+] }
+
+[[boss.timer]]
+id = "wh_recently_implanted"
+name = "Recently Implanted"
+display_text = "Implanted"
+duration_secs = 30.0
+color = [230, 200, 40, 255]
+icon_ability_id = 3010626045608197
+difficulties = ["veteran", "master"]
+trigger = { type = "effect_applied", effects = [3010626045608197], target = "local_player" }
+
+[[boss.timer]]
+id = "wh_brood_15"
+name = "Mother's Brood"
+is_alert = true
+alert_text = "Brood 15"
+icon_ability_id = 2975132435874048
+difficulties = ["veteran", "master"]
+trigger = { type = "counter_reaches", counter_id = "wh_brood", value = 15 }
 
 [[boss.timer]]
 id = "wh_corrosive_slime"
@@ -118,6 +183,10 @@ trigger = { type = "effect_applied", effects = [
   3010737714757896,
 ], target = "local_player" }
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Slime.mp3"
+
 [[boss.timer]]
 id = "writhing_horror_adds_spawning"
 name = "Adds Spawn"
@@ -130,6 +199,10 @@ difficulties = ["story", "veteran", "master"]
 [boss.timer.trigger]
 type = "effect_removed"
 effects = [3010626045607936, 2951909547704320]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: The Dread Guard
@@ -569,15 +642,17 @@ map_pages = [
 name = "Operator IX"
 ids = [
   2942606648541184,
-  2836319092867072,
-  2836314797899776,
   2994859220664320,
   2994837745827840,
-  3725128215035904,
   2994850630729728,
 ]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 95.0
+label = "Black Obtuse"
+difficulties = ["veteran", "master"]
 
 [[boss.entities.hp_markers]]
 hp_percent = 90.0
@@ -605,7 +680,6 @@ ids = [
   2994923645173760,
   2939690365747200,
   2994919350206464,
-  2836310502932480,
   2994915055239168,
 ]
 triggers_encounter = true
@@ -715,14 +789,19 @@ selector = ["Data Core"]
 [[boss.timer]]
 id = "op_ix_black_obtuse"
 name = "Boss shielding"
-duration_secs = 28.0
+duration_secs = 30.0
 color = [255, 150, 0, 255]
 icon_ability_id = 2998471288160256
+note = "Earliest possible. Often about a second later."
 difficulties = ["veteran", "master"]
 
 [boss.timer.trigger]
-type = "damage_taken"
-abilities = [2998471288160256, 3010256678420480]
+type = "ability_cast"
+abilities = [3057531383447552]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Shield.mp3"
 
 [[boss.timer]]
 id = "op_ix_adds"
@@ -745,6 +824,69 @@ is_alert = true
 alert_text = "Adds Incoming!"
 difficulties = ["veteran", "master"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "op_ix_obtuse_blast"
+name = "Black Obtuse Blast"
+display_text = "Black Obtuse"
+duration_secs = 8.0
+color = [170, 170, 185, 255]
+icon_ability_id = 2998471288160256
+difficulties = ["veteran", "master"]
+trigger = { type = "ability_cast", abilities = [2998471288160256, 3010256678420480] }
+
+[[boss.timer]]
+id = "op_ix_regulator_1"
+name = "Regulator"
+duration_secs = 11.0
+color = [235, 110, 70, 255]
+difficulties = ["veteran", "master"]
+chains_to = "op_ix_regulator_2"
+trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "op_ix_orange" },
+  { type = "phase_entered", phase_id = "op_ix_yellow" },
+] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_ended", phase_id = "op_ix_orange" },
+  { type = "phase_ended", phase_id = "op_ix_yellow" },
+] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "op_ix_regulator_2"
+name = "Regulator"
+duration_secs = 20.0
+color = [235, 110, 70, 255]
+difficulties = ["veteran", "master"]
+trigger = { type = "timer_expires", timer_id = "op_ix_regulator_1" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_ended", phase_id = "op_ix_orange" },
+  { type = "phase_ended", phase_id = "op_ix_yellow" },
+] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "op_ix_enrage"
+name = "Enrage"
+duration_secs = 360.0
+color = [200, 0, 0, 255]
+show_at_secs = 60.0
+difficulties = ["veteran", "master"]
+trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 8 }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
 # -- Deletion --
 
 [[boss.timer]]
@@ -759,6 +901,10 @@ difficulties = ["veteran", "master"]
 type = "ability_cast"
 abilities = [2959348431060992, 3010235203584000]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Deletion.mp3"
+
 [[boss.timer]]
 id = "op_ix_orange_deletion"
 name = "Orange Deletion"
@@ -770,6 +916,10 @@ difficulties = ["veteran", "master"]
 [boss.timer.trigger]
 type = "ability_cast"
 abilities = [2959357020995584, 3010243793518592]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Deletion.mp3"
 
 [[boss.timer]]
 id = "op_ix_purple_deletion"
@@ -783,6 +933,10 @@ difficulties = ["veteran", "master"]
 type = "ability_cast"
 abilities = [2959361315962880, 3010248088485888]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Deletion.mp3"
+
 [[boss.timer]]
 id = "op_ix_yellow_deletion"
 name = "Yellow Deletion"
@@ -794,6 +948,10 @@ difficulties = ["veteran", "master"]
 [boss.timer.trigger]
 type = "ability_cast"
 abilities = [2959369905897472, 3010252383453184]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Deletion.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Kephess
@@ -815,7 +973,6 @@ ids = [
   3013121421606912,
   3013138601476096,
   3013134306508800,
-  2831409945247744,
 ]
 is_boss = true
 is_kill_target = true
@@ -854,35 +1011,64 @@ trigger = { type = "boss_hp_below", hp_percent = 10.0, selector = ["Kephess"] }
 
 # ─── Counters ───────────────────────────────────────────────────────────────────
 
-# Tracks Overcharge casts - Laser Blast only fires on first cast
 [[boss.counters]]
 id = "overcharge_count"
 name = "Overcharges"
-increment_on = { type = "ability_cast", abilities = [
-  3012687629910016,
-  2953674779262976,
-  3012691924877312,
-  3012696219844608,
-], source = { selector = [
-  "Kephess",
-] } }
-reset_on = { type = "combat_end" }
+increment_on = { type = "ability_cast", abilities = [3012687629910016, 2953674779262976, 3012691924877312, 3012696219844608], source = { selector = ["Kephess"] } }
+reset_on = { type = "counter_reaches", counter_id = "overcharge_count", value = 2 }
 
-# Tracks Nanites casts - different timers fire at count 1, 2, 3 then resets
-# Counter cycles 1→2→3→reset (resets when it would hit 4)
 [[boss.counters]]
 id = "nanites_count"
 name = "Nanites"
-increment_on = { type = "ability_cast", abilities = [
-  2977765250826240,
-], source = { selector = [
-  "Kephess",
-] } }
-reset_on = { type = "counter_reaches", counter_id = "nanites_count", value = 4 }
+increment_on = { type = "ability_cast", abilities = [2977765250826240], source = { selector = ["Kephess"] } }
+reset_on = { type = "counter_reaches", counter_id = "nanites_count", value = 3 }
 
-# ─── Simple Timers ──────────────────────────────────────────────────────────────
+# ─── Above 50% ──────────────────────────────────────────────────────────────────
 
-# Invulnerable shield phase - 9 second duration
+[[boss.timer]]
+id = "kephess_overcharge_cs"
+name = "Overcharge"
+duration_secs = 15.0
+color = [217, 76, 30, 255]
+icon_ability_id = 3012687629910016
+note = "Earliest possible. Often 1 to 3 seconds later."
+difficulties = ["veteran", "master"]
+trigger = { type = "combat_start" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Overcharge.mp3"
+
+[[boss.timer]]
+id = "kephess_overcharge"
+name = "Overcharge"
+duration_secs = 15.0
+color = [217, 76, 30, 255]
+icon_ability_id = 3012687629910016
+difficulties = ["veteran", "master"]
+trigger = { type = "ability_cast", abilities = [3012687629910016, 2953674779262976, 3012691924877312, 3012696219844608], source = { selector = ["Kephess"] } }
+cancel_trigger = { type = "phase_entered", phase_id = "kephess_cascade" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Overcharge.mp3"
+
+[[boss.timer]]
+id = "kephess_laser_blast"
+name = "Laser Blast"
+duration_secs = 4.5
+window_gcds = 1
+color = [46, 34, 228, 255]
+icon_ability_id = 3012674745008128
+difficulties = ["veteran", "master"]
+trigger = { type = "counter_reaches", counter_id = "overcharge_count", value = 2 }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/LaserBlast.mp3"
+
+# ─── Cascade ────────────────────────────────────────────────────────────────────
+
 [[boss.timer]]
 id = "kephess_invulnerable"
 name = "Invulnerable"
@@ -891,21 +1077,23 @@ duration_secs = 9.0
 color = [20, 154, 174, 255]
 difficulties = ["veteran", "master"]
 
-# First Nanites + Jump - triggered by Invulnerable ability
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Invulnerable.mp3"
+
 [[boss.timer]]
 id = "kephess_first_nanites"
-name = "1st Nanites + Jump"
-trigger = { type = "ability_cast", abilities = [
-  3008070540066816,
-], souce = [
-  "Kephess",
-] }
+name = "Nanites + Jump"
+trigger = { type = "ability_cast", abilities = [3008070540066816] }
 duration_secs = 15.0
 color = [222, 31, 30, 255]
 icon_ability_id = 3012588845662208
 difficulties = ["veteran", "master"]
 
-# Cascade Jump - alert when Cascade phase timer would expire
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Nanites.mp3"
+
 [[boss.timer]]
 id = "kephess_cascade_jump"
 name = "Cascade Jump"
@@ -915,9 +1103,142 @@ alert_text = "Cascade Jump!"
 color = [219, 29, 28, 255]
 difficulties = ["veteran", "master"]
 
+# ─── Nanites ────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "kephess_nanites_mm"
+name = "Corrupted Nanites"
+display_text = "Nanites"
+duration_secs = 15.0
+color = [49, 190, 28, 255]
+icon_ability_id = 3012588845662208
+difficulties = ["master"]
+trigger = { type = "any_of", conditions = [
+  { type = "counter_reaches", counter_id = "nanites_count", value = 1 },
+  { type = "counter_reaches", counter_id = "nanites_count", value = 2 },
+] }
+cancel_trigger = { type = "phase_entered", phase_id = "kephess_burn" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Nanites.mp3"
+
+[[boss.timer]]
+id = "kephess_nanites_jump_mm"
+name = "Nanites + Jump"
+duration_secs = 15.0
+color = [222, 31, 30, 255]
+icon_ability_id = 3012588845662208
+difficulties = ["master"]
+trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 3 }
+cancel_trigger = { type = "phase_entered", phase_id = "kephess_burn" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Nanites.mp3"
+
+[[boss.timer]]
+id = "kephess_nanites_vm"
+name = "Corrupted Nanites"
+display_text = "Nanites"
+duration_secs = 15.0
+color = [49, 190, 28, 255]
+icon_ability_id = 3012588845662208
+difficulties = ["veteran"]
+trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 1 }
+cancel_trigger = { type = "phase_entered", phase_id = "kephess_burn" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Nanites.mp3"
+
+[[boss.timer]]
+id = "kephess_nanites_jump_vm"
+name = "Nanites + Jump"
+duration_secs = 15.0
+color = [222, 31, 30, 255]
+icon_ability_id = 3012588845662208
+difficulties = ["veteran"]
+trigger = { type = "any_of", conditions = [
+  { type = "counter_reaches", counter_id = "nanites_count", value = 2 },
+  { type = "counter_reaches", counter_id = "nanites_count", value = 3 },
+] }
+cancel_trigger = { type = "phase_entered", phase_id = "kephess_burn" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Nanites.mp3"
+
+[[boss.timer]]
+id = "kephess_jump_mm"
+name = "Jump"
+is_alert = true
+alert_text = "Jump!"
+color = [220, 34, 26, 255]
+difficulties = ["master"]
+trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 1 }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Jump.mp3"
+
+[[boss.timer]]
+id = "kephess_jump_vm"
+name = "Jump"
+is_alert = true
+alert_text = "Jump!"
+color = [220, 34, 26, 255]
+difficulties = ["veteran"]
+trigger = { type = "any_of", conditions = [
+  { type = "counter_reaches", counter_id = "nanites_count", value = 1 },
+  { type = "counter_reaches", counter_id = "nanites_count", value = 3 },
+] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Jump.mp3"
+
+[[boss.timer]]
+id = "kephess_dread_bomb_mm"
+name = "Dread Bomb"
+duration_secs = 6.0
+color = [230, 120, 30, 255]
+icon_ability_id = 3012606025531392
+difficulties = ["master"]
+trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 1 }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Jump.mp3"
+
+[[boss.timer]]
+id = "kephess_dread_bomb_vm"
+name = "Dread Bomb"
+duration_secs = 6.0
+color = [230, 120, 30, 255]
+icon_ability_id = 3012606025531392
+difficulties = ["veteran"]
+trigger = { type = "any_of", conditions = [
+  { type = "counter_reaches", counter_id = "nanites_count", value = 1 },
+  { type = "counter_reaches", counter_id = "nanites_count", value = 3 },
+] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Jump.mp3"
+
+[[boss.timer]]
+id = "kephess_radioactive"
+name = "Radioactive Emission"
+display_text = "Radioactive"
+duration_secs = 3.0
+color = [150, 210, 60, 255]
+icon_ability_id = 2965984155533312
+difficulties = ["veteran", "master"]
+trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 2 }
+
 # ─── Alerts ─────────────────────────────────────────────────────────────────────
 
-# Targeted by boss - Overcharge effect signals incoming Laser Blast
 [[boss.timer]]
 id = "kephess_targeted"
 name = "Targeted by Boss"
@@ -931,7 +1252,6 @@ is_alert = true
 alert_text = "Targeted by boss!"
 color = [217, 76, 30, 255]
 
-# Targeted by sphere - Energy Distortion sphere sets its target on the player
 [[boss.timer]]
 id = "kephess_sphere_target"
 name = "Targeted by Sphere"
@@ -945,7 +1265,10 @@ type = "effect_applied"
 effects = [3012825068863746, 3012833658798338]
 target = "local_player"
 
-# Nanites dropped alert (effect lost)
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/EnergySphere.mp3"
+
 [[boss.timer]]
 id = "kephess_nanites_alert"
 name = "Nanites"
@@ -959,7 +1282,6 @@ color = [34, 190, 28, 255]
 icon_ability_id = 3012588845662208
 difficulties = ["veteran", "master"]
 
-# tank has the debuff that makes boss ignore that player
 [[boss.timer]]
 id = "kephess_the_undying_cleanse_feet"
 name = "Cleanse Feet"
@@ -972,123 +1294,6 @@ difficulties = ["veteran", "master"]
 type = "effect_applied"
 effects = [3012687629910282, 3012696219844874]
 target = "local_player"
-
-
-# Laser Blast - only fires on FIRST Overcharge cast (counter == 0)
-[[boss.timer]]
-id = "kephess_laser_blast"
-name = "Laser Blast"
-trigger = { type = "ability_cast", abilities = [3012687629910016, 2953674779262976, 3012691924877312, 3012696219844608] }
-source = { selector = ["Kephess"] }
-conditions = [
-  { type = "counter_compare", counter_id = "overcharge_count", operator = "eq", value = 0 },
-]
-duration_secs = 4.5
-color = [46, 34, 228, 255]
-icon_ability_id = 3012674745008128
-difficulties = ["veteran", "master"]
-
-# Corrupted Nanites - fires on nanites cast #1 (counter == 0)
-[[boss.timer]]
-id = "kephess_nanites_1"
-name = "Corrupted Nanites"
-trigger = { type = "ability_cast", abilities = [
-  2977765250826240,
-], source = { selector = [
-  "Kephess",
-] } }
-conditions = [
-  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 0 },
-]
-duration_secs = 15.0
-color = [49, 190, 28, 255]
-icon_ability_id = 3012588845662208
-difficulties = ["veteran", "master"]
-
-# Corrupted Nanites - fires on nanites cast #2 (Master Mode only)
-[[boss.timer]]
-id = "kephess_nanites_2_mm"
-name = "Corrupted Nanites"
-trigger = { type = "ability_cast", abilities = [
-  2977765250826240,
-], source = { selector = [
-  "Kephess",
-] } }
-conditions = [
-  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 1 },
-]
-duration_secs = 15.0
-color = [39, 197, 29, 255]
-icon_ability_id = 3012588845662208
-difficulties = ["master"]
-
-# Nanites + Jump - fires on nanites cast #2 (Veteran Mode only)
-[[boss.timer]]
-id = "kephess_nanites_2_vm"
-name = "Nanites + Jump"
-trigger = { type = "ability_cast", abilities = [
-  2977765250826240,
-], source = { selector = [
-  "Kephess",
-] } }
-conditions = [
-  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 1 },
-]
-duration_secs = 15.0
-color = [220, 45, 32, 255]
-icon_ability_id = 3012588845662208
-difficulties = ["veteran"]
-
-# Nanites + Jump - fires on nanites cast #3 (counter == 2)
-[[boss.timer]]
-id = "kephess_nanites_3"
-name = "Nanites + Jump"
-trigger = { type = "ability_cast", abilities = [
-  2977765250826240,
-], source = { selector = [
-  "Kephess",
-] } }
-conditions = [
-  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 2 },
-]
-duration_secs = 15.0
-color = [220, 36, 26, 255]
-icon_ability_id = 3012588845662208
-difficulties = ["veteran", "master"]
-
-# Jump alert - fires on nanites cast #1 (counter == 0)
-[[boss.timer]]
-id = "kephess_jump_1"
-name = "Jump"
-trigger = { type = "ability_cast", abilities = [
-  2977765250826240,
-], source = { selector = [
-  "Kephess",
-] } }
-conditions = [
-  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 0 },
-]
-is_alert = true
-alert_text = "Jump!"
-color = [220, 34, 26, 255]
-difficulties = ["veteran", "master"]
-
-# Jump alert - fires on nanites cast #3 (counter == 2)
-[[boss.timer]]
-id = "kephess_jump_3"
-name = "Jump"
-trigger = { type = "ability_cast", abilities = [
-  2977765250826240,
-], source = { selector = [
-  "Kephess",
-] } }
-conditions = [
-  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 2 },
-]
-is_alert = true
-alert_text = "Jump!"
-color = [220, 34, 26, 255]
-difficulties = ["veteran", "master"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 5: The Terror From Beyond
@@ -1115,17 +1320,6 @@ map_pages = [
 ]
 
 # ─── Phases ─────────────────────────────────────────────────────────────────────
-[[boss.phases]]
-id = "tfb_phase2"
-name = "Grasping Tentacles (1st)"
-display_text = "Grasping Tentacles"
-trigger = { type = "npc_appears", selector = [3025233229381632] }
-preceded_by = "tfb_phase1"
-
-[[boss.phases]]
-id = "tfb_burn"
-name = "Burn"
-trigger = { type = "counter_reaches", counter_id = "grasping_death_count", value = 6 }
 # ─── Counters ───────────────────────────────────────────────────────────────────
 
 # Counter for Grasping Tentacle deaths (for phase 2 respawn timing)
@@ -1164,6 +1358,21 @@ name = "Grasping Tentacle"
 ids = [3025289063956480, 2988545618739200, 3025293358923776, 3025284768989184]
 is_boss = true
 pushes_at = 0.5
+
+[[boss.entities.hp_markers]]
+hp_percent = 75.0
+label = "Anomaly"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Inconsistency"
+difficulties = ["master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 25.0
+label = "Anomaly"
+difficulties = ["veteran", "master"]
 
 [[boss.entities]]
 name = "Tunneling Tentacle"
@@ -1252,9 +1461,12 @@ id = "tfb_burn"
 name = "Burn"
 
 [boss.phases.start_trigger]
-type = "boss_hp_below"
-hp_percent = 15.0
-selector = ["Terror (P2)"]
+type = "any_of"
+conditions = [
+  { type = "ability_cast", abilities = [3041227687591936, 3040939924783104] },
+  { type = "effect_applied", effects = [3041227687592193, 3050109679960321], source = "any", target = "any" },
+  { type = "boss_hp_below", hp_percent = 15.0, selector = ["Terror (P2)"] },
+]
 
 [[boss.phases]]
 id = "tfb_phase2"
@@ -1312,6 +1524,7 @@ phase_id = "tfb_phase2"
 [[boss.phases]]
 id = "the_terror_from_beyond_phase2_1"
 name = "Grasping Tentacles"
+preceded_by = "the_terror_from_beyond_p2_intermission"
 
 [boss.phases.start_trigger]
 type = "timer_expires"
@@ -1386,19 +1599,18 @@ type = "combat_end"
 [[boss.timer]]
 id = "tfb_tunneling_slam_first"
 name = "Tunneling Slam"
-duration_secs = 15.5
+duration_secs = 15.0
 color = [213, 45, 38, 255]
 icon_ability_id = 3041137493278720
 difficulties = ["veteran", "master"]
 
 [boss.timer.trigger]
 type = "npc_appears"
-selector = [
-  3025258999185408,
-  3025271884087296,
-  3025267589120000,
-  3025280474021888,
-]
+selector = [3025258999185408, 2938891501830144]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Slam.mp3"
 
 [[boss.timer]]
 id = "tfb_tunneling_slam"
@@ -1425,6 +1637,10 @@ phase_id = "the_terror_from_beyond_p1_intermission"
 type = "phase_entered"
 phase_id = "the_terror_from_beyond_p2t"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Slam.mp3"
+
 [[boss.timer]]
 id = "tfb_void_disturbance_debuff"
 name = "Void Disturbance"
@@ -1442,14 +1658,19 @@ target = "local_player"
 [[boss.timer]]
 id = "the_terror_from_beyond_1st_adds"
 name = "Adds"
-duration_secs = 15.0
+duration_secs = 30.0
+show_at_secs = 15.0
 alert_on = "on_expire"
 color = [0, 138, 60, 255]
 difficulties = ["story", "veteran", "master"]
 
 [boss.timer.trigger]
-type = "timer_expires"
-timer_id = "tfb_tunneling_slam_first"
+type = "npc_appears"
+selector = [3025258999185408, 2938891501830144]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer]]
 id = "the_terror_from_beyond_p1int"
@@ -1466,6 +1687,7 @@ phase_id = "the_terror_from_beyond_p1_intermission"
 id = "tfb_adds"
 name = "Adds"
 duration_secs = 30.0
+note = "Earliest possible. Often about a second later."
 alert_on = "on_expire"
 color = [20, 136, 30, 255]
 difficulties = ["veteran", "master"]
@@ -1492,23 +1714,31 @@ phase_id = "the_terror_from_beyond_p1_intermission"
 type = "phase_entered"
 phase_id = "the_terror_from_beyond_p2t"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 [[boss.timer]]
 id = "the_terror_from_beyond_vdz"
 name = "Void Disturbance"
-duration_secs = 21.0
+duration_secs = 20.0
 color = [51, 204, 215, 255]
 icon_ability_id = 3246243656499200
 difficulties = ["story", "veteran", "master"]
 
 [boss.timer.trigger]
-type = "phase_entered"
-phase_id = "tfb_phase1"
+type = "npc_appears"
+selector = [3025258999185408, 2938891501830144]
 
 [[boss.timer.conditions]]
 type = "counter_compare"
 counter_id = "the_terror_from_beyond_vdz_state"
 operator = "eq"
 value = 0
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Void Disturbance.mp3"
 
 [[boss.timer]]
 id = "the_terror_from_beyond_vdz1"
@@ -1557,6 +1787,10 @@ phase_id = "the_terror_from_beyond_p1_intermission"
 type = "phase_entered"
 phase_id = "the_terror_from_beyond_p2t"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Void Disturbance.mp3"
+
 [[boss.timer]]
 id = "the_terror_from_beyond_vdz_check"
 name = "Void Disturbance Check"
@@ -1579,14 +1813,18 @@ value = 1
 [[boss.timer]]
 id = "the_terror_from_beyond_bspwn"
 name = "Hypergate Beacon"
-duration_secs = 26.0
+duration_secs = 25.0
 color = [46, 34, 228, 255]
 icon_ability_id = 3025405028073472
 difficulties = ["story", "veteran", "master"]
 
 [boss.timer.trigger]
-type = "phase_entered"
-phase_id = "tfb_phase1"
+type = "npc_appears"
+selector = [3025258999185408, 2938891501830144]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Beacon.mp3"
 
 [[boss.timer]]
 id = "tfb_grasping_slam"
@@ -1613,17 +1851,25 @@ phase_id = "the_terror_from_beyond_p2_intermission"
 type = "phase_entered"
 phase_id = "tfb_burn"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Slam.mp3"
+
 [[boss.timer]]
 id = "tfb_faded_reality"
-name = "Burn"
+name = "Tantrum"
 is_alert = true
-alert_text = "Faded Reality"
+alert_text = "Tantrum"
 color = [220, 26, 26, 255]
 difficulties = ["veteran", "master"]
 
 [boss.timer.trigger]
 type = "phase_entered"
 phase_id = "tfb_burn"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/BurnPhase.mp3"
 
 [[boss.timer]]
 id = "the_terror_from_beyond_p2_tentacles"
@@ -1649,19 +1895,21 @@ difficulties = ["veteran", "master"]
 type = "phase_entered"
 phase_id = "tfb_phase2"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/SpitPool.mp3"
+
 [[boss.timer]]
 id = "tfb_spit_pool"
 name = "Spit Pool + Scream"
-duration_secs = 28.0
+duration_secs = 35.0
 color = [228, 127, 40, 255]
 icon_ability_id = 3052914293604352
 difficulties = ["veteran", "master"]
 
 [boss.timer.trigger]
-type = "effect_applied"
-effects = [3052914293604611, 3052922883539203]
-source = "any"
-target = "any"
+type = "ability_cast"
+abilities = [3051290795966464]
 
 [boss.timer.cancel_trigger]
 type = "any_of"
@@ -1674,6 +1922,10 @@ phase_id = "the_terror_from_beyond_p2_intermission"
 type = "phase_entered"
 phase_id = "tfb_burn"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/SpitPool.mp3"
+
 [[boss.timer]]
 id = "the_terror_from_beyond_spit_pool_p2int"
 name = "Spit Pool + Scream"
@@ -1685,6 +1937,10 @@ difficulties = ["story", "veteran", "master"]
 [boss.timer.trigger]
 type = "phase_entered"
 phase_id = "the_terror_from_beyond_phase2_1"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/SpitPool.mp3"
 
 [[boss.timer]]
 id = "the_terror_from_beyond_inconsistency"
@@ -1732,7 +1988,7 @@ name = "Tentacle Enrage"
 duration_secs = 70.0
 color = [200, 0, 0, 255]
 icon_ability_id = 3041244867461120
-difficulties = ["story", "veteran", "master"]
+difficulties = ["master"]
 show_at_secs = 10.0
 
 [boss.timer.trigger]
@@ -1743,6 +1999,56 @@ selector = ["Tunneling Tentacle"]
 type = "entity_death"
 selector = ["Tunneling Tentacle"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_enraged_tentacle_vm"
+name = "Tentacle Enrage"
+duration_secs = 90.0
+color = [200, 0, 0, 255]
+icon_ability_id = 3041244867461120
+difficulties = ["veteran"]
+show_at_secs = 10.0
+
+[boss.timer.trigger]
+type = "npc_appears"
+selector = ["Tunneling Tentacle"]
+
+[boss.timer.cancel_trigger]
+type = "entity_death"
+selector = ["Tunneling Tentacle"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
+[[boss.timer]]
+id = "tfb_grasping_slam_first"
+name = "Grasping Slam"
+duration_secs = 15.0
+color = [229, 26, 25, 255]
+icon_ability_id = 3041137493278720
+difficulties = ["veteran", "master"]
+trigger = { type = "npc_appears", selector = ["Grasping Tentacle"] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Slam.mp3"
+
+[[boss.timer]]
+id = "tfb_enrage"
+name = "Enrage"
+duration_secs = 540.0
+color = [200, 0, 0, 255]
+show_at_secs = 60.0
+difficulties = ["veteran", "master"]
+trigger = { type = "phase_entered", phase_id = "tfb_phase2" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 #---------- Dreadful Entity
 [[boss]]
 id = "dreadful"
