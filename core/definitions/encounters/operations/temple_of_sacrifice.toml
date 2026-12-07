@@ -499,6 +499,9 @@ id = "revanite_commanders"
 parsely_slug = "revanite-commanders"
 name = "Revanite Commanders"
 difficulties = ["story", "veteran"]
+map_pages = [
+    "temple_of_sacrifice__temple_interior.webp",
+]
 # its a faceroll do you really need timers ??
 #
 [[boss.entities]]
@@ -506,9 +509,14 @@ name = "Sano"
 ids = [3456894622498816]
 is_boss = true
 is_kill_target = true
-map_pages = [
-    "temple_of_sacrifice__temple_interior.webp",
-]
+
+[[boss.entities.hp_markers]]
+label = "Jump Up"
+hp_percent = 66.0
+
+[[boss.entities.hp_markers]]
+label = "Jump Up"
+hp_percent = 31.0
 
 [[boss.entities]]
 name = "Deer Jerker"
@@ -516,11 +524,102 @@ ids = [3456890327531520]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+label = "Jump Up"
+hp_percent = 66.0
+
+[[boss.entities.hp_markers]]
+label = "Jump Up"
+hp_percent = 31.0
+
 [[boss.entities]]
 name = "Kurse"
 ids = [3456898917466112]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+label = "Jump Up"
+hp_percent = 66.0
+
+[[boss.entities.hp_markers]]
+label = "Jump Up"
+hp_percent = 31.0
+
+# -- Phases --
+[[boss.phases]]
+id = "rc_adds"
+name = "Adds"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3476930644934656] },
+  { type = "effect_applied", effects = [3460038538559745] },
+] }
+
+[[boss.phases.conditions]]
+type = "not"
+condition = { type = "phase_active", phase_ids = ["rc_burn"] }
+
+[[boss.phases]]
+id = "rc_kurse_down"
+name = "Kurse Down"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3461713575804928], source = { selector = [3456898917466112] } },
+  { type = "effect_removed", effects = [3460038538559745], target = { selector = [3456898917466112] } },
+] }
+
+[[boss.phases.conditions]]
+type = "not"
+condition = { type = "phase_active", phase_ids = ["rc_burn"] }
+
+[[boss.phases]]
+id = "rc_sano_down"
+name = "Sano Down"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3461713575804928], source = { selector = [3456894622498816] } },
+  { type = "effect_removed", effects = [3460038538559745], target = { selector = [3456894622498816] } },
+] }
+
+[[boss.phases.conditions]]
+type = "not"
+condition = { type = "phase_active", phase_ids = ["rc_burn"] }
+
+[[boss.phases]]
+id = "rc_deron_down"
+name = "Deron Down"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3461713575804928], source = { selector = [3456890327531520] } },
+  { type = "effect_removed", effects = [3460038538559745], target = { selector = [3456890327531520] } },
+] }
+
+[[boss.phases.conditions]]
+type = "not"
+condition = { type = "phase_active", phase_ids = ["rc_burn"] }
+
+[[boss.phases]]
+id = "rc_burn"
+name = "Burn"
+trigger = { type = "ability_cast", abilities = [3462744367955968] }
+
+# -- Counters --
+[[boss.counters]]
+id = "rc_add_kills"
+name = "Adds Killed"
+increment_on = { type = "entity_death", selector = [3457809450532864, 3457818040467456, 3457813745500160] }
+reset_on = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3476930644934656] },
+  { type = "effect_applied", effects = [3460038538559745] },
+] }
+
+# -- Alerts --
+[[boss.timer]]
+id = "rc_commander_next"
+name = "Commander Next Kill"
+is_alert = true
+alert_text = "Commander Next Kill"
+trigger = { type = "counter_reaches", counter_id = "rc_add_kills", value = 4 }
+phases = ["rc_adds"]
+difficulties = ["veteran"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Revan, the Returned
