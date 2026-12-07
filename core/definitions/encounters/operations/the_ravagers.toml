@@ -16,9 +16,7 @@ id = "sparky"
 parsely_slug = "sparky"
 name = "Sparky"
 difficulties = ["story", "veteran"]
-map_pages = [
-    "the_ravagers__map_section_01_a.webp",
-]
+map_pages = ["the_ravagers__map_section_01_a.webp"]
 
 [[boss.entities]]
 name = "Sparky"
@@ -84,7 +82,10 @@ file = "mechanic-sounds/Brutalize.mp3"
 [[boss.timer]]
 id = "sparky_shoulder_throw"
 name = "Shoulder Throw"
-trigger = { type = "ability_cast", abilities = [3377850044383232, 3377991778304000] }
+trigger = { type = "ability_cast", abilities = [
+  3377850044383232,
+  3377991778304000,
+] }
 cancel_trigger = { type = "ability_cast", abilities = [3380452794564608] }
 duration_secs = 13.0
 note = "Earliest possible cast. Often delayed by other abilities."
@@ -250,9 +251,7 @@ id = "bulo"
 parsely_slug = "quartermaster-bulo"
 name = "Quartermaster Bulo"
 difficulties = ["story", "veteran"]
-map_pages = [
-    "the_ravagers__map_section_01_b.webp",
-]
+map_pages = ["the_ravagers__map_section_01_b.webp"]
 
 [[boss.entities]]
 name = "Quartermaster Bulo"
@@ -266,8 +265,43 @@ name = "Shotgun Blast 1st"
 display_text = "Shotgun Blast"
 trigger = { type = "combat_start" }
 duration_secs = 10.0
+wait_for_ability = [3391714198814720]
 color = [210, 24, 219, 255]
 icon_ability_id = 3391714198814720
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "bulo_shotgun_blast"
+name = "Shotgun Blast"
+trigger = { type = "ability_cast", abilities = [3391714198814720] }
+duration_secs = 8.5
+can_be_refreshed = true
+wait_for_ability = [3391714198814720]
+color = [210, 24, 219, 255]
+icon_ability_id = 3391714198814720
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "bulo_barrel_throw_1st"
+name = "Barrel Throw 1st"
+display_text = "Barrel Throw"
+trigger = { type = "combat_start" }
+duration_secs = 21.0
+show_at_secs = 12.0
+wait_for_ability = [3396090770489344]
+color = [146, 33, 224, 255]
+icon_ability_id = 3396090770489344
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "bulo_barrel_throw"
+name = "Barrel Throw"
+trigger = { type = "ability_cast", abilities = [3396090770489344] }
+duration_secs = 10.0
+can_be_refreshed = true
+wait_for_ability = [3396090770489344]
+color = [146, 33, 224, 255]
+icon_ability_id = 3396090770489344
 difficulties = ["veteran"]
 
 [[boss.timer]]
@@ -275,19 +309,63 @@ id = "bulo_volley_1st"
 name = "Volley 1st"
 display_text = "Volley"
 trigger = { type = "combat_start" }
-duration_secs = 14.0
+duration_secs = 25.5
+show_at_secs = 12.0
+wait_for_ability = [3391752853520384]
 color = [34, 29, 224, 255]
+icon_ability_id = 3391752853520384
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Volley.mp3"
+
+[[boss.timer]]
+id = "bulo_volley"
+name = "Volley"
+trigger = { type = "ability_cast", abilities = [3391752853520384] }
+duration_secs = 18.0
+show_at_secs = 12.0
+can_be_refreshed = true
+wait_for_ability = [3391752853520384]
+color = [34, 29, 224, 255]
+icon_ability_id = 3391752853520384
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Volley.mp3"
 
 [[boss.timer]]
 id = "bulo_pirates_1st"
 name = "Pirates 1st"
 display_text = "Pirates"
 trigger = { type = "combat_start" }
-duration_secs = 20.0
+duration_secs = 21.0
+show_at_secs = 20.0
+wait_for_ability = [3391757148487680]
 color = [38, 168, 25, 255]
 icon_ability_id = 3391748558553088
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Pirates.mp3"
+
+[[boss.timer]]
+id = "bulo_pirates"
+name = "Pirates"
+trigger = { type = "ability_cast", abilities = [3391757148487680] }
+duration_secs = 45.0
+show_at_secs = 20.0
+can_be_refreshed = true
+wait_for_ability = [3391757148487680]
+color = [38, 168, 25, 255]
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Pirates.mp3"
 
 [[boss.timer]]
 id = "bulo_carts_scatter_1st"
@@ -295,6 +373,8 @@ name = "Carts + Scatter 1st"
 display_text = "Carts + Scatter"
 trigger = { type = "combat_start" }
 duration_secs = 30.0
+show_at_secs = 20.0
+wait_for_ability = [3391744263585792, 3466880421462016]
 color = [224, 25, 24, 255]
 icon_ability_id = 3391748558553088
 difficulties = ["veteran"]
@@ -305,51 +385,10 @@ name = "Relocate + Barrage 1st"
 display_text = "Relocate + Barrage"
 trigger = { type = "combat_start" }
 duration_secs = 50.0
+show_at_secs = 20.0
+wait_for_ability = [3457169500405760]
 color = [37, 224, 218, 255]
 icon_ability_id = 3417496887492608
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "bulo_shotgun_blast"
-name = "Shotgun Blast"
-trigger = { type = "ability_cast", abilities = [3391714198814720] }
-duration_secs = 8.5
-color = [210, 24, 219, 255]
-icon_ability_id = 3391714198814720
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "bulo_gcd"
-name = "GCD"
-trigger = { type = "ability_cast", abilities = [3396090770489344] }
-duration_secs = 4.0
-color = [29, 224, 221, 255]
-difficulties = ["veteran"]
-chains_to = "bulo_barrel_throw"
-
-[[boss.timer]]
-id = "bulo_barrel_throw"
-name = "Barrel Throw"
-trigger = { type = "manual" }
-duration_secs = 6.0
-color = [146, 33, 224, 255]
-icon_ability_id = 3396090770489344
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "bulo_volley"
-name = "Volley"
-trigger = { type = "ability_cast", abilities = [3391752853520384] }
-duration_secs = 18.0
-color = [34, 29, 224, 255]
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "bulo_pirates"
-name = "Pirates"
-trigger = { type = "ability_cast", abilities = [3391757148487680] }
-duration_secs = 45.0
-color = [38, 168, 25, 255]
 difficulties = ["veteran"]
 
 [[boss.timer]]
@@ -357,22 +396,39 @@ id = "bulo_carts"
 name = "Carts"
 trigger = { type = "ability_cast", abilities = [3466880421462016] }
 duration_secs = 45.0
+show_at_secs = 20.0
+can_be_refreshed = true
+wait_for_ability = [3466880421462016]
 color = [167, 179, 26, 255]
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Carts.mp3"
 
 [[boss.timer]]
 id = "bulo_loadlifters"
 name = "Loadlifters"
 trigger = { type = "ability_cast", abilities = [3420554904207360] }
 duration_secs = 30.0
+show_at_secs = 20.0
+can_be_refreshed = true
+wait_for_ability = [3420554904207360]
 color = [28, 78, 48, 255]
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Loadlifters.mp3"
 
 [[boss.timer]]
 id = "bulo_relocated"
 name = "Relocated"
 trigger = { type = "ability_cast", abilities = [3457169500405760] }
 duration_secs = 45.0
+show_at_secs = 20.0
+can_be_refreshed = true
+wait_for_ability = [3457169500405760]
 color = [28, 219, 213, 255]
 difficulties = ["veteran"]
 
@@ -384,44 +440,47 @@ duration_secs = 11.0
 color = [224, 29, 29, 255]
 icon_ability_id = 3391748558553088
 difficulties = ["veteran"]
-chains_to = "bulo_scatter_blaster"
 
 [[boss.timer]]
 id = "bulo_scatter_blaster"
 name = "Scatter Blaster"
-trigger = { type = "manual" }
-duration_secs = 29.0
+trigger = { type = "ability_cast", abilities = [3391744263585792] }
+duration_secs = 40.0
+show_at_secs = 20.0
+can_be_refreshed = true
+wait_for_ability = [3391744263585792]
 color = [219, 38, 28, 255]
 icon_ability_id = 3391748558553088
 difficulties = ["veteran"]
 
-[[boss.timer]]
-id = "bulo_barrage_carts_delay"
-name = "Barrage/Carts Delay"
-trigger = { type = "ability_cast", abilities = [3391744263585792] }
-duration_secs = 20.0
-color = [167, 179, 26, 255]
-icon_ability_id = 3417496887492608
-difficulties = ["veteran"]
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/ScatterBlaster.mp3"
 
 [[boss.timer]]
 id = "bulo_mass_barrage_end"
 name = "Mass Barrage END"
 trigger = { type = "ability_cast", abilities = [3417496887492608] }
-duration_secs = 13.0
+duration_secs = 18.5
 color = [224, 110, 29, 255]
 icon_ability_id = 3417496887492608
 difficulties = ["veteran"]
-chains_to = "bulo_mass_barrage"
 
 [[boss.timer]]
 id = "bulo_mass_barrage"
 name = "Mass Barrage"
-trigger = { type = "manual" }
-duration_secs = 50.0
+trigger = { type = "ability_cast", abilities = [3417496887492608] }
+duration_secs = 63.0
+show_at_secs = 20.0
+can_be_refreshed = true
+wait_for_ability = [3417496887492608]
 color = [224, 110, 29, 255]
 icon_ability_id = 3417496887492608
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Barrage.mp3"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -433,15 +492,25 @@ id = "torque"
 parsely_slug = "torque"
 name = "Torque"
 difficulties = ["story", "veteran"]
-map_pages = [
-    "the_ravagers__map_section_02.webp",
-]
+map_pages = ["the_ravagers__map_section_02.webp"]
 
 [[boss.entities]]
 name = "Torque"
 ids = [3468714372497408, 3397005598523392, 3468718667464704, 3468710077530112]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 95.0
+label = "Magnetic Clamp"
+difficulties = ["veteran"]
+
+[[boss.counters]]
+id = "torque_consoles_down"
+name = "Consoles Down"
+note = "Wipe at 4 on veteran, 3 on story. Repairs may not be logged."
+increment_on = { type = "ability_cast", abilities = [3404453071814656] }
+decrement_on = { type = "ability_cast", abilities = [3412334336802816, 3513424982048768] }
 
 [[boss.timer]]
 id = "torque_laser_turret_1st"
@@ -453,14 +522,23 @@ color = [138, 98, 48, 255]
 icon_ability_id = 3406506066182144
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/LaserTurret.mp3"
+
 [[boss.timer]]
 id = "torque_vents_knockback_1st"
 name = "Vents + Knockback 1st"
 display_text = "Vents + Knockback"
 trigger = { type = "combat_start" }
 duration_secs = 25.0
+show_at_secs = 15.0
 color = [219, 32, 28, 255]
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Vents.mp3"
 
 [[boss.timer]]
 id = "torque_jump_to_console_1st"
@@ -468,6 +546,7 @@ name = "Jump to Console 1st"
 display_text = "Jump to Console"
 trigger = { type = "combat_start" }
 duration_secs = 40.0
+show_at_secs = 20.0
 color = [31, 153, 14, 255]
 difficulties = ["veteran"]
 
@@ -477,26 +556,42 @@ name = "Side Turrets 1st"
 display_text = "Side Turrets"
 trigger = { type = "combat_start" }
 duration_secs = 50.0
+show_at_secs = 20.0
 color = [25, 23, 214, 255]
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Turrets.mp3"
 
 [[boss.timer]]
 id = "torque_magnetic_clamp"
 name = "Magnetic Clamp"
+note = "Earliest possible cast. Often delayed by other abilities."
 trigger = { type = "ability_cast", abilities = [3430678142124032] }
 duration_secs = 30.0
+show_at_secs = 15.0
 color = [33, 224, 219, 255]
 icon_ability_id = 3430678142124304
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/MagneticClamp.mp3"
+
 [[boss.timer]]
 id = "torque_cleanse"
-name = "Cleanse"
+name = "Magnetic Clamp Alert"
 trigger = { type = "ability_cast", abilities = [3430678142124032] }
 is_alert = true
-alert_text = "Cleanse"
+alert_text = "Magnetic Clamp"
 color = [28, 219, 215, 255]
+icon_ability_id = 3430678142124304
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/MagneticClamp.mp3"
 
 [[boss.timer]]
 id = "torque_flame_turret"
@@ -507,6 +602,10 @@ color = [219, 189, 32, 255]
 icon_ability_id = 3406501771214848
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/FlameTurret.mp3"
+
 [[boss.timer]]
 id = "torque_laser_turret"
 name = "Laser Turret"
@@ -516,39 +615,97 @@ color = [138, 98, 48, 255]
 icon_ability_id = 3406506066182144
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/LaserTurret.mp3"
+
+[[boss.timer]]
+id = "torque_laser_beam"
+name = "Laser Beam"
+trigger = { type = "ability_cast", abilities = [3406531835985920] }
+duration_secs = 9.0
+color = [138, 98, 48, 255]
+icon_ability_id = 3406506066182144
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Beam.mp3"
+
+[[boss.timer]]
+id = "torque_turret_enrage"
+name = "Turret Enrage"
+trigger = { type = "ability_cast", abilities = [3406531835985920] }
+cancel_trigger = { type = "entity_death", selector = [3406514656116736] }
+duration_secs = 25.0
+show_at_secs = 15.0
+color = [180, 60, 160, 255]
+icon_ability_id = 3406506066182144
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
 [[boss.timer]]
 id = "torque_tank_swap"
-name = "Tank Swap"
+name = "Sick of You Alert"
 trigger = { type = "ability_cast", abilities = [3409211895578624] }
 is_alert = true
-alert_text = "Tank Swap"
+alert_text = "Sick of You"
 color = [224, 29, 24, 255]
 icon_ability_id = 3409211895578624
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/TankSwap.mp3"
+
 [[boss.timer]]
 id = "torque_knockback"
 name = "Knockback"
+note = "Earliest possible cast. Often delayed by other abilities."
 trigger = { type = "ability_cast", abilities = [3409211895578624] }
 duration_secs = 40.0
+show_at_secs = 15.0
 color = [219, 105, 32, 255]
 icon_ability_id = 3409211895578624
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Knockback.mp3"
+
 [[boss.timer]]
 id = "torque_vents"
 name = "Vents"
+note = "Earliest possible cast. Often delayed by other abilities."
 trigger = { type = "ability_cast", abilities = [3406488886312960] }
 duration_secs = 30.0
+show_at_secs = 15.0
 color = [219, 29, 28, 255]
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Vents.mp3"
 
 [[boss.timer]]
 id = "torque_jump_to_console"
 name = "Jump to Console"
 trigger = { type = "ability_cast", abilities = [3412583444905984] }
 duration_secs = 45.0
+show_at_secs = 20.0
 color = [31, 153, 14, 255]
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "torque_wookiee_rage"
+name = "Wookiee Rage"
+trigger = { type = "ability_cast", abilities = [3412583444905984] }
+duration_secs = 5.0
+color = [31, 153, 14, 255]
+icon_ability_id = 3404453071814656
 difficulties = ["veteran"]
 
 [[boss.timer]]
@@ -556,18 +713,26 @@ id = "torque_side_turrets"
 name = "Side Turrets"
 trigger = { type = "ability_cast", abilities = [3513382032375808] }
 duration_secs = 60.0
+show_at_secs = 20.0
 color = [40, 28, 219, 255]
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Turrets.mp3"
+
 [[boss.timer]]
-id = "torque_magnetic_hp"
-name = "Magnetic HP"
-trigger = { type = "boss_hp_below", hp_percent = 95.0, selector = ["Torque"] }
-is_alert = true
-alert_text = "Magnetic"
-color = [33, 221, 224, 255]
-icon_ability_id = 3430678142124304
+id = "torque_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 340.0
+show_at_secs = 60.0
+color = [200, 0, 0, 255]
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -581,9 +746,7 @@ name = "Master & Blaster"
 difficulties = ["story", "veteran"]
 hold_combat_until_victory = true
 victory_trigger = { type = "effect_removed", effects = [3391331946725697] }
-map_pages = [
-    "the_ravagers__map_section_03.webp",
-]
+map_pages = ["the_ravagers__map_section_03.webp"]
 
 
 [[boss.entities]]
@@ -827,6 +990,7 @@ timer_id = "master_blaster_3rd_rop_dmg"
 id = "master_blaster_rain_of_pain"
 name = "Rain of Pain"
 duration_secs = 49.4
+show_at_secs = 20.0
 color = [224, 33, 187, 255]
 icon_ability_id = 3400759399940096
 difficulties = ["veteran"]
@@ -846,6 +1010,7 @@ id = "master_blaster_rain_of_pain_1st"
 name = "Rain of Pain"
 display_text = "Rain of Pain"
 duration_secs = 59.0
+show_at_secs = 20.0
 color = [224, 24, 191, 255]
 icon_ability_id = 3400759399940096
 difficulties = ["veteran"]
@@ -899,6 +1064,7 @@ id = "master_blaster_scatterblast_p2"
 name = "Scatterblast"
 display_text = "Scatterblast"
 duration_secs = 19.5
+show_at_secs = 12.0
 color = [220, 42, 39, 255]
 icon_ability_id = 3393552444817408
 difficulties = ["veteran"]
@@ -975,6 +1141,7 @@ phase_id = "master_blaster_p2_t"
 id = "master_blaster_ep_p1"
 name = "Explosive Probes"
 duration_secs = 26.0
+show_at_secs = 15.0
 can_be_refreshed = true
 color = [255, 128, 0, 255]
 icon_ability_id = 3400776579809280
@@ -1003,6 +1170,7 @@ phase_id = "master_blaster_p2_t"
 id = "master_blaster_rm_p1"
 name = "Rocket Mortar"
 duration_secs = 26.5
+show_at_secs = 15.0
 color = [238, 255, 0, 255]
 icon_ability_id = 3421916408840192
 difficulties = ["veteran"]
@@ -1023,6 +1191,7 @@ phase_id = "master_blaster_p2_t"
 id = "master_blaster_rm_p1_1st"
 name = "Rocket Mortar"
 duration_secs = 30.0
+show_at_secs = 15.0
 color = [251, 255, 0, 255]
 icon_ability_id = 3421916408840192
 difficulties = ["veteran"]
@@ -1155,6 +1324,7 @@ phase_id = "master_blaster_p3_t"
 id = "master_blaster_fire_wheel"
 name = "Fire Wheel"
 duration_secs = 30.0
+show_at_secs = 15.0
 color = [160, 65, 14, 255]
 icon_ability_id = 3397933311459328
 difficulties = ["veteran"]
@@ -1182,6 +1352,7 @@ phase_id = "master_blaster_p3_t"
 id = "master_blaster_epm_p2"
 name = "Electro-Pulse Nova"
 duration_secs = 20.0
+show_at_secs = 15.0
 color = [0, 225, 255, 255]
 icon_ability_id = 3420615033749504
 difficulties = ["veteran"]
@@ -1230,6 +1401,7 @@ phase_ids = ["master_blaster_burn"]
 id = "master_blaster_ep_p2"
 name = "Explosive Probes"
 duration_secs = 33.0
+show_at_secs = 15.0
 color = [255, 128, 0, 255]
 icon_ability_id = 3415078820904960
 difficulties = ["veteran"]
@@ -1277,6 +1449,7 @@ timer_id = "master_blaster_ep_p2_s"
 id = "master_blaster_rm_p2"
 name = "Rocket Mortar"
 duration_secs = 23.5
+show_at_secs = 15.0
 color = [255, 234, 0, 255]
 icon_ability_id = 3421916408840192
 difficulties = ["veteran"]
@@ -1339,6 +1512,7 @@ phase_id = "master_blaster_p3_t"
 id = "master_blaster_rop_d"
 name = "Rain of Pain"
 duration_secs = 35.6
+show_at_secs = 20.0
 color = [255, 255, 255, 255]
 difficulties = ["veteran"]
 display_targets = []
@@ -1352,6 +1526,7 @@ phase_id = "master_blaster_rop"
 id = "master_blaster_rep_rop"
 name = "Explosive Probes"
 duration_secs = 23.0
+show_at_secs = 15.0
 color = [255, 128, 0, 255]
 icon_ability_id = 3415078820904960
 difficulties = ["veteran"]
@@ -1559,8 +1734,8 @@ hold_combat_until_victory = true
 is_final_boss = true
 victory_trigger = { type = "ability_cast", abilities = [3502391211065344] }
 map_pages = [
-    "the_ravagers__int_map_section_04c.webp",
-    "the_ravagers__int_map_section_04b.webp",
+  "the_ravagers__int_map_section_04c.webp",
+  "the_ravagers__int_map_section_04b.webp",
 ]
 
 [[boss.entities]]
@@ -1569,6 +1744,12 @@ ids = [3619433364848640, 3371437658210304]
 is_boss = true
 single_instance = true
 pushes_at = 20.0
+
+[[boss.entities.hp_markers]]
+hp_percent = 70.0
+label = "Deck Guns"
+difficulties = ["veteran"]
+
 
 [[boss.entities.hp_markers]]
 hp_percent = 20.0
@@ -1596,7 +1777,12 @@ single_instance = true
 [[boss.counters]]
 id = "coratanni_logs_pearl"
 name = "Logs Pearl"
-increment_on = { type = "ability_cast", abilities = [3516770761572352, 3445250966159360, 3516779351506944, 3438769860509696] }
+increment_on = { type = "ability_cast", abilities = [
+  3516770761572352,
+  3445250966159360,
+  3516779351506944,
+  3438769860509696,
+] }
 
 [[boss.counters]]
 id = "coratanni_transition_tracker"
@@ -1633,7 +1819,9 @@ id = "coratanni_ricochet_1st"
 name = "Ricochet 1st"
 display_text = "Ricochet"
 trigger = { type = "combat_start" }
-cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = ["Coratanni"] }
+cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = [
+  "Coratanni",
+] }
 duration_secs = 15.0
 wait_for_ability = [3372880767221760]
 color = [0, 0, 255, 255]
@@ -1644,7 +1832,9 @@ difficulties = ["veteran"]
 id = "coratanni_ricochet"
 name = "Ricochet"
 trigger = { type = "ability_cast", abilities = [3372880767221760] }
-cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = ["Coratanni"] }
+cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = [
+  "Coratanni",
+] }
 duration_secs = 15.0
 can_be_refreshed = true
 wait_for_ability = [3372880767221760]
@@ -1672,6 +1862,7 @@ name = "Multi Charge 1st"
 display_text = "Multi Charge"
 trigger = { type = "combat_start" }
 duration_secs = 25.0
+show_at_secs = 20.0
 wait_for_ability = [3445250966159360]
 color = [177, 32, 219, 255]
 difficulties = ["veteran"]
@@ -1682,6 +1873,7 @@ name = "Multi Charge"
 trigger = { type = "ability_cast", abilities = [3445250966159360] }
 cancel_trigger = { type = "entity_death", selector = ["Pearl"] }
 duration_secs = 30.0
+show_at_secs = 20.0
 can_be_refreshed = true
 wait_for_ability = [3445250966159360]
 color = [177, 32, 219, 255]
@@ -1695,6 +1887,7 @@ display_text = "Multi Charge"
 trigger = { type = "effect_applied", effects = [3379568031301632] }
 cancel_trigger = { type = "entity_death", selector = ["Pearl"] }
 duration_secs = 30.0
+show_at_secs = 20.0
 color = [177, 32, 219, 255]
 icon_ability_id = 3379568031301632
 difficulties = ["veteran"]
@@ -1710,7 +1903,9 @@ id = "coratanni_cannon_shot_1st"
 name = "Cannon Shot 1st"
 display_text = "Cannon Shot"
 trigger = { type = "ability_cast", abilities = [2138691849945088] }
-cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = ["Coratanni"] }
+cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = [
+  "Coratanni",
+] }
 duration_secs = 10.5
 wait_for_ability = [3374298106429440]
 color = [128, 189, 39, 255]
@@ -1720,8 +1915,11 @@ difficulties = ["veteran"]
 id = "coratanni_cannon_shot"
 name = "Cannon Shot"
 trigger = { type = "ability_cast", abilities = [3374298106429440] }
-cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = ["Coratanni"] }
+cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = [
+  "Coratanni",
+] }
 duration_secs = 21.0
+show_at_secs = 12.0
 can_be_refreshed = true
 wait_for_ability = [3374298106429440]
 color = [128, 189, 39, 255]
@@ -1819,6 +2017,7 @@ name = "Death Mouse 1st"
 display_text = "Death Mouse"
 trigger = { type = "phase_entered", phase_id = "coratanni_ruugar" }
 duration_secs = 22.0
+show_at_secs = 12.0
 wait_for_ability = [3438825695084544]
 color = [28, 184, 20, 255]
 difficulties = ["veteran"]
@@ -1829,6 +2028,7 @@ name = "Cull 1st"
 display_text = "Cull"
 trigger = { type = "phase_entered", phase_id = "coratanni_ruugar" }
 duration_secs = 30.0
+show_at_secs = 15.0
 wait_for_ability = [3438778450444288]
 color = [25, 114, 194, 255]
 icon_ability_id = 3438778450444288
@@ -1840,6 +2040,7 @@ name = "Focus 1st"
 display_text = "Focus"
 trigger = { type = "phase_entered", phase_id = "coratanni_ruugar" }
 duration_secs = 40.0
+show_at_secs = 20.0
 wait_for_ability = [3438829990051840]
 color = [141, 29, 224, 255]
 icon_ability_id = 3438829990051840
@@ -1863,6 +2064,7 @@ id = "coratanni_jet_boost"
 name = "Jet Boost"
 trigger = { type = "ability_cast", abilities = [3514734947074048] }
 duration_secs = 30.0
+show_at_secs = 15.0
 can_be_refreshed = true
 wait_for_ability = [3514734947074048]
 color = [224, 113, 33, 255]
@@ -1874,6 +2076,7 @@ id = "coratanni_grapple"
 name = "Grapple"
 trigger = { type = "ability_cast", abilities = [3378185051832320] }
 duration_secs = 30.0
+show_at_secs = 15.0
 can_be_refreshed = true
 wait_for_ability = [3378185051832320]
 color = [13, 103, 51, 255]
@@ -1884,6 +2087,7 @@ id = "coratanni_cull"
 name = "Cull"
 trigger = { type = "ability_cast", abilities = [3438778450444288] }
 duration_secs = 20.0
+show_at_secs = 12.0
 can_be_refreshed = true
 wait_for_ability = [3438778450444288]
 color = [25, 114, 194, 255]
@@ -1895,6 +2099,7 @@ id = "coratanni_death_mouse"
 name = "Death Mouse"
 trigger = { type = "ability_cast", abilities = [3438825695084544] }
 duration_secs = 20.0
+show_at_secs = 12.0
 can_be_refreshed = true
 wait_for_ability = [3438825695084544]
 color = [28, 184, 20, 255]
@@ -1905,6 +2110,7 @@ id = "coratanni_focus"
 name = "Focus"
 trigger = { type = "ability_cast", abilities = [3438829990051840] }
 duration_secs = 40.0
+show_at_secs = 20.0
 can_be_refreshed = true
 wait_for_ability = [3438829990051840]
 color = [141, 29, 224, 255]
@@ -1914,6 +2120,7 @@ difficulties = ["veteran"]
 id = "coratanni_hostage"
 name = "Hostage"
 duration_secs = 60.0
+show_at_secs = 20.0
 can_be_refreshed = true
 wait_for_ability = [3438765565542400]
 color = [219, 26, 24, 255]

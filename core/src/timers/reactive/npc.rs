@@ -100,6 +100,9 @@ pub struct NpcModel {
     busy_until: f64,
     /// When an off-GCD ability is free: casts and channels, and no GCD past the default
     off_gcd_until: f64,
+    /// The end of a cast that ends as its GCD does: the NPC picks twice there, and an off-GCD
+    /// ability taking the first pick takes no turn (Bulo: Pirates and Barrel Throw at one moment)
+    double_at: Option<f64>,
     /// `start_after` NPCs not dead yet; the last death restarts the opening delays
     start_after: Vec<i64>,
     /// Abilities with no cooldown or condition (a saber swing), highest priority first: what the NPC
@@ -125,6 +128,11 @@ fn hold(a: &AbilityData) -> f64 {
         return a.cast.max(a.gcd_set); // no GCD of its own: free at cast end
     }
     a.lockout.max(a.cast + a.channel).max(a.gcd_set)
+}
+
+/// An instant with no GCD field: it uses a pick but starts no GCD
+fn is_off_gcd(a: &AbilityData) -> bool {
+    a.off_gcd && a.cast == 0.0 && a.channel == 0.0 && a.gate.is_none() && a.hp.is_none()
 }
 
 fn allowed(a: &AbilityData, stage: u8) -> bool {
@@ -287,6 +295,7 @@ impl NpcModel {
             tag_fx,
             busy_until: f64::NEG_INFINITY,
             off_gcd_until: f64::NEG_INFINITY,
+            double_at: None,
             start_after,
             fillers,
             stage: 1,
@@ -404,6 +413,12 @@ impl NpcModel {
             t <= end + JITTER && allowed(self.src(b), self.stage) && index.is_none_or(|i| self.src(i).prio.is_none())
         });
         let mut takes_turn = true;
+        // an off-GCD cast takes no turn when the script casts it (no priority: Bulo's Relocate leap)
+        // or it is the second pick at a cast end
+        let free_pick = index.is_some_and(|i| {
+            let a = self.src(i);
+            is_off_gcd(a) && (a.prio.is_none() || self.double_at.is_some_and(|d| (t - d).abs() <= JITTER))
+        });
         if let Some(i) = index {
             let a = self.src(i);
             // the cast proves a stage the rules cannot reach
@@ -434,18 +449,34 @@ impl NpcModel {
         if let Some((_, b)) = barrage_turn {
             lockout = hold(self.src(b));
         }
-        if let Some(i) = index {
-            let a = self.src(i);
-            self.off_gcd_until = self
-                .off_gcd_until
-                .max(t + (a.cast + a.channel).max(lockout.min(DEFAULT_LOCKOUT)));
-        }
-        if takes_turn {
-            self.busy_until = self.busy_until.max(t + lockout);
+        if free_pick {
+            if index.is_some_and(|i| self.src(i).prio.is_some()) {
+                self.double_at = None;
+            }
+        } else {
+            if let Some(i) = index {
+                let a = self.src(i);
+                self.off_gcd_until = self
+                    .off_gcd_until
+                    .max(t + (a.cast + a.channel).max(lockout.min(DEFAULT_LOCKOUT)));
+            }
+            if takes_turn {
+                self.busy_until = self.busy_until.max(t + lockout);
+            }
+            self.double_at = index.and_then(|i| self.double(i, t));
         }
         self.start_cast_effects(ability_id, t);
         self.fire_rules(t, RuleKind::Cast, Some(ability_id));
         self.advance(t, hp);
+    }
+
+    /// The end of a cast that finishes as its GCD does, unless its required mode runs out first (the
+    /// last Scatter Blaster of a channel fails): the NPC picks twice there
+    fn double(&self, i: usize, t: f64) -> Option<f64> {
+        let a = self.src(i);
+        let end = t + a.cast;
+        (a.cast > 0.0 && a.channel == 0.0 && (a.cast - a.lockout).abs() < 0.05 && self.mode_ready(i, end - 0.01) <= end)
+            .then_some(end)
     }
 
     /// Cooldowns a cast starts: its own, its shared timer's and its cooldown group's
@@ -686,6 +717,46 @@ impl NpcModel {
         }
     }
 
+    /// A rival that goes first and whose cast puts on a tag blocking the ability moves it to the end of
+    /// that tag (Bulo's Scatter setup: 11s of only the cone, so Lifters come after it)
+    fn rival_locks(&self, index: usize, mut slot: f64, now: f64, hp: f64, timeline: &[(f64, u8)]) -> f64 {
+        let block = &self.abilities[index].block;
+        if block.is_empty() {
+            return slot;
+        }
+        let a = self.src(index);
+        for _ in 0..4 {
+            let mut moved = false;
+            for &r in &self.pushers {
+                let rival = self.src(r);
+                if r == index || rival.prio.is_none() || !pushes(rival, a, hp) {
+                    continue;
+                }
+                let at = self.ready(r, now, hp);
+                if at.is_infinite() || !allowed(rival, self.stage_at(timeline, at)) {
+                    continue;
+                }
+                if !(at < slot - JITTER || (at <= slot && rival.prio > a.prio && !is_off_gcd(a))) {
+                    continue;
+                }
+                for (i, e) in self.data.tag_effects.iter().enumerate() {
+                    let fx = &self.tag_fx[i];
+                    if e.cast == Some(rival.id) && fx.duration > 0.0 && fx.tags.iter().any(|t| block.contains(t)) {
+                        let end = at + e.offset + fx.duration;
+                        if end > slot {
+                            slot = self.mode_ready(index, end);
+                            moved = true;
+                        }
+                    }
+                }
+            }
+            if !moved {
+                break;
+            }
+        }
+        slot
+    }
+
     /// When the ability comes next, as known at `now`. None = not an ability this model predicts.
     pub fn predict(&mut self, ability_id: i64, now: f64, hp: f64) -> Option<Prediction> {
         let index = *self.by_id.get(&ability_id)?;
@@ -711,11 +782,13 @@ impl NpcModel {
             }
         }
         let mut slot = ready;
+        // off-GCD abilities go first at a pick: only off-GCD rivals push them
+        let competes = |rival: &AbilityData| pushes(rival, a, hp) && (!is_off_gcd(a) || is_off_gcd(rival));
         // a real cast before it (not an instant like Revan's pool spawner) sets the moment of its turn
         let mut after_cast = false;
         for &h in &self.pushers {
             let rival = self.src(h);
-            if !pushes(rival, a, hp) {
+            if !competes(rival) {
                 continue;
             }
             let at = self.ready(h, now, hp);
@@ -737,6 +810,7 @@ impl NpcModel {
                 }
             }
         }
+        let slot = self.rival_locks(index, slot, now, hp, &timeline);
         let stage = self.stage_at(&timeline, slot);
         if !allowed(a, stage) {
             return Some(IMPOSSIBLE);
@@ -755,7 +829,7 @@ impl NpcModel {
                         let rival = self.src(r);
                         let at = self.ready(r, now, hp);
                         rival.prio > a.prio
-                            && pushes(rival, a, hp)
+                            && competes(rival)
                             && allowed(rival, stage)
                             && at > slot
                             && at <= slot + swing
@@ -765,7 +839,7 @@ impl NpcModel {
             || self.pushers.iter().any(|&r| {
                 let rival = self.src(r);
                 r != index
-                    && pushes(rival, a, hp)
+                    && competes(rival)
                     && rival.prio == a.prio
                     && allowed(rival, stage)
                     && self.ready(r, now, hp) <= slot
