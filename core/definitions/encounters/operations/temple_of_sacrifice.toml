@@ -172,15 +172,66 @@ ids = [3447789291831296]       # All difficulties
 is_boss = true
 is_kill_target = true
 
+[[boss.entities]]
+name = "Targeting Droid"
+ids = [3448141479149568]
+
+[[boss.entities]]
+name = "Rolling Mine"
+ids = [3448145774116864]
+
 # -- Combat Start Timers --
 [[boss.timer]]
 id = "ss_shield_cs"
 name = "Shield 1st"
 display_text = "Shield"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "entity_death", selector = [3468765912104960, 3468774502039552, 3447789291831296] }
 duration_secs = 30.0
 color = [32, 34, 219, 255]
+icon_ability_id = 3498933762392064
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Shield.mp3" }
+
+[[boss.timer]]
+id = "ss_gravity_cs"
+name = "Gravity 1st"
+display_text = "Pull-In"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [3519562490314752] },
+  { type = "entity_death", selector = [3468765912104960, 3468774502039552, 3447789291831296] },
+] }
+duration_secs = 44.0
+show_at_secs = 20.0
+color = [33, 224, 218, 255]
+icon_ability_id = 3519626914824192
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Gravity.mp3" }
+
+[[boss.timer]]
+id = "ss_rain_cs"
+name = "Rain of Missiles 1st"
+display_text = "Rain of Missiles"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "entity_death", selector = [3468765912104960, 3468774502039552, 3447789291831296] }
+duration_secs = 30.0
+color = [150, 0, 0, 255]
+icon_ability_id = 3448064169738240
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/RainOfMissiles.mp3" }
+
+[[boss.timer]]
+id = "sword_squadron_rapid_fire_1st"
+name = "Rapid Fire 1st"
+display_text = "Rapid Fire"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "entity_death", selector = [3468765912104960, 3468774502039552, 3447789291831296] }
+duration_secs = 16.0
+color = [222, 123, 0, 255]
+icon_ability_id = 3448046989869056
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/RapidFire.mp3" }
 
 # -- Ability Timers --
 # Shield: self-chaining timer for scripted 60s mechanic
@@ -194,42 +245,13 @@ trigger = { type = "any_of", conditions = [
   { type = "timer_expires", timer_id = "ss_shield_cs" },
   { type = "timer_expires", timer_id = "ss_shield" },
 ] }
+cancel_trigger = { type = "entity_death", selector = [3468765912104960, 3468774502039552, 3447789291831296] }
 duration_secs = 60.0
+show_at_secs = 20.0
 color = [29, 39, 224, 255]
 icon_ability_id = 3498933762392064
 difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "ss_gravity_cs"
-name = "Gravity 1st"
-display_text = "Gravity"
-trigger = { type = "combat_start" }
-duration_secs = 40.0
-color = [33, 224, 218, 255]
-icon_ability_id = 3519626914824192
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "ss_gravity"
-name = "Gravity"
-trigger = { type = "effect_applied", effects = [3519626914824192] }
-duration_secs = 35.5
-show_at_seconds = 20.0
-color = [33, 224, 218, 255]
-icon_ability_id = 3519626914824192
-difficulties = ["veteran"]
-can_refresh = false
-
-[[boss.timer]]
-id = "sword_squadron_gravity_dmg"
-name = "Gravity dmg"
-duration_secs = 4.0
-color = [33, 224, 218, 255]
-difficulties = ["veteran"]
-
-[boss.timer.trigger]
-type = "effect_applied"
-effects = [3519626914824192]
+audio = { enabled = false, file = "mechanic-sounds/Shield.mp3" }
 
 [[boss.timer]]
 id = "ss_shield_down"
@@ -238,58 +260,90 @@ alert_text = "Unit 1 Shield Down"
 is_alert = true
 trigger = { type = "effect_removed", effects = [3498933762392064] }
 icon_ability_id = 3498933762392064
-
+audio = { enabled = false, file = "mechanic-sounds/Shield Down.mp3" }
 
 [[boss.timer]]
-id = "sword_squadron_rapid_fire_1st"
-name = "Rapid Fire 1st"
-display_text = "Rapid Fire"
-duration_secs = 16.0
-color = [222, 123, 0, 255]
-icon_ability_id = 3448046989869056
+id = "ss_shield_up"
+name = "Emergency Shield Up"
+alert_text = "Unit 1 Shield Up"
+is_alert = true
+trigger = { type = "effect_applied", effects = [3498933762392064] }
+icon_ability_id = 3498933762392064
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Shield UP.mp3" }
 
-[boss.timer.trigger]
-type = "combat_start"
+[[boss.timer]]
+id = "ss_gravity"
+name = "Gravity"
+display_text = "Pull-In"
+trigger = { type = "ability_cast", abilities = [3519562490314752] }
+cancel_trigger = { type = "entity_death", selector = [3468765912104960, 3468774502039552, 3447789291831296] }
+duration_secs = 40.5
+show_at_secs = 20.0
+can_be_refreshed = true
+color = [33, 224, 218, 255]
+icon_ability_id = 3519626914824192
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Gravity.mp3" }
+
+[[boss.timer]]
+id = "sword_squadron_gravity_dmg"
+name = "Gravity dmg"
+display_text = "Gravity Bomb"
+trigger = { type = "effect_applied", effects = [3519626914824192] }
+duration_secs = 4.0
+color = [0, 150, 145, 255]
+icon_ability_id = 3519626914824192
+difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "sword_squadron_rapid_fire"
 name = "Rapid fire"
+note = "Earliest possible cast. Often delayed by other abilities."
+trigger = { type = "ability_cast", abilities = [3448046989869056] }
+cancel_trigger = { type = "entity_death", selector = [3468765912104960, 3468774502039552, 3447789291831296] }
 duration_secs = 25.0
+show_at_secs = 15.0
+can_be_refreshed = true
 color = [222, 123, 0, 255]
 icon_ability_id = 3448046989869056
 difficulties = ["veteran"]
-can_be_refreshed = true
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [3448046989869056]
+audio = { enabled = false, file = "mechanic-sounds/RapidFire.mp3" }
 
 [[boss.timer]]
 id = "sword_squadron_grenade Explodes"
 name = "Grenade Explodes"
+trigger = { type = "effect_applied", effects = [3448055579803648], target = "local_player" }
 duration_secs = 7.0
 color = [175, 75, 0, 255]
 icon_ability_id = 3448055579803648
 difficulties = ["veteran"]
-
-[boss.timer.trigger]
-type = "effect_applied"
-effects = [3448055579803648]
-target = "local_player"
+audio = { enabled = false, file = "mechanic-sounds/Grenade.mp3" }
 
 [[boss.timer]]
 id = "sword_squadron_mega_blast_soon"
 name = "Mega Blast Soon"
+display_text = "Mega Blast"
+note = "Earliest possible cast. Often delayed by other abilities."
+trigger = { type = "damage_taken", abilities = [3448051284836352] }
+cancel_trigger = { type = "entity_death", selector = [3468765912104960, 3468774502039552, 3447789291831296] }
 duration_secs = 16.0
+window_gcds = 1
+show_at_secs = 10.0
 color = [255, 0, 100, 255]
 icon_ability_id = 3448051284836352
 difficulties = ["veteran"]
-can_refresh = false
+audio = { enabled = false, file = "mechanic-sounds/MegaBlast.mp3" }
 
-[boss.timer.trigger]
-type = "damage_taken"
-abilities = [3448051284836352]
+[[boss.timer]]
+id = "ss_adds"
+name = "Rolling Mines + Targeting Droid"
+is_alert = true
+alert_text = "Adds"
+trigger = { type = "ability_cast", abilities = [3449387019665408] }
+icon_ability_id = 3449387019665408
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 
 # -- Rain of Missiles (counter-gated repeating timer) --
 
@@ -308,10 +362,12 @@ initial_value = 0
 id = "ss_rain_of_missiles"
 name = "Rain of Missiles"
 trigger = { type = "counter_reaches", counter_id = "rain_damage", value = 1 }
+cancel_trigger = { type = "entity_death", selector = [3468765912104960, 3468774502039552, 3447789291831296] }
 duration_secs = 19.0
 color = [150, 0, 0, 255]
 icon_ability_id = 3448064169738240
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/RainOfMissiles.mp3" }
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # The Underlurker
