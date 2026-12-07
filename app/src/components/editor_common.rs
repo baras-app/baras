@@ -149,19 +149,23 @@ pub fn ItemActions(
     /// Extra `nav-menu-item` buttons for the "more" menu
     #[props(default)]
     menu: Option<Element>,
+    /// An edited built-in's removal in other words: (label, question, consequence)
+    #[props(default)]
+    reset_text: Option<(&'static str, &'static str, &'static str)>,
     #[props(default)] children: Element,
 ) -> Element {
     let mut open = use_signal(|| false);
     let mut confirm = use_signal(|| false);
     // (icon, label, question, consequence, confirm button tone)
     let removal = match origin {
-        Origin::Modified => Some((
-            "fa-rotate-left",
-            "Reset to built-in",
-            "Reset to built-in?",
-            "Your edits are dropped and the built-in definition comes back.",
-            "btn-warning",
-        )),
+        Origin::Modified => {
+            let (label, question, consequence) = reset_text.unwrap_or((
+                "Reset to built-in",
+                "Reset to built-in?",
+                "Your edits are dropped and the built-in definition comes back.",
+            ));
+            Some(("fa-rotate-left", label, question, consequence, "btn-warning"))
+        }
         Origin::Custom => Some((
             "fa-trash",
             "Delete",

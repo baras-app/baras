@@ -2882,6 +2882,57 @@ details[open] .collapsible-summary::before {
   color: var(--color-success);
 }
 
+/* Timers tab: legend for the tie block and next marker, drawn like the overlay's defaults */
+.timer-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+}
+
+.timer-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.timer-legend-sample {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  width: 4rem;
+  height: 1.6rem;
+  padding: 2px;
+  border: 2px solid var(--text-primary);
+  border-radius: var(--radius-sm);
+}
+
+.timer-legend-sample.is-next {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent-gold) 55%, transparent);
+}
+
+.timer-legend-tab {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-sm);
+  background: var(--text-primary);
+  color: var(--bg-dark);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.timer-legend-sample.is-next .timer-legend-tab {
+  background: var(--accent-gold);
+}
+
+.timer-legend-text {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
 /* ─── Profile Auto-Switch ─── */
 
 .auto-switch-editor {
@@ -5310,6 +5361,14 @@ a.contributor-name:hover {
 .role-toggle-dps.active {
   color: var(--color-error);
   background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* A built-in timer's field the player set: kept when the timer is updated */
+.timer-pref-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-left: var(--space-xs);
 }
 
 /* ─── Width Utilities ────────────────────────────────────────────────────────── */

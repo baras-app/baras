@@ -10,6 +10,7 @@ mod characters;
 mod cleanup;
 mod combat_data;
 mod definitions;
+pub use definitions::TIMER_PREFS_NOTICE;
 #[cfg(debug_assertions)]
 mod dev_worker;
 mod directory;

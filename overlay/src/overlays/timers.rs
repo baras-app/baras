@@ -7,6 +7,7 @@ use std::sync::Arc;
 use baras_core::context::TimerOverlayConfig;
 
 use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
+use super::timer_blocks::{block_of, draw_tab, find_blocks, split_row, tab_width};
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -107,12 +108,10 @@ const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
 /// Gap between a shared slot's bars and the outline around them
 const GROUP_PAD: f32 = 1.0;
-/// A block before it is the boss's next cast: a bold outline in the bars' border colour, with the
+/// A block before it is the boss's next cast: a bold outline in the overlay's text colour, with the
 /// outlines of the rows inside faded
 const BLOCK_BORDER_WIDTH: f32 = 2.0;
 const BLOCK_INNER_OPACITY: f32 = 0.2;
-/// Baseline below a text's vertical centre, as a share of the font size
-const BASELINE_DROP: f32 = 0.35;
 /// An unsorted list has no blocks (their bars are not together): every bar keeps its own countdown
 /// and only the soonest of the next cast's bars is marked
 fn unblock(entries: &mut [TimerEntry]) {
@@ -428,26 +427,24 @@ impl TimerOverlay {
         };
 
         let group_pad = (GROUP_PAD * scale).min(entry_spacing * 0.5);
-        // top edge and soonest member of the block being drawn
-        let mut group: Option<(f32, &TimerEntry)> = None;
+        // tie blocks and next-cast bars: one outline, one countdown in a tab the rows stop short of
+        let blocks = find_blocks(&visible);
+        let tabs: Vec<(String, f32)> = blocks
+            .iter()
+            .map(|b| {
+                let time = visible[b.soonest].format_time(self.european_number_format);
+                let w = tab_width(&mut self.frame, &time, b.next, b.start == b.end, font_size, scale);
+                (time, w)
+            })
+            .collect();
+        let outline = font_color;
         let mut next_block = None;
         for (i, entry) in visible.iter().enumerate() {
             let bar_color = color_from_rgba(entry.color);
-            let shares = |other: Option<&&TimerEntry>| entry.tie != 0 && other.is_some_and(|o| o.tie == entry.tie);
-            let (joins_above, joins_below) = (i > 0 && shares(visible.get(i - 1)), shares(visible.get(i + 1)));
-            // a block of two or more shows one countdown, drawn once it is complete
-            let time_text = if joins_above || joins_below {
-                String::new()
-            } else {
-                entry.format_time(self.european_number_format)
-            };
-            group = match group {
-                // the soonest bar still counting
-                Some((top, soonest)) if joins_above => {
-                    let sooner = !entry.upcoming && (soonest.upcoming || entry.remaining_secs < soonest.remaining_secs);
-                    Some((top, if sooner { entry } else { soonest }))
-                }
-                _ => Some((y, entry)),
+            let block = block_of(&blocks, i);
+            let (bars, time_text) = match block {
+                Some(k) => (split_row(&row, tabs[k].1, scale).0, String::new()),
+                None => (row, entry.format_time(self.european_number_format)),
             };
 
             let icon = match entry.icon_ability_id {
@@ -475,56 +472,70 @@ impl TimerOverlay {
                     window_outline(bar_color, font_color),
                 );
             }
-            row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
+            bars.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
             if let Some(mut c) = border {
                 // inside a block the rows' own outlines step back: the block's outline carries it
-                if joins_above || joins_below {
+                if block.is_some_and(|k| blocks[k].end > blocks[k].start) {
                     c.apply_opacity(BLOCK_INNER_OPACITY);
                 }
-                row.outline(&mut self.frame, y, 0.8 * scale, c);
+                bars.outline(&mut self.frame, y, 0.8 * scale, c);
             }
             let flash = self.flashes.flash(entry.key);
             if flash > 0.0 && !entry.dropped && crate::animation::is_enabled() {
                 let mut color = lighten_color(color_from_rgba(self.config.border_color), FLASH_LIGHTEN);
                 color.apply_opacity(flash);
-                row.outline(&mut self.frame, y, FLASH_WIDTH * scale, color);
+                bars.outline(&mut self.frame, y, FLASH_WIDTH * scale, color);
             }
-            // the block is complete: one outline (gold once it is the boss's next cast) and one countdown
-            if let Some((top, soonest)) = group
-                && !joins_below
-                && (entry.tie != 0 || entry.next)
-            {
-                let (gx, gy) = (row.x - group_pad, top - group_pad);
-                let (gw, gh) = (row.width + group_pad * 2.0, y + bar_height - top + group_pad * 2.0);
-                let mut time = joins_above.then(|| {
-                    let time = soonest.format_time(self.european_number_format);
-                    let (time_w, _) = self.frame.measure_text_styled(&time, font_size, true, false);
-                    let baseline = top + (y + bar_height - top) / 2.0 + font_size * BASELINE_DROP;
-                    (time, row.x + row.width - time_w - 8.0 * scale, baseline)
-                });
-                if entry.next {
-                    next_block = Some(((gx, gy, gw, gh), time));
-                    time = None;
-                } else {
-                    let border = color_from_rgba(self.config.border_color);
-                    self.frame
-                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, border);
+
+            let top = match block {
+                Some(k) => bars_start_y + blocks[k].start as f32 * (bar_height + entry_spacing),
+                None => y,
+            };
+            let ring = (
+                row.x - group_pad,
+                top - group_pad,
+                row.width + group_pad * 2.0,
+                y + bar_height - top + group_pad * 2.0,
+            );
+            match block {
+                // the block is complete: its outline and tab (gold ones go on last)
+                Some(k) if blocks[k].end == i => {
+                    let (_, tab_x) = split_row(&row, tabs[k].1, scale);
+                    let tab = (tab_x, top, tabs[k].1, y + bar_height - top);
+                    if blocks[k].next {
+                        next_block = Some((ring, tab, k));
+                    } else {
+                        let (gx, gy, gw, gh) = ring;
+                        self.frame
+                            .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, outline);
+                        draw_tab(
+                            &mut self.frame,
+                            tab,
+                            radius,
+                            outline,
+                            &tabs[k].0,
+                            false,
+                            font_size,
+                            scale,
+                        );
+                    }
                 }
-                if let Some((time, x, baseline)) = time {
+                // a tied bar whose partners are not shown
+                None if entry.tie != 0 => {
+                    let (gx, gy, gw, gh) = ring;
                     self.frame
-                        .draw_text_with_glow(&time, x, baseline, font_size, font_color, true, false);
+                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, outline);
                 }
+                _ => {}
             }
 
             y += bar_height + entry_spacing;
         }
         // the gold goes on last: no neighbouring block's outline may cover it
-        if let Some(((gx, gy, gw, gh), time)) = next_block {
+        if let Some(((gx, gy, gw, gh), tab, k)) = next_block {
             draw_highlight_glow(&mut self.frame, gx, gy, gw, gh, radius);
-            if let Some((time, x, baseline)) = time {
-                self.frame
-                    .draw_text_with_glow(&time, x, baseline, font_size, font_color, true, false);
-            }
+            let gold = color_from_rgba(NEXT_BORDER);
+            draw_tab(&mut self.frame, tab, radius, gold, &tabs[k].0, true, font_size, scale);
         }
 
         // End frame (resize indicator, commit)

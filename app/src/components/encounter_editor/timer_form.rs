@@ -11,7 +11,7 @@ use crate::types::{AlertTrigger, BossTimerDefinition, BossWithPath, EncounterIte
 
 use super::tabs::EncounterData;
 use super::timer_form_dynamic::DynamicTimerCard;
-use super::timer_form_sections::{AlertSoundCard, BasicsCard, DisplayCard, TimingCard};
+use super::timer_form_sections::{AlertSoundCard, BasicsCard, DisplayCard, PrefFields, TimingCard};
 use super::timer_form_trigger::TriggerCard;
 
 #[component]
@@ -120,6 +120,34 @@ pub(super) fn TimerEditForm(
         }
     };
 
+    // One preference back to the built-in value
+    let prefs = PrefFields {
+        fields: boss_with_path
+            .timer_pref_fields
+            .get(&timer.id)
+            .cloned()
+            .unwrap_or_default(),
+        on_reset: {
+            let (boss_id, file_path, timer_id) = (
+                boss_with_path.boss.id.clone(),
+                boss_with_path.file_path.clone(),
+                timer.id.clone(),
+            );
+            EventHandler::new(move |field: &'static str| {
+                let (boss_id, file_path, timer_id) = (boss_id.clone(), file_path.clone(), timer_id.clone());
+                spawn(async move {
+                    match api::reset_timer_preference_field(&boss_id, &file_path, &timer_id, field).await {
+                        Ok(()) => {
+                            on_status.call(("Back to the built-in value".to_string(), false));
+                            on_refetch.call(());
+                        }
+                        Err(e) => on_status.call((e, true)),
+                    }
+                });
+            })
+        },
+    };
+
     // Duplicate handler
     let handle_duplicate = {
         let timer_dup = timer_display.clone();
@@ -149,18 +177,24 @@ pub(super) fn TimerEditForm(
     let d = draft.read().clone();
     let body = rsx! {
         div { class: "list-item-body",
+            if is_modified {
+                p { class: "hint hint-warning",
+                    "Pinned to your edits: this timer keeps your version and misses fixes to the built-in one. "
+                    "Use the updated timer (in the … menu) to follow it again; your colours, sounds and other preferences stay."
+                }
+            }
             div { class: "edit-grid form-grid-2",
                 // Left: what it is, how it shows and announces itself
                 div { class: "edit-grid-left",
                     BasicsCard { draft, timer_id: timer.id.clone() }
-                    DisplayCard { draft }
-                    AlertSoundCard { draft }
+                    DisplayCard { draft, prefs: prefs.clone() }
+                    AlertSoundCard { draft, prefs: prefs.clone() }
                 }
                 // Right: the mechanics, trigger first with what follows from it
                 div { class: "edit-grid-right",
                     TriggerCard { draft, encounter_data: encounter_data.clone() }
                     if !d.is_alert {
-                        TimingCard { draft, all_timers: all_timers.clone(), had_chain: timer.chains_to.is_some() }
+                        TimingCard { draft, all_timers: all_timers.clone(), had_chain: timer.chains_to.is_some(), prefs: prefs.clone() }
                         DynamicTimerCard { draft }
                     }
                 }
@@ -177,6 +211,11 @@ pub(super) fn TimerEditForm(
                 ItemActions {
                     has_changes: has_changes(),
                     origin: Origin::of(is_builtin, is_modified),
+                    reset_text: (
+                        "Use the updated timer",
+                        "Use the updated timer?",
+                        "Your changes to how this timer works are dropped and it follows the built-in timer again. Your colours, sounds and other preferences stay.",
+                    ),
                     on_save: handle_save,
                     on_delete: handle_delete,
                     on_duplicate: handle_duplicate,

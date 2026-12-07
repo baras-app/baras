@@ -86,6 +86,16 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
                         on_change: move |v: f64| draft.edit(|s| group.config_mut(s).lead_in = LeadIn::Within(v as u16)),
                     }
                 }
+                div { class: "timer-legend",
+                    div { class: "timer-legend-item",
+                        span { class: "timer-legend-sample", span { class: "timer-legend-tab", "6.2" } }
+                        span { class: "timer-legend-text", "Outlined block: the boss will cast one of these; the countdown is when" }
+                    }
+                    div { class: "timer-legend-item",
+                        span { class: "timer-legend-sample is-next", span { class: "timer-legend-tab", "NEXT" } }
+                        span { class: "timer-legend-text", "Gold NEXT: the boss's next cast" }
+                    }
+                }
             }
             if TIMER_FLASH_ENABLED {
                 Section { group: Group::Content,

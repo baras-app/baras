@@ -173,3 +173,21 @@ pub(crate) fn backup_before_import(path: &Path) -> Result<Option<std::path::Path
         .map_err(|e| format!("Failed to back up {}: {e}", path.display()))?;
     Ok(Some(backup))
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// One-time notice
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// What the timer preference migration did, once: the notice file is renamed aside when read
+#[tauri::command]
+pub async fn take_timer_prefs_notice() -> Result<Option<serde_json::Value>, String> {
+    let Some(dir) = baras_core::paths::config_dir() else {
+        return Ok(None);
+    };
+    let path = dir.join(crate::service::TIMER_PREFS_NOTICE);
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Ok(None);
+    };
+    std::fs::rename(&path, path.with_extension("shown.json")).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(serde_json::from_str(&text).ok())
+}

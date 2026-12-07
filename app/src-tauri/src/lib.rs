@@ -385,6 +385,7 @@ pub fn run() {
             commands::create_encounter_item,
             commands::update_encounter_item,
             commands::reset_timer_preference_field,
+            commands::take_timer_prefs_notice,
             commands::set_all_timer_roles,
             commands::delete_encounter_item,
             commands::duplicate_encounter_timer,

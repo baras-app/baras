@@ -37,6 +37,7 @@ pub use baras_types::{
     EntityFilter,
     EntitySelector,
     IconPosition,
+    LeadIn,
     MAX_PROFILES,
     MainTab,
     MirrorAbility,
@@ -57,7 +58,6 @@ pub use baras_types::{
     SortColumn,
     SortDirection,
     SoundCategory,
-    LeadIn,
     StackAggregation,
     TimerOverlayConfig,
     // Trigger type (shared across timers, phases, counters)
@@ -1315,4 +1315,18 @@ pub struct EffectImportPreview {
     pub effects_to_add: Vec<EffectImportDiff>,
     pub effects_unchanged: usize,
     pub errors: Vec<String>,
+}
+
+/// What the one-time timer preference migration did (`TimerMigrationReport`)
+#[derive(Debug, Clone, PartialEq, Default, serde::Deserialize)]
+pub struct TimerPrefsNotice {
+    #[serde(default)]
+    pub prefs_set: usize,
+    #[serde(default)]
+    pub copies_removed: usize,
+    /// (custom file, boss id, timer id)
+    #[serde(default)]
+    pub pinned: Vec<(String, String, String)>,
+    #[serde(default)]
+    pub skipped_files: Vec<String>,
 }
