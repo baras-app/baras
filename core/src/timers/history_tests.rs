@@ -60,3 +60,13 @@ fn round_trips_through_json() {
     let back: TimerHistory = serde_json::from_str(&serde_json::to_string(&history).unwrap()).unwrap();
     assert!(back.is_shipped_structure("boss", &timer("")));
 }
+
+#[test]
+fn shipped_enabled_matches() {
+    let mut history = TimerHistory::default();
+    history.add("boss", &timer("enabled = false"));
+    let shipped = |field, value: serde_json::Value| history.is_shipped_value("boss", "t", field, &value);
+    assert!(shipped("enabled", serde_json::json!(false)));
+    assert!(!shipped("enabled", serde_json::json!(true)));
+    assert!(shipped("audio_enabled", serde_json::json!(false)));
+}

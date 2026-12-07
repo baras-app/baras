@@ -80,6 +80,46 @@ impl TimerPreference {
             || self.display_targets.is_some()
     }
 
+    /// Unset one field by name (`COSMETIC_FIELDS`, `enabled` or `audio_enabled`); false if unknown
+    pub fn clear_field(&mut self, field: &str) -> bool {
+        match field {
+            "audio_file" => self.audio_file = None,
+            "countdown_start" => self.countdown_start = None,
+            "countdown_voice" => self.countdown_voice = None,
+            "alert_text" => self.alert_text = None,
+            "alert_countdown_secs" => self.alert_countdown_secs = None,
+            "color" => self.color = None,
+            "icon_ability_id" => self.icon_ability_id = None,
+            "show_at_secs" => self.show_at_secs = None,
+            "display_targets" => self.display_targets = None,
+            "enabled" => self.enabled = None,
+            "audio_enabled" => self.audio_enabled = None,
+            _ => return false,
+        }
+        true
+    }
+
+    /// Take each field of `other` that this preference leaves unset
+    pub fn fill_unset(&mut self, other: &TimerPreference) {
+        fn fill<T: Clone>(mine: &mut Option<T>, theirs: &Option<T>) {
+            if mine.is_none() {
+                mine.clone_from(theirs);
+            }
+        }
+        fill(&mut self.enabled, &other.enabled);
+        fill(&mut self.audio_enabled, &other.audio_enabled);
+        fill(&mut self.roles, &other.roles);
+        fill(&mut self.audio_file, &other.audio_file);
+        fill(&mut self.countdown_start, &other.countdown_start);
+        fill(&mut self.countdown_voice, &other.countdown_voice);
+        fill(&mut self.alert_text, &other.alert_text);
+        fill(&mut self.alert_countdown_secs, &other.alert_countdown_secs);
+        fill(&mut self.color, &other.color);
+        fill(&mut self.icon_ability_id, &other.icon_ability_id);
+        fill(&mut self.show_at_secs, &other.show_at_secs);
+        fill(&mut self.display_targets, &other.display_targets);
+    }
+
     /// Write every set cosmetic field onto `t`
     pub fn apply_to(&self, t: &mut BossTimerDefinition) {
         if let Some(v) = &self.audio_file {

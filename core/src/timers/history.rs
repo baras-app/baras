@@ -27,8 +27,9 @@ pub fn stable_hash(value: &Value) -> u64 {
     hash
 }
 
-/// The timer's cosmetic values by preference field name (`COSMETIC_FIELDS`), as JSON
-pub fn cosmetic_values(t: &BossTimerDefinition) -> [(&'static str, Value); 9] {
+/// The timer's preference values by field name (`COSMETIC_FIELDS`, plus `enabled` and
+/// `audio_enabled`), as JSON
+pub fn preference_values(t: &BossTimerDefinition) -> [(&'static str, Value); 11] {
     let v = |x: serde_json::Result<Value>| x.unwrap_or(Value::Null);
     [
         ("audio_file", v(serde_json::to_value(&t.audio.file))),
@@ -40,6 +41,8 @@ pub fn cosmetic_values(t: &BossTimerDefinition) -> [(&'static str, Value); 9] {
         ("icon_ability_id", v(serde_json::to_value(t.icon_ability_id))),
         ("show_at_secs", v(serde_json::to_value(t.show_at_secs))),
         ("display_targets", v(serde_json::to_value(&t.display_targets))),
+        ("enabled", Value::Bool(t.enabled)),
+        ("audio_enabled", Value::Bool(t.audio.enabled)),
     ]
 }
 
@@ -97,7 +100,7 @@ impl TimerHistory {
     pub fn add(&mut self, boss_id: &str, t: &BossTimerDefinition) {
         let versions = self.timers.entry(key(boss_id, &t.id)).or_default();
         insert(&mut versions.structure, structural_hash(t));
-        for (field, value) in cosmetic_values(t) {
+        for (field, value) in preference_values(t) {
             insert(
                 versions.cosmetic.entry(field.to_string()).or_default(),
                 stable_hash(&value),
@@ -112,7 +115,7 @@ impl TimerHistory {
             .is_some_and(|v| v.structure.binary_search(&structural_hash(t)).is_ok())
     }
 
-    /// `value` (as in [`cosmetic_values`]) is a value some shipped version had for `field`
+    /// `value` (as in [`preference_values`]) is a value some shipped version had for `field`
     pub fn is_shipped_value(&self, boss_id: &str, timer_id: &str, field: &str, value: &Value) -> bool {
         self.timers
             .get(&key(boss_id, timer_id))

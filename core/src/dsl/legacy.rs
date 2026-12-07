@@ -11,14 +11,14 @@ use super::BossEncounterDefinition;
 use super::loader::{find_custom_file, load_bosses_from_file};
 
 /// Beside a bundled file: the old bosses
-const LEGACY_SUFFIX: &str = ".legacy.toml";
+pub(super) const LEGACY_SUFFIX: &str = ".legacy.toml";
 /// Beside a custom file: the user's edits to the old bosses
 pub(super) const LEGACY_CUSTOM_SUFFIX: &str = ".legacy_custom.toml";
 /// In the user's encounters dir once the edits were moved
 pub const MIGRATED_MARKER: &str = ".dynamic-timers-migrated";
 const BACKUP_SUFFIX: &str = ".pre-dynamic-timers.bak";
 
-fn legacy_path(file_path: &Path) -> Option<PathBuf> {
+pub(super) fn legacy_path(file_path: &Path) -> Option<PathBuf> {
     let stem = file_path.file_stem()?.to_str()?;
     Some(file_path.with_file_name(format!("{stem}{LEGACY_SUFFIX}"))).filter(|p| p.exists())
 }
