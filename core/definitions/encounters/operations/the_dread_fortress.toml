@@ -79,7 +79,8 @@ id = "nefra_voice_cs"
 name = "Voice"
 trigger = { type = "combat_start" }
 icon_ability_id = 3270007710548233
-duration_secs = 15.0
+duration_secs = 18.0
+window_gcds = 2
 color = [29, 153, 20, 255]
 difficulties = ["veteran", "master"]
 chains_to = "nefra_voice"
@@ -388,6 +389,12 @@ increment_on = { type = "npc_appears", selector = [
   "Bulwark",
 ] }
 
+[[boss.counters]]
+id = "draxus_grenades_since_return"
+name = "Grenades Since Return"
+increment_on = { type = "ability_cast", abilities = [3289043005603840] }
+reset_on = { type = "timer_started", timer_id = "draxus_escape" }
+
 [[boss.timer]]
 id = "draxus_grenade"
 name = "Grenade"
@@ -396,6 +403,17 @@ cancel_trigger = { type = "timer_expires", timer_id = "draxus_escape" }
 icon_ability_id = 3289043005603840
 duration_secs = 15.0
 can_be_refreshed = true
+color = [204, 182, 30, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "draxus_grenade_first"
+name = "Grenade"
+trigger = { type = "ability_cast", abilities = [3289034415669248] }
+conditions = [{ type = "counter_compare", counter_id = "draxus_grenades_since_return", operator = "eq", value = 0 }]
+cancel_trigger = { type = "timer_started", timer_id = "draxus_escape" }
+icon_ability_id = 3289043005603840
+duration_secs = 4.5
 color = [204, 182, 30, 255]
 difficulties = ["veteran", "master"]
 
@@ -1631,8 +1649,11 @@ source = "any"
 target = "any"
 
 [boss.timer.cancel_trigger]
-type = "phase_ended"
-phase_id = "kebus"
+type = "any_of"
+conditions = [
+  { type = "effect_applied", effects = [3301507000697147] },
+  { type = "phase_ended", phase_id = "kebus" },
+]
 
 [[boss.timer]]
 id = "brontes_fingers_knock_1st"
