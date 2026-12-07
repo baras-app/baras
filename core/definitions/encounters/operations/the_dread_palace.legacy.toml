@@ -1,4 +1,4 @@
-# Dread Masters Bestia and Tyrans as of v2026.12.4, before dynamic boss timers. Used instead of the same bosses in the_dread_palace.toml
+# Dread Masters Bestia, Tyrans and Raptus as of v2026.12.4, before dynamic boss timers. Used instead of the same bosses in the_dread_palace.toml
 # when "Dynamic boss timers" is off (Settings, Boss Timers). Kept as shipped: do not edit for the new
 # timers, edit the_dread_palace.toml instead.
 
@@ -1073,3 +1073,722 @@ effect_ids = [3277841730895872, 3349606339444736]
 [[boss.challenges.conditions]]
 type = "target"
 match = "any_player"
+
+
+[[boss]]
+id = "raptus"
+parsely_slug = "dread-master-raptus"
+name = "Dread Master Raptus"
+area_type = "operation"
+map_pages = [
+    "the_dread_palace__map_room3.webp",
+    "the_dread_palace__map_room8.webp",
+]
+
+[[boss.entities]]
+name = "Dread Master Raptus"
+ids = [3303555700097024, 3273950490525696, 3303559995064320, 3302902865068032]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 95.0
+label = "Teleport"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Spinning Attack"
+difficulties = ["master"]
+
+[[boss.phases]]
+id = "raptus_challenges"
+name = "Challenges"
+enabled = true
+difficulties = ["veteran", "master"]
+
+[boss.phases.start_trigger]
+type = "timer_expires"
+timer_id = "raptus_chal"
+
+[[boss.phases]]
+id = "raptus_int"
+name = "Intro"
+enabled = true
+difficulties = ["veteran", "master"]
+
+[boss.phases.start_trigger]
+type = "combat_start"
+
+[[boss.phases]]
+id = "raptus_p1_t"
+name = "Intermission"
+enabled = true
+difficulties = ["veteran", "master"]
+
+[boss.phases.start_trigger]
+type = "effect_applied"
+effects = [3302078231347587]
+source = "any"
+target = "any"
+
+[[boss.phases]]
+id = "raptus_p1"
+name = "Raptus"
+enabled = true
+difficulties = ["veteran", "master"]
+
+[boss.phases.start_trigger]
+type = "any_of"
+
+[[boss.phases.start_trigger.conditions]]
+type = "effect_removed"
+effects = [3302078231347587]
+source = "any"
+target = "any"
+
+[[boss.phases.start_trigger.conditions]]
+type = "timer_started"
+timer_id = "raptus_c_p"
+
+[[boss.phases.conditions]]
+type = "counter_compare"
+counter_id = "raptus_sc"
+operator = "lt"
+value = 2
+
+[[boss.phases]]
+id = "raptus_p2"
+name = "Raptus"
+enabled = true
+difficulties = ["veteran", "master"]
+
+[boss.phases.start_trigger]
+type = "effect_removed"
+effects = [3301008784490496]
+source = "any"
+target = "any"
+
+[[boss.phases.conditions]]
+type = "counter_compare"
+counter_id = "raptus_sc"
+operator = "eq"
+value = 2
+
+[[boss.counters]]
+id = "raptus_dps_add_death"
+name = "Cursed Captive Death"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "entity_death"
+selector = [3289511157039104, 3355490444640256]
+
+[boss.counters.reset_on]
+type = "effect_removed"
+effects = [3301008784490496]
+source = "any"
+target = "any"
+
+[[boss.counters]]
+id = "raptus_dfc"
+name = "DPS Fail Count"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "ability_cast"
+abilities = []
+source = "any"
+target = "any"
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[boss.counters.track_effect_stacks]
+effects = [3292294295847172]
+target = "any"
+aggregation = "max"
+
+[[boss.counters]]
+id = "raptus_tfc"
+name = "Tank Fail Count"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "ability_cast"
+abilities = []
+source = "any"
+target = "any"
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[boss.counters.track_effect_stacks]
+effects = [3292285705912580]
+target = "any"
+aggregation = "max"
+
+[[boss.counters]]
+id = "raptus_hfc"
+name = "Heal Fail Count"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "ability_cast"
+abilities = [3292290000879872]
+source = "any"
+target = "any"
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "raptus_cpc"
+name = "Challenge Pass Count"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "any_of"
+
+[[boss.counters.increment_on.conditions]]
+type = "timer_started"
+timer_id = "raptus_t_chal_p"
+
+[[boss.counters.increment_on.conditions]]
+type = "timer_started"
+timer_id = "raptus_h_chal_p"
+
+[[boss.counters.increment_on.conditions]]
+type = "timer_started"
+timer_id = "raptus_dps_chal_p_vm"
+
+[[boss.counters.increment_on.conditions]]
+type = "timer_started"
+timer_id = "raptus_dps_chal_p"
+
+[boss.counters.reset_on]
+type = "effect_removed"
+effects = [3301008784490496]
+source = "any"
+target = "any"
+
+[[boss.counters]]
+id = "raptus_sc"
+name = "Spin Count"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "effect_applied"
+effects = [3301008784490496]
+source = "any"
+target = "any"
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "raptus_as"
+name = "Allow NIM Spin"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "boss_hp_below"
+hp_percent = 40.0
+selector = ["Dread Master Raptus"]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.timer]]
+id = "raptus_enrage"
+name = "Enrage"
+duration_secs = 450.0
+color = [255, 0, 0, 255]
+icon_ability_id = 3404732244688896
+difficulties = ["veteran", "master"]
+show_at_secs = 30.0
+roles = []
+
+[boss.timer.trigger]
+type = "combat_start"
+
+[[boss.timer]]
+id = "raptus_void_alert"
+name = "Into The Void Received"
+duration_secs = 30.0
+is_alert = true
+color = [0, 204, 255, 255]
+icon_ability_id = 3300673777041696
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3300673777041696]
+source = "any"
+target = "local_player"
+
+[[boss.timer]]
+id = "raptus_spinning_ending"
+name = "Driving Thrust"
+duration_secs = 20.0
+color = [255, 128, 0, 255]
+icon_ability_id = 4471000825593856
+difficulties = ["master"]
+roles = []
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3356173344440320]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "raptus_shield"
+name = "Shield"
+duration_secs = 15.0
+color = [212, 0, 255, 255]
+icon_ability_id = 3302078231347587
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "phase_entered"
+phase_id = "raptus_p1_t"
+
+[[boss.timer]]
+id = "raptus_sa"
+name = "Spinning Attack"
+duration_secs = 40.0
+color = [255, 0, 0, 255]
+icon_ability_id = 3356173344440320
+difficulties = ["master"]
+roles = []
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "raptus_spinning_ending"
+
+[[boss.timer]]
+id = "raptus_chal"
+name = "Challenges"
+duration_secs = 47.0
+color = [255, 0, 0, 255]
+icon_ability_id = 3302168425660706
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "raptus_shield"
+
+[[boss.timer]]
+id = "raptus_t_s"
+name = "Teleport + Shield"
+duration_secs = 105.0
+color = [212, 0, 255, 255]
+icon_ability_id = 3302078231347587
+difficulties = ["veteran", "master"]
+show_at_secs = 30.0
+roles = []
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "raptus_shield"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "raptus_sc"
+operator = "eq"
+value = 0
+
+[[boss.timer]]
+id = "raptus_c_p"
+name = "Challenge Passed"
+duration_secs = 30.0
+is_alert = true
+color = [50, 200, 50, 255]
+icon_ability_id = 3302168425660706
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "counter_reaches"
+counter_id = "raptus_cpc"
+value = 3
+
+[[boss.timer]]
+id = "raptus_c_e"
+name = "Challenges Ends"
+duration_secs = 60.0
+color = [255, 0, 0, 255]
+icon_ability_id = 3302168425660706
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "raptus_chal"
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "raptus_c_p"
+
+[[boss.timer]]
+id = "raptus_c_f"
+name = "Challenge Failed"
+duration_secs = 30.0
+is_alert = true
+color = [255, 0, 0, 255]
+icon_ability_id = 3302168425660706
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "raptus_c_e"
+
+[[boss.timer]]
+id = "raptus_dps_chal"
+name = "DPS Challenge"
+duration_secs = 20.0
+color = [255, 128, 0, 255]
+icon_ability_id = 3289455322464512
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "npc_appears"
+selector = [3289511157039104, 3355490444640256]
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "raptus_dps_chal_p"
+
+[[boss.timer]]
+id = "raptus_dps_chal_p"
+name = "DPS Passed"
+duration_secs = 30.0
+is_alert = true
+color = [50, 200, 50, 255]
+icon_ability_id = 3289455322464512
+difficulties = ["master"]
+roles = []
+
+[boss.timer.trigger]
+type = "counter_reaches"
+counter_id = "raptus_dps_add_death"
+value = 2
+
+[[boss.timer.conditions]]
+type = "timer_time_remaining"
+timer_id = "raptus_dps_chal"
+operator = "gte"
+value = 0.0
+
+[[boss.timer]]
+id = "raptus_dps_chal_f"
+name = "DPS Failed"
+duration_secs = 30.0
+is_alert = true
+color = [255, 0, 0, 255]
+icon_ability_id = 3289455322464512
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "counter_changes"
+counter_id = "raptus_dfc"
+
+[[boss.timer]]
+id = "raptus_dps_chal_p_vm"
+name = "DPS Passed"
+duration_secs = 30.0
+is_alert = true
+color = [50, 200, 50, 255]
+icon_ability_id = 3289455322464512
+difficulties = ["veteran"]
+roles = []
+
+[boss.timer.trigger]
+type = "counter_reaches"
+counter_id = "raptus_dps_add_death"
+value = 1
+
+[[boss.timer.conditions]]
+type = "timer_time_remaining"
+timer_id = "raptus_dps_chal"
+operator = "gte"
+value = 0.0
+
+[[boss.timer]]
+id = "raptus_h_chal"
+name = "Heal Challenge"
+duration_secs = 20.0
+color = [50, 200, 50, 255]
+icon_ability_id = 3289309293576476
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "npc_appears"
+selector = [3289335063379968]
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "raptus_h_chal_f"
+
+[[boss.timer]]
+id = "raptus_h_chal_f"
+name = "Heal Failed"
+duration_secs = 30.0
+is_alert = true
+color = [255, 0, 0, 255]
+icon_ability_id = 3289309293576476
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "counter_changes"
+counter_id = "raptus_hfc"
+
+[[boss.timer]]
+id = "raptus_h_chal_p"
+name = "Heal Passed"
+duration_secs = 30.0
+is_alert = true
+color = [50, 200, 50, 255]
+icon_ability_id = 3289309293576476
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "raptus_h_chal"
+
+[[boss.timer]]
+id = "raptus_t_chal"
+name = "Tank Challenge"
+duration_secs = 20.0
+color = [0, 204, 255, 255]
+icon_ability_id = 3316324637868318
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "npc_appears"
+selector = [3289498272137216]
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "raptus_t_chal_f"
+
+[[boss.timer]]
+id = "raptus_t_chal_f"
+name = "Tank Failed"
+duration_secs = 30.0
+is_alert = true
+color = [255, 0, 0, 255]
+icon_ability_id = 3316324637868318
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "counter_changes"
+counter_id = "raptus_tfc"
+
+[[boss.timer]]
+id = "raptus_t_chal_p"
+name = "Tank Passed"
+duration_secs = 30.0
+is_alert = true
+color = [50, 200, 50, 255]
+icon_ability_id = 3316324637868318
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "raptus_t_chal"
+
+[[boss.timer]]
+id = "raptus_ns1"
+name = "Spinning Attack"
+duration_secs = 30.0
+is_alert = true
+color = [255, 0, 0, 255]
+icon_ability_id = 3356173344440320
+difficulties = ["master"]
+roles = []
+
+[boss.timer.trigger]
+type = "counter_changes"
+counter_id = "raptus_as"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "raptus_sc"
+operator = "gte"
+value = 2
+
+[[boss.timer]]
+id = "raptus_ns2"
+name = "Spinning Attack"
+duration_secs = 5.5
+color = [255, 0, 0, 255]
+icon_ability_id = 3356173344440320
+difficulties = ["master"]
+roles = []
+
+[boss.timer.trigger]
+type = "effect_removed"
+effects = [3301008784490496]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "raptus_as"
+operator = "gte"
+value = 1
+
+[[boss.timer]]
+id = "raptus_dt1"
+name = "Driving Thrust"
+duration_secs = 3.0
+color = [255, 128, 0, 255]
+icon_ability_id = 4471000825593856
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "effect_removed"
+effects = [3301008784490496]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "raptus_sc"
+operator = "gte"
+value = 2
+
+[[boss.timer]]
+id = "raptus_dt"
+name = "Driving Thrust"
+duration_secs = 15.0
+color = [255, 128, 0, 255]
+icon_ability_id = 4471000825593856
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3298406034309120]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "ability_cast"
+abilities = [3356173344440320]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "raptus_fe"
+name = "Force Execution"
+duration_secs = 35.0
+color = [255, 0, 208, 255]
+icon_ability_id = 3301391036579840
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "damage_taken"
+abilities = [3301391036579840]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "raptus_challenges"
+
+[[boss.timer]]
+id = "raptus_ditv"
+name = "Drop In The Void"
+duration_secs = 30.0
+color = [0, 204, 255, 255]
+icon_ability_id = 3300673777041696
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3300673777041696]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "raptus_challenges"
+
+[[boss.timer]]
+id = "raptus_rs"
+name = "Rising Slash"
+duration_secs = 20.0
+color = [154, 153, 152, 255]
+icon_ability_id = 3299355222081799
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "damage_taken"
+abilities = [3299355222081536]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "raptus_challenges"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "ability_cast"
+abilities = [3356173344440320]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "raptus_ds"
+name = "Deadly Slash"
+duration_secs = 30.0
+color = [251, 255, 0, 255]
+icon_ability_id = 3299265027768320
+difficulties = ["veteran", "master"]
+roles = []
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3299265027768320]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "raptus_challenges"

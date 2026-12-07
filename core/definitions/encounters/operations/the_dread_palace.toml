@@ -1996,17 +1996,41 @@ enabled = false
 file = "mechanic-sounds/Barrier.mp3"
 
 [[boss.timer]]
-id = "raptus_sa"
-name = "Spinning Attack"
-duration_secs = 40.0
-color = [255, 0, 0, 255]
-icon_ability_id = 3356173344440320
-difficulties = ["master"]
+id = "raptus_shield_sm"
+name = "Shield"
+duration_secs = 30.0
+color = [212, 0, 255, 255]
+icon_ability_id = 3302078231347587
+difficulties = ["story"]
 roles = []
 
 [boss.timer.trigger]
-type = "timer_expires"
-timer_id = "raptus_spinning_ending"
+type = "effect_applied"
+effects = [3302078231347587]
+source = "any"
+target = "any"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Barrier.mp3"
+
+[[boss.timer]]
+id = "raptus_sa"
+name = "Spinning Attack"
+duration_secs = 63.0
+color = [255, 0, 0, 255]
+icon_ability_id = 3356173344440320
+difficulties = ["master"]
+wait_for_ability = [3356173344440320]
+can_be_refreshed = true
+roles = []
+
+[boss.timer.trigger]
+type = "any_of"
+conditions = [
+  { type = "ability_cast", abilities = [3356173344440320], source = "any", target = "any" },
+  { type = "effect_removed", effects = [3301008784490496], source = "any", target = "any" },
+]
 
 [boss.timer.audio]
 enabled = false
@@ -2346,46 +2370,22 @@ enabled = false
 file = "mechanic-sounds/Spinning.mp3"
 
 [[boss.timer]]
-id = "raptus_dt1"
-name = "Spin or Thrust"
-duration_secs = 3.0
-color = [255, 128, 0, 255]
-icon_ability_id = 4471000825593856
-difficulties = ["veteran", "master"]
-roles = []
-
-[boss.timer.trigger]
-type = "effect_removed"
-effects = [3301008784490496]
-source = "any"
-target = "any"
-
-[[boss.timer.conditions]]
-type = "counter_compare"
-counter_id = "raptus_sc"
-operator = "gte"
-value = 2
-
-[[boss.timer]]
 id = "raptus_dt"
 name = "Driving Thrust"
 duration_secs = 15.0
 color = [255, 128, 0, 255]
 icon_ability_id = 4471000825593856
 difficulties = ["veteran", "master"]
+wait_for_ability = [3298406034309120]
+can_be_refreshed = true
 roles = []
 
 [boss.timer.trigger]
-type = "ability_cast"
-abilities = [3298406034309120]
-source = "any"
-target = "any"
-
-[boss.timer.cancel_trigger]
-type = "ability_cast"
-abilities = [3356173344440320]
-source = "any"
-target = "any"
+type = "any_of"
+conditions = [
+  { type = "ability_cast", abilities = [3298406034309120], source = "any", target = "any" },
+  { type = "effect_removed", effects = [3301008784490496], source = "any", target = "any" },
+]
 
 [boss.timer.audio]
 enabled = false
@@ -2398,13 +2398,17 @@ duration_secs = 35.0
 color = [255, 0, 208, 255]
 icon_ability_id = 3301391036579840
 difficulties = ["veteran", "master"]
+wait_for_ability = [3301391036579840]
+can_be_refreshed = true
 roles = []
 
 [boss.timer.trigger]
-type = "damage_taken"
-abilities = [3301391036579840]
-source = "any"
-target = "any"
+type = "any_of"
+conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3301391036579840], source = "any", target = "any" },
+  { type = "effect_removed", effects = [3301008784490496], source = "any", target = "any" },
+]
 
 [boss.timer.cancel_trigger]
 type = "phase_entered"
@@ -2421,13 +2425,18 @@ duration_secs = 30.0
 color = [0, 204, 255, 255]
 icon_ability_id = 3300673777041696
 difficulties = ["veteran", "master"]
+wait_for_ability = [3300673777041408]
+can_be_refreshed = true
 roles = []
 
 [boss.timer.trigger]
-type = "effect_applied"
-effects = [3300673777041696]
-source = "any"
-target = "any"
+type = "any_of"
+conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3300673777041408], source = "any", target = "any" },
+  { type = "effect_applied", effects = [3300673777041696], source = "any", target = "any" },
+  { type = "effect_removed", effects = [3301008784490496], source = "any", target = "any" },
+]
 
 [boss.timer.cancel_trigger]
 type = "phase_entered"
@@ -2444,26 +2453,21 @@ duration_secs = 20.0
 color = [154, 153, 152, 255]
 icon_ability_id = 3299355222081799
 difficulties = ["veteran", "master"]
+wait_for_ability = [3299355222081536]
+can_be_refreshed = true
 roles = []
 
 [boss.timer.trigger]
-type = "damage_taken"
-abilities = [3299355222081536]
-source = "any"
-target = "any"
+type = "any_of"
+conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3299355222081536], source = "any", target = "any" },
+  { type = "effect_removed", effects = [3301008784490496], source = "any", target = "any" },
+]
 
 [boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
 type = "phase_entered"
 phase_id = "raptus_challenges"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "ability_cast"
-abilities = [3356173344440320]
-source = "any"
-target = "any"
 
 [boss.timer.audio]
 enabled = false
@@ -2476,13 +2480,17 @@ duration_secs = 30.0
 color = [251, 255, 0, 255]
 icon_ability_id = 3299265027768320
 difficulties = ["veteran", "master"]
+wait_for_ability = [3299265027768320]
+can_be_refreshed = true
 roles = []
 
 [boss.timer.trigger]
-type = "ability_cast"
-abilities = [3299265027768320]
-source = "any"
-target = "any"
+type = "any_of"
+conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3299265027768320], source = "any", target = "any" },
+  { type = "effect_removed", effects = [3301008784490496], source = "any", target = "any" },
+]
 
 [boss.timer.cancel_trigger]
 type = "phase_entered"
@@ -2870,7 +2878,8 @@ timer_id = "dread_council_rap"
 [[boss.timer]]
 id = "dread_council_1st_deathmark"
 name = "Death Mark"
-duration_secs = 25.0
+duration_secs = 28.5
+window_gcds = 1
 color = [255, 149, 0, 255]
 icon_ability_id = 3301957972262912
 difficulties = ["master"]
@@ -2879,6 +2888,10 @@ roles = []
 [boss.timer.trigger]
 type = "combat_start"
 
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "dread_council_deathmarks"
+
 [boss.timer.audio]
 enabled = false
 file = "mechanic-sounds/Death mark.mp3"
@@ -2886,16 +2899,19 @@ file = "mechanic-sounds/Death mark.mp3"
 [[boss.timer]]
 id = "dread_council_deathmarks"
 name = "Death Mark"
-duration_secs = 60.0
+duration_secs = 63.0
+window_gcds = 1
 color = [255, 149, 0, 255]
 icon_ability_id = 3301957972262912
 difficulties = ["veteran", "master"]
 can_be_refreshed = true
+retrigger_lockout_secs = 5.0
 roles = []
+conditions = [{ type = "not", condition = { type = "phase_active", phase_ids = ["dread_council_p4"] } }]
 
 [boss.timer.trigger]
 type = "effect_applied"
-effects = [3301957972263242]
+effects = [3301957972263242, 3301957972263246, 3301957972263250, 3301957972263254]
 source = "any"
 target = "any"
 
@@ -2903,21 +2919,33 @@ target = "any"
 type = "any_of"
 
 [[boss.timer.cancel_trigger.conditions]]
-type = "timer_started"
-timer_id = "dread_council_se_tyr"
+type = "timer_expires"
+timer_id = "dread_council_dm_stop"
 
 [[boss.timer.cancel_trigger.conditions]]
 type = "phase_entered"
-phase_id = "dread_council_p4"
+phase_id = "dread_council_p2_brontes_styrak"
 
 [boss.timer.audio]
 enabled = false
 file = "mechanic-sounds/Death mark.mp3"
 
 [[boss.timer]]
+id = "dread_council_dm_stop"
+name = "Death Mark Stop"
+trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "dread_council_se_tyr" },
+  { type = "phase_entered", phase_id = "dread_council_p4" },
+] }
+duration_secs = 3.0
+difficulties = ["veteran", "master"]
+display_targets = []
+
+[[boss.timer]]
 id = "dread_council_1st_p3_deathmark"
 name = "Death Mark"
-duration_secs = 20.0
+duration_secs = 24.0
+window_gcds = 1
 color = [255, 149, 0, 255]
 icon_ability_id = 3301957972262912
 difficulties = ["veteran", "master"]
@@ -2930,8 +2958,11 @@ source = "any"
 target = "any"
 
 [boss.timer.cancel_trigger]
-type = "phase_entered"
-phase_id = "dread_council_p4"
+type = "any_of"
+conditions = [
+  { type = "timer_expires", timer_id = "dread_council_dm_stop" },
+  { type = "timer_started", timer_id = "dread_council_deathmarks" },
+]
 
 [boss.timer.audio]
 enabled = false

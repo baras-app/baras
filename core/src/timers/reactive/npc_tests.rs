@@ -441,6 +441,24 @@ fn forward_equal_priorities_in_different_modes_are_not_twins() {
 }
 
 #[test]
+fn forward_off_gcd_goes_inside_a_long_hold() {
+    // Kell Dragon: the charge clone (A, off-GCD) goes 1.5s into Vomit Pool's 3s lockout (B); the next
+    // pick (Leap Slam, X) stays at the lockout's end
+    let mut m = started(json!({
+        "abilities": [
+            with(ab(A, 150, 40.0), json!({"off_gcd": true})),
+            with(ab(B, 90, 10.0), json!({"lockout": 3.0})),
+            ab(X, 80, 15.0),
+        ],
+        "forward": true,
+    }));
+    m.on_cast(-2.0, A, 100.0);
+    m.on_cast(37.0, B, 100.0);
+    assert_eq!(time(&mut m, A, 37.0), Some(38.5));
+    assert_eq!(time(&mut m, X, 37.0), Some(40.0));
+}
+
+#[test]
 fn forward_off_by_default_keeps_one_pass() {
     let mut m = chain(false, &[], json!([]));
     assert_eq!(time(&mut m, A, 0.0), Some(3.0));
@@ -710,4 +728,36 @@ fn cd_mod_shortens_next_cast_once() {
     assert_eq!(time(&mut m, A, 11.0), Some(30.0));
     m.on_cast(30.0, A, 100.0);
     assert_eq!(time(&mut m, A, 31.0), Some(60.0));
+}
+
+#[test]
+fn stacking_tag_gates_by_charges() {
+    // Raptus: each challenge spin end adds a health_50 charge; Driving Thrust needs two
+    let needs = |count: u32| json!({"tags": {"requires": [{"tag": "h", "on": "caster", "count": count}], "blocked": []}});
+    let mut m = started(json!({
+        "abilities": [with(ab(A, 50, 15.0), needs(2)), with(ab(B, 40, 20.0), needs(1))],
+        "tag_effects": [tagged("h", 0.0, json!({"after": 7, "stacks": 3}))],
+    }));
+    assert_eq!(time(&mut m, A, 1.0), None);
+    m.on_effect(10.0, false, 7, 100.0);
+    assert_eq!(time(&mut m, B, 10.0), Some(10.0));
+    assert_eq!(time(&mut m, A, 10.0), None);
+    m.on_effect(50.0, false, 7, 100.0);
+    assert_eq!(time(&mut m, A, 50.0), Some(50.0));
+}
+
+#[test]
+fn effect_end_ends_mode_and_holds() {
+    // Raptus: Phase 3 (avoid_mode) has no logged end; the challenge spin's end shows it is gone and holds 3s
+    let swing = with(ab(A, 50, 10.0), blocked_by("avoid"));
+    let spin = with(ab(B, 10, 65.0), json!({"cast": 3.0, "end_gcd": 3.0}));
+    let mut m = started(json!({
+        "abilities": [swing, spin],
+        "tag_effects": [tagged("avoid", 0.0, json!({"cast": Q, "offset": 60.0, "ended_after": B}))],
+    }));
+    m.on_cast(0.0, Q, 100.0);
+    m.on_cast(61.0, B, 100.0);
+    assert_eq!(time(&mut m, A, 70.0), None);
+    m.on_effect(100.0, false, B, 100.0);
+    assert_eq!(time(&mut m, A, 100.0), Some(103.0));
 }

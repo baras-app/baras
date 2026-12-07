@@ -185,8 +185,8 @@ fn first_timer<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Option<String>
     })
 }
 
-/// A tagged effect on the NPC (mode, delay). Started by its logged apply line, at combat start,
-/// by a logged cast (`cast` + `offset`) or by a logged effect ending (`after` + `offset`).
+/// A tagged effect on the NPC (mode, delay). Started by its logged apply line, at combat start
+/// (+ `offset`), by a logged cast (`cast` + `offset`) or by a logged effect ending (`after` + `offset`).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct TagEffect {
@@ -203,6 +203,17 @@ pub struct TagEffect {
     /// While up, the next cast of `ability` runs its cooldown `secs` longer (negative: shorter); that
     /// cast ends the effect (Master's strafe cuts Blaster's next Probes cooldown by 10s)
     pub cd_mod: Option<CdMod>,
+    /// A logged apply of this effect ends it, or cancels its pending start (Grob'thok drops the pipe
+    /// when the Magnet lifts him). Open-ended and still up: what it blocks is unknown, not never
+    pub ended_by: Option<i64>,
+    /// That effect's logged end ends this one (Raptus' challenge spin removes itself once Phase 3 is gone)
+    pub ended_after: Option<i64>,
+    /// The NPC takes no turn while it is up, and a cast in progress is interrupted with its cooldown
+    /// unused (the Magnet's Lifted: Stun + AbilityInterrupt)
+    pub stuns: bool,
+    /// Charges it can hold (0 = none): each start while up adds one, and a gate with `count` n reads
+    /// the tag only at n charges or more (Raptus' health_50, one per challenge spin)
+    pub stacks: u8,
 }
 
 #[derive(Debug, Clone, Deserialize)]

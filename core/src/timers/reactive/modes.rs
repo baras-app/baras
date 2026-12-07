@@ -11,13 +11,15 @@ impl NpcModel {
         for (i, at) in self.active.iter().enumerate() {
             let Some(mut start) = *at else { continue };
             let mut fx = &self.tag_fx[i];
+            let mut level = self.levels[i];
             for _ in 0..20 {
                 let end = if fx.duration > 0.0 {
                     start + fx.duration
                 } else {
                     f64::INFINITY
                 };
-                out.push((start, end, fx.tags.as_slice()));
+                out.push((start, end, fx.tags_at(level)));
+                level = 1;
                 let Some(next) = fx.then else { break };
                 if end > now + HORIZON {
                     break;

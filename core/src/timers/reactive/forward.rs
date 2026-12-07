@@ -2,7 +2,8 @@
 //! after turn, until the predicted one does. Used only where that order is certain (`ordered`) and
 //! only for NPCs whose model turns it on. Bounded in turns and seconds ahead.
 
-use super::{IMPOSSIBLE, NpcModel, Prediction, Step, allowed, hold};
+use super::super::data::HpOp;
+use super::{DEFAULT_LOCKOUT, IMPOSSIBLE, NpcModel, Prediction, Step, allowed, hold, is_off_gcd};
 
 /// An ability this close to ready at a free moment goes (0 and 0.25 score worse in the sim)
 const READY_EPS: f64 = 0.1;
@@ -14,7 +15,8 @@ const NEAR_TIE: f64 = 1.5;
 const MAX_AHEAD: f64 = 180.0;
 
 pub(super) struct Forward {
-    /// Abilities that take turns, highest priority first: pushers without a health test, and
+    /// Abilities that take turns, highest priority first: pushers without a health test or with a
+    /// below-X% one (Grob'thok's Reinforcements and Mining Droid), and
     /// cooldown-free abilities paced by a mode the log shows (Karagga's droid spawns)
     actors: Vec<usize>,
     /// Per ability: the turns up to it can be played forward
@@ -28,12 +30,20 @@ pub(super) struct Forward {
     ready_at: Vec<Option<f64>>,
     group_free: Vec<f64>,
     active: Vec<Option<f64>>,
+    levels: Vec<u8>,
 }
 
 impl Forward {
     pub(super) fn new(model: &NpcModel) -> Self {
         let n = model.abilities.len();
-        let takes_turns = |i: &usize| model.src(*i).hp.is_none();
+        // a health test only HP falling past can pass stays passed: `ready` holds it until then
+        let takes_turns = |i: &usize| {
+            model
+                .src(*i)
+                .hp
+                .as_ref()
+                .is_none_or(|t| matches!(t.op, HpOp::Lt | HpOp::Lte))
+        };
         let paced = (0..n).filter(|&i| {
             let a = model.src(i);
             a.prio.is_some()
@@ -77,6 +87,7 @@ impl Forward {
             ready_at: Vec::with_capacity(n),
             group_free: Vec::with_capacity(n),
             active: Vec::with_capacity(model.active.len()),
+            levels: Vec::with_capacity(model.levels.len()),
         };
         forward.ordered = (0..n).map(|i| forward.is_ordered(model, i)).collect();
         forward
@@ -141,15 +152,18 @@ impl NpcModel {
         fwd.ready_at.clone_from(&self.ready_at);
         fwd.group_free.clone_from(&self.group_free);
         fwd.active.clone_from(&self.active);
-        let busy_until = self.busy_until;
+        fwd.levels.clone_from(&self.levels);
+        let (busy_until, off_gcd_until) = (self.busy_until, self.off_gcd_until);
         let at = self.play(&fwd, index, now, hp, timeline, sets);
         std::mem::swap(&mut self.last_cast, &mut fwd.last_cast);
         std::mem::swap(&mut self.ready_at, &mut fwd.ready_at);
         std::mem::swap(&mut self.group_free, &mut fwd.group_free);
         std::mem::swap(&mut self.active, &mut fwd.active);
+        std::mem::swap(&mut self.levels, &mut fwd.levels);
         self.busy_until = busy_until;
+        self.off_gcd_until = off_gcd_until;
         self.forward = Some(fwd);
-        Some(at.map_or(IMPOSSIBLE, |(t, rivals)| Prediction {
+        Some(at.filter(|(t, _)| t.is_finite()).map_or(IMPOSSIBLE, |(t, rivals)| Prediction {
             time: Some((t * 1000.0).round() / 1000.0),
             contested: false,
             tied: false,
@@ -175,6 +189,12 @@ impl NpcModel {
         // the turn's time is exact when it starts on the end of a cast's hold; after an idle gap or a
         // lock it is only known to within the filler swing in progress
         let mut exact = self.free_at() >= now;
+        // the end of a cast that finishes as its GCD does: an off-GCD instant taking the first of the two
+        // picks there takes no turn (rule 4.1; Grob'thok's Reinforcements beside Roar after Overhead Smash)
+        let mut double = self.double_at;
+        // an off-GCD ability waits out a hold only up to the default GCD (rule 4.1): from here it can go
+        // inside the hold before the next pick (Kell Dragon's charge clone 1.5s into Vomit Pool's 3s)
+        let mut off_from = now.max(self.off_gcd_until);
         // never usable from here: not allowed now and no coming stage allows it
         if !allowed(a, self.stage_at(timeline, cursor)) && !timeline.iter().any(|&(w, s)| w > cursor && allowed(a, s)) {
             return None;
@@ -186,6 +206,28 @@ impl NpcModel {
             if cursor > now + MAX_AHEAD {
                 return None;
             }
+            while off_from < cursor - READY_EPS {
+                self.off_gcd_until = off_from;
+                let stage = self.stage_at(timeline, off_from);
+                // soonest first; actors are by priority, so a tie keeps the higher one
+                let soonest = fwd
+                    .actors
+                    .iter()
+                    .filter(|&&b| is_off_gcd(self.src(b)) && allowed(self.src(b), stage))
+                    .map(|&b| (self.ready(b, off_from, hp), b))
+                    .min_by(|x, y| x.0.total_cmp(&y.0));
+                let Some((at, b)) = soonest.filter(|&(at, _)| at < cursor - READY_EPS) else {
+                    break;
+                };
+                if b == index {
+                    return Some((at, 0));
+                }
+                if fwd.moves_stage[b] {
+                    return None;
+                }
+                self.play_cast(fwd, b, at, &mut sets);
+                off_from = at + DEFAULT_LOCKOUT;
+            }
             while let Some(&(when, rule, step)) = sets.first()
                 && when <= cursor + READY_EPS
             {
@@ -193,6 +235,7 @@ impl NpcModel {
                 self.apply_set(when, rule, step);
             }
             self.busy_until = cursor;
+            self.off_gcd_until = cursor;
             let stage = self.stage_at(timeline, cursor);
             let mut next = f64::INFINITY;
             let mut due = None;
@@ -218,6 +261,7 @@ impl NpcModel {
                     wake
                 };
                 exact = false;
+                off_from = cursor;
                 if cursor.is_infinite() {
                     return None;
                 }
@@ -268,19 +312,38 @@ impl NpcModel {
             if fwd.moves_stage[b] {
                 return None;
             }
-            self.mark_cast(b, cursor);
-            self.start_cast_effects(self.src(b).id, cursor);
-            for &(rule, step, after) in &fwd.cast_sets[b] {
-                if after <= READY_EPS {
-                    self.apply_set(cursor + after, rule, step);
-                } else {
-                    let at = sets.partition_point(|s| s.0 <= cursor + after);
-                    sets.insert(at, (cursor + after, rule, step));
-                }
+            let rival = self.src(b);
+            let free_pick = rival.off_gcd
+                && rival.cast == 0.0
+                && rival.channel == 0.0
+                && rival.gate.is_none()
+                && double.is_some_and(|d| (cursor - d).abs() <= super::JITTER);
+            self.play_cast(fwd, b, cursor, &mut sets);
+            if free_pick {
+                double = None;
+                off_from = cursor;
+                continue;
             }
-            cursor += hold(self.src(b));
+            double = self.double(b, cursor);
+            let played = self.src(b);
+            off_from = cursor + (played.cast + played.channel).max(hold(played).min(DEFAULT_LOCKOUT));
+            cursor += hold(played);
             exact = true;
         }
         None
+    }
+
+    /// A played turn's cast: cooldowns, tag effects it starts, cooldown steps its cast rules run
+    fn play_cast(&mut self, fwd: &Forward, b: usize, at: f64, sets: &mut Vec<(f64, usize, usize)>) {
+        self.mark_cast(b, at);
+        self.start_cast_effects(self.src(b).id, at);
+        for &(rule, step, after) in &fwd.cast_sets[b] {
+            if after <= READY_EPS {
+                self.apply_set(at + after, rule, step);
+            } else {
+                let i = sets.partition_point(|s| s.0 <= at + after);
+                sets.insert(i, (at + after, rule, step));
+            }
+        }
     }
 }
