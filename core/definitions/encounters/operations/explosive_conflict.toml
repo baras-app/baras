@@ -1885,6 +1885,21 @@ cancel_trigger = { type = "any_of", conditions = [
 ] }
 
 [[boss.timer]]
+id = "wk_saturation_fire_burn_end"
+name = "Saturation Fire"
+trigger = { type = "phase_ended", phase_id = "walker_burn" }
+conditions = [{ type = "counter_compare", counter_id = "wk_walker_dead", operator = "eq", value = 0 }]
+duration_secs = 10.5
+window_gcds = 2
+color = [255, 220, 0, 255]
+icon_ability_id = 2877035382833152
+difficulties = ["veteran", "master"]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "wk_saturation_fire" },
+  { type = "entity_death", selector = ["Warstrider Battlewalker"] },
+] }
+
+[[boss.timer]]
 id = "warlord_kephess_walker_enrage"
 name = "Walker Enrage"
 duration_secs = 450.0
