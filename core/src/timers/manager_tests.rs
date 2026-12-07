@@ -1623,3 +1623,44 @@ fn test_damage_taken_empty_source_selector_zero() {
         "NPC selector must not match empty source"
     );
 }
+
+#[test]
+fn started_timer_uses_preference_look() {
+    let start = now();
+    let mut def = make_timer("enrage", "Enrage", TimerTrigger::CombatStart, 300.0);
+    def.color = [255, 0, 0, 255];
+    def.show_at_secs = 20.0;
+    def.audio.file = Some("a.mp3".into());
+    let run = |prefs: super::TimerPreferences| {
+        let mut manager = TimerManager::new();
+        manager.load_definitions(vec![def.clone()]);
+        manager.set_preferences(prefs);
+        let signal = GameSignal::CombatStarted {
+            timestamp: start,
+            encounter_id: 1,
+        };
+        manager.handle_signal(&signal, Some(&make_encounter(start, 0.5)));
+        manager.active_timers()[0].clone()
+    };
+
+    let own = run(super::TimerPreferences::new());
+    assert_eq!(own.color, [255, 0, 0, 255]);
+    assert_eq!(own.show_at_secs, 20.0);
+    assert!(!own.show_at_from_pref);
+
+    let mut prefs = super::TimerPreferences::new();
+    prefs.set(
+        super::TimerPreferences::key_for_definition(&def),
+        super::TimerPreference {
+            color: Some([0, 0, 255, 255]),
+            show_at_secs: Some(5.0),
+            audio_file: Some("b.mp3".into()),
+            ..Default::default()
+        },
+    );
+    let mine = run(prefs);
+    assert_eq!(mine.color, [0, 0, 255, 255]);
+    assert_eq!(mine.show_at_secs, 5.0);
+    assert!(mine.show_at_from_pref);
+    assert_eq!(mine.audio_file.as_deref(), Some("b.mp3"));
+}

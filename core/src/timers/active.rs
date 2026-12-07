@@ -85,6 +85,8 @@ pub struct ActiveTimer {
 
     /// Only show when remaining time is at or below this (0 = always show)
     pub show_at_secs: f32,
+    /// The lead-in is the player's own preference: overlay-wide lead-in settings leave it alone
+    pub show_at_from_pref: bool,
 
     // ─── Audio (countdown tracking) ───────────────────────────────────────
     /// Tracks which countdown seconds have been announced (1-10)
@@ -191,6 +193,7 @@ impl ActiveTimer {
             triggers_timer,
             show_on_raid_frames,
             show_at_secs,
+            show_at_from_pref: false,
             countdown_announced: [false; 10],
             countdown_start: audio.countdown_start,
             countdown_voice: audio.countdown_voice.clone().unwrap_or_else(|| "Amy".to_string()),
@@ -290,10 +293,12 @@ impl ActiveTimer {
     /// `remaining` is the pre-computed remaining seconds from the manager's
     /// interpolated game time (computed once per tick for all timers).
     pub fn is_visible(&self, remaining: f32) -> bool {
-        if self.show_at_secs <= 0.0 {
-            return true; // 0 means always show
-        }
-        remaining <= self.show_at_secs
+        Self::is_visible_at(remaining, self.show_at_secs)
+    }
+
+    /// [`Self::is_visible`] with another lead-in (an overlay's lead-in setting)
+    pub fn is_visible_at(remaining: f32, show_at_secs: f32) -> bool {
+        show_at_secs <= 0.0 || remaining <= show_at_secs
     }
 
     /// Check if timer is within alert threshold and alert hasn't fired yet

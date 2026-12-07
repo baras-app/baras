@@ -875,11 +875,11 @@ impl TimerManager {
             return;
         }
 
-        // Material fields (color, audio file) come from the definition.
-        // Preferences only override visibility and audio on/off.
-        let color = def.color;
+        // Cosmetic fields: the definition's, with the player's preferences on top
+        let look = self.preferences.look(def);
+        let color = look.color;
         let audio_enabled = self.preferences.is_audio_enabled(def);
-        let audio_file = def.audio.file.clone();
+        let audio_file = look.audio_file.clone();
         let role_hidden = self.filter_roles && !self.preferences.is_role_visible(def, self.current_role);
 
         // Determine if we should fire an alert on start
@@ -888,7 +888,7 @@ impl TimerManager {
 
         // Fire start alert if needed (instant alerts always fire, or alert_on == OnApply)
         if should_alert_on_start {
-            let raw_text = def.alert_text.as_deref().unwrap_or(&def.name);
+            let raw_text = look.alert_text.as_deref().unwrap_or(&def.name);
             let text = self.format_alert_text(raw_text, trigger_context.as_ref());
             // For instant alerts, audio fires with the alert since there's no timer lifecycle.
             // For regular timers, audio fires independently via offset/countdown/expiration,
@@ -907,7 +907,7 @@ impl TimerManager {
                 alert_text_enabled: true,
                 audio_enabled: alert_audio_enabled,
                 audio_file: alert_audio_file,
-                icon_ability_id: def.icon_ability_id,
+                icon_ability_id: look.icon_ability_id,
                 remaining_secs: None,
             });
         }
@@ -945,8 +945,8 @@ impl TimerManager {
             enabled: audio_enabled,
             file: audio_file,
             offset: def.audio.offset,
-            countdown_start: def.audio.countdown_start,
-            countdown_voice: def.audio.countdown_voice.clone(),
+            countdown_start: look.countdown_start,
+            countdown_voice: look.countdown_voice.clone(),
             alert_text: def.audio.alert_text.clone(),
         };
 
@@ -960,19 +960,20 @@ impl TimerManager {
             Duration::from_secs_f32(def.duration_secs),
             def.repeats,
             color,
-            def.icon_ability_id,
+            look.icon_ability_id,
             def.triggers_timer.clone(),
             def.show_on_raid_frames,
-            def.show_at_secs,
+            look.show_at_secs,
             &audio_with_prefs,
-            def.display_targets.clone(),
+            look.display_targets,
             alert_on_expire,
-            def.alert_text.clone(),
-            def.alert_countdown_secs
+            look.alert_text,
+            look.alert_countdown_secs
                 .filter(|_| matches!(def.alert_on, baras_types::AlertTrigger::Countdown)),
             role_hidden,
             trigger_context,
         );
+        timer.show_at_from_pref = look.show_at_from_pref;
         if self.model_on() && !def.wait_for_ability.is_empty() {
             timer.apply_display(self.display, def.window_gcds);
             timer.forecast_pending = true;
