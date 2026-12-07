@@ -119,17 +119,6 @@ difficulties = ["story", "veteran", "master"]
 audio = { enabled = false, file = "mechanic-sounds/Updraft.mp3" }
 
 [[boss.timer]]
-id = "dash_groundshatter"
-name = "Groundshatter"
-trigger = { type = "ability_cast", abilities = [3063810625634304] }
-cancel_trigger = { type = "phase_entered", phase_id = "dash_get_lost" }
-duration_secs = 20.0
-color = [219, 32, 35, 255]
-note = "Earliest possible. Shares a slot with Kick."
-difficulties = ["story", "veteran", "master"]
-audio = { enabled = false, file = "mechanic-sounds/GroundShatter.mp3" }
-
-[[boss.timer]]
 id = "dash_roode_updraft"
 name = "Updraft"
 trigger = { type = "ability_cast", abilities = [3134548736999424] }
@@ -157,6 +146,8 @@ audio = { enabled = false, file = "mechanic-sounds/Updraft.mp3" }
 id = "dash_roode_kick"
 # orbs_id = "284002bd-aac1-4ab5-8625-2fc1c157a8e8"
 name = "Kick"
+display_text = "Kick or Shatter"
+note = "Kick and Groundshatter share this slot; either can come once Groundshatter's 20s cooldown is up."
 trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [
     3063806330667008,
@@ -390,13 +381,35 @@ display_text = "Missiles"
 trigger = { type = "ability_cast", abilities = [3153901859635200] }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_entered", phase_id = "titan_6_burn" },
-  { type = "ability_cast", abilities = [3152269772062720] },
+  { type = "timer_started", timer_id = "titan_6_missiles_after_launch" },
 ] }
 duration_secs = 40.5
 color = [224, 98, 24, 255]
 icon_ability_id = 3153901859635200
 difficulties = ["veteran", "master"]
 show_at_secs = 10.0
+
+[[boss.timer]]
+id = "titan_6_missiles_after_launch"
+name = "Lots of Missiles"
+display_text = "Missiles"
+trigger = { type = "ability_cast", abilities = [3152269772062720] }
+cancel_trigger = { type = "phase_entered", phase_id = "titan_6_burn" }
+duration_secs = 34.5
+color = [224, 98, 24, 255]
+icon_ability_id = 3153901859635200
+difficulties = ["veteran"]
+show_at_secs = 10.0
+
+[[boss.timer]]
+id = "titan_6_huge_grenade_burn_alert"
+name = "Huge Grenade"
+trigger = { type = "phase_entered", phase_id = "titan_6_burn" }
+is_alert = true
+alert_text = "Huge Grenade"
+color = [169, 194, 25, 255]
+icon_ability_id = 3145707062034432
+difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "titan_6_kick_lom"
