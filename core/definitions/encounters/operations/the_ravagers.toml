@@ -26,6 +26,31 @@ ids = [3458114393210880, 3367555007774720, 3458122983145472, 3458110098243584]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 90.0
+label = "Rampage"
+difficulties = ["veteran"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 60.0
+label = "Brutalize"
+difficulties = ["veteran"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Double Adds"
+difficulties = ["veteran"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 25.0
+label = "Burn"
+difficulties = ["veteran"]
+
+[[boss.phases]]
+id = "sparky_p1"
+name = "Phase 1"
+trigger = { type = "combat_start" }
+
 [[boss.phases]]
 id = "sparky_p2"
 name = "Phase 2"
@@ -44,26 +69,33 @@ trigger = { type = "boss_hp_below", hp_percent = 25.1, selector = ["Sparky"] }
 [[boss.timer]]
 id = "sparky_brutalize"
 name = "Brutalize"
-trigger = { type = "any_of", conditions = [
-  { type = "effect_removed", effects = [
-    3380452794564608,
-  ] },
-  { type = "phase_entered", phase_id = "sparky_burn" },
-] }
+trigger = { type = "effect_removed", effects = [3380452794564608] }
+phases = ["sparky_p3"]
 is_alert = true
 alert_text = "Brutalize"
 color = [224, 128, 24, 255]
 icon_ability_id = 3381616730701824
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Brutalize.mp3"
+
 [[boss.timer]]
 id = "sparky_shoulder_throw"
 name = "Shoulder Throw"
-trigger = { type = "ability_cast", abilities = [3377850044383232] }
+trigger = { type = "ability_cast", abilities = [3377850044383232, 3377991778304000] }
+cancel_trigger = { type = "ability_cast", abilities = [3380452794564608] }
 duration_secs = 13.0
+note = "Earliest possible cast. Often delayed by other abilities."
+can_be_refreshed = true
 color = [203, 204, 46, 255]
 icon_ability_id = 3377991778304000
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/TankSwap.mp3"
 
 [[boss.timer]]
 id = "sparky_rampage_end"
@@ -74,54 +106,139 @@ color = [187, 29, 224, 255]
 icon_ability_id = 3380452794564608
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Rampage.mp3"
+
+[[boss.timer]]
+id = "sparky_rampage_first"
+name = "Rampage First"
+display_text = "Rampage"
+trigger = { type = "effect_applied", effects = [3377222979158312] }
+duration_secs = 6.0
+color = [187, 29, 224, 255]
+icon_ability_id = 3380452794564608
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Rampage.mp3"
+
 [[boss.timer]]
 id = "sparky_rampage_p2"
 name = "Rampage P2"
 display_text = "Rampage"
-trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [
-    3380452794564608,
-  ] },
-  { type = "phase_entered", phase_id = "sparky_p2" },
-] }
+trigger = { type = "effect_removed", effects = [3380452794564608] }
+phases = ["sparky_p2"]
+cancel_trigger = { type = "phase_entered", phase_id = "sparky_burn" }
 duration_secs = 36.0
 color = [187, 29, 224, 255]
 icon_ability_id = 3380452794564608
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Rampage.mp3"
+
 [[boss.timer]]
 id = "sparky_rampage_p3"
 name = "Rampage P3"
-trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [
-    3380452794564608,
-  ] },
-  { type = "boss_hp_below", hp_percent = 25.0, selector = [
-    "Sparky",
-  ] },
-] }
+display_text = "Rampage"
+trigger = { type = "effect_removed", effects = [3380452794564608] }
+phases = ["sparky_p3"]
+cancel_trigger = { type = "phase_entered", phase_id = "sparky_burn" }
 duration_secs = 46.0
 color = [187, 29, 224, 255]
 icon_ability_id = 3380452794564608
 difficulties = ["veteran"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Rampage.mp3"
+
 [[boss.timer]]
 id = "sparky_forceful_roar_adds"
 name = "Forceful Roar (Adds)"
-trigger = { type = "ability_cast", abilities = [3380792096980992] }
-duration_secs = 40.5
+trigger = { type = "ability_cast", abilities = [3380452794564608] }
+phases = ["sparky_p2"]
+duration_secs = 17.0
 color = [34, 173, 19, 255]
 icon_ability_id = 3381891608608768
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "sparky_forceful_roar_adds_brutalize"
+name = "Forceful Roar (Adds) Brutalize"
+display_text = "Forceful Roar (Adds)"
+trigger = { type = "effect_applied", effects = [3381616730702098] }
+duration_secs = 6.5
+color = [34, 173, 19, 255]
+icon_ability_id = 3381891608608768
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer]]
 id = "sparky_roar_adds"
 name = "Roar (Adds)"
 trigger = { type = "ability_cast", abilities = [3378502879412224] }
+cancel_trigger = { type = "effect_applied", effects = [3377222979158312] }
 duration_secs = 17.5
+note = "Earliest possible cast. Often delayed by other abilities."
 color = [34, 173, 19, 255]
 icon_ability_id = 3381891608608768
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "sparky_desperate_roar_first"
+name = "Desperate Roar (Adds) First"
+display_text = "Desperate Roar (Adds)"
+trigger = { type = "effect_applied", effects = [3377222979158334] }
+duration_secs = 6.0
+color = [34, 173, 19, 255]
+icon_ability_id = 3381891608608768
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "sparky_desperate_roar"
+name = "Desperate Roar (Adds)"
+trigger = { type = "ability_cast", abilities = [3381891608608768] }
+duration_secs = 6.0
+can_be_refreshed = true
+color = [34, 173, 19, 255]
+icon_ability_id = 3381891608608768
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "sparky_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 375.0
+color = [200, 0, 0, 255]
+difficulties = ["veteran"]
+show_at_secs = 60.0
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -858,6 +975,7 @@ phase_id = "master_blaster_p2_t"
 id = "master_blaster_ep_p1"
 name = "Explosive Probes"
 duration_secs = 26.0
+can_be_refreshed = true
 color = [255, 128, 0, 255]
 icon_ability_id = 3400776579809280
 difficulties = ["veteran"]
@@ -1538,7 +1656,7 @@ difficulties = ["veteran"]
 id = "coratanni_ricochet_on_local"
 name = "Ricochet on local"
 is_alert = true
-alert_text = "Move out"
+alert_text = "Ricochet"
 color = [0, 0, 255, 255]
 icon_ability_id = 3372876472254730
 difficulties = ["veteran"]
@@ -1613,7 +1731,7 @@ difficulties = ["veteran"]
 id = "coratanni_split"
 name = "Split"
 is_alert = true
-alert_text = "Stay in group!"
+alert_text = "Split"
 color = [0, 175, 255, 255]
 icon_ability_id = 3372876472254748
 difficulties = ["veteran"]
@@ -1627,7 +1745,7 @@ target = "local_player"
 id = "coratanni_split_removed"
 name = "Split removed"
 is_alert = true
-alert_text = "Move out now"
+alert_text = "Split Ends"
 color = [0, 175, 255, 255]
 icon_ability_id = 3372876472254748
 difficulties = ["veteran"]
@@ -1639,8 +1757,9 @@ target = "local_player"
 
 [[boss.timer]]
 id = "coratanni_dcd_pearl_is_loose"
-name = "DCD, Pearl is loose"
+name = "Pearl Loose"
 is_alert = true
+alert_text = "Pearl Loose"
 color = [255, 128, 0, 255]
 icon_ability_id = 3445250966159621
 difficulties = ["veteran"]
@@ -1728,8 +1847,9 @@ difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "coratanni_stop_dps_for_5s"
-name = "STOP DPS for 5s"
+name = "Hostage Redirect"
 is_alert = true
+alert_text = "Hostage"
 color = [255, 128, 0, 255]
 icon_ability_id = 3438765565542666
 difficulties = ["veteran"]
@@ -1810,11 +1930,3 @@ phase_id = "coratanni_ruugar"
 [[boss.timer.trigger.conditions]]
 type = "ability_cast"
 abilities = [3438765565542400]
-
-[[boss.timer]]
-id = "coratanni_cant_grapple"
-name = "Can't Grapple"
-trigger = { type = "ability_cast", abilities = [3441853647028224] }
-duration_secs = 6.0
-color = [13, 103, 51, 255]
-difficulties = ["veteran"]
