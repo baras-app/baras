@@ -356,9 +356,12 @@ pub struct BossWithPath {
     /// Timer IDs from the bundled definition that are unmodified.
     #[serde(default)]
     pub builtin_timer_ids: Vec<String>,
-    /// Timer IDs from the bundled definition that the user has modified.
+    /// Timer IDs from the bundled definition the user edited structurally (pinned to their copy)
     #[serde(default)]
     pub modified_timer_ids: Vec<String>,
+    /// Per timer ID: the cosmetic fields the player set as preferences
+    #[serde(default)]
+    pub timer_pref_fields: std::collections::HashMap<String, Vec<String>>,
     /// Phase IDs from the bundled definition that are unmodified.
     #[serde(default)]
     pub builtin_phase_ids: Vec<String>,

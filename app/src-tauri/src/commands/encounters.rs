@@ -40,9 +40,13 @@ pub struct BossWithPathResponse {
     /// Timer IDs that exist in the bundled (shipped) definition, unmodified.
     #[serde(default)]
     pub builtin_timer_ids: Vec<String>,
-    /// Timer IDs that exist in the bundled definition but have been modified by the user.
+    /// Timer IDs that exist in the bundled definition but have a structural edit by the user
+    /// (pinned to the user's copy)
     #[serde(default)]
     pub modified_timer_ids: Vec<String>,
+    /// Per timer ID: the cosmetic fields the player set as preferences (`COSMETIC_FIELDS` names)
+    #[serde(default)]
+    pub timer_pref_fields: std::collections::HashMap<String, Vec<String>>,
     /// Phase IDs that exist in the bundled definition, unmodified.
     #[serde(default)]
     pub builtin_phase_ids: Vec<String>,
@@ -72,6 +76,7 @@ impl From<BossWithPath> for BossWithPathResponse {
             is_builtin: false,
             builtin_timer_ids: Vec::new(),
             modified_timer_ids: Vec::new(),
+            timer_pref_fields: Default::default(),
             builtin_phase_ids: Vec::new(),
             modified_phase_ids: Vec::new(),
             builtin_counter_ids: Vec::new(),
@@ -403,10 +408,9 @@ fn delete_item_from_custom(custom_path: &Path, boss_id: &str, item_type: &str, i
 
 /// Save an item to a custom overlay file (upsert).
 ///
-/// Pref fields (enabled / audio.enabled / roles for timers, enabled for
-/// phases/counters) belong in `timer_preferences.toml`, not the definition.
-/// Material fields like color and audio.file are part of the definition and
-/// persist here. Before writing, pref fields are reset to bundled values so
+/// Pref fields (enabled / audio.enabled / roles and the cosmetic fields for bundled
+/// timers, enabled for phases/counters) belong in `timer_preferences.toml`, not the
+/// definition. Before writing, pref fields are reset to bundled values so
 /// `_custom.toml` only stores real definition changes. If the item ends up
 /// byte-equal to bundled, it's removed from `_custom.toml` instead of upserted.
 fn save_item_to_custom_file(
@@ -429,9 +433,8 @@ fn save_item_to_custom_file(
                 .as_ref()
                 .and_then(|b| b.timers.iter().find(|x| x.id == t.id));
             if let Some(b) = bundled {
-                t.enabled = b.enabled;
-                t.audio.enabled = b.audio.enabled;
-                t.roles = b.roles.clone();
+                // cosmetic fields, enabled, audio on/off and roles are preferences
+                baras_core::timers::reset_cosmetic(&mut t, b);
             } else {
                 // Custom-only timer — roles still belong in prefs.
                 t.roles = vec![];
@@ -521,28 +524,43 @@ fn timer_preferences_path() -> Option<PathBuf> {
     baras_core::paths::config_dir().map(|p| p.join("timer_preferences.toml"))
 }
 
-fn load_timer_preferences() -> TimerPreferences {
+pub(super) fn load_timer_preferences() -> TimerPreferences {
     timer_preferences_path()
         .and_then(|p| TimerPreferences::load(&p).ok())
         .unwrap_or_default()
 }
 
-fn save_timer_preferences(prefs: &TimerPreferences) -> Result<(), String> {
+pub(super) fn save_timer_preferences(prefs: &TimerPreferences) -> Result<(), String> {
     let path = timer_preferences_path().ok_or("Could not determine preferences path")?;
     prefs.save(&path).map_err(|e| e.to_string())
 }
 
-/// Returns true if two timers differ only in user-preference fields
-/// (enabled, audio.enabled, roles). These are stored in
+/// Returns true if two timers differ only in user-preference fields (enabled,
+/// audio.enabled, roles and the cosmetic fields). These are stored in
 /// `timer_preferences.toml` rather than the encounter definition, so they
-/// shouldn't trigger a "modified" badge against the bundled original.
-/// Color and audio.file are material — diffs in those count as modified.
+/// don't pin the timer ("modified") against the bundled original.
 fn timer_eq_ignoring_prefs(a: &BossTimerDefinition, b: &BossTimerDefinition) -> bool {
     let mut a_norm = a.clone();
-    a_norm.enabled = b.enabled;
-    a_norm.audio.enabled = b.audio.enabled;
-    a_norm.roles = b.roles.clone();
+    baras_core::timers::reset_cosmetic(&mut a_norm, b);
     a_norm == *b
+}
+
+/// The shipped version of a timer (the legacy one when opted out); none for the player's own files
+fn bundled_timer(
+    app_handle: &AppHandle,
+    file_path: &Path,
+    boss_id: &str,
+    timer_id: &str,
+    legacy: bool,
+) -> Option<BossTimerDefinition> {
+    get_custom_path_if_bundled(file_path, app_handle)?;
+    load_bosses_with_custom_legacy(file_path, None, legacy)
+        .ok()?
+        .into_iter()
+        .find(|b| b.id == boss_id)?
+        .timers
+        .into_iter()
+        .find(|t| t.id == timer_id)
 }
 
 /// Returns true if two phases differ only in user-preference fields (enabled).
@@ -613,6 +631,8 @@ pub async fn fetch_area_bosses(
     // overwrite an intentional "hidden for all roles" (empty vec) with the
     // default "all roles visible" normalization later.
     let mut has_roles_pref: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut pref_fields: std::collections::HashMap<String, std::collections::HashMap<String, Vec<&'static str>>> =
+        std::collections::HashMap::new();
     for bwp in &mut bosses {
         for timer in &mut bwp.boss.timers {
             let key = boss_timer_key(&bwp.boss.area_name, &bwp.boss.name, &timer.id);
@@ -626,6 +646,14 @@ pub async fn fetch_area_bosses(
                 if let Some(ref roles) = p.roles {
                     timer.roles = roles.iter().map(|r| format!("{r:?}")).collect();
                     has_roles_pref.insert(timer.id.clone());
+                }
+                p.apply_to(timer);
+                let fields = p.cosmetic_fields();
+                if !fields.is_empty() {
+                    pref_fields
+                        .entry(bwp.boss.id.clone())
+                        .or_default()
+                        .insert(timer.id.clone(), fields);
                 }
             }
         }
@@ -718,7 +746,12 @@ pub async fn fetch_area_bosses(
             }
 
             let is_builtin = bundled_timers.contains_key(&bwp.boss.id);
+            let timer_pref_fields = pref_fields.remove(&bwp.boss.id).unwrap_or_default();
             let mut resp = BossWithPathResponse::from(bwp);
+            resp.timer_pref_fields = timer_pref_fields
+                .into_iter()
+                .map(|(id, f)| (id, f.into_iter().map(String::from).collect()))
+                .collect();
             resp.is_builtin = is_builtin;
             resp.builtin_timer_ids = builtin_timer_ids;
             resp.modified_timer_ids = modified_timer_ids;
@@ -856,17 +889,10 @@ pub async fn update_encounter_item(
                 has_default_roles.then(|| vec![Role::Tank, Role::Healer, Role::Dps])
             });
             prefs.update_roles(&key, roles_option);
+            let base = bundled_timer(&app_handle, &file_path_buf, &boss_id, &t.id, opted_out(&service));
+            super::timer_prefs_edit::apply_timer_edit_prefs(&mut prefs, &key, base.as_ref(), t);
             save_timer_preferences(&prefs)?;
-
-            // Update live session
-            if let Some(session) = service.shared.session.read().await.as_ref() {
-                let session = session.read().await;
-                if let Some(timer_mgr) = session.timer_manager()
-                    && let Ok(mut mgr) = timer_mgr.lock()
-                {
-                    mgr.set_preferences(prefs);
-                }
-            }
+            super::timer_prefs_edit::push_to_session(&service, prefs).await;
         }
         EncounterItem::Phase(p) => {
             let mut prefs = load_timer_preferences();
@@ -1998,3 +2024,7 @@ pub async fn import_encounter_toml(
     let _ = service.reload_timer_definitions().await;
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "encounters_tests.rs"]
+mod tests;

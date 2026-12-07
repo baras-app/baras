@@ -99,6 +99,30 @@ impl TimerPreference {
         true
     }
 
+    /// The cosmetic fields this preference sets, by name
+    pub fn cosmetic_fields(&self) -> Vec<&'static str> {
+        let mut probe = self.clone();
+        COSMETIC_FIELDS
+            .into_iter()
+            .filter(|f| {
+                let before = probe.clone();
+                probe.clear_field(f);
+                probe != before
+            })
+            .collect()
+    }
+
+    /// Replace every cosmetic field with `from`'s (unset where `from` leaves it unset)
+    pub fn replace_cosmetic(&mut self, from: &TimerPreference) {
+        let keep = (self.enabled, self.audio_enabled, self.roles.take());
+        *self = TimerPreference {
+            enabled: keep.0,
+            audio_enabled: keep.1,
+            roles: keep.2,
+            ..from.clone()
+        };
+    }
+
     /// Take each field of `other` that this preference leaves unset
     pub fn fill_unset(&mut self, other: &TimerPreference) {
         fn fill<T: Clone>(mine: &mut Option<T>, theirs: &Option<T>) {

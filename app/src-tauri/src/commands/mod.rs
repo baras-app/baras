@@ -28,6 +28,7 @@ mod query;
 mod replay;
 mod service;
 mod stream_overlay;
+mod timer_prefs_edit;
 mod url;
 mod window;
 
@@ -43,5 +44,6 @@ pub use query::*;
 pub use replay::*;
 pub use service::*;
 pub use stream_overlay::*;
+pub use timer_prefs_edit::*;
 pub use url::*;
 pub use window::*;

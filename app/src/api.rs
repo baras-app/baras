@@ -973,6 +973,22 @@ pub async fn set_all_timer_roles(boss_id: &str, file_path: &str, roles: &[String
 }
 
 /// Delete an encounter item
+/// Drop one cosmetic preference of a bundled timer (a `COSMETIC_FIELDS` name)
+pub async fn reset_timer_preference_field(
+    boss_id: &str,
+    file_path: &str,
+    timer_id: &str,
+    field: &str,
+) -> Result<(), String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "bossId", &JsValue::from_str(boss_id));
+    js_set(&obj, "filePath", &JsValue::from_str(file_path));
+    js_set(&obj, "timerId", &JsValue::from_str(timer_id));
+    js_set(&obj, "field", &JsValue::from_str(field));
+    try_invoke("reset_timer_preference_field", obj.into()).await?;
+    Ok(())
+}
+
 pub async fn delete_encounter_item(
     item_type: &str,
     item_id: &str,
