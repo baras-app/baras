@@ -400,20 +400,27 @@ hp_percent = 90.0
 [[boss.timer]]
 id = "ul_adds"
 name = "Adds Spawn"
-trigger = { type = "ability_cast", abilities = [3512467204341760] }
-duration_secs = 52
+display_text = "Adds"
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "ability_cast", abilities = [3411423803736064] }
+duration_secs = 34.5
+window_gcds = 1
+show_at_secs = 15.0
 color = [41, 29, 224, 255]
-can_refresh = true
-show_at_seconds = 15.0
+icon_ability_id = 3512467204341760
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 
 [[boss.timer]]
 id = "ul_collapse"
 name = "Collapse"
+note = "Earliest possible cast. Often delayed by other abilities."
 trigger = { type = "ability_cast", abilities = [3512467204341760] }
-duration_secs = 17.5
-color = [41, 29, 224, 255]
+duration_secs = 15.0
+color = [140, 90, 40, 255]
 icon_ability_id = 3411423803736064
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Collapse.mp3" }
 
 [[boss.timer]]
 id = "ul_rage_storm"
@@ -425,6 +432,18 @@ duration_secs = 10.5
 color = [0, 150, 150, 255]
 icon_ability_id = 3411569832624128
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/RageStorm.mp3" }
+
+[[boss.timer]]
+id = "ul_knockback"
+name = "Rage Storm Knockback"
+display_text = "Knockback"
+trigger = { type = "ability_cast", abilities = [3411569832624128] }
+duration_secs = 7.0
+color = [0, 95, 95, 255]
+icon_ability_id = 3411569832624128
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Knockback.mp3" }
 
 [[boss.timer]]
 id = "ul_leap"
@@ -434,15 +453,28 @@ trigger = { type = "ability_cast", abilities = [
 ] } # Rage Storm → Leap coming
 duration_secs = 9
 color = [180, 184, 23, 255]
+icon_ability_id = 3411574127591424
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Leap.mp3" }
 
 [[boss.timer]]
 id = "ul_devastation"
 name = "Cross"
+note = "Shaded window starts at the earliest possible hit."
 trigger = { type = "ability_cast", abilities = [3413575582351360] }
 duration_secs = 8
+window_gcds = 1
 color = [24, 173, 19, 255]
 icon_ability_id = 3413575582351360
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "ul_full_bore"
+name = "Full-bore"
+is_alert = true
+alert_text = "Full-bore"
+trigger = { type = "effect_applied", effects = [3601720919720270], target = "local_player" }
+icon_ability_id = 3601720919719936
 difficulties = ["veteran"]
 
 # -- HP Threshold Alerts --
@@ -455,7 +487,9 @@ trigger = { type = "boss_hp_below", hp_percent = 90.0, selector = [
 ] }
 alert_text = "Adds Spawn"
 color = [24, 173, 19, 255]
+icon_ability_id = 3512467204341760
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Revanite Commanders
