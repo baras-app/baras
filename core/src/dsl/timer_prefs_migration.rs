@@ -142,13 +142,14 @@ pub fn migrate_timer_preferences(
             let base_bosses = if is_legacy { &legacy } else { &bosses };
             match split_file(&path, &bosses, base_bosses, history) {
                 Ok((text, split)) => {
-                    report.copies_removed += if is_legacy { 0 } else { split.removed };
-                    report
-                        .pinned
-                        .extend(split.pinned.into_iter().map(|(_, b, t)| (name.clone(), b, t)));
+                    // legacy copies apply only with dynamic timers off: never removed, never pinned here
                     if is_legacy {
                         from_legacy.extend(split.prefs);
                     } else {
+                        report.copies_removed += split.removed;
+                        report
+                            .pinned
+                            .extend(split.pinned.into_iter().map(|(_, b, t)| (name.clone(), b, t)));
                         from_custom.extend(split.prefs);
                         if let Some(table) = split.rewritten {
                             edits.push((path, text, table));

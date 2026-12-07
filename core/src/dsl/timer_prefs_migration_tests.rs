@@ -330,3 +330,16 @@ fn unreadable_custom_file_left_alone() {
         .collect();
     assert_eq!(after, before);
 }
+
+#[test]
+fn legacy_custom_copies_not_reported_pinned() {
+    // a structural edit in the legacy file applies only with dynamic timers off: not pinned here
+    let f = Fixture::new("legacy_pin", "");
+    let legacy = boss(&timer(
+        "t",
+        "color = [255, 0, 0, 255]\nshow_at_secs = 20.0\nwindow_gcds = 2.0",
+    ));
+    fs::write(f.legacy_custom(), &legacy).unwrap();
+    let report = f.run(&f.history(&[]), false);
+    assert!(report.pinned.is_empty());
+}
