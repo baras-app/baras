@@ -33,16 +33,8 @@ is_boss = true
 is_kill_target = true
 
 [[boss.counters]]
-id = "nefra_twin_attack_count"
-name = "Twin Attacks"
-increment_on = { type = "ability_cast", abilities = [3342034312101888] }
-reset_on = { type = "ability_cast", abilities = [
-  3342167456088064,
-] }
-
-[[boss.counters]]
 id = "nefra_rng_add_gate"
-name = "RNG Add Gate"
+name = "Droid Lock Ended"
 decrement_on = { type = "any_of", conditions = [
   { type = "timer_started", timer_id = "nefra_dps_add" },
   { type = "timer_started", timer_id = "nefra_tank_add" },
@@ -99,7 +91,18 @@ trigger = { type = "ability_cast", abilities = [3270007710547968] }
 icon_ability_id = 3270007710548233
 duration_secs = 30.0
 color = [29, 153, 20, 255]
-difficulties = ["veteran", "master"]
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "nefra_voice_vet"
+name = "Voice (Veteran)"
+display_text = "Voice"
+trigger = { type = "ability_cast", abilities = [3270007710547968] }
+icon_ability_id = 3270007710548233
+duration_secs = 33.0
+can_be_refreshed = true
+color = [29, 153, 20, 255]
+difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "nefra_local_taunt"
@@ -117,74 +120,114 @@ value = 3
 
 [[boss.timer]]
 id = "nefra_dps_add_1st"
-name = "1st DPS Add"
-display_text = "DPS Add"
+name = "DPS Droid Start"
+display_text = "DPS Droid"
 trigger = { type = "combat_start" }
-duration_secs = 30.0
-color = [37, 219, 213, 255]
+cancel_trigger = { type = "ability_cast", abilities = [3308460552749056] }
+duration_secs = 33.0
+color = [32, 219, 213, 255]
+icon_ability_id = 3308460552749056
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer]]
 id = "nefra_tank_add_1st"
-name = "1st TANK Add"
-display_text = "Tank Add"
+name = "Tank Droid Start"
+display_text = "Tank Droid"
 trigger = { type = "combat_start" }
-duration_secs = 45.0
-color = [52, 28, 219, 255]
+cancel_trigger = { type = "ability_cast", abilities = [3308164200005632] }
+duration_secs = 48.0
+color = [46, 32, 219, 255]
+icon_ability_id = 3308164200005632
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer]]
 id = "nefra_dps_add_vm"
-name = "DPS Add"
-display_text = "DPS Add"
+name = "DPS Droid"
+display_text = "DPS Droid"
 trigger = { type = "ability_cast", abilities = [3308460552749056] }
-duration_secs = 30.0
-color = [32, 211, 219, 255]
+duration_secs = 33.0
+can_be_refreshed = true
+color = [32, 219, 213, 255]
+icon_ability_id = 3308460552749056
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer]]
 id = "nefra_tank_add_vm"
-name = "TANK Add"
-display_text = "Tank Add"
+name = "Tank Droid"
+display_text = "Tank Droid"
 trigger = { type = "ability_cast", abilities = [3308164200005632] }
-duration_secs = 30.0
+duration_secs = 33.0
+can_be_refreshed = true
 color = [46, 32, 219, 255]
+icon_ability_id = 3308164200005632
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer]]
 id = "nefra_tank_add"
-name = "TANK Add"
-display_text = "Tank Add"
+name = "Tank Droid After DPS Droid"
+display_text = "Tank Droid"
 trigger = { type = "ability_cast", abilities = [3308460552749056] }
-duration_secs = 10.0
-color = [33, 29, 224, 255]
+duration_secs = 10.5
+color = [46, 32, 219, 255]
+icon_ability_id = 3308164200005632
 difficulties = ["master"]
+note = "Second droid of the pair."
 conditions = [
   { type = "counter_compare", counter_id = "nefra_rng_add_gate", operator = "eq", value = 1 },
 ]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer]]
 id = "nefra_dps_add"
-name = "DPS Add"
-display_text = "Tank Add"
+name = "DPS Droid After Tank Droid"
+display_text = "DPS Droid"
 trigger = { type = "ability_cast", abilities = [3308164200005632] }
-duration_secs = 10.0
+duration_secs = 10.5
 color = [32, 219, 213, 255]
+icon_ability_id = 3308460552749056
 difficulties = ["master"]
+note = "Second droid of the pair."
 conditions = [
   { type = "counter_compare", counter_id = "nefra_rng_add_gate", operator = "eq", value = 1 },
 ]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 [[boss.timer]]
 id = "nefra_rng_add"
-name = "RNG Add"
-trigger = { type = "ability_cast", abilities = [3342034312101888] }
+name = "Droid Lock"
+display_text = "Droids"
+trigger = { type = "counter_reaches", counter_id = "nefra_twin_stacks", value = 12 }
 duration_secs = 30.0
 color = [33, 149, 224, 255]
+icon_ability_id = 3308460552749056
 difficulties = ["master"]
-conditions = [
-  { type = "counter_compare", counter_id = "nefra_twin_attack_count", operator = "eq", value = 12 },
-]
+note = "Either kind spawns first, the other about 10s later."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer]]
 id = "nefra_turn_boss"
@@ -193,7 +236,7 @@ duration_secs = 30.0
 is_alert = true
 color = [255, 128, 0, 255]
 icon_ability_id = 3342034312102187
-difficulties = ["veteran", "master"]
+difficulties = ["master"]
 display_targets = ["timers_a"]
 
 [boss.timer.trigger]
@@ -204,14 +247,45 @@ value = 14
 [[boss.timer]]
 id = "nefra_raid_cleave"
 name = "Raid Cleave"
-trigger = { type = "ability_cast", abilities = [3342034312101888] }
+trigger = { type = "counter_reaches", counter_id = "nefra_twin_stacks", value = 15 }
 is_alert = true
 color = [219, 37, 41, 255]
 icon_ability_id = 3342034312102187
 difficulties = ["master"]
-conditions = [
-  { type = "counter_compare", counter_id = "nefra_twin_attack_count", operator = "eq", value = 15 },
-]
+
+[[boss.timer]]
+id = "nefra_nightmare_twin"
+name = "Nightmare Twin Attack"
+display_text = "Nightmare Twin"
+duration_secs = 4.5
+color = [219, 37, 41, 255]
+icon_ability_id = 3342167456088064
+difficulties = ["master"]
+
+[boss.timer.trigger]
+type = "counter_reaches"
+counter_id = "nefra_twin_stacks"
+value = 15
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/RaidCleave.mp3"
+
+[[boss.timer]]
+id = "nefra_enrage"
+name = "Enrage"
+duration_secs = 360.0
+color = [255, 0, 0, 255]
+icon_ability_id = 3319451374059520
+difficulties = ["veteran", "master"]
+show_at_secs = 30.0
+
+[boss.timer.trigger]
+type = "combat_start"
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Gate Commander Draxus
@@ -265,6 +339,27 @@ name = "Dismantler"
 ids = [3288029393321984, 3281329244340224]
 is_boss = false
 
+[[boss.entities]]
+name = "Bulwark"
+ids = [3288145357438976]
+is_boss = false
+
+[[boss.entities]]
+name = "Despoiler"
+ids = [3281324949372928]
+is_boss = false
+
+[[boss.entities]]
+name = "Guardian of the Fortress"
+ids = [3317793516683264]
+is_boss = false
+
+[[boss.counters]]
+id = "draxus_adds_alive"
+name = "Adds Alive"
+increment_on = { type = "npc_appears", selector = ["Subteroth", "Dispatcher", "Corrupter", "Dismantler", "Bulwark", "Despoiler", "Guardian of the Fortress"] }
+decrement_on = { type = "entity_death", selector = ["Subteroth", "Dispatcher", "Corrupter", "Dismantler", "Bulwark", "Despoiler", "Guardian of the Fortress"] }
+
 [[boss.counters]]
 id = "draxus_subteroth_count"
 name = "Subteroth Spawns"
@@ -299,7 +394,8 @@ name = "Grenade"
 trigger = { type = "ability_cast", abilities = [3289043005603840] }
 cancel_trigger = { type = "timer_expires", timer_id = "draxus_escape" }
 icon_ability_id = 3289043005603840
-duration_secs = 12.0
+duration_secs = 15.0
+can_be_refreshed = true
 color = [204, 182, 30, 255]
 difficulties = ["veteran", "master"]
 
@@ -339,8 +435,12 @@ trigger = { type = "combat_start" }
 duration_secs = 50.0
 color = [33, 151, 18, 255]
 icon_ability_id = 3281548287672595
-difficulties = ["veteran", "master"]
-cancel_trigger = { type = "timer_started", timer_id = "draxus_w2" }
+difficulties = ["master"]
+note = "Latest the next wave can come. It comes 1s after the last add dies."
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "draxus_w2" },
+  { type = "counter_reaches", counter_id = "draxus_adds_alive", value = 0 },
+] }
 
 [[boss.timer]]
 id = "draxus_w2"
@@ -349,18 +449,26 @@ trigger = { type = "counter_reaches", counter_id = "draxus_subteroth_count", val
 duration_secs = 50.0
 color = [33, 151, 18, 255]
 icon_ability_id = 3288162537308160
-difficulties = ["veteran", "master"]
-cancel_trigger = { type = "timer_started", timer_id = "draxus_w3" }
+difficulties = ["master"]
+note = "Latest the next wave can come. It comes 1s after the last add dies."
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "draxus_w3" },
+  { type = "counter_reaches", counter_id = "draxus_adds_alive", value = 0 },
+] }
 
 [[boss.timer]]
 id = "draxus_w3"
-name = "W3: Draxus Returns, Corruptors"
+name = "W3: Draxus, Corruptors"
 trigger = { type = "counter_reaches", counter_id = "draxus_dispatcher_count", value = 1 }
 duration_secs = 50.0
 color = [20, 136, 30, 255]
 icon_ability_id = 3288098112798720
-difficulties = ["veteran", "master"]
-cancel_trigger = { type = "timer_started", timer_id = "draxus_w4" }
+difficulties = ["master"]
+note = "Latest the next wave can come. It comes 1s after the last add dies."
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "draxus_w4" },
+  { type = "counter_reaches", counter_id = "draxus_adds_alive", value = 0 },
+] }
 
 [[boss.timer]]
 id = "draxus_w4"
@@ -369,8 +477,12 @@ trigger = { type = "counter_reaches", counter_id = "draxus_corrupter_count", val
 duration_secs = 50.0
 color = [20, 136, 22, 255]
 icon_ability_id = 3288033688289553
-difficulties = ["veteran", "master"]
-cancel_trigger = { type = "timer_started", timer_id = "draxus_w5" }
+difficulties = ["master"]
+note = "Latest the next wave can come. It comes 1s after the last add dies."
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "draxus_w5" },
+  { type = "counter_reaches", counter_id = "draxus_adds_alive", value = 0 },
+] }
 
 [[boss.timer]]
 id = "draxus_w5"
@@ -379,8 +491,12 @@ trigger = { type = "counter_reaches", counter_id = "draxus_dismantler_count", va
 duration_secs = 50.0
 color = [20, 136, 22, 255]
 icon_ability_id = 3288171127242752
-difficulties = ["veteran", "master"]
-cancel_trigger = { type = "timer_started", timer_id = "draxus_w6" }
+difficulties = ["master"]
+note = "Latest the next wave can come. It comes 1s after the last add dies."
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "draxus_w6" },
+  { type = "counter_reaches", counter_id = "draxus_adds_alive", value = 0 },
+] }
 
 [[boss.timer]]
 id = "draxus_w6"
@@ -389,8 +505,12 @@ trigger = { type = "counter_reaches", counter_id = "draxus_bulwark_count", value
 duration_secs = 50.0
 color = [20, 136, 26, 255]
 icon_ability_id = 3288033688289553
-difficulties = ["veteran", "master"]
-cancel_trigger = { type = "timer_started", timer_id = "draxus_w7" }
+difficulties = ["master"]
+note = "Latest the next wave can come. It comes 1s after the last add dies."
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "draxus_w7" },
+  { type = "counter_reaches", counter_id = "draxus_adds_alive", value = 0 },
+] }
 
 [[boss.timer]]
 id = "draxus_w7"
@@ -399,8 +519,12 @@ trigger = { type = "counter_reaches", counter_id = "draxus_dismantler_count", va
 duration_secs = 50.0
 color = [20, 136, 26, 255]
 icon_ability_id = 3381651090440192
-difficulties = ["veteran", "master"]
-cancel_trigger = { type = "timer_started", timer_id = "draxus_w8" }
+difficulties = ["master"]
+note = "Latest the next wave can come. It comes 1s after the last add dies."
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "draxus_w8" },
+  { type = "counter_reaches", counter_id = "draxus_adds_alive", value = 0 },
+] }
 
 [[boss.timer]]
 id = "draxus_w8"
@@ -409,8 +533,12 @@ trigger = { type = "counter_reaches", counter_id = "draxus_subteroth_count", val
 duration_secs = 50.0
 color = [20, 136, 26, 255]
 icon_ability_id = 3288098112798720
-difficulties = ["veteran", "master"]
-cancel_trigger = { type = "timer_started", timer_id = "draxus_w9" }
+difficulties = ["master"]
+note = "Latest the next wave can come. It comes 1s after the last add dies."
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "draxus_w9" },
+  { type = "counter_reaches", counter_id = "draxus_adds_alive", value = 0 },
+] }
 
 [[boss.timer]]
 id = "draxus_w9"
@@ -419,13 +547,17 @@ trigger = { type = "counter_reaches", counter_id = "draxus_bulwark_count", value
 duration_secs = 50.0
 color = [20, 136, 26, 255]
 icon_ability_id = 3381651090440192
-difficulties = ["veteran", "master"]
-cancel_trigger = { type = "counter_reaches", counter_id = "draxus_corrupter_count", value = 10 }
+difficulties = ["master"]
+note = "Latest the next wave can come. It comes 1s after the last add dies."
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "counter_reaches", counter_id = "draxus_corrupter_count", value = 10 },
+  { type = "counter_reaches", counter_id = "draxus_adds_alive", value = 0 },
+] }
 
 [[boss.timer]]
 id = "draxus_shield_on"
 name = "Emergency Shield"
-trigger = { type = "effect_applied", effects = [3321693346988296] }
+trigger = { type = "effect_applied", effects = [3321693346988296, 3321693346988288] }
 is_alert = true
 color = [29, 224, 219, 255]
 icon_ability_id = 3321693346988296
@@ -433,12 +565,147 @@ difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "draxus_shield_off"
-name = "Shield Down - BURN"
-trigger = { type = "effect_removed", effects = [3321693346988296] }
+name = "Shield Down"
+trigger = { type = "effect_removed", effects = [3321693346988296, 3321693346988288] }
 is_alert = true
 color = [33, 224, 218, 255]
 icon_ability_id = 3321693346988296
 difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "draxus_next_wave"
+name = "Next Wave"
+alert_text = "Next Wave"
+trigger = { type = "counter_reaches", counter_id = "draxus_adds_alive", value = 0 }
+is_alert = true
+color = [33, 151, 18, 255]
+difficulties = ["veteran", "master"]
+conditions = [
+  { type = "counter_compare", counter_id = "draxus_corrupter_count", operator = "lt", value = 10 },
+]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "draxus_shield"
+name = "Emergency Shield Ends"
+display_text = "Shield"
+trigger = { type = "effect_applied", effects = [3321693346988288] }
+cancel_trigger = { type = "effect_removed", effects = [3321693346988288] }
+duration_secs = 30.0
+color = [29, 224, 219, 255]
+icon_ability_id = 3321693346988296
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Shield Down.mp3"
+
+[[boss.timer]]
+id = "draxus_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 450.0
+show_at_secs = 30.0
+color = [255, 0, 0, 255]
+icon_ability_id = 3323505823186944
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
+[[boss.timer]]
+id = "draxus_w1_alert"
+name = "W1: Subteroths"
+alert_text = "W1: Subteroths"
+trigger = { type = "counter_reaches", counter_id = "draxus_subteroth_count", value = 1 }
+is_alert = true
+color = [33, 151, 18, 255]
+icon_ability_id = 3281548287672595
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "draxus_w2_alert"
+name = "W2: Dispatchers"
+alert_text = "W2: Dispatchers"
+trigger = { type = "counter_reaches", counter_id = "draxus_dispatcher_count", value = 1 }
+is_alert = true
+color = [33, 151, 18, 255]
+icon_ability_id = 3288162537308160
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "draxus_w3_alert"
+name = "W3: Draxus, Corruptors"
+alert_text = "W3: Draxus, Corruptors"
+trigger = { type = "counter_reaches", counter_id = "draxus_corrupter_count", value = 1 }
+is_alert = true
+color = [33, 151, 18, 255]
+icon_ability_id = 3288098112798720
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "draxus_w4_alert"
+name = "W4: Dismantlers"
+alert_text = "W4: Dismantlers"
+trigger = { type = "counter_reaches", counter_id = "draxus_dismantler_count", value = 1 }
+is_alert = true
+color = [33, 151, 18, 255]
+icon_ability_id = 3288033688289553
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "draxus_w5_alert"
+name = "W5: Draxus, Bulwarks"
+alert_text = "W5: Draxus, Bulwarks"
+trigger = { type = "counter_reaches", counter_id = "draxus_bulwark_count", value = 1 }
+is_alert = true
+color = [33, 151, 18, 255]
+icon_ability_id = 3288171127242752
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "draxus_w6_alert"
+name = "W6: Dismantlers"
+alert_text = "W6: Dismantlers"
+trigger = { type = "counter_reaches", counter_id = "draxus_dismantler_count", value = 3 }
+is_alert = true
+color = [33, 151, 18, 255]
+icon_ability_id = 3288033688289553
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "draxus_w7_alert"
+name = "W7: Guardians"
+alert_text = "W7: Guardians"
+trigger = { type = "counter_reaches", counter_id = "draxus_subteroth_count", value = 13 }
+is_alert = true
+color = [33, 151, 18, 255]
+icon_ability_id = 3381651090440192
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "draxus_w8_alert"
+name = "W8: 4 Corruptors"
+alert_text = "W8: 4 Corruptors"
+trigger = { type = "counter_reaches", counter_id = "draxus_bulwark_count", value = 5 }
+is_alert = true
+color = [33, 151, 18, 255]
+icon_ability_id = 3288098112798720
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "draxus_w9_alert"
+name = "W9: Draxus and Guardians"
+alert_text = "W9: Draxus and Guardians"
+trigger = { type = "counter_reaches", counter_id = "draxus_corrupter_count", value = 10 }
+is_alert = true
+color = [33, 151, 18, 255]
+icon_ability_id = 3381651090440192
+difficulties = ["veteran"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Grob'thok, Who Feeds The Forge
@@ -459,6 +726,14 @@ ids = [3302567857618944, 3302559267684352, 3273929015689216, 3302563562651648]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 97.0
+label = "Adds"
+
+[[boss.entities.hp_markers]]
+hp_percent = 95.0
+label = "Mining Droid"
+
 [[boss.entities]]
 name = "Dreadful Ugnaught"
 ids = [3307678868701184]
@@ -474,14 +749,23 @@ color = [204, 182, 30, 255]
 difficulties = ["veteran", "master"]
 chains_to = "grobthok_pipe_smash"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/PipeSmash.mp3"
+
 [[boss.timer]]
 id = "grobthok_pipe_smash"
 name = "Pipe Smash"
 icon_ability_id = 3307601559289856
 trigger = { type = "ability_cast", abilities = [3307601559289856] }
 duration_secs = 63.0
+can_be_refreshed = true
 color = [204, 182, 30, 255]
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/PipeSmash.mp3"
 
 [[boss.timer]]
 id = "grobthok_adds_hp"
@@ -490,17 +774,26 @@ trigger = { type = "boss_hp_below", hp_percent = 97.0, selector = [
   "Grob'thok, Who Feeds The Forge",
 ] }
 is_alert = true
-alert_text = "Adds Spawning"
+alert_text = "Adds"
 color = [25, 148, 13, 255]
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer]]
 id = "grobthok_adds"
 name = "Adds"
-trigger = { type = "ability_cast", abilities = [3315585903493120] }
+trigger = { type = "ability_cast", abilities = [3307717523406848] }
 duration_secs = 25.0
+can_be_refreshed = true
 color = [25, 148, 13, 255]
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 [[boss.timer]]
 id = "grobthok_lava_start"
@@ -509,10 +802,14 @@ trigger = { type = "boss_hp_below", hp_percent = 95.0, selector = [
   "Grob'thok, Who Feeds The Forge",
 ] }
 is_alert = true
-alert_text = "Lava"
+alert_text = "Mining Droid"
 color = [224, 108, 29, 255]
 icon_ability_id = 3294703772500224
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Lava.mp3"
 
 [[boss.timer]]
 id = "grobthok_lava_dot"
@@ -520,8 +817,13 @@ name = "Mining Droid"
 trigger = { type = "ability_cast", abilities = [3294703772499968] }
 icon_ability_id = 3294703772500224
 duration_secs = 30.0
+show_at_secs = 15.0
 color = [224, 108, 29, 255]
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Lava.mp3"
 
 [[boss.timer]]
 id = "grobthok_dot_debuff"
@@ -535,14 +837,23 @@ alert_text = "Mining Droid On You"
 color = [224, 108, 29, 255]
 difficulties = ["veteran", "master"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Lava.mp3"
+
 [[boss.timer]]
 id = "grobthok_overhead_smash"
 name = "Overhead Smash"
 trigger = { type = "ability_cast", abilities = [3285993578823680] }
 icon_ability_id = 3285993578823680
 duration_secs = 33.0
+show_at_secs = 15.0
 color = [144, 24, 224, 255]
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Smash.mp3"
 
 [[boss.timer]]
 id = "grobthok_roar"
@@ -553,14 +864,32 @@ duration_secs = 15.0
 color = [219, 28, 28, 255]
 difficulties = ["veteran", "master"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Roar.mp3"
+
 [[boss.timer]]
 id = "grobthok_stunned"
-name = "Stunned"
-trigger = { type = "effect_applied", effects = [3286745198100740] }
+name = "Lifted"
+trigger = { type = "effect_applied", effects = [3286745198100762] }
 duration_secs = 10.0
-color = [200, 150, 0, 255]
-icon_ability_id = 3286745198100740
+color = [29, 200, 224, 255]
+icon_ability_id = 3286745198100762
 difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "grobthok_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 390.0
+show_at_secs = 60.0
+color = [219, 28, 180, 255]
+icon_ability_id = 3309822057381888
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Corruptor Zero
@@ -1036,6 +1365,16 @@ hp_percent = 50.0
 label = "Clock"
 difficulties = ["veteran", "master"]
 
+[[boss.entities.hp_markers]]
+hp_percent = 96.0
+label = "Clones"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 67.0
+label = "Spheres"
+difficulties = ["veteran", "master"]
+
 [[boss.entities]]
 name = "Right Hand Of Brontes"
 ids = [3275625527771136]
@@ -1050,6 +1389,7 @@ is_boss = true
 name = "Hand Of Brontes"
 ids = [3303276527222784]
 is_boss = false
+show_on_hp_overlay = true
 
 [[boss.entities]]
 name = "Finger"
@@ -1068,7 +1408,12 @@ is_boss = false
 
 [[boss.entities]]
 name = "Reach Of Brontes"
-ids = [3298281480257536]
+ids = [3298281480257536, 3298277185290240, 3298839826006016, 3298848415940608]
+is_boss = false
+
+[[boss.entities]]
+name = "Burn Hand"
+ids = [3314013945462784, 3314958838267904]
 is_boss = false
 
 [[boss.entities]]
@@ -1076,6 +1421,17 @@ name = "Droids"
 ids = [3300910000242688]
 is_boss = false
 is_kill_target = false
+
+[[boss.entities]]
+name = "Corrupted Clone"
+ids = [3309040373334016]
+is_boss = false
+show_on_hp_overlay = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Jump"
+difficulties = ["master"]
 
 [[boss.phases]]
 id = "hands"
@@ -1131,7 +1487,7 @@ conditions = [{ type = "phase_active", phase_ids = [
 [[boss.counter]]
 id = "brontes_hand_deaths_p1"
 name = "Phase 1 Hands Pushed"
-increment_on = { type = "boss_hp_below", hp_percent = 40.1, selector = [
+increment_on = { type = "boss_hp_below", hp_percent = 39.0, selector = [
   "Left Hand Of Brontes", "Right Hand Of Brontes"]}
 
 [[boss.counter]]
@@ -1203,7 +1559,6 @@ cancel_trigger = { type = "phase_ended", phase_id = "hands" }
 duration_secs = 40.0
 color = [255, 100, 100, 255]
 icon_ability_id = 3303757563559936
-can_refresh = false
 difficulties = ["story", "veteran", "master"]
 conditions = [{ type = "phase_active", phase_ids = ["hands"] }]
 
@@ -1218,13 +1573,13 @@ difficulties = ["story", "veteran", "master"]
 
 [boss.timer.trigger]
 type = "effect_applied"
-effects = [3306089730801920]
+effects = [3306089730801920, 3303753268592896]
 
 [[boss.timer]]
 id = "brontes_reaches_active"
-name = "Reaches Active"
+name = "Reaches"
 trigger = { type = "counter_reaches", counter_id = "brontes_hand_deaths_p1", value = 2 }
-duration_secs = 23.0
+duration_secs = 22.0
 color = [32, 220, 220, 255]
 icon_ability_id = 3346827495604224
 difficulties = ["story", "veteran", "master"]
@@ -1237,7 +1592,7 @@ trigger = { type = "boss_hp_below", hp_percent = 96.0, selector = [
   "Dread Master Brontes",
 ] }
 is_alert = true
-alert_text = "Clone Spawning"
+alert_text = "Kephess Clone"
 color = [32, 168, 18, 255]
 icon_ability_id = 3309121977712640
 difficulties = ["story", "veteran", "master"]
@@ -1245,10 +1600,12 @@ difficulties = ["story", "veteran", "master"]
 [[boss.timer]]
 id = "brontes_clone"
 name = "Clone Spawn"
-trigger = { type = "ability_cast", abilities = [3309152042483712] }
-cancel_trigger = { type = "boss_hp_below", hp_percent = 52.0, selector = [
-  "Dread Master Brontes",
+trigger = { type = "npc_appears", selector = ["Corrupted Clone"] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 52.0, selector = ["Dread Master Brontes"] },
+  { type = "phase_entered", phase_id = "clock" },
 ] }
+conditions = [{ type = "phase_active", phase_ids = ["kebus"] }]
 display_text = "Kephess Clone"
 duration_secs = 30.0
 color = [32, 168, 18, 255]
@@ -1281,7 +1638,7 @@ phase_id = "kebus"
 id = "brontes_fingers_knock_1st"
 name = "1st Fingers Knockback"
 trigger = { type = "ability_cast", abilities = [3303572879966208] }
-duration_secs = 12.0
+duration_secs = 13.0
 color = [224, 38, 29, 255]
 icon_ability_id = 3347252697366794
 difficulties = ["master"]
@@ -1300,13 +1657,65 @@ cancel_trigger = { type = "counter_reaches", counter_id = "finger_deaths", value
 chains_to = "brontes_fingers_knock"
 
 [[boss.timer]]
+id = "brontes_clone_jump"
+name = "Clone Jump"
+display_text = "Clone Immune"
+trigger = { type = "effect_applied", effects = [3347025064099840] }
+cancel_trigger = { type = "effect_removed", effects = [3347025064099840] }
+duration_secs = 3.0
+per_target = true
+color = [29, 200, 224, 255]
+icon_ability_id = 3347025064099840
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "brontes_clock_droid_1st"
+name = "Droid 1"
+display_text = "Droid"
+trigger = { type = "phase_entered", phase_id = "clock" }
+cancel_trigger = { type = "phase_ended", phase_id = "clock" }
+duration_secs = 9.5
+color = [224, 200, 29, 255]
+icon_ability_id = 3300802626060288
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "brontes_clock_droid"
+name = "Next Droid"
+display_text = "Droid"
+trigger = { type = "timer_expires", timer_id = "brontes_clock_droid_1st" }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "counter_reaches", counter_id = "brontes_droid_deaths", value = 6 },
+  { type = "phase_ended", phase_id = "clock" },
+] }
+duration_secs = 9.0
+chains_to = "brontes_clock_droid"
+color = [224, 200, 29, 255]
+icon_ability_id = 3300802626060288
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "brontes_enrage"
+name = "Enrage"
+trigger = { type = "combat_start" }
+duration_secs = 555.0
+show_at_secs = 60.0
+color = [255, 0, 0, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
+[[boss.timer]]
 id = "brontes_sphere_aggro"
 name = "Sphere Aggro"
 trigger = { type = "target_set", selector = [
   "Energy Sphere",
 ], target = "local_player" }
 is_alert = true
-alert_text = "Sphere Targeting You"
+alert_text = "Sphere On You"
+roles = ["Tank", "Dps"]
 color = [213, 41, 31, 255]
 icon_ability_id = 3292247051206656
 difficulties = ["veteran", "master"]
