@@ -159,6 +159,7 @@ impl EventProcessor {
         let skip_time_phases = cache.is_in_grace_window();
 
         // First iteration: event-based counter evaluation
+        let mut counter_seen = signals.len();
         signals.extend(counter::check_counter_increments(&event, cache, &signals));
 
         for iteration in 0..MAX_ITERATIONS {
@@ -174,14 +175,11 @@ impl EventProcessor {
             // Check if current phase's end_trigger fired from new signals
             signals.extend(phase::check_phase_end_triggers(&event, cache, &signals));
 
-            // Did anything new get produced?
-            if signals.len() == watermark {
-                break; // Fixed-point reached
-            }
-
-            // Evaluate counters against only the NEW signals from this iteration
+            // Evaluate counters against the signals they have not seen yet, including
+            // counter changes from the event-based pass above
             let new_counter_signals =
-                counter::check_counter_signal_triggers(cache, &signals[watermark..], event.timestamp);
+                counter::check_counter_signal_triggers(cache, &signals[counter_seen..], event.timestamp);
+            counter_seen = signals.len();
             signals.extend(new_counter_signals);
 
             // If still nothing new after counter eval, we're done
