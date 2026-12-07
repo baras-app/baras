@@ -844,8 +844,17 @@ pub async fn update_encounter_item(
             let key = boss_timer_key(&boss_with_path.boss.area_name, &boss_with_path.boss.name, &t.id);
             prefs.update_enabled(&key, t.enabled);
             prefs.update_audio_enabled(&key, t.audio.enabled);
-            // Convert roles: all 3 present → None (default), otherwise Some(filtered)
-            let roles_option = roles_from_strings(&t.roles);
+            // Convert roles: all 3 present → None (default), otherwise Some(filtered).
+            // A definition with default roles needs an explicit "all roles" pref to widen it.
+            let has_default_roles = boss_with_path
+                .boss
+                .timers
+                .iter()
+                .any(|x| x.id == item_id && !x.roles.is_empty());
+            let roles_option = roles_from_strings(&t.roles).or_else(|| {
+                use baras_core::game_data::Role;
+                has_default_roles.then(|| vec![Role::Tank, Role::Healer, Role::Dps])
+            });
             prefs.update_roles(&key, roles_option);
             save_timer_preferences(&prefs)?;
 

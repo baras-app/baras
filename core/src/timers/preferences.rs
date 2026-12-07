@@ -307,15 +307,15 @@ impl TimerPreferences {
 
     /// Check if timer should be visible for the given role.
     /// None current_role = unknown role, shows all timers.
-    /// None roles pref = all roles, always visible.
+    /// None roles pref = the definition's default roles (empty = all roles).
     pub fn is_role_visible(&self, def: &TimerDefinition, current_role: Option<Role>) -> bool {
         let Some(role) = current_role else {
             return true;
         };
         let key = Self::key_for_definition(def);
         match self.timers.get(&key).and_then(|p| p.roles.as_ref()) {
-            None => true,
             Some(roles) => roles.contains(&role),
+            None => def.default_roles.is_empty() || def.default_roles.contains(&role),
         }
     }
 }

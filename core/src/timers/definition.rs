@@ -11,7 +11,7 @@ use crate::dsl::CounterCondition;
 use crate::dsl::EntityDefinition;
 use crate::dsl::Trigger;
 use crate::dsl::TriggerExt;
-use crate::game_data::Difficulty;
+use crate::game_data::{Difficulty, Role};
 use baras_types::AlertTrigger;
 
 // Re-export Trigger as TimerTrigger for backward compatibility during migration
@@ -207,6 +207,10 @@ pub struct TimerDefinition {
     /// Running timers whose end this one moves to now + its duration instead of showing its own bar
     #[serde(default)]
     pub moves_timer: Vec<String>,
+
+    /// Roles shown this timer when the user has no role preference (empty = all roles)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub default_roles: Vec<Role>,
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

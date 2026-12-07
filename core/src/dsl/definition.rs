@@ -10,7 +10,7 @@ use super::{ChallengeDefinition, Condition, CounterCondition, CounterDefinition,
 use crate::combat_log::Position;
 use crate::dsl::audio::AudioConfig;
 use crate::dsl::triggers::{PositionConstraint, matches_position_constraints};
-use crate::game_data::Difficulty;
+use crate::game_data::{Difficulty, Role};
 use baras_types::{AlertTrigger, EffectSelector};
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -815,6 +815,15 @@ impl BossTimerDefinition {
             hold_on_near_tie: self.hold_on_near_tie,
             window_gcds: self.window_gcds,
             moves_timer: self.moves_timer.clone(),
+            default_roles: self
+                .roles
+                .iter()
+                .filter_map(|r| {
+                    [Role::Tank, Role::Healer, Role::Dps]
+                        .into_iter()
+                        .find(|x| x.as_str() == r)
+                })
+                .collect(),
         }
     }
 }

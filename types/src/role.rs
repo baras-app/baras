@@ -20,6 +20,15 @@ impl Role {
         }
     }
 
+    /// Serde/TOML name ("Tank", "Healer", "Dps")
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Role::Tank => "Tank",
+            Role::Healer => "Healer",
+            Role::Dps => "Dps",
+        }
+    }
+
     pub const fn to_u8(self) -> u8 {
         match self {
             Role::Tank => 1,

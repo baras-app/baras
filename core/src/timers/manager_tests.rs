@@ -48,6 +48,7 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         hold_on_near_tie: false,
         window_gcds: None,
         moves_timer: Vec::new(),
+        default_roles: Vec::new(),
         retrigger_lockout_secs: None,
     }
 }
