@@ -35,7 +35,22 @@ name = "Adds"
 trigger = { type = "combat_start" }
 duration_secs = 30.0
 color = [21, 153, 20, 255]
+icon_ability_id = 3440333228605440
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
+
+[[boss.timer]]
+id = "mal_hammer_smash_cs"
+name = "Hammer Smash Start"
+display_text = "Hammer Smash"
+note = "Shaded window starts at the earliest possible cast."
+trigger = { type = "combat_start" }
+duration_secs = 5.0
+window_gcds = 1
+color = [229, 123, 29, 255]
+icon_ability_id = 3437760543195136
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Smash.mp3" }
 
 # -- Ability Timers --
 [[boss.timer]]
@@ -44,40 +59,70 @@ name = "Adds"
 trigger = { type = "ability_cast", abilities = [3469470286741504] }
 duration_secs = 45.0
 color = [21, 153, 20, 255]
+icon_ability_id = 3440333228605440
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 
 [[boss.timer]]
 id = "mal_hammer_smash"
 name = "Hammer Smash"
+note = "Shaded window starts at the earliest possible cast."
 trigger = { type = "ability_cast", abilities = [3437760543195136] }
-duration_secs = 5.0
+cancel_trigger = { type = "ability_cast", abilities = [3469470286741504] }
+duration_secs = 6.0
+window_gcds = 1
 color = [229, 123, 29, 255]
+icon_ability_id = 3437760543195136
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Smash.mp3" }
+
+[[boss.timer]]
+id = "mal_hammer_smash_spear"
+name = "Hammer Smash After Spear"
+display_text = "Hammer Smash"
+trigger = { type = "ability_cast", abilities = [3437799197900800] }
+duration_secs = 7.5
+window_gcds = 1
+color = [229, 123, 29, 255]
+icon_ability_id = 3437760543195136
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/Smash.mp3" }
 
 [[boss.timer]]
 id = "mal_spear_toss"
 name = "Spear Toss"
+trigger = { type = "ability_cast", abilities = [3440333228605440] }
+duration_secs = 10.5
+color = [164, 29, 224, 255]
+icon_ability_id = 3437799197900800
+difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/SpearToss.mp3" }
+
+[[boss.timer]]
+id = "mal_spear_lands"
+name = "Spear Lands"
+display_text = "Spear"
 trigger = { type = "ability_cast", abilities = [3437799197900800] }
-duration_secs = 10.0
+duration_secs = 6.0
 color = [164, 29, 224, 255]
 icon_ability_id = 3437799197900800
 difficulties = ["veteran"]
 
-# Spear Fixate: 3s warning when fixate wears off (player needs to move)
 [[boss.timer]]
 id = "mal_spear_fixate"
-name = "Spear Fixate"
-trigger = { type = "effect_removed", effects = [
-  3437799197900800,
-], target = "local_player" }
-duration_secs = 3.0
+name = "Spear Toss on You"
+is_alert = true
+alert_text = "Spear Toss"
+trigger = { type = "effect_applied", effects = [3437799197900800], target = "local_player" }
 color = [164, 29, 224, 255]
 icon_ability_id = 3437799197900800
 difficulties = ["veteran"]
+audio = { enabled = false, file = "mechanic-sounds/SpearToss.mp3" }
 
 [[boss.counters]]
 id = "malaphar_savagery"
 name = "Savagery"
+increment_on = { type = "ability_cast" }
 
 [boss.counters.track_effect_stacks]
 effects = [3434788425826304]
@@ -88,13 +133,10 @@ aggregation = "max"
 id = "mal_savagery"
 name = "Savagery"
 is_alert = true
-alert_text = "Drop stacks!"
+alert_text = "Savagery 10 Stacks"
 color = [224, 34, 33, 255]
 icon_ability_id = 3434788425826304
 difficulties = ["veteran"]
-
-[boss.counters.increment_on]
-type = "ability_cast"
 
 [boss.timer.trigger]
 type = "counter_reaches"
