@@ -25,13 +25,12 @@ use super::{ActiveTimer, TimerDefinition, TimerKey, TimerPreferences, TimerTrigg
 use crate::dsl::{TriggerExt, TriggerKind};
 
 /// Forecasts this close together are the same boss turn (a model's `tie_window` puts an ability
-/// that comes ready just after the turn starts up to 0.75s behind it)
+/// that comes ready just after the turn starts up to that long behind it)
 const TIE_SLOT_MS: i64 = 800;
 /// Shown zeros this close together (one boss GCD) are due at the same turn of a block
 const BLOCK_TURN_MS: i64 = 1500;
-/// A bar this far behind its block's next turn has missed it (wider than `BLOCK_TURN_MS`, so a bar at
-/// the edge does not step in and out)
-const BLOCK_LEAVE_MS: i64 = 2250;
+/// A bar in a block whose forecast stays far out and uncontested this long has left the pool
+const BLOCK_RELEASE_MS: i64 = 6000;
 
 // EncounterContext removed: context now read directly from CombatEncounter
 
@@ -1467,10 +1466,11 @@ impl TimerManager {
     }
 
     /// Bars sharing a slot become a block once they are near their zero: the boss's pool of
-    /// equal-priority abilities ready for its next turn. A bar due at that turn stays, whatever later
-    /// forecasts say about its slot, until its own cast (or the model dropping it). A bar joins when it
-    /// shares a slot with a member and is due at the block's next turn, bringing its own block along;
-    /// one due a turn later (still on cooldown) waits in a block of its own
+    /// equal-priority abilities ready for its next turn. A bar in a block stays, whatever later
+    /// forecasts say (a tie on the edge flips with every cast), until its own cast or the model
+    /// dropping it. A bar joins when it shares a slot with a member and is due at the block's next
+    /// turn, bringing its own block along; one due a turn later (still on cooldown) waits in a block
+    /// of its own
     fn latch_blocks(&mut self, now: NaiveDateTime) {
         if self.blocks.is_empty() && self.active_timers.values().all(|t| t.tie == 0) {
             return;
@@ -1479,10 +1479,17 @@ impl TimerManager {
         let far = |timer: &ActiveTimer| timer.shown_remaining_secs(now) > baras_types::SLOT_SHOW_SECS;
         let same_turn = |a: NaiveDateTime, b: NaiveDateTime| (a - b).num_milliseconds().abs() <= BLOCK_TURN_MS;
 
-        // uncontested and far out again: the forecast moved away (a stage change)
+        // uncontested and far out again for a while: the forecast moved away for good (a stage change),
+        // not a tie on the edge flipping with the next cast
         for timer in self.active_timers.values_mut().filter(|t| t.block != 0) {
-            if timer.is_dropped() || (timer.tie == 0 && far(timer)) {
+            let away = timer.tie == 0 && far(timer);
+            timer.away_since = away.then(|| timer.away_since.unwrap_or(now));
+            let gone = timer
+                .away_since
+                .is_some_and(|since| (now - since).num_milliseconds() >= BLOCK_RELEASE_MS);
+            if timer.is_dropped() || gone {
                 timer.block = 0;
+                timer.away_since = None;
             }
         }
         // (block, slot, zero) of every bar in a block
@@ -1511,16 +1518,6 @@ impl TimerManager {
                         timer.block = *older;
                     }
                 }
-            }
-        }
-
-        // a bar due after the block's next turn is still on cooldown for it: it waits outside
-        let latched = bars(&self.active_timers);
-        for timer in self.active_timers.values_mut().filter(|t| t.block != 0) {
-            let behind = turn(&latched, timer.block)
-                .is_some_and(|t| (timer.shown_end().max(now) - t).num_milliseconds() > BLOCK_LEAVE_MS);
-            if behind {
-                timer.block = 0;
             }
         }
 

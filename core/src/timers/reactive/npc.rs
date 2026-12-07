@@ -182,8 +182,9 @@ impl NpcModel {
             };
             // hidden = never logged: its turns cannot be followed
             let candidate = a.prio.is_some() && a.cd > 0.0 && !a.passive && a.gate.is_none() && !a.hidden;
-            // needs a mode the log does not show, or a distant target: predicted, but never pushes
-            let mode_bound = (needs_any && need.is_empty()) || a.min_range > 0.0;
+            // needs a mode the log does not show, a distant target or one the script provides:
+            // predicted, but never pushes
+            let mode_bound = (needs_any && need.is_empty()) || a.min_range > 0.0 || a.needs_target;
             let next_group = groups.len() as u16;
             let ability = Ability {
                 src,

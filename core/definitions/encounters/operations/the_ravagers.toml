@@ -1476,6 +1476,11 @@ is_boss = true
 single_instance = true
 
 [[boss.counters]]
+id = "coratanni_logs_pearl"
+name = "Logs Pearl"
+increment_on = { type = "ability_cast", abilities = [3516770761572352, 3445250966159360, 3516779351506944, 3438769860509696] }
+
+[[boss.counters]]
 id = "coratanni_transition_tracker"
 name = "Transition Tracker"
 increment_on = { type = "any_of", conditions = [
@@ -1510,7 +1515,9 @@ id = "coratanni_ricochet_1st"
 name = "Ricochet 1st"
 display_text = "Ricochet"
 trigger = { type = "combat_start" }
+cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = ["Coratanni"] }
 duration_secs = 15.0
+wait_for_ability = [3372880767221760]
 color = [0, 0, 255, 255]
 icon_ability_id = 3372876472254730
 difficulties = ["veteran"]
@@ -1519,7 +1526,10 @@ difficulties = ["veteran"]
 id = "coratanni_ricochet"
 name = "Ricochet"
 trigger = { type = "ability_cast", abilities = [3372880767221760] }
+cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = ["Coratanni"] }
 duration_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3372880767221760]
 color = [0, 0, 255, 255]
 icon_ability_id = 3372876472254730
 difficulties = ["veteran"]
@@ -1544,15 +1554,47 @@ name = "Multi Charge 1st"
 display_text = "Multi Charge"
 trigger = { type = "combat_start" }
 duration_secs = 25.0
+wait_for_ability = [3445250966159360]
 color = [177, 32, 219, 255]
 difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "coratanni_multi_charge"
+name = "Multi Charge"
+trigger = { type = "ability_cast", abilities = [3445250966159360] }
+cancel_trigger = { type = "entity_death", selector = ["Pearl"] }
+duration_secs = 30.0
+can_be_refreshed = true
+wait_for_ability = [3445250966159360]
+color = [177, 32, 219, 255]
+icon_ability_id = 3379568031301632
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "coratanni_multi_charge_landing"
+name = "Multi Charge (landing)"
+display_text = "Multi Charge"
+trigger = { type = "effect_applied", effects = [3379568031301632] }
+cancel_trigger = { type = "entity_death", selector = ["Pearl"] }
+duration_secs = 30.0
+color = [177, 32, 219, 255]
+icon_ability_id = 3379568031301632
+difficulties = ["veteran"]
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "coratanni_logs_pearl"
+operator = "lt"
+value = 1
 
 [[boss.timer]]
 id = "coratanni_cannon_shot_1st"
 name = "Cannon Shot 1st"
 display_text = "Cannon Shot"
-trigger = { type = "combat_start" }
-duration_secs = 35.0
+trigger = { type = "ability_cast", abilities = [2138691849945088] }
+cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = ["Coratanni"] }
+duration_secs = 10.5
+wait_for_ability = [3374298106429440]
 color = [128, 189, 39, 255]
 difficulties = ["veteran"]
 
@@ -1560,7 +1602,10 @@ difficulties = ["veteran"]
 id = "coratanni_cannon_shot"
 name = "Cannon Shot"
 trigger = { type = "ability_cast", abilities = [3374298106429440] }
-duration_secs = 20.0
+cancel_trigger = { type = "boss_hp_below", hp_percent = 20.0, selector = ["Coratanni"] }
+duration_secs = 21.0
+can_be_refreshed = true
+wait_for_ability = [3374298106429440]
 color = [128, 189, 39, 255]
 difficulties = ["veteran"]
 

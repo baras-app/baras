@@ -234,6 +234,36 @@ fn sort_entries(entries: &mut [TimerEntry]) {
     });
 }
 
+/// A block is one shared timer: every bar in it shows the time of its soonest bar still counting.
+/// Expects a block's bars together (`sort_entries`)
+fn level_blocks(entries: &mut [TimerEntry]) {
+    let mut start = 0;
+    while start < entries.len() {
+        let tie = entries[start].tie;
+        let len = entries[start..].iter().take_while(|e| e.tie == tie).count();
+        let block = &mut entries[start..start + len];
+        start += len;
+        if tie == 0 || len < 2 {
+            continue;
+        }
+        let Some(lead) = block
+            .iter()
+            .filter(|e| !e.dropped)
+            .min_by(|a, b| {
+                a.upcoming
+                    .cmp(&b.upcoming)
+                    .then(a.remaining_secs.total_cmp(&b.remaining_secs))
+            })
+            .map(|e| (e.remaining_secs, e.total_secs, e.upcoming, e.window_secs))
+        else {
+            continue;
+        };
+        for e in block.iter_mut().filter(|e| !e.dropped) {
+            (e.remaining_secs, e.total_secs, e.upcoming, e.window_secs) = lead;
+        }
+    }
+}
+
 /// Timer bar overlay
 pub struct TimerOverlay {
     frame: OverlayFrame,
@@ -324,6 +354,7 @@ impl TimerOverlay {
         // timers; rendering order is reversed below when stacking from bottom.
         if self.config.sort_by_remaining {
             sort_entries(&mut self.data.entries);
+            level_blocks(&mut self.data.entries);
         } else {
             unblock(&mut self.data.entries);
         }

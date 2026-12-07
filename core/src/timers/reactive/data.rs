@@ -106,6 +106,8 @@ pub struct AbilityData {
     /// Busy this long after its channel effect is ended early
     pub end_gcd: f64,
     pub min_range: f64,
+    /// Aimed at an object or ally the script provides: predicted, never pushes
+    pub needs_target: bool,
     pub requires: Option<Requires>,
     pub tags: Option<TagGates>,
 }
@@ -135,6 +137,7 @@ impl Default for AbilityData {
             off_gcd: false,
             end_gcd: 0.0,
             min_range: 0.0,
+            needs_target: false,
             requires: None,
             tags: None,
         }

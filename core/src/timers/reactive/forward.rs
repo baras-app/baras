@@ -172,6 +172,9 @@ impl NpcModel {
         let ties = self.data.ties;
         let mut sets = sets.to_vec();
         let mut cursor = now.max(self.free_at());
+        // the turn's time is exact when it starts on the end of a cast's hold; after an idle gap or a
+        // lock it is only known to within the filler swing in progress
+        let mut exact = self.free_at() >= now;
         // never usable from here: not allowed now and no coming stage allows it
         if !allowed(a, self.stage_at(timeline, cursor)) && !timeline.iter().any(|&(w, s)| w > cursor && allowed(a, s)) {
             return None;
@@ -214,14 +217,19 @@ impl NpcModel {
                 } else {
                     wake
                 };
+                exact = false;
                 if cursor.is_infinite() {
                     return None;
                 }
                 continue;
             };
-            // a random pick among equal priorities: play it as won by the predicted ability. A turn's
-            // time is only known to within the filler swing in progress: one ready that close is in the pick
-            let pick_eps = READY_EPS.max(self.data.tie_window);
+            // a random pick among equal priorities: play it as won by the predicted ability. When the
+            // turn's time is not exact, one ready within the tie window after it is in the pick
+            let pick_eps = if exact {
+                READY_EPS
+            } else {
+                READY_EPS.max(self.data.tie_window)
+            };
             if ties
                 && self.src(b).prio == self.src(index).prio
                 && allowed(self.src(index), stage)
@@ -271,6 +279,7 @@ impl NpcModel {
                 }
             }
             cursor += hold(self.src(b));
+            exact = true;
         }
         None
     }

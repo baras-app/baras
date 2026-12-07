@@ -227,6 +227,13 @@ fn slots<'a>(mut timers: Vec<(usize, &'a ReplayTimer, f32)>, t: f32) -> Vec<Slot
             }),
         }
     }
+    // a block is one shared timer: every bar in it shows the block's time
+    for slot in slots.iter_mut().filter(|slot| slot.rows.len() > 1) {
+        let time = slot.time();
+        for row in slot.rows.iter_mut().filter(|row| t < row.1.stop) {
+            row.2 = time;
+        }
+    }
     slots
 }
 

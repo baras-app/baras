@@ -132,6 +132,8 @@ pub struct ActiveTimer {
     /// The block the bar is shown in (0 = none): the boss's pool of equal-priority abilities ready
     /// together. The bar leaves it by its own cast (display only)
     pub block: u8,
+    /// Since when the bar's forecast has been far out of its block
+    pub(crate) away_since: Option<NaiveDateTime>,
 
     /// The shown bar's hold ran out (or its cast came): it ends
     over: bool,
@@ -205,6 +207,7 @@ impl ActiveTimer {
             tie_slot: None,
             tie: 0,
             block: 0,
+            away_since: None,
             over: false,
             dropped_at: None,
             shown_expiry_fired: false,
@@ -226,6 +229,7 @@ impl ActiveTimer {
         self.tie_slot = None;
         self.tie = 0;
         self.block = 0;
+        self.away_since = None;
         if let Some(shown) = &mut self.shown {
             shown.reset(event_timestamp, self.expires_at);
         }
