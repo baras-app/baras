@@ -513,10 +513,12 @@ is_kill_target = true
 [[boss.entities.hp_markers]]
 label = "Jump Up"
 hp_percent = 66.0
+conditions = [{ type = "phase_active", phase_ids = ["rc_sano_down"] }]
 
 [[boss.entities.hp_markers]]
 label = "Jump Up"
 hp_percent = 31.0
+conditions = [{ type = "phase_active", phase_ids = ["rc_sano_down"] }]
 
 [[boss.entities]]
 name = "Deer Jerker"
@@ -527,10 +529,12 @@ is_kill_target = true
 [[boss.entities.hp_markers]]
 label = "Jump Up"
 hp_percent = 66.0
+conditions = [{ type = "phase_active", phase_ids = ["rc_deron_down"] }]
 
 [[boss.entities.hp_markers]]
 label = "Jump Up"
 hp_percent = 31.0
+conditions = [{ type = "phase_active", phase_ids = ["rc_deron_down"] }]
 
 [[boss.entities]]
 name = "Kurse"
@@ -541,10 +545,12 @@ is_kill_target = true
 [[boss.entities.hp_markers]]
 label = "Jump Up"
 hp_percent = 66.0
+conditions = [{ type = "phase_active", phase_ids = ["rc_kurse_down"] }]
 
 [[boss.entities.hp_markers]]
 label = "Jump Up"
 hp_percent = 31.0
+conditions = [{ type = "phase_active", phase_ids = ["rc_kurse_down"] }]
 
 # -- Phases --
 [[boss.phases]]
