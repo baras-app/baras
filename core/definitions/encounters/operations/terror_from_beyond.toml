@@ -597,8 +597,17 @@ type = "effect_applied"
 effects = [3014543055781888, 3021651226656768]
 
 [boss.timer.cancel_trigger]
-type = "effect_removed"
-effects = [3014543055781888, 3021651226656768]
+type = "effect_applied"
+effects = [3014530170880000, 3021629751820288]
+
+[[boss.timer]]
+id = "dg_leech_mark_off"
+name = "Leech"
+trigger = { type = "effect_removed", effects = [3014543055781888, 3021651226656768] }
+conditions = [{ type = "timer_time_remaining", timer_id = "dg_leech", operator = "gte", value = 3.0 }]
+moves_timer = ["dg_leech"]
+duration_secs = 1.5
+difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "dg_wither"
@@ -1046,8 +1055,29 @@ duration_secs = 15.0
 color = [217, 76, 30, 255]
 icon_ability_id = 3012687629910016
 difficulties = ["veteran", "master"]
-trigger = { type = "ability_cast", abilities = [3012687629910016, 2953674779262976, 3012691924877312, 3012696219844608], source = { selector = ["Kephess"] } }
-cancel_trigger = { type = "phase_entered", phase_id = "kephess_cascade" }
+trigger = { type = "counter_reaches", counter_id = "overcharge_count", value = 1 }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "kephess_cascade" },
+  { type = "timer_started", timer_id = "kephess_overcharge_lb" },
+] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Overcharge.mp3"
+
+[[boss.timer]]
+id = "kephess_overcharge_lb"
+name = "Overcharge"
+duration_secs = 18.0
+window_gcds = 2
+color = [217, 76, 30, 255]
+icon_ability_id = 3012687629910016
+difficulties = ["veteran", "master"]
+trigger = { type = "counter_reaches", counter_id = "overcharge_count", value = 2 }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "phase_entered", phase_id = "kephess_cascade" },
+  { type = "timer_started", timer_id = "kephess_overcharge" },
+] }
 
 [boss.timer.audio]
 enabled = false
