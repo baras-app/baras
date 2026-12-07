@@ -1,0 +1,1008 @@
+# Bosses as shipped before the timer rework. Used instead of the boss in explosive_conflict.toml when
+# "Dynamic boss timers" is off (Settings, Boss Timers). Kept as shipped: do not edit for the new timers,
+# edit explosive_conflict.toml instead.
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Boss 1: Zorn & Toth
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "zorn_toth"
+parsely_slug = "toth-and-zorn"
+name = "Zorn & Toth"
+difficulties = ["story", "veteran", "master"]
+hold_combat_until_victory = true
+victory_trigger = { type = "entity_death", selector = ["Handler Murdok"] }
+map_pages = [
+    "explosive_conflict__map_denova_beach.webp",
+]
+
+[[boss.entities]]
+name = "Handler Murdok"
+ids = [2810922951245824, 2855809654456320, 2855813949423616, 2855818244390912]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities]]
+name = "Zorn"
+ids = [2788331423268864, 2857544821243904, 2860770341683200, 2861388816973824]
+is_boss = true
+single_instance = true
+is_kill_target = false
+
+[[boss.entities.hp_markers]]
+hp_percent = 90.0
+label = "Jump + Fearful"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_90"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 70.0
+label = "Jump + Fearful"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_70"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Jump"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_50"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 30.0
+label = "Jump + Fearful"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_30"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 10.0
+label = "Jump + Fearful"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_10"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Berserk + Baradium Toss"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_80"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Berserk + Baradium Toss"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_40"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 60.0
+label = "Ground Shatter + Shriek"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_60"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 20.0
+label = "Ground Shatter + Shriek"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_20"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 5.0
+label = "Soft Enrage"
+difficulties = ["veteran", "master"]
+conditions = [
+  { type = "counter_compare", counter_id = "zt_enraged_or_dead", operator = "eq", value = 0 },
+]
+
+[[boss.entities]]
+name = "Toth"
+ids = [2788335718236160, 2857549116211200, 2860766046715904, 2861384522006528]
+is_boss = true
+single_instance = true
+is_kill_target = false
+
+[[boss.entities.hp_markers]]
+hp_percent = 90.0
+label = "Jump + Fearful"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_90"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 70.0
+label = "Jump + Fearful"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_70"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Jump + Fearful"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_50"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 30.0
+label = "Jump + Fearful"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_30"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 10.0
+label = "Jump + Fearful"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_10"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Berserk + Baradium Toss"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_80"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Berserk + Baradium Toss"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_40"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 60.0
+label = "Ground Shatter + Shriek"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_60"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 20.0
+label = "Ground Shatter + Shriek"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "zorn_toth_below_20"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 5.0
+label = "Soft Enrage"
+difficulties = ["veteran", "master"]
+conditions = [
+  { type = "counter_compare", counter_id = "zt_enraged_or_dead", operator = "eq", value = 0 },
+]
+
+# Either beast dying or enraging ends the soft enrage window.
+[[boss.counters]]
+id = "zt_enraged_or_dead"
+name = "Enraged or Dead"
+increment_on = { type = "any_of", conditions = [
+  { type = "entity_death", selector = ["Zorn", "Toth"] },
+  { type = "effect_applied", effects = [
+    2832496571973632, 2832500866940928, 2832715615305728, 2832745680076800,
+    2857149684252672, 2857153979219968, 2857342957780992, 2857347252748288,
+    2860418154364928, 2860426744299520, 2860555593318400, 2860559888285696,
+    2877726872567808, 2877731167535104, 2877838541717504, 2877842836684800,
+  ] },
+] }
+reset_on = { type = "combat_end" }
+initial_value = 0
+
+[[boss.counters]]
+id = "zorn_toth_below_90"
+name = "HP Gate 90%"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "boss_hp_below"
+hp_percent = 90.0
+selector = ["Zorn", "Toth"]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "zorn_toth_below_80"
+name = "HP Gate 80%"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "boss_hp_below"
+hp_percent = 80.0
+selector = ["Zorn", "Toth"]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "zorn_toth_below_70"
+name = "HP Gate 70%"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "boss_hp_below"
+hp_percent = 70.0
+selector = ["Zorn", "Toth"]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "zorn_toth_below_60"
+name = "HP Gate 60%"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "boss_hp_below"
+hp_percent = 60.0
+selector = ["Zorn", "Toth"]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "zorn_toth_below_50"
+name = "HP Gate 50%"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "boss_hp_below"
+hp_percent = 50.0
+selector = ["Zorn", "Toth"]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "zorn_toth_below_40"
+name = "HP Gate 40%"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "boss_hp_below"
+hp_percent = 40.0
+selector = ["Zorn", "Toth"]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "zorn_toth_below_30"
+name = "HP Gate 30%"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "boss_hp_below"
+hp_percent = 30.0
+selector = ["Zorn", "Toth"]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "zorn_toth_below_20"
+name = "HP Gate 20%"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "boss_hp_below"
+hp_percent = 20.0
+selector = ["Zorn", "Toth"]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "zorn_toth_below_10"
+name = "HP Gate 10%"
+enabled = true
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "boss_hp_below"
+hp_percent = 10.0
+selector = ["Zorn", "Toth"]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.phases]]
+id = "zorn_toth_murdok"
+name = "Handler Murdok"
+
+[boss.phases.start_trigger]
+type = "npc_appears"
+selector = ["Handler Murdok"]
+
+[[boss.phases]]
+id = "zt_main"
+name = "Toth and Zorn"
+
+[boss.phases.start_trigger]
+type = "combat_start"
+
+[[boss.timer]]
+id = "zorn_toth_drouks_enrage"
+name = "Drouks Enrage"
+duration_secs = 310.0
+color = [200, 0, 0, 255]
+icon_ability_id = 2698025440903168
+difficulties = ["veteran", "master"]
+group_size = 8
+show_at_secs = 60.0
+
+[boss.timer.trigger]
+type = "combat_start"
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "zorn_toth_murdok"
+
+[[boss.timer]]
+id = "zorn_toth_drouks_enrage_16"
+name = "Drouks Enrage 16m"
+display_text = "Drouks Enrage"
+duration_secs = 320.0
+color = [200, 0, 0, 255]
+icon_ability_id = 2698025440903168
+difficulties = ["veteran", "master"]
+group_size = 16
+show_at_secs = 60.0
+
+[boss.timer.trigger]
+type = "combat_start"
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "zorn_toth_murdok"
+
+# -- Timers --
+[[boss.timer]]
+id = "zt_shriek"
+name = "Shriek"
+trigger = { type = "ability_cast", abilities = [
+  2792613505662976,
+  2857132504383488,
+  2860409564430336,
+  2877718282633216,
+] }
+duration_secs = 45
+color = [219, 100, 32, 255]
+icon_ability_id = 2857132504383753
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "zt_baradium_heave"
+name = "Baradium Heave"
+trigger = { type = "effect_applied", effects = [
+  2857300008108306,
+  2877804181979405,
+] }
+duration_secs = 13
+color = [219, 34, 32, 255]
+icon_ability_id = 2857295713140736
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "zt_ground_shatter"
+name = "Ground Shatter"
+trigger = { type = "effect_applied", effects = [
+  2857368727584768,
+  2877868606488576,
+] }
+duration_secs = 20
+color = [224, 24, 24, 255]
+icon_ability_id = 2857368727584768
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "zt_smash"
+name = "Smash"
+trigger = { type = "ability_cast", abilities = [
+  2917463909990400,
+  2917472499924992,
+] }
+duration_secs = 15
+color = [32, 219, 215, 255]
+difficulties = ["veteran", "master"]
+
+# -- Alerts (effects on local player) --
+[[boss.timer]]
+id = "zt_baradium_poisoning"
+name = "Baradium Poisoning"
+is_alert = true
+trigger = { type = "effect_applied", effects = [
+  3004561551786240,
+  3004587321590019,
+], target = "local_player" }
+alert_text = "Use Medpack!"
+color = [0, 255, 0, 255]
+icon_ability_id = 3004561551786240
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "zt_weakened"
+name = "Weakened"
+is_alert = true
+trigger = { type = "effect_applied", effects = [
+  2857132504383753,
+  2877718282633481,
+], target = "local_player" }
+alert_text = "Weakened"
+icon_ability_id = 2857132504383753
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "zt_fearful"
+name = "Fearful"
+is_alert = true
+trigger = { type = "effect_applied", effects = [
+  2792604915728664,
+  2857171159089412,
+  2860499758743812,
+  2877791297077508,
+], target = "local_player" }
+alert_text = "Fearful"
+color = [200, 0, 150, 255]
+icon_ability_id = 2857171159089412
+difficulties = ["veteran", "master"]
+
+# -- HP Threshold Alerts (Toth) --
+[[boss.timer]]
+id = "zt_jump"
+name = "Jump"
+is_alert = true
+trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 90.0, selector = [
+    "Toth",
+  ] },
+  { type = "boss_hp_below", hp_percent = 70.0, selector = [
+    "Toth",
+  ] },
+  { type = "boss_hp_below", hp_percent = 50.0, selector = [
+    "Toth",
+  ] },
+  { type = "boss_hp_below", hp_percent = 30.0, selector = [
+    "Toth",
+  ] },
+  { type = "boss_hp_below", hp_percent = 10.0, selector = [
+    "Toth",
+  ] },
+] }
+alert_text = "Jump"
+color = [130, 33, 224, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "zt_berserk"
+name = "Berserk"
+is_alert = true
+trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 80.0, selector = [
+    "Toth",
+  ] },
+  { type = "boss_hp_below", hp_percent = 40.0, selector = [
+    "Toth",
+  ] },
+] }
+alert_text = "Berserk"
+color = [214, 164, 19, 255]
+icon_ability_id = 2857325777911808
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "zt_shatter"
+name = "Shatter + Sonic"
+is_alert = true
+trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 60.0, selector = [
+    "Toth",
+  ] },
+  { type = "boss_hp_below", hp_percent = 20.0, selector = [
+    "Toth",
+  ] },
+] }
+alert_text = "Shatter + Sonic"
+color = [219, 36, 28, 255]
+icon_ability_id = 2857368727584768
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "zt_soft_enrage"
+name = "Soft Enrage"
+is_alert = true
+trigger = { type = "boss_hp_below", hp_percent = 5.0, selector = ["Toth"] }
+conditions = [
+  { type = "counter_compare", counter_id = "zt_enraged_or_dead", operator = "eq", value = 0 },
+]
+alert_text = "Soft Enrage"
+color = [219, 31, 28, 255]
+icon_ability_id = 2698025440903168
+difficulties = ["veteran", "master"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Boss 2: Firebrand & Stormcaller
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "firebrand_stormcaller"
+parsely_slug = "firebrand-and-stormcaller"
+name = "Firebrand & Stormcaller"
+difficulties = ["story", "veteran", "master"]
+map_pages = [
+    "explosive_conflict__map_denova_forest.webp",
+]
+
+[[boss.entities]]
+name = "Firebrand"
+ids = [2876434087411712, 2876459857215488, 2876481332051968, 2808827007205376]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Defensive Systems"
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "fs_defensive_systems_ct"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 60.0
+label = "Defensive Systems"
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "fs_defensive_systems_ct"
+operator = "lt"
+value = 2
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Defensive Systems"
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "fs_defensive_systems_ct"
+operator = "lt"
+value = 3
+
+[[boss.entities.hp_markers]]
+hp_percent = 20.0
+label = "Final Defensive Systems"
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "fs_defensive_systems_ct"
+operator = "lt"
+value = 4
+
+[[boss.entities]]
+name = "Stormcaller"
+ids = [2876438382379008, 2876464152182784, 2876485627019264, 2808831302172672]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Defensive Systems"
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "fs_defensive_systems_ct"
+operator = "lt"
+value = 1
+
+[[boss.entities.hp_markers]]
+hp_percent = 60.0
+label = "Defensive Systems"
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "fs_defensive_systems_ct"
+operator = "lt"
+value = 2
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Defensive Systems"
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "fs_defensive_systems_ct"
+operator = "lt"
+value = 3
+
+[[boss.entities.hp_markers]]
+hp_percent = 20.0
+label = "Final Defensive Systems"
+
+[[boss.entities.hp_markers.conditions]]
+type = "counter_compare"
+counter_id = "fs_defensive_systems_ct"
+operator = "lt"
+value = 4
+
+[[boss.counters]]
+id = "fs_defensive_systems_ct"
+name = "Defensive Systems"
+increment_on = { type = "phase_entered", phase_id = "fs_shield" }
+reset_on = { type = "combat_end" }
+initial_value = 0
+
+# -- Phases --
+[[boss.phases]]
+id = "fs_tanks"
+name = "Tanks"
+conditions = [
+  { type = "counter_compare", counter_id = "fs_defensive_systems_ct", operator = "lte", value = 3 },
+]
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "phase_ended", phase_id = "fs_shield" },
+] }
+
+[[boss.phases]]
+id = "fs_shield"
+name = "Defensive Systems"
+trigger = { type = "effect_applied", effects = [
+  2816089796902912,
+  2876958073421824,
+  2876962368389120,
+  2876717555253248,
+] }
+end_trigger = { type = "effect_removed", effects = [
+  2816089796902912,
+  2876958073421824,
+  2876962368389120,
+  2876717555253248,
+] }
+
+[[boss.phases]]
+id = "fs_burn"
+name = "Burn"
+conditions = [
+  { type = "counter_compare", counter_id = "fs_defensive_systems_ct", operator = "eq", value = 4 },
+]
+trigger = { type = "phase_ended", phase_id = "fs_shield" }
+
+[[boss.phases]]
+id = "fs_soft_enrage"
+name = "Soft Enrage"
+trigger = { type = "counter_reaches", counter_id = "fs_defensive_systems_ct", operator = "eq", value = 5 }
+
+[[boss.timer]]
+id = "firebrand_stormcaller_enrage"
+name = "Enrage"
+duration_secs = 380.0
+color = [200, 0, 0, 255]
+icon_ability_id = 2698025440903168
+difficulties = ["veteran", "master"]
+group_size = 8
+show_at_secs = 60.0
+
+[boss.timer.trigger]
+type = "combat_start"
+
+[[boss.timer]]
+id = "firebrand_stormcaller_enrage_16"
+name = "Enrage 16m"
+display_text = "Enrage"
+duration_secs = 460.0
+color = [200, 0, 0, 255]
+icon_ability_id = 2698025440903168
+difficulties = ["veteran", "master"]
+group_size = 16
+show_at_secs = 60.0
+
+[boss.timer.trigger]
+type = "combat_start"
+
+# -- Challenges --
+[[boss.challenges]]
+id = "fs_shield_dps"
+name = "Shield DPS"
+metric = "damage"
+personal_best = false
+color = [100, 210, 237, 255]
+columns = "total_only"
+
+[[boss.challenges.conditions]]
+type = "target"
+
+[boss.challenges.conditions.match]
+selector = [
+  2876425497477120,
+  2876429792444416,
+  2876477037084672,
+  2876489921986560,
+]
+
+# -- Combat Start Timers (initial cooldowns) --
+[[boss.timer]]
+id = "fs_firebrand_cleave_cs"
+name = "Firebrand Cleave"
+trigger = { type = "combat_start" }
+duration_secs = 10
+color = [224, 34, 29, 255]
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "fs_storm_cleave_cs"
+name = "Stormcaller Cleave"
+trigger = { type = "combat_start" }
+duration_secs = 5
+color = [117, 33, 224, 255]
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "fs_targeted_missile_cs"
+name = "Targeted Missile"
+trigger = { type = "combat_start" }
+duration_secs = 15
+color = [255, 200, 0, 255]
+icon_ability_id = 2876648835776790
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "fs_incinerate_armor_cs"
+name = "Incinerate Armor"
+icon_ability_id = 2876661720678400
+trigger = { type = "combat_start" }
+duration_secs = 22
+color = [219, 94, 32, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "fs_double_destruction_cs"
+name = "Double Destruction"
+icon_ability_id = 2876691785449472
+trigger = { type = "combat_start" }
+duration_secs = 15
+color = [23, 197, 209, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "firebrand_stormcaller_targeted_by_missile"
+name = "Targeted By Missile"
+is_alert = true
+color = [255, 200, 0, 255]
+icon_ability_id = 2876648835776790
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [2876648835776790, 2876824929435929]
+source = "boss"
+target = "local_player"
+
+# -- Ability Timers (refresh on cast) --
+[[boss.timer]]
+id = "fs_double_destruction_ps"
+name = "Double Destruction Phase Start"
+display_text = "Double Destruction"
+icon_ability_id = 2876691785449472
+trigger = { type = "phase_ended", phase_id = "fs_shield" }
+duration_secs = 15
+color = [153, 193, 241, 255]
+difficulties = ["veteran", "master"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_firebrand_cleave"
+name = "Firebrand Cleave"
+trigger = { type = "ability_cast", abilities = [
+  2814625213054976,
+  2876653130743808,
+  2876829224402944,
+  2876833519370240,
+] }
+duration_secs = 10
+color = [224, 25, 24, 255]
+difficulties = ["story", "veteran", "master"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_densive_systems"
+name = "Defensive Systems"
+icon_ability_id = 2876717555253248
+trigger = { type = "effect_applied", effects = [
+  2816089796902912,
+  2876717555253248,
+  2876958073421824,
+  2876962368389120,
+] }
+color = [0, 110, 255, 255]
+can_refresh = false
+difficulties = ["story", "veteran", "master"]
+duration_secs = 25
+
+[[boss.timer]]
+id = "fs_storm_cleave"
+name = "Stormcaller Cleave"
+trigger = { type = "ability_cast", abilities = [
+  2814629508022272,
+  2876687490482176,
+  2876897943879680,
+  2876902238846976,
+] }
+duration_secs = 10
+color = [117, 33, 224, 255]
+difficulties = ["story", "veteran", "master"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_targeted_missile"
+name = "Targeted Missile"
+trigger = { type = "ability_cast", abilities = [
+  2819358267015168,
+  2876648835776512,
+  2876820634468352,
+  2876824929435648,
+] }
+duration_secs = 16
+color = [255, 200, 0, 255]
+icon_ability_id = 2876648835776790
+difficulties = ["story", "veteran", "master"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_incinerate_armor_ps"
+name = "Incinerate Armor Phase Start"
+display_text = "Incinerate Armor"
+trigger = { type = "phase_ended", phase_id = "fs_shield" }
+icon_ability_id = 2876661720678400
+duration_secs = 26
+color = [219, 94, 32, 255]
+difficulties = ["veteran", "master"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_incinerate_armor"
+name = "Incinerate Armor"
+trigger = { type = "ability_cast", abilities = [
+  2876661720678400,
+  2876850699239424,
+] }
+icon_ability_id = 2876661720678400
+duration_secs = 46
+color = [219, 94, 32, 255]
+difficulties = ["master"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_incinerate_armor_vm"
+name = "Incinerate Armor"
+trigger = { type = "ability_cast", abilities = [
+  2876661720678400,
+  2876850699239424,
+] }
+icon_ability_id = 2876661720678400
+duration_secs = 49
+color = [219, 94, 32, 255]
+difficulties = ["veteran"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_double_destruction"
+name = "Double Destruction"
+icon_ability_id = 2876691785449472
+trigger = { type = "ability_cast", abilities = [
+  2876691785449472,
+  2876910828781568,
+] }
+duration_secs = 20
+color = [23, 197, 209, 255]
+difficulties = ["master"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_double_destruction_vm"
+name = "Double Destruction"
+icon_ability_id = 2876691785449472
+trigger = { type = "ability_cast", abilities = [
+  2876691785449472,
+  2876910828781568,
+] }
+duration_secs = 30
+color = [23, 197, 209, 255]
+difficulties = ["veteran"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
