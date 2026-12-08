@@ -96,6 +96,15 @@ pub(crate) fn fold_prefs_for_export(
             let Some(pref) = prefs.get(&boss_timer_key(&boss.area_name, &boss.name, &timer.id)) else {
                 continue;
             };
+            let mut with_pref = timer.clone();
+            apply_for_export(pref, &mut with_pref);
+            let in_export = exported
+                .iter()
+                .any(|b| b.id == boss.id && b.timers.iter().any(|t| t.id == timer.id));
+            // a preference that changes nothing would ship a copy that pins the timer on older builds
+            if with_pref == *timer && !in_export {
+                continue;
+            }
             let entry = match exported.iter().position(|b| b.id == boss.id) {
                 Some(i) => &mut exported[i],
                 None => {
@@ -109,11 +118,7 @@ pub(crate) fn fold_prefs_for_export(
             };
             match entry.timers.iter_mut().find(|t| t.id == timer.id) {
                 Some(copy) => apply_for_export(pref, copy),
-                None => {
-                    let mut t = timer.clone();
-                    apply_for_export(pref, &mut t);
-                    entry.timers.push(t);
-                }
+                None => entry.timers.push(with_pref),
             }
         }
     }

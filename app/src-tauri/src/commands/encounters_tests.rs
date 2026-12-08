@@ -120,6 +120,24 @@ fn export_includes_preferences_of_bundled_timers() {
 }
 
 #[test]
+fn export_skips_preferences_that_change_nothing() {
+    let bundled = bundled_bosses("export_noop");
+    let t = &bundled[0].timers[0];
+    let mut prefs = TimerPreferences::new();
+    prefs.set(
+        key(),
+        TimerPreference {
+            enabled: Some(t.enabled),
+            audio_enabled: Some(t.audio.enabled),
+            ..Default::default()
+        },
+    );
+    let mut exported = Vec::new();
+    fold_prefs_for_export(&mut exported, &bundled, &prefs, None);
+    assert!(exported.is_empty());
+}
+
+#[test]
 fn import_cosmetic_only_sets_prefs_without_custom_copy() {
     let bundled = bundled_bosses("import_cosmetic");
     let mut imported = bundled.clone();
