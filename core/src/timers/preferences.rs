@@ -6,7 +6,7 @@
 //! is, so timer fixes reach every player and their setup carries over. Anything structural
 //! (triggers, durations, windows) still lives on the definition.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -114,15 +114,15 @@ impl TimerPreference {
 pub struct TimerPreferences {
     /// Timer preferences by key
     #[serde(default)]
-    pub timers: HashMap<String, TimerPreference>,
+    pub timers: BTreeMap<String, TimerPreference>,
 
     /// Phase preferences by key (same key format as timers: `area.boss.phase_id`)
-    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub phases: HashMap<String, PhasePreference>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub phases: BTreeMap<String, PhasePreference>,
 
     /// Counter preferences by key (same key format as timers: `area.boss.counter_id`)
-    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub counters: HashMap<String, CounterPreference>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub counters: BTreeMap<String, CounterPreference>,
 }
 
 impl TimerPreferences {

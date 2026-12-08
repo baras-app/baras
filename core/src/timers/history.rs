@@ -5,7 +5,7 @@
 //! shipped version was not edited by the player (it predates a timer fix), and a cosmetic value equal
 //! to any shipped value is an old bundled default, not a preference.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -78,14 +78,14 @@ pub struct TimerVersions {
     #[serde(default)]
     pub structure: Vec<u64>,
     #[serde(default)]
-    pub cosmetic: HashMap<String, Vec<u64>>,
+    pub cosmetic: BTreeMap<String, Vec<u64>>,
 }
 
 /// Shipped versions of every bundled boss timer, keyed `boss_id/timer_id`
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TimerHistory {
     #[serde(default)]
-    pub timers: HashMap<String, TimerVersions>,
+    pub timers: BTreeMap<String, TimerVersions>,
 }
 
 fn key(boss_id: &str, timer_id: &str) -> String {
