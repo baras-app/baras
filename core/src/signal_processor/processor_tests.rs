@@ -610,6 +610,7 @@ fn test_bestia_complete_encounter() {
         .map(|bt| TimerDefinition {
             id: bt.id.clone(),
             name: bt.name.clone(),
+            own_name: bt.name.clone(),
             enabled: bt.enabled,
             trigger: bt.trigger.clone(),
             duration_secs: bt.duration_secs,

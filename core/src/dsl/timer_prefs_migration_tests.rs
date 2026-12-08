@@ -147,6 +147,24 @@ fn cosmetic_only_copy_removed_and_prefs_set() {
 }
 
 #[test]
+fn display_text_alert_on_and_offset_copy_removed_and_prefs_set() {
+    let f = Fixture::new(
+        "label",
+        &boss(&timer(
+            "t",
+            "display_text = \"Mine\"\nalert_on = \"on_expire\"\naudio = { offset = 3 }",
+        )),
+    );
+    let report = f.run(&f.history(&[]), false);
+    assert!(f.custom_timer_ids().is_empty());
+    let pref = f.pref().unwrap();
+    assert_eq!(pref.display_text.as_deref(), Some("Mine"));
+    assert_eq!(pref.alert_on, Some(baras_types::AlertTrigger::OnExpire));
+    assert_eq!(pref.audio_offset, Some(3));
+    assert!(report.pinned.is_empty());
+}
+
+#[test]
 fn structural_copy_kept_untouched() {
     let custom = boss(&timer(
         "t",

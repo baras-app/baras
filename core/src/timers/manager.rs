@@ -884,11 +884,11 @@ impl TimerManager {
 
         // Determine if we should fire an alert on start
         let should_alert_on_start =
-            !role_hidden && (def.is_alert || matches!(def.alert_on, baras_types::AlertTrigger::OnApply));
+            !role_hidden && (def.is_alert || matches!(look.alert_on, baras_types::AlertTrigger::OnApply));
 
         // Fire start alert if needed (instant alerts always fire, or alert_on == OnApply)
         if should_alert_on_start {
-            let raw_text = look.alert_text.as_deref().unwrap_or(&def.name);
+            let raw_text = look.alert_text.as_deref().unwrap_or(&look.name);
             let text = self.format_alert_text(raw_text, trigger_context.as_ref());
             // For instant alerts, audio fires with the alert since there's no timer lifecycle.
             // For regular timers, audio fires independently via offset/countdown/expiration,
@@ -900,7 +900,7 @@ impl TimerManager {
             };
             self.fired_alerts.push(FiredAlert {
                 id: def.id.clone(),
-                name: def.name.clone(),
+                name: look.name.clone(),
                 text,
                 color: Some(color),
                 timestamp,
@@ -944,17 +944,17 @@ impl TimerManager {
         let audio_with_prefs = crate::dsl::AudioConfig {
             enabled: audio_enabled,
             file: audio_file,
-            offset: def.audio.offset,
+            offset: look.audio_offset,
             countdown_start: look.countdown_start,
             countdown_voice: look.countdown_voice.clone(),
             alert_text: def.audio.alert_text.clone(),
         };
 
         // Create new timer
-        let alert_on_expire = matches!(def.alert_on, baras_types::AlertTrigger::OnExpire);
+        let alert_on_expire = matches!(look.alert_on, baras_types::AlertTrigger::OnExpire);
         let mut timer = ActiveTimer::new(
             def.id.clone(),
-            self.format_alert_text(&def.name, trigger_context.as_ref()),
+            self.format_alert_text(&look.name, trigger_context.as_ref()),
             target_id,
             timestamp,
             Duration::from_secs_f32(def.duration_secs),
@@ -969,7 +969,7 @@ impl TimerManager {
             alert_on_expire,
             look.alert_text,
             look.alert_countdown_secs
-                .filter(|_| matches!(def.alert_on, baras_types::AlertTrigger::Countdown)),
+                .filter(|_| matches!(look.alert_on, baras_types::AlertTrigger::Countdown)),
             role_hidden,
             trigger_context,
         );

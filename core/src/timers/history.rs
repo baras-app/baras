@@ -29,7 +29,7 @@ pub fn stable_hash(value: &Value) -> u64 {
 
 /// The timer's preference values by field name (`COSMETIC_FIELDS`, plus `enabled` and
 /// `audio_enabled`), as JSON
-pub fn preference_values(t: &BossTimerDefinition) -> [(&'static str, Value); 11] {
+pub fn preference_values(t: &BossTimerDefinition) -> [(&'static str, Value); 15] {
     let v = |x: serde_json::Result<Value>| x.unwrap_or(Value::Null);
     [
         ("audio_file", v(serde_json::to_value(&t.audio.file))),
@@ -41,6 +41,10 @@ pub fn preference_values(t: &BossTimerDefinition) -> [(&'static str, Value); 11]
         ("icon_ability_id", v(serde_json::to_value(t.icon_ability_id))),
         ("show_at_secs", v(serde_json::to_value(t.show_at_secs))),
         ("display_targets", v(serde_json::to_value(&t.display_targets))),
+        ("display_text", v(serde_json::to_value(&t.display_text))),
+        ("alert_on", v(serde_json::to_value(t.alert_on))),
+        ("audio_offset", v(serde_json::to_value(t.audio.offset))),
+        ("note", v(serde_json::to_value(&t.note))),
         ("enabled", Value::Bool(t.enabled)),
         ("audio_enabled", Value::Bool(t.audio.enabled)),
     ]
@@ -59,6 +63,10 @@ pub fn structural_hash(t: &BossTimerDefinition) -> u64 {
     t.icon_ability_id = None;
     t.show_at_secs = 0.0;
     t.display_targets.clear();
+    t.display_text = None;
+    t.alert_on = Default::default();
+    t.audio.offset = 0;
+    t.note = None;
     t.enabled = true;
     t.roles.clear();
     stable_hash(&serde_json::to_value(&t).unwrap_or(Value::Null))

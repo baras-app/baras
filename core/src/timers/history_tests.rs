@@ -70,3 +70,15 @@ fn shipped_enabled_matches() {
     assert!(!shipped("enabled", serde_json::json!(true)));
     assert!(shipped("audio_enabled", serde_json::json!(false)));
 }
+
+#[test]
+fn structure_ignores_display_text_alert_on_and_audio_offset() {
+    let a = timer("display_text = \"Short\"\nalert_on = \"on_expire\"\naudio = { offset = 3 }");
+    assert_eq!(structural_hash(&a), structural_hash(&timer("")));
+    assert_eq!(structural_hash(&timer("note = \"x\"")), structural_hash(&timer("")));
+    let mut history = TimerHistory::default();
+    history.add("boss", &a);
+    assert!(history.is_shipped_value("boss", "t", "display_text", &serde_json::json!("Short")));
+    assert!(history.is_shipped_value("boss", "t", "alert_on", &serde_json::json!("on_expire")));
+    assert!(history.is_shipped_value("boss", "t", "audio_offset", &serde_json::json!(3)));
+}

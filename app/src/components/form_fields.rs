@@ -76,10 +76,14 @@ pub fn TextField(
 
 /// Free-text note about the entry, kept with it and shown in the editor only
 #[component]
-pub fn NoteField(value: Option<String>, on_input: EventHandler<Option<String>>) -> Element {
+pub fn NoteField(
+    value: Option<String>,
+    #[props(default)] mark: Option<Element>,
+    on_input: EventHandler<Option<String>>,
+) -> Element {
     let text = value.unwrap_or_default();
     rsx! {
-        Field { label: "Note", help: "A note for whoever edits this next. Shown in the editor only, never in game.", top: true,
+        Field { label: "Note", help: "A note for whoever edits this next. Shown in the editor only, never in game.", top: true, mark,
             textarea {
                 class: "field-note",
                 rows: "2",

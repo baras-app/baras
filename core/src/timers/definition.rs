@@ -44,6 +44,10 @@ pub struct TimerDefinition {
     /// Display name shown in overlays
     pub name: String,
 
+    /// The definition's own name, shown when a player clears the display text
+    #[serde(default)]
+    pub own_name: String,
+
     /// Whether this timer is currently enabled
     #[serde(default = "crate::serde_defaults::default_true")]
     pub enabled: bool,

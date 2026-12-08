@@ -16,6 +16,7 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
     TimerDefinition {
         id: id.to_string(),
         name: name.to_string(),
+        own_name: name.to_string(),
         trigger,
         duration_secs: duration,
         is_alert: false,
@@ -1655,10 +1656,16 @@ fn started_timer_uses_preference_look() {
             color: Some([0, 0, 255, 255]),
             show_at_secs: Some(5.0),
             audio_file: Some("b.mp3".into()),
+            display_text: Some("Mine".into()),
+            alert_on: Some(baras_types::AlertTrigger::OnExpire),
+            audio_offset: Some(4),
             ..Default::default()
         },
     );
     let mine = run(prefs);
+    assert_eq!(mine.name, "Mine");
+    assert!(mine.alert_on_expire);
+    assert_eq!(mine.audio_offset, 4);
     assert_eq!(mine.color, [0, 0, 255, 255]);
     assert_eq!(mine.show_at_secs, 5.0);
     assert!(mine.show_at_from_pref);

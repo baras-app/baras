@@ -189,7 +189,7 @@ pub(super) fn TimerEditForm(
             div { class: "edit-grid form-grid-2",
                 // Left: what it is, how it shows and announces itself
                 div { class: "edit-grid-left",
-                    BasicsCard { draft, timer_id: timer.id.clone() }
+                    BasicsCard { draft, timer_id: timer.id.clone(), prefs: prefs.clone() }
                     DisplayCard { draft, prefs: prefs.clone() }
                     AlertSoundCard { draft, prefs: prefs.clone() }
                 }
@@ -197,7 +197,7 @@ pub(super) fn TimerEditForm(
                 div { class: "edit-grid-right",
                     TriggerCard { draft, encounter_data: encounter_data.clone() }
                     if !d.is_alert {
-                        TimingCard { draft, all_timers: all_timers.clone(), had_chain: timer.chains_to.is_some(), prefs: prefs.clone() }
+                        TimingCard { draft, all_timers: all_timers.clone(), had_chain: timer.chains_to.is_some() }
                         DynamicTimerCard { draft }
                     }
                 }

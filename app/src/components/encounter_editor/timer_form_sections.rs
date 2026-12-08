@@ -28,7 +28,7 @@ fn timer_targets() -> impl Iterator<Item = TimerDisplayTarget> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[component]
-pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: String) -> Element {
+pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: String, prefs: PrefFields) -> Element {
     let d = draft.read().clone();
     rsx! {
         FormCard { icon: "fa-tag", title: "Basics",
@@ -77,7 +77,7 @@ pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: Strin
                     " Disabling a timer may break phases, counters, or other timers that depend on it."
                 }
             }
-            NoteField { value: d.note.clone(), on_input: move |v| draft.write().note = v }
+            NoteField { value: d.note.clone(), mark: prefs.mark(&["note"]), on_input: move |v| draft.write().note = v }
         }
     }
 }
@@ -161,7 +161,21 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFie
                     help: DISPLAY_TEXT_HELP,
                     value: d.display_text.clone().unwrap_or_default(),
                     placeholder: "(defaults to name)",
+                    mark: prefs.mark(&["display_text"]),
                     on_input: move |v: String| draft.write().display_text = (!v.is_empty()).then_some(v),
+                }
+                NumberField {
+                    label: "Show at",
+                    mark: prefs.mark(&["show_at_secs"]),
+                    help: "Only show the timer when this many seconds remain. 0 = always visible",
+                    value: d.show_at_secs.to_string(),
+                    unit: "sec remaining",
+                    min: "0",
+                    max: d.duration_secs.to_string(),
+                    on_input: move |v: String| if let Ok(v) = v.parse::<f32>() {
+                        let mut d = draft.write();
+                        d.show_at_secs = v.min(d.duration_secs).max(0.0);
+                    },
                 }
             }
             Field { label: "Color", mark: prefs.mark(&["color"]),
@@ -219,7 +233,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                     span { class: "field-unit", "On trigger (instant)" }
                 }
             } else {
-                Field { label: "Alert On", help: "When to show the alert text: on timer start, on timer end, or never",
+                Field { label: "Alert On", help: "When to show the alert text: on timer start, on timer end, or never", mark: prefs.mark(&["alert_on"]),
                     select {
                         value: "{timer_alert_label(&d.alert_on)}",
                         onchange: move |e| {
@@ -267,7 +281,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                     SoundPicker { value: d.audio.file.clone(), on_change: move |v| draft.write().audio.file = v, mark: prefs.mark(&["audio_file"]) }
                     // Audio timing options (only for countdown timers)
                     if !d.is_alert {
-                        Field { label: "Audio Offset", help: "When to play the sound relative to timer expiration",
+                        Field { label: "Audio Offset", help: "When to play the sound relative to timer expiration", mark: prefs.mark(&["audio_offset"]),
                             select {
                                 value: "{d.audio.offset}",
                                 onchange: move |e| if let Ok(v) = e.value().parse::<u8>() { draft.write().audio.offset = v },
@@ -309,7 +323,6 @@ pub(super) fn TimingCard(
     mut draft: Signal<BossTimerDefinition>,
     all_timers: Vec<BossTimerDefinition>,
     had_chain: bool,
-    prefs: PrefFields,
 ) -> Element {
     let d = draft.read().clone();
     let chains_to = d.chains_to.clone().unwrap_or_default();
@@ -336,19 +349,6 @@ pub(super) fn TimingCard(
                 unit: "sec",
                 min: "0",
                 on_input: move |v: String| draft.write().retrigger_lockout_secs = v.parse::<f32>().ok().filter(|&v| v > 0.0),
-            }
-            NumberField {
-                label: "Show at",
-                mark: prefs.mark(&["show_at_secs"]),
-                help: "Only show the timer when this many seconds remain. 0 = always visible",
-                value: d.show_at_secs.to_string(),
-                unit: "sec remaining",
-                min: "0",
-                max: d.duration_secs.to_string(),
-                on_input: move |v: String| if let Ok(v) = v.parse::<f32>() {
-                    let mut d = draft.write();
-                    d.show_at_secs = v.min(d.duration_secs).max(0.0);
-                },
             }
             NumberField {
                 label: "Repeats",

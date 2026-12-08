@@ -58,6 +58,10 @@ fn apply_to_reproduces_the_edit() {
     edited.audio.countdown_start = 3;
     edited.audio.countdown_voice = Some("Bob".into());
     edited.display_targets = vec![crate::timers::TimerDisplayTarget::TimersB];
+    edited.display_text = Some("Short".into());
+    edited.alert_on = baras_types::AlertTrigger::OnExpire;
+    edited.audio.offset = 4;
+    edited.note = Some("mine".into());
     let pref = TimerPreference::from_diff(&base, &edited);
     let mut applied = base.clone();
     pref.apply_to(&mut applied);
@@ -102,4 +106,47 @@ fn look_prefers_preference_over_definition() {
     assert_eq!(look.show_at_secs, 5.0);
     assert!(look.show_at_from_pref);
     assert_eq!(look.audio_file, None, "an explicit empty sound means no sound");
+}
+
+#[test]
+fn cleared_display_text_round_trips() {
+    let base = timer("display_text = \"Short\"");
+    let mut edited = base.clone();
+    edited.display_text = None;
+    let pref = TimerPreference::from_diff(&base, &edited);
+    assert_eq!(pref.display_text.as_deref(), Some(""));
+    let mut applied = base.clone();
+    pref.apply_to(&mut applied);
+    assert_eq!(applied.display_text, None);
+}
+
+#[test]
+fn look_carries_name_alert_on_and_audio_offset() {
+    let mut prefs = TimerPreferences::new();
+    let def = timer("display_text = \"Short\"\nalert_on = \"on_apply\"\naudio = { offset = 2 }")
+        .to_timer_definition(1, "Area", "Boss", "boss");
+    let look = prefs.look(&def);
+    assert_eq!(look.name, "Short");
+    assert_eq!(look.alert_on, baras_types::AlertTrigger::OnApply);
+    assert_eq!(look.audio_offset, 2);
+
+    let key = TimerPreferences::key_for_definition(&def);
+    let pref = |text: &str| TimerPreference {
+        display_text: Some(text.into()),
+        alert_on: Some(baras_types::AlertTrigger::Countdown),
+        audio_offset: Some(5),
+        ..Default::default()
+    };
+    prefs.set(key.clone(), pref("Mine"));
+    let look = prefs.look(&def);
+    assert_eq!(look.name, "Mine");
+    assert_eq!(look.alert_on, baras_types::AlertTrigger::Countdown);
+    assert_eq!(look.audio_offset, 5);
+
+    prefs.set(key, pref(""));
+    assert_eq!(
+        prefs.look(&def).name,
+        "T",
+        "a cleared display text shows the timer's own name"
+    );
 }

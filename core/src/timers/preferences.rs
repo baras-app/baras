@@ -52,7 +52,7 @@ impl CounterPreference {
 
 /// Individual timer preference overrides.
 /// All fields are optional - only set fields override the definition. An explicit "none" is written
-/// as an empty string (sound, voice, alert text), `0` (icon) or `0.0` (alert countdown).
+/// as an empty string (sound, voice, alert text, display text, note), `0` (icon) or `0.0` (alert countdown).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct TimerPreference {
     /// Override enabled state
@@ -87,6 +87,15 @@ pub struct TimerPreference {
     pub show_at_secs: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_targets: Option<Vec<super::TimerDisplayTarget>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alert_on: Option<baras_types::AlertTrigger>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_offset: Option<u8>,
+    /// Editor-only: never read by a running timer
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 impl TimerPreference {
