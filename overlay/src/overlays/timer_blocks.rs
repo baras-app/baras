@@ -12,7 +12,7 @@ use crate::widgets::IconBarRow;
 const TAB_GAP: f32 = 3.0;
 /// Space each side of the tab's text, before scale
 const TAB_PAD: f32 = 5.0;
-/// Text on a tab: dark on the light (text-colour) fill
+/// Text on a tab: dark on the grey (darkened text-colour) fill
 const TAB_TEXT: [u8; 4] = [17, 17, 17, 255];
 /// Where a line of text sits below its centre, as a share of its size
 const BASELINE_DROP: f32 = 0.35;

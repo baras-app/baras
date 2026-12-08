@@ -2903,7 +2903,7 @@ details[open] .collapsible-summary::before {
   width: 4rem;
   height: 1.6rem;
   padding: 2px;
-  border: 2px solid var(--text-primary);
+  border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
 }
 
@@ -2912,7 +2912,7 @@ details[open] .collapsible-summary::before {
   align-items: center;
   padding: 0 var(--space-xs);
   border-radius: var(--radius-sm);
-  background: var(--text-primary);
+  background: var(--text-muted);
   color: var(--bg-dark);
   font-family: var(--font-mono);
   font-size: 0.75rem;

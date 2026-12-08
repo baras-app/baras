@@ -110,6 +110,8 @@ const GROUP_PAD: f32 = 1.0;
 const BLOCK_BORDER_WIDTH: f32 = 1.0;
 /// The block outline stays quiet: the countdown tab carries the block
 const BLOCK_OUTLINE_OPACITY: f32 = 0.4;
+/// The countdown tab: the text colour darkened to a muted grey, so a block never outshines other bars
+const BLOCK_TAB_DARKEN: f32 = 0.4;
 const BLOCK_INNER_OPACITY: f32 = 0.2;
 /// An unsorted list has no blocks (their bars are not together): every bar keeps its own countdown
 fn unblock(entries: &mut [TimerEntry]) {
@@ -394,7 +396,7 @@ impl TimerOverlay {
                 (time, w)
             })
             .collect();
-        let outline = font_color;
+        let tab_color = darken_color(font_color, BLOCK_TAB_DARKEN);
         let mut ring_color = font_color;
         ring_color.apply_opacity(BLOCK_OUTLINE_OPACITY);
         for (i, entry) in visible.iter().enumerate() {
@@ -463,7 +465,7 @@ impl TimerOverlay {
                     let (gx, gy, gw, gh) = ring;
                     self.frame
                         .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, ring_color);
-                    draw_tab(&mut self.frame, tab, radius, outline, &tabs[k].0, font_size);
+                    draw_tab(&mut self.frame, tab, radius, tab_color, &tabs[k].0, font_size);
                 }
                 // a tied bar whose partners are not shown
                 None if entry.tie != 0 => {
