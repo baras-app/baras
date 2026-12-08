@@ -4,7 +4,7 @@
 //! platform-specific Default implementation and persistence for AppConfig.
 
 use super::error::ConfigError;
-use super::profile_store;
+use super::{parsely_credentials, profile_store};
 use baras_types::ProfileMatch;
 use std::path::Path;
 
@@ -54,10 +54,13 @@ fn default_log_directory() -> String {
 
 /// Write `cfg` as confy's TOML, atomically: a crash mid-save keeps the old
 /// file instead of leaving a truncated one. Profiles and the live overlay
-/// settings live in profile files, not here (unless moving them there failed). Unchanged bytes skip the write.
+/// settings live in profile files, not here (unless moving them there failed). Parsely credentials
+/// go to `.parsely` first, so they are never dropped from disk. Unchanged bytes skip the write.
 pub fn write_config(path: &Path, cfg: &AppConfig) -> Result<(), ConfigError> {
+    parsely_credentials::write(path, &cfg.parsely)?;
     let to_io = |e: toml::ser::Error| ConfigError::Write(std::io::Error::other(e));
     let mut table = toml::Table::try_from(cfg).map_err(to_io)?;
+    parsely_credentials::strip(&mut table);
     if !cfg.profiles_pending_migration {
         table.remove("profiles");
         table.remove("overlay_settings");
@@ -152,6 +155,9 @@ impl AppConfigExt for AppConfig {
                     config.display.theme = "light".into();
                 }
                 config.parsely.migrate_legacy();
+                if let Ok(p) = &path {
+                    parsely_credentials::load(&mut config.parsely, &raw, p);
+                }
                 config.overlay_settings.migrate_legacy();
                 for profile in &mut config.profiles {
                     profile.settings.migrate_legacy();
@@ -169,6 +175,13 @@ impl AppConfigExt for AppConfig {
             && let Err(e) = super::config_migrate::load_profiles(&mut config, &raw, &dir, config_path)
         {
             tracing::error!("Failed to set up overlay profiles in {}: {e}", dir.display());
+        }
+        // One-time move of the Parsely credentials out of config.toml
+        if let Ok(config_path) = &path
+            && parsely_credentials::in_config(&raw)
+            && let Err(e) = write_config(config_path, &config)
+        {
+            tracing::error!("Failed to move Parsely credentials out of config.toml: {e}");
         }
         config
     }

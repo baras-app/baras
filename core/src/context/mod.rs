@@ -7,6 +7,7 @@ mod failed_scans;
 mod interner;
 mod log_files;
 mod onedrive;
+mod parsely_credentials;
 mod parser;
 mod profile_context;
 mod profile_resolve;
