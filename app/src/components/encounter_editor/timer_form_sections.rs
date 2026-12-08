@@ -92,7 +92,7 @@ pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: Strin
 pub(super) struct PrefFields {
     pub active: bool,
     pub fields: Vec<String>,
-    pub on_reset: EventHandler<&'static str>,
+    pub on_reset: EventHandler<&'static [&'static str]>,
 }
 
 impl PrefFields {
@@ -117,7 +117,7 @@ impl PrefFields {
                     button {
                         class: "btn btn-ghost btn-xs",
                         title: "Use the built-in value",
-                        onclick: move |_| for f in fields { on_reset.call(f) },
+                        onclick: move |_| on_reset.call(fields),
                         i { class: "fa-solid fa-rotate-left" }
                     }
                 }

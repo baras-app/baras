@@ -978,19 +978,23 @@ pub async fn take_timer_prefs_notice() -> Option<crate::types::TimerPrefsNotice>
     from_js(invoke("take_timer_prefs_notice", JsValue::NULL).await)
 }
 
-/// Drop one cosmetic preference of a bundled timer (a `COSMETIC_FIELDS` name)
-pub async fn reset_timer_preference_field(
+/// Drop cosmetic preferences of a bundled timer (`COSMETIC_FIELDS` names) in one save
+pub async fn reset_timer_preference_fields(
     boss_id: &str,
     file_path: &str,
     timer_id: &str,
-    field: &str,
+    fields: &[&str],
 ) -> Result<(), String> {
     let obj = js_sys::Object::new();
     js_set(&obj, "bossId", &JsValue::from_str(boss_id));
     js_set(&obj, "filePath", &JsValue::from_str(file_path));
     js_set(&obj, "timerId", &JsValue::from_str(timer_id));
-    js_set(&obj, "field", &JsValue::from_str(field));
-    try_invoke("reset_timer_preference_field", obj.into()).await?;
+    js_set(
+        &obj,
+        "fields",
+        &serde_wasm_bindgen::to_value(fields).unwrap_or(JsValue::NULL),
+    );
+    try_invoke("reset_timer_preference_fields", obj.into()).await?;
     Ok(())
 }
 

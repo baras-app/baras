@@ -120,7 +120,7 @@ pub(super) fn TimerEditForm(
         }
     };
 
-    // One preference back to the built-in value
+    // Preferences back to their built-in values
     let prefs = PrefFields {
         active: is_builtin || is_modified,
         fields: boss_with_path
@@ -134,10 +134,10 @@ pub(super) fn TimerEditForm(
                 boss_with_path.file_path.clone(),
                 timer.id.clone(),
             );
-            EventHandler::new(move |field: &'static str| {
+            EventHandler::new(move |fields: &'static [&'static str]| {
                 let (boss_id, file_path, timer_id) = (boss_id.clone(), file_path.clone(), timer_id.clone());
                 spawn(async move {
-                    match api::reset_timer_preference_field(&boss_id, &file_path, &timer_id, field).await {
+                    match api::reset_timer_preference_fields(&boss_id, &file_path, &timer_id, fields).await {
                         Ok(()) => {
                             on_status.call(("Back to the built-in value".to_string(), false));
                             on_refetch.call(());

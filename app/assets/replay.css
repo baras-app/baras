@@ -775,7 +775,7 @@
 }
 
 /* Bars sharing a slot in the boss model (equal priority, ready together): one outlined block on one
-   countdown. Gold once the block, or a single bar, is the boss's next cast */
+   countdown */
 .replay-timer-slot {
   position: relative;
 }

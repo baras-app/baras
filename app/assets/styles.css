@@ -2882,7 +2882,7 @@ details[open] .collapsible-summary::before {
   color: var(--color-success);
 }
 
-/* Timers tab: legend for the tie block and next marker, drawn like the overlay's defaults */
+/* Timers tab: legend for the tie block, drawn like the overlay's defaults */
 .timer-legend {
   display: flex;
   flex-direction: column;

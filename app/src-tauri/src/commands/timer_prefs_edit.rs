@@ -38,16 +38,16 @@ pub(super) async fn push_to_session(service: &ServiceHandle, prefs: TimerPrefere
     }
 }
 
-/// Drop one cosmetic preference of a timer: it follows the bundled value again
+/// Drop cosmetic preferences of a timer in one save: it follows the bundled values again
 #[tauri::command]
-pub async fn reset_timer_preference_field(
+pub async fn reset_timer_preference_fields(
     service: State<'_, ServiceHandle>,
     boss_id: String,
     file_path: String,
     timer_id: String,
-    field: String,
+    fields: Vec<String>,
 ) -> Result<(), String> {
-    if !COSMETIC_FIELDS.contains(&field.as_str()) {
+    if let Some(field) = fields.iter().find(|f| !COSMETIC_FIELDS.contains(&f.as_str())) {
         return Err(format!("Not a timer preference: {field}"));
     }
     let boss = load_bosses_from_file(Path::new(&file_path))?
@@ -59,7 +59,9 @@ pub async fn reset_timer_preference_field(
     let Some(mut pref) = prefs.get(&key).cloned() else {
         return Ok(());
     };
-    pref.clear_field(&field);
+    for field in &fields {
+        pref.clear_field(field);
+    }
     prefs.set(key, pref);
     save_timer_preferences(&prefs)?;
     push_to_session(&service, prefs).await;
