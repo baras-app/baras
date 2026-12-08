@@ -16,9 +16,9 @@ pub(super) struct TimerDataBundle {
     pub(super) alerts: Vec<FiredAlert>,
 }
 
-fn bar_key(definition_id: &str, target_entity_id: Option<i64>) -> u64 {
+fn bar_key(definition_id: &str, instance_id: Option<i64>) -> u64 {
     let mut hasher = std::hash::DefaultHasher::new();
-    (definition_id, target_entity_id).hash(&mut hasher);
+    (definition_id, instance_id).hash(&mut hasher);
     hasher.finish()
 }
 
@@ -88,7 +88,7 @@ pub(super) async fn build_timer_data_with_audio(
         if timer.role_hidden {
             continue;
         }
-        let timer_key = bar_key(&timer.definition_id, timer.target_entity_id);
+        let timer_key = bar_key(&timer.definition_id, timer.instance_id);
 
         // what the player sees: a model-driven bar may hold at zero as "~0"
         let remaining = interp_time.map(|t| timer.shown_remaining_secs(t)).unwrap_or(0.0);

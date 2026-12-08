@@ -638,6 +638,7 @@ fn test_bestia_complete_encounter() {
             phases: Vec::new(),
             counter_condition: None,
             per_target: bt.per_target,
+            per_source: bt.per_source,
             icon_ability_id: None,
             wait_for_ability: Vec::new(),
             hold_on_near_tie: false,

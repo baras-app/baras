@@ -36,7 +36,7 @@ pub struct ActiveTimer {
 
     // ─── Entities (optional, for targeted timers) ───────────────────────────
     /// Entity ID of the target (if this timer is per-target)
-    pub target_entity_id: Option<i64>,
+    pub instance_id: Option<i64>,
 
     // ─── Timing (game time from combat log) ─────────────────────────────────
     /// When the timer was started (game time)
@@ -155,7 +155,7 @@ impl ActiveTimer {
     pub fn new(
         definition_id: String,
         name: String,
-        target_entity_id: Option<i64>,
+        instance_id: Option<i64>,
         event_timestamp: NaiveDateTime,
         duration: Duration,
         max_repeats: u8,
@@ -177,7 +177,7 @@ impl ActiveTimer {
         Self {
             definition_id,
             name,
-            target_entity_id,
+            instance_id,
             started_at: event_timestamp,
             expires_at,
             duration,
@@ -384,19 +384,19 @@ fn secs_until(end: NaiveDateTime, now: NaiveDateTime) -> f32 {
 
 /// Key for identifying unique timer instances
 ///
-/// A timer is unique per (definition, target) pair.
-/// Target is optional for global timers.
+/// A timer is unique per (definition, instance) pair: the log id of the caster or target
+/// it is tracked per, `None` for shared timers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TimerKey {
     pub definition_id: String,
-    pub target_entity_id: Option<i64>,
+    pub instance_id: Option<i64>,
 }
 
 impl TimerKey {
-    pub fn new(definition_id: &str, target_entity_id: Option<i64>) -> Self {
+    pub fn new(definition_id: &str, instance_id: Option<i64>) -> Self {
         Self {
             definition_id: definition_id.to_string(),
-            target_entity_id,
+            instance_id,
         }
     }
 

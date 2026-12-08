@@ -17,6 +17,7 @@ impl LogNames {
     /// Resolve the placeholders in display or alert `text`
     pub fn format(self, text: &str, stacks: u8) -> String {
         Placeholders {
+            n: None,
             source: Some(resolve(self.source)),
             target: Some(resolve(self.target)),
             ability: Some(resolve(self.ability)),

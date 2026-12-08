@@ -638,7 +638,7 @@ name = "Commander Next Kill"
 is_alert = true
 alert_text = "Commander Next Kill"
 trigger = { type = "counter_reaches", counter_id = "rc_add_kills", value = 4 }
-phases = ["rc_adds"]
+conditions = [{ type = "phase_active", phase_ids = ["rc_adds"] }]
 difficulties = ["veteran"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1021,7 +1021,7 @@ name = "Force Imbue"
 trigger = { type = "ability_cast", abilities = [3447677622681600] }
 duration_secs = 50
 # Revan casts it again 0-2s after the push: only the HK-47 floor's casts start a bar
-phases = ["revan_hk47"]
+conditions = [{ type = "phase_active", phase_ids = ["revan_hk47"] }]
 cancel_trigger = { type = "phase_ended", phase_id = "revan_hk47" }
 color = [200, 0, 0, 255]
 icon_ability_id = 3447677622681600

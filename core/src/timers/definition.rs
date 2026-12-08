@@ -195,6 +195,10 @@ pub struct TimerDefinition {
     #[serde(default = "crate::serde_defaults::default_true")]
     pub per_target: bool,
 
+    /// Separate instance per caster; wins over `per_target`. Cancelled when that caster dies
+    #[serde(default)]
+    pub per_source: bool,
+
     /// Ability ids whose predicted cast this timer's zero follows (reactive boss model)
     #[serde(default)]
     pub wait_for_ability: Vec<u64>,

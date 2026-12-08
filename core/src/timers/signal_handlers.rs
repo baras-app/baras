@@ -18,6 +18,7 @@ fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> 
     (named(source_name) || named(target_name)).then_some(TriggerContext {
         source_name,
         target_name,
+        caster_number: None,
     })
 }
 
@@ -85,8 +86,7 @@ pub(super) fn handle_ability(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     // Check for cancel triggers on ability cast (entity-filtered)
@@ -155,8 +155,7 @@ pub(super) fn handle_effect_applied(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     // Check for cancel triggers on effect applied (entity-filtered)
@@ -225,8 +224,7 @@ pub(super) fn handle_effect_removed(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     // Check for cancel triggers on effect removed (entity-filtered)
@@ -465,6 +463,9 @@ pub(super) fn handle_entity_death(
         manager.start_timer(&def, timestamp, None, None);
     }
 
+    // A per-caster bar belongs to its caster
+    manager.cancel_caster_timers(entity_id);
+
     // Check for cancel triggers on entity death
     let entities = get_entities(encounter);
     let entity_name_owned = entity_name.to_string();
@@ -577,8 +578,7 @@ pub(super) fn handle_damage_taken(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     // Check for cancel triggers on damage taken (entity-filtered)
@@ -648,8 +648,7 @@ pub(super) fn handle_threat_modified(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     manager.cancel_timers_matching_with_source_target(
@@ -717,8 +716,7 @@ pub(super) fn handle_healing_taken(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     // Check for cancel triggers on healing taken (entity-filtered)
@@ -794,6 +792,7 @@ pub(super) fn clear_combat_timers(manager: &mut TimerManager) {
     manager.fired_alerts.clear();
     manager.boss_entity_ids.clear();
     manager.combat_time_started.clear();
+    manager.casters.clear();
     if let Some(reactive) = &mut manager.reactive {
         reactive.reset();
     }

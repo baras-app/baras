@@ -175,7 +175,7 @@ impl Recorder {
             if !listed || timer.is_dropped() {
                 continue;
             }
-            let key = TimerKey::new(&timer.definition_id, timer.target_entity_id);
+            let key = TimerKey::new(&timer.definition_id, timer.instance_id);
             match self.open.get_mut(&key) {
                 Some(open) if open.started_at == timer.started_at => {
                     open.on_time_from = timer.window_start().min(timer.expires_at);

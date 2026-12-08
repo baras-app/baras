@@ -12,8 +12,8 @@ use crate::components::form_fields::{
 use crate::types::{AlertTrigger, BossTimerDefinition, TimerDisplayTarget, timer_alert_label};
 use crate::utils::parse_hex_color;
 
-const DISPLAY_TEXT_HELP: &str = "Text shown on the overlay timer bar. Defaults to timer name. Templates: {source}, {target}. Templating does not appear in previews.";
-const ALERT_TEXT_HELP: &str = "Text shown in the alert notification. Defaults to timer name. Templates: {source}, {target}. Templating does not appear in previews.";
+const DISPLAY_TEXT_HELP: &str = "Text shown on the overlay timer bar. Defaults to timer name. Templates: {source}, {target}, {n}. Templating does not appear in previews.";
+const ALERT_TEXT_HELP: &str = "Text shown in the alert notification. Defaults to timer name. Templates: {source}, {target}, {n}. Templating does not appear in previews.";
 
 /// Overlays a timer can be shown on
 fn timer_targets() -> impl Iterator<Item = TimerDisplayTarget> {
@@ -338,6 +338,18 @@ pub(super) fn TimingCard(
                 help: "Resets the timer duration if triggered again while already running",
                 checked: d.can_be_refreshed,
                 on_change: move |v| draft.write().can_be_refreshed = v,
+            }
+            CheckField {
+                label: "Per caster",
+                help: "Runs a separate timer for each caster, removed when that caster dies. Use {{n}} in the display text to number them",
+                checked: d.per_source,
+                on_change: move |v| draft.write().per_source = v,
+            }
+            CheckField {
+                label: "Per target",
+                help: "Runs a separate timer for each target instead of one shared timer. Casters sharing a target share its timer",
+                checked: d.per_target,
+                on_change: move |v| draft.write().per_target = v,
             }
             NumberField {
                 label: "Retrigger lockout",

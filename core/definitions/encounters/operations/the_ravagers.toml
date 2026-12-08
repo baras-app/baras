@@ -68,7 +68,7 @@ trigger = { type = "boss_hp_below", hp_percent = 25.1, selector = ["Sparky"] }
 id = "sparky_brutalize"
 name = "Brutalize"
 trigger = { type = "effect_removed", effects = [3380452794564608] }
-phases = ["sparky_p3"]
+conditions = [{ type = "phase_active", phase_ids = ["sparky_p3"] }]
 is_alert = true
 alert_text = "Brutalize"
 color = [224, 128, 24, 255]
@@ -130,7 +130,7 @@ id = "sparky_rampage_p2"
 name = "Rampage P2"
 display_text = "Rampage"
 trigger = { type = "effect_removed", effects = [3380452794564608] }
-phases = ["sparky_p2"]
+conditions = [{ type = "phase_active", phase_ids = ["sparky_p2"] }]
 cancel_trigger = { type = "phase_entered", phase_id = "sparky_burn" }
 duration_secs = 36.0
 color = [187, 29, 224, 255]
@@ -146,7 +146,7 @@ id = "sparky_rampage_p3"
 name = "Rampage P3"
 display_text = "Rampage"
 trigger = { type = "effect_removed", effects = [3380452794564608] }
-phases = ["sparky_p3"]
+conditions = [{ type = "phase_active", phase_ids = ["sparky_p3"] }]
 cancel_trigger = { type = "phase_entered", phase_id = "sparky_burn" }
 duration_secs = 46.0
 color = [187, 29, 224, 255]
@@ -161,7 +161,7 @@ file = "mechanic-sounds/Rampage.mp3"
 id = "sparky_forceful_roar_adds"
 name = "Forceful Roar (Adds)"
 trigger = { type = "ability_cast", abilities = [3380452794564608] }
-phases = ["sparky_p2"]
+conditions = [{ type = "phase_active", phase_ids = ["sparky_p2"] }]
 duration_secs = 17.0
 color = [34, 173, 19, 255]
 icon_ability_id = 3381891608608768

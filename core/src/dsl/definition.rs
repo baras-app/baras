@@ -734,6 +734,10 @@ pub struct BossTimerDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub per_target: bool,
 
+    /// Separate instance per caster; wins over `per_target`. Cancelled when that caster dies
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
+    pub per_source: bool,
+
     /// Role filter for API responses (populated from preferences, not saved to TOML)
     #[serde(default)]
     pub roles: Vec<String>,
@@ -811,6 +815,7 @@ impl BossTimerDefinition {
             counter_condition: self.counter_condition.clone(),
             // Boss timers default to single-instance (per_target = false)
             per_target: self.per_target,
+            per_source: self.per_source,
             icon_ability_id: self.icon_ability_id,
             wait_for_ability: self.wait_for_ability.clone(),
             hold_on_near_tie: self.hold_on_near_tie,

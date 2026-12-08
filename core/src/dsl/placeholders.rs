@@ -1,7 +1,7 @@
 use std::fmt::Write;
 
 /// Values for the placeholders in user-authored display/alert text:
-/// `{source}`, `{target}`, `{ability}`, `{effect}` and `{stack}`.
+/// `{source}`, `{target}`, `{ability}`, `{effect}`, `{stack}` and `{n}` (which caster of a per-caster timer).
 /// `{ability}`/`{effect}` are the names the combat log recorded
 /// (`[Ability] [ApplyEffect: Effect]`), so one definition covering both
 /// factions shows each player's own name. A `None` value leaves its
@@ -13,6 +13,7 @@ pub struct Placeholders<'a> {
     pub ability: Option<&'a str>,
     pub effect: Option<&'a str>,
     pub stacks: Option<u8>,
+    pub n: Option<&'a str>,
 }
 
 impl Placeholders<'_> {
@@ -32,6 +33,7 @@ impl Placeholders<'_> {
                     "target" => self.target.map(|s| out.push_str(s)),
                     "ability" => self.ability.map(|s| out.push_str(s)),
                     "effect" => self.effect.map(|s| out.push_str(s)),
+                    "n" => self.n.map(|s| out.push_str(s)),
                     "stack" => self.stacks.map(|n| {
                         let _ = write!(out, "{n}");
                     }),

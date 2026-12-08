@@ -652,12 +652,13 @@ target = "local_player"
 [[boss.timer]]
 id = "bestia_fling"
 name = "Fling"
+display_text = "Fling {n}"
 duration_secs = 25.0
 color = [0, 113, 219, 255]
 icon_ability_id = 3349894102253568
 difficulties = ["veteran", "master"]
 roles = []
-per_target = true
+per_source = true
 can_be_refreshed = true
 
 [boss.timer.audio]
@@ -673,12 +674,13 @@ target = "any"
 [[boss.timer]]
 id = "bestia_pulverize"
 name = "Pulverize"
+display_text = "Pulverize {n}"
 duration_secs = 12.0
 color = [255, 128, 0, 255]
 icon_ability_id = 3302993059381248
 difficulties = ["veteran", "master"]
 roles = []
-per_target = true
+per_source = true
 can_be_refreshed = true
 
 [boss.timer.trigger]
@@ -1667,7 +1669,7 @@ duration_secs = 30.0
 color = [255, 0, 0, 255]
 icon_ability_id = 3287028665942016
 difficulties = ["veteran", "master"]
-phases = ["calphayus_p3"]
+conditions = [{ type = "phase_active", phase_ids = ["calphayus_p3"] }]
 retrigger_lockout_secs = 10.0
 trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [3287028665942016] },

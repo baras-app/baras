@@ -45,6 +45,7 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         phases: Vec::new(),
         counter_condition: None,
         per_target: true, // Tests use per-target behavior by default
+        per_source: false,
         wait_for_ability: Vec::new(),
         hold_on_near_tie: false,
         window_gcds: None,

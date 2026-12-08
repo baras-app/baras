@@ -89,6 +89,9 @@ pub struct TimerManager {
     /// When each timer with `retrigger_lockout_secs` last fired (cleared per encounter)
     last_fired: HashMap<TimerKey, NaiveDateTime>,
 
+    /// Casters of `per_source` timers this pull, in first-cast order (numbers them for `{n}`)
+    pub(super) casters: Vec<(crate::context::IStr, i64)>,
+
     /// Timers the boss model removed (it can no longer come), kept until taken; `None` (live) keeps none
     model_removals: Option<Vec<String>>,
 
@@ -213,6 +216,7 @@ impl TimerManager {
             started_this_tick: Vec::new(),
             canceled_this_tick: Vec::new(),
             last_fired: HashMap::new(),
+            casters: Vec::new(),
             model_removals: None,
             blocks: Vec::new(),
             last_block: 0,
@@ -317,6 +321,7 @@ impl TimerManager {
             None => crate::dsl::Placeholders {
                 source: Some(""),
                 target: Some(""),
+                n: Some(""),
                 ..Default::default()
             }
             .format(text),
@@ -1022,6 +1027,51 @@ impl TimerManager {
         i
     }
 
+    /// Start a timer from an event, keyed on its caster or target as the definition asks
+    pub(super) fn start_event_timer(
+        &mut self,
+        def: &TimerDefinition,
+        timestamp: NaiveDateTime,
+        source_id: i64,
+        target_id: i64,
+        mut ctx: Option<TriggerContext>,
+    ) {
+        let instance_id = if def.per_source {
+            if let Some(ctx) = &mut ctx {
+                ctx.caster_number = Some(self.caster_number(ctx.source_name, source_id));
+            }
+            Some(source_id)
+        } else {
+            def.per_target.then_some(target_id)
+        };
+        self.start_timer(def, timestamp, instance_id, ctx);
+    }
+
+    /// 1-based position of this instance among same-named casters
+    fn caster_number(&mut self, name: crate::context::IStr, id: i64) -> usize {
+        if !self.casters.contains(&(name, id)) {
+            self.casters.push((name, id));
+        }
+        let same_name = self.casters.iter().filter(|(n, _)| *n == name);
+        same_name.take_while(|(_, other)| *other != id).count() + 1
+    }
+
+    /// Cancel the `per_source` bars of a caster that died
+    pub(super) fn cancel_caster_timers(&mut self, caster_id: i64) {
+        let keys: Vec<_> = self
+            .active_timers
+            .keys()
+            .filter(|key| {
+                key.instance_id == Some(caster_id)
+                    && self.definitions.get(&key.definition_id).is_some_and(|d| d.per_source)
+            })
+            .cloned()
+            .collect();
+        for key in keys {
+            self.cancel_active(key);
+        }
+    }
+
     /// Cancel active timers that have cancel_on_timer matching the started timer ID
     fn cancel_timers_on_start(&mut self, started_timer_id: &str) {
         // Collect keys to cancel - we need the full key for HashMap::remove
@@ -1346,7 +1396,7 @@ impl TimerManager {
                 }
                 // Prepare chain to next timer (take ownership of triggers_timer)
                 if let Some(next_timer_id) = std::mem::take(&mut timer.triggers_timer) {
-                    chains_to_start.push((next_timer_id, timer.target_entity_id));
+                    chains_to_start.push((next_timer_id, timer.instance_id));
                 }
             }
         }

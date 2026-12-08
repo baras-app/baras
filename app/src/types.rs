@@ -549,6 +549,10 @@ pub struct BossTimerDefinition {
     pub enabled: bool,
     #[serde(default)]
     pub can_be_refreshed: bool,
+    #[serde(default)]
+    pub per_target: bool,
+    #[serde(default)]
+    pub per_source: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retrigger_lockout_secs: Option<f32>,
     #[serde(default)]
