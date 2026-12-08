@@ -341,8 +341,8 @@ pub(super) fn TimingCard(
             }
             NumberField {
                 label: "Retrigger lockout",
-                help: "Ignores this timer's own trigger for this many seconds after it fires. Empty = off",
-                value: d.retrigger_lockout_secs.map(|v| v.to_string()).unwrap_or_default(),
+                help: "Ignores this timer's own trigger for this many seconds after it fires. 0 = off",
+                value: d.retrigger_lockout_secs.unwrap_or(0.0).to_string(),
                 unit: "sec",
                 min: "0",
                 on_input: move |v: String| draft.write().retrigger_lockout_secs = v.parse::<f32>().ok().filter(|&v| v > 0.0),
