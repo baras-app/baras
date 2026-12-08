@@ -74,12 +74,6 @@ impl LeadIn {
             Self::Within(n) => show_at.min(f32::from(n)),
         }
     }
-
-    /// The bar is on screen with `remaining` seconds left
-    pub fn shows(self, remaining: f32, show_at: f32, from_pref: bool) -> bool {
-        let show_at = self.show_at(show_at, from_pref);
-        show_at <= 0.0 || remaining <= show_at
-    }
 }
 
 /// The timer outline flash is parked for reuse: false hides its setting and never starts it
@@ -197,14 +191,6 @@ mod lead_in_tests {
         for (mode, show_at, from_pref, want) in cases {
             assert_eq!(mode.show_at(show_at, from_pref), want, "{mode:?} {show_at} {from_pref}");
         }
-    }
-
-    #[test]
-    fn within_shows_held_bar() {
-        // a model bar held at zero ("~0") is inside any lead-in
-        assert!(LeadIn::Within(10).shows(0.0, 0.0, false));
-        assert!(!LeadIn::Within(10).shows(12.0, 0.0, false));
-        assert!(LeadIn::ShowAll.shows(500.0, 30.0, false));
     }
 
     #[test]

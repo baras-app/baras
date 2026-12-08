@@ -120,8 +120,8 @@ fn unblock(entries: &mut [TimerEntry]) {
     }
 }
 
-/// Shared slots told apart in one frame (ids wrap past it)
-const TIE_SLOTS: usize = 16;
+/// One entry per possible block id
+const TIE_SLOTS: usize = u8::MAX as usize + 1;
 /// The outline flashed as a timer enters its last seconds
 const FLASH_WIDTH: f32 = 2.0;
 /// A forecast has to move this far back out of the last seconds to flash again
@@ -174,12 +174,12 @@ fn sample_timers(n: usize) -> Vec<TimerEntry> {
 fn sort_entries(entries: &mut [TimerEntry]) {
     let mut soonest = [f32::INFINITY; TIE_SLOTS];
     for e in entries.iter().filter(|e| e.tie != 0) {
-        let slot = &mut soonest[e.tie as usize % TIE_SLOTS];
+        let slot = &mut soonest[e.tie as usize];
         *slot = slot.min(e.remaining_secs);
     }
     let place = |e: &TimerEntry| match e.tie {
         0 => e.remaining_secs,
-        tie => soonest[tie as usize % TIE_SLOTS],
+        tie => soonest[tie as usize],
     };
     entries.sort_by(|a, b| {
         place(a)

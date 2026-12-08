@@ -284,19 +284,7 @@ impl ActiveTimer {
         self.display_targets.contains(&target)
     }
 
-    /// Check if timer should be visible based on show_at_secs threshold
-    ///
-    /// Returns true if:
-    /// - show_at_secs is 0 (always show), OR
-    /// - remaining time is at or below show_at_secs threshold
-    ///
-    /// `remaining` is the pre-computed remaining seconds from the manager's
-    /// interpolated game time (computed once per tick for all timers).
-    pub fn is_visible(&self, remaining: f32) -> bool {
-        Self::is_visible_at(remaining, self.show_at_secs)
-    }
-
-    /// [`Self::is_visible`] with another lead-in (an overlay's lead-in setting)
+    /// The bar is on screen with `remaining` seconds left under a lead-in of `show_at_secs` (0 = always)
     pub fn is_visible_at(remaining: f32, show_at_secs: f32) -> bool {
         show_at_secs <= 0.0 || remaining <= show_at_secs
     }
