@@ -106,8 +106,10 @@ const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
 /// Gap between a shared slot's bars and the outline around them
 const GROUP_PAD: f32 = 1.0;
-/// A tie block: a bold outline in the overlay's text colour, with the outlines of the rows inside faded
-const BLOCK_BORDER_WIDTH: f32 = 2.0;
+/// A tie block: a thin outline in the overlay's text colour, with the outlines of the rows inside faded
+const BLOCK_BORDER_WIDTH: f32 = 1.0;
+/// The block outline stays quiet: the countdown tab carries the block
+const BLOCK_OUTLINE_OPACITY: f32 = 0.4;
 const BLOCK_INNER_OPACITY: f32 = 0.2;
 /// An unsorted list has no blocks (their bars are not together): every bar keeps its own countdown
 fn unblock(entries: &mut [TimerEntry]) {
@@ -393,6 +395,8 @@ impl TimerOverlay {
             })
             .collect();
         let outline = font_color;
+        let mut ring_color = font_color;
+        ring_color.apply_opacity(BLOCK_OUTLINE_OPACITY);
         for (i, entry) in visible.iter().enumerate() {
             let bar_color = color_from_rgba(entry.color);
             let block = block_of(&blocks, i);
@@ -458,14 +462,14 @@ impl TimerOverlay {
                     let tab = (tab_x, top, tabs[k].1, y + bar_height - top);
                     let (gx, gy, gw, gh) = ring;
                     self.frame
-                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, outline);
+                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, ring_color);
                     draw_tab(&mut self.frame, tab, radius, outline, &tabs[k].0, font_size);
                 }
                 // a tied bar whose partners are not shown
                 None if entry.tie != 0 => {
                     let (gx, gy, gw, gh) = ring;
                     self.frame
-                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, outline);
+                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, ring_color);
                 }
                 _ => {}
             }
