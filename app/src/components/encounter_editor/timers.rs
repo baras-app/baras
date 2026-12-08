@@ -113,7 +113,7 @@ pub fn TimersTab(
             div { class: "flex items-center justify-between mb-sm editor-tab-header",
                 div { class: "flex items-center gap-sm",
                     ListCount { shown: visible_timers.len(), total: timers.len(), noun: "timers" }
-                    OriginFilter { selected: origin_filter, counts: origin_counts, kind: "timers", on_pick: move |o| *ENCOUNTER_ORIGIN.write() = o }
+                    OriginFilter { selected: origin_filter, counts: origin_counts, kind: "timers", prefs: true, on_pick: move |o| *ENCOUNTER_ORIGIN.write() = o }
                     HideDisabled { hidden: hide_disabled_timers, count: disabled_count, noun: "timers" }
                 }
                 div { class: "flex items-center gap-sm",

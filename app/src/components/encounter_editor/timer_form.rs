@@ -179,9 +179,15 @@ pub(super) fn TimerEditForm(
     let body = rsx! {
         div { class: "list-item-body",
             if is_modified {
-                p { class: "hint hint-warning",
-                    "Pinned to your edits: this timer keeps your version and misses fixes to the built-in one. "
-                    "Use the updated timer (in the … menu) to follow it again; your colours, sounds and other preferences stay."
+                div { class: "timer-pinned-notice",
+                    i { class: "fa-solid fa-thumbtack" }
+                    div {
+                        strong { "Pinned to your edits" }
+                        p {
+                            "This timer keeps your version and misses fixes to the built-in one. "
+                            "Reset to the default timer values (in the … menu) to follow it again; your colours, sounds and other preferences stay."
+                        }
+                    }
                 }
             }
             div { class: "edit-grid form-grid-2",
@@ -213,8 +219,8 @@ pub(super) fn TimerEditForm(
                     has_changes: has_changes(),
                     origin: Origin::of(is_builtin, is_modified),
                     reset_text: (
-                        "Use the updated timer",
-                        "Use the updated timer?",
+                        "Reset to the default timer values",
+                        "Reset to the default timer values?",
                         "Your changes to how this timer works are dropped and it follows the built-in timer again. Your colours, sounds and other preferences stay.",
                     ),
                     on_save: handle_save,

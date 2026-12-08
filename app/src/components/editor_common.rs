@@ -58,7 +58,7 @@ impl Origin {
     pub fn label(&self) -> &'static str {
         match self {
             Self::New => "New",
-            Self::Builtin => "Built-in",
+            Self::Builtin => "Unmodified",
             Self::Modified => "Modified",
             Self::Preferences => "Preferences",
             Self::Custom => "Custom",
@@ -98,14 +98,15 @@ pub fn origin_counts(origins: impl Iterator<Item = Origin>) -> [usize; 4] {
     n
 }
 
-/// Custom / Modified / Preferences / Built-in segmented toggle. Nothing lit = any
-/// origin; clicking the lit one clears it. Preferences shows only where some item
-/// has them (timers), or while it is lit. `kind` names the items ("timers")
+/// Custom / Modified / Preferences / Unmodified segmented toggle. Nothing lit = any
+/// origin; clicking the lit one clears it. Preferences shows where items can have
+/// them (`prefs`: timers), or where some item has them. `kind` names the items ("timers")
 #[component]
 pub fn OriginFilter(
     selected: Option<Origin>,
     counts: [usize; 4],
     kind: &'static str,
+    #[props(default)] prefs: bool,
     on_pick: EventHandler<Option<Origin>>,
 ) -> Element {
     rsx! {
@@ -113,7 +114,7 @@ pub fn OriginFilter(
             for (o, n) in ORIGINS.into_iter().zip(counts) {
                 {
                     let lit = selected == Some(o);
-                    let shown = o != Origin::Preferences || n > 0 || lit;
+                    let shown = o != Origin::Preferences || prefs || n > 0 || lit;
                     rsx! {
                         if shown {
                         button {
