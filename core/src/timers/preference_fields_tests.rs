@@ -121,6 +121,25 @@ fn cleared_display_text_round_trips() {
 }
 
 #[test]
+fn display_text_compared_as_shown() {
+    // a renamed copy showing what the built-in shows sets no preference
+    let mut base = timer("display_text = \"T\"");
+    base.name = "T 1st NiM".into();
+    let mut edited = base.clone();
+    edited.name = "T".into();
+    edited.display_text = None;
+    assert_eq!(TimerPreference::from_diff(&base, &edited).display_text, None);
+
+    // a renamed copy showing other text keeps that text after the copy is gone
+    edited.name = "Mine".into();
+    let pref = TimerPreference::from_diff(&base, &edited);
+    assert_eq!(pref.display_text.as_deref(), Some("Mine"));
+    let mut applied = base.clone();
+    pref.apply_to(&mut applied);
+    assert_eq!(applied.display_text.as_deref(), Some("Mine"));
+}
+
+#[test]
 fn look_carries_name_alert_on_and_audio_offset() {
     let mut prefs = TimerPreferences::new();
     let def = timer("display_text = \"Short\"\nalert_on = \"on_apply\"\naudio = { offset = 2 }")

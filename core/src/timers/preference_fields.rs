@@ -47,6 +47,25 @@ fn changed<T: PartialEq + Clone>(base: &T, edited: &T) -> Option<T> {
     (base != edited).then(|| edited.clone())
 }
 
+/// The text on the bar: the display text, else the name
+fn shown_text(t: &BossTimerDefinition) -> &str {
+    t.display_text.as_deref().unwrap_or(&t.name)
+}
+
+/// Display text compared as shown: none when the bar reads the same, `""` (the timer's own name)
+/// when it was cleared on the bundled name, else the shown text itself. A renamed copy's name is not
+/// the timer's own name once the copy is gone
+fn display_text_diff(base: &BossTimerDefinition, edited: &BossTimerDefinition) -> Option<String> {
+    let shown = shown_text(edited);
+    if shown == shown_text(base) {
+        return None;
+    }
+    if edited.display_text.is_none() && edited.name == base.name {
+        return Some(String::new());
+    }
+    Some(shown.to_string())
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // TimerPreference
 // ═══════════════════════════════════════════════════════════════════════════
@@ -67,7 +86,7 @@ impl TimerPreference {
                 .then(|| edited.icon_ability_id.unwrap_or(0)),
             show_at_secs: changed(&base.show_at_secs, &edited.show_at_secs),
             display_targets: changed(&base.display_targets, &edited.display_targets),
-            display_text: (base.display_text != edited.display_text).then(|| encode_text(&edited.display_text)),
+            display_text: display_text_diff(base, edited),
             alert_on: changed(&base.alert_on, &edited.alert_on),
             audio_offset: changed(&base.audio.offset, &edited.audio.offset),
             note: (base.note != edited.note).then(|| encode_text(&edited.note)),
