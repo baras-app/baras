@@ -2882,6 +2882,48 @@ details[open] .collapsible-summary::before {
   color: var(--color-success);
 }
 
+/* Timers tab: legend for the tie block, drawn like the overlay's defaults */
+.timer-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+}
+
+.timer-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.timer-legend-sample {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  width: 4rem;
+  height: 1.6rem;
+  padding: 2px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+}
+
+.timer-legend-tab {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-sm);
+  background: var(--text-muted);
+  color: var(--bg-dark);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.timer-legend-text {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
 /* ─── Profile Auto-Switch ─── */
 
 .auto-switch-editor {
@@ -5312,6 +5354,52 @@ a.contributor-name:hover {
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
+/* A built-in timer's preference field: the person icon after its label, gold once the player set it */
+.timer-pref-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-left: var(--space-xs);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.timer-pref-mark.is-set {
+  color: var(--accent-gold);
+}
+
+/* A built-in timer pinned to the player's edits: misses fixes until reset */
+.timer-pinned-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.timer-pinned-notice > div {
+  flex: 1;
+  text-align: left;
+}
+
+.timer-pinned-notice > i {
+  margin-top: 0.15em;
+  color: var(--color-warning);
+}
+
+.timer-pinned-notice strong {
+  color: var(--text-primary);
+}
+
+.timer-pinned-notice p {
+  margin: var(--space-xs) 0 0;
+}
+
 /* ─── Width Utilities ────────────────────────────────────────────────────────── */
 .w-full {
   width: 100%;
@@ -6139,7 +6227,7 @@ a.contributor-name:hover {
   white-space: nowrap;
 }
 
-/* ─── Origin dot (modified / custom / new) ───────────────────────────────────── */
+/* ─── Origin dot (modified / preferences / custom / new) ───────────────────────────────────── */
 /* An unedited built-in is the norm and is left blank; the blank keeps the
    dot's place so rows line up */
 .origin-badge {
@@ -6153,6 +6241,10 @@ a.contributor-name:hover {
 
 .origin-badge.modified {
   background: var(--text-violet);
+}
+
+.origin-badge.preferences {
+  background: var(--accent-gold);
 }
 
 .origin-badge.custom {

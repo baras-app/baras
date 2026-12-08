@@ -25,7 +25,6 @@ pub mod selectors;
 mod tabs;
 mod timer_form;
 mod timer_form_dynamic;
-mod timer_form_queue;
 mod timer_form_sections;
 mod timer_form_trigger;
 mod timer_row;

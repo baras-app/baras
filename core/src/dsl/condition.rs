@@ -62,7 +62,7 @@ pub enum Condition {
     },
 
     /// True when a timer's remaining time satisfies the comparison.
-    /// Inactive timers are treated as having 0.0 seconds remaining.
+    /// False for any operator when the timer is not running.
     /// Use `operator = "gte", value = 0.01` to check if a timer is active,
     /// or `operator = "lte", value = 5.0` to check if it's about to expire.
     TimerTimeRemaining {

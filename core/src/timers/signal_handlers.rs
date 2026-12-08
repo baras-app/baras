@@ -18,6 +18,7 @@ fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> 
     (named(source_name) || named(target_name)).then_some(TriggerContext {
         source_name,
         target_name,
+        caster_number: None,
     })
 }
 
@@ -85,28 +86,11 @@ pub(super) fn handle_ability(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     // Check for cancel triggers on ability cast (entity-filtered)
     manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
-        source_pos,
-        target_pos,
-        |t| t.matches_ability(ability_id, Some(ability_name_str)),
-    );
-    // Check queue_remove_trigger on ability cast (entity-filtered)
-    manager.remove_queued_matching_with_source_target(
         get_entities(encounter),
         source_id,
         source_type,
@@ -171,27 +155,11 @@ pub(super) fn handle_effect_applied(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     // Check for cancel triggers on effect applied (entity-filtered)
     manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
-        source_pos,
-        target_pos,
-        |t| t.matches_effect_applied(effect_id, Some(effect_name)),
-    );
-    manager.remove_queued_matching_with_source_target(
         get_entities(encounter),
         source_id,
         source_type,
@@ -256,27 +224,11 @@ pub(super) fn handle_effect_removed(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     // Check for cancel triggers on effect removed (entity-filtered)
     manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
-        source_pos,
-        target_pos,
-        |t| t.matches_effect_removed(effect_id, Some(effect_name)),
-    );
-    manager.remove_queued_matching_with_source_target(
         get_entities(encounter),
         source_id,
         source_type,
@@ -350,7 +302,6 @@ pub(super) fn handle_phase_change(
 
     // Check for cancel triggers on phase entered
     manager.cancel_timers_matching(|t| t.matches_phase_entered(phase_id));
-    manager.remove_queued_matching(|t| t.matches_phase_entered(phase_id));
 }
 
 /// Handle phase ended - check for PhaseEnded triggers
@@ -373,7 +324,6 @@ pub(super) fn handle_phase_ended(
 
     // Check for cancel triggers on phase ended
     manager.cancel_timers_matching(|t| t.matches_phase_ended(phase_id));
-    manager.remove_queued_matching(|t| t.matches_phase_ended(phase_id));
 }
 
 /// Handle any phase change - check for AnyPhaseChange triggers
@@ -398,7 +348,6 @@ pub(super) fn handle_any_phase_change(
 
     // Check for cancel triggers on any phase change
     manager.cancel_timers_matching(|t| t.is_any_phase_change());
-    manager.remove_queued_matching(|t| t.is_any_phase_change());
 }
 
 /// Handle counter change - check for CounterReaches and CounterChanges triggers
@@ -439,8 +388,6 @@ pub(super) fn handle_counter_change(
     // Check for cancel triggers on counter change
     manager.cancel_timers_matching(|t| t.matches_counter_reaches(counter_id, old_value, new_value));
     manager.cancel_timers_matching(|t| t.matches_counter_changes(counter_id));
-    manager.remove_queued_matching(|t| t.matches_counter_reaches(counter_id, old_value, new_value));
-    manager.remove_queued_matching(|t| t.matches_counter_changes(counter_id));
 }
 
 /// Handle NPC first seen - check for NpcAppears triggers
@@ -515,6 +462,9 @@ pub(super) fn handle_entity_death(
     for def in matching {
         manager.start_timer(&def, timestamp, None, None);
     }
+
+    // A per-caster bar belongs to its caster
+    manager.cancel_caster_timers(entity_id);
 
     // Check for cancel triggers on entity death
     let entities = get_entities(encounter);
@@ -628,27 +578,11 @@ pub(super) fn handle_damage_taken(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     // Check for cancel triggers on damage taken (entity-filtered)
     manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
-        source_pos,
-        target_pos,
-        |t| t.matches_damage_taken(ability_id, Some(ability_name_str), defense_type_id),
-    );
-    manager.remove_queued_matching_with_source_target(
         get_entities(encounter),
         source_id,
         source_type,
@@ -714,26 +648,10 @@ pub(super) fn handle_threat_modified(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
-        source_pos,
-        target_pos,
-        |t| t.matches_threat_modified(ability_id, Some(ability_name_str), threat),
-    );
-    manager.remove_queued_matching_with_source_target(
         get_entities(encounter),
         source_id,
         source_type,
@@ -798,27 +716,11 @@ pub(super) fn handle_healing_taken(
 
     let ctx = make_context(source_name, target_name);
     for def in matching {
-        let instance_id = if def.per_target { Some(target_id) } else { None };
-        manager.start_timer(&def, timestamp, instance_id, ctx);
+        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
     }
 
     // Check for cancel triggers on healing taken (entity-filtered)
     manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
-        source_pos,
-        target_pos,
-        |t| t.matches_healing_taken(ability_id, Some(ability_name_str)),
-    );
-    manager.remove_queued_matching_with_source_target(
         get_entities(encounter),
         source_id,
         source_type,
@@ -880,7 +782,6 @@ pub(super) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter:
 
     // Cancel triggers based on combat time
     manager.cancel_timers_matching(|t| t.is_combat_time_met(combat_secs));
-    manager.remove_queued_matching(|t| t.is_combat_time_met(combat_secs));
 }
 
 /// Clear all combat-scoped timers and encounter context
@@ -888,10 +789,10 @@ pub(super) fn clear_combat_timers(manager: &mut TimerManager) {
     manager.in_combat = false;
     manager.combat_start_time = None;
     manager.active_timers.clear();
-    manager.active_gcd = None;
     manager.fired_alerts.clear();
     manager.boss_entity_ids.clear();
     manager.combat_time_started.clear();
+    manager.casters.clear();
     if let Some(reactive) = &mut manager.reactive {
         reactive.reset();
     }

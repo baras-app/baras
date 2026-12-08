@@ -19,8 +19,10 @@ use tracing;
 mod active;
 mod definition;
 mod error;
+pub mod history;
 mod manager;
 mod matching;
+mod preference_fields;
 mod preferences;
 pub mod reactive;
 mod replay;
@@ -28,11 +30,15 @@ mod shown;
 mod signal_handlers;
 
 #[cfg(test)]
+mod history_tests;
+#[cfg(test)]
 mod manager_tests;
+#[cfg(test)]
+mod preference_fields_tests;
 #[cfg(test)]
 mod shown_tests;
 
-pub use active::{ActiveGcd, ActiveTimer, TimerKey, TriggerContext};
+pub use active::{ActiveTimer, TimerKey, TriggerContext};
 pub use definition::{
     TimerConfig, TimerDefinition, TimerDisplayTarget, TimerTrigger, default_display_targets,
     deserialize_display_targets,
@@ -40,6 +46,7 @@ pub use definition::{
 pub use error::TimerError;
 pub use manager::{FiredAlert, TimerManager};
 pub use matching::matches_source_target_filters;
+pub use preference_fields::{COSMETIC_FIELDS, TimerLook, reset_cosmetic};
 pub use preferences::{
     CounterPreference, PhasePreference, PreferencesError, TimerPreference, TimerPreferences, boss_counter_key,
     boss_phase_key, boss_timer_key, standalone_timer_key,

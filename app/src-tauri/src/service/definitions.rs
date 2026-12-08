@@ -26,6 +26,9 @@ pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
     set
 }
 
+/// In the config dir after the timer preference migration changed something, until the notice shows
+pub const TIMER_PREFS_NOTICE: &str = "timer_prefs_notice.json";
+
 impl CombatService {
     /// Build area index from encounter definition files (lightweight - only reads headers)
     pub(super) fn build_area_index(app_handle: &AppHandle) -> baras_core::boss::AreaIndex {
@@ -40,7 +43,7 @@ impl CombatService {
         // Custom definitions: user's config directory
         let custom_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
 
-        // Once: edits made to the old Revan/Corruptor Zero move aside so they stay on the legacy timers
+        // Once per reworked boss: edits made to its old timers move aside so they stay on the legacy timers
         if let (Some(bundled), Some(user)) = (&bundled_dir, &custom_dir) {
             match baras_core::boss::migrate_legacy_customs(bundled, user) {
                 Ok(0) => {}
@@ -50,6 +53,11 @@ impl CombatService {
                 ),
                 Err(e) => warn!(error = %e, "Failed to move custom edits of reworked bosses"),
             }
+        }
+
+        // Once: cosmetic edits in custom timer copies become preferences, so timer fixes reach them
+        if let (Some(bundled), Some(user), Some(prefs)) = (&bundled_dir, &custom_dir, Self::timer_preferences_path()) {
+            Self::migrate_timer_preferences(bundled, user, &prefs);
         }
 
         let mut index = baras_core::boss::AreaIndex::new();
@@ -168,6 +176,32 @@ impl CombatService {
     pub(super) fn load_area_rules(&self, area_id: i64) -> Option<baras_core::dsl::AreaConfig> {
         let entry = self.area_index.get(&area_id)?;
         baras_core::boss::load_area_config(&entry.file_path).ok().flatten()
+    }
+
+    /// Run the one-time timer preference migration; a history that cannot be read skips it whole.
+    /// What it did is left in [`TIMER_PREFS_NOTICE`] for the one-time notice
+    fn migrate_timer_preferences(bundled: &std::path::Path, user: &std::path::Path, prefs: &std::path::Path) {
+        use baras_core::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
+        if user.join(baras_core::boss::TIMER_PREFS_MARKER).exists() {
+            return;
+        }
+        let history = match TimerHistory::load(&bundled.join(TIMER_HISTORY_FILE)) {
+            Ok(history) => history,
+            Err(e) => return warn!(error = %e, "Timer history unreadable, timer preference migration skipped"),
+        };
+        match baras_core::boss::migrate_timer_preferences(bundled, user, prefs, &history, false) {
+            Ok(report) if report.is_empty() => {}
+            Ok(report) => {
+                info!(?report, "Moved custom timer edits into preferences");
+                if let Some(dir) = baras_core::paths::config_dir()
+                    && let Ok(json) = serde_json::to_vec(&report)
+                    && let Err(e) = baras_core::atomic_write::write_atomic(&dir.join(TIMER_PREFS_NOTICE), &json)
+                {
+                    warn!(error = %e, "Failed to write the timer preference notice");
+                }
+            }
+            Err(e) => warn!(error = %e, "Timer preference migration failed, files left as they were"),
+        }
     }
 
     /// Get the path to the timer preferences file

@@ -1,5 +1,5 @@
 //! Overview sub-tab: Operation → Boss tree, per-boss header cards and the
-//! enriched pull table (result with HP %, phase reached, deaths).
+//! enriched pull table (result with HP %, deaths).
 
 use dioxus::prelude::*;
 
@@ -178,19 +178,16 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
     let best = rows
         .iter()
         .filter(|r| !r.success)
-        .filter_map(|r| r.boss_hp_pct.map(|p| (p, r)))
-        .min_by(|a, b| a.0.total_cmp(&b.0));
-    // Cleared: fastest kill. Otherwise: furthest progress (lowest HP, phase)
+        .filter_map(|r| r.boss_hp_pct)
+        .min_by(f32::total_cmp);
+    // Cleared: fastest kill. Otherwise: furthest progress (lowest HP)
     let fastest_kill = rows.iter().filter(|r| r.success).map(|r| r.duration_seconds).min();
     let best_label = if let Some(secs) = fastest_kill {
         formatting::format_duration(secs)
-    } else if let Some((pct, r)) = best {
-        match &r.phase {
-            Some(ph) => format!("{ph} · {} %", formatting::format_decimal(pct, 1, eu)),
-            None => format!("{} %", formatting::format_decimal(pct, 1, eu)),
-        }
+    } else if let Some(pct) = best {
+        format!("{} %", formatting::format_decimal(pct, 1, eu))
     } else {
-        "—".into()
+        "-".into()
     };
     // Average time to kill: clears only; wipes would drag it toward the wipe point
     let avg_ttk = (kills > 0).then(|| {
@@ -383,7 +380,6 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                 tr {
                                     th { class: sort_class(SortKey::Date), onclick: move |_| on_sort(SortKey::Date), "Date" }
                                     th { "Result" }
-                                    th { "Phase" }
                                     th { class: sort_class(SortKey::Duration), onclick: move |_| on_sort(SortKey::Duration), "Duration" }
                                     th { "Difficulty" }
                                     th { "Character" }
@@ -421,7 +417,6 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                                     span { class: "{class}", "{label}" }
                                                     if row.partial { span { class: "pull-partial", title: "Log ended before combat did", " ⚠" } }
                                                 }
-                                                td { {row.phase.clone().unwrap_or_else(|| "-".into())} }
                                                 td { class: "num", {formatting::format_duration(row.duration_seconds)} }
                                                 td {
                                                     {
@@ -512,7 +507,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                 }
                                 if shown < total {
                                     tr {
-                                        td { colspan: "11", class: "library-empty",
+                                        td { colspan: "10", class: "library-empty",
                                             "{shown} of {total} shown · scroll for more "
                                             button { class: "btn btn-xs btn-ghost", onclick: move |_| paged.show_all(&page_key), "Show all" }
                                         }

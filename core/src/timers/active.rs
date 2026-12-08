@@ -36,7 +36,7 @@ pub struct ActiveTimer {
 
     // ─── Entities (optional, for targeted timers) ───────────────────────────
     /// Entity ID of the target (if this timer is per-target)
-    pub target_entity_id: Option<i64>,
+    pub instance_id: Option<i64>,
 
     // ─── Timing (game time from combat log) ─────────────────────────────────
     /// When the timer was started (game time)
@@ -85,6 +85,8 @@ pub struct ActiveTimer {
 
     /// Only show when remaining time is at or below this (0 = always show)
     pub show_at_secs: f32,
+    /// The lead-in is the player's own preference: overlay-wide lead-in settings leave it alone
+    pub show_at_from_pref: bool,
 
     // ─── Audio (countdown tracking) ───────────────────────────────────────
     /// Tracks which countdown seconds have been announced (1-10)
@@ -123,6 +125,17 @@ pub struct ActiveTimer {
     pub(crate) fixed_window: chrono::Duration,
     /// A model-driven bar not yet moved to the model's answer (started on a signal after the forecast)
     pub(crate) forecast_pending: bool,
+    /// Follows the boss model (`wait_for_ability` with the model on)
+    pub model: bool,
+    /// The slot the boss model sees this bar's ability share with equal-priority ones: a random pick decides
+    pub(crate) tie_slot: Option<NaiveDateTime>,
+    /// Bars with the same nonzero id share one slot in the latest forecast
+    pub(crate) tie: u8,
+    /// The block the bar is shown in (0 = none): the boss's pool of equal-priority abilities ready
+    /// together. The bar leaves it by its own cast (display only)
+    pub block: u8,
+    /// Since when the bar's forecast has been far out of its block
+    pub(crate) away_since: Option<NaiveDateTime>,
 
     /// The shown bar's hold ran out (or its cast came): it ends
     over: bool,
@@ -133,35 +146,6 @@ pub struct ActiveTimer {
     /// The expiry cue (sound, alert) fired at the cue point: the real expiry stays silent
     pub shown_expiry_fired: bool,
 
-    /// Whether this timer is in "queued/ready" state (held at zero, not removed).
-    /// Set to true when a timer with `queue_on_expire` reaches zero.
-    pub is_queued: bool,
-
-    /// Cached from definition: if true, hold at zero instead of removing on expire.
-    pub queue_on_expire: bool,
-
-    /// Cached from definition: sort priority for queued entries (higher = higher priority).
-    pub queue_priority: u8,
-
-    /// Cached from definition: names of other timers in the same encounter
-    /// that block this ability queue entry from being considered ready.
-    pub queue_blocking_timers: Vec<String>,
-
-    /// Cached from definition: condition that, when satisfied, blocks this
-    /// entry in the ability queue (OR'd with `queue_blocking_timers`).
-    pub queue_blocking_condition: Option<crate::dsl::Condition>,
-
-    /// Cached from definition: audio config for the "becomes next" cue.
-    pub queue_next_audio: Option<crate::dsl::AudioConfig>,
-
-    /// Cached from definition: render this timer's ability-queue row as a
-    /// trickling-down bar instead of the default filling-up progress bar.
-    pub queue_countdown_bar: bool,
-
-    /// Cached from definition: never mark this timer as a "next cast"
-    /// candidate. Used for display-only rows that aren't castable abilities.
-    pub queue_hide_from_next: bool,
-
     /// Context from the triggering event for `{source}`/`{target}` template substitution.
     pub trigger_context: Option<TriggerContext>,
 }
@@ -171,7 +155,7 @@ impl ActiveTimer {
     pub fn new(
         definition_id: String,
         name: String,
-        target_entity_id: Option<i64>,
+        instance_id: Option<i64>,
         event_timestamp: NaiveDateTime,
         duration: Duration,
         max_repeats: u8,
@@ -186,13 +170,6 @@ impl ActiveTimer {
         alert_text: Option<String>,
         alert_countdown_secs: Option<f32>,
         role_hidden: bool,
-        queue_on_expire: bool,
-        queue_priority: u8,
-        queue_blocking_timers: Vec<String>,
-        queue_blocking_condition: Option<crate::dsl::Condition>,
-        queue_next_audio: Option<crate::dsl::AudioConfig>,
-        queue_countdown_bar: bool,
-        queue_hide_from_next: bool,
         trigger_context: Option<TriggerContext>,
     ) -> Self {
         let expires_at = event_timestamp + chrono::Duration::milliseconds(duration.as_millis() as i64);
@@ -200,7 +177,7 @@ impl ActiveTimer {
         Self {
             definition_id,
             name,
-            target_entity_id,
+            instance_id,
             started_at: event_timestamp,
             expires_at,
             duration,
@@ -216,6 +193,7 @@ impl ActiveTimer {
             triggers_timer,
             show_on_raid_frames,
             show_at_secs,
+            show_at_from_pref: false,
             countdown_announced: [false; 10],
             countdown_start: audio.countdown_start,
             countdown_voice: audio.countdown_voice.clone().unwrap_or_else(|| "Amy".to_string()),
@@ -228,17 +206,14 @@ impl ActiveTimer {
             shown: None,
             fixed_window: chrono::Duration::zero(),
             forecast_pending: false,
+            model: false,
+            tie_slot: None,
+            tie: 0,
+            block: 0,
+            away_since: None,
             over: false,
             dropped_at: None,
             shown_expiry_fired: false,
-            is_queued: false,
-            queue_on_expire,
-            queue_priority,
-            queue_blocking_timers,
-            queue_blocking_condition,
-            queue_next_audio,
-            queue_countdown_bar,
-            queue_hide_from_next,
             trigger_context,
         }
     }
@@ -254,6 +229,10 @@ impl ActiveTimer {
         self.shown_expiry_fired = false;
         self.over = false;
         self.dropped_at = None;
+        self.tie_slot = None;
+        self.tie = 0;
+        self.block = 0;
+        self.away_since = None;
         if let Some(shown) = &mut self.shown {
             shown.reset(event_timestamp, self.expires_at);
         }
@@ -305,19 +284,9 @@ impl ActiveTimer {
         self.display_targets.contains(&target)
     }
 
-    /// Check if timer should be visible based on show_at_secs threshold
-    ///
-    /// Returns true if:
-    /// - show_at_secs is 0 (always show), OR
-    /// - remaining time is at or below show_at_secs threshold
-    ///
-    /// `remaining` is the pre-computed remaining seconds from the manager's
-    /// interpolated game time (computed once per tick for all timers).
-    pub fn is_visible(&self, remaining: f32) -> bool {
-        if self.show_at_secs <= 0.0 {
-            return true; // 0 means always show
-        }
-        remaining <= self.show_at_secs
+    /// The bar is on screen with `remaining` seconds left under a lead-in of `show_at_secs` (0 = always)
+    pub fn is_visible_at(remaining: f32, show_at_secs: f32) -> bool {
+        show_at_secs <= 0.0 || remaining <= show_at_secs
     }
 
     /// Check if timer is within alert threshold and alert hasn't fired yet
@@ -413,66 +382,21 @@ fn secs_until(end: NaiveDateTime, now: NaiveDateTime) -> f32 {
     (end.signed_duration_since(now).num_milliseconds().max(0) as f32) / 1000.0
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// Active GCD
-// ═══════════════════════════════════════════════════════════════════════════
-
-/// A synthetic GCD countdown created when an ability-queue timer fires.
-/// Contains only timing fields — the overlay uses its own configurable accent color.
-#[derive(Debug, Clone)]
-pub struct ActiveGcd {
-    /// When the GCD started (game time)
-    pub started_at: NaiveDateTime,
-    /// When the GCD expires (game time)
-    pub expires_at: NaiveDateTime,
-}
-
-impl ActiveGcd {
-    pub fn new(started_at: NaiveDateTime, gcd_secs: f32) -> Self {
-        let expires_at = started_at + chrono::Duration::milliseconds((gcd_secs * 1000.0) as i64);
-        Self { started_at, expires_at }
-    }
-
-    /// Check if the GCD has expired
-    pub fn has_expired(&self, current_time: NaiveDateTime) -> bool {
-        current_time >= self.expires_at
-    }
-
-    /// Get remaining seconds
-    pub fn remaining_secs(&self, current_time: NaiveDateTime) -> f32 {
-        let remaining = self.expires_at.signed_duration_since(current_time);
-        (remaining.num_milliseconds().max(0) as f32) / 1000.0
-    }
-
-    /// Get fill percentage (1.0 = full, 0.0 = expired)
-    pub fn fill_percent(&self, current_time: NaiveDateTime) -> f32 {
-        let total = self.expires_at.signed_duration_since(self.started_at);
-        let remaining = self.expires_at.signed_duration_since(current_time);
-        let total_ms = total.num_milliseconds() as f32;
-        let remaining_ms = remaining.num_milliseconds().max(0) as f32;
-        if total_ms > 0.0 {
-            (remaining_ms / total_ms).clamp(0.0, 1.0)
-        } else {
-            0.0
-        }
-    }
-}
-
 /// Key for identifying unique timer instances
 ///
-/// A timer is unique per (definition, target) pair.
-/// Target is optional for global timers.
+/// A timer is unique per (definition, instance) pair: the log id of the caster or target
+/// it is tracked per, `None` for shared timers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TimerKey {
     pub definition_id: String,
-    pub target_entity_id: Option<i64>,
+    pub instance_id: Option<i64>,
 }
 
 impl TimerKey {
-    pub fn new(definition_id: &str, target_entity_id: Option<i64>) -> Self {
+    pub fn new(definition_id: &str, instance_id: Option<i64>) -> Self {
         Self {
             definition_id: definition_id.to_string(),
-            target_entity_id,
+            instance_id,
         }
     }
 

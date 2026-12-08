@@ -228,7 +228,8 @@ fn equal_priority_out_of_its_mode_does_not_contest() {
         Some(Prediction {
             time: Some(61.5),
             contested: false,
-            tied: false
+            tied: false,
+            rivals: 0,
         })
     );
 }
@@ -394,6 +395,30 @@ fn forward_conditional_rival_above_is_played() {
 }
 
 #[test]
+fn gated_ability_waits_for_its_group_unless_the_gate_is_a_member() {
+    // Tyrans: Simplification (Q) needs its marker (B) within 10s and shares a group with Inferno (A);
+    // a marker inside the group lock opens a window that closes unused
+    let group = json!({"group": "g", "group_cd": 15.0});
+    let q = |g: Value| {
+        with(
+            with(ab(Q, 110, 20.0), json!({"requires": {"ability": B, "window": 10.0}})),
+            g,
+        )
+    };
+    let mut m = started(json!({"abilities": [
+        q(group.clone()), ab(B, 109, 20.0), with(with(ab(A, 100, 24.0), json!({"cast": 2.0})), group.clone()),
+    ]}));
+    m.on_cast(0.0, A, 100.0); // group free at 17
+    m.on_cast(4.5, B, 100.0); // window to 14.5
+    assert_eq!(time(&mut m, Q, 5.0), Some(26.0)); // after the next marker (24.5 + its hold), past the lock
+    // gate in the same group: its own cast must not lock what it opens
+    let gated = json!({"group": "g", "group_cd": 15.0});
+    let mut m = started(json!({"abilities": [q(gated.clone()), with(ab(B, 109, 20.0), gated)]}));
+    m.on_cast(0.0, B, 100.0);
+    assert_eq!(time(&mut m, Q, 1.0), Some(1.5));
+}
+
+#[test]
 fn forward_equal_priorities_in_different_modes_are_not_twins() {
     // B (melee) and R (ranged) share 80 with different holds, but are never both usable
     let need = |tag: &str| json!({"tags": {"requires": [{"tag": tag, "on": "caster"}], "blocked": []}});
@@ -416,6 +441,24 @@ fn forward_equal_priorities_in_different_modes_are_not_twins() {
 }
 
 #[test]
+fn forward_off_gcd_goes_inside_a_long_hold() {
+    // Kell Dragon: the charge clone (A, off-GCD) goes 1.5s into Vomit Pool's 3s lockout (B); the next
+    // pick (Leap Slam, X) stays at the lockout's end
+    let mut m = started(json!({
+        "abilities": [
+            with(ab(A, 150, 40.0), json!({"off_gcd": true})),
+            with(ab(B, 90, 10.0), json!({"lockout": 3.0})),
+            ab(X, 80, 15.0),
+        ],
+        "forward": true,
+    }));
+    m.on_cast(-2.0, A, 100.0);
+    m.on_cast(37.0, B, 100.0);
+    assert_eq!(time(&mut m, A, 37.0), Some(38.5));
+    assert_eq!(time(&mut m, X, 37.0), Some(40.0));
+}
+
+#[test]
 fn forward_off_by_default_keeps_one_pass() {
     let mut m = chain(false, &[], json!([]));
     assert_eq!(time(&mut m, A, 0.0), Some(3.0));
@@ -429,7 +472,8 @@ fn forward_higher_priority_ready_mid_chain_goes_first() {
         Some(Prediction {
             time: Some(6.0),
             contested: false,
-            tied: false
+            tied: false,
+            rivals: 0,
         })
     );
 }
@@ -558,4 +602,163 @@ fn barrage_gate_holds_for_the_window_until_the_stage_leaves() {
     // health phase: stage 4 has no barrage, the window is over; the gate takes its own turn
     m.on_cast(18.0, H, 100.0);
     assert_eq!(time(&mut m, A, 18.0), Some(19.5));
+}
+
+// ─── Cooldown steps and equal-priority ties (Propagator Core XR-53) ──────────
+
+#[test]
+fn cooldown_step_sets_the_opening_order_and_a_cast_clears_it() {
+    // combat start sets a cooldown table; after its cast an ability runs its own cooldown again
+    let mut m = started(json!({
+        "forward": true,
+        "abilities": [ab(A, 50, 30.0), ab(B, 30, 20.0)],
+        "rules": [{"on": {"kind": "combat_start"}, "steps": [{"cooldowns": {"1": 2.0, "2": 0.0}}]}],
+    }));
+    assert_eq!(time(&mut m, B, 0.0), Some(0.0));
+    assert_eq!(time(&mut m, A, 0.0), Some(2.0));
+    m.on_cast(0.0, B, 100.0);
+    m.on_cast(2.0, A, 100.0);
+    assert_eq!(time(&mut m, A, 2.0), Some(32.0));
+}
+
+#[test]
+fn locked_ability_is_freed_by_a_reset_and_locked_again_after_its_cast() {
+    // XR-53: Hungering Bite (R) is locked at combat start; its hidden root (A) resets it
+    let mut m = started(json!({
+        "forward": true,
+        "abilities": [with(ab(A, 20, 22.5), json!({"lockout": 0.1})), ab(R, 40, 9999.0), ab(B, 20, 60.0)],
+        "rules": [
+            {"on": {"kind": "combat_start"}, "steps": [{"cooldowns": {"4": null}}]},
+            {"on": {"kind": "cast", "ability": A}, "steps": [{"reset": [R]}]},
+        ],
+    }));
+    assert_eq!(time(&mut m, R, 0.0), None);
+    m.on_cast(5.0, A, 100.0);
+    assert_eq!(time(&mut m, R, 5.0), Some(5.1));
+    m.on_cast(5.1, R, 100.0);
+    assert_eq!(time(&mut m, R, 6.0), None);
+    // forward play frees it again at the root's next turn: B's bar waits behind root and bite
+    m.on_cast(6.6, B, 100.0);
+    assert_eq!(time(&mut m, B, 60.0), Some(66.6));
+}
+
+#[test]
+fn future_cooldown_step_is_seen_by_forward_play() {
+    // a cast rule returns to stage 1 after 30s and sets the table then (Recovery Protocol)
+    let mut m = started(json!({
+        "forward": true,
+        "abilities": [with(ab(A, 50, 30.0), json!({"stages": [1]})), {"id": Q, "cd": 9999.0, "stages": [2]}],
+        "rules": [
+            {"on": {"kind": "combat_start"}, "steps": [{"wait": 120.0}, {"stage": 2}]},
+            {"on": {"kind": "cast", "ability": Q, "delay": 30.0}, "steps": [{"stage": 1}, {"cooldowns": {"1": 2.0}}]},
+        ],
+    }));
+    m.on_cast(100.0, A, 100.0);
+    // the next cast would fall in stage 2 and nothing returns to stage 1 yet
+    assert_eq!(time(&mut m, A, 101.0), None);
+    m.on_cast(131.0, Q, 100.0);
+    assert_eq!(time(&mut m, A, 131.0), Some(163.0));
+}
+
+#[test]
+fn equal_priority_tie_is_played_as_won_and_counts_its_rivals() {
+    let npc = |ties: bool| {
+        json!({
+            "forward": true, "ties": ties,
+            "abilities": [ab(A, 20, 20.0), ab(B, 20, 25.0), ab(X, 20, 60.0), ab(H, 50, 30.0)],
+        })
+    };
+    let mut m = started(npc(true));
+    m.on_cast(0.0, H, 100.0);
+    m.on_cast(1.5, A, 100.0);
+    m.on_cast(3.0, B, 100.0);
+    m.on_cast(4.5, X, 100.0);
+    // A alone at 21.5; B comes ready at 28.0 with nothing else; H at 30 goes before the 60s one
+    let a = m.predict(A, 6.0, 100.0).unwrap();
+    assert_eq!((a.time, a.rivals, a.contested), (Some(21.5), 0, false));
+    // both off cooldown and the boss busy until 40: each takes the slot in its own forecast, one rival
+    m.on_cast(38.5, H, 100.0);
+    let (a, b) = (m.predict(A, 39.0, 100.0).unwrap(), m.predict(B, 39.0, 100.0).unwrap());
+    assert_eq!((a.time, a.rivals), (Some(40.0), 1));
+    assert_eq!((b.time, b.rivals), (Some(40.0), 1));
+    // without `ties` the same slot is contested and the bar keeps its static length
+    let mut plain = started(npc(false));
+    for (t, id) in [(0.0, H), (1.5, A), (3.0, B), (4.5, X), (38.5, H)] {
+        plain.on_cast(t, id, 100.0);
+    }
+    assert!(plain.predict(A, 39.0, 100.0).unwrap().contested);
+}
+
+#[test]
+fn idle_turn_starts_late_by_the_measured_delay() {
+    let mut m = started(json!({"forward": true, "idle_delay": 0.5, "abilities": [ab(A, 50, 30.0), ab(B, 20, 10.0)]}));
+    m.on_cast(0.0, A, 100.0);
+    m.on_cast(1.5, B, 100.0);
+    // B comes off cooldown at 11.5 in an idle gap
+    assert_eq!(time(&mut m, B, 3.0), Some(12.0));
+    // A is ready at 30; B's turn at 22.0 is long over
+    assert_eq!(time(&mut m, A, 3.0), Some(30.5));
+}
+
+#[test]
+fn off_gcd_ability_skips_a_long_gcd_but_not_a_channel() {
+    // Ruugar: Hostage's 8s GCD holds Dart, not Land Mine (no GCD field); Cull's channel holds both
+    let mut m = started(json!({"abilities": [
+        with(ab(A, 30, 10.0), json!({"off_gcd": true})),
+        ab(B, 40, 10.0),
+        with(ab(H, 10, 60.0), json!({"lockout": 8.0})),
+        with(ab(X, 20, 20.0), json!({"channel": 3.0})),
+    ]}));
+    m.on_cast(0.0, H, 100.0);
+    assert_eq!(time(&mut m, A, 0.0), Some(1.5));
+    assert_eq!(time(&mut m, B, 0.0), Some(8.0));
+    m.on_cast(25.0, B, 100.0); // on cooldown past the channel's end: no push
+    m.on_cast(30.0, X, 100.0);
+    assert_eq!(time(&mut m, A, 30.0), Some(33.0));
+}
+
+#[test]
+fn cd_mod_shortens_next_cast_once() {
+    let mut m = started(json!({
+        "abilities": [ab(A, 50, 30.0)],
+        "tag_effects": [{"effect": 9, "cast": X, "cd_mod": {"ability": A, "secs": -10.0}}],
+    }));
+    m.on_cast(5.0, X, 100.0);
+    m.on_cast(10.0, A, 100.0);
+    assert_eq!(time(&mut m, A, 11.0), Some(30.0));
+    m.on_cast(30.0, A, 100.0);
+    assert_eq!(time(&mut m, A, 31.0), Some(60.0));
+}
+
+#[test]
+fn stacking_tag_gates_by_charges() {
+    // Raptus: each challenge spin end adds a health_50 charge; Driving Thrust needs two
+    let needs =
+        |count: u32| json!({"tags": {"requires": [{"tag": "h", "on": "caster", "count": count}], "blocked": []}});
+    let mut m = started(json!({
+        "abilities": [with(ab(A, 50, 15.0), needs(2)), with(ab(B, 40, 20.0), needs(1))],
+        "tag_effects": [tagged("h", 0.0, json!({"after": 7, "stacks": 3}))],
+    }));
+    assert_eq!(time(&mut m, A, 1.0), None);
+    m.on_effect(10.0, false, 7, 100.0);
+    assert_eq!(time(&mut m, B, 10.0), Some(10.0));
+    assert_eq!(time(&mut m, A, 10.0), None);
+    m.on_effect(50.0, false, 7, 100.0);
+    assert_eq!(time(&mut m, A, 50.0), Some(50.0));
+}
+
+#[test]
+fn effect_end_ends_mode_and_holds() {
+    // Raptus: Phase 3 (avoid_mode) has no logged end; the challenge spin's end shows it is gone and holds 3s
+    let swing = with(ab(A, 50, 10.0), blocked_by("avoid"));
+    let spin = with(ab(B, 10, 65.0), json!({"cast": 3.0, "end_gcd": 3.0}));
+    let mut m = started(json!({
+        "abilities": [swing, spin],
+        "tag_effects": [tagged("avoid", 0.0, json!({"cast": Q, "offset": 60.0, "ended_after": B}))],
+    }));
+    m.on_cast(0.0, Q, 100.0);
+    m.on_cast(61.0, B, 100.0);
+    assert_eq!(time(&mut m, A, 70.0), None);
+    m.on_effect(100.0, false, B, 100.0);
+    assert_eq!(time(&mut m, A, 100.0), Some(103.0));
 }

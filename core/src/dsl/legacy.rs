@@ -11,14 +11,14 @@ use super::BossEncounterDefinition;
 use super::loader::{find_custom_file, load_bosses_from_file};
 
 /// Beside a bundled file: the old bosses
-const LEGACY_SUFFIX: &str = ".legacy.toml";
+pub(super) const LEGACY_SUFFIX: &str = ".legacy.toml";
 /// Beside a custom file: the user's edits to the old bosses
 pub(super) const LEGACY_CUSTOM_SUFFIX: &str = ".legacy_custom.toml";
 /// In the user's encounters dir once the edits were moved
 pub const MIGRATED_MARKER: &str = ".dynamic-timers-migrated";
 const BACKUP_SUFFIX: &str = ".pre-dynamic-timers.bak";
 
-fn legacy_path(file_path: &Path) -> Option<PathBuf> {
+pub(super) fn legacy_path(file_path: &Path) -> Option<PathBuf> {
     let stem = file_path.file_stem()?.to_str()?;
     Some(file_path.with_file_name(format!("{stem}{LEGACY_SUFFIX}"))).filter(|p| p.exists())
 }
@@ -67,26 +67,39 @@ pub fn opted_out_edit_target(bundled_file: &Path, custom_path: PathBuf, boss_id:
     }
 }
 
-/// Once per install: move the user's edits to reworked bosses from each `<stem>_custom.toml` into
+/// Bosses reworked in the first release with dynamic timers: its marker file was written empty
+const FIRST_REWORKED: [&str; 2] = ["revan", "corruptor_zero"];
+
+/// Once per reworked boss: move the user's edits to it from `<stem>_custom.toml` into
 /// `<stem>.legacy_custom.toml`, after backing the custom file up. Returns the files changed. A
-/// custom file that cannot be read is left untouched. Marked done even on a fresh install, so edits
-/// made to the new bosses afterwards are never moved
+/// custom file that cannot be read is left untouched. The marker lists the bosses done; each is
+/// marked even with nothing to move, so edits made to the new boss afterwards are never moved
 pub fn migrate_legacy_customs(bundled_dir: &Path, user_dir: &Path) -> Result<usize, String> {
     let marker = user_dir.join(MIGRATED_MARKER);
-    if marker.exists() {
-        return Ok(0);
-    }
+    let mut done: Vec<String> = match fs::read_to_string(&marker) {
+        Ok(listed) if listed.trim().is_empty() => FIRST_REWORKED.map(String::from).to_vec(),
+        Ok(listed) => listed.lines().map(String::from).collect(),
+        Err(_) => Vec::new(),
+    };
+    let known = done.len();
     let mut legacy_files = Vec::new();
     collect_legacy_files(bundled_dir, &mut legacy_files);
     let mut changed = 0;
     for legacy in legacy_files {
         let ids: Vec<String> = match load_bosses_from_file(&legacy) {
-            Ok(bosses) => bosses.into_iter().map(|b| b.id).collect(),
+            Ok(bosses) => bosses
+                .into_iter()
+                .map(|b| b.id)
+                .filter(|id| !done.contains(id))
+                .collect(),
             Err(e) => {
                 tracing::warn!(error = %e, "Skipping unreadable legacy boss file");
                 continue;
             }
         };
+        if ids.is_empty() {
+            continue;
+        }
         let name = legacy.file_name().and_then(|n| n.to_str()).unwrap_or_default();
         let bundled = legacy.with_file_name(name.replace(LEGACY_SUFFIX, ".toml"));
         if let Some(custom) = find_custom_file(&bundled, user_dir) {
@@ -95,9 +108,12 @@ pub fn migrate_legacy_customs(bundled_dir: &Path, user_dir: &Path) -> Result<usi
                 Err(e) => tracing::warn!(error = %e, "Left a custom file it could not read as it is"),
             }
         }
+        done.extend(ids);
     }
-    crate::atomic_write::write_atomic(&marker, b"")
-        .map_err(|e| format!("Failed to write {}: {e}", marker.display()))?;
+    if done.len() != known || !marker.exists() {
+        crate::atomic_write::write_atomic(&marker, done.join("\n").as_bytes())
+            .map_err(|e| format!("Failed to write {}: {e}", marker.display()))?;
+    }
     Ok(changed)
 }
 

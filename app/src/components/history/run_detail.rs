@@ -365,11 +365,9 @@ pub fn RunDetailView(
                                                 span { class: "run-boss-skipped", "Not pulled" }
                                             } else {
                                                 span { class: "pull-result wipe",
-                                                    match (b.best_hp_pct, b.phase.as_deref()) {
-                                                        (Some(p), Some(ph)) => format!("Best {} % · {ph}", fmt_pct(p)),
-                                                        (Some(p), None) => format!("Best {} %", fmt_pct(p)),
-                                                        (None, Some(ph)) => format!("Best {ph}"),
-                                                        (None, None) => "No kill".to_string(),
+                                                    match b.best_hp_pct {
+                                                        Some(p) => format!("Best {} %", fmt_pct(p)),
+                                                        None => "No kill".to_string(),
                                                     }
                                                 }
                                             }
@@ -380,7 +378,7 @@ pub fn RunDetailView(
                                         tr { key: "{b.name}-pulls", class: "run-boss-pulls",
                                             td { colspan: "6",
                                                 table { class: "pull-history-table run-pull-subtable",
-                                                    thead { tr { th { "Time" } th { "Result" } th { "Phase" } th { "Duration" } th { "Deaths" } th { "First death" } th { "" } } }
+                                                    thead { tr { th { "Time" } th { "Result" } th { "Duration" } th { "Deaths" } th { "First death" } th { "" } } }
                                                     tbody {
                                                         for (idx, row) in pulls {
                                                             {
@@ -393,7 +391,6 @@ pub fn RunDetailView(
                                                                     tr { key: "{row.encounter_id}",
                                                                         td { {short_ts(&row.timestamp)} }
                                                                         td { span { class: "{class}", "{label}" } }
-                                                                        td { {row.phase.clone().unwrap_or_else(|| "-".into())} }
                                                                         td { {formatting::format_duration(row.duration_seconds)} }
                                                                         td { "{row.deaths}" }
                                                                         td { class: "run-first-death", {first.unwrap_or_else(|| "-".into())} }

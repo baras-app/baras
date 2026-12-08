@@ -12,8 +12,8 @@ use crate::components::form_fields::{
 use crate::types::{AlertTrigger, BossTimerDefinition, TimerDisplayTarget, timer_alert_label};
 use crate::utils::parse_hex_color;
 
-const DISPLAY_TEXT_HELP: &str = "Text shown on the overlay timer bar. Defaults to timer name. Templates: {source}, {target}. Templating does not appear in previews.";
-const ALERT_TEXT_HELP: &str = "Text shown in the alert notification. Defaults to timer name. Templates: {source}, {target}. Templating does not appear in previews.";
+const DISPLAY_TEXT_HELP: &str = "Text shown on the overlay timer bar. Defaults to timer name. Templates: {source}, {target}, {n}. Templating does not appear in previews.";
+const ALERT_TEXT_HELP: &str = "Text shown in the alert notification. Defaults to timer name. Templates: {source}, {target}, {n}. Templating does not appear in previews.";
 
 /// Overlays a timer can be shown on
 fn timer_targets() -> impl Iterator<Item = TimerDisplayTarget> {
@@ -28,7 +28,7 @@ fn timer_targets() -> impl Iterator<Item = TimerDisplayTarget> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[component]
-pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: String) -> Element {
+pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: String, prefs: PrefFields) -> Element {
     let d = draft.read().clone();
     rsx! {
         FormCard { icon: "fa-tag", title: "Basics",
@@ -77,8 +77,52 @@ pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: Strin
                     " Disabling a timer may break phases, counters, or other timers that depend on it."
                 }
             }
-            NoteField { value: d.note.clone(), on_input: move |v| draft.write().note = v }
+            NoteField { value: d.note.clone(), mark: prefs.mark(&["note"]), on_input: move |v| draft.write().note = v }
         }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Preferences: cosmetic fields of a built-in timer are the player's own
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// The cosmetic fields this player set on a built-in timer, and how to drop one. `active`: the
+/// timer ships with the app (a player's own timer has no preferences: every field is theirs)
+#[derive(Clone, PartialEq)]
+pub(super) struct PrefFields {
+    pub active: bool,
+    pub fields: Vec<String>,
+    pub on_reset: EventHandler<&'static [&'static str]>,
+}
+
+impl PrefFields {
+    /// The person icon after a preference field's label: gold with a reset once the player set
+    /// one of `fields`
+    pub(super) fn mark(&self, fields: &'static [&'static str]) -> Option<Element> {
+        if !self.active {
+            return None;
+        }
+        let set = fields.iter().any(|f| self.fields.iter().any(|g| g == f));
+        let on_reset = self.on_reset;
+        Some(rsx! {
+            span {
+                class: if set { "timer-pref-mark is-set" } else { "timer-pref-mark" },
+                title: if set {
+                    "Your preference. This timer still gets every fix to the built-in version."
+                } else {
+                    "A preference: change it and this timer still gets every fix to the built-in version."
+                },
+                i { class: "fa-solid fa-user" }
+                if set {
+                    button {
+                        class: "btn btn-ghost btn-xs",
+                        title: "Use the built-in value",
+                        onclick: move |_| on_reset.call(fields),
+                        i { class: "fa-solid fa-rotate-left" }
+                    }
+                }
+            }
+        })
     }
 }
 
@@ -88,7 +132,7 @@ pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: Strin
 
 /// An instant alert shows on no overlay: only its color and icon apply
 #[component]
-pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>) -> Element {
+pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFields) -> Element {
     let d = draft.read().clone();
     let (icon_preview_url, icon_loaded) = use_icon_url(d.icon_ability_id);
     let color_hex = format!("#{:02x}{:02x}{:02x}", d.color[0], d.color[1], d.color[2]);
@@ -100,21 +144,13 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>) -> Element {
                     label: "Overlays",
                     help: "Overlays this timer will appear on. Pick several to show the same timer on more than one overlay.",
                     none_label: "No overlay",
+                    mark: prefs.mark(&["display_targets"]),
                     noun: "overlays",
                     options: timer_targets().map(|t| t.label().to_string()).collect::<Vec<_>>(),
                     picked: d.display_targets.iter().map(|t| t.label().to_string()).collect::<Vec<_>>(),
                     on_change: move |picked: Vec<String>| {
                         let mut d = draft.write();
                         d.display_targets = timer_targets().filter(|t| picked.iter().any(|p| p == t.label())).collect();
-                        // Clear queue-only fields when AbilityQueue is removed
-                        if !d.display_targets.contains(&TimerDisplayTarget::AbilityQueue) {
-                            d.queue_on_expire = false;
-                            d.gcd_secs = None;
-                            d.queue_priority = 0;
-                            d.queue_remove_trigger = None;
-                            d.queue_countdown_bar = false;
-                            d.queue_hide_from_next = false;
-                        }
                     },
                 }
                 TextField {
@@ -122,10 +158,24 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>) -> Element {
                     help: DISPLAY_TEXT_HELP,
                     value: d.display_text.clone().unwrap_or_default(),
                     placeholder: "(defaults to name)",
+                    mark: prefs.mark(&["display_text"]),
                     on_input: move |v: String| draft.write().display_text = (!v.is_empty()).then_some(v),
                 }
+                NumberField {
+                    label: "Show at",
+                    mark: prefs.mark(&["show_at_secs"]),
+                    help: "Only show the timer when this many seconds remain. 0 = always visible",
+                    value: d.show_at_secs.to_string(),
+                    unit: "sec remaining",
+                    min: "0",
+                    max: d.duration_secs.to_string(),
+                    on_input: move |v: String| if let Ok(v) = v.parse::<f32>() {
+                        let mut d = draft.write();
+                        d.show_at_secs = v.min(d.duration_secs).max(0.0);
+                    },
+                }
             }
-            Field { label: "Color",
+            Field { label: "Color", mark: prefs.mark(&["color"]),
                 input {
                     class: "color-picker",
                     r#type: "color",
@@ -137,7 +187,7 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>) -> Element {
                     }
                 }
             }
-            Field { label: "Icon ID", help: "Ability ID to use for the icon on the timer bar or alert. Leave blank for no icon.",
+            Field { label: "Icon ID", help: "Ability ID to use for the icon on the timer bar or alert. Leave blank for no icon.", mark: prefs.mark(&["icon_ability_id"]),
                 if let Some(ref url) = icon_preview_url() {
                     img { src: "{url}", class: "icon-preview", width: "24", height: "24", alt: "Icon preview" }
                 } else if !icon_loaded() {
@@ -162,7 +212,7 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>) -> Element {
 // ─────────────────────────────────────────────────────────────────────────────
 
 #[component]
-pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>) -> Element {
+pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFields) -> Element {
     let d = draft.read().clone();
     rsx! {
         FormCard { icon: "fa-bell", title: "Alert & Sound",
@@ -171,6 +221,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>) -> Element 
                 help: ALERT_TEXT_HELP,
                 value: d.alert_text.clone().unwrap_or_default(),
                 placeholder: "(timer name)",
+                mark: prefs.mark(&["alert_text"]),
                 on_input: move |v: String| draft.write().alert_text = (!v.is_empty()).then_some(v),
             }
             if d.is_alert {
@@ -179,7 +230,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>) -> Element 
                     span { class: "field-unit", "On trigger (instant)" }
                 }
             } else {
-                Field { label: "Alert On", help: "When to show the alert text: on timer start, on timer end, or never",
+                Field { label: "Alert On", help: "When to show the alert text: on timer start, on timer end, or never", mark: prefs.mark(&["alert_on"]),
                     select {
                         value: "{timer_alert_label(&d.alert_on)}",
                         onchange: move |e| {
@@ -207,6 +258,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>) -> Element 
                 if d.alert_on == AlertTrigger::Countdown {
                     NumberField {
                         label: "Countdown Window",
+                        mark: prefs.mark(&["alert_countdown_secs"]),
                         help: "Show a live-updating alert during the last N seconds of the timer (0-10). Alert text shows remaining time to one decimal.",
                         value: d.alert_countdown_secs.unwrap_or(3.0).to_string(),
                         unit: "sec",
@@ -223,10 +275,10 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>) -> Element 
             SubSection { title: "Sound",
                 CheckField { label: "Play a sound", checked: d.audio.enabled, on_change: move |v| draft.write().audio.enabled = v }
                 if d.audio.enabled {
-                    SoundPicker { value: d.audio.file.clone(), on_change: move |v| draft.write().audio.file = v }
+                    SoundPicker { value: d.audio.file.clone(), on_change: move |v| draft.write().audio.file = v, mark: prefs.mark(&["audio_file"]) }
                     // Audio timing options (only for countdown timers)
                     if !d.is_alert {
-                        Field { label: "Audio Offset", help: "When to play the sound relative to timer expiration",
+                        Field { label: "Audio Offset", help: "When to play the sound relative to timer expiration", mark: prefs.mark(&["audio_offset"]),
                             select {
                                 value: "{d.audio.offset}",
                                 onchange: move |e| if let Ok(v) = e.value().parse::<u8>() { draft.write().audio.offset = v },
@@ -234,7 +286,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>) -> Element 
                                 for s in 1..=10u8 { option { value: "{s}", "{s}s before" } }
                             }
                         }
-                        Field { label: "Countdown", help: "Voice countdown starting at the specified seconds remaining",
+                        Field { label: "Countdown", help: "Voice countdown starting at the specified seconds remaining", mark: prefs.mark(&["countdown_start", "countdown_voice"]),
                             select {
                                 class: "field-short",
                                 value: "{d.audio.countdown_start}",
@@ -287,17 +339,25 @@ pub(super) fn TimingCard(
                 checked: d.can_be_refreshed,
                 on_change: move |v| draft.write().can_be_refreshed = v,
             }
+            CheckField {
+                label: "Per caster",
+                help: "Runs a separate timer for each caster, removed when that caster dies. Use {{n}} in the display text to number them",
+                checked: d.per_source,
+                on_change: move |v| draft.write().per_source = v,
+            }
+            CheckField {
+                label: "Per target",
+                help: "Runs a separate timer for each target instead of one shared timer. Casters sharing a target share its timer",
+                checked: d.per_target,
+                on_change: move |v| draft.write().per_target = v,
+            }
             NumberField {
-                label: "Show at",
-                help: "Only show the timer when this many seconds remain. 0 = always visible",
-                value: d.show_at_secs.to_string(),
-                unit: "sec remaining",
+                label: "Retrigger lockout",
+                help: "Ignores this timer's own trigger for this many seconds after it fires. 0 = off",
+                value: d.retrigger_lockout_secs.unwrap_or(0.0).to_string(),
+                unit: "sec",
                 min: "0",
-                max: d.duration_secs.to_string(),
-                on_input: move |v: String| if let Ok(v) = v.parse::<f32>() {
-                    let mut d = draft.write();
-                    d.show_at_secs = v.min(d.duration_secs).max(0.0);
-                },
+                on_input: move |v: String| draft.write().retrigger_lockout_secs = v.parse::<f32>().ok().filter(|&v| v > 0.0),
             }
             NumberField {
                 label: "Repeats",

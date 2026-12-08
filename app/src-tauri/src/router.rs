@@ -745,15 +745,6 @@ async fn process_overlay_update(
                     .await;
             }
         }
-        OverlayUpdate::AbilityQueueUpdated(data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::AbilityQueue,
-                OverlayData::AbilityQueue(data),
-            )
-            .await;
-        }
         OverlayUpdate::CombatStarted => {
             // Safety fallback: combat starting lifts ALL auto-hide conditions immediately,
             // regardless of settings. If overlays were temporarily hidden (conversation or
@@ -814,11 +805,6 @@ async fn process_overlay_update(
 
                 // NOTE: Challenges overlay is NOT cleared on combat end — the finalized
                 // snapshot remains visible until the next encounter starts or data is cleared.
-
-                // Ability queue overlay
-                if let Some(tx) = state.get_tx(OverlayType::AbilityQueue) {
-                    channels.push((tx.clone(), OverlayData::AbilityQueue(Default::default())));
-                }
 
                 // Combat time overlay
                 if let Some(tx) = state.get_tx(OverlayType::CombatTime) {
@@ -934,11 +920,6 @@ async fn process_overlay_update(
                 // Operation timer overlay (clear display, timer state lives in service)
                 if let Some(tx) = state.get_tx(OverlayType::OperationTimer) {
                     channels.push((tx.clone(), OverlayData::OperationTimer(Default::default())));
-                }
-
-                // Ability queue overlay
-                if let Some(tx) = state.get_tx(OverlayType::AbilityQueue) {
-                    channels.push((tx.clone(), OverlayData::AbilityQueue(Default::default())));
                 }
 
                 channels

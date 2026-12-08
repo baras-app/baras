@@ -44,6 +44,9 @@ fn default_timer(name: String) -> BossTimerDefinition {
         group_size: None,
         enabled: true,
         can_be_refreshed: false,
+        per_target: false,
+        per_source: false,
+        retrigger_lockout_secs: None,
         repeats: 0,
         chains_to: None,
         cancel_trigger: None,
@@ -53,18 +56,10 @@ fn default_timer(name: String) -> BossTimerDefinition {
         display_targets: vec![TimerDisplayTarget::TimersA],
         audio: AudioConfig::default(),
         roles: vec!["Tank".into(), "Healer".into(), "Dps".into()],
-        gcd_secs: None,
         wait_for_ability: Vec::new(),
         hold_on_near_tie: false,
         window_gcds: None,
-        queue_on_expire: false,
-        queue_priority: 0,
-        queue_remove_trigger: None,
-        queue_blocking_timers: Vec::new(),
-        queue_blocking_condition: None,
-        queue_next_audio: None,
-        queue_countdown_bar: false,
-        queue_hide_from_next: false,
+        moves_timer: Vec::new(),
     }
 }
 
@@ -86,6 +81,12 @@ pub fn TimersTab(
     let timers = boss_with_path.boss.timers.clone();
     let builtin_timer_ids = boss_with_path.builtin_timer_ids.clone();
     let modified_timer_ids = boss_with_path.modified_timer_ids.clone();
+    let pref_ids: Vec<String> = boss_with_path
+        .timer_pref_fields
+        .iter()
+        .filter(|(_, f)| !f.is_empty())
+        .map(|(id, _)| id.clone())
+        .collect();
     let disabled_count = timers.iter().filter(|t| !t.enabled).count();
 
     let origin_of = |id: &str| {
@@ -93,6 +94,7 @@ pub fn TimersTab(
             builtin_timer_ids.iter().any(|b| b == id),
             modified_timer_ids.iter().any(|m| m == id),
         )
+        .with_prefs(pref_ids.iter().any(|p| p == id))
     };
     let origin_counts = origin_counts(timers.iter().map(|x| origin_of(&x.id)));
     let origin_filter = ENCOUNTER_ORIGIN();
@@ -113,7 +115,7 @@ pub fn TimersTab(
             div { class: "flex items-center justify-between mb-sm editor-tab-header",
                 div { class: "flex items-center gap-sm",
                     ListCount { shown: visible_timers.len(), total: timers.len(), noun: "timers" }
-                    OriginFilter { selected: origin_filter, counts: origin_counts, kind: "timers", on_pick: move |o| *ENCOUNTER_ORIGIN.write() = o }
+                    OriginFilter { selected: origin_filter, counts: origin_counts, kind: "timers", prefs: true, on_pick: move |o| *ENCOUNTER_ORIGIN.write() = o }
                     HideDisabled { hidden: hide_disabled_timers, count: disabled_count, noun: "timers" }
                 }
                 div { class: "flex items-center gap-sm",
@@ -191,6 +193,7 @@ pub fn TimersTab(
                                         key: "{timer_key}",
                                         is_builtin: builtin_timer_ids.contains(&timer.id),
                                         is_modified: modified_timer_ids.contains(&timer.id),
+                                        has_prefs: pref_ids.contains(&timer.id),
                                         timer,
                                         all_timers: timers.clone(),
                                         boss_with_path: boss_with_path.clone(),

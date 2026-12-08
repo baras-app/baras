@@ -1,0 +1,1644 @@
+# Bosses as shipped before the timer rework. Used instead of the boss in terror_from_beyond.toml when
+# "Dynamic boss timers" is off (Settings, Boss Timers). Kept as shipped: do not edit for the new timers,
+# edit terror_from_beyond.toml instead.
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Boss 1: The Writhing Horror
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "writhing_horror"
+parsely_slug = "the-writhing-horror"
+name = "The Writhing Horror"
+difficulties = ["story", "veteran", "master"]
+map_pages = [
+    "terror_from_beyond__map_asation_facility_interior.webp",
+]
+
+[[boss.entities]]
+name = "The Writhing Horror"
+ids = [3010428477112320, 3010432772079616, 2938874321960960, 3010424182145024]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 15.0
+label = "Burn"
+
+# ─── Phases ─────────────────────────────────────────────────────────────────────
+
+[[boss.phases]]
+id = "wh_main"
+name = "Main"
+trigger = { type = "combat_start" }
+
+[[boss.phases]]
+id = "wh_burn"
+name = "Burn"
+preceded_by = "wh_main"
+trigger = { type = "boss_hp_below", hp_percent = 15.0, selector = [
+  "The Writhing Horror",
+] }
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "writhing_horror_enrage"
+name = "Enrage"
+duration_secs = 345.0
+color = [200, 0, 0, 255]
+difficulties = ["story", "veteran", "master"]
+enabled = true
+show_at_secs = 60.0
+display_target = "timers_a"
+
+[boss.timer.trigger]
+type = "combat_start"
+
+# Initial teleport (20s after combat start)
+[[boss.timer]]
+id = "wh_burrow_cs"
+name = "Burrow"
+trigger = { type = "combat_start" }
+duration_secs = 20.0
+color = [26, 220, 212, 255]
+difficulties = ["veteran", "master"]
+chains_to = "wh_burrow"
+
+# Teleport loop (45s cooldown, triggered by ability cast)
+[[boss.timer]]
+id = "wh_burrow"
+name = "Burrow"
+trigger = { type = "ability_cast", abilities = [3016484380999680] }
+duration_secs = 45.0
+color = [26, 220, 212, 255]
+difficulties = ["veteran", "master"]
+
+# -- Jelly Male + Puddle --
+# Spawns a Jealous Male add and creates poison puddles.
+# First spawn at 45s, then every 90s.
+
+[[boss.timer]]
+id = "wh_jelly_male_cs"
+name = "Jelly Male"
+trigger = { type = "combat_start" }
+duration_secs = 45.0
+color = [197, 17, 188, 255]
+difficulties = ["veteran", "master"]
+chains_to = "wh_jelly_male"
+
+[[boss.timer]]
+id = "wh_jelly_male"
+name = "Jelly Male"
+duration_secs = 90.0
+color = [197, 17, 188, 255]
+difficulties = ["veteran", "master"]
+repeats = 10
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "wh_jelly_male_cs"
+
+[[boss.timer]]
+id = "wh_corrosive_slime"
+name = "Corrosive Slime"
+alert_text = "Slime on You"
+icon_ability_id = 3010651815411712
+difficulties = ["veteran", "master"]
+is_alert = true
+trigger = { type = "effect_applied", effects = [
+  3010686175150344,
+  3010737714757896,
+], target = "local_player" }
+
+[[boss.timer]]
+id = "writhing_horror_adds_spawning"
+name = "Adds Spawn"
+duration_secs = 30.0
+is_alert = true
+color = [255, 128, 0, 255]
+icon_ability_id = 3010626045607936
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_removed"
+effects = [3010626045607936, 2951909547704320]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Boss 2: The Dread Guard
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "dread_guard"
+parsely_slug = "dread-guards"
+name = "The Dread Guard"
+difficulties = ["story", "veteran", "master"]
+map_pages = [
+    "terror_from_beyond__map_asation_ruins.webp",
+]
+
+[[boss.entities]]
+name = "Heirad"
+ids = [
+  3013374824677376,
+  3013327580037120,
+  3013409184415744,
+  2831414240215040,
+  2938002443599872,
+]
+is_boss = true
+
+[[boss.entities]]
+name = "Ciphas"
+ids = [
+  3013387709579264,
+  3013336169971712,
+  3013417774350336,
+  2831422830149632,
+  2938011033534464,
+]
+is_boss = true
+
+[[boss.entities]]
+name = "Kel'sara"
+ids = [
+  3013379119644672,
+  3013331875004416,
+  3013413479383040,
+  2831418535182336,
+  2938006738567168,
+]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 75.0
+label = "Adds"
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Adds"
+
+[[boss.entities.hp_markers]]
+hp_percent = 25.0
+label = "Adds"
+
+
+# ─── Phases ─────────────────────────────────────────────────────────────────────
+
+[[boss.phases]]
+id = "dg_heirad"
+name = "Heirad"
+trigger = { type = "combat_start" }
+
+[[boss.phases]]
+id = "dg_ciphas"
+name = "Ciphas"
+preceded_by = "dg_heirad"
+trigger = { type = "entity_death", selector = ["Heirad"] }
+
+[[boss.phases]]
+id = "dg_kelsara"
+name = "Kel'sara"
+preceded_by = "dg_ciphas"
+trigger = { type = "entity_death", selector = ["Ciphas"] }
+
+# -- Heirad phase --
+[[boss.timer]]
+id = "dg_barrier_cs"
+name = "Ciphas Barrier"
+trigger = { type = "combat_start" }
+duration_secs = 15.0
+color = [150, 0, 150, 255]
+icon_ability_id = 2989877058600960
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "dg_barrier"
+name = "Ciphas Barrier"
+duration_secs = 25.0
+color = [150, 0, 150, 255]
+icon_ability_id = 2989877058600960
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3014637545062400, 3021840205217792]
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "effect_applied"
+effects = [2989877058600960]
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "dg_ciphas"
+
+[[boss.timer]]
+id = "dg_lightning_field_explosion"
+name = "Lightning field explosion"
+duration_secs = 6.7
+color = [140, 0, 255, 255]
+icon_ability_id = 3014637545062400
+difficulties = ["master", "veteran", "story"]
+
+[boss.timer.trigger]
+type = "damage_taken"
+abilities = [3014637545062400, 3021840205217792]
+
+# -- Ciphas phase --
+[[boss.timer]]
+id = "dg_choke_cs"
+name = "Choke"
+trigger = { type = "phase_entered", phase_id = "dg_ciphas" }
+duration_secs = 17.0
+color = [255, 128, 0, 255]
+icon_ability_id = 3014620365193216
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "dg_choke"
+name = "Choke"
+duration_secs = 31.0
+color = [255, 128, 0, 255]
+icon_ability_id = 3014620365193216
+difficulties = ["veteran", "master"]
+can_be_refreshed = true
+show_at_secs = 10.0
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3014620365193473, 3021750010904833]
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "dg_kelsara"
+
+[[boss.timer]]
+id = "dg_doom_hm"
+name = "Doom hm"
+display_text = "Doom on you"
+duration_secs = 24.0
+alert_on = "countdown"
+alert_countdown_secs = 3.0
+color = [150, 0, 0, 255]
+icon_ability_id = 3014573120552960
+difficulties = ["veteran"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3014573120552960, 3021681291427840]
+target = "local_player"
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "dg_kelsara"
+
+[[boss.timer]]
+id = "dg_doom_nim"
+name = "Doom nim"
+display_text = "Doom on you"
+duration_secs = 34.0
+alert_on = "countdown"
+alert_countdown_secs = 3.0
+color = [150, 0, 0, 255]
+icon_ability_id = 3014573120552960
+difficulties = ["master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3014573120552960, 3021681291427840]
+target = "local_player"
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "dg_kelsara"
+
+[[boss.timer]]
+id = "dg_doom_sm"
+name = "Doom"
+trigger = { type = "effect_applied", effects = [3014573120552960, 3021681291427840] }
+duration_secs = 34.0
+alert_on = "countdown"
+alert_countdown_secs = 3.0
+color = [150, 0, 0, 255]
+icon_ability_id = 3014573120552960
+difficulties = ["story"]
+
+[[boss.timer]]
+id = "dg_vitality_ext"
+name = "Dropping circle"
+is_alert = true
+color = [0, 222, 123, 255]
+icon_ability_id = 3014512991010816
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3014512991011084, 3021612571951372]
+target = "local_player"
+
+[[boss.timer]]
+id = "dg_circle_tracker_not_displayed"
+name = "Circle tracker, not displayed"
+duration_secs = 10.0
+color = [0, 100, 0, 255]
+difficulties = ["master"]
+can_be_refreshed = true
+display_target = "none"
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3014512991011084, 3021612571951372]
+
+[[boss.timer]]
+id = "dg_at_12_circles"
+name = "At 12 circles"
+is_alert = true
+color = [0, 150, 0, 255]
+difficulties = ["master"]
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "dg_circle_tracker_not_displayed"
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["dg_ciphas"]
+
+[[boss.timer]]
+id = "dg_take_kelsara_away"
+name = "Take kelsara away"
+duration_secs = 30.0
+is_alert = true
+color = [255, 128, 0, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "boss_hp_below"
+hp_percent = 80.0
+selector = ["Kel'sara"]
+
+[[boss.timer.conditions]]
+type = "phase_active"
+phase_ids = ["dg_ciphas"]
+
+# -- Kelsara phase --
+
+[[boss.timer]]
+id = "dg_adds"
+name = "Adds"
+duration_secs = 30.0
+is_alert = true
+color = [200, 0, 0, 255]
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "npc_appears"
+selector = [3013344759906304]
+
+[[boss.timer]]
+id = "dg_1st_leech_soon"
+name = "1st leech soon"
+duration_secs = 30.0
+is_alert = true
+color = [150, 0, 255, 255]
+icon_ability_id = 3014530170880000
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "phase_entered"
+phase_id = "dg_kelsara"
+
+[[boss.timer]]
+id = "dg_leech"
+name = "Leech"
+duration_secs = 15.0
+color = [150, 0, 255, 255]
+icon_ability_id = 3014530170880000
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3014543055781888, 3021651226656768]
+
+[boss.timer.cancel_trigger]
+type = "effect_removed"
+effects = [3014543055781888, 3021651226656768]
+
+[[boss.timer]]
+id = "dg_wither"
+name = "Wither"
+duration_secs = 8.5
+color = [255, 200, 0, 255]
+icon_ability_id = 3014560235651072
+difficulties = ["master", "veteran"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3014530170880000, 3021629751820288]
+
+[[boss.timer]]
+id = "dg_overload"
+name = "Overload + marked"
+duration_secs = 18.0
+color = [0, 150, 255, 255]
+icon_ability_id = 3014551645716480
+difficulties = ["veteran", "master", "story"]
+show_at_secs = 10.0
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3014530170880000, 3021629751820288]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Boss 3: Operator IX
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "op_ix"
+parsely_slug = "operator-ix"
+name = "Operator IX"
+difficulties = ["story", "veteran", "master"]
+map_pages = [
+    "terror_from_beyond__map_asation_temple.webp",
+]
+
+[[boss.entities]]
+name = "Operator IX"
+ids = [
+  2942606648541184,
+  2836319092867072,
+  2836314797899776,
+  2994859220664320,
+  2994837745827840,
+  3725128215035904,
+  2994850630729728,
+]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 90.0
+label = "Adds"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 70.0
+label = "Adds"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Adds"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 30.0
+label = "Adds"
+difficulties = ["veteran", "master"]
+
+[[boss.entities]]
+name = "Master Control"
+ids = [
+  2994923645173760,
+  2939690365747200,
+  2994919350206464,
+  2836310502932480,
+  2994915055239168,
+]
+triggers_encounter = true
+is_boss = false
+is_kill_target = false
+
+[[boss.entities]]
+name = "Data Core"
+ids = [2994876400533504, 2940596603846656, 2994867810598912, 2994872105566208]
+is_boss = true
+is_kill_target = false
+show_on_hp_overlay = true
+
+[[boss.counters]]
+id = "op_ix_core_deaths"
+name = "Data Cores Destroyed"
+increment_on = { type = "entity_death", selector = ["Data Core"] }
+reset_on = { type = "combat_end" }
+
+[[boss.phases]]
+id = "op_ix_intermission"
+name = "Intermission"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 8 },
+] }
+
+[[boss.phases]]
+id = "op_ix_blue"
+name = "Blue"
+trigger = { type = "ability_cast", abilities = [2979491827679232] }
+
+[[boss.phases]]
+id = "op_ix_orange"
+name = "Orange"
+trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 2 }
+
+[[boss.phases]]
+id = "op_ix_purple"
+name = "Purple"
+trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 4 }
+
+[[boss.phases]]
+id = "op_ix_yellow"
+name = "Yellow"
+trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 6 }
+end_trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 8 }
+
+[[boss.phases]]
+id = "op_ix_main"
+name = "Operator IX"
+trigger = { type = "npc_appears", selector = ["Operator IX"] }
+
+[[boss.timer]]
+id = "op_ix_blue_cd"
+name = "Blue Scalene"
+trigger = { type = "phase_entered", phase_id = "op_ix_blue" }
+cancel_trigger = { type = "phase_ended", phase_id = "op_ix_blue" }
+duration_secs = 70.0
+color = [0, 150, 255, 255]
+icon_ability_id = 3036833936048128
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "op_ix_orange_cd"
+name = "Orange Scalene"
+trigger = { type = "phase_entered", phase_id = "op_ix_orange" }
+cancel_trigger = { type = "phase_ended", phase_id = "op_ix_orange" }
+duration_secs = 60.0
+color = [255, 150, 0, 255]
+icon_ability_id = 3036838231015424
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "op_ix_purple_scalene"
+name = "Purple Scalene"
+trigger = { type = "phase_entered", phase_id = "op_ix_purple" }
+cancel_trigger = { type = "phase_ended", phase_id = "op_ix_purple" }
+duration_secs = 55.0
+color = [150, 0, 255, 255]
+icon_ability_id = 3036842525982720
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "op_ix_yellow_scalene"
+name = "Yellow Scalene"
+trigger = { type = "phase_entered", phase_id = "op_ix_yellow" }
+cancel_trigger = { type = "phase_ended", phase_id = "op_ix_yellow" }
+duration_secs = 50.0
+color = [250, 222, 0, 255]
+icon_ability_id = 3036846820950016
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "op_ix_core_under_10"
+name = "Core under 10%"
+alert_text = "Core Sub-10%"
+is_alert = true
+color = [255, 128, 0, 255]
+difficulties = ["master"]
+
+[boss.timer.trigger]
+type = "boss_hp_below"
+hp_percent = 10.0
+selector = ["Data Core"]
+
+[[boss.timer]]
+id = "op_ix_black_obtuse"
+name = "Boss shielding"
+duration_secs = 28.0
+color = [255, 150, 0, 255]
+icon_ability_id = 2998471288160256
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "damage_taken"
+abilities = [2998471288160256, 3010256678420480]
+
+[[boss.timer]]
+id = "op_ix_adds"
+name = "Adds"
+trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 90.0, selector = [
+    "Operator IX",
+  ] },
+  { type = "boss_hp_below", hp_percent = 70.0, selector = [
+    "Operator IX",
+  ] },
+  { type = "boss_hp_below", hp_percent = 50.0, selector = [
+    "Operator IX",
+  ] },
+  { type = "boss_hp_below", hp_percent = 30.0, selector = [
+    "Operator IX",
+  ] },
+] }
+is_alert = true
+alert_text = "Adds Incoming!"
+difficulties = ["veteran", "master"]
+
+# -- Deletion --
+
+[[boss.timer]]
+id = "op_ix_blue_deletion"
+name = "Blue Deletion"
+is_alert = true
+color = [0, 150, 255, 255]
+icon_ability_id = 2959348431060992
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [2959348431060992, 3010235203584000]
+
+[[boss.timer]]
+id = "op_ix_orange_deletion"
+name = "Orange Deletion"
+is_alert = true
+color = [255, 150, 0, 255]
+icon_ability_id = 2959357020995584
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [2959357020995584, 3010243793518592]
+
+[[boss.timer]]
+id = "op_ix_purple_deletion"
+name = "Purple Deletion"
+is_alert = true
+color = [150, 0, 255, 255]
+icon_ability_id = 2959361315962880
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [2959361315962880, 3010248088485888]
+
+[[boss.timer]]
+id = "op_ix_yellow_deletion"
+name = "Yellow Deletion"
+is_alert = true
+color = [255, 222, 0, 255]
+icon_ability_id = 2959369905897472
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [2959369905897472, 3010252383453184]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Boss 4: Kephess
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "kephess_the_undying"
+parsely_slug = "kephess-the-undying"
+name = "Kephess"
+difficulties = ["story", "veteran", "master"]
+map_pages = [
+    "terror_from_beyond__map_asation_marsh.webp",
+]
+
+[[boss.entities]]
+name = "Kephess"
+ids = [
+  2937620191510528,
+  3013121421606912,
+  3013138601476096,
+  3013134306508800,
+  2831409945247744,
+]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Cascade Jump"
+
+[[boss.entities.hp_markers]]
+hp_percent = 10.0
+label = "Burn"
+
+[[boss.entities]]
+name = "Energy Distortion"
+ids = [3013095651803136, 3013104241737728]
+is_boss = false
+
+# ─── Phases ─────────────────────────────────────────────────────────────────────
+
+[[boss.phases]]
+id = "kephess_main"
+name = "Main"
+trigger = { type = "combat_start" }
+
+[[boss.phases]]
+id = "kephess_cascade"
+name = "Cascade"
+preceded_by = "kephess_main"
+trigger = { type = "boss_hp_below", hp_percent = 50.0, selector = ["Kephess"] }
+
+[[boss.phases]]
+id = "kephess_burn"
+name = "Burn"
+preceded_by = "kephess_cascade"
+trigger = { type = "boss_hp_below", hp_percent = 10.0, selector = ["Kephess"] }
+
+# ─── Counters ───────────────────────────────────────────────────────────────────
+
+# Tracks Overcharge casts - Laser Blast only fires on first cast
+[[boss.counters]]
+id = "overcharge_count"
+name = "Overcharges"
+increment_on = { type = "ability_cast", abilities = [
+  3012687629910016,
+  2953674779262976,
+  3012691924877312,
+  3012696219844608,
+], source = { selector = [
+  "Kephess",
+] } }
+reset_on = { type = "combat_end" }
+
+# Tracks Nanites casts - different timers fire at count 1, 2, 3 then resets
+# Counter cycles 1→2→3→reset (resets when it would hit 4)
+[[boss.counters]]
+id = "nanites_count"
+name = "Nanites"
+increment_on = { type = "ability_cast", abilities = [
+  2977765250826240,
+], source = { selector = [
+  "Kephess",
+] } }
+reset_on = { type = "counter_reaches", counter_id = "nanites_count", value = 4 }
+
+# ─── Simple Timers ──────────────────────────────────────────────────────────────
+
+# Invulnerable shield phase - 9 second duration
+[[boss.timer]]
+id = "kephess_invulnerable"
+name = "Invulnerable"
+trigger = { type = "ability_cast", abilities = [3008070540066816] }
+duration_secs = 9.0
+color = [20, 154, 174, 255]
+difficulties = ["veteran", "master"]
+
+# First Nanites + Jump - triggered by Invulnerable ability
+[[boss.timer]]
+id = "kephess_first_nanites"
+name = "1st Nanites + Jump"
+trigger = { type = "ability_cast", abilities = [
+  3008070540066816,
+], souce = [
+  "Kephess",
+] }
+duration_secs = 15.0
+color = [222, 31, 30, 255]
+icon_ability_id = 3012588845662208
+difficulties = ["veteran", "master"]
+
+# Cascade Jump - alert when Cascade phase timer would expire
+[[boss.timer]]
+id = "kephess_cascade_jump"
+name = "Cascade Jump"
+trigger = { type = "phase_entered", phase_id = "kephess_cascade" }
+is_alert = true
+alert_text = "Cascade Jump!"
+color = [219, 29, 28, 255]
+difficulties = ["veteran", "master"]
+
+# ─── Alerts ─────────────────────────────────────────────────────────────────────
+
+# Targeted by boss - Overcharge effect signals incoming Laser Blast
+[[boss.timer]]
+id = "kephess_targeted"
+name = "Targeted by Boss"
+trigger = { type = "effect_applied", effects = [
+  3012687629910274,
+  2953674779263239,
+  3012691924877570,
+  3012696219844866,
+], target = "local_player" }
+is_alert = true
+alert_text = "Targeted by boss!"
+color = [217, 76, 30, 255]
+
+# Targeted by sphere - Energy Distortion sphere sets its target on the player
+[[boss.timer]]
+id = "kephess_sphere_target"
+name = "Targeted by Sphere"
+is_alert = true
+alert_text = "Targeted by sphere!"
+icon_ability_id = 3012825068863746
+color = [195, 30, 222, 255]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3012825068863746, 3012833658798338]
+target = "local_player"
+
+# Nanites dropped alert (effect lost)
+[[boss.timer]]
+id = "kephess_nanites_alert"
+name = "Nanites"
+trigger = { type = "effect_removed", effects = [
+  3012588845662464,
+  3012601730564367,
+], target = "local_player" }
+is_alert = true
+alert_text = "Nanites dropped!"
+color = [34, 190, 28, 255]
+icon_ability_id = 3012588845662208
+difficulties = ["veteran", "master"]
+
+# tank has the debuff that makes boss ignore that player
+[[boss.timer]]
+id = "kephess_the_undying_cleanse_feet"
+name = "Cleanse Feet"
+is_alert = true
+color = [0, 204, 255, 255]
+icon_ability_id = 3012687629910282
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3012687629910282, 3012696219844874]
+target = "local_player"
+
+
+# Laser Blast - only fires on FIRST Overcharge cast (counter == 0)
+[[boss.timer]]
+id = "kephess_laser_blast"
+name = "Laser Blast"
+trigger = { type = "ability_cast", abilities = [3012687629910016, 2953674779262976, 3012691924877312, 3012696219844608] }
+source = { selector = ["Kephess"] }
+conditions = [
+  { type = "counter_compare", counter_id = "overcharge_count", operator = "eq", value = 0 },
+]
+duration_secs = 4.5
+color = [46, 34, 228, 255]
+icon_ability_id = 3012674745008128
+difficulties = ["veteran", "master"]
+
+# Corrupted Nanites - fires on nanites cast #1 (counter == 0)
+[[boss.timer]]
+id = "kephess_nanites_1"
+name = "Corrupted Nanites"
+trigger = { type = "ability_cast", abilities = [
+  2977765250826240,
+], source = { selector = [
+  "Kephess",
+] } }
+conditions = [
+  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 0 },
+]
+duration_secs = 15.0
+color = [49, 190, 28, 255]
+icon_ability_id = 3012588845662208
+difficulties = ["veteran", "master"]
+
+# Corrupted Nanites - fires on nanites cast #2 (Master Mode only)
+[[boss.timer]]
+id = "kephess_nanites_2_mm"
+name = "Corrupted Nanites"
+trigger = { type = "ability_cast", abilities = [
+  2977765250826240,
+], source = { selector = [
+  "Kephess",
+] } }
+conditions = [
+  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 1 },
+]
+duration_secs = 15.0
+color = [39, 197, 29, 255]
+icon_ability_id = 3012588845662208
+difficulties = ["master"]
+
+# Nanites + Jump - fires on nanites cast #2 (Veteran Mode only)
+[[boss.timer]]
+id = "kephess_nanites_2_vm"
+name = "Nanites + Jump"
+trigger = { type = "ability_cast", abilities = [
+  2977765250826240,
+], source = { selector = [
+  "Kephess",
+] } }
+conditions = [
+  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 1 },
+]
+duration_secs = 15.0
+color = [220, 45, 32, 255]
+icon_ability_id = 3012588845662208
+difficulties = ["veteran"]
+
+# Nanites + Jump - fires on nanites cast #3 (counter == 2)
+[[boss.timer]]
+id = "kephess_nanites_3"
+name = "Nanites + Jump"
+trigger = { type = "ability_cast", abilities = [
+  2977765250826240,
+], source = { selector = [
+  "Kephess",
+] } }
+conditions = [
+  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 2 },
+]
+duration_secs = 15.0
+color = [220, 36, 26, 255]
+icon_ability_id = 3012588845662208
+difficulties = ["veteran", "master"]
+
+# Jump alert - fires on nanites cast #1 (counter == 0)
+[[boss.timer]]
+id = "kephess_jump_1"
+name = "Jump"
+trigger = { type = "ability_cast", abilities = [
+  2977765250826240,
+], source = { selector = [
+  "Kephess",
+] } }
+conditions = [
+  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 0 },
+]
+is_alert = true
+alert_text = "Jump!"
+color = [220, 34, 26, 255]
+difficulties = ["veteran", "master"]
+
+# Jump alert - fires on nanites cast #3 (counter == 2)
+[[boss.timer]]
+id = "kephess_jump_3"
+name = "Jump"
+trigger = { type = "ability_cast", abilities = [
+  2977765250826240,
+], source = { selector = [
+  "Kephess",
+] } }
+conditions = [
+  { type = "counter_compare", counter_id = "nanites_count", operator = "eq", value = 2 },
+]
+is_alert = true
+alert_text = "Jump!"
+color = [220, 34, 26, 255]
+difficulties = ["veteran", "master"]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Boss 5: The Terror From Beyond
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "the_terror_from_beyond"
+parsely_slug = "the-terror-from-beyond"
+name = "The Terror From Beyond"
+difficulties = ["story", "veteran", "master"]
+hold_combat_until_victory = true
+is_final_boss = true
+victory_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [
+    3019211685232640,
+  ] },
+  { type = "boss_hp_below", hp_percent = 4.0, selector = [
+    "Terror (P2)",
+  ] },
+] }
+map_pages = [
+    "terror_from_beyond__map_asation_hypergate.webp",
+    "terror_from_beyond__map_asation_marsh.webp",
+]
+
+# ─── Phases ─────────────────────────────────────────────────────────────────────
+[[boss.phases]]
+id = "tfb_phase2"
+name = "Grasping Tentacles (1st)"
+display_text = "Grasping Tentacles"
+trigger = { type = "npc_appears", selector = [3025233229381632] }
+preceded_by = "tfb_phase1"
+
+[[boss.phases]]
+id = "tfb_burn"
+name = "Burn"
+trigger = { type = "counter_reaches", counter_id = "grasping_death_count", value = 6 }
+# ─── Counters ───────────────────────────────────────────────────────────────────
+
+# Counter for Grasping Tentacle deaths (for phase 2 respawn timing)
+[[boss.counters]]
+id = "grasping_death_count"
+name = "Grasping Death"
+increment_on = { type = "entity_death", selector = ["Grasping Tentacle"] }
+
+# ─── Entities ───────────────────────────────────────────────────────────────────
+
+# Phase 1 - push to 50% to trigger transition
+[[boss.entities]]
+name = "Terror (P1)"
+ids = [2938887206862848, 3025224639447040, 3025220344479744, 3025228934414336]
+is_boss = true
+show_on_hp_overlay = false
+triggers_encounter = true
+
+# Phase 2 - triggers victory at ~4% HP but doesn't actually die
+[[boss.entities]]
+name = "Terror (P2)"
+ids = [3025233229381632, 2978340776443904, 3025237524348928, 3025241819316224]
+is_boss = true
+
+# -- HP markers
+[[boss.entities.hp_markers]]
+hp_percent = 15.0
+label = "Burn"
+
+[[boss.entities.hp_markers.conditions]]
+type = "phase_active"
+phase_ids = ["tfb_phase2", "the_terror_from_beyond_p2t", "the_terror_from_beyond_p2_intermission", "the_terror_from_beyond_phase2_1"]
+
+[[boss.entities]]
+name = "Grasping Tentacle"
+ids = [3025289063956480, 2988545618739200, 3025293358923776, 3025284768989184]
+is_boss = true
+pushes_at = 0.5
+
+[[boss.entities]]
+name = "Tunneling Tentacle"
+ids = [
+  3025267589120000,
+  3025280474021888,
+  3025263294152704,
+  3025276179054592,
+  3025271884087296,
+  3025258999185408,
+  2938895796797440,
+  2938891501830144,
+]
+is_boss = true
+triggers_encounter = true
+
+[[boss.entities]]
+name = "Hypergate Anomaly"
+ids = [3025211754545152]
+is_boss = false
+
+[[boss.entities]]
+name = "Hypergate Irregularity"
+ids = [3051204896620544]
+is_boss = false
+
+[[boss.entities]]
+name = "Hypergate Beacon"
+ids = [3025194574675968, 3025203164610560]
+is_boss = false
+
+[[boss.entities]]
+name = "Unstable Larva"
+ids = [3044968604106752, 3025155919970304, 3025164509904896, 3044908474564608]
+is_boss = false
+is_kill_target = false
+
+[[boss.phases]]
+id = "the_terror_from_beyond_p1_intermission"
+name = "Add Dodge"
+
+[boss.phases.start_trigger]
+type = "any_of"
+
+[[boss.phases.start_trigger.conditions]]
+type = "counter_reaches"
+counter_id = "the_terror_from_beyond_tunneling_death"
+value = 2
+
+[[boss.phases.start_trigger.conditions]]
+type = "counter_reaches"
+counter_id = "the_terror_from_beyond_tunneling_death"
+value = 4
+
+[boss.phases.end_trigger]
+type = "phase_entered"
+phase_id = "tfb_phase1"
+
+[[boss.phases]]
+id = "tfb_phase1"
+name = "Tunneling Tentacles"
+
+[boss.phases.start_trigger]
+type = "any_of"
+
+[[boss.phases.start_trigger.conditions]]
+type = "combat_start"
+
+[[boss.phases.start_trigger.conditions]]
+type = "timer_expires"
+timer_id = "the_terror_from_beyond_p1int"
+
+[boss.phases.end_trigger]
+type = "any_of"
+
+[[boss.phases.end_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p1_intermission"
+
+[[boss.phases.end_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2t"
+
+[[boss.phases]]
+id = "tfb_burn"
+name = "Burn"
+
+[boss.phases.start_trigger]
+type = "boss_hp_below"
+hp_percent = 15.0
+selector = ["Terror (P2)"]
+
+[[boss.phases]]
+id = "tfb_phase2"
+name = "Grasping Tentacles"
+
+[boss.phases.start_trigger]
+type = "npc_appears"
+selector = [3025233229381632, 3025241819316224]
+
+[boss.phases.end_trigger]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2_intermission"
+
+[[boss.phases]]
+id = "the_terror_from_beyond_p2t"
+name = "P2 Transistion"
+
+[boss.phases.start_trigger]
+type = "effect_applied"
+effects = [3009973210578944]
+source = "any"
+target = "any"
+
+[boss.phases.end_trigger]
+type = "phase_entered"
+phase_id = "tfb_phase2"
+
+[[boss.phases.conditions]]
+type = "counter_compare"
+counter_id = "the_terror_from_beyond_p2tc"
+operator = "eq"
+value = 0
+
+[[boss.phases]]
+id = "the_terror_from_beyond_p2_intermission"
+name = "Hypergate Irregularities"
+
+[boss.phases.start_trigger]
+type = "any_of"
+
+[[boss.phases.start_trigger.conditions]]
+type = "counter_reaches"
+counter_id = "grasping_death_count"
+value = 2
+
+[[boss.phases.start_trigger.conditions]]
+type = "counter_reaches"
+counter_id = "grasping_death_count"
+value = 4
+
+[boss.phases.end_trigger]
+type = "phase_entered"
+phase_id = "tfb_phase2"
+
+[[boss.phases]]
+id = "the_terror_from_beyond_phase2_1"
+name = "Grasping Tentacles"
+
+[boss.phases.start_trigger]
+type = "timer_expires"
+timer_id = "the_terror_from_beyond_p2_tentacles"
+
+[boss.phases.end_trigger]
+type = "any_of"
+
+[[boss.phases.end_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2_intermission"
+
+[[boss.phases.end_trigger.conditions]]
+type = "phase_entered"
+phase_id = "tfb_burn"
+
+[[boss.counters]]
+id = "the_terror_from_beyond_tunneling_death"
+name = "Tunneling Death"
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "entity_death"
+selector = [
+  3025258999185408,
+  3025271884087296,
+  3025267589120000,
+  3025280474021888,
+]
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "the_terror_from_beyond_vdz_state"
+name = "Void Zone Active"
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "timer_started"
+timer_id = "the_terror_from_beyond_vdz2"
+
+[boss.counters.decrement_on]
+type = "any_of"
+
+[[boss.counters.decrement_on.conditions]]
+type = "timer_expires"
+timer_id = "the_terror_from_beyond_vdz2"
+
+[[boss.counters.decrement_on.conditions]]
+type = "timer_started"
+timer_id = "the_terror_from_beyond_vdz_check"
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.counters]]
+id = "the_terror_from_beyond_p2tc"
+name = "P2 Transition Blocker"
+initial_value = 0
+decrement = false
+
+[boss.counters.increment_on]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2t"
+
+[boss.counters.reset_on]
+type = "combat_end"
+
+[[boss.timer]]
+id = "tfb_tunneling_slam_first"
+name = "Tunneling Slam"
+duration_secs = 15.5
+color = [213, 45, 38, 255]
+icon_ability_id = 3041137493278720
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "npc_appears"
+selector = [
+  3025258999185408,
+  3025271884087296,
+  3025267589120000,
+  3025280474021888,
+]
+
+[[boss.timer]]
+id = "tfb_tunneling_slam"
+name = "Tunneling Slam"
+duration_secs = 10.5
+color = [220, 33, 32, 255]
+icon_ability_id = 3041137493278720
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3025877474476032, 3025886064410624]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p1_intermission"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2t"
+
+[[boss.timer]]
+id = "tfb_void_disturbance_debuff"
+name = "Void Disturbance"
+duration_secs = 16.0
+color = [49, 201, 221, 255]
+icon_ability_id = 3246243656499200
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3250010342817792, 3246243656499200]
+source = "any"
+target = "local_player"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_1st_adds"
+name = "Adds"
+duration_secs = 15.0
+alert_on = "on_expire"
+color = [0, 138, 60, 255]
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "tfb_tunneling_slam_first"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_p1int"
+name = "Intermission"
+duration_secs = 12.0
+color = [255, 128, 0, 255]
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p1_intermission"
+
+[[boss.timer]]
+id = "tfb_adds"
+name = "Adds"
+duration_secs = 30.0
+alert_on = "on_expire"
+color = [20, 136, 30, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [
+  3025903244279808,
+  3025916129181696,
+  3025911834214400,
+  3025924719116288,
+]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p1_intermission"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2t"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_vdz"
+name = "Void Disturbance"
+duration_secs = 21.0
+color = [51, 204, 215, 255]
+icon_ability_id = 3246243656499200
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "phase_entered"
+phase_id = "tfb_phase1"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "the_terror_from_beyond_vdz_state"
+operator = "eq"
+value = 0
+
+[[boss.timer]]
+id = "the_terror_from_beyond_vdz1"
+name = "Void Disturbance Setup"
+duration_secs = 10.0
+color = [37, 230, 244, 255]
+icon_ability_id = 3246243656499200
+difficulties = ["story", "veteran", "master"]
+display_target = "none"
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "timer_expires"
+timer_id = "the_terror_from_beyond_vdz"
+
+[[boss.timer.trigger.conditions]]
+type = "timer_expires"
+timer_id = "the_terror_from_beyond_vdz2"
+
+[boss.timer.cancel_trigger]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2t"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_vdz2"
+name = "Void Disturbance"
+duration_secs = 35.0
+color = [49, 201, 221, 255]
+icon_ability_id = 3246243656499200
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "timer_expires"
+timer_id = "the_terror_from_beyond_vdz1"
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p1_intermission"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2t"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_vdz_check"
+name = "Void Disturbance Check"
+duration_secs = 30.0
+is_alert = true
+color = [49, 201, 221, 255]
+icon_ability_id = 3246243656499200
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p1_intermission"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "the_terror_from_beyond_vdz_state"
+operator = "gte"
+value = 1
+
+[[boss.timer]]
+id = "the_terror_from_beyond_bspwn"
+name = "Hypergate Beacon"
+duration_secs = 26.0
+color = [46, 34, 228, 255]
+icon_ability_id = 3025405028073472
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "phase_entered"
+phase_id = "tfb_phase1"
+
+[[boss.timer]]
+id = "tfb_grasping_slam"
+name = "Grasping Slam"
+duration_secs = 19.0
+color = [229, 26, 25, 255]
+icon_ability_id = 3041137493278720
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [3041137493278720, 3041146083213312]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2_intermission"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "tfb_burn"
+
+[[boss.timer]]
+id = "tfb_faded_reality"
+name = "Burn"
+is_alert = true
+alert_text = "Faded Reality"
+color = [220, 26, 26, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "phase_entered"
+phase_id = "tfb_burn"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_p2_tentacles"
+name = "Tentacles"
+duration_secs = 36.0
+color = [14, 103, 24, 255]
+icon_ability_id = 3025864589574402
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2_intermission"
+
+[[boss.timer]]
+id = "tfb_spit_pool_first"
+name = "Spit Pool + Scream"
+duration_secs = 36.0
+color = [228, 127, 40, 255]
+icon_ability_id = 3052914293604352
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "phase_entered"
+phase_id = "tfb_phase2"
+
+[[boss.timer]]
+id = "tfb_spit_pool"
+name = "Spit Pool + Scream"
+duration_secs = 28.0
+color = [228, 127, 40, 255]
+icon_ability_id = 3052914293604352
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3052914293604611, 3052922883539203]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "any_of"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_p2_intermission"
+
+[[boss.timer.cancel_trigger.conditions]]
+type = "phase_entered"
+phase_id = "tfb_burn"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_spit_pool_p2int"
+name = "Spit Pool + Scream"
+duration_secs = 24.0
+color = [255, 128, 0, 255]
+icon_ability_id = 3052914293604352
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "phase_entered"
+phase_id = "the_terror_from_beyond_phase2_1"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_inconsistency"
+name = "Inconsistency"
+is_alert = true
+alert_text = "Run to inconsistency"
+color = [0, 255, 123, 255]
+icon_ability_id = 3245079720361984
+difficulties = ["master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [3245079720361984]
+source = "any"
+target = "local_player"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_lake_add_target"
+name = "Lake Add Target"
+is_alert = true
+alert_text = "Targeted by lake add"
+color = [255, 213, 0, 255]
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.trigger]
+type = "target_set"
+selector = ["Unstable Larva"]
+target = "local_player"
+
+[[boss.timer]]
+id = "the_terror_from_beyond_tentacle_under_10"
+name = "Tentacle Sub-10%"
+is_alert = true
+color = [0, 225, 255, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "boss_hp_below"
+hp_percent = 10.0
+selector = ["Tunneling Tentacle"]
+
+[[boss.timer]]
+id = "the_terror_from_beyond_enraged_tentacle"
+name = "Tentacle Enrage"
+duration_secs = 70.0
+color = [200, 0, 0, 255]
+icon_ability_id = 3041244867461120
+difficulties = ["story", "veteran", "master"]
+show_at_secs = 10.0
+
+[boss.timer.trigger]
+type = "npc_appears"
+selector = ["Tunneling Tentacle"]
+
+[boss.timer.cancel_trigger]
+type = "entity_death"
+selector = ["Tunneling Tentacle"]

@@ -7,6 +7,7 @@ use std::sync::Arc;
 use baras_core::context::TimerOverlayConfig;
 
 use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
+use super::timer_blocks::{block_of, draw_tab, find_blocks, split_row, tab_width};
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
@@ -36,6 +37,9 @@ pub struct TimerEntry {
     pub window_secs: f32,
     /// Cancelled: the slot shows an X for one GCD
     pub dropped: bool,
+    /// Bars with the same nonzero id are equal-priority abilities ready for the same boss turn (a
+    /// random pick decides): they stay together inside one outline, on one countdown
+    pub tie: u8,
 }
 
 impl TimerEntry {
@@ -92,56 +96,6 @@ pub struct TimerData {
     pub entries: Vec<TimerEntry>,
 }
 
-/// A single entry in the ability queue overlay.
-///
-/// - GCD entries: `is_pinned = true` → tier-1 accent bar (pinned top)
-/// - Queued/ready entries: `is_queued = true` → tier-2 "READY" label
-/// - Active countdown entries: both flags false → tier-3 progress bar
-#[derive(Debug, Clone)]
-pub struct AbilityQueueEntry {
-    /// Stable identifier from the source `TimerDefinition`. Use this for any
-    /// downstream lookups — names are display strings and not guaranteed unique.
-    pub definition_id: String,
-    pub name: String,
-    pub remaining_secs: f32,
-    pub total_secs: f32,
-    pub color: [u8; 4],
-    /// Sort priority for tier-2 queued entries (higher = higher on screen).
-    pub queue_priority: u8,
-    /// True for the synthetic GCD entry — pinned at tier 1.
-    pub is_pinned: bool,
-    /// True when the timer has expired and is held in ready/queued state.
-    pub is_queued: bool,
-    /// True when one or more of this entry's configured blocking timers is
-    /// currently active. Blocked entries are dimmed in the overlay and
-    /// excluded from the "next cast" highlight set.
-    pub is_blocked: bool,
-    /// When true, this row's bar renders as a trickling-down bar (full → empty
-    /// as the cooldown elapses) instead of the default filling-up progress bar.
-    pub countdown_bar: bool,
-    /// When true, this row is excluded from the "next cast" highlight set —
-    /// used for display-only rows that aren't castable abilities.
-    pub hide_from_next: bool,
-    pub icon_ability_id: Option<u64>,
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
-}
-
-impl AbilityQueueEntry {
-    pub fn progress(&self) -> f32 {
-        if self.total_secs <= 0.0 {
-            return 1.0;
-        }
-        let elapsed = self.total_secs - self.remaining_secs;
-        (elapsed / self.total_secs).clamp(0.0, 1.0)
-    }
-}
-
-/// Snapshot delivered to the Ability Queue overlay on every timer tick.
-#[derive(Debug, Clone, Default)]
-pub struct AbilityQueueData {
-    pub entries: Vec<AbilityQueueEntry>,
-}
-
 /// Base dimensions for scaling calculations
 const BASE_WIDTH: f32 = 220.0;
 const BASE_HEIGHT: f32 = 150.0;
@@ -150,6 +104,24 @@ const BASE_HEIGHT: f32 = 150.0;
 const BASE_BAR_HEIGHT: f32 = 18.0;
 const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
+/// Gap between a shared slot's bars and the outline around them
+const GROUP_PAD: f32 = 1.0;
+/// A tie block: a thin outline in the overlay's text colour, with the outlines of the rows inside faded
+const BLOCK_BORDER_WIDTH: f32 = 1.0;
+/// The block outline stays quiet: the countdown tab carries the block
+const BLOCK_OUTLINE_OPACITY: f32 = 0.4;
+/// The countdown tab: the text colour darkened to a muted grey, so a block never outshines other bars
+const BLOCK_TAB_DARKEN: f32 = 0.4;
+const BLOCK_INNER_OPACITY: f32 = 0.2;
+/// An unsorted list has no blocks (their bars are not together): every bar keeps its own countdown
+fn unblock(entries: &mut [TimerEntry]) {
+    for e in entries.iter_mut() {
+        e.tie = 0;
+    }
+}
+
+/// One entry per possible block id
+const TIE_SLOTS: usize = u8::MAX as usize + 1;
 /// The outline flashed as a timer enters its last seconds
 const FLASH_WIDTH: f32 = 2.0;
 /// A forecast has to move this far back out of the last seconds to flash again
@@ -193,13 +165,61 @@ fn sample_timers(n: usize) -> Vec<TimerEntry> {
             upcoming: false,
             window_secs: 0.0,
             dropped: false,
+            tie: 0,
         })
         .collect()
 }
 
-/// Soonest first
+/// Soonest first; bars sharing a slot stay together at the soonest one's place, in a fixed order
 fn sort_entries(entries: &mut [TimerEntry]) {
-    entries.sort_by(|a, b| a.remaining_secs.total_cmp(&b.remaining_secs));
+    let mut soonest = [f32::INFINITY; TIE_SLOTS];
+    for e in entries.iter().filter(|e| e.tie != 0) {
+        let slot = &mut soonest[e.tie as usize];
+        *slot = slot.min(e.remaining_secs);
+    }
+    let place = |e: &TimerEntry| match e.tie {
+        0 => e.remaining_secs,
+        tie => soonest[tie as usize],
+    };
+    entries.sort_by(|a, b| {
+        place(a)
+            .total_cmp(&place(b))
+            .then(a.tie.cmp(&b.tie))
+            .then_with(|| match a.tie {
+                0 => std::cmp::Ordering::Equal,
+                _ => a.name.cmp(&b.name),
+            })
+    });
+}
+
+/// A block is one shared timer: every bar in it shows the time of its soonest bar still counting.
+/// Expects a block's bars together (`sort_entries`)
+fn level_blocks(entries: &mut [TimerEntry]) {
+    let mut start = 0;
+    while start < entries.len() {
+        let tie = entries[start].tie;
+        let len = entries[start..].iter().take_while(|e| e.tie == tie).count();
+        let block = &mut entries[start..start + len];
+        start += len;
+        if tie == 0 || len < 2 {
+            continue;
+        }
+        let Some(lead) = block
+            .iter()
+            .filter(|e| !e.dropped)
+            .min_by(|a, b| {
+                a.upcoming
+                    .cmp(&b.upcoming)
+                    .then(a.remaining_secs.total_cmp(&b.remaining_secs))
+            })
+            .map(|e| (e.remaining_secs, e.total_secs, e.upcoming, e.window_secs))
+        else {
+            continue;
+        };
+        for e in block.iter_mut().filter(|e| !e.dropped) {
+            (e.remaining_secs, e.total_secs, e.upcoming, e.window_secs) = lead;
+        }
+    }
 }
 
 /// Timer bar overlay
@@ -292,6 +312,9 @@ impl TimerOverlay {
         // timers; rendering order is reversed below when stacking from bottom.
         if self.config.sort_by_remaining {
             sort_entries(&mut self.data.entries);
+            level_blocks(&mut self.data.entries);
+        } else {
+            unblock(&mut self.data.entries);
         }
         self.start_flashes();
 
@@ -362,9 +385,27 @@ impl TimerOverlay {
             entries.iter().take(max_display).collect()
         };
 
-        for entry in visible {
+        let group_pad = (GROUP_PAD * scale).min(entry_spacing * 0.5);
+        // tie blocks: one outline, one countdown in a tab the rows stop short of
+        let blocks = find_blocks(&visible);
+        let tabs: Vec<(String, f32)> = blocks
+            .iter()
+            .map(|b| {
+                let time = visible[b.soonest].format_time(self.european_number_format);
+                let w = tab_width(&mut self.frame, &time, font_size, scale);
+                (time, w)
+            })
+            .collect();
+        let tab_color = darken_color(font_color, BLOCK_TAB_DARKEN);
+        let mut ring_color = font_color;
+        ring_color.apply_opacity(BLOCK_OUTLINE_OPACITY);
+        for (i, entry) in visible.iter().enumerate() {
             let bar_color = color_from_rgba(entry.color);
-            let time_text = entry.format_time(self.european_number_format);
+            let block = block_of(&blocks, i);
+            let (bars, time_text) = match block {
+                Some(k) => (split_row(&row, tabs[k].1, scale).0, String::new()),
+                None => (row, entry.format_time(self.european_number_format)),
+            };
 
             let icon = match entry.icon_ability_id {
                 Some(id) => RowIcon::lookup(id, row.icon_px(), entry.icon.as_deref()),
@@ -391,15 +432,48 @@ impl TimerOverlay {
                     window_outline(bar_color, font_color),
                 );
             }
-            row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
-            if let Some(c) = border {
-                row.outline(&mut self.frame, y, 0.8 * scale, c);
+            bars.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
+            if let Some(mut c) = border {
+                // inside a block the rows' own outlines step back: the block's outline carries it
+                if block.is_some() {
+                    c.apply_opacity(BLOCK_INNER_OPACITY);
+                }
+                bars.outline(&mut self.frame, y, 0.8 * scale, c);
             }
             let flash = self.flashes.flash(entry.key);
             if flash > 0.0 && !entry.dropped && crate::animation::is_enabled() {
                 let mut color = lighten_color(color_from_rgba(self.config.border_color), FLASH_LIGHTEN);
                 color.apply_opacity(flash);
-                row.outline(&mut self.frame, y, FLASH_WIDTH * scale, color);
+                bars.outline(&mut self.frame, y, FLASH_WIDTH * scale, color);
+            }
+
+            let top = match block {
+                Some(k) => bars_start_y + blocks[k].start as f32 * (bar_height + entry_spacing),
+                None => y,
+            };
+            let ring = (
+                row.x - group_pad,
+                top - group_pad,
+                row.width + group_pad * 2.0,
+                y + bar_height - top + group_pad * 2.0,
+            );
+            match block {
+                // the block is complete: its outline and tab
+                Some(k) if blocks[k].end == i => {
+                    let (_, tab_x) = split_row(&row, tabs[k].1, scale);
+                    let tab = (tab_x, top, tabs[k].1, y + bar_height - top);
+                    let (gx, gy, gw, gh) = ring;
+                    self.frame
+                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, ring_color);
+                    draw_tab(&mut self.frame, tab, radius, tab_color, &tabs[k].0, font_size);
+                }
+                // a tied bar whose partners are not shown
+                None if entry.tie != 0 => {
+                    let (gx, gy, gw, gh) = ring;
+                    self.frame
+                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, ring_color);
+                }
+                _ => {}
             }
 
             y += bar_height + entry_spacing;
@@ -469,6 +543,7 @@ mod tests {
             upcoming: false,
             window_secs: 0.0,
             dropped: false,
+            tie: 0,
         }
     }
 

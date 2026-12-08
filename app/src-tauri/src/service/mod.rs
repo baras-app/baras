@@ -10,6 +10,7 @@ mod characters;
 mod cleanup;
 mod combat_data;
 mod definitions;
+pub use definitions::TIMER_PREFS_NOTICE;
 #[cfg(debug_assertions)]
 mod dev_worker;
 mod directory;
@@ -143,8 +144,6 @@ pub enum OverlayUpdate {
     NotesUpdated(NotesData),
     /// Operation timer update (persistent across encounters)
     OperationTimerUpdated(baras_overlay::OperationTimerData),
-    /// Ability queue snapshot (GCD + queued + active countdown entries)
-    AbilityQueueUpdated(baras_overlay::AbilityQueueData),
     /// Local player activated an ability (ability cast overlay)
     AbilityCast {
         ability_id: u64,

@@ -1,0 +1,1779 @@
+{
+ "npcs": {
+  "4824927605620736": {
+   "forward": true,
+   "ties": true,
+   "idle_delay": 0.5,
+   "tie_window": 0.4,
+   "abilities": [
+    {
+     "id": 4858986696278016,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4859643826274304,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 10.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4858763357978624,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4857616601710592,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4859446257778688,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4859540747059200,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 2.5,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4858720408305664,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4826160261234688,
+     "prio": 50,
+     "cd": 30.0,
+     "lockout": 1.5,
+     "cast": 1.5,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4825876793393152,
+     "prio": 40,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 3.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4824914720718848,
+     "prio": 30,
+     "cd": 17.5,
+     "lockout": 1.5,
+     "cast": 0.5,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4827160988614656,
+     "prio": 20,
+     "cd": 20.0,
+     "lockout": 3.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4825975577640960,
+     "prio": 20,
+     "cd": 22.5,
+     "lockout": 0.1,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4825717879603200,
+     "prio": 20,
+     "cd": 25.0,
+     "lockout": 1.5,
+     "cast": 2.5,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4829463091085312,
+     "prio": 20,
+     "cd": 45.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4831984236888064,
+     "prio": 5,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 2838728569520128,
+     "prio": null,
+     "cd": 6.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": true,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4832156035579904,
+     "prio": null,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 10.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4832241934925824,
+     "prio": null,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 30.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4852325202001920,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4825979872608256,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 3146776508891136,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 3268268248793088,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 957163526684672,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 1702129899143168,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    }
+   ],
+   "tag_effects": [
+    {
+     "effect": 4826160261234688,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 3.0,
+     "cast": 4826160261234688,
+     "offset": 1.5
+    },
+    {
+     "effect": 4825876793393152,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 2.0,
+     "cast": 4825876793393152,
+     "offset": 3.0
+    },
+    {
+     "effect": 4824914720718848,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 2.0,
+     "cast": 4824914720718848,
+     "offset": 0.5
+    },
+    {
+     "effect": 4827160988614656,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 2.0,
+     "cast": 4827160988614656,
+     "offset": 1.0
+    },
+    {
+     "effect": 4828045751877632,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 2.0,
+     "cast": 4828045751877632,
+     "offset": 4.0
+    },
+    {
+     "effect": 4825717879603200,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 3.0,
+     "cast": 4825717879603200,
+     "offset": 2.5
+    },
+    {
+     "effect": 4829463091085312,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 2.0,
+     "cast": 4829463091085312,
+     "offset": 1.0
+    }
+   ],
+   "rules": [
+    {
+     "on": {
+      "kind": "combat_start"
+     },
+     "steps": [
+      {
+       "cooldowns": {
+        "4824914720718848": 0,
+        "4826160261234688": 2,
+        "4825717879603200": 5,
+        "4828045751877632": 15,
+        "4827160988614656": 20,
+        "4825975577640960": 25,
+        "4829463091085312": 30,
+        "4825876793393152": null,
+        "4858986696278016": null,
+        "4859643826274304": null,
+        "4858763357978624": null,
+        "4857616601710592": null,
+        "4859446257778688": null,
+        "4859540747059200": null,
+        "4858720408305664": null
+       }
+      },
+      {
+       "wait": 120.0
+      },
+      {
+       "stage": 2
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4832241934925824,
+      "delay": 30.0
+     },
+     "steps": [
+      {
+       "stage": 1
+      },
+      {
+       "cooldowns": {
+        "4824914720718848": 0,
+        "4826160261234688": 2,
+        "4825717879603200": 5,
+        "4828045751877632": 15,
+        "4827160988614656": 20,
+        "4825975577640960": 25,
+        "4829463091085312": 30,
+        "4825876793393152": null,
+        "4858986696278016": null,
+        "4859643826274304": null,
+        "4858763357978624": null,
+        "4857616601710592": 30,
+        "4859446257778688": null,
+        "4859540747059200": 0,
+        "4858720408305664": null
+       }
+      },
+      {
+       "wait": 120.0
+      },
+      {
+       "stage": 2
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4825975577640960
+     },
+     "steps": [
+      {
+       "reset": [
+        4825876793393152
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "4847325860069376": {
+   "forward": true,
+   "ties": true,
+   "idle_delay": 0.5,
+   "tie_window": 0.4,
+   "abilities": [
+    {
+     "id": 4858986696278016,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4859643826274304,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 10.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4858763357978624,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4857616601710592,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4859446257778688,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4859540747059200,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 2.5,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4858720408305664,
+     "prio": 100,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4826160261234688,
+     "prio": 50,
+     "cd": 30.0,
+     "lockout": 1.5,
+     "cast": 1.5,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4825876793393152,
+     "prio": 40,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 3.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4824914720718848,
+     "prio": 30,
+     "cd": 17.5,
+     "lockout": 1.5,
+     "cast": 0.5,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4827160988614656,
+     "prio": 20,
+     "cd": 20.0,
+     "lockout": 3.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4825975577640960,
+     "prio": 20,
+     "cd": 22.5,
+     "lockout": 0.1,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4828045751877632,
+     "prio": 20,
+     "cd": 30.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 4.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4825717879603200,
+     "prio": 20,
+     "cd": 25.0,
+     "lockout": 1.5,
+     "cast": 2.5,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4829463091085312,
+     "prio": 20,
+     "cd": 45.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.ilum_lair.boss.fleshdroid.no_casts",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4831984236888064,
+     "prio": 5,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 2838728569520128,
+     "prio": null,
+     "cd": 6.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": true,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4832156035579904,
+     "prio": null,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 10.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4832241934925824,
+     "prio": null,
+     "cd": 9999.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 30.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4852325202001920,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4825979872608256,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 3146776508891136,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 3268268248793088,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 957163526684672,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 1702129899143168,
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "requires": null,
+     "tags": null
+    }
+   ],
+   "tag_effects": [
+    {
+     "effect": 4826160261234688,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 3.0,
+     "cast": 4826160261234688,
+     "offset": 1.5
+    },
+    {
+     "effect": 4825876793393152,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 2.0,
+     "cast": 4825876793393152,
+     "offset": 3.0
+    },
+    {
+     "effect": 4824914720718848,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 2.0,
+     "cast": 4824914720718848,
+     "offset": 0.5
+    },
+    {
+     "effect": 4827160988614656,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 2.0,
+     "cast": 4827160988614656,
+     "offset": 1.0
+    },
+    {
+     "effect": 4828045751877632,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 2.0,
+     "cast": 4828045751877632,
+     "offset": 4.0
+    },
+    {
+     "effect": 4825717879603200,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 3.0,
+     "cast": 4825717879603200,
+     "offset": 2.5
+    },
+    {
+     "effect": 4829463091085312,
+     "tags": [
+      "abl.operation.ilum_lair.boss.fleshdroid.no_casts"
+     ],
+     "duration": 2.0,
+     "cast": 4829463091085312,
+     "offset": 1.0
+    }
+   ],
+   "rules": [
+    {
+     "on": {
+      "kind": "combat_start"
+     },
+     "steps": [
+      {
+       "cooldowns": {
+        "4824914720718848": 0,
+        "4826160261234688": 2,
+        "4825717879603200": 5,
+        "4828045751877632": 15,
+        "4827160988614656": 20,
+        "4825975577640960": 25,
+        "4829463091085312": 30,
+        "4825876793393152": null,
+        "4858986696278016": null,
+        "4859643826274304": null,
+        "4858763357978624": null,
+        "4857616601710592": null,
+        "4859446257778688": null,
+        "4859540747059200": null,
+        "4858720408305664": null
+       }
+      },
+      {
+       "wait": 120.0
+      },
+      {
+       "stage": 2
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4832241934925824,
+      "delay": 30.0
+     },
+     "steps": [
+      {
+       "stage": 1
+      },
+      {
+       "cooldowns": {
+        "4824914720718848": 0,
+        "4826160261234688": 2,
+        "4825717879603200": 5,
+        "4828045751877632": 15,
+        "4827160988614656": 20,
+        "4825975577640960": 25,
+        "4829463091085312": 30,
+        "4825876793393152": null,
+        "4858986696278016": null,
+        "4859643826274304": null,
+        "4858763357978624": null,
+        "4857616601710592": 30,
+        "4859446257778688": null,
+        "4859540747059200": 0,
+        "4858720408305664": null
+       }
+      },
+      {
+       "wait": 120.0
+      },
+      {
+       "stage": 2
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4825975577640960
+     },
+     "steps": [
+      {
+       "reset": [
+        4825876793393152
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

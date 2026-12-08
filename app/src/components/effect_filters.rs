@@ -81,7 +81,16 @@ pub fn resolved(f: &EffectFilters, player_class: Option<&'static str>) -> Effect
         Some(ALL_CLASSES) => None,
         Some(c) => Some(c.to_string()),
     };
-    EffectFilters { class, ..f.clone() }
+    // saved before "Built-in" was renamed
+    let origin = match f.origin.as_deref() {
+        Some("Built-in") => Some(Origin::Builtin.label().to_string()),
+        _ => f.origin.clone(),
+    };
+    EffectFilters {
+        class,
+        origin,
+        ..f.clone()
+    }
 }
 
 /// Whether `e` passes every section's filter except `skip`

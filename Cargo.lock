@@ -805,6 +805,7 @@ dependencies = [
  "ashpd",
  "baras-core",
  "baras-types",
+ "chrono",
  "core-graphics",
  "cosmic-text",
  "dispatch",
@@ -888,6 +889,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "image-webp",
  "serde",
+ "serde_json",
  "toml 1.2.1+spec-1.1.0",
 ]
 

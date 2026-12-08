@@ -147,19 +147,6 @@ fn absorbed_move_keeps_bar_length() {
 }
 
 #[test]
-fn queued_model_bar_cues_once() {
-    let mut m = manager(models(json!({}), json!([])));
-    let mut def = m.definitions.get("t_a").unwrap().as_ref().clone();
-    def.audio.enabled = true;
-    def.queue_on_expire = true;
-    m.load_definitions(vec![def]);
-    smooth(&mut m);
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
-    assert_eq!(cues(&mut m, &[31.6, 33.0, 37.6, 38.0]), 1);
-}
-
-#[test]
 fn retrigger_during_x_starts_a_new_bar() {
     let rules = json!([{"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 3}]}]);
     let mut m = with_sound(manager(models(json!({"stages": [1]}), rules)), true);
@@ -187,17 +174,6 @@ fn held_until_the_tick_settles_the_hold() {
     bar(&mut m).move_end(at(36.0), at(30.0)); // absorbed: holds at 33
     // between ticks, past the 4.5s limit, the bar is still shown held (no one-frame gap)
     assert!(bar(&mut m).is_held(at(37.6)));
-}
-
-#[test]
-fn blockers_use_the_shown_bar() {
-    let rules = json!([{"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 3}]}]);
-    let mut m = started(&mut manager(models(json!({"stages": [1]}), rules)), true);
-    bar(&mut m).move_end(at(36.0), at(30.0)); // shown zero 33, forecast 36
-    assert_eq!(bar(&mut m).blocker_secs(at(34.0)), Some(0.0));
-    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(H, 7, 34.5), Some(&enc));
-    assert_eq!(bar(&mut m).blocker_secs(at(34.6)), None, "an X blocks nothing");
 }
 
 #[test]

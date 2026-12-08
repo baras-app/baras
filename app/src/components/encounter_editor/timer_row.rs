@@ -52,6 +52,7 @@ pub(super) fn TimerRow(
     all_timers: Vec<BossTimerDefinition>,
     is_builtin: bool,
     is_modified: bool,
+    has_prefs: bool,
     boss_with_path: BossWithPath,
     encounter_data: EncounterData,
     expanded: bool,
@@ -116,7 +117,7 @@ pub(super) fn TimerRow(
                     }
                 }
 
-                OriginBadge { origin: Origin::of(is_builtin, is_modified), kind: "timer" }
+                OriginBadge { origin: Origin::of(is_builtin, is_modified).with_prefs(has_prefs), kind: "timer" }
 
                 div { class: "def-row-toggles",
                     span {

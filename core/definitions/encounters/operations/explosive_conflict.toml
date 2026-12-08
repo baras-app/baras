@@ -60,7 +60,7 @@ value = 1
 
 [[boss.entities.hp_markers]]
 hp_percent = 50.0
-label = "Jump"
+label = "Jump + Fearful"
 difficulties = ["veteran", "master"]
 
 [[boss.entities.hp_markers.conditions]]
@@ -93,7 +93,7 @@ value = 1
 
 [[boss.entities.hp_markers]]
 hp_percent = 80.0
-label = "Berserk + Baradium Toss"
+label = "Berserk + Heave"
 difficulties = ["veteran", "master"]
 
 [[boss.entities.hp_markers.conditions]]
@@ -104,7 +104,7 @@ value = 1
 
 [[boss.entities.hp_markers]]
 hp_percent = 40.0
-label = "Berserk + Baradium Toss"
+label = "Berserk + Heave"
 difficulties = ["veteran", "master"]
 
 [[boss.entities.hp_markers.conditions]]
@@ -115,7 +115,7 @@ value = 1
 
 [[boss.entities.hp_markers]]
 hp_percent = 60.0
-label = "Ground Shatter + Shriek"
+label = "Shatter + Sonic"
 difficulties = ["veteran", "master"]
 
 [[boss.entities.hp_markers.conditions]]
@@ -126,7 +126,7 @@ value = 1
 
 [[boss.entities.hp_markers]]
 hp_percent = 20.0
-label = "Ground Shatter + Shriek"
+label = "Shatter + Sonic"
 difficulties = ["veteran", "master"]
 
 [[boss.entities.hp_markers.conditions]]
@@ -207,7 +207,7 @@ value = 1
 
 [[boss.entities.hp_markers]]
 hp_percent = 80.0
-label = "Berserk + Baradium Toss"
+label = "Berserk + Heave"
 difficulties = ["veteran", "master"]
 
 [[boss.entities.hp_markers.conditions]]
@@ -218,7 +218,7 @@ value = 1
 
 [[boss.entities.hp_markers]]
 hp_percent = 40.0
-label = "Berserk + Baradium Toss"
+label = "Berserk + Heave"
 difficulties = ["veteran", "master"]
 
 [[boss.entities.hp_markers.conditions]]
@@ -229,7 +229,7 @@ value = 1
 
 [[boss.entities.hp_markers]]
 hp_percent = 60.0
-label = "Ground Shatter + Shriek"
+label = "Shatter + Sonic"
 difficulties = ["veteran", "master"]
 
 [[boss.entities.hp_markers.conditions]]
@@ -240,7 +240,7 @@ value = 1
 
 [[boss.entities.hp_markers]]
 hp_percent = 20.0
-label = "Ground Shatter + Shriek"
+label = "Shatter + Sonic"
 difficulties = ["veteran", "master"]
 
 [[boss.entities.hp_markers.conditions]]
@@ -409,19 +409,19 @@ selector = ["Zorn", "Toth"]
 type = "combat_end"
 
 [[boss.phases]]
+id = "zt_main"
+name = "Toth and Zorn"
+
+[boss.phases.start_trigger]
+type = "combat_start"
+
+[[boss.phases]]
 id = "zorn_toth_murdok"
 name = "Handler Murdok"
 
 [boss.phases.start_trigger]
 type = "npc_appears"
 selector = ["Handler Murdok"]
-
-[[boss.phases]]
-id = "zt_main"
-name = "Toth and Zorn"
-
-[boss.phases.start_trigger]
-type = "combat_start"
 
 [[boss.timer]]
 id = "zorn_toth_drouks_enrage"
@@ -432,6 +432,10 @@ icon_ability_id = 2698025440903168
 difficulties = ["veteran", "master"]
 group_size = 8
 show_at_secs = 60.0
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 
 [boss.timer.trigger]
 type = "combat_start"
@@ -451,6 +455,10 @@ difficulties = ["veteran", "master"]
 group_size = 16
 show_at_secs = 60.0
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
 [boss.timer.trigger]
 type = "combat_start"
 
@@ -462,16 +470,19 @@ phase_id = "zorn_toth_murdok"
 [[boss.timer]]
 id = "zt_shriek"
 name = "Shriek"
-trigger = { type = "ability_cast", abilities = [
-  2792613505662976,
-  2857132504383488,
-  2860409564430336,
-  2877718282633216,
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2792613505662976, 2857132504383488, 2860409564430336, 2877718282633216] },
+  { type = "effect_applied", effects = [2792613505663254, 2857132504383749, 2857132504383753, 2860409564430597, 2877718282633477, 2877718282633481] },
 ] }
+cancel_trigger = { type = "entity_death", selector = ["Zorn"] }
 duration_secs = 45
 color = [219, 100, 32, 255]
 icon_ability_id = 2857132504383753
 difficulties = ["story", "veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Shriek.mp3"
 
 [[boss.timer]]
 id = "zt_baradium_heave"
@@ -480,10 +491,15 @@ trigger = { type = "effect_applied", effects = [
   2857300008108306,
   2877804181979405,
 ] }
+cancel_trigger = { type = "entity_death", selector = ["Zorn"] }
 duration_secs = 13
 color = [219, 34, 32, 255]
 icon_ability_id = 2857295713140736
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Heave.mp3"
 
 [[boss.timer]]
 id = "zt_ground_shatter"
@@ -492,6 +508,7 @@ trigger = { type = "effect_applied", effects = [
   2857368727584768,
   2877868606488576,
 ] }
+cancel_trigger = { type = "entity_death", selector = ["Toth"] }
 duration_secs = 20
 color = [224, 24, 24, 255]
 icon_ability_id = 2857368727584768
@@ -504,11 +521,38 @@ trigger = { type = "ability_cast", abilities = [
   2917463909990400,
   2917472499924992,
 ] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "entity_death", selector = ["Toth"] },
+  { type = "ability_cast", abilities = [2857330072879104, 2902491653996544, 2857325777911808, 2877829951782912, 2857360137650176, 2877855721586688] },
+] }
 duration_secs = 15
 color = [32, 219, 215, 255]
 difficulties = ["veteran", "master"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Smash.mp3"
+
+[[boss.timer]]
+id = "zt_smash_jump"
+name = "Smash after Jump"
+display_text = "Smash"
+trigger = { type = "ability_cast", abilities = [2857330072879104, 2902491653996544] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "entity_death", selector = ["Toth"] },
+  { type = "ability_cast", abilities = [2917463909990400, 2917472499924992] },
+] }
+duration_secs = 7.5
+color = [32, 219, 215, 255]
+icon_ability_id = 2917463909990400
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Smash.mp3"
+
 # -- Alerts (effects on local player) --
+
 [[boss.timer]]
 id = "zt_baradium_poisoning"
 name = "Baradium Poisoning"
@@ -517,7 +561,7 @@ trigger = { type = "effect_applied", effects = [
   3004561551786240,
   3004587321590019,
 ], target = "local_player" }
-alert_text = "Use Medpack!"
+alert_text = "Baradium Poison"
 color = [0, 255, 0, 255]
 icon_ability_id = 3004561551786240
 difficulties = ["master"]
@@ -549,44 +593,72 @@ color = [200, 0, 150, 255]
 icon_ability_id = 2857171159089412
 difficulties = ["veteran", "master"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Fearful.mp3"
+
+[[boss.timer]]
+id = "zt_fearful_bar"
+name = "Fearful Ends"
+display_text = "Fearful"
+trigger = { type = "effect_applied", effects = [
+  2792604915728664,
+  2857171159089412,
+  2860499758743812,
+  2877791297077508,
+], target = "local_player" }
+cancel_trigger = { type = "effect_removed", effects = [
+  2792604915728664,
+  2857171159089412,
+  2860499758743812,
+  2877791297077508,
+], source = "any", target = "local_player" }
+duration_secs = 15
+color = [200, 0, 150, 255]
+icon_ability_id = 2857171159089412
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "zt_tracked"
+name = "Tracked"
+is_alert = true
+trigger = { type = "effect_applied", effects = [
+  2857300008108306,
+  2877804181979405,
+], target = "local_player" }
+alert_text = "Tracked"
+color = [219, 34, 32, 255]
+icon_ability_id = 2857295713140736
+difficulties = ["veteran", "master"]
+
 # -- HP Threshold Alerts (Toth) --
+
 [[boss.timer]]
 id = "zt_jump"
 name = "Jump"
 is_alert = true
 trigger = { type = "any_of", conditions = [
-  { type = "boss_hp_below", hp_percent = 90.0, selector = [
-    "Toth",
-  ] },
-  { type = "boss_hp_below", hp_percent = 70.0, selector = [
-    "Toth",
-  ] },
-  { type = "boss_hp_below", hp_percent = 50.0, selector = [
-    "Toth",
-  ] },
-  { type = "boss_hp_below", hp_percent = 30.0, selector = [
-    "Toth",
-  ] },
-  { type = "boss_hp_below", hp_percent = 10.0, selector = [
-    "Toth",
-  ] },
+  { type = "ability_cast", abilities = [2924846958772224, 2924838368837632, 2924829778903040, 2924816894001152, 2924808304066560] },
+  { type = "effect_applied", effects = [2857171159089412, 2877791297077508] },
 ] }
+retrigger_lockout_secs = 10.0
 alert_text = "Jump"
 color = [130, 33, 224, 255]
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Jump.mp3"
 
 [[boss.timer]]
 id = "zt_berserk"
 name = "Berserk"
 is_alert = true
 trigger = { type = "any_of", conditions = [
-  { type = "boss_hp_below", hp_percent = 80.0, selector = [
-    "Toth",
-  ] },
-  { type = "boss_hp_below", hp_percent = 40.0, selector = [
-    "Toth",
-  ] },
+  { type = "ability_cast", abilities = [2924842663804928, 2924821188968448] },
+  { type = "effect_applied", effects = [2857300008108306, 2877804181979405] },
 ] }
+retrigger_lockout_secs = 30.0
 alert_text = "Berserk"
 color = [214, 164, 19, 255]
 icon_ability_id = 2857325777911808
@@ -597,17 +669,18 @@ id = "zt_shatter"
 name = "Shatter + Sonic"
 is_alert = true
 trigger = { type = "any_of", conditions = [
-  { type = "boss_hp_below", hp_percent = 60.0, selector = [
-    "Toth",
-  ] },
-  { type = "boss_hp_below", hp_percent = 20.0, selector = [
-    "Toth",
-  ] },
+  { type = "ability_cast", abilities = [2924834073870336, 2924812599033856] },
+  { type = "effect_applied", effects = [2857136799351045, 2877722577600786, 2857368727584768, 2877868606488576] },
 ] }
+retrigger_lockout_secs = 10.0
 alert_text = "Shatter + Sonic"
 color = [219, 36, 28, 255]
 icon_ability_id = 2857368727584768
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/GroundShatter.mp3"
 
 [[boss.timer]]
 id = "zt_soft_enrage"
@@ -621,6 +694,10 @@ alert_text = "Soft Enrage"
 color = [219, 31, 28, 255]
 icon_ability_id = 2698025440903168
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Firebrand & Stormcaller
@@ -749,6 +826,7 @@ trigger = { type = "any_of", conditions = [
 [[boss.phases]]
 id = "fs_shield"
 name = "Defensive Systems"
+conditions = [{ type = "not", condition = { type = "phase_active", phase_ids = ["fs_soft_enrage"] } }]
 trigger = { type = "effect_applied", effects = [
   2816089796902912,
   2876958073421824,
@@ -773,7 +851,7 @@ trigger = { type = "phase_ended", phase_id = "fs_shield" }
 [[boss.phases]]
 id = "fs_soft_enrage"
 name = "Soft Enrage"
-trigger = { type = "counter_reaches", counter_id = "fs_defensive_systems_ct", operator = "eq", value = 5 }
+trigger = { type = "entity_death", selector = ["Firebrand", "Stormcaller"] }
 
 [[boss.timer]]
 id = "firebrand_stormcaller_enrage"
@@ -784,6 +862,10 @@ icon_ability_id = 2698025440903168
 difficulties = ["veteran", "master"]
 group_size = 8
 show_at_secs = 60.0
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 
 [boss.timer.trigger]
 type = "combat_start"
@@ -798,6 +880,10 @@ icon_ability_id = 2698025440903168
 difficulties = ["veteran", "master"]
 group_size = 16
 show_at_secs = 60.0
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 
 [boss.timer.trigger]
 type = "combat_start"
@@ -831,6 +917,10 @@ duration_secs = 10
 color = [224, 34, 29, 255]
 difficulties = ["story", "veteran", "master"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile Barrage.mp3"
+
 [[boss.timer]]
 id = "fs_storm_cleave_cs"
 name = "Stormcaller Cleave"
@@ -843,28 +933,40 @@ difficulties = ["story", "veteran", "master"]
 id = "fs_targeted_missile_cs"
 name = "Targeted Missile"
 trigger = { type = "combat_start" }
-duration_secs = 15
+duration_secs = 16.5
 color = [255, 200, 0, 255]
 icon_ability_id = 2876648835776790
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile.mp3"
 
 [[boss.timer]]
 id = "fs_incinerate_armor_cs"
 name = "Incinerate Armor"
 icon_ability_id = 2876661720678400
 trigger = { type = "combat_start" }
-duration_secs = 22
+duration_secs = 23
 color = [219, 94, 32, 255]
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Incinerate.mp3"
 
 [[boss.timer]]
 id = "fs_double_destruction_cs"
 name = "Double Destruction"
 icon_ability_id = 2876691785449472
 trigger = { type = "combat_start" }
-duration_secs = 15
+duration_secs = 16
 color = [23, 197, 209, 255]
 difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Destruction.mp3"
 
 [[boss.timer]]
 id = "firebrand_stormcaller_targeted_by_missile"
@@ -874,11 +976,138 @@ color = [255, 200, 0, 255]
 icon_ability_id = 2876648835776790
 difficulties = ["veteran", "master"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile.mp3"
+
 [boss.timer.trigger]
 type = "effect_applied"
 effects = [2876648835776790, 2876824929435929]
 source = "boss"
 target = "local_player"
+
+[[boss.timer]]
+id = "fs_destruction"
+name = "Single Destruction"
+is_alert = true
+trigger = { type = "effect_applied", effects = [
+  2876691785449756,
+  2876691785449767,
+  2876910828781852,
+  2876910828781863,
+], target = "local_player" }
+retrigger_lockout_secs = 15.0
+alert_text = "Destruction"
+color = [23, 197, 209, 255]
+icon_ability_id = 2876691785449472
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Destruction.mp3"
+
+[[boss.timer]]
+id = "fs_incinerate_armor_exact"
+name = "Incinerate Armor Exact"
+trigger = { type = "ability_cast", abilities = [
+  2819353972047872,
+  2876644540809216,
+  2876812044533760,
+  2876816339501056,
+] }
+conditions = [{ type = "any_of", conditions = [
+  { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_ps", operator = "gte", value = 0.01 },
+  { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_cs", operator = "gte", value = 0.01 },
+] }]
+moves_timer = ["fs_incinerate_armor_ps", "fs_incinerate_armor_cs"]
+duration_secs = 4.5
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "fs_double_destruction_exact"
+name = "Double Destruction Exact"
+trigger = { type = "ability_cast", abilities = [
+  2816046847229952,
+  2876713260285952,
+  2876949483487232,
+  2876953778454528,
+] }
+conditions = [{ type = "any_of", conditions = [
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_ps", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_ps", operator = "lte", value = 5.2 },
+  ] },
+  { type = "timer_time_remaining", timer_id = "fs_double_destruction_cs", operator = "gte", value = 0.01 },
+] }]
+moves_timer = ["fs_double_destruction_ps", "fs_double_destruction_cs"]
+duration_secs = 4.5
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "fs_double_destruction_exact_late"
+name = "Double Destruction Exact Late"
+trigger = { type = "ability_cast", abilities = [
+  2816046847229952,
+  2876713260285952,
+  2876949483487232,
+  2876953778454528,
+] }
+conditions = [{ type = "timer_time_remaining", timer_id = "fs_double_destruction_ps", operator = "gt", value = 5.2 }]
+moves_timer = ["fs_double_destruction_ps"]
+duration_secs = 6
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "fs_storm_cleave_ps"
+name = "Stormcaller Cleave Phase Start"
+display_text = "Stormcaller Cleave"
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "fs_mortar_volley" },
+  { type = "phase_ended", phase_id = "fs_shield" },
+] }
+conditions = [{ type = "not", condition = { type = "timer_time_remaining", timer_id = "fs_mortar_volley", operator = "gte", value = 0.01 } }]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+duration_secs = 5.5
+color = [117, 33, 224, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "fs_firebrand_cleave_ps"
+name = "Firebrand Cleave Phase Start"
+display_text = "Firebrand Cleave"
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "fs_mortar_volley" },
+  { type = "phase_ended", phase_id = "fs_shield" },
+] }
+conditions = [{ type = "not", condition = { type = "timer_time_remaining", timer_id = "fs_mortar_volley", operator = "gte", value = 0.01 } }]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+duration_secs = 11
+color = [224, 34, 29, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile Barrage.mp3"
+
+[[boss.timer]]
+id = "fs_targeted_missile_ps"
+name = "Targeted Missile Phase Start"
+display_text = "Targeted Missile"
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "fs_mortar_volley" },
+  { type = "phase_ended", phase_id = "fs_shield" },
+] }
+conditions = [{ type = "not", condition = { type = "timer_time_remaining", timer_id = "fs_mortar_volley", operator = "gte", value = 0.01 } }]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+duration_secs = 17
+color = [255, 200, 0, 255]
+icon_ability_id = 2876648835776790
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile.mp3"
+
 
 # -- Ability Timers (refresh on cast) --
 [[boss.timer]]
@@ -886,11 +1115,19 @@ id = "fs_double_destruction_ps"
 name = "Double Destruction Phase Start"
 display_text = "Double Destruction"
 icon_ability_id = 2876691785449472
-trigger = { type = "phase_ended", phase_id = "fs_shield" }
-duration_secs = 15
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "fs_mortar_volley" },
+  { type = "phase_ended", phase_id = "fs_shield" },
+] }
+conditions = [{ type = "not", condition = { type = "timer_time_remaining", timer_id = "fs_mortar_volley", operator = "gte", value = 0.01 } }]
+duration_secs = 15.5
 color = [153, 193, 241, 255]
 difficulties = ["veteran", "master"]
 cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Destruction.mp3"
 
 [[boss.timer]]
 id = "fs_firebrand_cleave"
@@ -901,10 +1138,14 @@ trigger = { type = "ability_cast", abilities = [
   2876829224402944,
   2876833519370240,
 ] }
-duration_secs = 10
+duration_secs = 13
 color = [224, 25, 24, 255]
 difficulties = ["story", "veteran", "master"]
 cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile Barrage.mp3"
 
 [[boss.timer]]
 id = "fs_densive_systems"
@@ -917,9 +1158,43 @@ trigger = { type = "effect_applied", effects = [
   2876962368389120,
 ] }
 color = [0, 110, 255, 255]
-can_refresh = false
+can_be_refreshed = false
 difficulties = ["story", "veteran", "master"]
 duration_secs = 25
+
+[[boss.timer]]
+id = "fs_mortar_volley"
+name = "Mortar Volley"
+trigger = { type = "ability_cast", abilities = [
+  2814642392924160,
+  2876678900547584,
+  2876880764010496,
+  2876885058977792,
+] }
+duration_secs = 25
+display_targets = []
+color = [0, 110, 255, 255]
+difficulties = ["story", "veteran", "master"]
+
+[[boss.timer]]
+id = "fs_defensive_systems_cast"
+name = "Defensive Systems Cast"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [
+  2816089796902912,
+  2876717555253248,
+  2876958073421824,
+  2876962368389120,
+] }
+retrigger_lockout_secs = 10.0
+alert_text = "Defensive Systems"
+color = [0, 110, 255, 255]
+icon_ability_id = 2876717555253248
+difficulties = ["story", "veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/DefensiveSystems.mp3"
 
 [[boss.timer]]
 id = "fs_storm_cleave"
@@ -950,16 +1225,28 @@ icon_ability_id = 2876648835776790
 difficulties = ["story", "veteran", "master"]
 cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Missile.mp3"
+
 [[boss.timer]]
 id = "fs_incinerate_armor_ps"
 name = "Incinerate Armor Phase Start"
 display_text = "Incinerate Armor"
-trigger = { type = "phase_ended", phase_id = "fs_shield" }
+trigger = { type = "any_of", conditions = [
+  { type = "timer_expires", timer_id = "fs_mortar_volley" },
+  { type = "phase_ended", phase_id = "fs_shield" },
+] }
+conditions = [{ type = "not", condition = { type = "timer_time_remaining", timer_id = "fs_mortar_volley", operator = "gte", value = 0.01 } }]
 icon_ability_id = 2876661720678400
-duration_secs = 26
+duration_secs = 23.5
 color = [219, 94, 32, 255]
 difficulties = ["veteran", "master"]
 cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Incinerate.mp3"
 
 [[boss.timer]]
 id = "fs_incinerate_armor"
@@ -969,23 +1256,15 @@ trigger = { type = "ability_cast", abilities = [
   2876850699239424,
 ] }
 icon_ability_id = 2876661720678400
-duration_secs = 46
+duration_secs = 49
+can_be_refreshed = true
 color = [219, 94, 32, 255]
-difficulties = ["master"]
+difficulties = ["veteran", "master"]
 cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
 
-[[boss.timer]]
-id = "fs_incinerate_armor_vm"
-name = "Incinerate Armor"
-trigger = { type = "ability_cast", abilities = [
-  2876661720678400,
-  2876850699239424,
-] }
-icon_ability_id = 2876661720678400
-duration_secs = 49
-color = [219, 94, 32, 255]
-difficulties = ["veteran"]
-cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Incinerate.mp3"
 
 [[boss.timer]]
 id = "fs_double_destruction"
@@ -995,10 +1274,14 @@ trigger = { type = "ability_cast", abilities = [
   2876691785449472,
   2876910828781568,
 ] }
-duration_secs = 20
+duration_secs = 27
 color = [23, 197, 209, 255]
 difficulties = ["master"]
 cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Destruction.mp3"
 
 [[boss.timer]]
 id = "fs_double_destruction_vm"
@@ -1012,6 +1295,10 @@ duration_secs = 30
 color = [23, 197, 209, 255]
 difficulties = ["veteran"]
 cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Destruction.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Colonel Vorgath
@@ -1594,6 +1881,21 @@ icon_ability_id = 2877035382833152
 difficulties = ["veteran", "master"]
 cancel_trigger = { type = "any_of", conditions = [
   { type = "effect_applied", effects = [2794005075067141, 2877026792898822, 2877142757015814, 2877263016100102] },
+  { type = "entity_death", selector = ["Warstrider Battlewalker"] },
+] }
+
+[[boss.timer]]
+id = "wk_saturation_fire_burn_end"
+name = "Saturation Fire"
+trigger = { type = "phase_ended", phase_id = "walker_burn" }
+conditions = [{ type = "counter_compare", counter_id = "wk_walker_dead", operator = "eq", value = 0 }]
+duration_secs = 10.5
+window_gcds = 2
+color = [255, 220, 0, 255]
+icon_ability_id = 2877035382833152
+difficulties = ["veteran", "master"]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "timer_started", timer_id = "wk_saturation_fire" },
   { type = "entity_death", selector = ["Warstrider Battlewalker"] },
 ] }
 

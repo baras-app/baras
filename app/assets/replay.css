@@ -735,10 +735,15 @@
 }
 
 /* Encounter timers and alerts: top centre, between the focus boxes */
+/* Half again the size of the other boxes, so the bars read as they do on the overlay */
 .replay-timers {
-  --float-w: 210px;
+  --float-w: 315px;
   left: calc(50% - var(--float-w) * var(--replay-ui) / 2);
   padding: 6px;
+}
+
+.replay-timers .replay-float-body {
+  zoom: calc(var(--replay-ui) * 1.5);
 }
 
 .replay-timers .replay-meter-bar {
@@ -767,6 +772,30 @@
 
 .replay-timer-window.light {
   color: #000;
+}
+
+/* Bars sharing a slot in the boss model (equal priority, ready together): one outlined block on one
+   countdown */
+.replay-timer-slot {
+  position: relative;
+}
+
+.replay-timer-slot.tied {
+  outline: 1px solid var(--text-muted);
+  outline-offset: -1px;
+  border-radius: var(--radius-sm);
+}
+
+.replay-timer-slot.shared .replay-meter-row .replay-meter-value {
+  visibility: hidden;
+}
+
+.replay-timer-slot .replay-timer-slot-time {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  z-index: 1;
+  transform: translateY(-50%);
 }
 
 /* The boss model dropped the ability: the bar holds still, dimmed, with an X for its time, for one GCD */

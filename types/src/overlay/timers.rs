@@ -45,6 +45,35 @@ pub struct TimerOverlayConfig {
     /// A timer's outline flashes as it enters its last this-many seconds; 0 = off
     #[serde(default = "default_emphasize_under_secs")]
     pub emphasize_under_secs: f32,
+    /// How long before zero bars appear on this overlay
+    #[serde(default)]
+    pub lead_in: LeadIn,
+}
+
+/// When a timer's bar appears on an overlay. A lead-in the player set on the timer itself always wins
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LeadIn {
+    /// Each timer's own lead-in (`show_at_secs`)
+    #[default]
+    AsDesigned,
+    /// Every bar from its start
+    ShowAll,
+    /// No bar earlier than this many seconds before zero; bars shown from the start appear here
+    Within(u16),
+}
+
+impl LeadIn {
+    /// The lead-in a bar uses on this overlay (0 = from the start)
+    pub fn show_at(self, show_at: f32, from_pref: bool) -> f32 {
+        match self {
+            _ if from_pref => show_at,
+            Self::AsDesigned => show_at,
+            Self::ShowAll => 0.0,
+            Self::Within(n) if show_at <= 0.0 => f32::from(n),
+            Self::Within(n) => show_at.min(f32::from(n)),
+        }
+    }
 }
 
 /// The timer outline flash is parked for reuse: false hides its setting and never starts it
@@ -84,6 +113,7 @@ impl Default for TimerOverlayConfig {
             border_color: default_timer_border_color(),
             bar_gradient: false,
             emphasize_under_secs: default_emphasize_under_secs(),
+            lead_in: LeadIn::AsDesigned,
         }
     }
 }
@@ -138,5 +168,36 @@ impl Default for AlertsOverlayConfig {
             show_icons: true,
             dynamic_background: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod lead_in_tests {
+    use super::LeadIn;
+
+    #[test]
+    fn lead_in_rules() {
+        // (mode, designed lead-in, from a player preference) -> lead-in used
+        let cases = [
+            (LeadIn::AsDesigned, 0.0, false, 0.0),
+            (LeadIn::AsDesigned, 30.0, false, 30.0),
+            (LeadIn::ShowAll, 30.0, false, 0.0),
+            (LeadIn::ShowAll, 5.0, true, 5.0),
+            (LeadIn::Within(10), 30.0, false, 10.0),
+            (LeadIn::Within(10), 5.0, false, 5.0),
+            (LeadIn::Within(10), 0.0, false, 10.0),
+            (LeadIn::Within(10), 30.0, true, 30.0),
+        ];
+        for (mode, show_at, from_pref, want) in cases {
+            assert_eq!(mode.show_at(show_at, from_pref), want, "{mode:?} {show_at} {from_pref}");
+        }
+    }
+
+    #[test]
+    fn missing_setting_reads_as_designed() {
+        let cfg: super::TimerOverlayConfig = toml::from_str("").unwrap();
+        assert_eq!(cfg.lead_in, LeadIn::AsDesigned);
+        let cfg: super::TimerOverlayConfig = toml::from_str("lead_in = { within = 15 }").unwrap();
+        assert_eq!(cfg.lead_in, LeadIn::Within(15));
     }
 }

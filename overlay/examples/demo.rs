@@ -202,6 +202,7 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
                     // model-driven look: a 3-GCD window on Doom
                     window_secs: if name == "Doom" { 4.5 } else { 0.0 },
                     dropped,
+                    tie: 0,
                 })
             })
             .collect::<Vec<_>>();
@@ -217,7 +218,102 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
             upcoming: since_zero >= 0.0,
             window_secs: 3.0,
             dropped: false,
+            tie: 0,
         });
+        overlay.set_data(TimerData { entries });
+    });
+    Ok(())
+}
+
+/// One pull of a log through the real timer replay, played back on the timers overlay.
+/// args: <log> <definition.toml> <area_entered_line> <start_line> <end_line> <YYYY-MM-DD> [from_secs] [speed]
+fn replay(a: &[String]) -> Result<(), baras_overlay::PlatformError> {
+    use baras_core::dsl::load_bosses_from_file;
+    use baras_core::timers::{ReplayLines, TimerPreferences, replay_timers};
+    use baras_types::{ReplayTimer, ReplayTimerEnd, TimerDisplay};
+    use std::path::Path;
+
+    const X_SECS: f32 = 1.5;
+    let date = chrono::NaiveDate::parse_from_str(&a[5], "%Y-%m-%d")
+        .expect("date is YYYY-MM-DD")
+        .and_hms_opt(0, 0, 0)
+        .unwrap();
+    let lines = ReplayLines {
+        path: Path::new(&a[0]),
+        session_date: date,
+        area_entered: a[2].parse().ok(),
+        start: a[3].parse().expect("start line"),
+        end: a[4].parse().expect("end line"),
+        fight_start: None,
+    };
+    let bosses = load_bosses_from_file(Path::new(&a[1])).expect("definition parses");
+    let out = replay_timers(
+        lines,
+        bosses,
+        TimerPreferences::default(),
+        TimerDisplay::default(),
+        None,
+    )
+    .expect("pull replays");
+    let from: f32 = a.get(6).and_then(|v| v.parse().ok()).unwrap_or(0.0);
+    let speed: f32 = a.get(7).and_then(|v| v.parse().ok()).unwrap_or(1.0);
+    let length = out.timers.iter().map(|t| t.stop).fold(0.0, f32::max);
+
+    let config = TimerOverlayConfig {
+        bar_gradient: true,
+        ..Default::default()
+    };
+    let overlay = TimerOverlay::new(
+        OverlayConfig {
+            click_through: true, // locked, as in a fight: no move-mode frame
+            ..window("baras-timers", 280, 330)
+        },
+        config,
+        "Timers",
+    )?;
+    // what the bar shows at `t`: seconds left, or None while hidden
+    let left = |timer: &ReplayTimer, t: f32| {
+        let left = (timer.end_at(t) - t).max(0.0);
+        (timer.show_at_secs <= 0.0 || left <= timer.show_at_secs).then_some(left)
+    };
+    let mut last_second = -1;
+    run(overlay, 20, |overlay, elapsed| {
+        let t = from + (elapsed * speed) % (length - from).max(1.0);
+        if t as i32 != last_second {
+            last_second = t as i32;
+            println!("{}:{:02}", last_second / 60, last_second % 60);
+        }
+        let running = |timer: &&ReplayTimer| timer.start <= t && t < timer.stop;
+        let entries = out
+            .timers
+            .iter()
+            .enumerate()
+            .filter_map(|(key, timer)| {
+                // a dropped ability keeps an X in its slot for one GCD
+                let dropped = timer.ended == ReplayTimerEnd::Removed && (timer.stop..timer.stop + X_SECS).contains(&t);
+                let at = if dropped { timer.stop } else { t };
+                if !dropped && !running(&timer) {
+                    return None;
+                }
+                Some(TimerEntry {
+                    key: key as u64,
+                    name: timer.name.clone(),
+                    remaining_secs: left(timer, at)?,
+                    total_secs: if timer.show_at_secs > 0.0 {
+                        timer.show_at_secs
+                    } else {
+                        timer.end_at(at) - timer.start
+                    },
+                    color: timer.color,
+                    icon_ability_id: None,
+                    icon: None,
+                    upcoming: timer.model && at >= timer.end_at(at),
+                    window_secs: timer.window_secs,
+                    dropped,
+                    tie: timer.tie_at(at),
+                })
+            })
+            .collect();
         overlay.set_data(TimerData { entries });
     });
     Ok(())
@@ -233,8 +329,11 @@ fn main() {
         "--metric" => metric(args.get(2).and_then(|n| n.parse().ok()).unwrap_or(4)),
         "--raid" => raid(),
         "--timers" => timers(),
+        "--replay" if args.len() >= 8 => replay(&args[2..]),
         _ => {
-            println!("Usage: cargo run -p baras-overlay --example demo -- [--metric [N] | --raid | --timers]");
+            println!(
+                "Usage: cargo run -p baras-overlay --example demo -- [--metric [N] | --raid | --timers | --replay <log> <definition> <area line> <start line> <end line> <date> [from secs] [speed]]"
+            );
             Ok(())
         }
     };

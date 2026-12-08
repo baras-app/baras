@@ -973,6 +973,31 @@ pub async fn set_all_timer_roles(boss_id: &str, file_path: &str, roles: &[String
 }
 
 /// Delete an encounter item
+/// What the timer preference migration did, the first time it is asked (then never again)
+pub async fn take_timer_prefs_notice() -> Option<crate::types::TimerPrefsNotice> {
+    from_js(invoke("take_timer_prefs_notice", JsValue::NULL).await)
+}
+
+/// Drop cosmetic preferences of a bundled timer (`COSMETIC_FIELDS` names) in one save
+pub async fn reset_timer_preference_fields(
+    boss_id: &str,
+    file_path: &str,
+    timer_id: &str,
+    fields: &[&str],
+) -> Result<(), String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "bossId", &JsValue::from_str(boss_id));
+    js_set(&obj, "filePath", &JsValue::from_str(file_path));
+    js_set(&obj, "timerId", &JsValue::from_str(timer_id));
+    js_set(
+        &obj,
+        "fields",
+        &serde_wasm_bindgen::to_value(fields).unwrap_or(JsValue::NULL),
+    );
+    try_invoke("reset_timer_preference_fields", obj.into()).await?;
+    Ok(())
+}
+
 pub async fn delete_encounter_item(
     item_type: &str,
     item_id: &str,

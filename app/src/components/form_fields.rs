@@ -13,13 +13,15 @@ pub fn Help(text: &'static str) -> Element {
 }
 
 /// Label column + control column. `top` pins the label to the first line of a
-/// tall control (trigger editors, chip lists); `muted` greys the label.
+/// tall control (trigger editors, chip lists); `muted` greys the label; `mark`
+/// goes after the label (a timer's preference marker).
 #[component]
 pub fn Field(
     label: &'static str,
     #[props(default)] help: &'static str,
     #[props(default)] top: bool,
     #[props(default)] muted: bool,
+    #[props(default)] mark: Option<Element>,
     children: Element,
 ) -> Element {
     rsx! {
@@ -27,6 +29,7 @@ pub fn Field(
             span { class: if muted { "field-label muted" } else { "field-label" },
                 "{label}"
                 if !help.is_empty() { Help { text: help } }
+                {mark}
             }
             div { class: "field-control", {children} }
         }
@@ -61,10 +64,11 @@ pub fn TextField(
     #[props(default)] help: &'static str,
     value: String,
     #[props(default)] placeholder: &'static str,
+    #[props(default)] mark: Option<Element>,
     on_input: EventHandler<String>,
 ) -> Element {
     rsx! {
-        Field { label, help,
+        Field { label, help, mark,
             input { r#type: "text", value, placeholder, oninput: move |e| on_input.call(e.value()) }
         }
     }
@@ -72,10 +76,14 @@ pub fn TextField(
 
 /// Free-text note about the entry, kept with it and shown in the editor only
 #[component]
-pub fn NoteField(value: Option<String>, on_input: EventHandler<Option<String>>) -> Element {
+pub fn NoteField(
+    value: Option<String>,
+    #[props(default)] mark: Option<Element>,
+    on_input: EventHandler<Option<String>>,
+) -> Element {
     let text = value.unwrap_or_default();
     rsx! {
-        Field { label: "Note", help: "A note for whoever edits this next. Shown in the editor only, never in game.", top: true,
+        Field { label: "Note", help: "A note for whoever edits this next. Shown in the editor only, never in game.", top: true, mark,
             textarea {
                 class: "field-note",
                 rows: "2",
@@ -102,10 +110,11 @@ pub fn NumberField(
     #[props(default)] max: String,
     #[props(default = "any")] step: &'static str,
     #[props(default)] placeholder: &'static str,
+    #[props(default)] mark: Option<Element>,
     on_input: EventHandler<String>,
 ) -> Element {
     rsx! {
-        Field { label, help,
+        Field { label, help, mark,
             input {
                 class: "field-number",
                 r#type: "number",
@@ -132,10 +141,11 @@ pub fn PickField(
     noun: &'static str,
     options: Vec<String>,
     picked: Vec<String>,
+    #[props(default)] mark: Option<Element>,
     on_change: EventHandler<Vec<String>>,
 ) -> Element {
     rsx! {
-        Field { label, help,
+        Field { label, help, mark,
             MultiSelect { any_label: none_label, noun, entries: plain_entries(&options), picked, on_change }
         }
     }

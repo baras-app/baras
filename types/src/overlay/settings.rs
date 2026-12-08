@@ -3,11 +3,11 @@
 use crate::appearance::{MAX_BAR_GAP, default_bar_gap, default_bar_radius, unmigrated_bar_gap};
 use crate::serde_defaults::{default_scaling_factor, default_true};
 use crate::{
-    AbilityCastOverlayConfig, AbilityQueueOverlayConfig, AlertsOverlayConfig, BossHealthConfig, ChallengeOverlayConfig,
-    ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsAConfig,
-    EffectsBConfig, EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides,
-    NotesOverlayConfig, OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig,
-    PersonalOverlayConfig, ProfileMatch, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
+    AbilityCastOverlayConfig, AlertsOverlayConfig, BossHealthConfig, ChallengeOverlayConfig, ClassColorConfig,
+    ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsAConfig, EffectsBConfig,
+    EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides, NotesOverlayConfig,
+    OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig, PersonalOverlayConfig, ProfileMatch,
+    PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -146,8 +146,6 @@ pub struct OverlaySettings {
     #[serde(default)]
     pub operation_timer: OperationTimerOverlayConfig,
     #[serde(default)]
-    pub ability_queue: AbilityQueueOverlayConfig,
-    #[serde(default)]
     pub enemy_frames: EnemyFramesConfig,
     #[serde(default)]
     pub ability_cast: AbilityCastOverlayConfig,
@@ -190,8 +188,6 @@ pub struct OverlaySettings {
     combat_time_opacity: Option<u8>,
     #[serde(default, skip_serializing)]
     operation_timer_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    ability_queue_opacity: Option<u8>,
     #[serde(default, skip_serializing)]
     enemy_frames_opacity: Option<u8>,
     #[serde(default, skip_serializing)]
@@ -264,7 +260,6 @@ impl Default for OverlaySettings {
             combat_time: CombatTimeOverlayConfig::default(),
             pvp_scorecard: PvpScorecardOverlayConfig::default(),
             operation_timer: OperationTimerOverlayConfig::default(),
-            ability_queue: AbilityQueueOverlayConfig::default(),
             enemy_frames: EnemyFramesConfig::default(),
             ability_cast: AbilityCastOverlayConfig::default(),
             metric_opacity: None,
@@ -285,7 +280,6 @@ impl Default for OverlaySettings {
             notes_opacity: None,
             combat_time_opacity: None,
             operation_timer_opacity: None,
-            ability_queue_opacity: None,
             enemy_frames_opacity: None,
             ability_cast_opacity: None,
             animations: false,
@@ -326,14 +320,13 @@ fn list_overlay_base_size(key: &str) -> Option<(f32, f32)> {
         "cooldowns" | "cooldowns_b" => (180.0, 300.0),
         "dot_tracker" => (280.0, 200.0),
         "notes" => (400.0, 300.0),
-        "ability_queue" => (220.0, 200.0),
         "ability_cast" => (200.0, 240.0),
         k if METRIC_KEYS.contains(&k) => (280.0, 200.0),
         _ => return None,
     })
 }
 
-const LIST_OVERLAY_KEYS: [&str; 13] = [
+const LIST_OVERLAY_KEYS: [&str; 12] = [
     "timers_a",
     "timers_b",
     "alerts",
@@ -345,7 +338,6 @@ const LIST_OVERLAY_KEYS: [&str; 13] = [
     "cooldowns_b",
     "dot_tracker",
     "notes",
-    "ability_queue",
     "ability_cast",
 ];
 
@@ -496,7 +488,6 @@ impl OverlaySettings {
             ("notes", self.notes_opacity.take()),
             ("combat_time", self.combat_time_opacity.take()),
             ("operation_timer", self.operation_timer_opacity.take()),
-            ("ability_queue", self.ability_queue_opacity.take()),
             ("enemy_frames", self.enemy_frames_opacity.take()),
             ("ability_cast", self.ability_cast_opacity.take()),
         ];

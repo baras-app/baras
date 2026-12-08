@@ -1859,6 +1859,15 @@ pub fn App() -> Element {
             // Contributors modal
             ContributorsModal { open: contributors_open }
 
+            // Once, after custom timer edits moved into preferences
+            crate::components::TimerPrefsNoticeModal {
+                on_show_pinned: move |_| {
+                    *crate::components::editor_common::ENCOUNTER_ORIGIN.write() =
+                        Some(crate::components::editor_common::Origin::Modified);
+                    ui_state.write().active_tab = MainTab::EncounterBuilder;
+                },
+            }
+
             // Parsely upload modal
             ParselyUploadModal {
                 guilds: parsely_guilds.read().clone(),

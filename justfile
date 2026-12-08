@@ -165,6 +165,10 @@ _effects-timelines kind defs:
     'n=$(echo "{}" | sed "s|^test-log-files/||; s|/|__|g"); target/release/baras-validate -l "{}" -d "{{defs}}" --effects-timeline "'"$out"'/$n" 2>"'"$out"'/$n.coverage" </dev/null'
   echo "✓ $(ls "$out" | grep -vc coverage) timelines in $out"
 
+# Rebuild core/definitions/encounters/timer_history.json (every shipped version of each boss timer, all tags)
+timer-history:
+  cargo run -q -p baras-validate --bin timer_history
+
 # ─────────────────────────────────────────────────────────────────────────
 # Releasing
 # ─────────────────────────────────────────────────────────────────────────
@@ -180,6 +184,7 @@ new-version:
   [[ ! -e "changelogs/v$NEW.md" ]] || { echo "changelogs/v$NEW.md already exists"; exit 1; }
   printf '# v%s\n\n' "$NEW" > "changelogs/v$NEW.md"
   sed -i "s|\"version\": \"$OLD\"|\"version\": \"$NEW\"|" "$CONF"
+  just timer-history
   echo "✓ $OLD → $NEW; write the notes in changelogs/v$NEW.md"
 
 # Publish the version in tauri.conf.json from master via the Build workflow

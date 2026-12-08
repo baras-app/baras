@@ -610,6 +610,7 @@ fn test_bestia_complete_encounter() {
         .map(|bt| TimerDefinition {
             id: bt.id.clone(),
             name: bt.name.clone(),
+            own_name: bt.name.clone(),
             enabled: bt.enabled,
             trigger: bt.trigger.clone(),
             duration_secs: bt.duration_secs,
@@ -637,19 +638,14 @@ fn test_bestia_complete_encounter() {
             phases: Vec::new(),
             counter_condition: None,
             per_target: bt.per_target,
+            per_source: bt.per_source,
             icon_ability_id: None,
-            gcd_secs: None,
-            queue_on_expire: false,
-            queue_priority: 0,
-            queue_remove_trigger: None,
-            queue_blocking_timers: Vec::new(),
             wait_for_ability: Vec::new(),
             hold_on_near_tie: false,
             window_gcds: None,
-            queue_blocking_condition: None,
-            queue_next_audio: None,
-            queue_countdown_bar: false,
-            queue_hide_from_next: false,
+            moves_timer: Vec::new(),
+            default_roles: Vec::new(),
+            retrigger_lockout_secs: None,
         })
         .collect();
 

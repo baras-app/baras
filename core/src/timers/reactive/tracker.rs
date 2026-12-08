@@ -18,6 +18,8 @@ pub enum Forecast {
     At(NaiveDateTime),
     /// A near tie with a higher-priority rival: an opted-in bar moves later to it, never earlier
     Tied(NaiveDateTime),
+    /// The slot is shared with this many equal-priority rivals: a random pick decides who takes it
+    Shared(NaiveDateTime, u8),
 }
 
 pub struct ReactiveTracker {
@@ -28,6 +30,8 @@ pub struct ReactiveTracker {
     combat_start: Option<NaiveDateTime>,
     /// Ability cast by a tracked NPC in the signal last observed
     just_cast: Option<i64>,
+    /// NPC deaths this combat (class id, secs): an NPC seen later may start its clocks from them
+    deaths: Vec<(i64, f64)>,
 }
 
 impl ReactiveTracker {
@@ -40,6 +44,7 @@ impl ReactiveTracker {
             hp: HashMap::new(),
             combat_start: None,
             just_cast: None,
+            deaths: Vec::new(),
         })
     }
 
@@ -53,13 +58,20 @@ impl ReactiveTracker {
         self.hp.clear();
         self.combat_start = None;
         self.just_cast = None;
+        self.deaths.clear();
     }
 
-    fn instance(&mut self, entity: i64, npc: i64, master: bool) -> Option<&mut NpcModel> {
+    /// The NPC's model, started at `start` (its first line in the combat) when new
+    fn instance(&mut self, entity: i64, npc: i64, master: bool, start: f64) -> Option<&mut NpcModel> {
         let data = self.models.get(&npc)?;
+        let deaths = &self.deaths;
         Some(self.instances.entry(entity).or_insert_with(|| {
             let mut model = NpcModel::new(data.clone(), master);
-            model.start(0.0);
+            model.start(start.max(0.0));
+            // the NPCs whose deaths start its combat may have died before it showed up
+            for &(npc, t) in deaths {
+                model.on_starter_death(t, npc);
+            }
             model
         }))
     }
@@ -83,7 +95,7 @@ impl ReactiveTracker {
                 ..
             } => {
                 let hp = self.hp.get(source_id).copied().unwrap_or(100.0);
-                let Some(model) = self.instance(*source_id, *source_npc_id, master) else {
+                let Some(model) = self.instance(*source_id, *source_npc_id, master, 0.0) else {
                     return false;
                 };
                 model.on_cast(secs(timestamp), *ability_id, hp);
@@ -104,6 +116,16 @@ impl ReactiveTracker {
                 timestamp,
                 ..
             } => self.effect(*target_id, *target_npc_id, master, secs(timestamp), false, *effect_id),
+            // an NPC that joins later (Ruugar after the bridge crew) starts its clocks when it shows up
+            GameSignal::NpcFirstSeen {
+                entity_id,
+                npc_id,
+                timestamp,
+                ..
+            } => {
+                let fresh = !self.instances.contains_key(entity_id);
+                self.instance(*entity_id, *npc_id, master, secs(timestamp)).is_some() && fresh
+            }
             GameSignal::BossHpChanged {
                 entity_id,
                 npc_id,
@@ -121,11 +143,14 @@ impl ReactiveTracker {
                 timestamp,
                 ..
             } => {
+                let t = secs(timestamp);
+                if *npc_id != 0 {
+                    self.deaths.push((*npc_id, t));
+                }
                 if self.instances.remove(entity_id).is_some() {
                     return true;
                 }
                 // an add's death can fire a rule on a tracked NPC
-                let t = secs(timestamp);
                 for (entity, model) in &mut self.instances {
                     model.on_npc_death(t, *npc_id, self.hp.get(entity).copied().unwrap_or(100.0));
                 }
@@ -138,7 +163,7 @@ impl ReactiveTracker {
     fn effect(&mut self, entity: i64, npc: i64, master: bool, t: f64, applied: bool, effect_id: i64) -> bool {
         let hp = self.hp.get(&entity).copied().unwrap_or(100.0);
         let fresh = !self.instances.contains_key(&entity);
-        let Some(model) = self.instance(entity, npc, master) else {
+        let Some(model) = self.instance(entity, npc, master, 0.0) else {
             return false;
         };
         // players' effects on the boss never move the model: no change unless it used the effect
@@ -162,15 +187,15 @@ impl ReactiveTracker {
             return Forecast::Unknown;
         };
         let t = now.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
-        let (mut earliest, mut modelled, mut open) = (None::<(f64, bool)>, false, false);
+        let (mut earliest, mut modelled, mut open) = (None::<(f64, bool, u8)>, false, false);
         for (entity, model) in &mut self.instances {
             let hp = self.hp.get(entity).copied().unwrap_or(100.0);
             for prediction in abilities.iter().filter_map(|&a| model.predict(a as i64, t, hp)) {
                 modelled = true;
                 match prediction.time {
                     Some(time) if !prediction.contested => {
-                        if earliest.is_none_or(|(e, _)| time < e) {
-                            earliest = Some((time, prediction.tied));
+                        if earliest.is_none_or(|(e, ..)| time < e) {
+                            earliest = Some((time, prediction.tied, prediction.rivals));
                         }
                     }
                     Some(_) => open = true,
@@ -179,9 +204,13 @@ impl ReactiveTracker {
             }
         }
         match earliest {
-            Some((time, tied)) => {
+            Some((time, tied, rivals)) => {
                 let at = start + Duration::milliseconds((time * 1000.0).round() as i64);
-                if tied { Forecast::Tied(at) } else { Forecast::At(at) }
+                match (tied, rivals) {
+                    (true, _) => Forecast::Tied(at),
+                    (false, 0) => Forecast::At(at),
+                    (false, n) => Forecast::Shared(at, n),
+                }
             }
             None if modelled && !open => Forecast::NotPossible,
             None => Forecast::Unknown,

@@ -27,6 +27,7 @@ mod legacy;
 mod loader;
 mod phase;
 mod placeholders;
+mod timer_prefs_migration;
 pub mod triggers;
 
 pub use audio::*;
@@ -41,4 +42,7 @@ pub use legacy::{MIGRATED_MARKER, migrate_legacy_customs, opted_out_edit_target}
 pub use loader::*;
 pub use phase::*;
 pub use placeholders::Placeholders;
+pub use timer_prefs_migration::{
+    MARKER as TIMER_PREFS_MARKER, Split, TimerMigrationReport, migrate_timer_preferences, split_timer,
+};
 pub use triggers::*;

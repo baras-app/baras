@@ -37,18 +37,23 @@ pub struct Prediction {
     /// A higher-priority rival may go first (a near tie in an idle gap): a timer that opts in
     /// (`hold_on_near_tie`) never moves earlier on it
     pub tied: bool,
+    /// Equal-priority abilities ready at the same slot: the time holds only if it wins the pick
+    pub rivals: u8,
 }
 
 const IMPOSSIBLE: Prediction = Prediction {
     time: None,
     contested: false,
     tied: false,
+    rivals: 0,
 };
 
 #[derive(Clone, Copy)]
 enum Pending {
     Stage(u8),
     Fire(usize),
+    /// A cooldown step: (rule, step)
+    Set(usize, usize),
 }
 
 struct Ability {
@@ -66,12 +71,24 @@ struct Ability {
 }
 
 struct TagFx {
+    /// Its tags; a stacking effect lists them once per charge level, lowest first
     tags: Vec<u16>,
+    stacks: u8,
     duration: f64,
     /// Index of the effect its expiry calls
     then: Option<usize>,
     /// Busy this long from the moment a clock's expiry starts this effect (the mode switch)
     switch_gcd: f64,
+}
+
+impl TagFx {
+    /// The tags it carries at this many charges
+    fn tags_at(&self, level: u8) -> &[u16] {
+        match self.stacks {
+            0 => &self.tags,
+            n => &self.tags[..self.tags.len() / n as usize * level.min(n) as usize],
+        }
+    }
 }
 
 pub struct NpcModel {
@@ -85,10 +102,23 @@ pub struct NpcModel {
     tag_fx: Vec<TagFx>,
     /// Per tagged effect: when it was applied
     active: Vec<Option<f64>>,
+    /// Per tagged effect: charges while up (1 unless it stacks)
+    levels: Vec<u8>,
     last_cast: Vec<Option<f64>>,
+    /// Per ability: a cooldown step set it ready at this time (infinite = locked); cleared by its cast
+    ready_at: Vec<Option<f64>>,
+    /// Per ability: some cooldown step names it
+    resettable: Vec<bool>,
     /// Per ability: when its cooldown group is free again
     group_free: Vec<f64>,
     busy_until: f64,
+    /// When an off-GCD ability is free: casts and channels, and no GCD past the default
+    off_gcd_until: f64,
+    /// The end of a cast that ends as its GCD does: the NPC picks twice there, and an off-GCD
+    /// ability taking the first pick takes no turn (Bulo: Pirates and Barrel Throw at one moment)
+    double_at: Option<f64>,
+    /// `start_after` NPCs not dead yet; the last death restarts the opening delays
+    start_after: Vec<i64>,
     /// Abilities with no cooldown or condition (a saber swing), highest priority first: what the NPC
     /// swings in an idle gap
     fillers: Vec<usize>,
@@ -114,6 +144,11 @@ fn hold(a: &AbilityData) -> f64 {
     a.lockout.max(a.cast + a.channel).max(a.gcd_set)
 }
 
+/// An instant with no GCD field: it uses a pick but starts no GCD
+fn is_off_gcd(a: &AbilityData) -> bool {
+    a.off_gcd && a.cast == 0.0 && a.channel == 0.0 && a.gate.is_none() && a.hp.is_none()
+}
+
 fn allowed(a: &AbilityData, stage: u8) -> bool {
     a.stages.is_empty() || a.stages.contains(&stage)
 }
@@ -126,17 +161,26 @@ fn insert_sorted(queue: &mut Vec<(f64, u64, Pending)>, item: (f64, u64, Pending)
 impl NpcModel {
     pub fn new(data: Arc<NpcData>, master: bool) -> Self {
         let source = Arc::clone(&data);
-        let mut tag_ids: HashMap<&str, u16> = HashMap::new();
-        for tag in source.tag_effects.iter().flat_map(|e| &e.tags) {
-            let next = tag_ids.len() as u16;
-            tag_ids.entry(tag.as_str()).or_insert(next);
+        // (tag, charges): level 1 for every tag, higher levels only from a stacking effect
+        let mut tag_ids: HashMap<(&str, u8), u16> = HashMap::new();
+        for e in &source.tag_effects {
+            for level in 1..=e.stacks.max(1) {
+                for tag in &e.tags {
+                    let next = tag_ids.len() as u16;
+                    tag_ids.entry((tag.as_str(), level)).or_insert(next);
+                }
+            }
         }
         let first_with_effect = |effect: i64| source.tag_effects.iter().position(|e| e.effect == effect);
         let mut tag_fx = data
             .tag_effects
             .iter()
             .map(|e| TagFx {
-                tags: e.tags.iter().map(|t| tag_ids[t.as_str()]).collect(),
+                tags: (1..=e.stacks.max(1))
+                    .flat_map(|level| e.tags.iter().map(move |t| (t.as_str(), level)))
+                    .map(|key| tag_ids[&key])
+                    .collect(),
+                stacks: e.stacks,
                 duration: e.duration,
                 then: e.then.and_then(first_with_effect),
                 switch_gcd: 0.0,
@@ -159,8 +203,12 @@ impl NpcModel {
             let tracked = |gates: &[super::data::TagGate]| {
                 gates
                     .iter()
-                    .filter(|g| g.on == "caster" && g.count <= 1)
-                    .filter_map(|g| tag_ids.get(g.tag.as_str()).copied())
+                    .filter(|g| g.on == "caster")
+                    .filter_map(|g| {
+                        tag_ids
+                            .get(&(g.tag.as_str(), g.count.clamp(1, u8::MAX as u32) as u8))
+                            .copied()
+                    })
                     .collect::<Vec<u16>>()
             };
             let (need, block, needs_any) = match &a.tags {
@@ -169,8 +217,9 @@ impl NpcModel {
             };
             // hidden = never logged: its turns cannot be followed
             let candidate = a.prio.is_some() && a.cd > 0.0 && !a.passive && a.gate.is_none() && !a.hidden;
-            // needs a mode the log does not show, or a distant target: predicted, but never pushes
-            let mode_bound = (needs_any && need.is_empty()) || a.min_range > 0.0;
+            // needs a mode the log does not show, a distant target or one the script provides:
+            // predicted, but never pushes
+            let mode_bound = (needs_any && need.is_empty()) || a.min_range > 0.0 || a.needs_target;
             let next_group = groups.len() as u16;
             let ability = Ability {
                 src,
@@ -237,6 +286,17 @@ impl NpcModel {
             })
             .collect();
 
+        let mut resettable = vec![false; abilities.len()];
+        for step in source.rules.iter().flat_map(|r| &r.steps) {
+            let ids: Vec<i64> = match step {
+                Step::Cooldowns { cooldowns } => cooldowns.keys().filter_map(|id| id.parse().ok()).collect(),
+                Step::Reset { reset } => reset.clone(),
+                _ => continue,
+            };
+            for i in ids.iter().filter_map(|id| by_id.get(id)) {
+                resettable[*i] = true;
+            }
+        }
         let mut rule_stages = Vec::new();
         for rule in source.rules.iter().filter(|r| r.on.kind != RuleKind::Spawn) {
             for step in &rule.steps {
@@ -247,9 +307,13 @@ impl NpcModel {
                 }
             }
         }
+        let start_after = data.start_after.clone();
         let mut model = Self {
             active: vec![None; tag_fx.len()],
+            levels: vec![1; tag_fx.len()],
             last_cast: vec![None; abilities.len()],
+            ready_at: vec![None; abilities.len()],
+            resettable,
             group_free: vec![f64::NEG_INFINITY; abilities.len()],
             data,
             abilities,
@@ -258,6 +322,9 @@ impl NpcModel {
             rule_stages,
             tag_fx,
             busy_until: f64::NEG_INFINITY,
+            off_gcd_until: f64::NEG_INFINITY,
+            double_at: None,
+            start_after,
             fillers,
             stage: 1,
             pending: Vec::new(),
@@ -290,11 +357,32 @@ impl NpcModel {
 
     fn expand(&mut self, mut t: f64, rule: usize) {
         let data = Arc::clone(&self.data);
-        for step in &data.rules[rule].steps {
+        for (k, step) in data.rules[rule].steps.iter().enumerate() {
             match step {
                 Step::Wait { wait } => t += wait,
                 Step::Stage { stage } => self.push(t, Pending::Stage(*stage)),
+                Step::Cooldowns { .. } | Step::Reset { .. } => self.push(t, Pending::Set(rule, k)),
             }
+        }
+    }
+
+    /// A cooldown step taking effect at `t`
+    fn apply_set(&mut self, t: f64, rule: usize, step: usize) {
+        let data = Arc::clone(&self.data);
+        match &data.rules[rule].steps[step] {
+            Step::Cooldowns { cooldowns } => {
+                for (id, secs) in cooldowns {
+                    if let Some(&i) = id.parse().ok().and_then(|id: i64| self.by_id.get(&id)) {
+                        self.ready_at[i] = Some(secs.map_or(f64::INFINITY, |s| t + s));
+                    }
+                }
+            }
+            Step::Reset { reset } => {
+                for &i in reset.iter().filter_map(|id| self.by_id.get(id)) {
+                    self.ready_at[i] = Some(t);
+                }
+            }
+            Step::Wait { .. } | Step::Stage { .. } => {}
         }
     }
 
@@ -316,7 +404,8 @@ impl NpcModel {
         }
         self.advance(f64::NEG_INFINITY, 100.0);
         for (i, e) in self.data.tag_effects.iter().enumerate() {
-            self.active[i] = e.at_start.then_some(t);
+            self.active[i] = e.at_start.then_some(t + e.offset);
+            self.levels[i] = 1;
         }
         self.fire_rules(t, RuleKind::CombatStart, None);
         self.advance(t, 100.0);
@@ -337,6 +426,7 @@ impl NpcModel {
                         self.expand(when, rule);
                     }
                 }
+                Pending::Set(rule, step) => self.apply_set(when, rule, step),
             }
         }
     }
@@ -352,6 +442,12 @@ impl NpcModel {
             t <= end + JITTER && allowed(self.src(b), self.stage) && index.is_none_or(|i| self.src(i).prio.is_none())
         });
         let mut takes_turn = true;
+        // an off-GCD cast takes no turn when the script casts it (no priority: Bulo's Relocate leap)
+        // or it is the second pick at a cast end
+        let free_pick = index.is_some_and(|i| {
+            let a = self.src(i);
+            is_off_gcd(a) && (a.prio.is_none() || self.double_at.is_some_and(|d| (t - d).abs() <= JITTER))
+        });
         if let Some(i) = index {
             let a = self.src(i);
             // the cast proves a stage the rules cannot reach
@@ -382,12 +478,34 @@ impl NpcModel {
         if let Some((_, b)) = barrage_turn {
             lockout = hold(self.src(b));
         }
-        if takes_turn {
-            self.busy_until = self.busy_until.max(t + lockout);
+        if free_pick {
+            if index.is_some_and(|i| self.src(i).prio.is_some()) {
+                self.double_at = None;
+            }
+        } else {
+            if let Some(i) = index {
+                let a = self.src(i);
+                self.off_gcd_until = self
+                    .off_gcd_until
+                    .max(t + (a.cast + a.channel).max(lockout.min(DEFAULT_LOCKOUT)));
+            }
+            if takes_turn {
+                self.busy_until = self.busy_until.max(t + lockout);
+            }
+            self.double_at = index.and_then(|i| self.double(i, t));
         }
         self.start_cast_effects(ability_id, t);
         self.fire_rules(t, RuleKind::Cast, Some(ability_id));
         self.advance(t, hp);
+    }
+
+    /// The end of a cast that finishes as its GCD does, unless its required mode runs out first (the
+    /// last Scatter Blaster of a channel fails): the NPC picks twice there
+    fn double(&self, i: usize, t: f64) -> Option<f64> {
+        let a = self.src(i);
+        let end = t + a.cast;
+        (a.cast > 0.0 && a.channel == 0.0 && (a.cast - a.lockout).abs() < 0.05 && self.mode_ready(i, end - 0.01) <= end)
+            .then_some(end)
     }
 
     /// Cooldowns a cast starts: its own, its shared timer's and its cooldown group's
@@ -396,6 +514,20 @@ impl NpcModel {
         for (j, b) in self.abilities.iter().enumerate() {
             if j == i || (group.is_some() && b.shared == group) {
                 self.last_cast[j] = Some(t);
+            }
+        }
+        // its own cooldown runs again; one that only a reset frees is locked until the next reset
+        self.ready_at[i] = (self.resettable[i] && self.src(i).cd >= SCRIPTED_CD).then_some(f64::INFINITY);
+        let id = self.src(i).id;
+        for (k, e) in self.data.tag_effects.iter().enumerate() {
+            if let Some(m) = e.cd_mod.as_ref().filter(|m| m.ability == id)
+                && let Some(start) = self.active[k]
+                && start <= t + JITTER
+                && (self.tag_fx[k].duration <= 0.0 || t < start + self.tag_fx[k].duration)
+            {
+                let a = self.src(i);
+                self.ready_at[i] = Some(t + a.cast + a.cd + m.secs);
+                self.active[k] = None;
             }
         }
         let free_at = t + self.src(i).cast + self.src(i).group_cd;
@@ -410,10 +542,21 @@ impl NpcModel {
 
     /// Tagged effects the game data starts at this cast
     fn start_cast_effects(&mut self, ability_id: i64, t: f64) {
-        for (i, e) in self.data.tag_effects.iter().enumerate() {
+        for i in 0..self.data.tag_effects.len() {
+            let e = &self.data.tag_effects[i];
             if e.cast == Some(ability_id) {
-                self.active[i] = Some(t + e.offset);
+                self.turn_on(i, t + e.offset);
             }
+        }
+    }
+
+    /// A tagged effect starts at `at`; one already up that stacks gains a charge instead
+    fn turn_on(&mut self, i: usize, at: f64) {
+        if self.tag_fx[i].stacks > 0 && self.active[i].is_some() {
+            self.levels[i] = (self.levels[i] + 1).min(self.tag_fx[i].stacks);
+        } else {
+            self.active[i] = Some(at);
+            self.levels[i] = 1;
         }
     }
 
@@ -453,6 +596,7 @@ impl NpcModel {
     /// Another NPC died: an add's death can fire a rule (Bonethrasher's Gamorrean ends the chase)
     pub fn on_npc_death(&mut self, t: f64, npc_id: i64, hp: f64) {
         self.advance(t, hp);
+        self.on_starter_death(t, npc_id);
         let data = Arc::clone(&self.data);
         for (i, rule) in data.rules.iter().enumerate() {
             if rule.on.kind == RuleKind::NpcDeath && rule.on.npcs.contains(&npc_id) {
@@ -462,14 +606,37 @@ impl NpcModel {
         self.advance(t, hp);
     }
 
+    /// The death of a `start_after` NPC; the last one starts the opening delays (tag effects on at
+    /// combat start) over from `t`. Returns whether it was one of them.
+    pub fn on_starter_death(&mut self, t: f64, npc_id: i64) -> bool {
+        let Some(at) = self.start_after.iter().position(|&n| n == npc_id) else {
+            return false;
+        };
+        self.start_after.swap_remove(at);
+        if self.start_after.is_empty() {
+            for (i, e) in self.data.tag_effects.iter().enumerate() {
+                if e.at_start {
+                    self.active[i] = Some(t + e.offset);
+                    self.levels[i] = 1;
+                }
+            }
+        }
+        true
+    }
+
     /// A logged ApplyEffect / RemoveEffect on this NPC. Returns whether the model used it: only the
     /// NPC's own modes and channels count, never what players put on it.
     pub fn on_effect(&mut self, t: f64, applied: bool, effect_id: i64, hp: f64) -> bool {
         self.advance(t, hp);
         let mut used = false;
-        for (i, e) in self.data.tag_effects.iter().enumerate() {
+        let data = Arc::clone(&self.data);
+        for (i, e) in data.tag_effects.iter().enumerate() {
             if e.effect == effect_id {
-                self.active[i] = applied.then_some(t);
+                if applied {
+                    self.turn_on(i, t);
+                } else {
+                    self.active[i] = None;
+                }
                 used = true;
                 // the clock switched into this mode: the switch keeps him busy
                 if applied {
@@ -478,11 +645,29 @@ impl NpcModel {
             }
         }
         if applied {
+            let data = Arc::clone(&self.data);
+            for (i, e) in data.tag_effects.iter().enumerate() {
+                if e.ended_by == Some(effect_id) {
+                    self.active[i] = None;
+                    used = true;
+                }
+                if e.stuns && e.effect == effect_id {
+                    self.stun(t, e.duration);
+                }
+            }
             return used;
         }
-        for (i, e) in self.data.tag_effects.iter().enumerate() {
+        for i in 0..self.data.tag_effects.len() {
+            let e = &self.data.tag_effects[i];
+            if e.ended_after == Some(effect_id) {
+                self.active[i] = None;
+                used = true;
+            }
+        }
+        for i in 0..self.data.tag_effects.len() {
+            let e = &self.data.tag_effects[i];
             if e.after == Some(effect_id) {
-                self.active[i] = Some(t + e.offset);
+                self.turn_on(i, t + e.offset);
                 used = true;
             }
         }
@@ -492,11 +677,47 @@ impl NpcModel {
         {
             let a = self.src(i);
             if a.channel > 0.0 && t < cast_at + a.cast + a.channel - JITTER && self.busy_until > t {
+                let off_gcd_end = t.max(cast_at + a.lockout.min(DEFAULT_LOCKOUT));
                 self.busy_until = (t + a.end_gcd).max(cast_at + a.lockout);
+                self.off_gcd_until = self.off_gcd_until.min(off_gcd_end);
+                used = true;
+            } else if a.channel == 0.0 && a.end_gcd > 0.0 {
+                // its own effect's end sets a GlobalCooldown (Raptus' challenge spin: 3s)
+                self.busy_until = self.busy_until.max(t + a.end_gcd);
                 used = true;
             }
         }
         used
+    }
+
+    /// A stun from `t` for `secs`: no turn until it ends, and a cast still in progress is interrupted with
+    /// its cooldown unused (the boss recasts as soon as the stun ends)
+    fn stun(&mut self, t: f64, secs: f64) {
+        for i in 0..self.abilities.len() {
+            let a = self.src(i);
+            if a.cast > 0.0
+                && let Some(at) = self.last_cast[i]
+                && t < at + a.cast - JITTER
+            {
+                self.ready_at[i] = Some(t);
+            }
+        }
+        self.busy_until = self.busy_until.max(t + secs);
+        self.off_gcd_until = self.off_gcd_until.max(t + secs);
+        self.double_at = None;
+    }
+
+    /// Blocked by an open-ended mode that only a logged effect ends (Grob'thok holding the pipe until the
+    /// Magnet lifts him). `logged`: started by the log (up, or pending from a logged cast), not only
+    /// inside the prediction
+    fn awaits_effect(&self, index: usize, logged: bool) -> bool {
+        let block = &self.abilities[index].block;
+        self.data.tag_effects.iter().enumerate().any(|(k, e)| {
+            e.ended_by.is_some()
+                && self.tag_fx[k].duration <= 0.0
+                && (!logged || self.active[k].is_some())
+                && self.tag_fx[k].tags.iter().any(|t| block.contains(t))
+        })
     }
 
     // ─── Prediction ──────────────────────────────────────────────────────────
@@ -510,29 +731,45 @@ impl NpcModel {
         }
     }
 
-    /// Future stage changes, firing pending rules with the current HP
-    fn timeline(&self, hp: f64) -> Vec<(f64, u8)> {
-        let mut out = Vec::new();
+    /// An ability with no GCD field in the data waits out a cast or channel but no GCD longer than the
+    /// default (Ruugar's Land Mine 1.7-6.0s into Hostage's 8s lockout, while Dart and Jet Boost wait 8.0)
+    fn free_for(&self, a: &AbilityData) -> f64 {
+        match self.barrage {
+            Some((_, b)) if allowed(self.src(b), self.stage) => self.free_at(),
+            _ if a.off_gcd => self.off_gcd_until,
+            _ => self.free_at(),
+        }
+    }
+
+    /// Future stage changes and cooldown steps (when, rule, step), firing pending rules with the current HP
+    fn schedule(&self, hp: f64) -> (Vec<(f64, u8)>, Vec<(f64, usize, usize)>) {
+        let (mut stages, mut sets) = (Vec::new(), Vec::new());
         let mut queue = self.pending.clone();
         while !queue.is_empty() {
             let (when, seq, item) = queue.remove(0);
             match item {
-                Pending::Stage(stage) => out.push((when, stage)),
-                Pending::Fire(rule) => {
-                    let rule = &self.data.rules[rule];
+                Pending::Stage(stage) => stages.push((when, stage)),
+                Pending::Set(rule, step) => sets.push((when, rule, step)),
+                Pending::Fire(index) => {
+                    let rule = &self.data.rules[index];
                     if rule.on.hp.is_none_or(|test| test.passes(hp)) {
                         let mut t = when;
-                        for step in &rule.steps {
-                            match step {
-                                Step::Wait { wait } => t += wait,
-                                Step::Stage { stage } => insert_sorted(&mut queue, (t, seq, Pending::Stage(*stage))),
-                            }
+                        for (k, step) in rule.steps.iter().enumerate() {
+                            let item = match step {
+                                Step::Wait { wait } => {
+                                    t += wait;
+                                    continue;
+                                }
+                                Step::Stage { stage } => Pending::Stage(*stage),
+                                Step::Cooldowns { .. } | Step::Reset { .. } => Pending::Set(index, k),
+                            };
+                            insert_sorted(&mut queue, (t, seq, item));
                         }
                     }
                 }
             }
         }
-        out
+        (stages, sets)
     }
 
     fn stage_at(&self, timeline: &[(f64, u8)], t: f64) -> u8 {
@@ -550,29 +787,80 @@ impl NpcModel {
             // usable only while the gate ability's effect is up: the gate paces it, not its own cooldown
             let gate = self.by_id.get(&req.ability).copied();
             let opened = gate.and_then(|g| self.last_cast[g]);
-            let base = now.max(self.free_at());
+            // its cooldown group still holds it, unless the gate is a member (its own cast would close the
+            // window it opens: Corruptor Zero). Tyrans: a marker inside the Inferno group lock never casts
+            let group = match gate {
+                Some(g) if a.group_cd > 0.0 && self.src(g).group != a.group => self.group_free[index],
+                _ => f64::NEG_INFINITY,
+            };
+            let base = now.max(self.free_at()).max(group);
             if let Some(opened) = opened
                 && opened + req.window > base
                 && last.is_none_or(|used| used < opened)
             {
                 return base.max(opened);
             }
-            return gate.map_or(f64::INFINITY, |g| self.ready(g, now, hp) + hold(self.src(g)));
+            return gate.map_or(f64::INFINITY, |g| {
+                (self.ready(g, now, hp) + hold(self.src(g))).max(group)
+            });
         }
         if a.hp.is_some_and(|test| !test.passes(hp)) {
             return f64::INFINITY;
         }
-        // enabled only by another ability's reset: locked until seen. An opener is ready in its stage until used
-        if last.is_none() && a.cd >= SCRIPTED_CD && !self.abilities[index].opener {
-            return f64::INFINITY;
+        let off_cooldown = match self.ready_at[index] {
+            Some(at) if at.is_infinite() => return at,
+            Some(at) => at,
+            // enabled only by another ability's reset: locked until seen. An opener is ready in its stage until used
+            None if last.is_none() && a.cd >= SCRIPTED_CD && !self.abilities[index].opener => return f64::INFINITY,
+            None => last.map_or(now, |t| t + a.cast + a.cd),
         }
-        let off_cooldown = last.map_or(now, |t| t + a.cast + a.cd).max(self.group_free[index]);
-        let t = self.mode_ready(index, now.max(self.free_at()).max(off_cooldown));
+        .max(self.group_free[index]);
+        let t = self.mode_ready(index, now.max(self.free_for(a)).max(off_cooldown));
         if t.is_finite() {
             self.mode_ready(index, self.past_switches(t))
         } else {
             t
         }
+    }
+
+    /// A rival that goes first and whose cast puts on a tag blocking the ability moves it to the end of
+    /// that tag (Bulo's Scatter setup: 11s of only the cone, so Lifters come after it)
+    fn rival_locks(&self, index: usize, mut slot: f64, now: f64, hp: f64, timeline: &[(f64, u8)]) -> f64 {
+        let block = &self.abilities[index].block;
+        if block.is_empty() {
+            return slot;
+        }
+        let a = self.src(index);
+        for _ in 0..4 {
+            let mut moved = false;
+            for &r in &self.pushers {
+                let rival = self.src(r);
+                if r == index || rival.prio.is_none() || !pushes(rival, a, hp) {
+                    continue;
+                }
+                let at = self.ready(r, now, hp);
+                if at.is_infinite() || !allowed(rival, self.stage_at(timeline, at)) {
+                    continue;
+                }
+                if !(at < slot - JITTER || (at <= slot && rival.prio > a.prio && !is_off_gcd(a))) {
+                    continue;
+                }
+                for (i, e) in self.data.tag_effects.iter().enumerate() {
+                    let fx = &self.tag_fx[i];
+                    if e.cast == Some(rival.id) && fx.duration > 0.0 && fx.tags.iter().any(|t| block.contains(t)) {
+                        let end = at + e.offset + fx.duration;
+                        if end > slot {
+                            slot = self.mode_ready(index, end);
+                            moved = true;
+                        }
+                    }
+                }
+            }
+            if !moved {
+                break;
+            }
+        }
+        slot
     }
 
     /// When the ability comes next, as known at `now`. None = not an ability this model predicts.
@@ -581,8 +869,15 @@ impl NpcModel {
         if !self.abilities[index].candidate {
             return None;
         }
-        let timeline = self.timeline(hp);
-        if let Some(played) = self.play_forward(index, now, hp, &timeline) {
+        // a wait the log started: not possible until its ending effect (the bar returns on a trigger);
+        // one only forward play projects: unknown
+        self.predict_at(index, now, hp)
+            .filter(|p| p.time.is_some() || !self.awaits_effect(index, false) || self.awaits_effect(index, true))
+    }
+
+    fn predict_at(&mut self, index: usize, now: f64, hp: f64) -> Option<Prediction> {
+        let (timeline, sets) = self.schedule(hp);
+        if let Some(played) = self.play_forward(index, now, hp, &timeline, &sets) {
             return Some(played);
         }
         let a = self.src(index);
@@ -600,11 +895,13 @@ impl NpcModel {
             }
         }
         let mut slot = ready;
+        // off-GCD abilities go first at a pick: only off-GCD rivals push them
+        let competes = |rival: &AbilityData| pushes(rival, a, hp) && (!is_off_gcd(a) || is_off_gcd(rival));
         // a real cast before it (not an instant like Revan's pool spawner) sets the moment of its turn
         let mut after_cast = false;
         for &h in &self.pushers {
             let rival = self.src(h);
-            if !pushes(rival, a, hp) {
+            if !competes(rival) {
                 continue;
             }
             let at = self.ready(h, now, hp);
@@ -626,8 +923,10 @@ impl NpcModel {
                 }
             }
         }
+        let slot = self.rival_locks(index, slot, now, hp, &timeline);
         let stage = self.stage_at(&timeline, slot);
-        if !allowed(a, stage) {
+        // a rival's lock can run into a mode with no end (Voided's barrier into Raptus' challenge window)
+        if !slot.is_finite() || !allowed(a, stage) {
             return Some(IMPOSSIBLE);
         }
         // In an idle gap the NPC swings its filler, so a higher-priority rival ready within one swing
@@ -644,7 +943,7 @@ impl NpcModel {
                         let rival = self.src(r);
                         let at = self.ready(r, now, hp);
                         rival.prio > a.prio
-                            && pushes(rival, a, hp)
+                            && competes(rival)
                             && allowed(rival, stage)
                             && at > slot
                             && at <= slot + swing
@@ -654,7 +953,7 @@ impl NpcModel {
             || self.pushers.iter().any(|&r| {
                 let rival = self.src(r);
                 r != index
-                    && pushes(rival, a, hp)
+                    && competes(rival)
                     && rival.prio == a.prio
                     && allowed(rival, stage)
                     && self.ready(r, now, hp) <= slot
@@ -665,6 +964,7 @@ impl NpcModel {
             time: Some((slot * 1000.0).round() / 1000.0),
             contested,
             tied,
+            rivals: 0,
         })
     }
 }

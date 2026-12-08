@@ -19,6 +19,17 @@ pub struct NpcData {
     pub tag_effects: Vec<TagEffect>,
     /// Play the turns forward in priority order where that order is certain
     pub forward: ForwardPlay,
+    /// Equal-priority abilities ready together are a random pick (XR-53): forward play goes through
+    /// the tie as if the predicted ability wins it, and reports how many rivals share the slot
+    pub ties: bool,
+    /// Seconds a turn starts late when the NPC was idle (swinging its filler) before it; measured
+    pub idle_delay: f64,
+    /// With `ties`: an equal-priority ability ready within this many seconds after a turn starts is
+    /// in that turn's pick (the turn's time is known only to within the filler swing in progress)
+    pub tie_window: f64,
+    /// NPC class ids whose deaths start this NPC's combat (a script sets it on them when they are all
+    /// dead: Ruugar after the bridge crew); its opening delays run from the last of these deaths
+    pub start_after: Vec<i64>,
 }
 
 /// `"forward"` in the model file: `true`, `false` or `"master"` (master mode only)
@@ -90,9 +101,13 @@ pub struct AbilityData {
     /// Seconds from the cast line a GlobalCooldown action of its effects keeps the caster busy
     pub gcd_set: f64,
     pub gcd_missing: bool,
+    /// No GCD field at all in the data: no GCD longer than the default holds it, only casts and channels
+    pub off_gcd: bool,
     /// Busy this long after its channel effect is ended early
     pub end_gcd: f64,
     pub min_range: f64,
+    /// Aimed at an object or ally the script provides: predicted, never pushes
+    pub needs_target: bool,
     pub requires: Option<Requires>,
     pub tags: Option<TagGates>,
 }
@@ -119,8 +134,10 @@ impl Default for AbilityData {
             gate: None,
             gcd_set: 0.0,
             gcd_missing: false,
+            off_gcd: false,
             end_gcd: 0.0,
             min_range: 0.0,
+            needs_target: false,
             requires: None,
             tags: None,
         }
@@ -168,8 +185,8 @@ fn first_timer<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Option<String>
     })
 }
 
-/// A tagged effect on the NPC (mode, delay). Started by its logged apply line, at combat start,
-/// by a logged cast (`cast` + `offset`) or by a logged effect ending (`after` + `offset`).
+/// A tagged effect on the NPC (mode, delay). Started by its logged apply line, at combat start
+/// (+ `offset`), by a logged cast (`cast` + `offset`) or by a logged effect ending (`after` + `offset`).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct TagEffect {
@@ -183,6 +200,26 @@ pub struct TagEffect {
     pub cast: Option<i64>,
     pub after: Option<i64>,
     pub offset: f64,
+    /// While up, the next cast of `ability` runs its cooldown `secs` longer (negative: shorter); that
+    /// cast ends the effect (Master's strafe cuts Blaster's next Probes cooldown by 10s)
+    pub cd_mod: Option<CdMod>,
+    /// A logged apply of this effect ends it, or cancels its pending start (Grob'thok drops the pipe
+    /// when the Magnet lifts him). Open-ended and still up: what it blocks is unknown, not never
+    pub ended_by: Option<i64>,
+    /// That effect's logged end ends this one (Raptus' challenge spin removes itself once Phase 3 is gone)
+    pub ended_after: Option<i64>,
+    /// The NPC takes no turn while it is up, and a cast in progress is interrupted with its cooldown
+    /// unused (the Magnet's Lifted: Stun + AbilityInterrupt)
+    pub stuns: bool,
+    /// Charges it can hold (0 = none): each start while up adds one, and a gate with `count` n reads
+    /// the tag only at n charges or more (Raptus' health_50, one per challenge spin)
+    pub stacks: u8,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CdMod {
+    pub ability: i64,
+    pub secs: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -241,11 +278,24 @@ impl HpTest {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum Step {
-    Wait { wait: f64 },
-    Stage { stage: u8 },
+    Wait {
+        wait: f64,
+    },
+    Stage {
+        stage: u8,
+    },
+    /// Cooldown actions: each ability (by id) is ready this many seconds from now, replacing any
+    /// running cooldown; null = locked until a later step frees it
+    Cooldowns {
+        cooldowns: std::collections::HashMap<String, Option<f64>>,
+    },
+    /// ModifyCooldown -100%: ready now
+    Reset {
+        reset: Vec<i64>,
+    },
 }
 
 #[derive(Deserialize)]

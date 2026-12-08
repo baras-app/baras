@@ -1,11 +1,12 @@
 //! Timer preferences - user-specific overrides for timer presentation
 //!
-//! Preferences cover only personal toggles (visibility, role filter, audio
-//! on/off). Material changes — color, audio file, anything that alters what
-//! the timer *is* — live on the definition itself so they sync via
-//! `_custom.toml` and round-trip through encounter export.
+//! Preferences cover everything a player can set without changing how a timer works: visibility,
+//! role filter, audio, and the cosmetic fields in [`super::preference_fields`] (color, icon, sound,
+//! countdown, alert text, lead-in, overlay). They apply on top of whatever the bundled definition
+//! is, so timer fixes reach every player and their setup carries over. Anything structural
+//! (triggers, durations, windows) still lives on the definition.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -50,10 +51,9 @@ impl CounterPreference {
 }
 
 /// Individual timer preference overrides.
-/// All fields are optional - only set fields override the definition.
-///
-/// Material fields (color, audio file, etc.) live on the definition, not here.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+/// All fields are optional - only set fields override the definition. An explicit "none" is written
+/// as an empty string (sound, voice, alert text, display text, note), `0` (icon) or `0.0` (alert countdown).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct TimerPreference {
     /// Override enabled state
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -67,12 +67,41 @@ pub struct TimerPreference {
     /// None = all roles (default), Some([Tank]) = tank-only, etc.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roles: Option<Vec<Role>>,
+
+    // ─── Cosmetic fields (see `preference_fields`) ────────────────────
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countdown_start: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countdown_voice: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alert_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alert_countdown_secs: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<[u8; 4]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon_ability_id: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_at_secs: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_targets: Option<Vec<super::TimerDisplayTarget>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alert_on: Option<baras_types::AlertTrigger>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_offset: Option<u8>,
+    /// Editor-only: never read by a running timer
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 impl TimerPreference {
     /// Check if this preference has any overrides set
     pub fn is_empty(&self) -> bool {
-        self.enabled.is_none() && self.audio_enabled.is_none() && self.roles.is_none()
+        self.enabled.is_none() && self.audio_enabled.is_none() && self.roles.is_none() && !self.has_cosmetic()
     }
 }
 
@@ -85,15 +114,15 @@ impl TimerPreference {
 pub struct TimerPreferences {
     /// Timer preferences by key
     #[serde(default)]
-    pub timers: HashMap<String, TimerPreference>,
+    pub timers: BTreeMap<String, TimerPreference>,
 
     /// Phase preferences by key (same key format as timers: `area.boss.phase_id`)
-    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub phases: HashMap<String, PhasePreference>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub phases: BTreeMap<String, PhasePreference>,
 
     /// Counter preferences by key (same key format as timers: `area.boss.counter_id`)
-    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub counters: HashMap<String, CounterPreference>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub counters: BTreeMap<String, CounterPreference>,
 }
 
 impl TimerPreferences {
@@ -307,15 +336,15 @@ impl TimerPreferences {
 
     /// Check if timer should be visible for the given role.
     /// None current_role = unknown role, shows all timers.
-    /// None roles pref = all roles, always visible.
+    /// None roles pref = the definition's default roles (empty = all roles).
     pub fn is_role_visible(&self, def: &TimerDefinition, current_role: Option<Role>) -> bool {
         let Some(role) = current_role else {
             return true;
         };
         let key = Self::key_for_definition(def);
         match self.timers.get(&key).and_then(|p| p.roles.as_ref()) {
-            None => true,
             Some(roles) => roles.contains(&role),
+            None => def.default_roles.is_empty() || def.default_roles.contains(&role),
         }
     }
 }

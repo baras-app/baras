@@ -26,6 +26,9 @@ use super::metrics::MetricAccumulator;
 use super::pvp_faction::{PvpFaction, PvpFactionTracker, PvpOutcome};
 use super::{EncounterState, OverlayHealthEntry};
 
+/// A pulled boss shows up within moments of EnterCombat; later means combat began on trash
+const TRASH_PULL_MIN_MS: i64 = 2000;
+
 /// Processing mode for the encounter
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ProcessingMode {
@@ -133,6 +136,8 @@ pub struct CombatEncounter {
     /// death was inferred from 0 HP rather than a Death event
     pub deaths: Vec<(i64, f32, i64)>,
     pub ended_by_reset: bool,
+    /// A `single_instance` boss has targeted a player in this encounter (the pull marker)
+    pub boss_engaged: bool,
     /// Whether the boss's victory trigger has fired. Decides success; for
     /// `hold_combat_until_victory` bosses it also lets ExitCombat end the pull.
     pub victory_triggered: bool,
@@ -262,6 +267,7 @@ impl CombatEncounter {
             phases_seen: Vec::new(),
             deaths: Vec::new(),
             ended_by_reset: false,
+            boss_engaged: false,
             victory_triggered: false,
             victory_triggered_at: None,
             local_player_revive_immunity_time: None,
@@ -483,6 +489,31 @@ impl CombatEncounter {
                         .iter()
                         .any(|e| e.single_instance && e.ids.contains(&npc.class_id))
             })
+    }
+
+    /// A `single_instance` boss engaging while the raid has been fighting the pack before it
+    /// (Operations Chief): the boss first showed up well after combat began, where a real pull
+    /// touches him at EnterCombat. The pull starts here, not at the trash's EnterCombat.
+    pub fn detect_pull_during_trash(&self, event: &CombatEvent) -> bool {
+        let Some(enter) = self.enter_combat_time else {
+            return false;
+        };
+        let first_seen = self
+            .npcs
+            .get(&event.source_entity.log_id)
+            .and_then(|n| n.first_seen_at)
+            .unwrap_or(event.timestamp);
+        !self.boss_engaged
+            && (first_seen - enter).num_milliseconds() > TRASH_PULL_MIN_MS
+            && self.detect_boss_pull(event)
+    }
+
+    /// The fight so far was the pack before a boss that only now engaged: drop the boss
+    /// (detected from players targeting it) so this encounter ends as trash.
+    pub fn demote_to_trash(&mut self) {
+        self.active_boss_idx = None;
+        self.active_boss = None;
+        self.npcs.retain(|_, n| !n.is_boss);
     }
 
     /// Set the encounter difficulty

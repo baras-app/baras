@@ -16,6 +16,7 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
     TimerDefinition {
         id: id.to_string(),
         name: name.to_string(),
+        own_name: name.to_string(),
         trigger,
         duration_secs: duration,
         is_alert: false,
@@ -44,18 +45,13 @@ fn make_timer(id: &str, name: &str, trigger: TimerTrigger, duration: f32) -> Tim
         phases: Vec::new(),
         counter_condition: None,
         per_target: true, // Tests use per-target behavior by default
-        gcd_secs: None,
-        queue_on_expire: false,
-        queue_priority: 0,
-        queue_remove_trigger: None,
-        queue_blocking_timers: Vec::new(),
+        per_source: false,
         wait_for_ability: Vec::new(),
         hold_on_near_tie: false,
         window_gcds: None,
-        queue_blocking_condition: None,
-        queue_next_audio: None,
-        queue_countdown_bar: false,
-        queue_hide_from_next: false,
+        moves_timer: Vec::new(),
+        default_roles: Vec::new(),
+        retrigger_lockout_secs: None,
     }
 }
 
@@ -1628,4 +1624,51 @@ fn test_damage_taken_empty_source_selector_zero() {
         0,
         "NPC selector must not match empty source"
     );
+}
+
+#[test]
+fn started_timer_uses_preference_look() {
+    let start = now();
+    let mut def = make_timer("enrage", "Enrage", TimerTrigger::CombatStart, 300.0);
+    def.color = [255, 0, 0, 255];
+    def.show_at_secs = 20.0;
+    def.audio.file = Some("a.mp3".into());
+    let run = |prefs: super::TimerPreferences| {
+        let mut manager = TimerManager::new();
+        manager.load_definitions(vec![def.clone()]);
+        manager.set_preferences(prefs);
+        let signal = GameSignal::CombatStarted {
+            timestamp: start,
+            encounter_id: 1,
+        };
+        manager.handle_signal(&signal, Some(&make_encounter(start, 0.5)));
+        manager.active_timers()[0].clone()
+    };
+
+    let own = run(super::TimerPreferences::new());
+    assert_eq!(own.color, [255, 0, 0, 255]);
+    assert_eq!(own.show_at_secs, 20.0);
+    assert!(!own.show_at_from_pref);
+
+    let mut prefs = super::TimerPreferences::new();
+    prefs.set(
+        super::TimerPreferences::key_for_definition(&def),
+        super::TimerPreference {
+            color: Some([0, 0, 255, 255]),
+            show_at_secs: Some(5.0),
+            audio_file: Some("b.mp3".into()),
+            display_text: Some("Mine".into()),
+            alert_on: Some(baras_types::AlertTrigger::OnExpire),
+            audio_offset: Some(4),
+            ..Default::default()
+        },
+    );
+    let mine = run(prefs);
+    assert_eq!(mine.name, "Mine");
+    assert!(mine.alert_on_expire);
+    assert_eq!(mine.audio_offset, 4);
+    assert_eq!(mine.color, [0, 0, 255, 255]);
+    assert_eq!(mine.show_at_secs, 5.0);
+    assert!(mine.show_at_from_pref);
+    assert_eq!(mine.audio_file.as_deref(), Some("b.mp3"));
 }
