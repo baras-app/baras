@@ -86,33 +86,46 @@ pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: Strin
 // Preferences: cosmetic fields of a built-in timer are the player's own
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The cosmetic fields this player set on a built-in timer, and how to drop one
+/// The cosmetic fields this player set on a built-in timer, and how to drop one. `active`: the
+/// timer ships with the app (a player's own timer has no preferences: every field is theirs)
 #[derive(Clone, PartialEq)]
 pub(super) struct PrefFields {
+    pub active: bool,
     pub fields: Vec<String>,
     pub on_reset: EventHandler<&'static str>,
 }
 
-/// "Your preference" beside a field the player set, with a reset to the built-in value. `row`: on a
-/// line of its own under a field that fills its row
-#[component]
-fn PrefMark(prefs: PrefFields, field: &'static str, #[props(default)] row: bool) -> Element {
-    if !prefs.fields.iter().any(|f| f == field) {
-        return rsx! {};
-    }
-    if row {
-        return rsx! { Field { label: "", PrefMark { prefs, field } } };
-    }
-    rsx! {
-        span { class: "timer-pref-mark",
-            span { class: "tag tag-muted", title: "Kept when the built-in timer is updated", "your preference" }
-            button {
-                class: "btn btn-ghost btn-xs",
-                title: "Use the built-in value",
-                onclick: move |_| prefs.on_reset.call(field),
-                i { class: "fa-solid fa-rotate-left" }
-            }
+/// One line for the top of a built-in timer's form
+pub(super) const PREFS_HINT: &str = "Fields marked with the person icon are your preferences: change them freely and this timer still gets every fix to the built-in version. Changing any other field pins the timer to your copy.";
+
+impl PrefFields {
+    /// The person icon after a preference field's label: gold with a reset once the player set
+    /// one of `fields`
+    pub(super) fn mark(&self, fields: &'static [&'static str]) -> Option<Element> {
+        if !self.active {
+            return None;
         }
+        let set = fields.iter().any(|f| self.fields.iter().any(|g| g == f));
+        let on_reset = self.on_reset;
+        Some(rsx! {
+            span {
+                class: if set { "timer-pref-mark is-set" } else { "timer-pref-mark" },
+                title: if set {
+                    "Your preference. This timer still gets every fix to the built-in version."
+                } else {
+                    "A preference: change it and this timer still gets every fix to the built-in version."
+                },
+                i { class: "fa-solid fa-user" }
+                if set {
+                    button {
+                        class: "btn btn-ghost btn-xs",
+                        title: "Use the built-in value",
+                        onclick: move |_| for f in fields { on_reset.call(f) },
+                        i { class: "fa-solid fa-rotate-left" }
+                    }
+                }
+            }
+        })
     }
 }
 
@@ -134,6 +147,7 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFie
                     label: "Overlays",
                     help: "Overlays this timer will appear on. Pick several to show the same timer on more than one overlay.",
                     none_label: "No overlay",
+                    mark: prefs.mark(&["display_targets"]),
                     noun: "overlays",
                     options: timer_targets().map(|t| t.label().to_string()).collect::<Vec<_>>(),
                     picked: d.display_targets.iter().map(|t| t.label().to_string()).collect::<Vec<_>>(),
@@ -142,7 +156,6 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFie
                         d.display_targets = timer_targets().filter(|t| picked.iter().any(|p| p == t.label())).collect();
                     },
                 }
-                PrefMark { prefs: prefs.clone(), field: "display_targets", row: true }
                 TextField {
                     label: "Display Text",
                     help: DISPLAY_TEXT_HELP,
@@ -151,7 +164,7 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFie
                     on_input: move |v: String| draft.write().display_text = (!v.is_empty()).then_some(v),
                 }
             }
-            Field { label: "Color",
+            Field { label: "Color", mark: prefs.mark(&["color"]),
                 input {
                     class: "color-picker",
                     r#type: "color",
@@ -162,9 +175,8 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFie
                         }
                     }
                 }
-                PrefMark { prefs: prefs.clone(), field: "color" }
             }
-            Field { label: "Icon ID", help: "Ability ID to use for the icon on the timer bar or alert. Leave blank for no icon.",
+            Field { label: "Icon ID", help: "Ability ID to use for the icon on the timer bar or alert. Leave blank for no icon.", mark: prefs.mark(&["icon_ability_id"]),
                 if let Some(ref url) = icon_preview_url() {
                     img { src: "{url}", class: "icon-preview", width: "24", height: "24", alt: "Icon preview" }
                 } else if !icon_loaded() {
@@ -179,7 +191,6 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFie
                 if icon_loaded() && icon_preview_url().is_none() && d.icon_ability_id.is_some() {
                     span { class: "field-unit", "(not found)" }
                 }
-                PrefMark { prefs: prefs.clone(), field: "icon_ability_id" }
             }
         }
     }
@@ -199,9 +210,9 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                 help: ALERT_TEXT_HELP,
                 value: d.alert_text.clone().unwrap_or_default(),
                 placeholder: "(timer name)",
+                mark: prefs.mark(&["alert_text"]),
                 on_input: move |v: String| draft.write().alert_text = (!v.is_empty()).then_some(v),
             }
-            PrefMark { prefs: prefs.clone(), field: "alert_text", row: true }
             if d.is_alert {
                 // Instant alerts always fire on trigger: no choice needed
                 Field { label: "Alert On", help: "Instant alerts always fire when triggered",
@@ -236,6 +247,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                 if d.alert_on == AlertTrigger::Countdown {
                     NumberField {
                         label: "Countdown Window",
+                        mark: prefs.mark(&["alert_countdown_secs"]),
                         help: "Show a live-updating alert during the last N seconds of the timer (0-10). Alert text shows remaining time to one decimal.",
                         value: d.alert_countdown_secs.unwrap_or(3.0).to_string(),
                         unit: "sec",
@@ -246,15 +258,13 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                             draft.write().alert_countdown_secs = Some(v.clamp(0.0, 10.0));
                         },
                     }
-                    PrefMark { prefs: prefs.clone(), field: "alert_countdown_secs", row: true }
                 }
             }
 
             SubSection { title: "Sound",
                 CheckField { label: "Play a sound", checked: d.audio.enabled, on_change: move |v| draft.write().audio.enabled = v }
                 if d.audio.enabled {
-                    SoundPicker { value: d.audio.file.clone(), on_change: move |v| draft.write().audio.file = v }
-                    PrefMark { prefs: prefs.clone(), field: "audio_file", row: true }
+                    SoundPicker { value: d.audio.file.clone(), on_change: move |v| draft.write().audio.file = v, mark: prefs.mark(&["audio_file"]) }
                     // Audio timing options (only for countdown timers)
                     if !d.is_alert {
                         Field { label: "Audio Offset", help: "When to play the sound relative to timer expiration",
@@ -265,7 +275,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                                 for s in 1..=10u8 { option { value: "{s}", "{s}s before" } }
                             }
                         }
-                        Field { label: "Countdown", help: "Voice countdown starting at the specified seconds remaining",
+                        Field { label: "Countdown", help: "Voice countdown starting at the specified seconds remaining", mark: prefs.mark(&["countdown_start", "countdown_voice"]),
                             select {
                                 class: "field-short",
                                 value: "{d.audio.countdown_start}",
@@ -281,8 +291,6 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                                 },
                                 for voice in ["Amy", "Jim", "Yolo", "Nerevar"] { option { value: voice, "{voice}" } }
                             }
-                            PrefMark { prefs: prefs.clone(), field: "countdown_start" }
-                            PrefMark { prefs: prefs.clone(), field: "countdown_voice" }
                         }
                     }
                 }
@@ -331,6 +339,7 @@ pub(super) fn TimingCard(
             }
             NumberField {
                 label: "Show at",
+                mark: prefs.mark(&["show_at_secs"]),
                 help: "Only show the timer when this many seconds remain. 0 = always visible",
                 value: d.show_at_secs.to_string(),
                 unit: "sec remaining",
@@ -341,7 +350,6 @@ pub(super) fn TimingCard(
                     d.show_at_secs = v.min(d.duration_secs).max(0.0);
                 },
             }
-            PrefMark { prefs: prefs.clone(), field: "show_at_secs", row: true }
             NumberField {
                 label: "Repeats",
                 help: "Number of times this timer auto-restarts after expiring. 0 = no repeat",

@@ -5363,12 +5363,18 @@ a.contributor-name:hover {
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
-/* A built-in timer's field the player set: kept when the timer is updated */
+/* A built-in timer's preference field: the person icon after its label, gold once the player set it */
 .timer-pref-mark {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
   margin-left: var(--space-xs);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.timer-pref-mark.is-set {
+  color: var(--accent-gold);
 }
 
 /* ─── Width Utilities ────────────────────────────────────────────────────────── */

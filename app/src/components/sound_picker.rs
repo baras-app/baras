@@ -21,6 +21,9 @@ pub struct SoundPickerProps {
     /// Fires when the user changes the selection, picks a new file via
     /// Browse, or clears it to `(speak name)`.
     pub on_change: EventHandler<Option<String>>,
+    /// After the "Sound" label (a timer's preference marker)
+    #[props(default)]
+    pub mark: Option<Element>,
 }
 
 #[component]
@@ -60,7 +63,7 @@ pub fn SoundPicker(props: SoundPickerProps) -> Element {
     };
 
     rsx! {
-        Field { label: "Sound",
+        Field { label: "Sound", mark: props.mark.clone(),
             div { class: "nav-menu sound-picker",
                 button {
                     class: "select-trigger sound-picker-trigger",
