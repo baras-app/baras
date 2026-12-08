@@ -12,13 +12,10 @@ use crate::widgets::IconBarRow;
 const TAB_GAP: f32 = 3.0;
 /// Space each side of the tab's text, before scale
 const TAB_PAD: f32 = 5.0;
-/// The NEXT label's size against the countdown's
-const LABEL_SCALE: f32 = 0.7;
-/// Text on a tab: dark on the light (text-colour or gold) fill
+/// Text on a tab: dark on the light (text-colour) fill
 const TAB_TEXT: [u8; 4] = [17, 17, 17, 255];
 /// Where a line of text sits below its centre, as a share of its size
 const BASELINE_DROP: f32 = 0.35;
-pub(super) const NEXT_LABEL: &str = "NEXT";
 
 /// Rows `start..=end` of the visible list share one outline and one countdown tab
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -27,13 +24,10 @@ pub(super) struct Block {
     pub end: usize,
     /// The member whose countdown the tab shows: the soonest still counting
     pub soonest: usize,
-    /// The boss's next cast: gold, with NEXT on the tab (unless the overlay turns that off)
-    pub next: bool,
 }
 
-/// Tied runs of two or more rows. A lone bar, the next cast included, reads as a plain timer.
-/// `highlight_next` off: the next cast's block is drawn like any other
-pub(super) fn find_blocks(visible: &[&TimerEntry], highlight_next: bool) -> Vec<Block> {
+/// Tied runs of two or more rows; a lone bar reads as a plain timer
+pub(super) fn find_blocks(visible: &[&TimerEntry]) -> Vec<Block> {
     let mut blocks = Vec::new();
     let mut i = 0;
     while i < visible.len() {
@@ -49,14 +43,8 @@ pub(super) fn find_blocks(visible: &[&TimerEntry], highlight_next: bool) -> Vec<
                 if sooner { j } else { s }
             })
             .unwrap_or(i);
-        let next = highlight_next && visible[end].next;
         if end > i {
-            blocks.push(Block {
-                start: i,
-                end,
-                soonest,
-                next,
-            });
+            blocks.push(Block { start: i, end, soonest });
         }
         i = end + 1;
     }
@@ -81,106 +69,39 @@ pub(super) fn split_row(row: &IconBarRow, tab_w: f32, scale: f32) -> (IconBarRow
     (bars, tab_x)
 }
 
-/// Width of a tab showing `time` (and NEXT when `next`: beside the time in a one-row tab, above it otherwise)
-pub(super) fn tab_width(
-    frame: &mut OverlayFrame,
-    time: &str,
-    next: bool,
-    one_row: bool,
-    font_size: f32,
-    scale: f32,
-) -> f32 {
+/// Width of a tab showing `time`
+pub(super) fn tab_width(frame: &mut OverlayFrame, time: &str, font_size: f32, scale: f32) -> f32 {
     let (time_w, _) = frame.measure_text_styled(time, font_size, true, false);
-    let text_w = match next {
-        false => time_w,
-        true => {
-            let (label_w, _) = frame.measure_text_styled(NEXT_LABEL, font_size * LABEL_SCALE, true, false);
-            if one_row {
-                label_w + TAB_GAP * scale + time_w
-            } else {
-                time_w.max(label_w)
-            }
-        }
-    };
-    text_w + TAB_PAD * scale * 2.0
+    time_w + TAB_PAD * scale * 2.0
 }
 
-/// Draw a tab: a solid `fill` box with the countdown (and NEXT) centred in dark text
-#[allow(clippy::too_many_arguments)]
+/// Draw a tab: a solid `fill` box with the countdown centred in dark text
 pub(super) fn draw_tab(
     frame: &mut OverlayFrame,
     (x, y, w, h): (f32, f32, f32, f32),
     radius: f32,
     fill: Color,
     time: &str,
-    next: bool,
     font_size: f32,
-    scale: f32,
 ) {
     frame.fill_rounded_rect(x, y, w, h, radius, fill);
-    let text = color_from_rgba(TAB_TEXT);
-    let label_size = font_size * LABEL_SCALE;
     let (time_w, _) = frame.measure_text_styled(time, font_size, true, false);
-    let cy = y + h / 2.0;
-    if !next {
-        frame.draw_text_styled(
-            time,
-            x + (w - time_w) / 2.0,
-            cy + font_size * BASELINE_DROP,
-            font_size,
-            text,
-            true,
-            false,
-        );
-        return;
-    }
-    let (label_w, _) = frame.measure_text_styled(NEXT_LABEL, label_size, true, false);
-    let one_row = h < font_size + label_size + 4.0 * scale;
-    if one_row {
-        let left = x + (w - label_w - TAB_GAP * scale - time_w) / 2.0;
-        frame.draw_text_styled(
-            NEXT_LABEL,
-            left,
-            cy + label_size * BASELINE_DROP,
-            label_size,
-            text,
-            true,
-            false,
-        );
-        let time_x = left + label_w + TAB_GAP * scale;
-        frame.draw_text_styled(
-            time,
-            time_x,
-            cy + font_size * BASELINE_DROP,
-            font_size,
-            text,
-            true,
-            false,
-        );
-    } else {
-        // NEXT above the time, the pair centred
-        let gap = 2.0 * scale;
-        let top = cy - (label_size + gap + font_size) / 2.0;
-        let label_base = top + label_size * (0.5 + BASELINE_DROP);
-        let time_base = top + label_size + gap + font_size * (0.5 + BASELINE_DROP);
-        frame.draw_text_styled(
-            NEXT_LABEL,
-            x + (w - label_w) / 2.0,
-            label_base,
-            label_size,
-            text,
-            true,
-            false,
-        );
-        frame.draw_text_styled(time, x + (w - time_w) / 2.0, time_base, font_size, text, true, false);
-    }
+    frame.draw_text_styled(
+        time,
+        x + (w - time_w) / 2.0,
+        y + h / 2.0 + font_size * BASELINE_DROP,
+        font_size,
+        color_from_rgba(TAB_TEXT),
+        true,
+        false,
+    );
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn entry(remaining_secs: f32, tie: u8, next: bool) -> TimerEntry {
+    fn entry(remaining_secs: f32, tie: u8) -> TimerEntry {
         TimerEntry {
             key: 0,
             name: "Extraneous Expulsion".into(),
@@ -193,38 +114,25 @@ mod tests {
             window_secs: 0.0,
             dropped: false,
             tie,
-            next,
         }
     }
 
     #[test]
     fn blocks_are_tied_runs_only() {
-        let rows = [
-            entry(14.0, 0, false),
-            entry(6.4, 1, false),
-            entry(6.2, 1, false),
-            entry(2.0, 0, true),
-            entry(1.5, 2, true),
-            entry(1.0, 2, true),
-        ];
+        let rows = [entry(14.0, 0), entry(6.4, 1), entry(6.2, 1), entry(2.0, 0)];
         let visible: Vec<&TimerEntry> = rows.iter().collect();
-        let blocks = find_blocks(&visible, true);
-        assert_eq!(blocks.len(), 2, "a lone bar has no block, next cast or not");
+        let blocks = find_blocks(&visible);
         assert_eq!(
-            (blocks[0].start, blocks[0].end, blocks[0].soonest, blocks[0].next),
-            (1, 2, 2, false)
+            blocks,
+            [Block {
+                start: 1,
+                end: 2,
+                soonest: 2
+            }],
+            "a lone bar has no block"
         );
-        assert_eq!((blocks[1].start, blocks[1].end, blocks[1].next), (4, 5, true));
-        assert_eq!(block_of(&blocks, 2).map(|k| blocks[k].start), Some(1));
+        assert_eq!(block_of(&blocks, 2), Some(0));
         assert!(block_of(&blocks, 0).is_none());
-    }
-
-    #[test]
-    fn next_highlight_can_be_turned_off() {
-        let rows = [entry(1.5, 2, true), entry(1.0, 2, true)];
-        let visible: Vec<&TimerEntry> = rows.iter().collect();
-        let blocks = find_blocks(&visible, false);
-        assert_eq!((blocks.len(), blocks[0].next), (1, false), "still one block, not gold");
     }
 
     #[test]

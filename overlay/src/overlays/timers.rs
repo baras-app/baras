@@ -40,8 +40,6 @@ pub struct TimerEntry {
     /// Bars with the same nonzero id are equal-priority abilities ready for the same boss turn (a
     /// random pick decides): they stay together inside one outline, on one countdown
     pub tie: u8,
-    /// The boss's next cast (with `tie`: one of its block is)
-    pub next: bool,
 }
 
 impl TimerEntry {
@@ -108,22 +106,13 @@ const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
 /// Gap between a shared slot's bars and the outline around them
 const GROUP_PAD: f32 = 1.0;
-/// A block before it is the boss's next cast: a bold outline in the overlay's text colour, with the
-/// outlines of the rows inside faded
+/// A tie block: a bold outline in the overlay's text colour, with the outlines of the rows inside faded
 const BLOCK_BORDER_WIDTH: f32 = 2.0;
 const BLOCK_INNER_OPACITY: f32 = 0.2;
 /// An unsorted list has no blocks (their bars are not together): every bar keeps its own countdown
-/// and only the soonest of the next cast's bars is marked
 fn unblock(entries: &mut [TimerEntry]) {
-    let soonest = entries
-        .iter()
-        .enumerate()
-        .filter(|(_, e)| e.next)
-        .min_by(|a, b| a.1.remaining_secs.total_cmp(&b.1.remaining_secs))
-        .map(|(i, _)| i);
-    for (i, e) in entries.iter_mut().enumerate() {
+    for e in entries.iter_mut() {
         e.tie = 0;
-        e.next = soonest == Some(i);
     }
 }
 
@@ -158,39 +147,6 @@ fn dim(mut color: tiny_skia::Color) -> tiny_skia::Color {
     color
 }
 
-/// Gold glow color for the bar (or tied block) that would be cast next.
-/// Split across outer halo, main border, and inner tint for a layered glow.
-const NEXT_HALO: [u8; 4] = [255, 210, 90, 140];
-const NEXT_BORDER: [u8; 4] = [255, 210, 90, 255];
-const NEXT_TINT: [u8; 4] = [255, 210, 90, 45];
-
-/// Layered gold glow marking the "next cast" row(s): outer halo, thick gold
-/// border, and a subtle inner tint. Drawn on top of the progress bar.
-fn draw_highlight_glow(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h: f32, radius: f32) {
-    let scale = frame.scale_factor();
-
-    // Inner tint for glow depth
-    let tint = color_from_rgba(NEXT_TINT);
-    frame.fill_rounded_rect(x, y, w, h, radius, tint);
-
-    // Outer halo: expanded rect, thicker low-alpha stroke
-    let expand = 2.0 * scale;
-    let halo = color_from_rgba(NEXT_HALO);
-    frame.stroke_rounded_rect(
-        x - expand,
-        y - expand,
-        w + expand * 2.0,
-        h + expand * 2.0,
-        radius + expand,
-        2.5 * scale,
-        halo,
-    );
-
-    // Main gold border — thicker than the standard 1.5px stroke
-    let border = color_from_rgba(NEXT_BORDER);
-    frame.stroke_rounded_rect(x, y, w, h, radius, 2.0 * scale, border);
-}
-
 fn sample_timers(n: usize) -> Vec<TimerEntry> {
     const REMAINING: [f32; 3] = [45.0, 24.0, 6.0];
     (0..n)
@@ -206,7 +162,6 @@ fn sample_timers(n: usize) -> Vec<TimerEntry> {
             window_secs: 0.0,
             dropped: false,
             tie: 0,
-            next: false,
         })
         .collect()
 }
@@ -427,18 +382,17 @@ impl TimerOverlay {
         };
 
         let group_pad = (GROUP_PAD * scale).min(entry_spacing * 0.5);
-        // tie blocks and next-cast bars: one outline, one countdown in a tab the rows stop short of
-        let blocks = find_blocks(&visible, self.config.highlight_next);
+        // tie blocks: one outline, one countdown in a tab the rows stop short of
+        let blocks = find_blocks(&visible);
         let tabs: Vec<(String, f32)> = blocks
             .iter()
             .map(|b| {
                 let time = visible[b.soonest].format_time(self.european_number_format);
-                let w = tab_width(&mut self.frame, &time, b.next, b.start == b.end, font_size, scale);
+                let w = tab_width(&mut self.frame, &time, font_size, scale);
                 (time, w)
             })
             .collect();
         let outline = font_color;
-        let mut next_block = None;
         for (i, entry) in visible.iter().enumerate() {
             let bar_color = color_from_rgba(entry.color);
             let block = block_of(&blocks, i);
@@ -475,7 +429,7 @@ impl TimerOverlay {
             bars.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
             if let Some(mut c) = border {
                 // inside a block the rows' own outlines step back: the block's outline carries it
-                if block.is_some_and(|k| blocks[k].end > blocks[k].start) {
+                if block.is_some() {
                     c.apply_opacity(BLOCK_INNER_OPACITY);
                 }
                 bars.outline(&mut self.frame, y, 0.8 * scale, c);
@@ -498,27 +452,14 @@ impl TimerOverlay {
                 y + bar_height - top + group_pad * 2.0,
             );
             match block {
-                // the block is complete: its outline and tab (gold ones go on last)
+                // the block is complete: its outline and tab
                 Some(k) if blocks[k].end == i => {
                     let (_, tab_x) = split_row(&row, tabs[k].1, scale);
                     let tab = (tab_x, top, tabs[k].1, y + bar_height - top);
-                    if blocks[k].next {
-                        next_block = Some((ring, tab, k));
-                    } else {
-                        let (gx, gy, gw, gh) = ring;
-                        self.frame
-                            .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, outline);
-                        draw_tab(
-                            &mut self.frame,
-                            tab,
-                            radius,
-                            outline,
-                            &tabs[k].0,
-                            false,
-                            font_size,
-                            scale,
-                        );
-                    }
+                    let (gx, gy, gw, gh) = ring;
+                    self.frame
+                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, outline);
+                    draw_tab(&mut self.frame, tab, radius, outline, &tabs[k].0, font_size);
                 }
                 // a tied bar whose partners are not shown
                 None if entry.tie != 0 => {
@@ -530,12 +471,6 @@ impl TimerOverlay {
             }
 
             y += bar_height + entry_spacing;
-        }
-        // the gold goes on last: no neighbouring block's outline may cover it
-        if let Some(((gx, gy, gw, gh), tab, k)) = next_block {
-            draw_highlight_glow(&mut self.frame, gx, gy, gw, gh, radius);
-            let gold = color_from_rgba(NEXT_BORDER);
-            draw_tab(&mut self.frame, tab, radius, gold, &tabs[k].0, true, font_size, scale);
         }
 
         // End frame (resize indicator, commit)
@@ -603,7 +538,6 @@ mod tests {
             window_secs: 0.0,
             dropped: false,
             tie: 0,
-            next: false,
         }
     }
 

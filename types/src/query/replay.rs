@@ -195,9 +195,6 @@ pub struct ReplayTimer {
     pub ties: Vec<(f32, u8)>,
 }
 
-/// A model-driven bar this close to its zero is the boss's next cast: it, or its whole shared slot, is highlighted
-pub const NEXT_PICK_SECS: f32 = 3.0;
-
 /// Bars sharing a slot in the boss model are drawn as one block once this close to their zero: further
 /// out the slots still regroup with every cast
 pub const SLOT_SHOW_SECS: f32 = 10.0;

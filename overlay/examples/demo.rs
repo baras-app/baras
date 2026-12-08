@@ -203,7 +203,6 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
                     window_secs: if name == "Doom" { 4.5 } else { 0.0 },
                     dropped,
                     tie: 0,
-                    next: false,
                 })
             })
             .collect::<Vec<_>>();
@@ -220,7 +219,6 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
             window_secs: 3.0,
             dropped: false,
             tie: 0,
-            next: false,
         });
         overlay.set_data(TimerData { entries });
     });
@@ -232,7 +230,7 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
 fn replay(a: &[String]) -> Result<(), baras_overlay::PlatformError> {
     use baras_core::dsl::load_bosses_from_file;
     use baras_core::timers::{ReplayLines, TimerPreferences, replay_timers};
-    use baras_types::{NEXT_PICK_SECS, ReplayTimer, ReplayTimerEnd, TimerDisplay};
+    use baras_types::{ReplayTimer, ReplayTimerEnd, TimerDisplay};
     use std::path::Path;
 
     const X_SECS: f32 = 1.5;
@@ -286,13 +284,6 @@ fn replay(a: &[String]) -> Result<(), baras_overlay::PlatformError> {
             println!("{}:{:02}", last_second / 60, last_second % 60);
         }
         let running = |timer: &&ReplayTimer| timer.start <= t && t < timer.stop;
-        let next = out
-            .timers
-            .iter()
-            .filter(|timer| timer.model && running(timer))
-            .filter_map(|timer| left(timer, t).map(|left| (left, timer.tie_at(t), &timer.id)))
-            .filter(|(left, ..)| *left <= NEXT_PICK_SECS)
-            .min_by(|a, b| a.0.total_cmp(&b.0));
         let entries = out
             .timers
             .iter()
@@ -304,7 +295,6 @@ fn replay(a: &[String]) -> Result<(), baras_overlay::PlatformError> {
                 if !dropped && !running(&timer) {
                     return None;
                 }
-                let tie = timer.tie_at(at);
                 Some(TimerEntry {
                     key: key as u64,
                     name: timer.name.clone(),
@@ -320,8 +310,7 @@ fn replay(a: &[String]) -> Result<(), baras_overlay::PlatformError> {
                     upcoming: timer.model && at >= timer.end_at(at),
                     window_secs: timer.window_secs,
                     dropped,
-                    tie,
-                    next: next.is_some_and(|(_, block, id)| *id == timer.id || (block != 0 && block == tie)),
+                    tie: timer.tie_at(at),
                 })
             })
             .collect();

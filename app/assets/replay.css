@@ -786,13 +786,6 @@
   border-radius: var(--radius-sm);
 }
 
-.replay-timer-slot.next {
-  outline: 1px solid var(--color-warning);
-  outline-offset: -1px;
-  border-radius: var(--radius-sm);
-  background: var(--color-warning-bg);
-}
-
 .replay-timer-slot.shared .replay-meter-row .replay-meter-value {
   visibility: hidden;
 }

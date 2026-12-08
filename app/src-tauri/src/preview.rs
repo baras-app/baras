@@ -89,7 +89,6 @@ impl ActivePreview {
                 window_secs: 0.0,
                 dropped: false,
                 tie: 0,
-                next: false,
             }),
             OverlayData::EffectsA(d) | OverlayData::EffectsB(d) | OverlayData::EffectsC(d) => {
                 d.effects.push(EffectABEntry {

@@ -2907,11 +2907,6 @@ details[open] .collapsible-summary::before {
   border-radius: var(--radius-sm);
 }
 
-.timer-legend-sample.is-next {
-  border-color: var(--accent-gold);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--accent-gold) 55%, transparent);
-}
-
 .timer-legend-tab {
   display: flex;
   align-items: center;
@@ -2922,10 +2917,6 @@ details[open] .collapsible-summary::before {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 700;
-}
-
-.timer-legend-sample.is-next .timer-legend-tab {
-  background: var(--accent-gold);
 }
 
 .timer-legend-text {

@@ -4,7 +4,7 @@
 use dioxus::prelude::*;
 
 use baras_types::formatting::{format_countdown, format_duration_ms};
-use baras_types::{BOSS_GCD_SECS, NEXT_PICK_SECS, ReplayTimer, ReplayTimerEnd};
+use baras_types::{BOSS_GCD_SECS, ReplayTimer, ReplayTimerEnd};
 
 use super::ReplayState;
 use super::floating::{FloatBox, Floating};
@@ -97,7 +97,6 @@ pub(super) fn TimerBox() -> Element {
                     key: "{slot.rows[0].0}",
                     class: "replay-timer-slot",
                     class: if slot.tied { "tied" },
-                    class: if slot.next { "next" },
                     class: if slot.rows.len() > 1 { "shared" },
                     if slot.rows.len() > 1 {
                         span { class: "replay-meter-value replay-timer-slot-time",
@@ -175,8 +174,6 @@ struct Slot<'a> {
     /// Soonest first
     rows: Vec<(usize, &'a ReplayTimer, f32)>,
     tied: bool,
-    /// The boss's next cast, or one of these is
-    next: bool,
 }
 
 impl Slot<'_> {
@@ -209,21 +206,14 @@ fn slots<'a>(mut timers: Vec<(usize, &'a ReplayTimer, f32)>, t: f32) -> Vec<Slot
             .then(a.2.total_cmp(&b.2))
             .then(a.0.cmp(&b.0))
     });
-    let next = timers
-        .iter()
-        .filter(|row| row.1.model && t < row.1.stop && row.2 <= NEXT_PICK_SECS)
-        .min_by(|a, b| a.2.total_cmp(&b.2))
-        .map(|row| (row.0, tie(row.1)));
     let mut slots: Vec<Slot> = Vec::new();
     for row in timers {
         let id = tie(row.1);
-        let is_next = next.is_some_and(|(index, next_tie)| index == row.0 || (id != 0 && id == next_tie));
         match slots.last_mut() {
             Some(slot) if id != 0 && slot.tied && tie(slot.rows[0].1) == id => slot.rows.push(row),
             _ => slots.push(Slot {
                 rows: vec![row],
                 tied: id != 0,
-                next: is_next,
             }),
         }
     }
