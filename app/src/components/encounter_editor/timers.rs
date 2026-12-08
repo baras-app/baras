@@ -79,6 +79,12 @@ pub fn TimersTab(
     let timers = boss_with_path.boss.timers.clone();
     let builtin_timer_ids = boss_with_path.builtin_timer_ids.clone();
     let modified_timer_ids = boss_with_path.modified_timer_ids.clone();
+    let pref_ids: Vec<String> = boss_with_path
+        .timer_pref_fields
+        .iter()
+        .filter(|(_, f)| !f.is_empty())
+        .map(|(id, _)| id.clone())
+        .collect();
     let disabled_count = timers.iter().filter(|t| !t.enabled).count();
 
     let origin_of = |id: &str| {
@@ -86,6 +92,7 @@ pub fn TimersTab(
             builtin_timer_ids.iter().any(|b| b == id),
             modified_timer_ids.iter().any(|m| m == id),
         )
+        .with_prefs(pref_ids.iter().any(|p| p == id))
     };
     let origin_counts = origin_counts(timers.iter().map(|x| origin_of(&x.id)));
     let origin_filter = ENCOUNTER_ORIGIN();
@@ -184,6 +191,7 @@ pub fn TimersTab(
                                         key: "{timer_key}",
                                         is_builtin: builtin_timer_ids.contains(&timer.id),
                                         is_modified: modified_timer_ids.contains(&timer.id),
+                                        has_prefs: pref_ids.contains(&timer.id),
                                         timer,
                                         all_timers: timers.clone(),
                                         boss_with_path: boss_with_path.clone(),

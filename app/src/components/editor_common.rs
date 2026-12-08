@@ -17,6 +17,8 @@ pub enum Origin {
     Builtin,
     /// Ships with the app, edited by the user
     Modified,
+    /// Ships with the app, with the user's preferences on top; still follows updates
+    Preferences,
     /// Created by the user
     Custom,
 }
@@ -33,12 +35,22 @@ impl Origin {
         }
     }
 
+    /// An unedited built-in the user set preferences on
+    pub fn with_prefs(self, has_prefs: bool) -> Self {
+        if has_prefs && self == Self::Builtin {
+            Self::Preferences
+        } else {
+            self
+        }
+    }
+
     /// Modifier class shared by the badge and the origin filter toggle
     pub fn css_class(&self) -> &'static str {
         match self {
             Self::New => "new",
             Self::Builtin => "builtin",
             Self::Modified => "modified",
+            Self::Preferences => "preferences",
             Self::Custom => "custom",
         }
     }
@@ -48,6 +60,7 @@ impl Origin {
             Self::New => "New",
             Self::Builtin => "Built-in",
             Self::Modified => "Modified",
+            Self::Preferences => "Preferences",
             Self::Custom => "Custom",
         }
     }
@@ -62,20 +75,21 @@ pub fn OriginBadge(origin: Origin, kind: &'static str) -> Element {
         Origin::New => "New: not yet saved".to_string(),
         Origin::Builtin => String::new(),
         Origin::Modified => format!("Modified: built-in {kind} you have edited"),
+        Origin::Preferences => format!("Preferences: built-in {kind} with your preferences, still updated"),
         Origin::Custom => "Custom: created by you".to_string(),
     };
     rsx! { span { class: "origin-badge {origin.css_class()}", title: "{title}" } }
 }
 
 /// Origins in filter order: the user's own first
-pub const ORIGINS: [Origin; 3] = [Origin::Custom, Origin::Modified, Origin::Builtin];
+pub const ORIGINS: [Origin; 4] = [Origin::Custom, Origin::Modified, Origin::Preferences, Origin::Builtin];
 
 /// Encounter builder lists: show only this origin (session-wide, all tabs)
 pub static ENCOUNTER_ORIGIN: GlobalSignal<Option<Origin>> = Signal::global(|| None);
 
 /// How many of `origins` fall under each [`ORIGINS`] entry
-pub fn origin_counts(origins: impl Iterator<Item = Origin>) -> [usize; 3] {
-    let mut n = [0; 3];
+pub fn origin_counts(origins: impl Iterator<Item = Origin>) -> [usize; 4] {
+    let mut n = [0; 4];
     for o in origins {
         if let Some(i) = ORIGINS.iter().position(|x| *x == o) {
             n[i] += 1;
@@ -84,12 +98,13 @@ pub fn origin_counts(origins: impl Iterator<Item = Origin>) -> [usize; 3] {
     n
 }
 
-/// Custom / Modified / Built-in segmented toggle. Nothing lit = any origin;
-/// clicking the lit one clears it. `kind` names the items ("timers")
+/// Custom / Modified / Preferences / Built-in segmented toggle. Nothing lit = any
+/// origin; clicking the lit one clears it. Preferences shows only where some item
+/// has them (timers), or while it is lit. `kind` names the items ("timers")
 #[component]
 pub fn OriginFilter(
     selected: Option<Origin>,
-    counts: [usize; 3],
+    counts: [usize; 4],
     kind: &'static str,
     on_pick: EventHandler<Option<Origin>>,
 ) -> Element {
@@ -98,7 +113,9 @@ pub fn OriginFilter(
             for (o, n) in ORIGINS.into_iter().zip(counts) {
                 {
                     let lit = selected == Some(o);
+                    let shown = o != Origin::Preferences || n > 0 || lit;
                     rsx! {
+                        if shown {
                         button {
                             class: "seg origin-seg {o.css_class()}",
                             class: if lit { "active" },
@@ -106,6 +123,7 @@ pub fn OriginFilter(
                             onclick: move |_| on_pick.call((!lit).then_some(o)),
                             OriginBadge { origin: o, kind }
                             "{o.label()}"
+                        }
                         }
                     }
                 }

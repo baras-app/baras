@@ -6204,7 +6204,7 @@ a.contributor-name:hover {
   white-space: nowrap;
 }
 
-/* ─── Origin dot (modified / custom / new) ───────────────────────────────────── */
+/* ─── Origin dot (modified / preferences / custom / new) ───────────────────────────────────── */
 /* An unedited built-in is the norm and is left blank; the blank keeps the
    dot's place so rows line up */
 .origin-badge {
@@ -6218,6 +6218,10 @@ a.contributor-name:hover {
 
 .origin-badge.modified {
   background: var(--text-violet);
+}
+
+.origin-badge.preferences {
+  background: var(--accent-gold);
 }
 
 .origin-badge.custom {
