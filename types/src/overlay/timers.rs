@@ -48,6 +48,9 @@ pub struct TimerOverlayConfig {
     /// How long before zero bars appear on this overlay
     #[serde(default)]
     pub lead_in: LeadIn,
+    /// Outline the boss's next cast in gold with a NEXT tab
+    #[serde(default = "crate::serde_defaults::default_true")]
+    pub highlight_next: bool,
 }
 
 /// When a timer's bar appears on an overlay. A lead-in the player set on the timer itself always wins
@@ -120,6 +123,7 @@ impl Default for TimerOverlayConfig {
             bar_gradient: false,
             emphasize_under_secs: default_emphasize_under_secs(),
             lead_in: LeadIn::AsDesigned,
+            highlight_next: true,
         }
     }
 }

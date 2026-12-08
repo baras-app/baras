@@ -27,12 +27,13 @@ pub(super) struct Block {
     pub end: usize,
     /// The member whose countdown the tab shows: the soonest still counting
     pub soonest: usize,
-    /// The boss's next cast: gold, with NEXT on the tab
+    /// The boss's next cast: gold, with NEXT on the tab (unless the overlay turns that off)
     pub next: bool,
 }
 
-/// Tied runs of two or more rows, and next-cast bars on their own
-pub(super) fn find_blocks(visible: &[&TimerEntry]) -> Vec<Block> {
+/// Tied runs of two or more rows. A lone bar, the next cast included, reads as a plain timer.
+/// `highlight_next` off: the next cast's block is drawn like any other
+pub(super) fn find_blocks(visible: &[&TimerEntry], highlight_next: bool) -> Vec<Block> {
     let mut blocks = Vec::new();
     let mut i = 0;
     while i < visible.len() {
@@ -48,8 +49,8 @@ pub(super) fn find_blocks(visible: &[&TimerEntry]) -> Vec<Block> {
                 if sooner { j } else { s }
             })
             .unwrap_or(i);
-        let next = visible[end].next;
-        if end > i || next {
+        let next = highlight_next && visible[end].next;
+        if end > i {
             blocks.push(Block {
                 start: i,
                 end,
@@ -197,23 +198,33 @@ mod tests {
     }
 
     #[test]
-    fn blocks_are_tied_runs_and_next_bars() {
+    fn blocks_are_tied_runs_only() {
         let rows = [
             entry(14.0, 0, false),
             entry(6.4, 1, false),
             entry(6.2, 1, false),
             entry(2.0, 0, true),
+            entry(1.5, 2, true),
+            entry(1.0, 2, true),
         ];
         let visible: Vec<&TimerEntry> = rows.iter().collect();
-        let blocks = find_blocks(&visible);
-        assert_eq!(blocks.len(), 2, "a lone untied bar has no tab");
+        let blocks = find_blocks(&visible, true);
+        assert_eq!(blocks.len(), 2, "a lone bar has no block, next cast or not");
         assert_eq!(
             (blocks[0].start, blocks[0].end, blocks[0].soonest, blocks[0].next),
             (1, 2, 2, false)
         );
-        assert_eq!((blocks[1].start, blocks[1].end, blocks[1].next), (3, 3, true));
+        assert_eq!((blocks[1].start, blocks[1].end, blocks[1].next), (4, 5, true));
         assert_eq!(block_of(&blocks, 2).map(|k| blocks[k].start), Some(1));
         assert!(block_of(&blocks, 0).is_none());
+    }
+
+    #[test]
+    fn next_highlight_can_be_turned_off() {
+        let rows = [entry(1.5, 2, true), entry(1.0, 2, true)];
+        let visible: Vec<&TimerEntry> = rows.iter().collect();
+        let blocks = find_blocks(&visible, false);
+        assert_eq!((blocks.len(), blocks[0].next), (1, false), "still one block, not gold");
     }
 
     #[test]

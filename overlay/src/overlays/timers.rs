@@ -428,7 +428,7 @@ impl TimerOverlay {
 
         let group_pad = (GROUP_PAD * scale).min(entry_spacing * 0.5);
         // tie blocks and next-cast bars: one outline, one countdown in a tab the rows stop short of
-        let blocks = find_blocks(&visible);
+        let blocks = find_blocks(&visible, self.config.highlight_next);
         let tabs: Vec<(String, f32)> = blocks
             .iter()
             .map(|b| {
