@@ -95,9 +95,6 @@ pub(super) struct PrefFields {
     pub on_reset: EventHandler<&'static str>,
 }
 
-/// One line for the top of a built-in timer's form
-pub(super) const PREFS_HINT: &str = "Fields marked with the person icon are your preferences: change them freely and this timer still gets every fix to the built-in version. Changing any other field pins the timer to your copy.";
-
 impl PrefFields {
     /// The person icon after a preference field's label: gold with a reset once the player set
     /// one of `fields`

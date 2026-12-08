@@ -11,7 +11,7 @@ use crate::types::{AlertTrigger, BossTimerDefinition, BossWithPath, EncounterIte
 
 use super::tabs::EncounterData;
 use super::timer_form_dynamic::DynamicTimerCard;
-use super::timer_form_sections::{AlertSoundCard, BasicsCard, DisplayCard, PREFS_HINT, PrefFields, TimingCard};
+use super::timer_form_sections::{AlertSoundCard, BasicsCard, DisplayCard, PrefFields, TimingCard};
 use super::timer_form_trigger::TriggerCard;
 
 #[component]
@@ -183,8 +183,6 @@ pub(super) fn TimerEditForm(
                     "Pinned to your edits: this timer keeps your version and misses fixes to the built-in one. "
                     "Use the updated timer (in the … menu) to follow it again; your colours, sounds and other preferences stay."
                 }
-            } else if is_builtin {
-                p { class: "hint", i { class: "fa-solid fa-user" } " {PREFS_HINT}" }
             }
             div { class: "edit-grid form-grid-2",
                 // Left: what it is, how it shows and announces itself
