@@ -1037,16 +1037,6 @@ enabled = false
 file = "mechanic-sounds/CausticPlume.mp3"
 
 [[boss.timer]]
-id = "trandos_caustic_reset"
-name = "Caustic reset"
-trigger = { type = "timer_expires", timer_id = "trandos_caustic_plume" }
-is_alert = true
-alert_text = "Caustic reset"
-color = [48, 219, 37, 255]
-icon_ability_id = 4265293366951936
-difficulties = ["veteran", "master"]
-
-[[boss.timer]]
 id = "trandos_cleanse_hissy_tank"
 name = "Cleanse hissy tank"
 is_alert = true
