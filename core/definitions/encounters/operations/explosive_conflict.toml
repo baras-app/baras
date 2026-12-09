@@ -1205,10 +1205,116 @@ trigger = { type = "ability_cast", abilities = [
   2876897943879680,
   2876902238846976,
 ] }
-duration_secs = 10
+conditions = [{ type = "not", condition = { type = "any_of", conditions = [
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction", operator = "lte", value = 11.5 },
+  ] },
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_vm", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_vm", operator = "lte", value = 11.5 },
+  ] },
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_ps", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_ps", operator = "lte", value = 11.5 },
+  ] },
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_cs", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_cs", operator = "lte", value = 11.5 },
+  ] },
+] } }]
+duration_secs = 10.5
 color = [117, 33, 224, 255]
 difficulties = ["story", "veteran", "master"]
 cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_storm_cleave_dd"
+name = "Stormcaller Cleave after Double Destruction"
+display_text = "Stormcaller Cleave"
+trigger = { type = "ability_cast", abilities = [
+  2814629508022272,
+  2876687490482176,
+  2876897943879680,
+  2876902238846976,
+] }
+conditions = [{ type = "any_of", conditions = [
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction", operator = "lte", value = 11.5 },
+  ] },
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_vm", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_vm", operator = "lte", value = 11.5 },
+  ] },
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_ps", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_ps", operator = "lte", value = 11.5 },
+  ] },
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_cs", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_cs", operator = "lte", value = 11.5 },
+  ] },
+] }]
+duration_secs = 16.5
+color = [117, 33, 224, 255]
+difficulties = ["master"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_storm_cleave_dd_vm"
+name = "Stormcaller Cleave after Double Destruction"
+display_text = "Stormcaller Cleave"
+trigger = { type = "ability_cast", abilities = [
+  2814629508022272,
+  2876687490482176,
+  2876897943879680,
+  2876902238846976,
+] }
+conditions = [{ type = "any_of", conditions = [
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction", operator = "lte", value = 11.5 },
+  ] },
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_vm", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_vm", operator = "lte", value = 11.5 },
+  ] },
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_ps", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_ps", operator = "lte", value = 11.5 },
+  ] },
+  { type = "all_of", conditions = [
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_cs", operator = "gte", value = 0.01 },
+    { type = "timer_time_remaining", timer_id = "fs_double_destruction_cs", operator = "lte", value = 11.5 },
+  ] },
+] }]
+duration_secs = 18
+color = [117, 33, 224, 255]
+difficulties = ["veteran"]
+cancel_trigger = { type = "phase_entered", phase_id = "fs_shield" }
+
+[[boss.timer]]
+id = "fs_storm_cleave_dd_exact"
+name = "Stormcaller Cleave Exact"
+trigger = { type = "ability_cast", abilities = [
+  2876691785449472,
+  2876910828781568,
+] }
+moves_timer = ["fs_storm_cleave_dd"]
+duration_secs = 7
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "fs_storm_cleave_dd_exact_vm"
+name = "Stormcaller Cleave Exact"
+trigger = { type = "ability_cast", abilities = [
+  2876691785449472,
+  2876910828781568,
+] }
+moves_timer = ["fs_storm_cleave_dd_vm"]
+duration_secs = 8.5
+difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "fs_targeted_missile"
