@@ -707,16 +707,27 @@ impl NpcModel {
         self.double_at = None;
     }
 
-    /// Blocked by an open-ended mode that only a logged effect ends (Grob'thok holding the pipe until the
-    /// Magnet lifts him). `logged`: started by the log (up, or pending from a logged cast), not only
-    /// inside the prediction
-    fn awaits_effect(&self, index: usize, logged: bool) -> bool {
+    /// Ready before the cast that starts an open-ended mode blocking it, one only a logged effect ends
+    /// and forward play alone projects (Grob'thok's Roar coming off cooldown just ahead of Pipe Smash):
+    /// which of the two takes the turn is unknown
+    fn races_mode(&mut self, index: usize, now: f64, hp: f64) -> bool {
         let block = &self.abilities[index].block;
-        self.data.tag_effects.iter().enumerate().any(|(k, e)| {
-            e.ended_by.is_some()
-                && self.tag_fx[k].duration <= 0.0
-                && (!logged || self.active[k].is_some())
-                && self.tag_fx[k].tags.iter().any(|t| block.contains(t))
+        let casters: Vec<i64> = (self.data.tag_effects.iter().enumerate())
+            .filter(|&(k, e)| {
+                e.ended_by.is_some()
+                    && self.tag_fx[k].duration <= 0.0
+                    && self.active[k].is_none()
+                    && self.tag_fx[k].tags.iter().any(|t| block.contains(t))
+            })
+            .filter_map(|(_, e)| e.cast)
+            .collect();
+        let ready = self.ready(index, now, hp);
+        casters.into_iter().any(|id| {
+            let caster = self.by_id.get(&id).copied();
+            caster
+                .and_then(|i| self.predict_at(i, now, hp))
+                .and_then(|p| p.time)
+                .is_some_and(|start| ready < start)
         })
     }
 
@@ -869,10 +880,10 @@ impl NpcModel {
         if !self.abilities[index].candidate {
             return None;
         }
-        // a wait the log started: not possible until its ending effect (the bar returns on a trigger);
-        // one only forward play projects: unknown
-        self.predict_at(index, now, hp)
-            .filter(|p| p.time.is_some() || !self.awaits_effect(index, false) || self.awaits_effect(index, true))
+        // behind an open-ended wait, logged or projected by forward play: not possible until its ending
+        // effect (the bar returns on a trigger); ready before the projected wait starts: unknown
+        let prediction = self.predict_at(index, now, hp)?;
+        (prediction.time.is_some() || !self.races_mode(index, now, hp)).then_some(prediction)
     }
 
     fn predict_at(&mut self, index: usize, now: f64, hp: f64) -> Option<Prediction> {
