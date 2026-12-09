@@ -73,7 +73,11 @@ trigger = { type = "combat_start" }
 color = [219, 93, 28, 255]
 duration_secs = 60.0
 icon_ability_id = 4250067707887616
-difficulties = ["veteran", "master"]
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Bull.mp3"
 
 [[boss.timer]]
 id = "red_bull_gives_u_wings"
@@ -82,18 +86,26 @@ trigger = { type = "timer_expires", timer_id = "red_bull_cs" }
 color = [219, 93, 28, 255]
 duration_secs = 60.0
 icon_ability_id = 4250067707887616
-difficulties = ["veteran", "master"]
+difficulties = ["master"]
 chains_to = "red_enrage_bull"
-repeats = 5
+repeats = 4
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Bull.mp3"
 
 [[boss.timer]]
 id = "red_enrage_bull"
 name = "Enrage + Bull"
-duration_secs = 480.0
+duration_secs = 420.0
 color = [219, 28, 180, 255]
 icon_ability_id = 4250067707887616
 difficulties = ["veteran", "master"]
 show_at_secs = 60.0
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
 
 [boss.timer.trigger]
 type = "combat_start"
@@ -102,6 +114,7 @@ type = "combat_start"
 id = "red_phospholipase_corona"
 name = "Phospholipase Corona"
 trigger = { type = "effect_removed", effects = [
+  4250076297822502,
   4250076297822510,
 ], target = "local_player" }
 is_alert = true
@@ -139,6 +152,10 @@ color = [224, 25, 24, 255]
 icon_ability_id = 4250089182724096
 difficulties = ["veteran", "master"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Acidic Jet.mp3"
+
 [[boss.timer]]
 id = "red_acidic_jet"
 name = "Acidic Jet"
@@ -146,8 +163,25 @@ trigger = { type = "ability_cast", abilities = [4250089182724096] }
 duration_secs = 30.0
 color = [224, 25, 24, 255]
 icon_ability_id = 4250089182724096
-difficulties = ["veteran", "master"]
-can_be_refreshed = true
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Acidic Jet.mp3"
+
+[[boss.timer]]
+id = "red_acidic_jet_nim"
+name = "Acidic Jet NiM"
+display_text = "Acidic Jet"
+trigger = { type = "ability_cast", abilities = [4250089182724096] }
+duration_secs = 28.0
+color = [224, 25, 24, 255]
+icon_ability_id = 4250089182724096
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Acidic Jet.mp3"
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -273,6 +307,20 @@ icon_ability_id = 4389430806708224
 difficulties = ["master"]
 
 [[boss.timer]]
+id = "holding_pens_cleaning_field"
+name = "Cleaning Field"
+duration_secs = 12.0
+trigger = { type = "effect_applied", effects = [4389447986577664], source = { selector = ["Czerka Pursuit Droid"] } }
+cancel_trigger = { type = "effect_applied", effects = [4389473756381448] }
+icon_ability_id = 4389447986577408
+difficulties = ["master"]
+note = "Next field if the droid is still above 90%."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Stun.mp3"
+
+[[boss.timer]]
 id = "holding_pens_flare"
 name = "Flare Duration"
 duration_secs = 20.0
@@ -306,26 +354,21 @@ countdown_start = 0
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Lake add rush
 # ═══════════════════════════════════════════════════════════════════════════════
-[[boss.timer]]
-id = "holding_pens_cleaning_field"
-name = "Cleaning Field"
-duration_secs = 12.0
-trigger = { type = "effect_applied", effects = [4389447986577664], source = { selector = ["Czerka Pursuit Droid"] } }
-cancel_trigger = { type = "effect_applied", effects = [4389473756381448] }
-icon_ability_id = 4389447986577408
-difficulties = ["master"]
-note = "Next field if the droid is still above 90%."
-
-[boss.timer.audio]
-enabled = false
-file = "mechanic-sounds/Stun.mp3"
-
 
 [[boss]]
 id = "breach"
 parsely_slug = "encounter-two"
 name = "According To Plan"
 encounter_trigger_fallback_secs = 5.0
+hold_combat_until_victory = true
+victory_trigger = { type = "any_of", conditions = [
+  { type = "entity_death", selector = [
+    4330061473775616,
+  ] },
+  { type = "target_set", target = { selector = [
+    4330061473775616,
+  ] } },
+] }
 map_pages = [
     "dxun__holding_pens_security_room.webp",
     "dxun__holding_pens_exterior.webp",
@@ -346,6 +389,138 @@ triggers_encounter = true
 name = "Warden Enforcer"
 ids = [4338552624119808]
 is_boss = true
+
+[[boss.entities]]
+name = "Sanitizer Droid"
+ids = [4390577562976256, 4377860164812800]
+is_boss = true
+is_kill_target = false
+
+# -- Timers
+
+# ─── Pens waves ────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "breach_adds_cs"
+name = "Adds Start"
+display_text = "Adds"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "ability_cast", abilities = [4338539739217920], source = "any" }
+duration_secs = 34.5
+color = [200, 160, 40, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "breach_adds"
+name = "Adds"
+trigger = { type = "timer_expires", timer_id = "breach_adds_cs" }
+cancel_trigger = { type = "ability_cast", abilities = [4338539739217920], source = "any" }
+duration_secs = 30.0
+repeats = 2
+color = [200, 160, 40, 255]
+difficulties = ["veteran", "master"]
+note = "Earliest possible wave. The lake can delay the last one."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+# ─── Control room ──────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "breach_flood_1"
+name = "Hunters 1"
+display_text = "Hunters"
+trigger = { type = "ability_cast", abilities = [4338539739217920], source = "any" }
+duration_secs = 29.0
+can_be_refreshed = true
+color = [200, 160, 40, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "breach_walkers"
+name = "Shadow Walkers"
+display_text = "Walkers"
+trigger = { type = "timer_expires", timer_id = "breach_flood_1" }
+duration_secs = 16.5
+color = [120, 120, 220, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "breach_warden_wake"
+name = "Warden Wakes"
+trigger = { type = "timer_expires", timer_id = "breach_walkers" }
+duration_secs = 22.0
+color = [60, 180, 220, 255]
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "breach_flood_2"
+name = "Hunters 2"
+display_text = "Hunters"
+trigger = { type = "timer_expires", timer_id = "breach_warden_wake" }
+duration_secs = 7.5
+color = [200, 160, 40, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "breach_stream"
+name = "Hunter Stream"
+display_text = "Adds"
+trigger = { type = "timer_expires", timer_id = "breach_flood_2" }
+duration_secs = 12.0
+color = [220, 60, 60, 255]
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+# ─── Sanitizer Droid ───────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "breach_sanitizing_fire_cs"
+name = "Sanitizing Fire Start"
+display_text = "Sanitizing Fire"
+trigger = { type = "npc_appears", selector = ["Sanitizer Droid"] }
+cancel_trigger = { type = "ability_cast", abilities = [4391196038266880] }
+duration_secs = 17.5
+color = [230, 120, 30, 255]
+icon_ability_id = 4391196038266880
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "breach_sanitizing_fire"
+name = "Sanitizing Fire"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4391196038266880] },
+  { type = "timer_expires", timer_id = "breach_sanitizing_fire_cs" },
+  { type = "timer_expires", timer_id = "breach_sanitizing_fire" },
+] }
+cancel_trigger = { type = "entity_death", selector = ["Sanitizer Droid"] }
+duration_secs = 22.0
+can_be_refreshed = true
+color = [230, 120, 30, 255]
+icon_ability_id = 4391196038266880
+difficulties = ["master"]
+
+# ─── Flares ────────────────────────────────────────────────────────────────────
 
 [[boss.timer]]
 id = "breach_flare"
@@ -395,7 +570,7 @@ map_pages = [
 
 [[boss.entities]]
 name = "Titax"
-ids = [4245970309087232]
+ids = [4245987488956416]
 is_boss = true
 
 [[boss.entities.hp_markers]]
@@ -422,7 +597,7 @@ label = "Pushes"
 
 [[boss.entities]]
 name = "Hissyphus"
-ids = [4245987488956416]
+ids = [4245970309087232]
 is_boss = true
 
 [[boss.entities.hp_markers]]
@@ -434,25 +609,203 @@ name = "Ultimate Hunter"
 ids = [4381150109761536]
 is_boss = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 1.0
+label = "Dying Light"
+
 [[boss.phases]]
 id = "trandos_first_four"
 name = "4 Trandos"
 start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
+id = "trandos_three"
+name = "3 Trandos"
+difficulties = ["master"]
+start_trigger = { type = "any_of", conditions = [
+  { type = "entity_death", selector = ["Titax"] },
+  { type = "effect_applied", effects = [4325233930535284] },
+] }
+
+[[boss.phases]]
 id = "trandos_ultimate"
 name = "Ultimate Hunter"
 start_trigger = { type = "npc_appears", selector = ["Ultimate Hunter"] }
 
+# ─── Train and Torpor ───────────────────────────────────────────────────────────
+
 [[boss.timer]]
-id = "trandos_crush_the_weak_cs"
-name = "Crush the Weak Start"
-display_text = "Crush The Weak"
-trigger = { type = "combat_start" }
-duration_secs = 30.0
-color = [200, 0, 100, 255]
-icon_ability_id = 4256239575891968
+id = "trandos_train_arrive"
+name = "Train Arrive"
+trigger = { type = "ability_cast", abilities = [833455583657984] }
+duration_secs = 45.0
+color = [127, 32, 219, 255]
+icon_ability_id = 833455583657984
+difficulties = ["veteran", "master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Train.mp3"
+
+[[boss.timer]]
+id = "trandos_titax_torpor"
+name = "Titax Torpor"
+display_text = "Titax Torpor"
+trigger = { type = "effect_applied", effects = [4250252391481612] }
+duration_secs = 10.0
+color = [40, 190, 170, 255]
+icon_ability_id = 4250252391481344
 difficulties = ["master"]
+cancel_trigger = { type = "entity_death", selector = ["Titax"] }
+
+[[boss.timer]]
+id = "trandos_titax_torpor_vm"
+name = "Titax Torpor VM"
+display_text = "Titax Torpor"
+trigger = { type = "effect_applied", effects = [4250252391481612] }
+duration_secs = 35.0
+color = [40, 190, 170, 255]
+icon_ability_id = 4250252391481344
+difficulties = ["veteran"]
+cancel_trigger = { type = "entity_death", selector = ["Titax"] }
+
+[[boss.timer]]
+id = "trandos_greus_torpor"
+name = "Greus Torpor"
+display_text = "Greus Torpor"
+trigger = { type = "effect_applied", effects = [4250170787102980] }
+duration_secs = 35.0
+color = [40, 190, 170, 255]
+icon_ability_id = 4250170787102720
+difficulties = ["veteran", "master"]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "effect_applied", effects = [4250291046187296], target = { selector = ["Greus"] } },
+  { type = "entity_death", selector = ["Greus"] },
+] }
+
+[[boss.timer]]
+id = "trandos_greus_torpor_extended"
+name = "Greus Torpor Extended"
+is_alert = true
+alert_text = "{target} Extended"
+trigger = { type = "effect_applied", effects = [4250291046187296], target = { selector = ["Greus"] } }
+color = [40, 190, 170, 255]
+icon_ability_id = 4250291046187008
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_hissyphus_torpor"
+name = "Hissyphus Torpor"
+display_text = "Hissy Torpor"
+trigger = { type = "effect_applied", effects = [4250192261939460] }
+duration_secs = 35.0
+color = [40, 190, 170, 255]
+icon_ability_id = 4250192261939200
+difficulties = ["veteran", "master"]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "effect_applied", effects = [4250291046187296], target = { selector = ["Hissyphus"] } },
+  { type = "entity_death", selector = ["Hissyphus"] },
+] }
+
+[[boss.timer]]
+id = "trandos_hissyphus_torpor_extended"
+name = "Hissyphus Torpor Extended"
+is_alert = true
+alert_text = "{target} Extended"
+trigger = { type = "effect_applied", effects = [4250291046187296], target = { selector = ["Hissyphus"] } }
+color = [40, 190, 170, 255]
+icon_ability_id = 4250291046187008
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_kronissus_torpor"
+name = "Kronissus Torpor"
+display_text = "Kron Torpor"
+trigger = { type = "effect_applied", effects = [4250239506579724] }
+duration_secs = 35.0
+color = [40, 190, 170, 255]
+icon_ability_id = 4250239506579456
+difficulties = ["veteran", "master"]
+cancel_trigger = { type = "entity_death", selector = ["Kronissus"] }
+
+[[boss.timer]]
+id = "trandos_transcendence"
+name = "Path to Transcendence"
+display_text = "Transcendence"
+trigger = { type = "any_of", conditions = [
+  { type = "entity_death", selector = ["Titax"] },
+  { type = "effect_applied", effects = [4325233930535284] },
+] }
+retrigger_lockout_secs = 300.0
+duration_secs = 80.0
+repeats = 2
+color = [200, 0, 0, 255]
+icon_ability_id = 4325233930534912
+difficulties = ["master"]
+cancel_trigger = { type = "npc_appears", selector = ["Ultimate Hunter"] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
+# ─── Titax ──────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "trandos_titax_strike_1st"
+name = "Titax Strike NiM Start"
+display_text = "Titax Strike"
+trigger = { type = "combat_start" }
+duration_secs = 8.0
+color = [150, 0, 0, 255]
+icon_ability_id = 4256733497131008
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/TitaxStrike.mp3"
+
+[[boss.timer]]
+id = "trandos_titax_strike"
+name = "Titax Strike"
+trigger = { type = "ability_cast", abilities = [4256733497131008] }
+duration_secs = 20.5
+color = [150, 0, 0, 255]
+icon_ability_id = 4256733497131008
+difficulties = ["master"]
+cancel_trigger = { type = "entity_death", selector = ["Titax"] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/TitaxStrike.mp3"
+
+[[boss.timer]]
+id = "trandos_titax_strike_1st_vm"
+name = "Titax Strike 1st VM"
+display_text = "Titax Strike"
+trigger = { type = "npc_appears", selector = ["Titax"] }
+duration_secs = 8.0
+color = [150, 0, 0, 255]
+icon_ability_id = 4256733497131008
+difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/TitaxStrike.mp3"
+
+[[boss.timer]]
+id = "trandos_titax_strike_vm"
+name = "Titax Strike VM"
+display_text = "Titax Strike"
+trigger = { type = "ability_cast", abilities = [4256733497131008] }
+duration_secs = 35.0
+color = [150, 0, 0, 255]
+icon_ability_id = 4256733497131008
+difficulties = ["veteran"]
+cancel_trigger = { type = "entity_death", selector = ["Titax"] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/TitaxStrike.mp3"
 
 [[boss.timer]]
 id = "trandos_inspiration_cs"
@@ -464,6 +817,10 @@ color = [0, 175, 255, 255]
 icon_ability_id = 4377748495663104
 difficulties = ["master"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Scream.mp3"
+
 [[boss.timer]]
 id = "trandos_inspiration"
 name = "Inspiration"
@@ -472,78 +829,134 @@ duration_secs = 25.0
 color = [0, 175, 255, 255]
 icon_ability_id = 4377748495663104
 difficulties = ["master"]
+cancel_trigger = { type = "entity_death", selector = ["Titax"] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Scream.mp3"
+
+[[boss.timer]]
+id = "trandos_inspiration_interrupt"
+name = "Inspirational Scream"
+is_alert = true
+alert_text = "Interrupt"
+trigger = { type = "ability_cast", abilities = [4377748495663104] }
+color = [0, 175, 255, 255]
+icon_ability_id = 4377748495663104
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Interrupt.mp3"
+
+[[boss.timer]]
+id = "trandos_crush_the_weak_cs"
+name = "Crush the Weak Start"
+display_text = "Crush The Weak"
+trigger = { type = "combat_start" }
+duration_secs = 30.0
+color = [200, 0, 100, 255]
+icon_ability_id = 4256239575891968
+difficulties = ["master"]
+note = "Earliest possible cast. Usually 5s after the second Titax Strike."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/CrushTheWeak.mp3"
 
 [[boss.timer]]
 id = "trandos_crush_the_weak"
 name = "Crush the Weak"
+display_text = "Crush The Weak"
 trigger = { type = "ability_cast", abilities = [4256239575891968] }
 duration_secs = 40.0
 color = [200, 0, 100, 255]
 icon_ability_id = 4256239575891968
 difficulties = ["veteran", "master"]
+cancel_trigger = { type = "entity_death", selector = ["Titax"] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/CrushTheWeak.mp3"
+
+[[boss.timer]]
+id = "trandos_crush_after_strike"
+name = "Crush after Titax Strike"
+trigger = { type = "ability_cast", abilities = [4256733497131008] }
+conditions = [{ type = "timer_time_remaining", timer_id = "trandos_crush_the_weak", operator = "lte", value = 5.0 }]
+moves_timer = ["trandos_crush_the_weak"]
+duration_secs = 5.0
+difficulties = ["master"]
 
 [[boss.timer]]
 id = "trandos_crush_the_weak_1st_vm"
 name = "Crush the Weak 1st VM"
+display_text = "Crush The Weak"
 trigger = { type = "npc_appears", selector = ["Titax"] }
 duration_secs = 30.0
 color = [200, 0, 100, 255]
 icon_ability_id = 4256239575891968
 difficulties = ["veteran"]
 
-[[boss.timer]]
-id = "trandos_titax_strike"
-name = "Titax Strike"
-trigger = { type = "ability_cast", abilities = [4256733497131008] }
-duration_secs = 20.0
-color = [150, 0, 0, 255]
-icon_ability_id = 4256733497131008
-difficulties = ["master"]
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/CrushTheWeak.mp3"
 
-[[boss.timer]]
-id = "trandos_titax_strike_1st"
-name = "Titax Strike NiM Start"
-trigger = { type = "combat_start" }
-duration_secs = 8.0
-color = [150, 0, 0, 255]
-icon_ability_id = 4256733497131008
-difficulties = ["master"]
-
-[[boss.timer]]
-id = "trandos_titax_strike_1st_vm"
-name = "Titax Strike 1st VM"
-trigger = { type = "npc_appears", selector = ["Titax"] }
-duration_secs = 8.0
-color = [150, 0, 0, 255]
-icon_ability_id = 4256733497131008
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "trandos_titax_strike_vm"
-name = "Titax Strike VM"
-trigger = { type = "ability_cast", abilities = [4256733497131008] }
-duration_secs = 35.0
-color = [150, 0, 0, 255]
-icon_ability_id = 4256733497131008
-difficulties = ["veteran"]
+# ─── Greus ──────────────────────────────────────────────────────────────────────
 
 [[boss.timer]]
 id = "trandos_divebomb_1st"
 name = "Divebomb 1st"
+display_text = "Divebomb"
 trigger = { type = "npc_appears", selector = ["Greus"] }
 duration_secs = 40.0
 color = [224, 107, 24, 255]
 icon_ability_id = 4377413488214016
 difficulties = ["master"]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4377413488214016] },
+  { type = "effect_applied", effects = [4377413488214337], target = "any_player" },
+] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Divebomb.mp3"
 
 [[boss.timer]]
 id = "trandos_divebomb"
 name = "Divebomb"
 trigger = { type = "ability_cast", abilities = [4377413488214016] }
 duration_secs = 40.0
+can_be_refreshed = true
 color = [224, 107, 24, 255]
 icon_ability_id = 4377413488214016
-difficulties = ["veteran", "master"]
+difficulties = ["master"]
+cancel_trigger = { type = "entity_death", selector = ["Greus"] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Divebomb.mp3"
+
+[[boss.timer]]
+id = "trandos_divebomb_landing"
+name = "Divebomb (landing)"
+display_text = "Divebomb"
+trigger = { type = "effect_applied", effects = [4377413488214337], target = "any_player" }
+conditions = [{ type = "not", condition = { type = "timer_time_remaining", timer_id = "trandos_divebomb", operator = "gte", value = 0.01 } }]
+retrigger_lockout_secs = 10.0
+duration_secs = 36.0
+can_be_refreshed = true
+color = [224, 107, 24, 255]
+icon_ability_id = 4377413488214016
+difficulties = ["master"]
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4377413488214016] },
+  { type = "entity_death", selector = ["Greus"] },
+] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Divebomb.mp3"
 
 [[boss.timer]]
 id = "trandos_ayhis_eru"
@@ -553,63 +966,75 @@ duration_secs = 7.0
 color = [255, 200, 0, 255]
 icon_ability_id = 4255208783741194
 difficulties = ["veteran", "master"]
+cancel_trigger = { type = "entity_death", selector = ["Greus"] }
 
 [[boss.timer]]
 id = "trandos_fire_blast_1st"
 name = "Fire Blast 1st"
+display_text = "Fire Blast"
 trigger = { type = "npc_appears", selector = ["Greus"] }
 duration_secs = 20.0
 color = [219, 34, 32, 255]
 icon_ability_id = 4250359765663744
 difficulties = ["master"]
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/FireBlast.mp3"
+
 [[boss.timer]]
 id = "trandos_fire_blast_1st_vm"
 name = "Fire Blast 1st VM"
+display_text = "Fire Blast"
 trigger = { type = "combat_start" }
-duration_secs = 20.0
-color = [219, 32, 34, 255]
+duration_secs = 25.0
+color = [219, 34, 32, 255]
 icon_ability_id = 4250359765663744
 difficulties = ["veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/FireBlast.mp3"
 
 [[boss.timer]]
 id = "trandos_fire_blast"
 name = "Fire Blast"
 trigger = { type = "ability_cast", abilities = [4250359765663744] }
 duration_secs = 16.0
-color = [224, 29, 30, 255]
+color = [219, 34, 32, 255]
 icon_ability_id = 4250359765663744
 difficulties = ["veteran", "master"]
+cancel_trigger = { type = "entity_death", selector = ["Greus"] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/FireBlast.mp3"
+
+# ─── Kronissus and Hissyphus ────────────────────────────────────────────────────
 
 [[boss.timer]]
 id = "trandos_endothermic"
 name = "Endothermic"
 trigger = { type = "ability_cast", abilities = [4250291046187008] }
-duration_secs = 12.0
+duration_secs = 13.0
 color = [28, 42, 219, 255]
 icon_ability_id = 4250291046187008
 difficulties = ["veteran", "master"]
-
-[[boss.timer]]
-id = "trandos_train_arrive"
-name = "Train Arrive"
-trigger = { type = "ability_cast", abilities = [833455583657984] }
-duration_secs = 45.0
-color = [127, 32, 219, 255]
-icon_ability_id = 833455583657984
-difficulties = ["veteran", "master"]
+cancel_trigger = { type = "entity_death", selector = ["Kronissus"] }
 
 [[boss.timer]]
 id = "trandos_caustic_plume"
 name = "Caustic Plume"
 trigger = { type = "ability_cast", abilities = [4265293366951936] }
-duration_secs = 30.0
+duration_secs = 34.0
 color = [48, 219, 37, 255]
 icon_ability_id = 4265293366951936
 difficulties = ["veteran", "master"]
-conditions = [
-  { type = "counter_compare", counter_id = "trandos_damagecountera", operator = "eq", value = 1 },
-]
+cancel_trigger = { type = "entity_death", selector = ["Hissyphus"] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/CausticPlume.mp3"
 
 [[boss.timer]]
 id = "trandos_caustic_reset"
@@ -620,28 +1045,51 @@ alert_text = "Caustic reset"
 color = [48, 219, 37, 255]
 icon_ability_id = 4265293366951936
 difficulties = ["veteran", "master"]
-chains_to = "194e5fb9-73a4-4c0e-a41a-6bd7bc363307"
 
 [[boss.timer]]
 id = "trandos_cleanse_hissy_tank"
 name = "Cleanse hissy tank"
 is_alert = true
+alert_text = "{target} Venom"
 color = [0, 255, 150, 255]
 icon_ability_id = 4268458757849388
 difficulties = ["veteran", "master"]
+roles = ["Tank", "Healer"]
 
 [boss.timer.trigger]
 type = "effect_applied"
 effects = [4268458757849388]
+target = "any_player"
+
+# ─── The Ultimate Hunter ────────────────────────────────────────────────────────
 
 [[boss.timer]]
-id = "trandos_irradiated_fire_blast_1st"
-name = "Irradiated Fire Blast 1st"
+id = "trandos_divebomb_u_cs"
+name = "Hunter Divebomb Start"
+display_text = "Divebomb"
 trigger = { type = "npc_appears", selector = ["Ultimate Hunter"] }
-duration_secs = 15.0
-color = [224, 29, 30, 255]
-icon_ability_id = 4381072800350208
+duration_secs = 10.0
+color = [224, 107, 24, 255]
+icon_ability_id = 4381059915448320
 difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Divebomb.mp3"
+
+[[boss.timer]]
+id = "trandos_divebomb_u"
+name = "Divebomb U"
+display_text = "Divebomb"
+trigger = { type = "ability_cast", abilities = [4381059915448320] }
+duration_secs = 24.5
+color = [224, 107, 24, 255]
+icon_ability_id = 4381059915448320
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Divebomb.mp3"
 
 [[boss.timer]]
 id = "trandos_irradiated_fire_blast_db"
@@ -653,21 +1101,12 @@ icon_ability_id = 4381072800350208
 difficulties = ["master"]
 
 [[boss.timer]]
-id = "trandos_irradiated_fire_blast"
-name = "Irradiated Fire Blast"
-trigger = { type = "ability_cast", abilities = [4381072800350208] }
-duration_secs = 16.0
-color = [224, 25, 24, 255]
-icon_ability_id = 4381072800350208
-difficulties = ["master"]
-
-[[boss.timer]]
-id = "trandos_divebomb_u"
-name = "Divebomb U"
-trigger = { type = "ability_cast", abilities = [4381059915448320] }
-duration_secs = 24.5
-color = [224, 107, 24, 255]
-icon_ability_id = 4381059915448320
+id = "trandos_dying_light"
+name = "Dying Light"
+trigger = { type = "ability_cast", abilities = [4381085685252096] }
+duration_secs = 8.0
+color = [200, 0, 0, 255]
+icon_ability_id = 4381085685252096
 difficulties = ["master"]
 
 
