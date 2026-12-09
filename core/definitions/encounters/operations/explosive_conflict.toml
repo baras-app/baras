@@ -1336,6 +1336,177 @@ enabled = false
 file = "mechanic-sounds/Missile.mp3"
 
 [[boss.timer]]
+id = "fs_targeted_missile_after_incinerate"
+name = "Targeted Missile after Incinerate Armor"
+trigger = { type = "ability_cast", abilities = [
+  2876661720678400,
+  2876850699239424,
+] }
+conditions = [{ type = "all_of", conditions = [
+  { type = "timer_time_remaining", timer_id = "fs_targeted_missile", operator = "gte", value = 0.01 },
+  { type = "timer_time_remaining", timer_id = "fs_targeted_missile", operator = "lte", value = 9 },
+] }]
+moves_timer = ["fs_targeted_missile"]
+duration_secs = 9
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "fs_targeted_missile_after_incinerate_vm"
+name = "Targeted Missile after Incinerate Armor"
+trigger = { type = "ability_cast", abilities = [
+  2876661720678400,
+  2876850699239424,
+] }
+conditions = [{ type = "all_of", conditions = [
+  { type = "timer_time_remaining", timer_id = "fs_targeted_missile", operator = "gte", value = 0.01 },
+  { type = "timer_time_remaining", timer_id = "fs_targeted_missile", operator = "lte", value = 11 },
+] }]
+moves_timer = ["fs_targeted_missile"]
+duration_secs = 11
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "fs_firebrand_cleave_after_targeted"
+name = "Firebrand Cleave after Targeted Missile"
+trigger = { type = "ability_cast", abilities = [
+  2819358267015168,
+  2876648835776512,
+  2876820634468352,
+  2876824929435648,
+] }
+conditions = [{ type = "all_of", conditions = [
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "gte", value = 0.01 },
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "lte", value = 6 },
+  { type = "not", condition = { type = "any_of", conditions = [
+    { type = "all_of", conditions = [
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor", operator = "gte", value = 0.01 },
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor", operator = "lte", value = 9 },
+    ] },
+    { type = "all_of", conditions = [
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_ps", operator = "gte", value = 0.01 },
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_ps", operator = "lte", value = 9 },
+    ] },
+    { type = "all_of", conditions = [
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_cs", operator = "gte", value = 0.01 },
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_cs", operator = "lte", value = 9 },
+    ] },
+  ] } },
+] }]
+moves_timer = ["fs_firebrand_cleave"]
+duration_secs = 6
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "fs_firebrand_cleave_after_incinerate"
+name = "Firebrand Cleave after Incinerate Armor"
+trigger = { type = "ability_cast", abilities = [
+  2876661720678400,
+  2876850699239424,
+] }
+conditions = [{ type = "all_of", conditions = [
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "gte", value = 0.01 },
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "lte", value = 15.5 },
+  { type = "timer_time_remaining", timer_id = "fs_targeted_missile", operator = "lte", value = 9.25 },
+] }]
+moves_timer = ["fs_firebrand_cleave"]
+duration_secs = 15.5
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "fs_firebrand_cleave_after_incinerate_vm"
+name = "Firebrand Cleave after Incinerate Armor"
+trigger = { type = "ability_cast", abilities = [
+  2876661720678400,
+  2876850699239424,
+] }
+conditions = [{ type = "all_of", conditions = [
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "gte", value = 0.01 },
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "lte", value = 17 },
+  { type = "timer_time_remaining", timer_id = "fs_targeted_missile", operator = "lte", value = 11.25 },
+] }]
+moves_timer = ["fs_firebrand_cleave"]
+duration_secs = 17
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "fs_firebrand_cleave_after_incinerate_alone"
+name = "Firebrand Cleave after Incinerate Armor"
+trigger = { type = "ability_cast", abilities = [
+  2876661720678400,
+  2876850699239424,
+] }
+conditions = [{ type = "all_of", conditions = [
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "gte", value = 0.01 },
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "lte", value = 9 },
+  { type = "timer_time_remaining", timer_id = "fs_targeted_missile", operator = "gt", value = 9.25 },
+] }]
+moves_timer = ["fs_firebrand_cleave"]
+duration_secs = 9
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "fs_firebrand_cleave_behind_incinerate"
+name = "Firebrand Cleave behind Incinerate Armor"
+trigger = { type = "ability_cast", abilities = [
+  2819358267015168,
+  2876648835776512,
+  2876820634468352,
+  2876824929435648,
+] }
+conditions = [{ type = "all_of", conditions = [
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "gte", value = 0.01 },
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "lte", value = 22 },
+  { type = "any_of", conditions = [
+    { type = "all_of", conditions = [
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor", operator = "gte", value = 0.01 },
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor", operator = "lte", value = 9 },
+    ] },
+    { type = "all_of", conditions = [
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_ps", operator = "gte", value = 0.01 },
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_ps", operator = "lte", value = 9 },
+    ] },
+    { type = "all_of", conditions = [
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_cs", operator = "gte", value = 0.01 },
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_cs", operator = "lte", value = 9 },
+    ] },
+  ] },
+] }]
+moves_timer = ["fs_firebrand_cleave"]
+duration_secs = 22
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "fs_firebrand_cleave_behind_incinerate_vm"
+name = "Firebrand Cleave behind Incinerate Armor"
+trigger = { type = "ability_cast", abilities = [
+  2819358267015168,
+  2876648835776512,
+  2876820634468352,
+  2876824929435648,
+] }
+conditions = [{ type = "all_of", conditions = [
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "gte", value = 0.01 },
+  { type = "timer_time_remaining", timer_id = "fs_firebrand_cleave", operator = "lte", value = 23.5 },
+  { type = "any_of", conditions = [
+    { type = "all_of", conditions = [
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor", operator = "gte", value = 0.01 },
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor", operator = "lte", value = 9 },
+    ] },
+    { type = "all_of", conditions = [
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_ps", operator = "gte", value = 0.01 },
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_ps", operator = "lte", value = 9 },
+    ] },
+    { type = "all_of", conditions = [
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_cs", operator = "gte", value = 0.01 },
+      { type = "timer_time_remaining", timer_id = "fs_incinerate_armor_cs", operator = "lte", value = 9 },
+    ] },
+  ] },
+] }]
+moves_timer = ["fs_firebrand_cleave"]
+duration_secs = 23.5
+difficulties = ["veteran"]
+
+[[boss.timer]]
 id = "fs_incinerate_armor_ps"
 name = "Incinerate Armor Phase Start"
 display_text = "Incinerate Armor"
