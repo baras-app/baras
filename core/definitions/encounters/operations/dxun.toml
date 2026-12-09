@@ -249,14 +249,10 @@ initial_value = 0
 id = "hold_pens_droid_1st"
 name = "Droid First"
 display_text = "Droid Returns"
-duration_secs = 13
-trigger = { type = "effect_applied", effects = [
-  4389426511740928,
-], source = { selector = [
-  "Czerka Pursuit Droid",
-] } }
+duration_secs = 10.0
+trigger = { type = "effect_applied", effects = [4389430806708224], source = "any", target = "any_player" }
 conditions = [
-  { type = "counter_compare", counter_id = "holding_pens_stun_darts", operator = "eq", value = 0 },
+  { type = "not", condition = { type = "timer_time_remaining", timer_id = "hold_pens_droid", operator = "gte", value = 0.01 } },
 ]
 icon_ability_id = 4389430806708224
 difficulties = ["master"]
@@ -310,6 +306,20 @@ countdown_start = 0
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Lake add rush
 # ═══════════════════════════════════════════════════════════════════════════════
+[[boss.timer]]
+id = "holding_pens_cleaning_field"
+name = "Cleaning Field"
+duration_secs = 12.0
+trigger = { type = "effect_applied", effects = [4389447986577664], source = { selector = ["Czerka Pursuit Droid"] } }
+cancel_trigger = { type = "effect_applied", effects = [4389473756381448] }
+icon_ability_id = 4389447986577408
+difficulties = ["master"]
+note = "Next field if the droid is still above 90%."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Stun.mp3"
+
 
 [[boss]]
 id = "breach"
