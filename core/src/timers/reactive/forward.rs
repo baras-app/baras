@@ -299,7 +299,10 @@ impl NpcModel {
                     .count();
                 return Some((cursor, rivals.min(255) as u8));
             }
-            if self.src(b).prio < self.src(index).prio {
+            // a lower turn in its cooldown group locks it out: no tie, play on (Corruptor Zero's Mine
+            // before the Field)
+            let locks = self.src(b).group_cd > 0.0 && self.src(b).group == self.src(index).group;
+            if self.src(b).prio < self.src(index).prio && !locks {
                 let mine = self.ready(index, cursor, hp);
                 let stage = self.stage_at(timeline, mine);
                 // only a tie with the lower turn: nothing above it is ready by then
