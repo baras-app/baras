@@ -1183,6 +1183,15 @@ icon_ability_id = 3129673949118464
 difficulties = ["veteran", "master"]
 
 [[boss.timer]]
+id = "cartel_warlords_garr_shivve_tp"
+name = "Garr Shiv after TP"
+trigger = { type = "ability_cast", abilities = [3128772005986304] }
+conditions = [{ type = "timer_time_remaining", timer_id = "cartel_warlords_garr_shivve", operator = "gte", value = 9.25 }]
+moves_timer = ["cartel_warlords_garr_shivve"]
+duration_secs = 12.5
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
 id = "cartel_warlords_sunder_fixate"
 name = "Sunder Fixate"
 trigger = { type = "ability_cast", abilities = [3239758255882240] }
