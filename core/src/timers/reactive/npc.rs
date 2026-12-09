@@ -671,8 +671,13 @@ impl NpcModel {
                 used = true;
             }
         }
-        // the ability's own effect removed before its channel is over: the channel was cut short
-        if let Some(&i) = self.by_id.get(&effect_id)
+        // the ability's own effect (or its `end_effect`) removed before its channel is over: cut short
+        let channel = self
+            .by_id
+            .get(&effect_id)
+            .copied()
+            .or_else(|| (0..self.abilities.len()).find(|&i| self.src(i).end_effect == Some(effect_id)));
+        if let Some(i) = channel
             && let Some(cast_at) = self.last_cast[i]
         {
             let a = self.src(i);

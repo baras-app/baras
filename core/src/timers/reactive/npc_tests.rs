@@ -152,6 +152,17 @@ fn channel_ended_early_frees_the_caster_and_applies_blocker() {
 }
 
 #[test]
+fn end_effect_removal_cuts_the_channel_short() {
+    // Monolith: the rift channel's own effect is never removed; Taunt Immunity (Q) is, at its end
+    let rift = with(ab(R, 960, 60.0), json!({"channel": 20.0, "end_effect": Q}));
+    let mut m = started(json!({"abilities": [rift, ab(B, 40, 15.0)]}));
+    m.on_cast(10.0, R, 100.0);
+    assert_eq!(time(&mut m, B, 10.0), Some(30.0));
+    m.on_effect(18.0, false, Q, 100.0);
+    assert_eq!(time(&mut m, B, 18.0), Some(18.0));
+}
+
+#[test]
 fn cast_stage_inference_for_stages_no_rule_sets() {
     // one exported rule (stage 8), but the fight stage 7 rides an unlogged change
     let mut m = started(json!({

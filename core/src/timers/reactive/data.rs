@@ -105,6 +105,9 @@ pub struct AbilityData {
     pub off_gcd: bool,
     /// Busy this long after its channel effect is ended early
     pub end_gcd: f64,
+    /// Logged effect whose removal on the caster also ends the channel early, when the channel's own
+    /// effect is not removed in the log (Monolith's rift: Taunt Immunity is dispelled at the channel's end)
+    pub end_effect: Option<i64>,
     pub min_range: f64,
     /// Aimed at an object or ally the script provides: predicted, never pushes
     pub needs_target: bool,
@@ -136,6 +139,7 @@ impl Default for AbilityData {
             gcd_missing: false,
             off_gcd: false,
             end_gcd: 0.0,
+            end_effect: None,
             min_range: 0.0,
             needs_target: false,
             requires: None,
