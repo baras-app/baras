@@ -153,6 +153,12 @@ pub const TIPS: &[Tip] = &[
         Some("log-rules-button"),
     ),
     overlays(
+        "style-presets",
+        "Want to try out a fresh style? Or maybe a familiar one? BARAS has **5 presets** to get you started, including ones inspired by **StarParse** and **Parsec**!",
+        Some(SettingsSection::Global),
+        Some("style-presets"),
+    ),
+    overlays(
         "overlay-profiles",
         "**Overlay profiles** save whole layouts, say one for raiding and one for PvP, and can switch on their own by character, instance, group size or role.",
         Some(SettingsSection::Profiles),

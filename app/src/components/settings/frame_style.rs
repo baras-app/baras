@@ -28,7 +28,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
     rsx! {
         div { class: "settings-section",
             h4 { "Window Style" }
-            div { class: "setting-row",
+            div { class: "setting-row", "data-tip": "style-presets",
                 label { title: "Sets the window style, text color and metric bar radius, spacing and gradient. Bar colors and per-overlay overrides are kept.", "Preset" }
                 div { class: "style-presets",
                     for preset in StylePreset::ALL {
