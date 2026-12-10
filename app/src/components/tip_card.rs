@@ -11,7 +11,7 @@ use crate::types::UiSessionState;
 #[component]
 pub fn TipCard(ui_state: Signal<UiSessionState>, settings_section: Signal<SettingsSection>) -> Element {
     let mut toast = use_toast();
-    let TipCtl { mut tip, sticky } = use_context::<TipCtl>();
+    let TipCtl { mut tip, review } = use_context::<TipCtl>();
     let Some(t) = tip() else {
         return rsx! {};
     };
@@ -21,18 +21,17 @@ pub fn TipCard(ui_state: Signal<UiSessionState>, settings_section: Signal<Settin
             div { class: "flex items-center gap-sm",
                 i { class: "fa-solid fa-lightbulb text-warning" }
                 span { class: "font-medium flex-1", "Tip" }
-                // Dev builds: page through every tip to review the wording
-                if cfg!(debug_assertions) {
+                if review() {
                     span { class: "text-muted", "{t.id} · {position(t)}/{TIPS.len()}" }
                     button {
                         class: "btn btn-xs btn-ghost",
-                        title: "Previous tip (dev build)",
+                        title: "Previous tip",
                         onclick: move |_| tip.set(Some(neighbour(t.id, false))),
                         i { class: "fa-solid fa-chevron-left" }
                     }
                     button {
                         class: "btn btn-xs btn-ghost",
-                        title: "Next tip (dev build)",
+                        title: "Next tip",
                         onclick: move |_| tip.set(Some(neighbour(t.id, true))),
                         i { class: "fa-solid fa-chevron-right" }
                     }
@@ -44,12 +43,21 @@ pub fn TipCard(ui_state: Signal<UiSessionState>, settings_section: Signal<Settin
                     i { class: "fa-solid fa-xmark" }
                 }
             }
-            p { class: "text-secondary mt-sm mb-sm", "{t.text}" }
+            // `**…**` in a tip's text marks a shortcut or a control's name
+            p { class: "text-secondary mt-sm mb-sm",
+                for (i, part) in t.text.split("**").enumerate() {
+                    if i % 2 == 1 {
+                        strong { "{part}" }
+                    } else {
+                        "{part}"
+                    }
+                }
+            }
             div { class: "flex justify-end gap-sm",
                 button {
                     class: "btn btn-xs btn-ghost",
                     onclick: move |_| {
-                        if sticky() {
+                        if review() {
                             tip.set(Some(neighbour(t.id, true)));
                             return;
                         }
@@ -62,7 +70,7 @@ pub fn TipCard(ui_state: Signal<UiSessionState>, settings_section: Signal<Settin
                             }
                         });
                     },
-                    "Don't show this tip again"
+                    "Don't Show This Tip Again"
                 }
                 // An Analysis view shows nothing until an encounter is picked
                 if let Some(target) = &t.target
@@ -71,7 +79,7 @@ pub fn TipCard(ui_state: Signal<UiSessionState>, settings_section: Signal<Settin
                     button {
                         class: "btn btn-xs btn-primary",
                         onclick: move |_| {
-                            if !sticky() {
+                            if !review() {
                                 tip.set(None);
                             }
                             ui_state.write().active_tab = target.tab;
@@ -80,7 +88,7 @@ pub fn TipCard(ui_state: Signal<UiSessionState>, settings_section: Signal<Settin
                             }
                             spawn(show(target.view, target.anchor));
                         },
-                        "Show me"
+                        "Show Me"
                     }
                 }
             }
@@ -88,7 +96,7 @@ pub fn TipCard(ui_state: Signal<UiSessionState>, settings_section: Signal<Settin
     }
 }
 
-/// 1-based place in the list, for the dev build's counter
+/// 1-based place in the list, for review mode's counter
 fn position(t: &Tip) -> usize {
     TIPS.iter().position(|x| x.id == t.id).map_or(0, |i| i + 1)
 }

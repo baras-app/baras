@@ -10,13 +10,12 @@ use dioxus::prelude::*;
 use crate::components::SettingsSection;
 use crate::types::MainTab;
 
-/// The card's tip, shared with Settings for the dev build's sticky mode
 #[derive(Clone, Copy)]
 pub struct TipCtl {
     pub tip: Signal<Option<&'static Tip>>,
-    /// Dev builds: the card stays open on Show me and Don't show again (which
-    /// then saves nothing), to walk through every tip without restarting
-    pub sticky: Signal<bool>,
+    /// `just dev --review-tips`: the card shows on every launch with previous
+    /// and next buttons, stays open on its actions and saves nothing
+    pub review: Signal<bool>,
 }
 
 pub struct Target {
@@ -91,73 +90,129 @@ const fn plain(id: &'static str, text: &'static str) -> Tip {
 pub const TIPS: &[Tip] = &[
     view(
         "overview-columns",
-        "The Overview's columns are yours to choose and reorder: use the column button beside the Name header.",
+        "Reorder or choose your own **columns** in the analysis overview: use the column button beside the Name header.",
         "Overview",
         Some("overview-columns"),
     ),
     page(
         "themes",
-        "BARAS has over 25 themes. Ctrl+[ and Ctrl+] cycle through them from any page, and Ctrl+\\ switches between dark and light.",
+        "BARAS has **over 25 themes**. **Ctrl+[** and **Ctrl+]** cycle through them from any page, and **Ctrl+\\** switches between dark and light.",
         MainTab::Settings,
         Some("theme"),
     ),
+    plain(
+        "dynamic-timers",
+        "On **dynamic boss timers**, a **~** before the countdown means the time is approximate, and each box before zero is one 1.5s boss GCD the ability can come early by.",
+    ),
+    page(
+        "alacrity",
+        "Set your **alacrity** in the bolt menu of the status row: BARAS uses it to shorten cooldowns, procs, HOTs and DOTs to match the game.",
+        MainTab::Overlays,
+        Some("alacrity"),
+    ),
     page(
         "stream-mirror",
-        "Streaming? Overlay Streaming Source mirrors your overlays to a local web page you can add to OBS as a browser source.",
+        "Streaming? **Overlay Streaming Source** mirrors your overlays to a local web page you can add to OBS as a browser source.",
         MainTab::Settings,
         Some("web-overlay"),
     ),
     plain(
         "alert-countdown",
-        "In the Encounter Builder, set a timer's Alert On to Countdown and its alert counts down the last few seconds on screen, to one decimal.",
+        "For timers and effects, you can set **Alert On** to **Countdown** to show up to the last 10 seconds as a text countdown on the alerts overlay.",
     ),
     plain(
         "text-templates",
-        "A timer's display text and alert text in the Encounter Builder take {source} and {target}, so a bar can read \"Grenade on {target}\" with the player's name.",
+        "A timer's **display text and alert text** in the Encounter Builder can be templated with **{source}**, **{target}** and more. For example, an alert can read \"Grenade on {target}\" with the player's name.",
     ),
     view(
         "log-filter",
-        "The Combat Log filter understands AND, OR, NOT and parentheses, for example Kolto AND NOT (Probe OR Shell).",
+        "The **Combat Log filter** understands **AND**, **OR**, **NOT** and parentheses, for example **Kolto AND NOT (Probe OR Shell)**.",
         "Combat Log",
         Some("combat-log-filter"),
     ),
     view(
         "right-click-copy",
-        "Right-click a Combat Log row to copy its IDs or selected text, or filter to its source or target. Abilities and effects in Usage and Uptime copy their IDs the same way.",
+        "**Right-click** a Combat Log row to copy its IDs or selected text, or filter to its source or target. Abilities and effects in Usage and Uptime copy their IDs the same way.",
         "Combat Log",
         None,
     ),
     view(
         "tooltips",
-        "Hover over column headers, buttons and settings: most of them explain what they show or do.",
+        "Hover over column headers, buttons and settings: most of them have **tooltips** that explain what they show or do.",
         "Overview",
         None,
     ),
     plain(
         "keyboard",
-        "In Encounter Analysis, Up and Down step through the encounter list and the number keys switch views. Esc closes the top dialog, Ctrl+S saves an open editor.",
+        "In Encounter Analysis, **Up** and **Down** step through the encounter list and the number keys switch views. **Esc** closes the top dialog, **Ctrl+S** saves an open editor.",
     ),
     page(
         "log-management",
-        "Log Management lists every log you have, and can archive or clean up old ones for you on rules you set.",
+        "**Log Management** lists every log on disk, and can archive or clean up old ones based on rules you set.",
         MainTab::LogManagement,
         Some("log-rules-button"),
     ),
     overlays(
         "overlay-profiles",
-        "Overlay profiles save whole layouts, say one for raiding and one for PvP, and can switch on their own by character, instance, group size or role.",
+        "**Overlay profiles** save whole layouts, say one for raiding and one for PvP, and can switch on their own by character, instance, group size or role.",
         Some(SettingsSection::Profiles),
         None,
     ),
     overlays(
         "overlay-fps",
-        "Countdown Frame Rate in the overlay settings sets how often bars and icons redraw: raise it for smoother countdowns, lower it to save CPU.",
+        "**Countdown Frame Rate** in the overlay settings sets how often bars and icons redraw: raise it for smoother countdowns, lower it to save CPU.",
         Some(SettingsSection::Global),
         None,
     ),
     overlays(
+        "bar-lead-in",
+        "Too many bars? **Bar Lead-in** in the timer overlay settings can hold each bar back until it has a set number of seconds left.",
+        None,
+        Some("overlay-timers_a"),
+    ),
+    plain(
+        "timer-preferences",
+        "Changing a built-in timer's color, sound or text in the Encounter Builder saves a **preference**, so the timer still updates with the app. Timers with preferences have a gold dot.",
+    ),
+    page(
+        "op-timer",
+        "The **operation timer** starts on the first boss pull, or at the banner in the timed runs of R-4 Anomaly, Dxun and Gods, and stops on the final boss kill. The hourglass in the status row starts, pauses or resets it by hand.",
+        MainTab::Overlays,
+        Some("op-timer"),
+    ),
+    plain(
+        "log-browser-filter",
+        "The **log browser** (**L**) filter takes **nim**, **hm**, **sm**, **fp**, **pvp**, **arena**, **warzone** and **dc** besides names and dates. A comma means AND, as in **ToonName,Dxun**.",
+    ),
+    page(
+        "display-options",
+        "**Settings > Display** has UI scale, row density, fonts and a color vision mode that also recolors overlay text.",
+        MainTab::Settings,
+        Some("display"),
+    ),
+    plain(
+        "notes-tables",
+        "The Notes overlay renders **Markdown tables**: write **| a | b |** rows, with a **|---|** line under the first row to make it a header.",
+    ),
+    page(
+        "run-link",
+        "The gate icon beside an operation or flashpoint in the Encounter Analysis sidebar opens that run's **raid summary**: totals for each player over the raid, and a timeline of all pulls.",
+        MainTab::DataExplorer,
+        Some("run-link"),
+    ),
+    plain(
+        "instance-aware",
+        "Wiped on IP or Red? Don't worry. BARAS knows if you **reset the instance** (don't worry it won't tell anyone).",
+    ),
+    overlays(
+        "challenge-sizing",
+        "Some fights run several challenges at once. Set **Sized to Fit** and **Max Displayed** in the Challenges overlay settings to **reserve space** for them: cards keep one fixed size instead of stretching, shrinking or getting cut off, and move mode shows how a full overlay will look.",
+        None,
+        Some("overlay-challenges"),
+    ),
+    overlays(
         "ev-pylons",
-        "In Eternity Vault, the Notes overlay shows the full pylon keypad solution.",
+        "In Eternity Vault, the Notes overlay shows the full **pylon keypad solution**.",
         None,
         Some("overlay-notes"),
     ),
@@ -171,11 +226,7 @@ pub fn today() -> String {
 
 /// The tip to show today: none if one was already shown today or every tip is
 /// dismissed; otherwise the next undismissed one after the last shown, wrapping
-/// (Dev builds show one on every launch, dismissed or not, to review the list.)
 pub fn pick(state: &TipState, today: &str) -> Option<&'static Tip> {
-    if cfg!(debug_assertions) {
-        return Some(neighbour(state.last_tip.as_str(), true));
-    }
     if state.last_day == today {
         return None;
     }
@@ -186,7 +237,7 @@ pub fn pick(state: &TipState, today: &str) -> Option<&'static Tip> {
 }
 
 /// The tip after (or before) `id` in list order, wrapping; the first for an unknown id.
-/// The dev build's card steps through every tip with it.
+/// Review mode steps through every tip with it.
 pub fn neighbour(id: &str, forward: bool) -> &'static Tip {
     let n = TIPS.len();
     match TIPS.iter().position(|t| t.id == id) {

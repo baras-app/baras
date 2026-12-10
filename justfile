@@ -12,9 +12,10 @@ maps_repo := env("BARAS_MAPS_DIR", justfile_directory() / ".." / "baras-maps")
 tauri_dev := "cargo tauri dev"
 
 # Run the app with hot-reload against the dev config directory (the app finds the parse-worker next to its own exe in target/debug)
-dev:
+# Flags after `dev` go to the app: `just dev --review-tips` pages through every tip of the day
+dev *app_args:
   cargo build -p baras-parse-worker && \
-  cd app && BARAS_CONFIG_DIR="{{dev_config}}" BARAS_MAPS_DIR="{{maps_repo}}" DEBUG_LOGGING=1 {{tauri_dev}} 2>&1 | tee /tmp/baras.log
+  cd app && BARAS_CONFIG_DIR="{{dev_config}}" BARAS_MAPS_DIR="{{maps_repo}}" DEBUG_LOGGING=1 {{tauri_dev}} {{ if app_args == "" { "" } else { "-- -- " + app_args } }} 2>&1 | tee /tmp/baras.log
 
 # Same as `dev`, in a 1280x650 window: what a 1080p monitor at 150% display scaling gives the app (docs/ui-sizing.md)
 dev-small:
