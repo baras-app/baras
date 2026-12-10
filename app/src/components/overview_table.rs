@@ -134,6 +134,7 @@ pub fn OverviewTable(props: OverviewTableProps) -> Element {
                             if props.layout_state.is_some() {
                                 button {
                                     class: "overview-columns-btn",
+                                    "data-tip": "overview-columns",
                                     title: "Choose columns",
                                     onclick: move |_| menu_open.toggle(),
                                     i { class: "fa-solid fa-table-columns" }

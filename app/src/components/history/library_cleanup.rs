@@ -96,7 +96,12 @@ pub fn LibraryActions(
                 }
             }
             button { class: "btn btn-xs btn-ghost", title: "Cleanup rules, retention and startup scan live in Settings",
-                onclick: move |_| state.write().active_tab = MainTab::Settings,
+                "data-tip": "log-rules-button",
+                onclick: move |_| {
+                    state.write().active_tab = MainTab::Settings;
+                    // Root task: switching tabs unmounts this page
+                    dioxus::core::spawn_forever(crate::utils::reveal("log-rules"));
+                },
                 i { class: "fa-solid fa-sliders" } " Rules"
             }
         }

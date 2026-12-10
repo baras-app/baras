@@ -20,6 +20,7 @@ mod query;
 mod role;
 mod serde_defaults;
 mod timer_display;
+mod tips;
 mod ui_state;
 
 pub use appearance::*;
@@ -32,4 +33,5 @@ pub use overlay::*;
 pub use query::*;
 pub use role::Role;
 pub use timer_display::*;
+pub use tips::TipState;
 pub use ui_state::*;

@@ -546,7 +546,7 @@ pub fn LibraryTab(
                                                     class: "btn btn-xs btn-ghost",
                                                     title: "Open in Encounter Analysis",
                                                     disabled: opener.busy(),
-                                                    onclick: move |_| opener.open(path.clone(), None),
+                                                    onclick: move |_| opener.open_in_analysis(path.clone()),
                                                     i { class: "fa-solid fa-magnifying-glass-chart" }
                                                 }
                                             }

@@ -171,7 +171,7 @@ pub(super) fn SettingsPage(
                     "Minimize to tray on close"
                 }
                 p { class: "hint", "Closing the window hides BARAS to the tray instead of quitting." }
-                label { class: "settings-check",
+                label { class: "settings-check", "data-tip": "web-overlay",
                     input {
                         r#type: "checkbox",
                         checked: web_overlay_enabled(),
@@ -426,7 +426,7 @@ pub(super) fn SettingsPage(
                 LockoutResetSetting {}
             }
 
-            div { class: "settings-section",
+            div { class: "settings-section", "data-tip": "log-rules",
                 h4 { "Logs" }
                 CleanupRules {}
             }

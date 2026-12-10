@@ -976,6 +976,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                     // Search input (filter)
                     input {
                         class: "log-search",
+                        "data-tip": "combat-log-filter",
                         r#type: "text",
                         placeholder: "Filter by name, ability, or effect...",
                         title: "Matches source/target names, abilities, effects, and IDs.\nCombine with AND, OR, NOT and (parentheses).\nid:N pins an exact instance ID; src_id:N / tgt_id:N limit it to source or target.",

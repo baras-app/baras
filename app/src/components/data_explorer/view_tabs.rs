@@ -89,6 +89,8 @@ pub(super) fn view_tab_bar(ctx: ExplorerCtx) -> Element {
             for (mode, label) in tabs {
                 button {
                     class: if view_mode() == mode { "data-tab active" } else { "data-tab" },
+                    // Tip of the day's Show me clicks a view by its label
+                    "data-view": label,
                     onclick: move |_| {
                         if mode == ViewMode::CombatLog {
                             death_target_filter.set(None);

@@ -30,6 +30,8 @@ pub struct DisplaySettings {
     pub clock_12h: bool,
     /// Drop animations and transitions (also on whenever the system asks for it)
     pub reduce_motion: bool,
+    /// A tip of the day card when the app starts
+    pub show_tips: bool,
 }
 
 impl Default for DisplaySettings {
@@ -43,6 +45,7 @@ impl Default for DisplaySettings {
             density: Density::Standard,
             clock_12h: false,
             reduce_motion: false,
+            show_tips: true,
         }
     }
 }

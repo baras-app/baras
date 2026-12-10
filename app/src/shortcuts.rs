@@ -8,14 +8,14 @@
 //! ignored while typing, with a modifier held, or inside a
 //! `data-no-shortcuts` element (hotkey capture). The exceptions are Ctrl+S,
 //! which clicks the open editor form's `data-shortcut-save` button from
-//! anywhere, including its own fields, and Ctrl+[ / Ctrl+], which step
-//! through color themes.
+//! anywhere, including its own fields, Ctrl+[ / Ctrl+], which step
+//! through the dark or light color themes, and Ctrl+\, which switches between them.
 
 use dioxus::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
 use web_sys::{Document, HtmlElement, KeyboardEvent};
 
-use crate::theme::ThemeCtl;
+use crate::theme::{KeyStep, ThemeCtl};
 use crate::types::{MainTab, UiSessionState};
 
 /// Click-to-dismiss layers, which always sit above drawers
@@ -53,8 +53,14 @@ pub fn use_app_shortcuts(ui_state: Signal<UiSessionState>, theme: ThemeCtl) {
             }
             let target = e.target().and_then(|t| t.dyn_into::<HtmlElement>().ok());
             if e.ctrl_key() {
-                if let key @ ("[" | "]") = e.key().as_str() {
-                    theme.request_step(key == "]");
+                let step = match e.key().as_str() {
+                    "[" => Some(KeyStep::Prev),
+                    "]" => Some(KeyStep::Next),
+                    "\\" => Some(KeyStep::Flip),
+                    _ => None,
+                };
+                if let Some(step) = step {
+                    theme.request_step(step);
                     e.prevent_default();
                     return;
                 }

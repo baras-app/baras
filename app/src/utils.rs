@@ -65,3 +65,19 @@ pub fn color_to_hex(color: &Color) -> String {
 pub fn default_true() -> bool {
     true
 }
+
+/// Scroll the `data-tip="{anchor}"` element into view and outline it for a
+/// moment. Call right after switching tabs: it waits a frame for the render.
+pub async fn reveal(anchor: &str) {
+    gloo_timers::future::TimeoutFuture::new(100).await;
+    let Some(el) = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.query_selector(&format!("[data-tip=\"{anchor}\"]")).ok().flatten())
+    else {
+        return;
+    };
+    el.scroll_into_view();
+    let _ = el.class_list().add_1("tip-target");
+    gloo_timers::future::TimeoutFuture::new(2500).await;
+    let _ = el.class_list().remove_1("tip-target");
+}

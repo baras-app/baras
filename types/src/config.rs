@@ -136,6 +136,8 @@ pub struct AppConfig {
     /// The OneDrive note under the log folder setting was dismissed
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
     pub onedrive_note_dismissed: bool,
+    #[serde(default)]
+    pub tips: crate::TipState,
     #[serde(default = "default_true")]
     pub minimize_to_tray: bool,
     /// Agreed to downloading replay map images from the maps repository
@@ -332,6 +334,7 @@ impl AppConfig {
             archive_directory: None,
             archive_move_from: None,
             onedrive_note_dismissed: false,
+            tips: Default::default(),
             minimize_to_tray: false,
             replay_map_downloads: false,
             web_overlay_enabled: false,

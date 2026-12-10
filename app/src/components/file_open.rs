@@ -9,12 +9,14 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::toast::{ToastManager, ToastSeverity, use_toast};
+use crate::types::{MainTab, UiSessionState};
 
 #[derive(Clone, Copy)]
 pub struct FileOpener {
     /// Full path of the log being parsed, if any
     loading: Signal<Option<String>>,
     is_live_tailing: Signal<bool>,
+    ui_state: Signal<UiSessionState>,
     toast: ToastManager,
 }
 
@@ -48,7 +50,15 @@ impl FileOpener {
         });
     }
 
-    /// Restore an archived log into the log directory, then open it.
+    /// Open a whole log and go to Encounter Analysis, where the banner shows the parse.
+    /// (Opening one pull navigates once loaded, through the backend's `select-encounter`.)
+    pub fn open_in_analysis(&self, path: String) {
+        self.open(path, None);
+        let mut ui_state = self.ui_state;
+        ui_state.write().active_tab = MainTab::DataExplorer;
+    }
+
+    /// Restore an archived log into the log directory, then open it in Encounter Analysis.
     pub fn restore_and_open(&self, filename: String, encounter: Option<u64>) {
         let opener = *self;
         let mut loading = self.loading;
@@ -57,6 +67,7 @@ impl FileOpener {
             // Hold the buttons while the archive inflates; `open` takes over the banner
             loading.set(Some(filename.clone()));
             match api::restore_log(&filename).await {
+                Ok(path) if encounter.is_none() => opener.open_in_analysis(path),
                 Ok(path) => opener.open(path, encounter),
                 Err(err) => {
                     toast.show(format!("Restore failed: {err}"), ToastSeverity::Normal);
@@ -76,11 +87,12 @@ impl FileOpener {
     }
 }
 
-pub fn use_file_opener_provider(is_live_tailing: Signal<bool>) -> FileOpener {
+pub fn use_file_opener_provider(is_live_tailing: Signal<bool>, ui_state: Signal<UiSessionState>) -> FileOpener {
     let toast = use_toast();
     use_context_provider(|| FileOpener {
         loading: Signal::new_in_scope(None, ScopeId::ROOT),
         is_live_tailing,
+        ui_state,
         toast,
     })
 }

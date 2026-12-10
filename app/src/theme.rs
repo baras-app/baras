@@ -37,6 +37,8 @@ const SOFT: &str = "Soft";
 const CLASSICS: &str = "Editor Classics";
 
 pub const GROUPS: &[&str] = &[BARAS, FACTION, SOFT, CLASSICS];
+/// Picker sections, each listing `GROUPS` again: `(label, Theme::light)`
+pub const SCHEMES: &[(&str, bool)] = &[("Dark", false), ("Light", true)];
 
 /// The base theme: its tokens apply with no `data-theme` set
 pub const DEFAULT: &str = "dark";
@@ -44,7 +46,8 @@ pub const DEFAULT: &str = "dark";
 pub const AUTO: &str = "auto";
 pub const AUTO_LABEL: &str = "Auto (system)";
 
-/// Picker and cycle order, grouped by `GROUPS` (Auto comes first, before these)
+/// Picker and cycle order within each scheme, grouped by `GROUPS` (Auto is
+/// picker-only, listed first)
 pub const THEMES: &[Theme] = &[
     theme(DEFAULT, "Dark", BARAS, false),
     theme("light", "Light", BARAS, true),
@@ -138,12 +141,20 @@ pub struct ThemeCtl {
     rev: Signal<u32>,
     /// A step asked for from outside the component runtime (the keyboard
     /// listener), carried out by an effect that can spawn the save
-    step_request: Signal<Option<bool>>,
+    step_request: Signal<Option<KeyStep>>,
     toast: ToastManager,
     /// The last step's toast, replaced by the next so fast cycling doesn't stack them
     step_toast: Signal<Option<u32>>,
     /// When the last keyboard step was taken (`Date.now()` ms)
     last_step: Signal<f64>,
+}
+
+/// A theme shortcut: Ctrl+[ / Ctrl+] cycle, Ctrl+\ flips dark and light
+#[derive(Clone, Copy, PartialEq)]
+pub enum KeyStep {
+    Prev,
+    Next,
+    Flip,
 }
 
 /// Shortest gap between keyboard steps: every step redraws all charts and
@@ -167,9 +178,13 @@ pub fn use_theme() -> ThemeCtl {
     use_context_provider(|| ctl);
     let mut step_request = ctl.step_request;
     use_effect(move || {
-        if let Some(forward) = step_request() {
+        if let Some(key) = step_request() {
             step_request.set(None);
-            ctl.step(forward);
+            match key {
+                KeyStep::Prev => ctl.step(false),
+                KeyStep::Next => ctl.step(true),
+                KeyStep::Flip => ctl.flip(),
+            }
         }
     });
     use_hook(move || {
@@ -224,31 +239,59 @@ impl ThemeCtl {
         });
     }
 
-    /// `step` from a raw DOM listener (no component runtime to save from)
-    pub fn request_step(mut self, forward: bool) {
+    /// `step` or `flip` from a raw DOM listener (no component runtime to save from)
+    pub fn request_step(mut self, key: KeyStep) {
         let now = js_sys::Date::now();
         if now - *self.last_step.peek() < STEP_GAP_MS {
             return;
         }
         self.last_step.set(now);
-        self.step_request.set(Some(forward));
+        self.step_request.set(Some(key));
     }
 
-    /// Step through Auto then `THEMES`, wrapping, and toast the new name
-    pub fn step(mut self, forward: bool) {
-        let order: Vec<&'static str> = std::iter::once(AUTO).chain(THEMES.iter().map(|t| t.id)).collect();
+    /// Whether the page shows a light theme; reactive on the choice and, through
+    /// `rev`, on the system preference while Auto is chosen
+    pub fn is_light(self) -> bool {
+        (self.rev)();
+        is_light(shown((self.choice)()))
+    }
+
+    /// Step through the themes of the shown one's scheme, wrapping, so cycling
+    /// never flips between dark and light; toast the new name
+    pub fn step(self, forward: bool) {
+        let current = shown(*self.choice.peek());
+        let light = is_light(current);
+        let order: Vec<&'static str> = THEMES.iter().filter(|t| t.light == light).map(|t| t.id).collect();
         let n = order.len();
-        let i = order.iter().position(|id| *id == *self.choice.peek()).unwrap_or(0);
-        let next = order[if forward { (i + 1) % n } else { (i + n - 1) % n }];
-        self.set(next);
-        if let Some(id) = self.step_toast.take() {
-            self.toast.dismiss(id);
+        let i = order.iter().position(|id| *id == current).unwrap_or(0);
+        self.set_toasted(order[if forward { (i + 1) % n } else { (i + n - 1) % n }]);
+    }
+
+    /// Switch to the other scheme's base theme (Dark ↔ Light)
+    pub fn flip(self) {
+        let light = is_light(shown(*self.choice.peek()));
+        self.set_toasted(if light { DEFAULT } else { "light" });
+    }
+
+    /// Pick a scheme's base theme unless the shown one is already in it
+    pub fn set_scheme(self, light: bool) {
+        if is_light(shown(*self.choice.peek())) != light {
+            self.flip();
         }
-        let id = self.toast.show_id(
-            format!("Theme: {}  (Ctrl+[ / Ctrl+])", label(next)),
+    }
+
+    /// `set`, then toast the new name and shortcuts, replacing the last such toast
+    fn set_toasted(mut self, id: &'static str) {
+        self.set(id);
+        if let Some(t) = self.step_toast.take() {
+            self.toast.dismiss(t);
+        }
+        let other = if is_light(id) { "dark" } else { "light" };
+        let t = self.toast.show_id(
+            format!("Theme: {}  (Ctrl+[ / Ctrl+] · Ctrl+\\ for {other})", label(id)),
             ToastSeverity::Info,
         );
-        self.step_toast.set(Some(id));
+        self.step_toast.set(Some(t));
     }
 
     /// Write the choice to `<html>` and tell charts to redraw
@@ -259,17 +302,12 @@ impl ThemeCtl {
         else {
             return;
         };
-        let choice = *self.choice.peek();
-        let id = match choice {
-            AUTO if system_light_query().is_some_and(|q| q.matches()) => "light",
-            AUTO => DEFAULT,
-            _ => choice,
-        };
+        let id = shown(*self.choice.peek());
         let _ = match id {
             DEFAULT => root.remove_attribute("data-theme"),
             _ => root.set_attribute("data-theme", id),
         };
-        let _ = match find(id).is_some_and(|t| t.light) {
+        let _ = match is_light(id) {
             true => root.set_attribute("data-scheme", "light"),
             false => root.remove_attribute("data-scheme"),
         };
@@ -279,6 +317,19 @@ impl ThemeCtl {
         };
         *self.rev.write() += 1;
     }
+}
+
+/// The theme the page shows: Auto follows the system light/dark preference
+fn shown(choice: &'static str) -> &'static str {
+    match choice {
+        AUTO if system_light_query().is_some_and(|q| q.matches()) => "light",
+        AUTO => DEFAULT,
+        _ => choice,
+    }
+}
+
+fn is_light(id: &str) -> bool {
+    find(id).is_some_and(|t| t.light)
 }
 
 /// Persist a display choice, toasting on failure; true once it saved

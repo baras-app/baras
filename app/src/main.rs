@@ -4,6 +4,7 @@ mod components;
 mod display;
 mod shortcuts;
 mod theme;
+mod tips;
 mod types;
 mod utils;
 
