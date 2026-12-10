@@ -21,6 +21,8 @@ const DEFAULT_LOCKOUT: f64 = 1.5;
 const JITTER: f64 = 0.25;
 /// How late past its retry time a failed channel's recast still counts as the same turn
 const RETRY_SLACK: f64 = 3.0;
+/// The death of a channel's target counts this long after the channel: the hit that kills is logged late
+const TARGET_DEATH_SLACK: f64 = 0.5;
 /// Data cooldown meaning "never by itself": enabled only by another ability
 const SCRIPTED_CD: f64 = 1000.0;
 /// A timed stage step can run this far behind the logged pull start
@@ -819,14 +821,28 @@ impl NpcModel {
     /// cooldown starts and it is ready `retry` seconds after its start. The hold its cast set stays: the
     /// GlobalCooldown is set when the cast starts
     pub fn on_failed(&mut self, t: f64, ability_id: i64) -> bool {
-        let Some(&i) = self.by_id.get(&ability_id) else {
-            return false;
-        };
+        self.by_id
+            .get(&ability_id)
+            .copied()
+            .is_some_and(|i| self.fail(t, i, JITTER))
+    }
+
+    /// The player the NPC targeted when it last cast died: a cast whose cooldown comes from an effect
+    /// on its target fails with it. The shot's own kill is logged a moment after the channel ends
+    pub fn on_target_death(&mut self, t: f64) -> bool {
+        let mut failed = false;
+        for i in 0..self.abilities.len() {
+            failed |= self.src(i).fails_on_target_death && self.fail(t, i, TARGET_DEATH_SLACK);
+        }
+        failed
+    }
+
+    fn fail(&mut self, t: f64, i: usize, slack: f64) -> bool {
         let a = self.src(i);
         let (Some(retry), Some(start)) = (a.retry, self.last_cast[i]) else {
             return false;
         };
-        if t > start + a.cast + a.channel + JITTER || self.failed.is_some_and(|(j, _)| j == i) {
+        if t > start + a.cast + a.channel + slack || self.failed.is_some_and(|(j, _)| j == i) {
             return false;
         }
         let ready = start + retry;

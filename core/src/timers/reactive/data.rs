@@ -111,6 +111,9 @@ pub struct AbilityData {
     /// A logged cast inside its channel means the channel failed: its cooldown never starts and it is
     /// ready again this many seconds after its start (Huntmaster's Powershot Volley: 6.5)
     pub retry: Option<f64>,
+    /// Its cooldown is granted from an effect on its target: the target dying before the channel
+    /// lands fails it like a logged failure (Huntmaster's Penetrating Shot). Needs `retry`
+    pub fails_on_target_death: bool,
     pub min_range: f64,
     /// Aimed at an object or ally the script provides: predicted, never pushes
     pub needs_target: bool,
@@ -144,6 +147,7 @@ impl Default for AbilityData {
             end_gcd: 0.0,
             end_effect: None,
             retry: None,
+            fails_on_target_death: false,
             min_range: 0.0,
             needs_target: false,
             requires: None,
