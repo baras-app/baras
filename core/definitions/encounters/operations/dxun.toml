@@ -1280,6 +1280,7 @@ name = "Shotroll CS"
 display_text = "Shotroll"
 trigger = { type = "combat_start" }
 duration_secs = 48.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
 difficulties = ["veteran"]
@@ -1290,6 +1291,7 @@ name = "Primal Fear CS VM"
 display_text = "Primal Fear"
 trigger = { type = "combat_start" }
 duration_secs = 36.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["veteran"]
@@ -1300,6 +1302,7 @@ name = "Shotroll CS"
 display_text = "Shotroll"
 trigger = { type = "combat_start" }
 duration_secs = 55.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
 difficulties = ["master"]
@@ -1310,6 +1313,7 @@ name = "Penetrating Shot P3 VM"
 display_text = "Penetrating Shot"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
 duration_secs = 12.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
 difficulties = ["veteran"]
@@ -1330,6 +1334,7 @@ name = "Firestorm Grenade P3 VM"
 display_text = "Firestorm Grenade"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
 duration_secs = 16.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["veteran"]
@@ -1339,7 +1344,11 @@ id = "huntmaster_firestorm_grenade_p3"
 name = "Firestorm Grenade P3"
 display_text = "Firestorm Grenade"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 12.0
+duration_secs = 14.5
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
+conditions = [
+  { type = "not", condition = { type = "timer_time_remaining", timer_id = "huntmaster_firestorm_grenade", operator = "gt", value = 14.5 } },
+]
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["master"]
@@ -1350,6 +1359,7 @@ name = "Firestorm Grenade 1st"
 display_text = "Firestorm Grenade"
 trigger = { type = "combat_start" }
 duration_secs = 16.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["veteran", "master"]
@@ -1359,6 +1369,11 @@ id = "huntmaster_firestorm_grenade"
 name = "Firestorm Grenade"
 trigger = { type = "ability_cast", abilities = [4271559724236800] }
 duration_secs = 32.0
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4271405105414144, 4387871733579776] },
+  { type = "timer_started", timer_id = "huntmaster_firestorm_grenade_p3" },
+  { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } },
+] }
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["veteran", "master"]
@@ -1368,6 +1383,7 @@ id = "huntmaster_fortress"
 name = "Fortress"
 trigger = { type = "combat_start" }
 duration_secs = 78.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [106, 62, 5, 255]
 icon_ability_id = 4271405105414144
 difficulties = ["veteran", "master"]
@@ -1377,6 +1393,7 @@ id = "huntmaster_flying_fortress"
 name = "Flying Fortress"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
 duration_secs = 76.5
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [106, 62, 5, 255]
 icon_ability_id = 4271405105414144
 difficulties = ["veteran", "master"]
@@ -1387,6 +1404,7 @@ name = "Scat/PV/Pen"
 display_text = "PV OR Scatter OR Pen"
 trigger = { type = "ability_cast", abilities = [4387871733579776] }
 duration_secs = 25.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [175, 0, 0, 255]
 difficulties = ["veteran"]
 
@@ -1396,6 +1414,7 @@ name = "Powershot Volley 1st"
 display_text = "Powershot Volley"
 trigger = { type = "combat_start" }
 duration_secs = 8.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [0, 75, 150, 255]
 icon_ability_id = 4269773017841664
 difficulties = ["veteran"]
@@ -1405,6 +1424,7 @@ id = "huntmaster_powershot_volley"
 name = "Powershot Volley"
 trigger = { type = "ability_cast", abilities = [4269773017841664] }
 duration_secs = 53.1
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [26, 95, 180, 255]
 icon_ability_id = 4269773017841664
 difficulties = ["veteran"]
@@ -1415,6 +1435,7 @@ name = "Powershot/Scatter P3 VM"
 display_text = "P.Volley OR Scatter"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
 duration_secs = 48.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [175, 0, 0, 255]
 difficulties = ["veteran"]
 
@@ -1424,6 +1445,7 @@ name = "Egg Snipe P3"
 display_text = "Egg Snipe"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
 duration_secs = 29.5
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [255, 50, 255, 255]
 icon_ability_id = 4385986242936832
 difficulties = ["master"]
@@ -1434,6 +1456,7 @@ name = "Primal Fear P3"
 display_text = "Primal Fear"
 trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
 duration_secs = 34.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["veteran"]
@@ -1444,6 +1467,7 @@ name = "Egg Snipe 1st"
 display_text = "Egg Snipe"
 trigger = { type = "combat_start" }
 duration_secs = 37.5
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [255, 50, 255, 255]
 icon_ability_id = 4385986242936832
 difficulties = ["master"]
@@ -1454,6 +1478,7 @@ name = "Scatterblast 1st"
 display_text = "Scatterblast"
 trigger = { type = "combat_start" }
 duration_secs = 24.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [201, 197, 45, 255]
 icon_ability_id = 4335125240217600
 difficulties = ["veteran"]
@@ -1463,6 +1488,7 @@ id = "huntmaster_scatterblast"
 name = "Scatterblast"
 trigger = { type = "ability_cast", abilities = [4335125240217600] }
 duration_secs = 53.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [205, 200, 43, 255]
 icon_ability_id = 4335125240217600
 difficulties = ["veteran"]
@@ -1493,6 +1519,7 @@ name = "Penetrating Shot 1st"
 display_text = "Penetrating Shot"
 trigger = { type = "combat_start" }
 duration_secs = 20.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
 difficulties = ["veteran"]
@@ -1502,6 +1529,7 @@ id = "huntmaster_penetrating_shot"
 name = "Penetrating Shot"
 trigger = { type = "ability_cast", abilities = [4269777312808960] }
 duration_secs = 37.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
 difficulties = ["veteran"]
@@ -1512,6 +1540,7 @@ name = "Primal Fear VM"
 display_text = "Primal Fear"
 trigger = { type = "ability_cast", abilities = [4335425887928320] }
 duration_secs = 34.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
 difficulties = ["veteran"]
@@ -1522,6 +1551,7 @@ name = "Power/Scatter"
 display_text = "P.Volley OR Scatter"
 trigger = { type = "ability_cast", abilities = [4336065838055424] }
 duration_secs = 16.0
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
 color = [175, 0, 0, 255]
 difficulties = ["veteran"]
 
