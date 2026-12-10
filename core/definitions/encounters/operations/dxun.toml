@@ -118,7 +118,7 @@ trigger = { type = "effect_removed", effects = [
   4250076297822510,
 ], target = "local_player" }
 is_alert = true
-alert_text = "Flower buff expired"
+alert_text = "Flower Buff Expired"
 color = [25, 158, 229, 255]
 icon_ability_id = 4250076297822510
 difficulties = ["veteran", "master"]
@@ -334,7 +334,7 @@ can_be_refreshed = true
 id = "holding_pens_pursuit_target"
 name = "Pursuit Target"
 is_alert = true
-alert_text = "Droid is targeting you"
+alert_text = "Droid Is Targeting You"
 color = [255, 0, 51, 255]
 icon_ability_id = 4389430806708224
 difficulties = ["master"]
@@ -839,7 +839,7 @@ file = "mechanic-sounds/Scream.mp3"
 id = "trandos_inspiration_interrupt"
 name = "Inspirational Scream"
 is_alert = true
-alert_text = "Interrupt"
+alert_text = "Inspiration"
 trigger = { type = "ability_cast", abilities = [4377748495663104] }
 color = [0, 175, 255, 255]
 icon_ability_id = 4377748495663104
@@ -847,7 +847,7 @@ difficulties = ["master"]
 
 [boss.timer.audio]
 enabled = false
-file = "mechanic-sounds/Interrupt.mp3"
+file = "mechanic-sounds/Inspiration.mp3"
 
 [[boss.timer]]
 id = "trandos_crush_the_weak_cs"
@@ -882,6 +882,7 @@ file = "mechanic-sounds/CrushTheWeak.mp3"
 [[boss.timer]]
 id = "trandos_crush_after_strike"
 name = "Crush after Titax Strike"
+display_text = "Crush the Weak"
 trigger = { type = "ability_cast", abilities = [4256733497131008] }
 conditions = [{ type = "timer_time_remaining", timer_id = "trandos_crush_the_weak", operator = "lte", value = 5.0 }]
 moves_timer = ["trandos_crush_the_weak"]
@@ -1038,7 +1039,7 @@ file = "mechanic-sounds/CausticPlume.mp3"
 
 [[boss.timer]]
 id = "trandos_cleanse_hissy_tank"
-name = "Cleanse hissy tank"
+name = "Hissyphus Venom"
 is_alert = true
 alert_text = "{target} Venom"
 color = [0, 255, 150, 255]
@@ -1083,7 +1084,8 @@ file = "mechanic-sounds/Divebomb.mp3"
 
 [[boss.timer]]
 id = "trandos_irradiated_fire_blast_db"
-name = "Irradiated Fire Blast DB"
+name = "Irradiated Fire Blast after Divebomb"
+display_text = "Irradiated Fire Blast"
 trigger = { type = "ability_cast", abilities = [4381059915448320] }
 duration_secs = 12.5
 color = [224, 29, 31, 255]
@@ -1330,7 +1332,7 @@ difficulties = ["master"]
 
 [[boss.timer]]
 id = "huntmaster_p3_jump"
-name = "P3 jump"
+name = "P3 Jump"
 display_text = "Holdout Ends"
 trigger = { type = "ability_cast", abilities = [4277787426816000] }
 duration_secs = 43.0
@@ -1403,7 +1405,7 @@ difficulties = ["veteran", "master"]
 [[boss.timer]]
 id = "huntmaster_grenade"
 name = "Grenade"
-alert_text = "Grenade on You!"
+alert_text = "Grenade on You"
 is_alert = true
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
@@ -1963,7 +1965,7 @@ countdown_start = 5
 
 [[boss.timer]]
 id = "apex_vanguard_ultraviolence"
-name = "ULTRAVIOLENCE"
+name = "Ultraviolence"
 cancel_trigger = { type = "any_of", conditions = [
   { type = "timer_started", timer_id = "apex_vanguard_bl_hold" },
   { type = "phase_entered", phase_id = "apex_burn" },
@@ -2011,9 +2013,9 @@ countdown_start = 0
 
 [[boss.timer]]
 id = "apex_vanguard_zone"
-name = "Zone defense"
+name = "Zone Defense"
 audio = { enabled = false, file = "mechanic-sounds/ZoneDefense.mp3" }
-display_text = "Zone defense"
+display_text = "Zone Defense"
 duration_secs = 5.0
 color = [255, 255, 0, 255]
 icon_ability_id = 4333050771013632
@@ -2037,7 +2039,7 @@ effects = [4310493602775316]
 [[boss.timer]]
 id = "apex_vanguard_1st_rockets"
 name = "1st Rockets"
-display_text = "Rocket salvo"
+display_text = "Rocket Salvo"
 duration_secs = 16.0
 color = [250, 150, 0, 255]
 icon_ability_id = 4308741256118684
@@ -2056,7 +2058,7 @@ countdown_start = 0
 
 [[boss.timer]]
 id = "apex_vanguard_rockets"
-name = "Rocket salvo"
+name = "Rocket Salvo"
 duration_secs = 24.0
 color = [250, 150, 0, 255]
 icon_ability_id = 4308741256118684
@@ -2093,12 +2095,12 @@ phase_id = "apex_burn"
 
 [[boss.timer]]
 id = "apex_vanguard_rocket_after_photogenesis"
-name = "Rockets after photogenesis"
+name = "Rockets after Photogenesis"
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_entered", phase_id = "apex_burn" },
 ] }
-display_text = "Rocket salvo"
+display_text = "Rocket Salvo"
 duration_secs = 12.5
 color = [255, 150, 0, 255]
 icon_ability_id = 4308741256118684
@@ -2112,9 +2114,9 @@ abilities = [4297819154284544]
 
 [[boss.timer]]
 id = "apex_vanguard_rocket_after_volt"
-name = "Rockets after volt"
+name = "Rockets after Volt"
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-display_text = "Rocket salvo"
+display_text = "Rocket Salvo"
 duration_secs = 5.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4308741256118684
@@ -2153,9 +2155,9 @@ abilities = [4308741256118272]
 
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_zone"
-name = "Rockets after zone (not broken)"
+name = "Rockets after Zone (not Broken)"
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-display_text = "Rocket salvo"
+display_text = "Rocket Salvo"
 duration_secs = 23.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4308741256118684
@@ -2173,9 +2175,9 @@ effects = [4310493602775316, 4296758297362432]
 
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_broken_mass_or_zone"
-name = "Rockets after broken mass or zone"
+name = "Rockets after Broken Mass or Zone"
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-display_text = "Rocket salvo"
+display_text = "Rocket Salvo"
 duration_secs = 5.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4308741256118684
@@ -2249,10 +2251,10 @@ countdown_start = 0
 
 [[boss.timer]]
 id = "apex_vanguard_flares_crafted"
-name = "Flares crafted"
+name = "Flares Crafted"
 duration_secs = 45.0
 alert_on = "on_expire"
-alert_text = "Flares ready!"
+alert_text = "Flares Ready"
 color = [200, 0, 150, 255]
 icon_ability_id = 4296410405011456
 difficulties = ["story", "veteran", "master"]
@@ -2302,7 +2304,7 @@ countdown_start = 0
 
 [[boss.timer]]
 id = "apex_vanguard_last_ditch"
-name = "Last ditch"
+name = "Last Ditch"
 audio = { enabled = false, file = "mechanic-sounds/BurnPhase.mp3" }
 is_alert = true
 color = [200, 0, 0, 255]

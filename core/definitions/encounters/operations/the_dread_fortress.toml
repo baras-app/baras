@@ -1360,7 +1360,7 @@ file = "mechanic-sounds/MeleeAdds.mp3"
 # ─── Alerts ──────────────────────────────────────────────────────────────────
 [[boss.timer]]
 id = "corruptor_zero_mine_alert"
-name = "Concussion Mine on you"
+name = "Concussion Mine on You"
 is_alert = true
 alert_text = "Concussion Mine"
 trigger = { type = "effect_applied", effects = [3321882325549324, 3344271990063374, 3367035316732192], target = "local_player" }

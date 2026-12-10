@@ -302,7 +302,7 @@ audio = { enabled = false, file = "mechanic-sounds/Gravity.mp3" }
 
 [[boss.timer]]
 id = "sword_squadron_gravity_dmg"
-name = "Gravity dmg"
+name = "Gravity Damage"
 display_text = "Gravity Bomb"
 trigger = { type = "effect_applied", effects = [3519626914824192] }
 duration_secs = 4.0
@@ -312,7 +312,7 @@ difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "sword_squadron_rapid_fire"
-name = "Rapid fire"
+name = "Rapid Fire"
 note = "Earliest possible cast. Often delayed by other abilities."
 trigger = { type = "ability_cast", abilities = [3448046989869056] }
 cancel_trigger = { type = "entity_death", selector = [3468765912104960, 3468774502039552, 3447789291831296] }
@@ -325,7 +325,7 @@ difficulties = ["veteran"]
 audio = { enabled = false, file = "mechanic-sounds/RapidFire.mp3" }
 
 [[boss.timer]]
-id = "sword_squadron_grenade Explodes"
+id = "sword_squadron_grenade_explodes"
 name = "Grenade Explodes"
 trigger = { type = "effect_applied", effects = [3448055579803648], target = "local_player" }
 duration_secs = 7.0
@@ -1287,7 +1287,7 @@ offset = 3
 # (`not ... gte 0.01`: timer_time_remaining on a stopped timer is false, not 0.0)
 [[boss.timer]]
 id = "rev_push_p4_fb"
-name = "Push (Floor 3 1st, revived)"
+name = "Push (Floor 3 1st, Revived)"
 display_text = "Push"
 trigger = { type = "effect_applied", effects = [3443275281203200] }
 duration_secs = 3.5

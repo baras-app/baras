@@ -529,7 +529,7 @@ trigger = { type = "target_set", selector = [
   "Ball Lightning",
 ], target = "local_player" }
 is_alert = true
-alert_text = "Ball Lightning Targeting You!"
+alert_text = "Ball Lightning Targeting You"
 color = [224, 176, 33, 255]
 icon_ability_id = 2523203092086784
 difficulties = ["veteran"]

@@ -418,10 +418,10 @@ difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "titan6_huge_grenade_on_you"
-name = "Huge Grenade explosion"
+name = "Huge Grenade Explosion"
 duration_secs = 7.0
 alert_on = "on_apply"
-alert_text = "Huge grenade on you"
+alert_text = "Huge Grenade on You"
 color = [255, 200, 0, 255]
 icon_ability_id = 3064205762625536
 difficulties = ["veteran", "master"]
@@ -899,7 +899,7 @@ difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "olok_the_shadow_flashbang_2"
-name = "Flashbang_"
+name = "Flashbang 2"
 display_text = "Flashbang"
 trigger = { type = "ability_cast", abilities = [3131215842377728] }
 duration_secs = 40.0
@@ -1548,7 +1548,7 @@ timer_id = "Styrak_k_st_lmf_end_16m"
 
 [[boss.timer]]
 id = "Styrak_k_p2_cnd"
-name = "Styrak comes down"
+name = "Styrak Comes Down"
 duration_secs = 7.0
 color = [255, 0, 0, 255]
 icon_ability_id = 3218004246528000
@@ -2245,8 +2245,8 @@ phase_id = "Styrak_k_p2_stk"
 
 [[boss.timer]]
 id = "Styrak_k_st_thb_t_2nd_mm"
-name = "Thundering Blast"
-display_text = "Thundering Blast 2nd NiM"
+name = "Thundering Blast 2nd NiM"
+display_text = "Thundering Blast"
 duration_secs = 6.0
 color = [146, 48, 181, 255]
 icon_ability_id = 3142262498263040

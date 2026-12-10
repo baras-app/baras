@@ -784,7 +784,7 @@ difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "op_ix_core_under_10"
-name = "Core under 10%"
+name = "Core Under 10%"
 alert_text = "Core Sub-10%"
 is_alert = true
 color = [255, 128, 0, 255]
@@ -830,7 +830,7 @@ trigger = { type = "any_of", conditions = [
   ] },
 ] }
 is_alert = true
-alert_text = "Adds Incoming!"
+alert_text = "Adds Incoming"
 difficulties = ["veteran", "master"]
 
 [boss.timer.audio]
@@ -1129,7 +1129,7 @@ id = "kephess_cascade_jump"
 name = "Cascade Jump"
 trigger = { type = "phase_entered", phase_id = "kephess_cascade" }
 is_alert = true
-alert_text = "Cascade Jump!"
+alert_text = "Cascade Jump"
 color = [219, 29, 28, 255]
 difficulties = ["veteran", "master"]
 
@@ -1203,7 +1203,7 @@ file = "mechanic-sounds/Nanites.mp3"
 id = "kephess_jump_mm"
 name = "Jump"
 is_alert = true
-alert_text = "Jump!"
+alert_text = "Jump"
 color = [220, 34, 26, 255]
 difficulties = ["master"]
 trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 1 }
@@ -1216,7 +1216,7 @@ file = "mechanic-sounds/Jump.mp3"
 id = "kephess_jump_vm"
 name = "Jump"
 is_alert = true
-alert_text = "Jump!"
+alert_text = "Jump"
 color = [220, 34, 26, 255]
 difficulties = ["veteran"]
 trigger = { type = "any_of", conditions = [
@@ -1279,7 +1279,7 @@ trigger = { type = "effect_applied", effects = [
   3012696219844866,
 ], target = "local_player" }
 is_alert = true
-alert_text = "Targeted by boss!"
+alert_text = "Targeted by Boss"
 color = [217, 76, 30, 255]
 
 [[boss.timer]]
@@ -1296,7 +1296,7 @@ trigger = { type = "ability_cast", abilities = [3012674745008128, 30126833349427
 id = "kephess_sphere_target"
 name = "Targeted by Sphere"
 is_alert = true
-alert_text = "Targeted by sphere!"
+alert_text = "Targeted by Sphere"
 icon_ability_id = 3012825068863746
 color = [195, 30, 222, 255]
 
@@ -1317,7 +1317,7 @@ trigger = { type = "effect_removed", effects = [
   3012601730564367,
 ], target = "local_player" }
 is_alert = true
-alert_text = "Nanites dropped!"
+alert_text = "Nanites Dropped"
 color = [34, 190, 28, 255]
 icon_ability_id = 3012588845662208
 difficulties = ["veteran", "master"]

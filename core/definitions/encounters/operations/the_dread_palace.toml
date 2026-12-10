@@ -3166,7 +3166,7 @@ value = 1
 
 [[boss.timer]]
 id = "dread_council_p3_t"
-name = "Masters Returns"
+name = "Masters Return"
 display_text = "Masters Return"
 duration_secs = 150.0
 color = [50, 200, 50, 255]

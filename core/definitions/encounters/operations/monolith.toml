@@ -287,7 +287,7 @@ target = "any"
 
 [[boss.timer]]
 id = "monolith_not_red"
-name = "Not Red"
+name = "Red Energy"
 duration_secs = 30.0
 is_alert = true
 color = [255, 0, 0, 255]
@@ -309,7 +309,7 @@ value = 1
 
 [[boss.timer]]
 id = "monolith_not_purple"
-name = "Not Purple"
+name = "Purple Energy"
 duration_secs = 30.0
 is_alert = true
 color = [166, 0, 255, 255]
@@ -331,7 +331,7 @@ value = 1
 
 [[boss.timer]]
 id = "monolith_not_green"
-name = "Not Green"
+name = "Green Energy"
 duration_secs = 30.0
 is_alert = true
 color = [50, 200, 50, 255]
@@ -353,7 +353,7 @@ value = 1
 
 [[boss.timer]]
 id = "monolith_not_yellow"
-name = "Not Yellow"
+name = "Yellow Energy"
 duration_secs = 30.0
 is_alert = true
 color = [240, 227, 86, 255]
@@ -390,7 +390,7 @@ value = 3
 
 [[boss.timer]]
 id = "monolith_cursed"
-name = "No Heal"
+name = "Curse of the Monolith"
 duration_secs = 30.0
 is_alert = true
 color = [187, 0, 255, 255]
@@ -406,7 +406,7 @@ target = "local_player"
 
 [[boss.timer]]
 id = "monolith_kite"
-name = "Kite"
+name = "Lingering Destruction"
 duration_secs = 30.0
 is_alert = true
 color = [255, 128, 0, 255]

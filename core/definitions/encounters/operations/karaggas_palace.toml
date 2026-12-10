@@ -83,7 +83,7 @@ name = "Injured"
 trigger = { type = "effect_applied", effects = [2624594385043717, 2468291935207682, 2624658809553157, 2624718939095301], target = "local_player" }
 duration_secs = 10.0
 is_alert = true
-alert_text = "Injured: avoid Swipe"
+alert_text = "Injured"
 color = [224, 29, 29, 255]
 icon_ability_id = 2624594385043456
 
