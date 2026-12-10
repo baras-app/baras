@@ -202,6 +202,14 @@ release:
   gh workflow run build.yml --ref master -f release=true
   echo "✓ Release v$VERSION started; follow it with: gh run watch"
 
+# List site pages to review since the last release (report only; site repo: BARAS_SITE_DIR or ../baras-app.github.io)
+site-check *since:
+  python3 scripts/site_check.py check {{since}}
+
+# Copy changelogs/ into the site repo (no commit)
+site-changelogs:
+  python3 scripts/site_check.py changelogs
+
 # Build the current branch in CI without releasing (args pass to gh, e.g. -f build_macos=false)
 ci-build *args:
   gh workflow run build.yml --ref "$(git branch --show-current)" {{args}}
