@@ -17,7 +17,7 @@ fn gcd_dividers(zone: f32, cell: f32) -> impl Iterator<Item = f32> {
         .filter(move |&d| d < zone - 0.5)
 }
 
-/// An X of half-size `half` centred on (`cx`, `cy`), drawn as small diamonds along both diagonals
+/// An X of half-size `half` centered on (`cx`, `cy`), drawn as small diamonds along both diagonals
 fn draw_cross(frame: &mut OverlayFrame, cx: f32, cy: f32, half: f32, scale: f32, color: Color) {
     let dot = 1.2 * scale;
     let steps = (half * 2.0 / (dot * 0.6)).ceil() as i32;
@@ -68,6 +68,10 @@ pub fn draw_icon_placeholder(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h
     );
 }
 
+/// How dark, and how opaque, a tinted track is relative to its bar's fill
+const TRACK_DARKEN: f32 = 0.7;
+const TRACK_ALPHA: f32 = 0.75;
+
 /// How much the trailing edge of a gradient fill is darkened relative to the base
 /// color, used as the default when no explicit intensity is set.
 pub const GRADIENT_DARKEN: f32 = 0.32;
@@ -114,9 +118,9 @@ pub struct ProgressBar {
     /// How strongly the gradient darkens the leading edge (0.0 = flat).
     /// Defaults to `GRADIENT_DARKEN`.
     pub gradient_intensity: f32,
-    /// Outlined zone from the left edge: (share of the bar, share of one GCD cell, outline colour)
+    /// Outlined zone from the left edge: (share of the bar, share of one GCD cell, outline color)
     pub window: Option<(f32, f32, Color)>,
-    /// An X in this colour where the right text goes (a timer's time left)
+    /// An X in this color where the right text goes (a timer's time left)
     pub cross: Option<Color>,
 }
 
@@ -260,7 +264,17 @@ impl ProgressBar {
         darken: f32,
     ) {
         if self.gradient {
-            frame.fill_rounded_rect_gradient(x, y, w, h, radius, grad_x0, grad_x1, darken_color(color, darken), color);
+            frame.fill_rounded_rect_gradient(
+                x,
+                y,
+                w,
+                h,
+                radius,
+                (grad_x0, y),
+                (grad_x1, y),
+                darken_color(color, darken),
+                color,
+            );
         } else {
             frame.fill_rounded_rect(x, y, w, h, radius, color);
         }
@@ -277,15 +291,29 @@ impl ProgressBar {
         font_size: f32,
         radius: f32,
     ) {
-        // Draw background
-        frame.fill_rounded_rect(x, y, width, height, radius, self.bg_color);
+        // A style-wide bar color replaces this bar's own fill and split colors
+        let style_fill = frame.bar_color();
+        let fill_color = style_fill.unwrap_or(self.fill_color);
+
+        // Draw background: a dark shade of the fill when the style tints tracks
+        let bg_color = if frame.style().bar_track_tint {
+            let mut track = darken_color(fill_color, TRACK_DARKEN);
+            track.set_alpha(TRACK_ALPHA);
+            track
+        } else {
+            self.bg_color
+        };
+        frame.fill_rounded_rect(x, y, width, height, radius, bg_color);
 
         // Draw fill (with optional split for primary/secondary visualization)
         let fill_width = width * self.progress;
         if fill_width > 0.0 {
             if let Some(primary_fraction) = self.split_progress {
                 // Split bar: draw full fill as secondary color, then primary on top
-                let secondary_color = self.split_color.unwrap_or_else(|| lighten_color(self.fill_color, 0.4));
+                let secondary_color = self
+                    .split_color
+                    .filter(|_| style_fill.is_none())
+                    .unwrap_or_else(|| lighten_color(fill_color, 0.4));
                 let primary_width = fill_width * primary_fraction;
 
                 // Secondary fills the full width (so outer corners stay rounded),
@@ -307,12 +335,42 @@ impl ProgressBar {
 
                 // Draw primary segment on top (covers the secondary's left/padded region)
                 if primary_width > 0.0 {
-                    self.draw_fill(frame, x, y, primary_width, height, radius, self.fill_color);
+                    self.draw_fill(frame, x, y, primary_width, height, radius, fill_color);
                 }
             } else {
                 // Normal single-color fill
-                self.draw_fill(frame, x, y, fill_width, height, radius, self.fill_color);
+                self.draw_fill(frame, x, y, fill_width, height, radius, fill_color);
             }
+        }
+
+        let shine = frame.style().bar_shine.clamp(0.0, 1.0);
+        if shine > 0.0 && fill_width > 0.0 {
+            let top = Color::from_rgba(1.0, 1.0, 1.0, shine * 0.5).unwrap_or(fill_color);
+            let clear = Color::from_rgba(1.0, 1.0, 1.0, 0.0).unwrap_or(fill_color);
+            frame.fill_rounded_rect_gradient(
+                x,
+                y,
+                fill_width,
+                height,
+                radius,
+                (x, y),
+                (x, y + height * 0.6),
+                top,
+                clear,
+            );
+        }
+
+        if let Some((outline, color)) = frame.bar_outline() {
+            let inset = outline / 2.0;
+            frame.stroke_rounded_rect(
+                x + inset,
+                y + inset,
+                width - outline,
+                height - outline,
+                (radius - inset).max(0.0),
+                outline,
+                color,
+            );
         }
 
         let scale = frame.scale_factor();

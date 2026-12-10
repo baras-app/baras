@@ -102,7 +102,7 @@ pub struct OverlaySettings {
     /// When true, metric overlay backgrounds shrink to fit content
     #[serde(default)]
     pub metric_dynamic_background: bool,
-    /// When true, show grey background bar behind each player's fill bar
+    /// When true, show gray background bar behind each player's fill bar
     #[serde(default)]
     pub metric_show_background_bar: bool,
     /// Content opacity of every metric overlay; `None` follows the global
@@ -291,7 +291,7 @@ impl Default for OverlaySettings {
 }
 
 /// Metric overlay config keys
-const METRIC_KEYS: [&str; 11] = [
+pub(crate) const METRIC_KEYS: [&str; 11] = [
     "dps",
     "edps",
     "bossdps",

@@ -70,6 +70,12 @@ pub fn yellow() -> Color {
     Color::from_rgba8(255, 255, 0, 255)
 }
 
+/// Darkening band behind overlay titles
+#[inline]
+pub fn header_band() -> Color {
+    Color::from_rgba8(0, 0, 0, 110)
+}
+
 /// DPS metric background
 #[inline]
 pub fn dps_bar_bg() -> Color {
@@ -243,7 +249,7 @@ pub fn raid_name_provisional() -> Color {
 }
 
 /// Name backed by a log player. Plain white — the default state carries no
-/// colour signal; only provisional names are tinted.
+/// color signal; only provisional names are tinted.
 #[inline]
 pub fn raid_name_confirmed() -> Color {
     Color::from_rgba8(255, 255, 255, 255)

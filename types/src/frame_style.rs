@@ -9,12 +9,13 @@ use crate::Color;
 
 pub const MAX_CORNER_RADIUS: f32 = 16.0;
 pub const MAX_BORDER_WIDTH: f32 = 4.0;
+pub const MAX_BORDER_GLOW: f32 = 8.0;
 
 /// Fully resolved style an overlay frame draws with
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FrameStyle {
-    /// Background fill; its alpha is ignored in favour of `opacity`
+    /// Background fill; its alpha is ignored in favor of `opacity`
     pub background_color: Color,
     /// Background alpha (0-255)
     pub opacity: u8,
@@ -29,18 +30,43 @@ pub struct FrameStyle {
     /// Corner radius of the bars inside element overlays (boss HP, timers,
     /// effects/cooldowns/DoTs bar mode) at base size
     pub element_radius: f32,
+    /// Vertical background shading (0.0 = flat): lighter top, darker bottom
+    pub background_gradient: f32,
+    /// Width in pixels of a glow inside the border, in the border color; 0 = none
+    pub border_glow: f32,
+    /// Outline width in pixels around every bar, in the border color; 0 = none
+    pub bar_outline: f32,
+    /// One fill color for every bar, replacing each bar's own; `None` = off
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_color: Option<Color>,
+    /// Draw each bar's empty part as a dark shade of its fill color
+    pub bar_track_tint: bool,
+    /// Strength of a light sheen across the top of bar fills (0.0 = none)
+    pub bar_shine: f32,
+    /// Center overlay titles
+    pub title_centered: bool,
+    /// Put overlay titles on a darker band instead of over an underline
+    pub title_band: bool,
 }
 
 impl Default for FrameStyle {
     fn default() -> Self {
         Self {
             background_color: [30, 30, 30, 255],
-            opacity: 180,
+            opacity: 80,
             content_opacity: 255,
             border_color: [128, 128, 128, 255],
             border_width: 0.0,
             corner_radius: 6.0,
             element_radius: 2.0,
+            background_gradient: 0.0,
+            border_glow: 0.0,
+            bar_outline: 0.0,
+            bar_color: None,
+            bar_track_tint: false,
+            bar_shine: 0.0,
+            title_centered: false,
+            title_band: false,
         }
     }
 }
@@ -64,6 +90,12 @@ pub struct FrameStyleOverride {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub element_radius: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub background_gradient: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub border_glow: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_outline: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub font_family: Option<String>,
 }
 
@@ -83,6 +115,10 @@ impl FrameStyle {
             border_width: o.border_width.unwrap_or(self.border_width),
             corner_radius: o.corner_radius.unwrap_or(self.corner_radius),
             element_radius: o.element_radius.unwrap_or(self.element_radius),
+            background_gradient: o.background_gradient.unwrap_or(self.background_gradient),
+            border_glow: o.border_glow.unwrap_or(self.border_glow),
+            bar_outline: o.bar_outline.unwrap_or(self.bar_outline),
+            ..self
         }
     }
 }

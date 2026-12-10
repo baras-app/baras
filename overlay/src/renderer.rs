@@ -436,8 +436,8 @@ impl Renderer {
         w: f32,
         h: f32,
         radius: f32,
-        grad_x0: f32,
-        grad_x1: f32,
+        grad_from: (f32, f32),
+        grad_to: (f32, f32),
         start_color: Color,
         end_color: Color,
     ) {
@@ -458,8 +458,8 @@ impl Renderer {
             ..Default::default()
         };
         match LinearGradient::new(
-            Point::from_xy(grad_x0, y),
-            Point::from_xy(grad_x1, y),
+            Point::from_xy(grad_from.0, grad_from.1),
+            Point::from_xy(grad_to.0, grad_to.1),
             vec![GradientStop::new(0.0, start_color), GradientStop::new(1.0, end_color)],
             SpreadMode::Pad,
             Transform::identity(),

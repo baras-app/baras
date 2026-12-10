@@ -150,8 +150,8 @@ impl OverlayWindow {
         }
     }
 
-    /// Draw a filled rounded rectangle with a horizontal linear gradient.
-    /// `grad_x0`/`grad_x1` set the gradient span independently of the rect.
+    /// Draw a filled rounded rectangle with a linear gradient running from
+    /// `grad_from` to `grad_to`, independently of the rect.
     pub fn fill_rounded_rect_gradient(
         &mut self,
         x: f32,
@@ -159,8 +159,8 @@ impl OverlayWindow {
         w: f32,
         h: f32,
         radius: f32,
-        grad_x0: f32,
-        grad_x1: f32,
+        grad_from: (f32, f32),
+        grad_to: (f32, f32),
         start_color: Color,
         end_color: Color,
     ) {
@@ -176,8 +176,8 @@ impl OverlayWindow {
                 w,
                 h,
                 radius,
-                grad_x0,
-                grad_x1,
+                grad_from,
+                grad_to,
                 start_color,
                 end_color,
             );
