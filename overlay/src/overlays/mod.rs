@@ -97,7 +97,7 @@ use baras_core::context::{
     AlertsOverlayConfig, BossHealthConfig, ChallengeOverlayConfig, OverlayAppearanceConfig, PersonalOverlayConfig,
     TimerOverlayConfig,
 };
-use baras_types::{ClassColorConfig, ClassIconMode};
+use baras_types::{ClassColorConfig, ClassIconMode, MetricOptions};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data Types
@@ -178,8 +178,15 @@ pub enum OverlayConfigUpdate {
     TimersA(TimerOverlayConfig, bool),
     /// Config for timer B overlay (+ european)
     TimersB(TimerOverlayConfig, bool),
-    /// Config for challenge overlay (+ european, class icon mode)
-    Challenge(ChallengeOverlayConfig, bool, ClassIconMode),
+    /// Config for challenge overlay: card layout, shared metric appearance (spacing
+    /// and radius resolved) and options, class colors, european
+    Challenge(
+        ChallengeOverlayConfig,
+        OverlayAppearanceConfig,
+        MetricOptions,
+        ClassColorConfig,
+        bool,
+    ),
     /// Config for alerts overlay (+ european)
     Alerts(AlertsOverlayConfig, bool),
     /// Config for Effects A overlay (+ european)

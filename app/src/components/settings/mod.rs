@@ -165,7 +165,8 @@ pub fn SettingsPanel(
     let mut toast = use_toast();
 
     let tab = selected_tab();
-    let is_metric_tab = MetricType::all().iter().any(|t| t.config_key() == tab);
+    // Challenges draw metric bars, so they follow the shared metric options too
+    let is_metric_tab = tab == "challenges" || MetricType::all().iter().any(|t| t.config_key() == tab);
     let showing_overlays = section() == SettingsSection::Overlays;
     let overlay_groups = overlay_groups();
     // Captured by the footer's reset button

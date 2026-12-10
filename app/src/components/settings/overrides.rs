@@ -39,7 +39,8 @@ pub fn OverridesSection(
                 FrameOverrideRows { draft, tab_key }
                 if is_metric {
                     h5 { class: "override-group", "Metric Overlays" }
-                    MetricOverrideRows { draft, tab_key }
+                    // Challenge cards have their own stacking and list only contributors
+                    MetricOverrideRows { draft, tab_key, list_rows: key != "challenges" }
                 }
             }
         }

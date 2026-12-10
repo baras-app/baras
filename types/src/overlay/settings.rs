@@ -404,12 +404,17 @@ impl OverlaySettings {
                 .round()
                 .min(MAX_BAR_GAP)
         };
-        let challenge_ratio = self.challenge_overlay.legacy_bar_spacing_ratio.take().unwrap_or(0.2);
-        if self.challenge_overlay.bar_gap < 0.0 {
+        let legacy = &mut self.challenge_overlay.legacy;
+        let challenge_ratio = legacy.bar_spacing_ratio.take().unwrap_or(0.2);
+        if legacy.bar_gap.is_some_and(|g| g < 0.0) {
             /// Challenge bar height at 100% scale
             const CHALLENGE_BAR_HEIGHT: f32 = 18.0;
             let scale = self.list_scale("challenges").unwrap_or(1.0);
-            self.challenge_overlay.bar_gap = gap(challenge_ratio * CHALLENGE_BAR_HEIGHT / BASE_BAR_HEIGHT, 1.0, scale);
+            self.challenge_overlay.legacy.bar_gap = Some(gap(
+                challenge_ratio * CHALLENGE_BAR_HEIGHT / BASE_BAR_HEIGHT,
+                1.0,
+                scale,
+            ));
         }
 
         let ratio = self.legacy_metric_bar_spacing.take().unwrap_or(0.2);
@@ -442,6 +447,34 @@ impl OverlaySettings {
         }
     }
 
+    /// Move the challenge overlay's own bar style into its shared metric
+    /// appearance: plain fields directly, the options shared by metric overlays
+    /// as overrides where they differ from the global value
+    fn migrate_challenge_style(&mut self) {
+        let legacy = std::mem::take(&mut self.challenge_overlay.legacy);
+        if legacy.font_color.is_none() && legacy.bar_gap.is_none() {
+            return;
+        }
+        let differs = |v: Option<bool>, global: bool| v.filter(|&v| v != global);
+        let overrides = MetricOverrides {
+            font_scale: legacy.font_scale.filter(|&v| v != self.metric_font_scale),
+            dynamic_background: differs(legacy.dynamic_background, self.metric_dynamic_background),
+            show_background_bar: differs(legacy.show_background_bar, self.metric_show_background_bar),
+            ..Default::default()
+        };
+        let a = self
+            .appearances
+            .entry("challenges".to_string())
+            .or_insert_with(|| OverlayAppearanceConfig::default_for_type("challenges"));
+        a.font_color = legacy.font_color.unwrap_or(a.font_color);
+        a.bar_color = legacy.default_bar_color.unwrap_or(a.bar_color);
+        a.show_footer = legacy.show_footer.unwrap_or(a.show_footer);
+        a.show_duration = legacy.show_duration.unwrap_or(a.show_duration);
+        a.bar_gradient = legacy.bar_gradient.unwrap_or(a.bar_gradient);
+        a.bar_gap = legacy.bar_gap.filter(|&g| g != self.metric_bar_gap);
+        a.overrides = overrides;
+    }
+
     /// Move the old per-overlay `*_opacity` fields into `frame_overrides`, old
     /// bar spacing fractions into pixel gaps, and the old metric column toggles
     /// into templates; freeze list overlay scales.
@@ -449,6 +482,7 @@ impl OverlaySettings {
     pub fn migrate_legacy(&mut self) {
         self.freeze_list_scales();
         self.migrate_bar_gaps();
+        self.migrate_challenge_style();
         for a in self
             .appearances
             .values_mut()
@@ -519,7 +553,7 @@ impl OverlaySettings {
     pub fn frame_style_for(&self, overlay_type: &str) -> FrameStyle {
         let mut style = self.frame_style;
         if let Some(opacity) = self.metric_content_opacity
-            && METRIC_KEYS.contains(&overlay_type)
+            && (METRIC_KEYS.contains(&overlay_type) || overlay_type == "challenges")
         {
             style.content_opacity = opacity;
         }
@@ -549,5 +583,62 @@ impl OverlaySettings {
             .iter()
             .filter_map(|(k, &v)| if v { Some(k.clone()) } else { None })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod challenge_style_tests {
+    use super::*;
+
+    const OLD: &str = r#"
+[challenge_overlay]
+font_color = [200, 200, 200, 255]
+default_bar_color = [180, 50, 50, 255]
+show_footer = false
+show_duration = true
+max_display = 3
+layout = "horizontal"
+show_background_bar = true
+font_scale = 1.0
+dynamic_background = false
+bar_gradient = false
+bar_gap = 6.0
+visible_challenges = 2
+stack_from_end = true
+"#;
+
+    #[test]
+    fn old_challenge_style_moves_to_shared_appearance() {
+        let mut s: OverlaySettings = toml::from_str(OLD).unwrap();
+        s.migrate_legacy();
+
+        let c = &s.challenge_overlay;
+        assert_eq!((c.max_display, c.visible_challenges, c.stack_from_end), (3, 2, true));
+        let a = &s.appearances["challenges"];
+        assert_eq!(a.font_color, [200, 200, 200, 255]);
+        assert_eq!(a.bar_color, [180, 50, 50, 255]);
+        assert!(!a.show_footer && a.show_duration && !a.bar_gradient);
+        assert_eq!(a.bar_gap, Some(6.0));
+        // Only values that differ from the global metric options become overrides
+        assert_eq!(a.overrides.show_background_bar, Some(true));
+        assert_eq!((a.overrides.font_scale, a.overrides.dynamic_background), (None, None));
+
+        // Legacy fields are never written back, so a second load changes nothing
+        let saved = toml::to_string(&s).unwrap();
+        let section = saved
+            .split("[challenge_overlay]")
+            .nth(1)
+            .unwrap()
+            .split("\n[")
+            .next()
+            .unwrap();
+        assert!(
+            !section.contains("bar_color") && !section.contains("font_scale"),
+            "{section}"
+        );
+        let mut again: OverlaySettings = toml::from_str(&saved).unwrap();
+        again.migrate_legacy();
+        assert_eq!(again.appearances["challenges"].bar_color, [180, 50, 50, 255]);
+        assert_eq!(again.appearances["challenges"].overrides, a.overrides);
     }
 }

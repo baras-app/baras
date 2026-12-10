@@ -6,7 +6,9 @@
 
 use std::collections::HashMap;
 
-use baras_core::context::{ChallengeColumns, ChallengeLayout, ChallengeOverlayConfig};
+use baras_core::context::{
+    ChallengeColumns, ChallengeLayout, ChallengeOverlayConfig, OverlayAppearanceConfig, OverlaySettings,
+};
 use tiny_skia::Color;
 
 use super::samples::SAMPLE_PLAYERS;
@@ -15,8 +17,8 @@ use crate::class_icons::{Role, get_discipline_icon, get_role_colored_class_icon,
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, format_duration_short};
-use crate::widgets::{Footer, Header, ProgressBar, colors};
-use baras_types::{ClassIconMode, MAX_BAR_GAP, formatting};
+use crate::widgets::{Footer, Header, ProgressBar, colors, draw_icon_placeholder};
+use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricOptions, formatting};
 
 /// Data for the challenges overlay
 #[derive(Debug, Clone, Default)]
@@ -105,6 +107,8 @@ pub struct PlayerContribution {
     pub discipline_icon: Option<String>,
     /// Optional role for class-icon tinting (Tank/Healer/Damage)
     pub role: Option<Role>,
+    /// Class name (e.g. "Sorcerer"), for class-colored bars
+    pub class_name: Option<String>,
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -131,9 +135,11 @@ pub struct ChallengeOverlay {
     frame: OverlayFrame,
     data: ChallengeData,
     config: ChallengeOverlayConfig,
+    /// Bar style shared with the metric overlays (spacing and radius resolved)
+    appearance: OverlayAppearanceConfig,
+    options: MetricOptions,
+    class_colors: ClassColorConfig,
     european_number_format: bool,
-    /// Mirrors the global `class_icon_mode` used by metric overlays.
-    icon_mode: ClassIconMode,
 }
 
 impl ChallengeOverlay {
@@ -145,8 +151,10 @@ impl ChallengeOverlay {
             frame,
             data: ChallengeData::default(),
             config,
+            appearance: OverlayAppearanceConfig::default(),
+            options: OverlaySettings::default().metric_options_for(&Default::default()),
+            class_colors: ClassColorConfig::default(),
             european_number_format: false,
-            icon_mode: ClassIconMode::default(),
         })
     }
 
@@ -156,10 +164,6 @@ impl ChallengeOverlay {
 
     pub fn set_config(&mut self, config: ChallengeOverlayConfig) {
         self.config = config;
-    }
-
-    pub fn set_icon_mode(&mut self, mode: ClassIconMode) {
-        self.icon_mode = mode;
     }
 
     /// Number of card slots the window is divided into: the reserved count
@@ -181,20 +185,22 @@ impl ChallengeOverlay {
 
         let padding = self.frame.edge_margin();
         let card_spacing = BASE_CARD_SPACING;
-        let mut bar_height = self.frame.scaled(BASE_BAR_HEIGHT);
+        let mut bar_height = self
+            .frame
+            .scaled(BASE_BAR_HEIGHT * self.options.scaling_factor.clamp(0.3, 2.0));
         // Gap between player bars in flat pixels, never scaled. 0 = connected
-        let mut bar_spacing = self.config.bar_gap.clamp(0.0, MAX_BAR_GAP);
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
+        let mut bar_spacing = self.appearance.bar_gap.unwrap_or(2.0).clamp(0.0, MAX_BAR_GAP);
+        let font_scale = self.options.font_scale.clamp(0.3, 3.0);
         let mut font_size = self.frame.scaled(BASE_FONT_SIZE * font_scale);
         let mut header_font_size = self.frame.scaled(BASE_HEADER_FONT_SIZE * font_scale);
         let mut duration_font_size = self.frame.scaled(BASE_DURATION_FONT_SIZE * font_scale);
-        let mut bar_radius = 3.0 * scale;
+        let mut bar_radius = self.appearance.bar_radius.unwrap_or(2.0).clamp(0.0, MAX_BAR_RADIUS) * scale;
 
-        let font_color = color_from_rgba(self.config.font_color);
-        let default_bar_color = color_from_rgba(self.config.default_bar_color);
+        let font_color = color_from_rgba(self.appearance.font_color);
+        let default_bar_color = color_from_rgba(self.appearance.bar_color);
 
-        let show_duration = self.config.show_duration;
-        let show_footer = self.config.show_footer;
+        let show_duration = self.appearance.show_duration;
+        let show_footer = self.appearance.show_footer;
         let max_display = self.config.max_display as usize;
         let layout = self.config.layout;
 
@@ -307,7 +313,7 @@ impl ChallengeOverlay {
             0.0
         };
 
-        if self.config.dynamic_background {
+        if self.options.dynamic_background {
             self.frame.begin_frame_with_content_rect(content_y, content_height);
         } else {
             self.frame.begin_frame();
@@ -619,27 +625,47 @@ impl ChallengeOverlay {
         font_color: Color,
         bar_color: Color,
     ) -> f32 {
-        let players: Vec<_> = challenge.by_player.iter().take(MAX_PLAYERS).collect();
-        let max_value = players.iter().map(|p| p.value).fold(1_i64, |a, b| a.max(b));
+        // `by_player` is sorted by value, so position is rank. The local player
+        // always shows: pinned in the last row with their real rank when outside
+        let mut players: Vec<_> = challenge.by_player.iter().enumerate().take(MAX_PLAYERS).collect();
+        if let Some(own) = challenge
+            .by_player
+            .iter()
+            .enumerate()
+            .skip(MAX_PLAYERS)
+            .find(|(_, p)| p.is_local)
+            && let Some(last) = players.last_mut()
+        {
+            *last = own;
+        }
+        let max_value = players.iter().map(|(_, p)| p.value).fold(1_i64, |a, b| a.max(b));
 
         // Icon sizing matches metric.rs: discipline icons fill bar height flush
         // to the edge, class icons inset slightly so the silhouette has padding.
         let scale = self.frame.scale_factor();
-        let is_discipline_icon = self.icon_mode == ClassIconMode::Discipline;
+        let icon_mode = self.options.class_icon_mode;
+        let is_discipline_icon = icon_mode == ClassIconMode::Discipline;
         let (icon_size, icon_padding) = if is_discipline_icon {
             (bar_height, 0.0)
         } else {
             (bar_height - 4.0 * scale, 2.0 * scale)
         };
+        // Discipline icons are opaque, so they get their own column left of the bar
+        let icon_overlap = 1.0 * scale;
+        let (bar_x, bar_w) = if is_discipline_icon {
+            (x + icon_size - icon_overlap, width - icon_size + icon_overlap)
+        } else {
+            (x, width)
+        };
 
-        for player in &players {
+        for &(rank, player) in &players {
             let progress = if max_value > 0 {
                 player.value as f32 / max_value as f32
             } else {
                 0.0
             };
 
-            let bg_color = if self.config.show_background_bar {
+            let bg_color = if self.options.show_background_bar {
                 colors::dps_bar_bg()
             } else {
                 Color::from_rgba8(0, 0, 0, 0)
@@ -647,25 +673,34 @@ impl ChallengeOverlay {
 
             // Match metric overlays: icon name picked from the configured mode
             // (discipline falls back to class if no discipline icon is set).
-            let icon_name = match self.icon_mode {
+            let icon_name = match icon_mode {
                 ClassIconMode::None => None,
                 ClassIconMode::Class => player.class_icon.as_ref(),
                 ClassIconMode::Discipline => player.discipline_icon.as_ref().or(player.class_icon.as_ref()),
             };
             let has_icon = icon_name.is_some();
 
-            let mut bar = ProgressBar::new(player.name.as_str(), progress)
-                .with_fill_color(bar_color)
+            let fill_color = player
+                .class_name
+                .as_deref()
+                .filter(|_| self.appearance.use_class_color)
+                .and_then(|n| self.class_colors.for_class_name(n))
+                .map_or(bar_color, color_from_rgba);
+
+            let label = format!("{}. {}", rank + 1, player.name);
+            let mut bar = ProgressBar::new(label.as_str(), progress)
+                .with_fill_color(fill_color)
                 .with_bg_color(bg_color)
                 .with_text_color(font_color)
-                .with_gradient(self.config.bar_gradient)
+                .with_gradient(self.appearance.bar_gradient)
+                .with_gradient_intensity(self.options.gradient_intensity)
                 .with_text_glow();
 
             if player.is_local {
                 bar = bar.with_bold_text();
             }
 
-            if has_icon {
+            if has_icon && !is_discipline_icon {
                 bar = bar.with_label_offset(icon_size + icon_padding);
             }
 
@@ -707,25 +742,29 @@ impl ChallengeOverlay {
                 }
             }
 
-            bar.render(&mut self.frame, x, y, width, bar_height, font_size - 2.0, bar_radius);
+            bar.render(
+                &mut self.frame,
+                bar_x,
+                y,
+                bar_w,
+                bar_height,
+                font_size - 2.0,
+                bar_radius,
+            );
 
-            // Draw class/discipline icon on top of the bar — same lookup
-            // semantics as metric.rs: discipline icons are raw, class icons
-            // are role-tinted (or white when no role is known).
-            if let Some(name) = icon_name {
-                let icon = if is_discipline_icon {
-                    get_discipline_icon(name)
-                } else if let Some(role) = player.role {
-                    get_role_colored_class_icon(name, role)
-                } else {
-                    get_white_class_icon(name)
-                };
-                if let Some(icon) = icon {
-                    let icon_x = x + icon_padding;
-                    let icon_y = y + icon_padding;
-                    self.frame
-                        .draw_image_with_shadow(icon, icon_x, icon_y, icon_size, icon_size);
-                }
+            // Same lookup as metric.rs: discipline icons fill their column,
+            // class icons draw on the bar, role-tinted (or white with no role)
+            let icon = icon_name.and_then(|name| match (is_discipline_icon, player.role) {
+                (true, _) => get_discipline_icon(name),
+                (false, Some(role)) => get_role_colored_class_icon(name, role),
+                (false, None) => get_white_class_icon(name),
+            });
+            if let Some(icon) = icon {
+                self.frame
+                    .draw_image_with_shadow(icon, x + icon_padding, y + icon_padding, icon_size, icon_size);
+            } else if is_discipline_icon {
+                // Keeps the column from reading as a hole
+                draw_icon_placeholder(&mut self.frame, x, y, icon_size, icon_size, bar_radius, fill_color);
             }
 
             y += bar_height + bar_spacing;
@@ -848,6 +887,7 @@ fn sample_challenges(n: usize) -> Vec<ChallengeEntry> {
                         class_icon: Some(class.to_string()),
                         discipline_icon: Some(disc.to_string()),
                         role: Some(role),
+                        class_name: None,
                     }
                 })
                 .collect::<Vec<_>>();
@@ -885,10 +925,12 @@ impl Overlay for ChallengeOverlay {
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
-        if let OverlayConfigUpdate::Challenge(challenge_config, european, icon_mode) = config {
+        if let OverlayConfigUpdate::Challenge(challenge_config, appearance, options, class_colors, european) = config {
             self.set_config(challenge_config);
+            self.appearance = appearance;
+            self.options = options;
+            self.class_colors = class_colors;
             self.european_number_format = european;
-            self.set_icon_mode(icon_mode);
         }
     }
 
