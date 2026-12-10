@@ -1226,7 +1226,7 @@ can_be_refreshed = true
 wait_for_ability = [4269773017841664]
 color = [26, 95, 180, 255]
 icon_ability_id = 4269773017841664
-difficulties = ["master"]
+difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "huntmaster_scatter"
@@ -1242,7 +1242,7 @@ can_be_refreshed = true
 wait_for_ability = [4335125240217600]
 color = [205, 200, 43, 255]
 icon_ability_id = 4335125240217600
-difficulties = ["master"]
+difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "huntmaster_pen"
@@ -1257,7 +1257,7 @@ can_be_refreshed = true
 wait_for_ability = [4269777312808960]
 color = [255, 100, 100, 255]
 icon_ability_id = 4269777312808960
-difficulties = ["master"]
+difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "huntmaster_pf"
@@ -1272,7 +1272,7 @@ can_be_refreshed = true
 wait_for_ability = [4335425887928320]
 color = [150, 0, 255, 255]
 icon_ability_id = 4335425887928320
-difficulties = ["master"]
+difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "huntmaster_shotroll_cs_vm"
@@ -1286,17 +1286,6 @@ icon_ability_id = 4336065838055424
 difficulties = ["veteran"]
 
 [[boss.timer]]
-id = "huntmaster_primal_fear_1st_vm"
-name = "Primal Fear CS VM"
-display_text = "Primal Fear"
-trigger = { type = "combat_start" }
-duration_secs = 36.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [150, 0, 255, 255]
-icon_ability_id = 4335425887928320
-difficulties = ["veteran"]
-
-[[boss.timer]]
 id = "huntmaster_shotroll_cs"
 name = "Shotroll CS"
 display_text = "Shotroll"
@@ -1306,17 +1295,6 @@ cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target
 color = [18, 116, 26, 255]
 icon_ability_id = 4336065838055424
 difficulties = ["master"]
-
-[[boss.timer]]
-id = "huntmaster_penetratign_shot_p3_vm"
-name = "Penetrating Shot P3 VM"
-display_text = "Penetrating Shot"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 12.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [255, 100, 100, 255]
-icon_ability_id = 4269777312808960
-difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "huntmaster_p3_jump"
@@ -1399,47 +1377,6 @@ icon_ability_id = 4271405105414144
 difficulties = ["veteran", "master"]
 
 [[boss.timer]]
-id = "huntmaster_scat_pv_pen"
-name = "Scat/PV/Pen"
-display_text = "PV OR Scatter OR Pen"
-trigger = { type = "ability_cast", abilities = [4387871733579776] }
-duration_secs = 25.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [175, 0, 0, 255]
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_powershot_volley_1st"
-name = "Powershot Volley 1st"
-display_text = "Powershot Volley"
-trigger = { type = "combat_start" }
-duration_secs = 8.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [0, 75, 150, 255]
-icon_ability_id = 4269773017841664
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_powershot_volley"
-name = "Powershot Volley"
-trigger = { type = "ability_cast", abilities = [4269773017841664] }
-duration_secs = 53.1
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [26, 95, 180, 255]
-icon_ability_id = 4269773017841664
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_powershot_scatter_p3_vm"
-name = "Powershot/Scatter P3 VM"
-display_text = "P.Volley OR Scatter"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 48.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [175, 0, 0, 255]
-difficulties = ["veteran"]
-
-[[boss.timer]]
 id = "huntmaster_egg_snipe_p3"
 name = "Egg Snipe P3"
 display_text = "Egg Snipe"
@@ -1451,17 +1388,6 @@ icon_ability_id = 4385986242936832
 difficulties = ["master"]
 
 [[boss.timer]]
-id = "huntmaster_primal_fear_p3"
-name = "Primal Fear P3"
-display_text = "Primal Fear"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 34.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [150, 0, 255, 255]
-icon_ability_id = 4335425887928320
-difficulties = ["veteran"]
-
-[[boss.timer]]
 id = "huntmaster_egg_snipe_1st"
 name = "Egg Snipe 1st"
 display_text = "Egg Snipe"
@@ -1471,27 +1397,6 @@ cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target
 color = [255, 50, 255, 255]
 icon_ability_id = 4385986242936832
 difficulties = ["master"]
-
-[[boss.timer]]
-id = "huntmaster_scatterblast_1st"
-name = "Scatterblast 1st"
-display_text = "Scatterblast"
-trigger = { type = "combat_start" }
-duration_secs = 24.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [201, 197, 45, 255]
-icon_ability_id = 4335125240217600
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_scatterblast"
-name = "Scatterblast"
-trigger = { type = "ability_cast", abilities = [4335125240217600] }
-duration_secs = 53.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [205, 200, 43, 255]
-icon_ability_id = 4335125240217600
-difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "huntmaster_scatterblast_target"
@@ -1512,48 +1417,6 @@ trigger = { type = "ability_cast", abilities = [4335125240217600], target = "any
 color = [205, 200, 43, 255]
 icon_ability_id = 4335125240217600
 difficulties = ["veteran", "master"]
-
-[[boss.timer]]
-id = "huntmaster_penetrating_shot_1st"
-name = "Penetrating Shot 1st"
-display_text = "Penetrating Shot"
-trigger = { type = "combat_start" }
-duration_secs = 20.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [255, 100, 100, 255]
-icon_ability_id = 4269777312808960
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_penetrating_shot"
-name = "Penetrating Shot"
-trigger = { type = "ability_cast", abilities = [4269777312808960] }
-duration_secs = 37.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [255, 100, 100, 255]
-icon_ability_id = 4269777312808960
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_primal_fear_vm"
-name = "Primal Fear VM"
-display_text = "Primal Fear"
-trigger = { type = "ability_cast", abilities = [4335425887928320] }
-duration_secs = 34.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [150, 0, 255, 255]
-icon_ability_id = 4335425887928320
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_power_scater"
-name = "Power/Scatter"
-display_text = "P.Volley OR Scatter"
-trigger = { type = "ability_cast", abilities = [4336065838055424] }
-duration_secs = 16.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [175, 0, 0, 255]
-difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "huntmaster_grenade"
