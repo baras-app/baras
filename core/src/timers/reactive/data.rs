@@ -108,6 +108,9 @@ pub struct AbilityData {
     /// Logged effect whose removal on the caster also ends the channel early, when the channel's own
     /// effect is not removed in the log (Monolith's rift: Taunt Immunity is dispelled at the channel's end)
     pub end_effect: Option<i64>,
+    /// A logged cast inside its channel means the channel failed: its cooldown never starts and it is
+    /// ready again this many seconds after its start (Huntmaster's Powershot Volley: 6.5)
+    pub retry: Option<f64>,
     pub min_range: f64,
     /// Aimed at an object or ally the script provides: predicted, never pushes
     pub needs_target: bool,
@@ -140,6 +143,7 @@ impl Default for AbilityData {
             off_gcd: false,
             end_gcd: 0.0,
             end_effect: None,
+            retry: None,
             min_range: 0.0,
             needs_target: false,
             requires: None,
@@ -295,6 +299,11 @@ pub enum Step {
     /// running cooldown; null = locked until a later step frees it
     Cooldowns {
         cooldowns: std::collections::HashMap<String, Option<f64>>,
+    },
+    /// Cooldown actions that only lengthen: each ability is ready no sooner than this many seconds
+    /// from now, keeping a running cooldown that ends later (Huntmaster's Shot Roll and stage scripts)
+    AtLeast {
+        at_least: std::collections::HashMap<String, f64>,
     },
     /// ModifyCooldown -100%: ready now
     Reset {

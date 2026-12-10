@@ -117,6 +117,8 @@ pub struct NpcModel {
     /// The end of a cast that ends as its GCD does: the NPC picks twice there, and an off-GCD
     /// ability taking the first pick takes no turn (Bulo: Pirates and Barrel Throw at one moment)
     double_at: Option<f64>,
+    /// The last logged channel of an ability with `retry`, and its start
+    channeling: Option<(usize, f64)>,
     /// `start_after` NPCs not dead yet; the last death restarts the opening delays
     start_after: Vec<i64>,
     /// Abilities with no cooldown or condition (a saber swing), highest priority first: what the NPC
@@ -290,6 +292,7 @@ impl NpcModel {
         for step in source.rules.iter().flat_map(|r| &r.steps) {
             let ids: Vec<i64> = match step {
                 Step::Cooldowns { cooldowns } => cooldowns.keys().filter_map(|id| id.parse().ok()).collect(),
+                Step::AtLeast { at_least } => at_least.keys().filter_map(|id| id.parse().ok()).collect(),
                 Step::Reset { reset } => reset.clone(),
                 _ => continue,
             };
@@ -324,6 +327,7 @@ impl NpcModel {
             busy_until: f64::NEG_INFINITY,
             off_gcd_until: f64::NEG_INFINITY,
             double_at: None,
+            channeling: None,
             start_after,
             fillers,
             stage: 1,
@@ -361,7 +365,9 @@ impl NpcModel {
             match step {
                 Step::Wait { wait } => t += wait,
                 Step::Stage { stage } => self.push(t, Pending::Stage(*stage)),
-                Step::Cooldowns { .. } | Step::Reset { .. } => self.push(t, Pending::Set(rule, k)),
+                Step::Cooldowns { .. } | Step::AtLeast { .. } | Step::Reset { .. } => {
+                    self.push(t, Pending::Set(rule, k))
+                }
             }
         }
     }
@@ -374,6 +380,15 @@ impl NpcModel {
                 for (id, secs) in cooldowns {
                     if let Some(&i) = id.parse().ok().and_then(|id: i64| self.by_id.get(&id)) {
                         self.ready_at[i] = Some(secs.map_or(f64::INFINITY, |s| t + s));
+                    }
+                }
+            }
+            Step::AtLeast { at_least } => {
+                for (id, secs) in at_least {
+                    if let Some(&i) = id.parse().ok().and_then(|id: i64| self.by_id.get(&id)) {
+                        let a = self.src(i);
+                        let own = self.ready_at[i].or_else(|| self.last_cast[i].map(|c| c + a.cast + a.cd));
+                        self.ready_at[i] = Some(own.map_or(t + secs, |o| o.max(t + secs)));
                     }
                 }
             }
@@ -448,6 +463,14 @@ impl NpcModel {
             let a = self.src(i);
             is_off_gcd(a) && (a.prio.is_none() || self.double_at.is_some_and(|d| (t - d).abs() <= JITTER))
         });
+        // a cast inside a channel that can fail: the channel failed, its cooldown never started
+        if !free_pick
+            && let Some((j, start)) = self.channeling.take()
+            && let Some(retry) = self.src(j).retry
+            && t < start + self.src(j).cast + self.src(j).channel - JITTER
+        {
+            self.ready_at[j] = Some(start + retry);
+        }
         if let Some(i) = index {
             let a = self.src(i);
             // the cast proves a stage the rules cannot reach
@@ -467,7 +490,11 @@ impl NpcModel {
             lockout = hold(a);
             // health-driven and cast inside a lockout: takes no turn
             takes_turn = !((a.gate.is_some() || a.hp.is_some()) && t < self.busy_until - JITTER);
+            let can_fail = a.retry.is_some() && a.channel > 0.0;
             self.mark_cast(i, t);
+            if can_fail {
+                self.channeling = Some((i, t));
+            }
             if let Some(&(_, b)) = self.barrages.iter().find(|&&(gate, _)| gate == i)
                 && allowed(self.src(b), self.stage)
                 && let Some(req) = &self.src(b).requires
@@ -777,7 +804,9 @@ impl NpcModel {
                                     continue;
                                 }
                                 Step::Stage { stage } => Pending::Stage(*stage),
-                                Step::Cooldowns { .. } | Step::Reset { .. } => Pending::Set(index, k),
+                                Step::Cooldowns { .. } | Step::AtLeast { .. } | Step::Reset { .. } => {
+                                    Pending::Set(index, k)
+                                }
                             };
                             insert_sorted(&mut queue, (t, seq, item));
                         }
