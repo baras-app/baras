@@ -1,0 +1,143 @@
+# Bosses as shipped before the timer rework. Used instead of the boss in karaggas_palace.toml when
+# "Dynamic boss timers" is off (Settings, Boss Timers). Kept as shipped: do not edit for the new timers,
+# edit karaggas_palace.toml instead.
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Boss 1: Bonethrasher
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "bonethrasher"
+parsely_slug = "bonethrasher"
+name = "Bonethrasher"
+difficulties = ["story", "veteran"]
+map_pages = [
+    "karaggas_palace__map_huttpalace_rancor.webp",
+]
+
+[[boss.entities]]
+name = "Bonethrasher"
+ids = [2624491305828352, 2271801476382720, 2624508485697536, 2624474125959168]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 90.0
+label = "Band Thrown In"
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Gamorrean"
+
+[[boss.entities.hp_markers]]
+hp_percent = 60.0
+label = "Gamorrean"
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Adds"
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Gamorrean"
+
+[[boss.entities.hp_markers]]
+hp_percent = 20.0
+label = "Gamorrean"
+
+[[boss.entities]]
+name = "Gamorrean Palace Guard"
+ids = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832]
+
+# ─── Gamorrean ────────────────────────────────────────────────────────────────
+# Thrown in at 80/60/40/20%. 20s later he drops all threat and goes to eat it: kill it before zero.
+[[boss.timer]]
+id = "bonethrasher_gamorrean"
+name = "Eats Gamorrean"
+trigger = { type = "ability_cast", abilities = [2068658113216512, 2068662408183808, 2068670998118400, 2068675293085696] }
+duration_secs = 20.0
+cancel_trigger = { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] }
+difficulties = ["veteran"]
+color = [224, 176, 33, 255]
+icon_ability_id = 2624568615239680
+
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "bonethrasher_well_fed"
+name = "Well Fed"
+trigger = { type = "effect_applied", effects = [2624555730338057, 2276865242824962, 2624624449814793, 2624680284389641] }
+duration_secs = 20.0
+color = [200, 80, 40, 255]
+icon_ability_id = 2624555730337792
+
+# Smash leaves Injured for 10s: a Swipe on an Injured player kills
+# DRAFT: review in Replay
+[[boss.timer]]
+id = "bonethrasher_injured"
+name = "Injured"
+trigger = { type = "effect_applied", effects = [2624594385043717, 2468291935207682, 2624658809553157, 2624718939095301], target = "local_player" }
+duration_secs = 10.0
+is_alert = true
+alert_text = "Injured: avoid Swipe"
+color = [224, 29, 29, 255]
+icon_ability_id = 2624594385043456
+
+# ─── Rotation ─────────────────────────────────────────────────────────────────
+# After the band, a meal or a dead Gamorrean his kit comes back in steps: Sweep at 10s, Super Smash at 20s,
+# Smash at 30s. Swipe is his filler and has no bar.
+# Frontal knockback
+[[boss.timer]]
+id = "bonethrasher_sweep"
+name = "Sweep"
+# restarted by every cast of his kit and by a Gamorrean's death: the boss model sets the zero
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2624611564912640, 2624736118964224, 2624607269945344, 2624727529029632, 2624577205174272, 2624710349160448, 2624594385043456, 2624718939095040, 2624555730337792, 2624680284389376, 2296381574217728] },
+  { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] },
+] }
+duration_secs = 20.0
+# only the last 5s matter: what is about to hit. Hides the bars the Gamorrean overtakes long before zero
+show_at_secs = 5.0
+can_be_refreshed = true
+difficulties = ["veteran"]
+# DRAFT reactive: review in Replay
+wait_for_ability = [2624607269945344, 2624727529029632]
+color = [51, 200, 237, 255]
+icon_ability_id = 2624607269945344
+
+# 3s wind-up, then a knock-up
+[[boss.timer]]
+id = "bonethrasher_super_smash"
+name = "Super Smash"
+# restarted by every cast of his kit and by a Gamorrean's death: the boss model sets the zero
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2624611564912640, 2624736118964224, 2624607269945344, 2624727529029632, 2624577205174272, 2624710349160448, 2624594385043456, 2624718939095040, 2624555730337792, 2624680284389376, 2296381574217728] },
+  { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] },
+] }
+duration_secs = 20.0
+# only the last 5s matter: what is about to hit. Hides the bars the Gamorrean overtakes long before zero
+show_at_secs = 5.0
+can_be_refreshed = true
+difficulties = ["veteran"]
+# DRAFT reactive: review in Replay
+wait_for_ability = [2624577205174272, 2624710349160448]
+color = [145, 65, 172, 255]
+icon_ability_id = 2624577205174272
+
+# Buries one player, then Injured
+[[boss.timer]]
+id = "bonethrasher_smash"
+name = "Smash"
+# restarted by every cast of his kit and by a Gamorrean's death: the boss model sets the zero
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [2624611564912640, 2624736118964224, 2624607269945344, 2624727529029632, 2624577205174272, 2624710349160448, 2624594385043456, 2624718939095040, 2624555730337792, 2624680284389376, 2296381574217728] },
+  { type = "entity_death", selector = [2274606090027008, 2624478420926464, 2624495600795648, 2624512780664832] },
+] }
+duration_secs = 30.0
+# only the last 5s matter: what is about to hit. Hides the bars the Gamorrean overtakes long before zero
+show_at_secs = 5.0
+can_be_refreshed = true
+difficulties = ["veteran"]
+# DRAFT reactive: review in Replay
+wait_for_ability = [2624594385043456, 2624718939095040]
+color = [237, 23, 93, 255]
+icon_ability_id = 2624594385043456
