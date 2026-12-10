@@ -69,6 +69,7 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
             start,
             end,
             fight_start,
+            warm_from: None,
         };
         // the Replay tab always shows smoothed bars; the rest is the user's setting
         let display = baras_types::TimerDisplay {

@@ -245,6 +245,7 @@ fn replay(a: &[String]) -> Result<(), baras_overlay::PlatformError> {
         start: a[3].parse().expect("start line"),
         end: a[4].parse().expect("end line"),
         fight_start: None,
+        warm_from: None,
     };
     let bosses = load_bosses_from_file(Path::new(&a[1])).expect("definition parses");
     let out = replay_timers(
