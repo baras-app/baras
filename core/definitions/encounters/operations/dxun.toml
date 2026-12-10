@@ -1442,14 +1442,17 @@ label = "Photogenesis"
 [[boss.entities.hp_markers]]
 hp_percent = 59.0
 label = "Phase 2"
+conditions = [{ type = "phase_active", phase_ids = ["apex_start", "apex_transformer", "apex_phase_1"] }]
 
 [[boss.entities.hp_markers]]
 hp_percent = 27.5
 label = "Phase 3"
+conditions = [{ type = "phase_active", phase_ids = ["apex_start", "apex_transformer", "apex_phase_1", "apex_main_2"] }]
 
 [[boss.entities.hp_markers]]
 hp_percent = 16.0
 label = "Phase 4"
+conditions = [{ type = "phase_active", phase_ids = ["apex_start", "apex_transformer", "apex_phase_1", "apex_main_2", "apex_p3"] }]
 
 [[boss.entities.hp_markers]]
 hp_percent = 6.0
