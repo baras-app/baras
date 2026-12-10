@@ -2091,6 +2091,78 @@
    ],
    "forward": true,
    "idle_delay": 0.0
+  },
+  "4381150109761536": {
+   "abilities": [
+    {
+     "id": 4381085685252096,
+     "prio": 100,
+     "cd": 3600,
+     "lockout": 9.0,
+     "channel": 8.1,
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_1pct",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4381059915448320,
+     "prio": 99,
+     "cd": 24.7,
+     "lockout": 6.0,
+     "channel": 2.0
+    },
+    {
+     "id": 4381072800350208,
+     "prio": 60,
+     "cd": 16.0,
+     "lockout": 4.0,
+     "channel": 3.0
+    },
+    {
+     "id": 4381081390284800,
+     "prio": 50,
+     "cd": 4.0,
+     "lockout": 3.0,
+     "channel": 2.0
+    }
+   ],
+   "rules": [
+    {
+     "on": {
+      "kind": "combat_start"
+     },
+     "steps": [
+      {
+       "cooldowns": {
+        "4381059915448320": 10,
+        "4381072800350208": 15
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4381059915448320
+     },
+     "steps": [
+      {
+       "at_least": {
+        "4381072800350208": 12.6
+       }
+      }
+     ]
+    }
+   ],
+   "tag_effects": [],
+   "forward": true
   }
  }
 }

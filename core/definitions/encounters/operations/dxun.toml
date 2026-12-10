@@ -1056,25 +1056,16 @@ target = "any_player"
 # ─── The Ultimate Hunter ────────────────────────────────────────────────────────
 
 [[boss.timer]]
-id = "trandos_divebomb_u_cs"
-name = "Hunter Divebomb Start"
-display_text = "Divebomb"
-trigger = { type = "npc_appears", selector = ["Ultimate Hunter"] }
-duration_secs = 10.0
-color = [224, 107, 24, 255]
-icon_ability_id = 4381059915448320
-difficulties = ["master"]
-
-[boss.timer.audio]
-enabled = false
-file = "mechanic-sounds/Divebomb.mp3"
-
-[[boss.timer]]
 id = "trandos_divebomb_u"
-name = "Divebomb U"
+name = "Hunter Divebomb"
 display_text = "Divebomb"
-trigger = { type = "ability_cast", abilities = [4381059915448320] }
-duration_secs = 24.5
+trigger = { type = "any_of", conditions = [
+  { type = "npc_appears", selector = ["Ultimate Hunter"] },
+  { type = "ability_cast", abilities = [4381059915448320] },
+] }
+duration_secs = 24.7
+can_be_refreshed = true
+wait_for_ability = [4381059915448320]
 color = [224, 107, 24, 255]
 icon_ability_id = 4381059915448320
 difficulties = ["master"]
@@ -1085,10 +1076,14 @@ file = "mechanic-sounds/Divebomb.mp3"
 
 [[boss.timer]]
 id = "trandos_irradiated_fire_blast_db"
-name = "Irradiated Fire Blast after Divebomb"
-display_text = "Irradiated Fire Blast"
-trigger = { type = "ability_cast", abilities = [4381059915448320] }
-duration_secs = 12.5
+name = "Irradiated Fire Blast"
+trigger = { type = "any_of", conditions = [
+  { type = "npc_appears", selector = ["Ultimate Hunter"] },
+  { type = "ability_cast", abilities = [4381072800350208] },
+] }
+duration_secs = 16.0
+can_be_refreshed = true
+wait_for_ability = [4381072800350208]
 color = [224, 29, 31, 255]
 icon_ability_id = 4381072800350208
 difficulties = ["master"]

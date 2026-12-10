@@ -1422,3 +1422,315 @@ difficulties = ["story", "veteran", "master"]
 [boss.timer.trigger]
 type = "phase_entered"
 phase_id = "apex_burn"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Boss 2: trandos (Pack Leader)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "trandos"
+parsely_slug = "mutant-trandoshan-squad"
+name = "Trandoshans"
+difficulties = ["story", "veteran", "master"]
+# NiM: Ultimate Hunter casts Dying Light (effect removed) or player targets loot cache
+hold_combat_until_victory = true
+victory_trigger = { type = "any_of", conditions = [
+  { type = "effect_removed", effects = [
+    4381085685252434,
+  ], source = { selector = [
+    "Ultimate Hunter",
+  ] } },
+  { type = "target_set", target = { selector = [
+    4330074358677504,
+  ] } },
+  { type = "npc_appears", selector = [
+    4408929958232064,
+    4333471677808640,
+  ] },
+  { type = "boss_hp_below", hp_percent = 1.0, selector = [
+    "Ultimate Hunter",
+  ] },
+] }
+victory_trigger_difficulties = ["master"]
+# He stops at 1% and casts Dying Light: the group must outlive the cast
+wipe_revokes_victory = true
+map_pages = [
+    "dxun__int_lab_boss3.webp",
+]
+
+[[boss.entities]]
+name = "Titax"
+ids = [4245970309087232]
+is_boss = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 15.0
+label = "Pushes"
+
+[[boss.entities]]
+name = "Greus"
+ids = [4245978899021824]
+is_boss = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 15.0
+label = "Pushes"
+
+[[boss.entities]]
+name = "Kronissus"
+ids = [4245983193989120]
+is_boss = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 15.0
+label = "Pushes"
+
+[[boss.entities]]
+name = "Hissyphus"
+ids = [4245987488956416]
+is_boss = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 15.0
+label = "Pushes"
+
+[[boss.entities]]
+name = "Ultimate Hunter"
+ids = [4381150109761536]
+is_boss = true
+
+[[boss.phases]]
+id = "trandos_first_four"
+name = "4 Trandos"
+start_trigger = { type = "combat_start" }
+
+[[boss.phases]]
+id = "trandos_ultimate"
+name = "Ultimate Hunter"
+start_trigger = { type = "npc_appears", selector = ["Ultimate Hunter"] }
+
+[[boss.timer]]
+id = "trandos_crush_the_weak_cs"
+name = "Crush the Weak Start"
+display_text = "Crush The Weak"
+trigger = { type = "combat_start" }
+duration_secs = 30.0
+color = [200, 0, 100, 255]
+icon_ability_id = 4256239575891968
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_inspiration_cs"
+name = "Inspiration Start"
+display_text = "Inspiration"
+trigger = { type = "combat_start" }
+duration_secs = 20.0
+color = [0, 175, 255, 255]
+icon_ability_id = 4377748495663104
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_inspiration"
+name = "Inspiration"
+trigger = { type = "ability_cast", abilities = [4377748495663104] }
+duration_secs = 25.0
+color = [0, 175, 255, 255]
+icon_ability_id = 4377748495663104
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_crush_the_weak"
+name = "Crush the Weak"
+trigger = { type = "ability_cast", abilities = [4256239575891968] }
+duration_secs = 40.0
+color = [200, 0, 100, 255]
+icon_ability_id = 4256239575891968
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "trandos_crush_the_weak_1st_vm"
+name = "Crush the Weak 1st VM"
+trigger = { type = "npc_appears", selector = ["Titax"] }
+duration_secs = 30.0
+color = [200, 0, 100, 255]
+icon_ability_id = 4256239575891968
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "trandos_titax_strike"
+name = "Titax Strike"
+trigger = { type = "ability_cast", abilities = [4256733497131008] }
+duration_secs = 20.0
+color = [150, 0, 0, 255]
+icon_ability_id = 4256733497131008
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_titax_strike_1st"
+name = "Titax Strike NiM Start"
+trigger = { type = "combat_start" }
+duration_secs = 8.0
+color = [150, 0, 0, 255]
+icon_ability_id = 4256733497131008
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_titax_strike_1st_vm"
+name = "Titax Strike 1st VM"
+trigger = { type = "npc_appears", selector = ["Titax"] }
+duration_secs = 8.0
+color = [150, 0, 0, 255]
+icon_ability_id = 4256733497131008
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "trandos_titax_strike_vm"
+name = "Titax Strike VM"
+trigger = { type = "ability_cast", abilities = [4256733497131008] }
+duration_secs = 35.0
+color = [150, 0, 0, 255]
+icon_ability_id = 4256733497131008
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "trandos_divebomb_1st"
+name = "Divebomb 1st"
+trigger = { type = "npc_appears", selector = ["Greus"] }
+duration_secs = 40.0
+color = [224, 107, 24, 255]
+icon_ability_id = 4377413488214016
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_divebomb"
+name = "Divebomb"
+trigger = { type = "ability_cast", abilities = [4377413488214016] }
+duration_secs = 40.0
+color = [224, 107, 24, 255]
+icon_ability_id = 4377413488214016
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "trandos_ayhis_eru"
+name = "Ayhis & Eru"
+trigger = { type = "ability_cast", abilities = [4255208783740928] }
+duration_secs = 7.0
+color = [255, 200, 0, 255]
+icon_ability_id = 4255208783741194
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "trandos_fire_blast_1st"
+name = "Fire Blast 1st"
+trigger = { type = "npc_appears", selector = ["Greus"] }
+duration_secs = 20.0
+color = [219, 34, 32, 255]
+icon_ability_id = 4250359765663744
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_fire_blast_1st_vm"
+name = "Fire Blast 1st VM"
+trigger = { type = "combat_start" }
+duration_secs = 20.0
+color = [219, 32, 34, 255]
+icon_ability_id = 4250359765663744
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "trandos_fire_blast"
+name = "Fire Blast"
+trigger = { type = "ability_cast", abilities = [4250359765663744] }
+duration_secs = 16.0
+color = [224, 29, 30, 255]
+icon_ability_id = 4250359765663744
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "trandos_endothermic"
+name = "Endothermic"
+trigger = { type = "ability_cast", abilities = [4250291046187008] }
+duration_secs = 12.0
+color = [28, 42, 219, 255]
+icon_ability_id = 4250291046187008
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "trandos_train_arrive"
+name = "Train Arrive"
+trigger = { type = "ability_cast", abilities = [833455583657984] }
+duration_secs = 45.0
+color = [127, 32, 219, 255]
+icon_ability_id = 833455583657984
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "trandos_caustic_plume"
+name = "Caustic Plume"
+trigger = { type = "ability_cast", abilities = [4265293366951936] }
+duration_secs = 30.0
+color = [48, 219, 37, 255]
+icon_ability_id = 4265293366951936
+difficulties = ["veteran", "master"]
+conditions = [
+  { type = "counter_compare", counter_id = "trandos_damagecountera", operator = "eq", value = 1 },
+]
+
+[[boss.timer]]
+id = "trandos_caustic_reset"
+name = "Caustic reset"
+trigger = { type = "timer_expires", timer_id = "trandos_caustic_plume" }
+is_alert = true
+alert_text = "Caustic reset"
+color = [48, 219, 37, 255]
+icon_ability_id = 4265293366951936
+difficulties = ["veteran", "master"]
+chains_to = "194e5fb9-73a4-4c0e-a41a-6bd7bc363307"
+
+[[boss.timer]]
+id = "trandos_cleanse_hissy_tank"
+name = "Cleanse hissy tank"
+is_alert = true
+color = [0, 255, 150, 255]
+icon_ability_id = 4268458757849388
+difficulties = ["veteran", "master"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [4268458757849388]
+
+[[boss.timer]]
+id = "trandos_irradiated_fire_blast_1st"
+name = "Irradiated Fire Blast 1st"
+trigger = { type = "npc_appears", selector = ["Ultimate Hunter"] }
+duration_secs = 15.0
+color = [224, 29, 30, 255]
+icon_ability_id = 4381072800350208
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_irradiated_fire_blast_db"
+name = "Irradiated Fire Blast DB"
+trigger = { type = "ability_cast", abilities = [4381059915448320] }
+duration_secs = 12.5
+color = [224, 29, 31, 255]
+icon_ability_id = 4381072800350208
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_irradiated_fire_blast"
+name = "Irradiated Fire Blast"
+trigger = { type = "ability_cast", abilities = [4381072800350208] }
+duration_secs = 16.0
+color = [224, 25, 24, 255]
+icon_ability_id = 4381072800350208
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "trandos_divebomb_u"
+name = "Divebomb U"
+trigger = { type = "ability_cast", abilities = [4381059915448320] }
+duration_secs = 24.5
+color = [224, 107, 24, 255]
+icon_ability_id = 4381059915448320
+difficulties = ["master"]
