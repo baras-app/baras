@@ -1441,7 +1441,23 @@ is_kill_target = true
 single_instance = true
 
 [[boss.entities.hp_markers]]
-hp_percent = 5.0
+hp_percent = 94.0
+label = "Photogenesis"
+
+[[boss.entities.hp_markers]]
+hp_percent = 59.0
+label = "Phase 2"
+
+[[boss.entities.hp_markers]]
+hp_percent = 27.5
+label = "Phase 3"
+
+[[boss.entities.hp_markers]]
+hp_percent = 16.0
+label = "Phase 4"
+
+[[boss.entities.hp_markers]]
+hp_percent = 6.0
 label = "Last Ditch"
 
 [[boss.entities.shields]]
@@ -1573,40 +1589,6 @@ reset_on = { type = "any_of", conditions = [
 ] }
 
 [[boss.counters]]
-id = "apex_vanguard_contagion_ready"
-name = "contagion ready"
-set_value = 1
-increment_on = { type = "any_of", conditions = [
-  { type = "timer_expires", timer_id = "apex_vanguard_contagion" },
-  { type = "timer_expires", timer_id = "apex_vanguard_1st_contagion" },
-] }
-reset_on = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4306117031100416] },
-  { type = "combat_end" },
-] }
-
-[[boss.counters]]
-id = "apex_vanguard_acid_ready"
-name = "acid blast ready"
-set_value = 1
-increment_on = { type = "timer_expires", timer_id = "apex_vanguard_acid_cd_hidden" }
-reset_on = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4305094828883968] },
-  { type = "combat_end" },
-] }
-
-[[boss.counters]]
-id = "apex_vanguard_acid_series"
-name = "acid blasts left after deluge"
-set_value = 4
-increment_on = { type = "ability_cast", abilities = [4330254747303936] }
-decrement_on = { type = "ability_cast", abilities = [4305094828883968] }
-reset_on = { type = "any_of", conditions = [
-  { type = "timer_expires", timer_id = "apex_vanguard_acid_series_window" },
-  { type = "combat_end" },
-] }
-
-[[boss.counters]]
 id = "apex_vanguard_venom_owed"
 name = "Red Venom owed"
 set_value = 1
@@ -1732,117 +1714,6 @@ offset = 0
 countdown_start = 0
 
 [[boss.timer]]
-id = "apex_vanguard_1st_acid"
-name = "1st Acid"
-display_text = "Acid Blast"
-duration_secs = 10.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran", "master"]
-enabled = true
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[boss.timer.audio]
-file = "mechanic-sounds/Acidblast.mp3"
-enabled = false
-offset = 0
-countdown_start = 0
-
-[[boss.timer]]
-id = "apex_vanguard_acid_blast"
-name = "Acid Blast"
-duration_secs = 30.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["story", "veteran", "master"]
-enabled = true
-can_be_refreshed = true
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4297784794546176, 4297819154284544] },
-  { type = "timer_started", timer_id = "apex_vanguard_acid_hold" },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4305094828883968]
-source = "any"
-target = "any"
-
-[boss.timer.audio]
-file = "mechanic-sounds/Acidblast.mp3"
-enabled = false
-offset = 0
-countdown_start = 0
-
-[[boss.timer.conditions]]
-type = "counter_compare"
-counter_id = "apex_vanguard_acid_series"
-operator = "lte"
-value = 0
-
-[[boss.timer.conditions]]
-type = "any_of"
-conditions = [
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "gte", value = 27.5 } },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "gte", value = 33.5 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_contagion"
-name = "Contagion"
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-duration_secs = 63.0
-color = [0, 250, 250, 255]
-icon_ability_id = 4306117031100416
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4306117031100416]
-source = "any"
-target = "any"
-
-[boss.timer.audio]
-file = "mechanic-sounds/Contagion.mp3"
-enabled = false
-offset = 0
-countdown_start = 0
-
-[[boss.timer]]
-id = "apex_vanguard_1st_contagion"
-name = "1st Contagion"
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-display_text = "Contagion"
-duration_secs = 30.0
-color = [5, 250, 250, 255]
-icon_ability_id = 4306117031100416
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[boss.timer.audio]
-file = "mechanic-sounds/Contagion.mp3"
-enabled = false
-offset = 0
-countdown_start = 0
-
-[[boss.timer]]
 id = "apex_vanguard_2nd_deluge"
 name = "2nd Deluge"
 display_text = "Acid Deluge"
@@ -1864,59 +1735,6 @@ target = "any"
 file = "mechanic-sounds/Acid Deluge.mp3"
 enabled = false
 offset = 0
-countdown_start = 0
-
-[[boss.timer]]
-id = "apex_vanguard_1st_bloodlust"
-name = "1st Bloodlust"
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-display_text = "Bloodlust"
-duration_secs = 60.0
-icon_ability_id = 4385835919081472
-color = [150, 0, 0, 255]
-difficulties = ["master"]
-enabled = true
-show_at_secs = 45.0
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4297819154284544]
-source = "any"
-target = "any"
-
-[boss.timer.audio]
-enabled = false
-file = "Alarm.mp3"
-offset = 1
-countdown_start = 0
-
-[[boss.timer]]
-id = "apex_vanguard_bloodlust"
-name = "Bloodlust"
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "timer_started", timer_id = "apex_vanguard_bl_hold" },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-duration_secs = 63.0
-color = [150, 0, 0, 255]
-icon_ability_id = 4385835919081472
-difficulties = ["master"]
-enabled = true
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4385835919081472]
-source = "any"
-target = "any"
-
-[boss.timer.audio]
-enabled = false
-file = "Alarm.mp3"
-offset = 1
 countdown_start = 0
 
 [[boss.timer]]
@@ -1966,33 +1784,6 @@ offset = 3
 countdown_start = 5
 
 [[boss.timer]]
-id = "apex_vanguard_ultraviolence"
-name = "Ultraviolence"
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "timer_started", timer_id = "apex_vanguard_bl_hold" },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-duration_secs = 63.0
-color = [150, 0, 0, 255]
-icon_ability_id = 4409239195877376
-difficulties = ["story", "veteran", "master"]
-enabled = true
-show_at_secs = 45.0
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4409239195877376]
-source = "any"
-target = "any"
-
-[boss.timer.audio]
-enabled = false
-file = "Alarm.mp3"
-offset = 0
-countdown_start = 0
-
-[[boss.timer]]
 id = "apex_vanguard_zone_defense"
 name = "[Hidden] Time since Zone Defense"
 duration_secs = 325.0
@@ -2039,63 +1830,6 @@ type = "effect_applied"
 effects = [4310493602775316]
 
 [[boss.timer]]
-id = "apex_vanguard_1st_rockets"
-name = "1st Rockets"
-display_text = "Rocket Salvo"
-duration_secs = 16.0
-color = [250, 150, 0, 255]
-icon_ability_id = 4308741256118684
-difficulties = ["veteran", "master"]
-enabled = true
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[boss.timer.audio]
-enabled = false
-file = "Alarm.mp3"
-offset = 2
-countdown_start = 0
-
-[[boss.timer]]
-id = "apex_vanguard_rockets"
-name = "Rocket Salvo"
-duration_secs = 24.0
-color = [250, 150, 0, 255]
-icon_ability_id = 4308741256118684
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-can_be_refreshed = true
-display_target = "timers_a"
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [4308741256118272]
-
-[boss.timer.cancel_trigger]
-type = "any_of"
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "ability_cast"
-abilities = [4297784794546176]
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "effect_applied"
-effects = [4310493602775316, 4308938824613888, 4333050771013632]
-
-[boss.timer.audio]
-enabled = false
-file = "Alarm.mp3"
-offset = 2
-countdown_start = 0
-
-[[boss.timer.cancel_trigger.conditions]]
-type = "phase_entered"
-phase_id = "apex_burn"
-
-[[boss.timer]]
 id = "apex_vanguard_rocket_after_photogenesis"
 name = "Rockets after Photogenesis"
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
@@ -2106,7 +1840,7 @@ display_text = "Rocket Salvo"
 duration_secs = 12.5
 color = [255, 150, 0, 255]
 icon_ability_id = 4308741256118684
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story"]
 show_at_secs = 8.0
 display_targets = ["timers_a"]
 
@@ -2122,7 +1856,7 @@ display_text = "Rocket Salvo"
 duration_secs = 5.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4308741256118684
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story"]
 display_targets = ["timers_a"]
 
 [boss.timer.trigger]
@@ -2147,7 +1881,7 @@ id = "apex_vanguard_rockets_cd_not_displayed"
 name = "[Hidden] Rocket Salvo cooldown"
 duration_secs = 24.0
 color = [255, 150, 0, 255]
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story"]
 can_be_refreshed = true
 display_targets = []
 
@@ -2163,7 +1897,7 @@ display_text = "Rocket Salvo"
 duration_secs = 23.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4308741256118684
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story"]
 show_at_secs = 8.0
 display_targets = ["timers_a"]
 
@@ -2183,7 +1917,7 @@ display_text = "Rocket Salvo"
 duration_secs = 5.0
 color = [255, 150, 0, 255]
 icon_ability_id = 4308741256118684
-difficulties = ["story", "veteran", "master"]
+difficulties = ["story"]
 display_targets = ["timers_a"]
 
 [boss.timer.trigger]
@@ -2703,30 +2437,6 @@ cancel_trigger = { type = "any_of", conditions = [
 ] }
 
 [[boss.timer]]
-id = "apex_vanguard_acid_after_photo"
-name = "Acid Blast"
-icon_ability_id = 4305094828883968
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-duration_secs = 18.0
-color = [120, 255, 120, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-display_target = "timers_a"
-trigger = { type = "ability_cast", abilities = [4297784794546176] }
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_do"
-name = "Acid Blast"
-icon_ability_id = 4305094828883968
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-duration_secs = 11.5
-color = [120, 255, 120, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-display_target = "timers_a"
-trigger = { type = "ability_cast", abilities = [4297819154284544] }
-
-[[boss.timer]]
 id = "apex_vanguard_volt_cast"
 name = "Voltinator Ends"
 icon_ability_id = 4310755595780096
@@ -2738,182 +2448,6 @@ enabled = true
 display_target = "timers_a"
 trigger = { type = "ability_cast", abilities = [4310755595780096] }
 cancel_trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780354, 4310755595780404, 4310755595780434] }
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_bl_move"
-name = "[Hidden] After Bloodlust or Red Venom: moves Rockets"
-duration_secs = 4.0
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_rockets"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376, 4306151390838784] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets", operator = "lte", value = 4.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_bl_move_volt"
-name = "[Hidden] After Bloodlust or Red Venom: moves Rocket After Volt"
-duration_secs = 4.0
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_rocket_after_volt"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376, 4306151390838784] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rocket_after_volt", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rocket_after_volt", operator = "lte", value = 5.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_bl_move_emp"
-name = "[Hidden] After Bloodlust or Red Venom: moves Rockets After Broken Mass Or Zone"
-duration_secs = 5.0
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_rockets_after_broken_mass_or_zone"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376, 4306151390838784] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_after_broken_mass_or_zone", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_after_broken_mass_or_zone", operator = "lte", value = 5.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_bl_move_do"
-name = "[Hidden] After Bloodlust or Red Venom: moves Rocket After Photogenesis"
-duration_secs = 4.0
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_rocket_after_photogenesis"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376, 4306151390838784] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rocket_after_photogenesis", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rocket_after_photogenesis", operator = "lte", value = 4.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_after_emp_8"
-name = "Rocket Salvo"
-icon_ability_id = 4308741256118684
-audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-duration_secs = 8.0
-color = [250, 150, 0, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-trigger = { type = "effect_applied", effects = [4383095729946624, 4296758297362432] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "effect_applied", effects = [4310493602775316, 4308938824613888] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_zone_ready", operator = "eq", value = 0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "gte", value = 8.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "lt", value = 11.0 },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets", operator = "gte", value = 0.01 } },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_after_emp_11"
-name = "Rocket Salvo"
-icon_ability_id = 4308741256118684
-audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-duration_secs = 11.0
-color = [250, 150, 0, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-trigger = { type = "effect_applied", effects = [4383095729946624, 4296758297362432] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "effect_applied", effects = [4310493602775316, 4308938824613888] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_zone_ready", operator = "eq", value = 0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "gte", value = 11.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "lt", value = 14.0 },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets", operator = "gte", value = 0.01 } },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_after_emp_14"
-name = "Rocket Salvo"
-icon_ability_id = 4308741256118684
-audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-duration_secs = 14.0
-color = [250, 150, 0, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-trigger = { type = "effect_applied", effects = [4383095729946624, 4296758297362432] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "effect_applied", effects = [4310493602775316, 4308938824613888] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_zone_ready", operator = "eq", value = 0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "gte", value = 14.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "lt", value = 17.0 },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets", operator = "gte", value = 0.01 } },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_after_emp_17"
-name = "Rocket Salvo"
-icon_ability_id = 4308741256118684
-audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-duration_secs = 17.0
-color = [250, 150, 0, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-trigger = { type = "effect_applied", effects = [4383095729946624, 4296758297362432] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "effect_applied", effects = [4310493602775316, 4308938824613888] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_zone_ready", operator = "eq", value = 0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "gte", value = 17.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "lt", value = 20.0 },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets", operator = "gte", value = 0.01 } },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_after_emp_20"
-name = "Rocket Salvo"
-icon_ability_id = 4308741256118684
-audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-duration_secs = 20.0
-color = [250, 150, 0, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-trigger = { type = "effect_applied", effects = [4383095729946624, 4296758297362432] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "effect_applied", effects = [4310493602775316, 4308938824613888] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_zone_ready", operator = "eq", value = 0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "gte", value = 20.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "lt", value = 25.0 },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets", operator = "gte", value = 0.01 } },
-]
 
 [[boss.timer]]
 id = "apex_vanguard_droids"
@@ -2928,178 +2462,6 @@ repeats = 60
 display_target = "timers_a"
 trigger = { type = "ability_cast", abilities = [4297819154284544] }
 cancel_trigger = { type = "phase_entered", phase_id = "apex_burn" }
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_del_move"
-name = "[Hidden] After Deluge: moves Rockets"
-duration_secs = 3.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_rockets"]
-trigger = { type = "ability_cast", abilities = [4330254747303936] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets", operator = "lte", value = 3.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_waiting"
-name = "Rocket Salvo"
-icon_ability_id = 4308741256118684
-audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-duration_secs = 4.0
-color = [250, 150, 0, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-display_target = "timers_a"
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376, 4306151390838784] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "effect_applied", effects = [4310493602775316, 4308938824613888] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_rockets_ready", operator = "eq", value = 1 },
-  { type = "counter_compare", counter_id = "apex_vanguard_lock_active", operator = "eq", value = 0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-  { type = "phase_active", phase_ids = ["apex_phase_1", "apex_main_2", "apex_p3", "apex_p3b"] },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_rocket_after_volt", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_after_broken_mass_or_zone", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_after_zone", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_rocket_after_photogenesis", operator = "gte", value = 0.01 } },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_contagion_after_volt"
-name = "Contagion After Volt"
-is_alert = true
-alert_text = "Contagion after Volt"
-color = [0, 250, 250, 255]
-icon_ability_id = 4306117031100416
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Contagion.mp3" }
-trigger = { type = "effect_applied", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_contagion_ready", operator = "eq", value = 1 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_contagion_after_volt_due"
-name = "Contagion After Volt"
-is_alert = true
-alert_text = "Contagion after Volt"
-color = [0, 250, 250, 255]
-icon_ability_id = 4306117031100416
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Contagion.mp3" }
-trigger = { type = "any_of", conditions = [
-  { type = "timer_expires", timer_id = "apex_vanguard_contagion" },
-  { type = "timer_expires", timer_id = "apex_vanguard_1st_contagion" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 1 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_after_volt_8"
-name = "Rocket Salvo"
-icon_ability_id = 4308741256118684
-audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-duration_secs = 8.0
-color = [250, 150, 0, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "effect_applied", effects = [4308938824613888, 4333050771013632] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "gte", value = 8.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "lt", value = 11.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_after_volt_11"
-name = "Rocket Salvo"
-icon_ability_id = 4308741256118684
-audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-duration_secs = 11.0
-color = [250, 150, 0, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "effect_applied", effects = [4308938824613888, 4333050771013632] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "gte", value = 11.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "lt", value = 14.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_after_volt_14"
-name = "Rocket Salvo"
-icon_ability_id = 4308741256118684
-audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-duration_secs = 14.0
-color = [250, 150, 0, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "effect_applied", effects = [4308938824613888, 4333050771013632] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "gte", value = 14.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "lt", value = 17.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_rockets_after_volt_17"
-name = "Rocket Salvo"
-icon_ability_id = 4308741256118684
-audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
-duration_secs = 17.0
-color = [250, 150, 0, 255]
-difficulties = ["veteran", "master"]
-enabled = true
-show_at_secs = 8.0
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "effect_applied", effects = [4308938824613888, 4333050771013632] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "gte", value = 17.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_rockets_cd_not_displayed", operator = "lt", value = 25.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_venom_bl_move"
-name = "[Hidden] After Bloodlust: moves 1st Red Venom M"
-duration_secs = 4.5
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_1st_red_venom_m"]
-trigger = { type = "ability_cast", abilities = [4385835919081472] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_red_venom_m", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_red_venom_m", operator = "lte", value = 8.0 },
-]
 
 [[boss.timer]]
 id = "apex_vanguard_venom_after_bl"
@@ -3120,500 +2482,6 @@ conditions = [
 ]
 
 [[boss.timer]]
-id = "apex_vanguard_acid_series_window"
-name = "[Hidden] Acid Blast series window after Deluge"
-duration_secs = 20.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-trigger = { type = "ability_cast", abilities = [4330254747303936] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_acid_series", operator = "gte", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_del_move"
-name = "[Hidden] After Deluge: moves Acid Blast"
-duration_secs = 2.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_acid_blast"]
-trigger = { type = "ability_cast", abilities = [4330254747303936] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_blast", operator = "gte", value = 0.05 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_deluge"
-name = "Acid Blast"
-duration_secs = 2.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "ability_cast", abilities = [4330254747303936] }
-conditions = [
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_blast", operator = "gte", value = 0.01 } },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_fast"
-name = "Acid Blast"
-duration_secs = 3.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-can_be_refreshed = true
-trigger = { type = "ability_cast", abilities = [4305094828883968] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_acid_series", operator = "gte", value = 1 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_bl_move"
-name = "[Hidden] After Bloodlust: moves Acid Blast"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_acid_blast"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_blast", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_blast", operator = "lte", value = 4.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_volt"
-name = "Acid Blast"
-duration_secs = 2.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-conditions = [
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "gte", value = 3.0 } },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_volt_m"
-name = "Acid Blast"
-duration_secs = 2.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-conditions = [
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "gte", value = 3.0 } },
-  { type = "any_of", conditions = [{ type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "gte", value = 3.0 }, { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_bloodlust", operator = "gte", value = 3.0 }, { type = "timer_time_remaining", timer_id = "apex_vanguard_ultraviolence", operator = "gte", value = 3.0 }] },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_volt_bl"
-name = "Acid Blast"
-duration_secs = 6.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-conditions = [
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "gte", value = 3.0 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "gte", value = 3.0 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_bloodlust", operator = "gte", value = 3.0 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_ultraviolence", operator = "gte", value = 3.0 } },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_cd_hidden"
-name = "[Hidden] Acid Blast cooldown"
-duration_secs = 30.0
-difficulties = ["veteran", "master"]
-enabled = true
-can_be_refreshed = true
-display_targets = []
-trigger = { type = "ability_cast", abilities = [4305094828883968] }
-
-[[boss.timer]]
-id = "apex_vanguard_acid_hold"
-name = "[Hidden] Acid Blast held by Voltinator"
-duration_secs = 2.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-trigger = { type = "ability_cast", abilities = [4310493602775040] }
-
-[[boss.timer]]
-id = "apex_vanguard_acid_bl_31_5"
-name = "Acid Blast"
-duration_secs = 31.5
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["master"]
-enabled = true
-can_be_refreshed = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "ability_cast", abilities = [4305094828883968] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4297784794546176, 4297819154284544] },
-  { type = "ability_cast", abilities = [4330254747303936] },
-  { type = "timer_started", timer_id = "apex_vanguard_acid_hold" },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_acid_series", operator = "lte", value = 0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "gte", value = 27.5 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "lt", value = 29.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_bl_31_5_move"
-name = "[Hidden] After Bloodlust: moves Acid Bloodlust 31.5"
-duration_secs = 4.0
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_acid_bl_31_5"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_31_5", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_31_5", operator = "lte", value = 12.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_bl_33_0"
-name = "Acid Blast"
-duration_secs = 33.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["master"]
-enabled = true
-can_be_refreshed = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "ability_cast", abilities = [4305094828883968] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4297784794546176, 4297819154284544] },
-  { type = "ability_cast", abilities = [4330254747303936] },
-  { type = "timer_started", timer_id = "apex_vanguard_acid_hold" },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_acid_series", operator = "lte", value = 0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "gte", value = 29.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "lt", value = 30.5 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_bl_33_0_move"
-name = "[Hidden] After Bloodlust: moves Acid Bloodlust 33.0"
-duration_secs = 4.0
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_acid_bl_33_0"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_33_0", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_33_0", operator = "lte", value = 12.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_bl_34_5"
-name = "Acid Blast"
-duration_secs = 34.5
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["master"]
-enabled = true
-can_be_refreshed = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "ability_cast", abilities = [4305094828883968] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4297784794546176, 4297819154284544] },
-  { type = "ability_cast", abilities = [4330254747303936] },
-  { type = "timer_started", timer_id = "apex_vanguard_acid_hold" },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_acid_series", operator = "lte", value = 0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "gte", value = 30.5 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "lt", value = 32.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_bl_34_5_move"
-name = "[Hidden] After Bloodlust: moves Acid Bloodlust 34.5"
-duration_secs = 4.0
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_acid_bl_34_5"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_34_5", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_34_5", operator = "lte", value = 12.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_bl_36_0"
-name = "Acid Blast"
-duration_secs = 36.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["master"]
-enabled = true
-can_be_refreshed = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "ability_cast", abilities = [4305094828883968] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4297784794546176, 4297819154284544] },
-  { type = "ability_cast", abilities = [4330254747303936] },
-  { type = "timer_started", timer_id = "apex_vanguard_acid_hold" },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_acid_series", operator = "lte", value = 0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "gte", value = 32.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_bloodlust", operator = "lt", value = 33.5 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_bl_36_0_move"
-name = "[Hidden] After Bloodlust: moves Acid Bloodlust 36.0"
-duration_secs = 4.0
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_acid_bl_36_0"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_36_0", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_36_0", operator = "lte", value = 12.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_waiting"
-name = "Acid Blast"
-duration_secs = 4.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "counter_compare", counter_id = "apex_vanguard_acid_ready", operator = "eq", value = 1 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-  { type = "phase_active", phase_ids = ["apex_phase_1", "apex_main_2", "apex_p3", "apex_p3b"] },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_blast", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_volt_bl", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_volt_m", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_photo", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_do", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_31_5", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_33_0", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_34_5", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_bl_36_0", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_volt_cd_3", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_volt_cd_6", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_volt_cd_9", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_volt_cd_12", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_volt_cd_15", operator = "gte", value = 0.01 } },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_volt_cd_18", operator = "gte", value = 0.01 } },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_volt_cd_3"
-name = "Acid Blast"
-duration_secs = 3.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4330254747303936, 4310493602775040] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "gte", value = 3.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "lt", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_volt_cd_6"
-name = "Acid Blast"
-duration_secs = 6.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4330254747303936, 4310493602775040] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "gte", value = 6.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "lt", value = 9.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_volt_cd_9"
-name = "Acid Blast"
-duration_secs = 9.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4330254747303936, 4310493602775040] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "gte", value = 9.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "lt", value = 12.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_volt_cd_12"
-name = "Acid Blast"
-duration_secs = 12.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4330254747303936, 4310493602775040] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "gte", value = 12.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "lt", value = 15.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_volt_cd_15"
-name = "Acid Blast"
-duration_secs = 15.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4330254747303936, 4310493602775040] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "gte", value = 15.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "lt", value = 18.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_volt_cd_18"
-name = "Acid Blast"
-duration_secs = 18.0
-color = [200, 200, 50, 255]
-icon_ability_id = 4305094828883968
-difficulties = ["veteran", "master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Acidblast.mp3" }
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4330254747303936, 4310493602775040] },
-  { type = "phase_entered", phase_id = "apex_burn" },
-] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "gte", value = 18.0 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_cd_hidden", operator = "lt", value = 21.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_acid_after_volt_cd_3_move"
-name = "[Hidden] After Bloodlust: moves Acid After Volt CD 3"
-duration_secs = 4.0
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_acid_after_volt_cd_3"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_acid_after_volt_cd_3", operator = "gte", value = 0.05 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_bl_cd_hidden"
-name = "[Hidden] Bloodlust cooldown"
-duration_secs = 63.0
-difficulties = ["veteran", "master"]
-enabled = true
-can_be_refreshed = true
-display_targets = []
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-
-[[boss.timer]]
-id = "apex_vanguard_bl_hold"
-name = "[Hidden] Bloodlust held by Voltinator"
-duration_secs = 2.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-trigger = { type = "ability_cast", abilities = [4310493602775040] }
-conditions = [
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_bl_cd_hidden", operator = "gte", value = 11.0 } },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_bloodlust_after_volt"
-name = "Bloodlust"
-duration_secs = 2.0
-color = [150, 0, 0, 255]
-icon_ability_id = 4385835919081472
-difficulties = ["master"]
-enabled = true
-audio = { enabled = false, file = "mechanic-sounds/Bloodlust.mp3" }
-display_target = "timers_a"
-trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780434, 4310755595780354, 4310755595780404] }
-conditions = [
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_bl_cd_hidden", operator = "gte", value = 2.0 } },
-  { type = "phase_active", phase_ids = ["apex_phase_1", "apex_main_2", "apex_p3", "apex_p3b"] },
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_bloodlust", operator = "gte", value = 0.01 } },
-]
-
-[[boss.timer]]
 id = "apex_vanguard_phase_1_alert"
 name = "Phase 1"
 is_alert = true
@@ -3628,7 +2496,7 @@ trigger = { type = "phase_entered", phase_id = "apex_phase_1" }
 id = "apex_vanguard_phase_2_alert"
 name = "Phase 2"
 is_alert = true
-alert_text = "Phase 2"
+alert_text = "Phase 2: Venom or MTL"
 color = [200, 200, 200, 255]
 difficulties = ["veteran", "master"]
 enabled = true
@@ -3639,7 +2507,7 @@ trigger = { type = "phase_entered", phase_id = "apex_main_2" }
 id = "apex_vanguard_phase_3_alert"
 name = "Phase 3"
 is_alert = true
-alert_text = "Phase 3"
+alert_text = "Phase 3: Acid Deluge"
 color = [200, 200, 200, 255]
 difficulties = ["veteran", "master"]
 enabled = true
@@ -3650,320 +2518,12 @@ trigger = { type = "phase_entered", phase_id = "apex_p3" }
 id = "apex_vanguard_phase_4_alert"
 name = "Phase 4"
 is_alert = true
-alert_text = "Phase 4"
+alert_text = "Phase 4: Red Venom"
 color = [200, 200, 200, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 audio = { enabled = false, file = "mechanic-sounds/Phase 4.mp3" }
 trigger = { type = "phase_entered", phase_id = "apex_p3b" }
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s2_venom_bl_move"
-name = "[Hidden] After Bloodlust: moves P2 S2 Venom"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s2_venom"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s2_venom", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s2_venom", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s4_venom_bl_move"
-name = "[Hidden] After Bloodlust: moves P2 S4 Venom"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s4_venom"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s4_venom", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s4_venom", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_venom_first_bl_move"
-name = "[Hidden] After Bloodlust: moves P4 Venom First"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_venom_first"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_first", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_first", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_venom_m_bl_move"
-name = "[Hidden] After Bloodlust: moves P4 Venom M"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_venom_m"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_m", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_m", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_venom_2_bl_move"
-name = "[Hidden] After Bloodlust: moves P4 Venom 2"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_venom_2"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_2", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_2", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_venom_3_bl_move"
-name = "[Hidden] After Bloodlust: moves P4 Venom 3"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_venom_3"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_3", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_3", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p3_venom_bl_move"
-name = "[Hidden] After Bloodlust: moves P3 Venom"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p3_venom"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_venom", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_venom", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_1st_mass_target_bl_move"
-name = "[Hidden] After Bloodlust: moves 1st Mass Target"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_1st_mass_target"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_mass_target", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_mass_target", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s2_lock_bl_move"
-name = "[Hidden] After Bloodlust: moves P2 S2 Lock"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s2_lock"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s2_lock", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s2_lock", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s6_lock_bl_move"
-name = "[Hidden] After Bloodlust: moves P2 S6 Lock"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s6_lock"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s6_lock", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s6_lock", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p3_lock_bl_move"
-name = "[Hidden] After Bloodlust: moves P3 Lock"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p3_lock"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_lock", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_lock", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_lock_1_bl_move"
-name = "[Hidden] After Bloodlust: moves P4 Lock 1"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_lock_1"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_1", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_1", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_lock_2_bl_move"
-name = "[Hidden] After Bloodlust: moves P4 Lock 2"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_lock_2"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_2", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_2", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_lock_3_bl_move"
-name = "[Hidden] After Bloodlust: moves P4 Lock 3"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_lock_3"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_3", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_3", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_1st_voltinator_bl_move"
-name = "[Hidden] After Bloodlust: moves 1st Voltinator"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_1st_voltinator"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_voltinator", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_voltinator", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s4_volt_bl_move"
-name = "[Hidden] After Bloodlust: moves P2 S4 Volt"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s4_volt"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s4_volt", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s4_volt", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s6_volt_bl_move"
-name = "[Hidden] After Bloodlust: moves P2 S6 Volt"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s6_volt"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s6_volt", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s6_volt", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p3_volt_bl_move"
-name = "[Hidden] After Bloodlust: moves P3 Volt"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p3_volt"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_volt", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_volt", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_pair1_first_bl_move"
-name = "[Hidden] After Bloodlust: moves P2 Pair1 First"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_pair1_first"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair1_first", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair1_first", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_pair2_first_bl_move"
-name = "[Hidden] After Bloodlust: moves P2 Pair2 First"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_pair2_first"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair2_first", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair2_first", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_pair3_first_bl_move"
-name = "[Hidden] After Bloodlust: moves P2 Pair3 First"
-duration_secs = 4.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_pair3_first"]
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair3_first", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair3_first", operator = "lte", value = 6.0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_venom_m_del_move"
-name = "[Hidden] After Deluge: moves P4 Venom M"
-duration_secs = 9.0
-difficulties = ["master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_venom_m"]
-trigger = { type = "ability_cast", abilities = [4330254747303936] }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_m", operator = "gte", value = 0.05 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_m", operator = "lte", value = 9.0 },
-]
 
 [[boss.timer]]
 id = "apex_vanguard_venom_waiting"
@@ -4014,331 +2574,6 @@ conditions = [
 ]
 
 [[boss.timer]]
-id = "apex_vanguard_bl_soon"
-name = "[Hidden] Bloodlust ready in 6s"
-duration_secs = 57.0
-difficulties = ["veteran", "master"]
-enabled = true
-can_be_refreshed = true
-display_targets = []
-trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s2_venom_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P2 S2 Venom"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s2_venom"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s2_venom", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s2_venom", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s4_venom_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P2 S4 Venom"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s4_venom"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s4_venom", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s4_venom", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_venom_first_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P4 Venom First"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_venom_first"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_first", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_first", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_venom_m_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P4 Venom M"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_venom_m"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_m", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_m", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_venom_2_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P4 Venom 2"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_venom_2"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_2", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_2", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_venom_3_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P4 Venom 3"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_venom_3"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_3", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_venom_3", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p3_venom_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P3 Venom"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p3_venom"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_venom", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_venom", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_1st_mass_target_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves 1st Mass Target"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_1st_mass_target"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_mass_target", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_mass_target", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s2_lock_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P2 S2 Lock"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s2_lock"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s2_lock", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s2_lock", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s6_lock_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P2 S6 Lock"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s6_lock"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s6_lock", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s6_lock", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p3_lock_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P3 Lock"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p3_lock"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_lock", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_lock", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_lock_1_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P4 Lock 1"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_lock_1"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_1", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_1", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_lock_2_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P4 Lock 2"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_lock_2"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_2", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_2", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p4_lock_3_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P4 Lock 3"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p4_lock_3"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_3", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p4_lock_3", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_1st_voltinator_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves 1st Voltinator"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_1st_voltinator"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_voltinator", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_1st_voltinator", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s4_volt_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P2 S4 Volt"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s4_volt"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s4_volt", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s4_volt", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_s6_volt_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P2 S6 Volt"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_s6_volt"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s6_volt", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_s6_volt", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p3_volt_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P3 Volt"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p3_volt"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_volt", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p3_volt", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_pair1_first_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P2 Pair1 First"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_pair1_first"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair1_first", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair1_first", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_pair2_first_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P2 Pair2 First"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_pair2_first"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair2_first", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair2_first", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
-id = "apex_vanguard_p2_pair3_first_bl_soon_move"
-name = "[Hidden] Behind Bloodlust: moves P2 Pair3 First"
-duration_secs = 10.0
-difficulties = ["veteran", "master"]
-enabled = true
-display_targets = []
-moves_timer = ["apex_vanguard_p2_pair3_first"]
-trigger = { type = "timer_expires", timer_id = "apex_vanguard_bl_soon" }
-conditions = [
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair3_first", operator = "gte", value = 6.75 },
-  { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_pair3_first", operator = "lte", value = 10.0 },
-  { type = "counter_compare", counter_id = "apex_voltinator_active", operator = "eq", value = 0 },
-]
-
-[[boss.timer]]
 id = "apex_vanguard_p2_volt_cooldown"
 name = "Voltinator"
 duration_secs = 66.0
@@ -4359,3 +2594,95 @@ conditions = [
   { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_t175", operator = "gte", value = 45.0 },
   { type = "timer_time_remaining", timer_id = "apex_vanguard_p2_t175", operator = "lte", value = 60.0 },
 ]
+
+[[boss.timer]]
+id = "apex_vanguard_acid_blast"
+name = "Acid Blast"
+icon_ability_id = 4305094828883968
+audio = { file = "mechanic-sounds/Acidblast.mp3", enabled = false, offset = 0, countdown_start = 0 }
+duration_secs = 30.0
+color = [200, 200, 50, 255]
+difficulties = ["story", "veteran", "master"]
+enabled = true
+can_be_refreshed = true
+wait_for_ability = [4305094828883968]
+display_target = "timers_a"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [4305094828883968] },
+  { type = "effect_removed", effects = [4310755595780426, 4310755595780354, 4310755595780404, 4310755595780434] },
+] }
+
+[[boss.timer]]
+id = "apex_vanguard_rockets"
+name = "Rocket Salvo"
+icon_ability_id = 4308741256118684
+audio = { enabled = false, file = "Alarm.mp3", offset = 2, countdown_start = 0 }
+duration_secs = 24.0
+color = [250, 150, 0, 255]
+show_at_secs = 8.0
+difficulties = ["veteran", "master"]
+enabled = true
+can_be_refreshed = true
+wait_for_ability = [4308741256118272]
+display_target = "timers_a"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [4308741256118272, 4297819154284544, 4333050771013632] },
+  { type = "effect_applied", effects = [4296758297362432, 4383095729946624] },
+  { type = "effect_removed", effects = [4310755595780426, 4310755595780354, 4310755595780404, 4310755595780434] },
+] }
+
+[[boss.timer]]
+id = "apex_vanguard_contagion"
+name = "Contagion"
+icon_ability_id = 4306117031100416
+audio = { file = "mechanic-sounds/Contagion.mp3", enabled = false, offset = 0, countdown_start = 0 }
+duration_secs = 63.0
+color = [0, 250, 250, 255]
+show_at_secs = 8.0
+difficulties = ["veteran", "master"]
+enabled = true
+can_be_refreshed = true
+wait_for_ability = [4306117031100416]
+display_target = "timers_a"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [4306117031100416, 4297819154284544] },
+  { type = "effect_removed", effects = [4310755595780426, 4310755595780354, 4310755595780404, 4310755595780434] },
+] }
+
+[[boss.timer]]
+id = "apex_vanguard_bloodlust"
+name = "Bloodlust"
+icon_ability_id = 4385835919081472
+audio = { enabled = false, file = "Alarm.mp3", offset = 1, countdown_start = 0 }
+duration_secs = 63.0
+color = [150, 0, 0, 255]
+difficulties = ["master"]
+enabled = true
+can_be_refreshed = true
+wait_for_ability = [4385835919081472]
+display_target = "timers_a"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4385835919081472, 4297819154284544] },
+  { type = "effect_removed", effects = [4310755595780426, 4310755595780354, 4310755595780404, 4310755595780434] },
+] }
+
+[[boss.timer]]
+id = "apex_vanguard_ultraviolence"
+name = "Ultraviolence"
+icon_ability_id = 4409239195877376
+audio = { enabled = false, file = "Alarm.mp3", offset = 0, countdown_start = 0 }
+duration_secs = 63.0
+color = [150, 0, 0, 255]
+show_at_secs = 45.0
+difficulties = ["master"]
+enabled = true
+can_be_refreshed = true
+wait_for_ability = [4409239195877376]
+display_target = "timers_a"
+trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4409239195877376, 4330254747303936] },
+  { type = "effect_removed", effects = [4310755595780426, 4310755595780354, 4310755595780404, 4310755595780434] },
+] }

@@ -105,9 +105,11 @@ pub struct AbilityData {
     pub off_gcd: bool,
     /// Busy this long after its channel effect is ended early
     pub end_gcd: f64,
-    /// Logged effect whose removal on the caster also ends the channel early, when the channel's own
-    /// effect is not removed in the log (Monolith's rift: Taunt Immunity is dispelled at the channel's end)
-    pub end_effect: Option<i64>,
+    /// Logged effects whose removal on the caster also ends the channel early, when the channel's own
+    /// effect is not removed in the log (Monolith's rift: Taunt Immunity is dispelled at the channel's
+    /// end; Apex Vanguard's Voltinator barrier, one id per tier). One id or a list
+    #[serde(deserialize_with = "one_or_many")]
+    pub end_effect: Vec<i64>,
     /// A logged cast inside its channel means the channel failed: its cooldown never starts and it is
     /// ready again this many seconds after its start (Huntmaster's Powershot Volley: 6.5)
     pub retry: Option<f64>,
@@ -145,7 +147,7 @@ impl Default for AbilityData {
             gcd_missing: false,
             off_gcd: false,
             end_gcd: 0.0,
-            end_effect: None,
+            end_effect: Vec::new(),
             retry: None,
             fails_on_target_death: false,
             min_range: 0.0,
@@ -180,6 +182,20 @@ pub struct TagGate {
 
 fn one() -> u32 {
     1
+}
+
+fn one_or_many<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Vec<i64>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Ids {
+        One(i64),
+        Many(Vec<i64>),
+    }
+    Ok(match Option::<Ids>::deserialize(de)? {
+        Some(Ids::One(id)) => vec![id],
+        Some(Ids::Many(ids)) => ids,
+        None => Vec::new(),
+    })
 }
 
 /// `shared` is null, one timer name, or the list of the ability's timer specs

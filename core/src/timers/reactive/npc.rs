@@ -798,7 +798,7 @@ impl NpcModel {
             .by_id
             .get(&effect_id)
             .copied()
-            .or_else(|| (0..self.abilities.len()).find(|&i| self.src(i).end_effect == Some(effect_id)));
+            .or_else(|| (0..self.abilities.len()).find(|&i| self.src(i).end_effect.contains(&effect_id)));
         if let Some(i) = channel
             && let Some(cast_at) = self.last_cast[i]
         {

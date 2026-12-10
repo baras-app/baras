@@ -1553,6 +1553,544 @@
    ],
    "ties": true,
    "forward": "master"
+  },
+  "4350020186800128": {
+   "abilities": [
+    {
+     "id": 4297784794546176,
+     "prio": 100,
+     "cd": 3600,
+     "cast": 10,
+     "stages": [
+      12
+     ],
+     "gcd_missing": true
+    },
+    {
+     "id": 4297819154284544,
+     "prio": 99,
+     "cd": 3600,
+     "channel": 10,
+     "stages": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "gcd_missing": true,
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_dark",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4329997049266176,
+     "prio": 90,
+     "cd": 3600,
+     "cast": 3,
+     "stages": [
+      15
+     ],
+     "gcd_missing": true
+    },
+    {
+     "id": 4333050771013632,
+     "prio": 80,
+     "cd": 325,
+     "channel": 3,
+     "gcd_missing": true,
+     "tags": {
+      "requires": [
+       {
+        "tag": "zd_perm",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4330254747303936,
+     "prio": 77,
+     "cd": 120,
+     "lockout": 1.0,
+     "cast": 2,
+     "stages": [
+      14
+     ]
+    },
+    {
+     "id": 4310493602775040,
+     "prio": 76,
+     "cd": 65,
+     "lockout": 2.0,
+     "cast": 1,
+     "stages": [
+      13,
+      14,
+      15
+     ],
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_spray_token",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4310755595780096,
+     "prio": 75,
+     "cd": 3600,
+     "channel": 20,
+     "stages": [
+      13,
+      14,
+      15
+     ],
+     "gcd_missing": true,
+     "end_effect": [
+      4310755595780426,
+      4310755595780354,
+      4310755595780404,
+      4310755595780434
+     ],
+     "end_gcd": 2.0,
+     "requires": {
+      "ability": 4310493602775040,
+      "window": 4.0
+     }
+    },
+    {
+     "id": 4385835919081472,
+     "prio": 70,
+     "cd": 60,
+     "lockout": 4.0,
+     "cast": 3,
+     "stages": [
+      13
+     ],
+     "master_only": true,
+     "shared": "bl",
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "volt_hold",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4409239195877376,
+     "prio": 70,
+     "cd": 60,
+     "lockout": 4.0,
+     "cast": 3,
+     "stages": [
+      14
+     ],
+     "master_only": true,
+     "shared": "bl",
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "volt_hold",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4305094828883968,
+     "prio": 65,
+     "cd": 30,
+     "lockout": 1.0,
+     "channel": 0.5,
+     "stages": [
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "volt_hold",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4308741256118272,
+     "prio": 60,
+     "cd": 24,
+     "lockout": 0.5,
+     "stages": [
+      11,
+      13,
+      14,
+      15
+     ],
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "emp",
+        "on": "caster",
+        "count": 1
+       },
+       {
+        "tag": "lock",
+        "on": "caster",
+        "count": 1
+       },
+       {
+        "tag": "zd",
+        "on": "caster",
+        "count": 1
+       },
+       {
+        "tag": "volt_recover",
+        "on": "caster",
+        "count": 1
+       },
+       {
+        "tag": "volt_hold",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4306151390838784,
+     "prio": 55,
+     "cd": 30,
+     "lockout": 4.0,
+     "cast": 3,
+     "stages": [
+      13,
+      14
+     ],
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_venom_token",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4308951709515776,
+     "prio": 53,
+     "cd": 3600,
+     "channel": 6,
+     "stages": [
+      13,
+      14,
+      15
+     ],
+     "gcd_missing": true,
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_bombard",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4308938824613888,
+     "prio": 52,
+     "cd": 30,
+     "cast": 2,
+     "stages": [
+      13,
+      14
+     ],
+     "gcd_missing": true,
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_mtl_token",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4306117031100416,
+     "prio": 45,
+     "cd": 60,
+     "lockout": 2.0,
+     "cast": 3,
+     "stages": [
+      11,
+      13,
+      14,
+      15
+     ],
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "volt_hold",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ],
+   "rules": [
+    {
+     "on": {
+      "kind": "combat_start"
+     },
+     "steps": [
+      {
+       "stage": 11
+      },
+      {
+       "cooldowns": {
+        "4305094828883968": 10,
+        "4308741256118272": 16,
+        "4306117031100416": 30
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4297784794546176
+     },
+     "steps": [
+      {
+       "stage": 12
+      },
+      {
+       "cooldowns": {
+        "4305094828883968": 18
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4297819154284544
+     },
+     "steps": [
+      {
+       "stage": 13
+      },
+      {
+       "cooldowns": {
+        "4305094828883968": 11.5,
+        "4385835919081472": 59.0
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4330254747303936
+     },
+     "steps": [
+      {
+       "stage": 14
+      },
+      {
+       "cooldowns": {
+        "4305094828883968": 2.0
+       }
+      },
+      {
+       "at_least": {
+        "4409239195877376": 6.0
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4329997049266176
+     },
+     "steps": [
+      {
+       "stage": 15
+      },
+      {
+       "cooldowns": {
+        "4305094828883968": 30,
+        "4308741256118272": 30,
+        "4306117031100416": 30
+       }
+      }
+     ]
+    }
+   ],
+   "tag_effects": [
+    {
+     "effect": 4296758297362432,
+     "tags": [
+      "emp"
+     ],
+     "duration": 4.9,
+     "then": 9001
+    },
+    {
+     "effect": 9001,
+     "tags": [
+      "zd_perm"
+     ],
+     "duration": 10.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "zd_perm"
+     ],
+     "after": 4296758297362432,
+     "duration": 10.0
+    },
+    {
+     "effect": 4383095729946624,
+     "tags": [
+      "emp"
+     ],
+     "duration": 5.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "lock"
+     ],
+     "cast": 4308938824613888,
+     "offset": 2.0,
+     "ended_by": 4296758297362432,
+     "ended_after": 4383095729946624
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "zd"
+     ],
+     "cast": 4333050771013632,
+     "duration": 23.1
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "volt_recover"
+     ],
+     "after": 4310755595780426,
+     "duration": 5.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "volt_recover"
+     ],
+     "after": 4310755595780354,
+     "duration": 5.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "volt_recover"
+     ],
+     "after": 4310755595780404,
+     "duration": 5.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "volt_recover"
+     ],
+     "after": 4310755595780434,
+     "duration": 5.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "deluge_1"
+     ],
+     "cast": 4330254747303936,
+     "offset": 0.0,
+     "duration": 40.0,
+     "cd_mod": {
+      "ability": 4305094828883968,
+      "secs": -27.0
+     }
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "deluge_2"
+     ],
+     "cast": 4330254747303936,
+     "offset": 3.0,
+     "duration": 40.0,
+     "cd_mod": {
+      "ability": 4305094828883968,
+      "secs": -27.0
+     }
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "deluge_3"
+     ],
+     "cast": 4330254747303936,
+     "offset": 7.5,
+     "duration": 40.0,
+     "cd_mod": {
+      "ability": 4305094828883968,
+      "secs": -27.0
+     }
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "volt_hold"
+     ],
+     "cast": 4310755595780096,
+     "ended_by": 4310755595780394
+    }
+   ],
+   "forward": true,
+   "idle_delay": 0.0
   }
  }
 }
