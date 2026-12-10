@@ -36,6 +36,8 @@ dev-seed:
   for item in config.toml characters.json library.json timer_preferences.toml definitions sounds models; do
     [[ -e "$src/$item" ]] && cp -r "$src/$item" "{{dev_config}}/"
   done
+  # Dev builds share the game's log folder: auto-archive there would move logs into the dev archive
+  [[ -e "{{dev_config}}/config.toml" ]] && sed -i '/^archive_after_days *=/d' "{{dev_config}}/config.toml"
   echo "✓ Seeded {{dev_config}} from $src"
 
 # Type-check the backend and the WASM frontend
