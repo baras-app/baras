@@ -516,6 +516,7 @@ impl NpcModel {
             lockout = hold(a);
             // health-driven and cast inside a lockout: takes no turn
             takes_turn = !((a.gate.is_some() || a.hp.is_some()) && t < self.busy_until - JITTER);
+            // only a channel shows its failure by a cast inside it; a cast's failure needs the logged signal
             let can_fail = a.retry.is_some() && a.channel > 0.0;
             self.mark_cast(i, t);
             if can_fail {
@@ -748,6 +749,27 @@ impl NpcModel {
             }
         }
         used
+    }
+
+    /// The log says the cast or channel of `ability_id` ended early (failed, interrupted, canceled): no
+    /// cooldown starts and it is ready `retry` seconds after its start. The hold its cast set stays: the
+    /// GlobalCooldown is set when the cast starts
+    pub fn on_failed(&mut self, t: f64, ability_id: i64) -> bool {
+        let Some(&i) = self.by_id.get(&ability_id) else {
+            return false;
+        };
+        let a = self.src(i);
+        let (Some(retry), Some(start)) = (a.retry, self.last_cast[i]) else {
+            return false;
+        };
+        if t > start + a.cast + a.channel + JITTER || self.failed.is_some_and(|(j, _)| j == i) {
+            return false;
+        }
+        let ready = start + retry;
+        self.ready_at[i] = Some(ready);
+        self.failed = Some((i, ready));
+        self.channeling = None;
+        true
     }
 
     /// A stun from `t` for `secs`: no turn until it ends, and a cast still in progress is interrupted with

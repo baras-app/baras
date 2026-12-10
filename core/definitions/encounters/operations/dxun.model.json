@@ -253,7 +253,8 @@
      "min_range": 0.0,
      "needs_target": false,
      "requires": null,
-     "tags": null
+     "tags": null,
+     "retry": 1.5
     },
     {
      "id": 4271572609138688,

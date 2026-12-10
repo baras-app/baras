@@ -102,6 +102,14 @@ impl ReactiveTracker {
                 self.just_cast = Some(*ability_id);
                 true
             }
+            GameSignal::AbilityFailed {
+                ability_id,
+                source_id,
+                source_npc_id,
+                timestamp,
+            } => self
+                .instance(*source_id, *source_npc_id, master, 0.0)
+                .is_some_and(|model| model.on_failed(secs(timestamp), *ability_id)),
             GameSignal::EffectApplied {
                 effect_id,
                 target_id,
