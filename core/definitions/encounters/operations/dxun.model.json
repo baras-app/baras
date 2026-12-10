@@ -910,7 +910,8 @@
       ],
       "blocked": []
      },
-     "retry": 6.0
+     "retry": 6.0,
+     "fails_on_target_death": true
     },
     {
      "id": 4269777312808960,
@@ -953,7 +954,8 @@
       ],
       "blocked": []
      },
-     "retry": 6.0
+     "retry": 6.0,
+     "fails_on_target_death": true
     },
     {
      "id": 4270159564898304,

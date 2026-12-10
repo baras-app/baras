@@ -1282,6 +1282,16 @@ icon_ability_id = 4271559724236800
 difficulties = ["veteran", "master"]
 
 [[boss.timer]]
+id = "huntmaster_holdout_fg_feet"
+name = "Holdout Grenade Feet"
+display_text = "Firestorm Grenade"
+trigger = { type = "ability_cast", abilities = [4277783131848704] }
+duration_secs = 5.0
+color = [255, 150, 0, 255]
+icon_ability_id = 4271559724236800
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
 id = "huntmaster_pf"
 name = "Primal Fear"
 trigger = { type = "any_of", conditions = [
