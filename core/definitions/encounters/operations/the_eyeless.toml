@@ -25,21 +25,6 @@ name = "The Eyeless"
 start_trigger = { type = "combat_start" }
 
 [[boss.timer]]
-id = "eyeless_crush_1st"
-name = "Crush 1st"
-display_text = "Crush"
-duration_secs = 15.0
-icon_ability_id = 3328277531852800
-trigger = { type = "combat_start" }
-cancel_trigger = { type = "ability_cast", abilities = [3328281826820096], source = { selector = ["The Eyeless"] } }
-difficulties = ["veteran"]
-note = "Starts below 97% health."
-
-[boss.timer.audio]
-enabled = false
-file = "mechanic-sounds/Crush.mp3"
-
-[[boss.timer]]
 id = "eyeless_crush"
 name = "Crush"
 duration_secs = 34.5
