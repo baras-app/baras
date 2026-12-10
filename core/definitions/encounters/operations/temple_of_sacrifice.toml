@@ -488,7 +488,7 @@ name = "Full-bore"
 is_alert = true
 alert_text = "Full-bore"
 trigger = { type = "effect_applied", effects = [3601720919720270], target = "local_player" }
-icon_ability_id = 3601720919719936
+icon_ability_id = 3601720919720270
 difficulties = ["veteran"]
 
 # -- HP Threshold Alerts --
@@ -1039,7 +1039,7 @@ cancel_trigger = { type = "any_of", conditions = [
   { type = "entity_death", selector = ["Entropy Enhancer"] },
 ] }
 color = [255, 140, 0, 255]
-icon_ability_id = 3518905360318464
+icon_ability_id = 3518020597055488
 difficulties = ["veteran"]
 note = "Kill it before it finishes casting."
 
@@ -1357,6 +1357,7 @@ difficulties = ["veteran"]
 [[boss.timer]]
 id = "rev_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 660
 show_at_secs = 60

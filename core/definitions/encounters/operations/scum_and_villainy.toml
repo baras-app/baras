@@ -251,6 +251,7 @@ audio = { enabled = false, file = "mechanic-sounds/sandstorm.mp3" }
 [[boss.timer]]
 id = "dash_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 540.0
 show_at_secs = 60.0
@@ -434,6 +435,7 @@ target = "local_player"
 [[boss.timer]]
 id = "titan_6_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 440.0
 show_at_secs = 60.0
@@ -701,6 +703,7 @@ target = "any"
 [[boss.timer]]
 id = "thrasher_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 420.0
 show_at_secs = 60.0
@@ -712,6 +715,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 id = "thrasher_enrage_master_8"
 name = "Enrage Master 8"
 display_text = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 300.0
 show_at_secs = 60.0
@@ -723,6 +727,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 id = "thrasher_enrage_master_16"
 name = "Enrage Master 16"
 display_text = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 335.0
 show_at_secs = 60.0
@@ -814,6 +819,7 @@ difficulties = ["story", "veteran"]
 [[boss.timer]]
 id = "operations_chief_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "target_set", selector = ["Operations Chief"], target = "any_player" }
 retrigger_lockout_secs = 600.0
 duration_secs = 180.0
@@ -826,6 +832,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 id = "operations_chief_enrage_master"
 name = "Enrage Master"
 display_text = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "target_set", selector = ["Operations Chief"], target = "any_player" }
 retrigger_lockout_secs = 600.0
 duration_secs = 150.0
@@ -1122,6 +1129,7 @@ type = "combat_end"
 [[boss.timer]]
 id = "cartel_warlords_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 420.0
 show_at_secs = 60.0
@@ -2143,6 +2151,7 @@ target = "local_player"
 [[boss.timer]]
 id = "Styrak_k_st_fcs"
 name = "Focus"
+icon_ability_id = 3237241405046784
 duration_secs = 5.0
 is_alert = true
 color = [255, 0, 0, 255]

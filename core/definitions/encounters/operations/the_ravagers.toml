@@ -231,6 +231,7 @@ file = "mechanic-sounds/Adds.mp3"
 [[boss.timer]]
 id = "sparky_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 375.0
 color = [200, 0, 0, 255]
@@ -355,6 +356,7 @@ file = "mechanic-sounds/Pirates.mp3"
 [[boss.timer]]
 id = "bulo_pirates"
 name = "Pirates"
+icon_ability_id = 3391748558553088
 trigger = { type = "ability_cast", abilities = [3391757148487680] }
 duration_secs = 45.0
 show_at_secs = 20.0
@@ -724,6 +726,7 @@ file = "mechanic-sounds/Turrets.mp3"
 [[boss.timer]]
 id = "torque_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 340.0
 show_at_secs = 60.0
@@ -904,6 +907,7 @@ target = "any"
 [[boss.timer]]
 id = "master_blaster_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 480.0
 color = [200, 0, 0, 255]
@@ -917,6 +921,7 @@ file = "mechanic-sounds/Enrage.mp3"
 [[boss.timer]]
 id = "master_blaster_enrage_sm"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 540.0
 color = [200, 0, 0, 255]
@@ -1861,6 +1866,7 @@ target = "local_player"
 id = "coratanni_multi_charge_1st"
 name = "Multi Charge 1st"
 display_text = "Multi Charge"
+icon_ability_id = 3379568031301632
 trigger = { type = "combat_start" }
 duration_secs = 25.0
 show_at_secs = 20.0

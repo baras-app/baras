@@ -883,6 +883,7 @@ file = "mechanic-sounds/CrushTheWeak.mp3"
 id = "trandos_crush_after_strike"
 name = "Crush after Titax Strike"
 display_text = "Crush the Weak"
+icon_ability_id = 4256239575891968
 trigger = { type = "ability_cast", abilities = [4256733497131008] }
 conditions = [{ type = "timer_time_remaining", timer_id = "trandos_crush_the_weak", operator = "lte", value = 5.0 }]
 moves_timer = ["trandos_crush_the_weak"]
@@ -1711,6 +1712,7 @@ trigger = { type = "ability_cast", abilities = [4329997049266176] }
 [[boss.timer]]
 id = "apex_photo_hp"
 name = "Photogenesis"
+icon_ability_id = 4297784794546176
 is_alert = true
 alert_text = "Photogenesis"
 retrigger_lockout_secs = 120.0
@@ -2391,7 +2393,7 @@ cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_
 [[boss.timer]]
 id = "apex_vanguard_1st_voltinator"
 name = "Voltinator"
-icon_ability_id = 4310493602775040
+icon_ability_id = 4310755595780096
 audio = { enabled = false, file = "mechanic-sounds/Voltinator.mp3" }
 duration_secs = 180.0
 color = [80, 140, 255, 255]
@@ -2475,7 +2477,7 @@ cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_
 [[boss.timer]]
 id = "apex_vanguard_p2_s4_volt"
 name = "Voltinator"
-icon_ability_id = 4310493602775040
+icon_ability_id = 4310755595780096
 audio = { enabled = false, file = "mechanic-sounds/Voltinator.mp3" }
 duration_secs = 36.0
 show_at_secs = 27.0
@@ -2517,7 +2519,7 @@ cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_
 [[boss.timer]]
 id = "apex_vanguard_p2_s6_volt"
 name = "Voltinator"
-icon_ability_id = 4310493602775040
+icon_ability_id = 4310755595780096
 audio = { enabled = false, file = "mechanic-sounds/Voltinator.mp3" }
 duration_secs = 36.0
 show_at_secs = 20.0
@@ -2572,7 +2574,7 @@ cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_
 [[boss.timer]]
 id = "apex_vanguard_p3_volt"
 name = "Voltinator"
-icon_ability_id = 4310493602775040
+icon_ability_id = 4310755595780096
 audio = { enabled = false, file = "mechanic-sounds/Voltinator.mp3" }
 duration_secs = 60.0
 color = [80, 140, 255, 255]
@@ -4000,7 +4002,7 @@ id = "apex_vanguard_volt_waiting"
 name = "Voltinator"
 duration_secs = 4.0
 color = [80, 140, 255, 255]
-icon_ability_id = 4310493602775040
+icon_ability_id = 4310755595780096
 difficulties = ["veteran", "master"]
 enabled = true
 audio = { enabled = false, file = "mechanic-sounds/Voltinator.mp3" }
@@ -4342,7 +4344,7 @@ name = "Voltinator"
 duration_secs = 66.0
 show_at_secs = 7.0
 color = [80, 140, 255, 255]
-icon_ability_id = 4310493602775040
+icon_ability_id = 4310755595780096
 difficulties = ["veteran", "master"]
 enabled = true
 audio = { enabled = false, file = "mechanic-sounds/Voltinator.mp3" }

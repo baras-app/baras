@@ -634,6 +634,7 @@ timer_id = "bestia_add11"
 [[boss.timer]]
 id = "bestia_cs_d"
 name = "Seed Explosion"
+icon_ability_id = 3294106772045824
 duration_secs = 10.0
 color = [225, 0, 255, 255]
 difficulties = ["veteran", "master"]

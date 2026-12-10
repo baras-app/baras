@@ -1737,6 +1737,7 @@ difficulties = ["story", "veteran", "master"]
 [[boss.timer]]
 id = "brontes_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 555.0
 show_at_secs = 60.0

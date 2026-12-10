@@ -65,6 +65,7 @@ aggregation = "max"
 [[boss.timer]]
 id = "writhing_horror_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 duration_secs = 345.0
 color = [200, 0, 0, 255]
 difficulties = ["veteran", "master"]
@@ -286,6 +287,7 @@ trigger = { type = "entity_death", selector = ["Ciphas"] }
 [[boss.timer]]
 id = "dg_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 440.0
 color = [200, 0, 0, 255]
@@ -603,6 +605,7 @@ effects = [3014530170880000, 3021629751820288]
 [[boss.timer]]
 id = "dg_leech_mark_off"
 name = "Leech"
+icon_ability_id = 3014530170880000
 trigger = { type = "effect_removed", effects = [3014543055781888, 3021651226656768] }
 conditions = [{ type = "timer_time_remaining", timer_id = "dg_leech", operator = "gte", value = 3.0 }]
 moves_timer = ["dg_leech"]
@@ -886,6 +889,7 @@ file = "mechanic-sounds/Adds.mp3"
 [[boss.timer]]
 id = "op_ix_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 duration_secs = 360.0
 color = [200, 0, 0, 255]
 show_at_secs = 60.0
@@ -1263,7 +1267,7 @@ name = "Radioactive Emission"
 display_text = "Radioactive"
 duration_secs = 3.0
 color = [150, 210, 60, 255]
-icon_ability_id = 2965984155533312
+icon_ability_id = 3012752054419456
 difficulties = ["veteran", "master"]
 trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 2 }
 
@@ -1272,6 +1276,7 @@ trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 2 }
 [[boss.timer]]
 id = "kephess_targeted"
 name = "Targeted by Boss"
+icon_ability_id = 3012687629910274
 trigger = { type = "effect_applied", effects = [
   3012687629910274,
   2953674779263239,
@@ -1898,6 +1903,7 @@ file = "mechanic-sounds/Slam.mp3"
 [[boss.timer]]
 id = "tfb_faded_reality"
 name = "Tantrum"
+icon_ability_id = 3041227687592193
 is_alert = true
 alert_text = "Tantrum"
 color = [220, 26, 26, 255]
@@ -2095,6 +2101,7 @@ file = "mechanic-sounds/Slam.mp3"
 [[boss.timer]]
 id = "tfb_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 duration_secs = 540.0
 color = [200, 0, 0, 255]
 show_at_secs = 60.0
@@ -2121,6 +2128,7 @@ is_kill_target = true
 [[boss.timer]]
 id = "dreadful_awakening"
 name = "Dreadful Awakening"
+icon_ability_id = 3072834351923200
 duration_secs = 35.0
 trigger = { type = "any_of", conditions = [
   { type = "combat_start" },

@@ -157,7 +157,7 @@ difficulties = ["veteran"]
 can_be_refreshed = true
 wait_for_ability = [2508419814653952, 2508716167397376]
 color = [53, 132, 228, 255]
-icon_ability_id = 2508419814653952
+icon_ability_id = 2508436994523136
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Gharj

@@ -970,7 +970,7 @@ file = "mechanic-sounds/Destruction.mp3"
 
 [[boss.timer]]
 id = "firebrand_stormcaller_targeted_by_missile"
-name = "Targeted By Missile"
+name = "Targeted by Missile"
 display_text = "Targeted Missile"
 is_alert = true
 color = [255, 200, 0, 255]
@@ -1000,7 +1000,7 @@ trigger = { type = "effect_applied", effects = [
 retrigger_lockout_secs = 15.0
 alert_text = "Destruction"
 color = [23, 197, 209, 255]
-icon_ability_id = 2876691785449472
+icon_ability_id = 2876691785449756
 difficulties = ["veteran", "master"]
 
 [boss.timer.audio]
@@ -1011,6 +1011,7 @@ file = "mechanic-sounds/Destruction.mp3"
 id = "fs_incinerate_armor_exact"
 name = "Incinerate Armor Exact"
 display_text = "Incinerate Armor"
+icon_ability_id = 2876661720678400
 trigger = { type = "ability_cast", abilities = [
   2819353972047872,
   2876644540809216,
@@ -1029,6 +1030,7 @@ difficulties = ["veteran", "master"]
 id = "fs_double_destruction_exact"
 name = "Double Destruction Exact"
 display_text = "Double Destruction"
+icon_ability_id = 2876691785449472
 trigger = { type = "ability_cast", abilities = [
   2816046847229952,
   2876713260285952,
@@ -1050,6 +1052,7 @@ difficulties = ["veteran", "master"]
 id = "fs_double_destruction_exact_late"
 name = "Double Destruction Exact Late"
 display_text = "Double Destruction"
+icon_ability_id = 2876691785449472
 trigger = { type = "ability_cast", abilities = [
   2816046847229952,
   2876713260285952,
@@ -1346,6 +1349,7 @@ file = "mechanic-sounds/Missile.mp3"
 id = "fs_targeted_missile_after_incinerate"
 name = "Targeted Missile after Incinerate Armor"
 display_text = "Targeted Missile"
+icon_ability_id = 2876648835776790
 trigger = { type = "ability_cast", abilities = [
   2876661720678400,
   2876850699239424,
@@ -1362,6 +1366,7 @@ difficulties = ["master"]
 id = "fs_targeted_missile_after_incinerate_vm"
 name = "Targeted Missile after Incinerate Armor"
 display_text = "Targeted Missile"
+icon_ability_id = 2876648835776790
 trigger = { type = "ability_cast", abilities = [
   2876661720678400,
   2876850699239424,
