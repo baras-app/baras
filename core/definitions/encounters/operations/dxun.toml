@@ -1264,12 +1264,19 @@ id = "huntmaster_fg"
 name = "Firestorm Grenade"
 trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
-  { type = "ability_cast", abilities = [4271559724236800, 4363918700969984, 4277521138843648, 4277787426816000] },
+  { type = "ability_cast", abilities = [4271559724236800] },
+  { type = "phase_entered", phase_id = "huntmaster" },
 ] }
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "ability_cast", abilities = [4277521138843648] },
+  { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } },
+] }
+conditions = [
+  { type = "not", condition = { type = "phase_active", phase_ids = ["huntmaster_holdout"] } },
+]
 duration_secs = 32.0
 can_be_refreshed = true
-wait_for_ability = [4271559724236800, 4363918700969984]
+wait_for_ability = [4271559724236800]
 color = [255, 150, 0, 255]
 icon_ability_id = 4271559724236800
 difficulties = ["veteran", "master"]
