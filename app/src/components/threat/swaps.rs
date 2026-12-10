@@ -114,7 +114,7 @@ pub fn TankSwaps(
     rsx! {
         div { class: "analysis-panel",
             div { class: "uptime-toolbar",
-                span { class: "uptime-title", "Who held each enemy" }
+                span { class: "uptime-title", "Who Held Each Enemy" }
             }
             div { class: "analysis-table-box",
                 table { class: "analysis-table swap-table",

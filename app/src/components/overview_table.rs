@@ -272,7 +272,7 @@ fn death_cell(deaths: Vec<PlayerDeath>, on_click: EventHandler<PlayerDeath>) -> 
         td { class: "{class}",
             button {
                 class: "death-badge",
-                title: "{times.join(\" · \")} — click for death recap",
+                title: "{times.join(\" · \")}\nClick for death recap",
                 onclick: move |_| on_click.call(first.clone()),
                 i { class: "fa-solid fa-skull" }
                 "{label}"

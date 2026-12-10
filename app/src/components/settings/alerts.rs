@@ -73,7 +73,7 @@ pub fn AlertsTab(draft: SettingsDraft, actions: Element) -> Element {
             }
             p { class: "hint",
                 i { class: "fa-solid fa-info-circle" }
-                " Per-alert colors are set on each alert timer in the Encounter Editor."
+                " Per-alert colors are set on each alert timer in the Encounter Builder."
             }
         }
     }

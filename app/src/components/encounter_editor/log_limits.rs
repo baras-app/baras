@@ -65,7 +65,7 @@ pub(super) fn LogLimitsHelp() -> Element {
                 }
             },
             i { class: "fa-solid fa-circle-question" }
-            " Timer not firing?"
+            " Timer Not Firing?"
         }
         if open() {
             div { class: "modal-overlay", onclick: move |_| open.set(false),

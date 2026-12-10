@@ -31,9 +31,9 @@ window.BarasReplay = (() => {
   // A map this many times wider than the smallest one under a position is an
   // overview of the instance, not a floor
   const FLOOR_SCALE = 3;
-  // Zoom range: far enough out to see a whole page from a framed fight, in to a few metres
-  // Ranges the rings round a selected entity mark, in metres
-  const RING_METRES = [4, 10, 30];
+  // Zoom range: far enough out to see a whole page from a framed fight, in to a few meters
+  // Ranges the rings round a selected entity mark, in meters
+  const RING_METERS = [4, 10, 30];
   // The cone in front of a boss: a quarter circle reaching this far past its edge
   const CONE_REACH = 10;
   const CONE_HALF_ANGLE = Math.PI / 4;
@@ -51,12 +51,12 @@ window.BarasReplay = (() => {
   // An entity dimmed from its card (a huge boss that does nothing) unless it is selected
   const DIMMED_ALPHA = 0.25;
   // Opening a map framed on the fight: room around the positions, a floor on
-  // how tight it gets (metres), and skipped when it would show most of the page
+  // how tight it gets (meters), and skipped when it would show most of the page
   const FOCUS_PADDING = 2.15;
   const FOCUS_MIN_SIZE = 80;
   const FOCUS_MAX_SHARE = 0.7;
   const FOCUS_MIN_SAMPLES = 20;
-  // Pages up to this many metres across are never framed
+  // Pages up to this many meters across are never framed
   const FOCUS_MIN_PAGE = 250;
   // The highlighted entity's path over this many seconds, sampled this often
   const TRAIL_SECS = 6;
@@ -153,7 +153,7 @@ window.BarasReplay = (() => {
     return s;
   }
 
-  // Centre and span of the area the fight used, ignoring far outliers
+  // Center and span of the area the fight used, ignoring far outliers
   function fitBounds(entities) {
     const xs = [];
     const ys = [];
@@ -201,7 +201,7 @@ window.BarasReplay = (() => {
     let highlights = [];
     // Ids of the entities dimmed from their cards
     let dimmed = new Set();
-    // The one from the right column, marked in its own colour
+    // The one from the right column, marked in its own color
     let leftPick = null;
     let rightPick = null;
     let raf = 0;
@@ -215,7 +215,7 @@ window.BarasReplay = (() => {
     let scaleCb = null;
     // Nameless NPCs are invisible helpers that mechanics are scripted on
     let showUnnamed = false;
-    // Range rings round the selected entities, and a cone in front of bosses
+    // Range rings around the selected entities, and a cone in front of bosses
     let showRings = { left: false, right: false };
     let showCones = false;
     // Size of everything drawn on the map, as a multiple of the default: for small screens and tired eyes
@@ -465,7 +465,7 @@ window.BarasReplay = (() => {
 
     // Where an entity walked over the last seconds, fading with age. `shown`
     // tells whether a past position is on the map being drawn.
-    // Colour a selected entity is marked in: gold, or the right column's
+    // Color a selected entity is marked in: gold, or the right column's
     const pickColor = (id) => (id === rightPick ? colors.pickRight : colors.gold);
 
     // Screen angle an entity faces: world direction (-sin f, -cos f)
@@ -484,14 +484,14 @@ window.BarasReplay = (() => {
       ctx.setLineDash([5, 5]);
       ctx.font = `${Math.round(10 * ui)}px sans-serif`;
       ctx.textAlign = "center";
-      for (const metres of RING_METRES) {
-        const r = ((e.kind === "Npc" ? e.radius : 0) + metres) * v.k;
+      for (const meters of RING_METERS) {
+        const r = ((e.kind === "Npc" ? e.radius : 0) + meters) * v.k;
         ctx.globalAlpha = 0.55;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, TAU);
         ctx.stroke();
         ctx.globalAlpha = 0.9;
-        ctx.fillText(`${metres} m`, x, y - r - 3);
+        ctx.fillText(`${meters} m`, x, y - r - 3);
       }
       ctx.restore();
     }
@@ -518,10 +518,10 @@ window.BarasReplay = (() => {
 
     // The distance between the two selected entities, edge to edge, on a line between them
     function drawGap(v, a, b, sa, sb) {
-      const centres = Math.hypot(sa.x - sb.x, sa.y - sb.y, sa.z - sb.z);
-      const metres = Math.max(0, centres - a.radius - b.radius);
+      const centers = Math.hypot(sa.x - sb.x, sa.y - sb.y, sa.z - sb.z);
+      const meters = Math.max(0, centers - a.radius - b.radius);
       const [x0, y0, x1, y1] = [v.sx(sa.x), v.sy(sa.y), v.sx(sb.x), v.sy(sb.y)];
-      const label = `${metres.toFixed(1)} m`;
+      const label = `${meters.toFixed(1)} m`;
       ctx.save();
       ctx.strokeStyle = colors.text;
       ctx.globalAlpha = 0.5;
@@ -584,7 +584,7 @@ window.BarasReplay = (() => {
         (dimmed.has(e.id) && !selected ? DIMMED_ALPHA : 1);
       ctx.globalAlpha = alpha;
       if (selected) {
-        // A soft halo in its colour, so the selection reads at a glance
+        // A soft halo in its color, so the selection reads at a glance
         ctx.fillStyle = pickColor(e.id);
         ctx.globalAlpha = 0.28;
         ctx.beginPath();
@@ -596,7 +596,7 @@ window.BarasReplay = (() => {
       // Facing arc
       const dir = facingDir(s, v);
       // Players are ringed by role (tank, healer or damage); in PvP by side
-      // instead: friends blue, enemies red, grey until the side is known
+      // instead: friends blue, enemies red, gray until the side is known
       const side = e.faction === "friendly" ? colors.player : e.faction === "enemy" ? colors.npc : colors.muted;
       const tint = npc ? colors.npc : teams ? side : colors[roles[e.id]] || colors.player;
       ctx.strokeStyle = tint;
@@ -853,7 +853,7 @@ window.BarasReplay = (() => {
       const rect = canvas.getBoundingClientRect();
       pickCb(pickAt(ev.clientX - rect.left, ev.clientY - rect.top), ev.ctrlKey || ev.metaKey);
     }
-    // Zoom keeping one screen point fixed: the cursor, or the centre
+    // Zoom keeping one screen point fixed: the cursor, or the center
     function zoomTo(next, at) {
       next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, next));
       const rect = canvas.getBoundingClientRect();
@@ -876,7 +876,7 @@ window.BarasReplay = (() => {
     canvas.addEventListener("pointerup", onUp);
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
-    // The theme toggle swaps the colours the canvas reads
+    // The theme toggle swaps the colors the canvas reads
     const themeObserver = new MutationObserver(() => {
       readColors();
       requestDraw();
@@ -932,7 +932,7 @@ window.BarasReplay = (() => {
         ui = x;
         requestDraw();
       },
-      // Rings round the selection of the left column, and of the right
+      // Rings around the selection of the left column, and of the right
       setRings(left, right) {
         showRings = { left, right };
         requestDraw();
@@ -945,7 +945,7 @@ window.BarasReplay = (() => {
         dimmed = new Set(ids || []);
         requestDraw();
       },
-      // Default zoom, recentred
+      // Default zoom, recentered
       resetView() {
         scale = 1;
         pan = { x: 0, y: 0 };

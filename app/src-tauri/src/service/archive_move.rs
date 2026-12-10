@@ -71,7 +71,7 @@ pub async fn change_folder(
         let mut config = shared.config.write().await;
         config.archive_directory = previous;
         config.archive_move_from = None;
-        return Err(format!("Couldn't save the archive folder: {e}"));
+        return Err(format!("Failed to save the archive folder: {e}"));
     }
     tracing::info!(from = %from.display(), to = %to.display(), "Moving archive folder");
     run_move(shared, app, from, to).await

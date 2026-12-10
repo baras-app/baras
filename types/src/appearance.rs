@@ -1,4 +1,4 @@
-//! Colours, class colours and shared overlay appearance
+//! Colors, class colors and shared overlay appearance
 
 use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
@@ -24,7 +24,7 @@ pub mod overlay_colors {
     pub const TPS: Color = [50, 100, 180, 255]; // Blue
     pub const DTPS: Color = [180, 80, 80, 255]; // Dark red
     pub const ABS: Color = [100, 150, 200, 255]; // Light blue
-    pub const APM: Color = [140, 140, 140, 255]; // Grey
+    pub const APM: Color = [140, 140, 140, 255]; // Gray
     pub const INTERRUPTS: Color = [180, 130, 50, 255]; // Amber
     pub const BOSS_BAR: Color = [200, 50, 50, 255]; // Boss health red
     pub const FRAME_BG: Color = [40, 40, 40, 200]; // Raid frame background

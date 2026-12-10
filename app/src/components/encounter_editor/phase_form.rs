@@ -172,7 +172,7 @@ pub(super) fn PhaseEditForm(
                                         "Migrate"
                                     }
                                 }
-                                Field { label: "Counter (legacy)", muted: true,
+                                Field { label: "Counter (Legacy)", muted: true,
                                     CounterConditionEditor {
                                         condition: draft().counter_condition.clone(),
                                         counters: encounter_data.counter_options(),

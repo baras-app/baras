@@ -114,7 +114,7 @@ pub fn MapsTab(
                         maps.write().push(MapDefinition::default());
                         is_dirty.set(true);
                     },
-                    "Add map"
+                    "Add Map"
                 }
                 button {
                     class: "btn btn-success btn-sm",
@@ -153,13 +153,13 @@ pub fn MapsTab(
                         on_input: move |v: String| edit(index, &|m| m.rotation = parse_opt(&v, m.rotation)),
                     }
                     NumberField {
-                        label: "Min height",
+                        label: "Min Height",
                         help: "Lowest z this entry covers, for stacked floors. Blank for no limit.",
                         value: opt_text(map.min_z),
                         on_input: move |v: String| edit(index, &|m| m.min_z = parse_opt(&v, m.min_z)),
                     }
                     NumberField {
-                        label: "Max height",
+                        label: "Max Height",
                         help: "Highest z this entry covers. Blank for no limit.",
                         value: opt_text(map.max_z),
                         on_input: move |v: String| edit(index, &|m| m.max_z = parse_opt(&v, m.max_z)),
@@ -167,14 +167,14 @@ pub fn MapsTab(
                     PickField {
                         label: "Phases",
                         help: "Limit this entry to some phases, when coordinates alone cannot tell two places apart.",
-                        none_label: "Any phase",
+                        none_label: "Any Phase",
                         noun: "phases",
                         options: phase_ids.clone(),
                         picked: map.phases.clone(),
                         on_change: move |picked: Vec<String>| edit(index, &|m| m.phases = picked.clone()),
                     }
                     CheckField {
-                        label: "Open zoomed in",
+                        label: "Open Zoomed In",
                         help: "For a boss on a very large map: the part of the map to open on.",
                         checked: map.view.is_some(),
                         on_change: move |on: bool| edit(index, &|m| m.view = on.then_some(m.bounds)),
@@ -194,7 +194,7 @@ pub fn MapsTab(
                                 maps.write().swap(index, index - 1);
                                 is_dirty.set(true);
                             },
-                            "Move up"
+                            "Move Up"
                         }
                         button {
                             class: "btn btn-sm",
@@ -204,7 +204,7 @@ pub fn MapsTab(
                                 maps.write().swap(index, index + 1);
                                 is_dirty.set(true);
                             },
-                            "Move down"
+                            "Move Down"
                         }
                         button {
                             class: "btn btn-sm btn-danger",

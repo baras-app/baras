@@ -40,7 +40,6 @@ pub(super) fn DisplaySettingsSection() -> Element {
     let choice = (theme_ctl.choice)();
     let vision = (theme_ctl.vision)();
     let s = display.settings.read().clone();
-    let crate::tips::TipCtl { mut tip, mut sticky } = use_context();
 
     let mut fonts = use_signal(Vec::<String>::new);
     use_future(move || async move {
@@ -48,7 +47,7 @@ pub(super) fn DisplaySettingsSection() -> Element {
     });
 
     rsx! {
-        div { class: "settings-section",
+        div { class: "settings-section", "data-tip": "display",
             h4 { "Display" }
 
             // ─── Theme ─────────────────────────────────────────────────────
@@ -89,7 +88,7 @@ pub(super) fn DisplaySettingsSection() -> Element {
             }
             p { class: "hint", "Ctrl+] and Ctrl+[ step through the dark or light themes from any page; Ctrl+\\ switches between dark and light." }
             div { class: "setting-row",
-                label { "Color vision" }
+                label { "Color Vision" }
                 select {
                     onchange: move |e| theme_ctl.set_vision(theme::resolve_vision(&e.value())),
                     for (id, label) in theme::VISIONS {
@@ -102,7 +101,7 @@ pub(super) fn DisplaySettingsSection() -> Element {
             // ─── Size and text ─────────────────────────────────────────────
             // Steps, not a slider: zooming mid-drag would move the slider under the pointer
             div { class: "setting-row",
-                label { title: "Zooms the whole window, like browser zoom, on top of your system scaling. Large scales need a large window.", "UI scale" }
+                label { title: "Zooms the whole window, like browser zoom, on top of your system scaling. Large scales need a large window.", "UI Scale" }
                 select {
                     onchange: move |e| {
                         if let Ok(pct) = e.value().parse::<u16>() {
@@ -115,19 +114,19 @@ pub(super) fn DisplaySettingsSection() -> Element {
                 }
             }
             FontSelect {
-                label: "Interface font",
+                label: "Interface Font",
                 value: s.ui_font.clone(),
                 fonts: fonts(),
                 on_change: move |font: String| display.update(move |d| d.ui_font = font.clone()),
             }
             FontSelect {
-                label: "Numbers font",
+                label: "Numbers Font",
                 value: s.numbers_font.clone(),
                 fonts: fonts(),
                 on_change: move |font: String| display.update(move |d| d.numbers_font = font.clone()),
             }
             div { class: "setting-row",
-                label { "Row density" }
+                label { "Row Density" }
                 for (label, density) in [("Compact", Density::Compact), ("Standard", Density::Standard), ("Comfortable", Density::Comfortable)] {
                     TogglePill {
                         label,
@@ -158,7 +157,7 @@ pub(super) fn DisplaySettingsSection() -> Element {
                         display.update(move |d| d.reduce_motion = on);
                     },
                 }
-                "Reduce motion"
+                "Reduce Motion"
             }
             p { class: "hint", "Turns off animations and transitions. Always on when your system asks for reduced motion." }
             label { class: "settings-check",
@@ -170,26 +169,9 @@ pub(super) fn DisplaySettingsSection() -> Element {
                         display.update(move |d| d.show_tips = on);
                     },
                 }
-                "Tip of the day"
+                "Tip of the Day"
             }
             p { class: "hint", "A short tip about a BARAS feature, once a day when the app starts." }
-            if cfg!(debug_assertions) {
-                label { class: "settings-check",
-                    input {
-                        r#type: "checkbox",
-                        checked: sticky(),
-                        onchange: move |e| {
-                            let on = e.checked();
-                            sticky.set(on);
-                            if on && tip.peek().is_none() {
-                                tip.set(Some(&crate::tips::TIPS[0]));
-                            }
-                        },
-                    }
-                    "Sticky tips (dev build)"
-                }
-                p { class: "hint", "Keeps the tip card open to page through every tip; Don't show again saves nothing. Turning it on reopens the card." }
-            }
         }
     }
 }

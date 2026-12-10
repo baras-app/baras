@@ -29,7 +29,7 @@ pub struct ReplayEntity {
     pub kind: ReplayEntityKind,
     pub class_id: i64,
     pub is_boss: bool,
-    /// Metres from the centre to the edge the game measures range to; 0 for players
+    /// Meters from the center to the edge the game measures range to; 0 for players
     #[serde(default)]
     pub radius: f32,
     pub discipline_id: Option<i64>,

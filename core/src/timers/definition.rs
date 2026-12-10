@@ -195,7 +195,7 @@ pub struct TimerDefinition {
     #[serde(default = "crate::serde_defaults::default_true")]
     pub per_target: bool,
 
-    /// Separate instance per caster; wins over `per_target`. Cancelled when that caster dies
+    /// Separate instance per caster; wins over `per_target`. Canceled when that caster dies
     #[serde(default)]
     pub per_source: bool,
 

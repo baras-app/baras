@@ -14,7 +14,7 @@ pub struct TimerDisplay {
     /// Off shows the raw forecast (the Replay tab's raw view and the scoring tools)
     #[serde(default = "default_true")]
     pub smooth_model_bars: bool,
-    /// A cancelled bar holds its slot, dimmed with an X, for one GCD. Off removes it at once
+    /// A canceled bar holds its slot, dimmed with an X, for one GCD. Off removes it at once
     #[serde(default = "default_true")]
     pub show_cancelled: bool,
 }

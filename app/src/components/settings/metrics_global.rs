@@ -1,4 +1,4 @@
-//! Options shared by every metric overlay (bar sizing, class colours): the
+//! Options shared by every metric overlay (bar sizing, class colors): the
 //! global values and one overlay's overrides of them.
 
 use dioxus::prelude::*;
@@ -12,7 +12,7 @@ use super::widgets::{
     Check, ColorRow, DynamicBackground, FontScale, Group, Override, PercentSlider, Section, SelectRow,
 };
 
-/// The eight class colours: label and field
+/// The eight class colors: label and field
 const CLASS_COLORS: [(&str, fn(&mut ClassColorConfig) -> &mut Color); 8] = [
     ("Sorcerer / Sage", |c| &mut c.sorcerer_sage),
     ("Assassin / Shadow", |c| &mut c.assassin_shadow),

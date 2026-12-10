@@ -145,7 +145,7 @@ pub fn TimersTab(
                                 });
                             },
                             i { class: if all_hidden { "fa-solid fa-eye" } else { "fa-solid fa-eye-slash" } }
-                            if all_hidden { " Show all" } else { " Hide all" }
+                            if all_hidden { " Show All" } else { " Hide All" }
                         }
                     }
                     InlineNameCreator {

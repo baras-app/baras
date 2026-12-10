@@ -27,7 +27,7 @@ pub(super) fn ParselySettings(
                     // Saved when the field is left
                     onchange: move |e| {
                         let v = e.value();
-                        save_setting("Parsely username", move |cfg| cfg.parsely.username = v);
+                        save_setting("Parsely Username", move |cfg| cfg.parsely.username = v);
                     },
                 }
             }
@@ -40,7 +40,7 @@ pub(super) fn ParselySettings(
                     oninput: move |e| password.set(e.value()),
                     onchange: move |e| {
                         let v = e.value();
-                        save_setting("Parsely password", move |cfg| cfg.parsely.password = v);
+                        save_setting("Parsely Password", move |cfg| cfg.parsely.password = v);
                     },
                 }
             }

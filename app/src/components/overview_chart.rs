@@ -22,7 +22,7 @@ use crate::utils::css_var;
 
 const CHART_ID: &str = "overview-group-chart";
 /// Categorical slots (validated order); past sixteen players the rest fold
-/// into grey "Others"
+/// into gray "Others"
 const OTHERS: &str = "Others";
 /// `--series-1..=16` in styles.css: enough for a full 16-player raid
 const SERIES_COLORS: usize = 16;
@@ -72,10 +72,10 @@ fn running(values: &[f64], bucket_secs: f64, metric: GroupMetric) -> Vec<f64> {
 
 fn chart_note(m: GroupMetric) -> &'static str {
     match m {
-        GroupMetric::Damage => "DPS · running average",
-        GroupMetric::Healing => "EHPS · running average",
-        GroupMetric::DamageTaken => "DTPS · running average",
-        GroupMetric::Threat => "Threat · running total",
+        GroupMetric::Damage => "DPS · Running Average",
+        GroupMetric::Healing => "EHPS · Running Average",
+        GroupMetric::DamageTaken => "DTPS · Running Average",
+        GroupMetric::Threat => "Threat · Running Total",
     }
 }
 
@@ -111,8 +111,8 @@ fn tooltip_js(eu: bool, stacked: bool) -> String {
     )
 }
 
-/// Players in the table, coloured in a stable (alphabetical) order. Past
-/// sixteen, the top fifteen by total keep a colour and the rest share grey.
+/// Players in the table, colored in a stable (alphabetical) order. Past
+/// sixteen, the top fifteen by total keep a color and the rest share gray.
 fn build_option(
     data: &GroupTimeSeries,
     metric: GroupMetric,
@@ -141,7 +141,7 @@ fn build_option(
     let rest = players.split_off(keep);
     players.sort_by(|a, b| a.0.cmp(b.0));
 
-    let grey = css_var("--text-disabled");
+    let gray = css_var("--text-disabled");
     // Stacked = share of the group: each point is { value: % of group, raw }, and
     // the bands always fill the height (negative threat counts as none)
     let group: Vec<f64> = if stacked {
@@ -189,9 +189,9 @@ fn build_option(
     if !rest.is_empty() {
         if stacked {
             let sum: Vec<f64> = (0..group.len()).map(|i| rest.iter().map(|r| r.1[i]).sum()).collect();
-            series.push(line(OTHERS, &sum, &grey));
+            series.push(line(OTHERS, &sum, &gray));
         } else {
-            series.extend(rest.iter().map(|(n, v, _)| line(n, v, &grey)));
+            series.extend(rest.iter().map(|(n, v, _)| line(n, v, &gray)));
         }
     }
     let mut legend: Vec<&str> = players.iter().map(|p| p.0).collect();
@@ -273,7 +273,7 @@ pub fn OverviewGroupChart(
 ) -> Element {
     let metric = metric_of(chart_col());
     let roster: Vec<String> = rows.iter().map(|r| r.name.clone()).collect();
-    // Colours resolve from CSS when the option is built; reading the theme
+    // Colors resolve from CSS when the option is built; reading the theme
     // subscribes this render, so a theme flip rebuilds the option
     if let Some(ActiveTheme(t)) = try_use_context::<ActiveTheme>() {
         let _ = t();
@@ -364,7 +364,7 @@ pub fn OverviewGroupChart(
         });
     }));
 
-    // Table row hover → emphasise that player's series and death markers,
+    // Table row hover → emphasize that player's series and death markers,
     // dim the rest
     use_effect(move || {
         let name = hovered();
@@ -429,7 +429,7 @@ pub fn OverviewGroupChart(
                     }
                 }
                 if alive_view() {
-                    span { class: "overview-chart-note", "Alive / dead over time" }
+                    span { class: "overview-chart-note", "Alive / Dead Over Time" }
                 } else {
                     span { class: "overview-chart-note", "{chart_note(metric)}" }
                     div { class: "filter-pills ml-auto",

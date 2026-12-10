@@ -211,7 +211,7 @@ impl AbilityCastOverlay {
                 .fill_rounded_rect(padding, icon_y, icon_size, icon_size, 2.0, colors::effect_icon_bg());
         }
 
-        // Text baseline vertically centred on the row
+        // Text baseline vertically centered on the row
         let text_x = padding + icon_size + icon_gap;
         let text_y = y + (row_h + font_size * 0.7) / 2.0;
         self.frame.draw_text_styled(

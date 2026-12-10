@@ -185,7 +185,7 @@ pub(super) fn TimerEditForm(
                         strong { "Pinned to your edits" }
                         p {
                             "This timer keeps your version and misses fixes to the built-in one. "
-                            "Reset to the default timer values (in the … menu) to follow it again; your colours, sounds and other preferences stay."
+                            "Reset to the default timer values (in the … menu) to follow it again; your colors, sounds and other preferences stay."
                         }
                     }
                 }
@@ -219,9 +219,9 @@ pub(super) fn TimerEditForm(
                     has_changes: has_changes(),
                     origin: Origin::of(is_builtin, is_modified),
                     reset_text: (
-                        "Reset to the default timer values",
-                        "Reset to the default timer values?",
-                        "Your changes to how this timer works are dropped and it follows the built-in timer again. Your colours, sounds and other preferences stay.",
+                        "Reset to the Default Timer Values",
+                        "Reset to the Default Timer Values?",
+                        "Your changes to how this timer works are dropped and it follows the built-in timer again. Your colors, sounds and other preferences stay.",
                     ),
                     on_save: handle_save,
                     on_delete: handle_delete,

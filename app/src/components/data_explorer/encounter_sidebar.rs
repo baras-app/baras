@@ -219,6 +219,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                         if let Some(link) = run_link {
                                             button {
                                                 class: "section-run-link",
+                                                "data-tip": "run-link",
                                                 title: "Open this run's raid summary",
                                                 onclick: move |e| {
                                                     e.stop_propagation();

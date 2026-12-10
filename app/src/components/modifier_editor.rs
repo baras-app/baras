@@ -351,7 +351,7 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                 // Requires Crit only applies to damage/healing triggers
                 if supports_crit(&modifier.trigger) {
                     CheckField {
-                        label: "Requires critical hit",
+                        label: "Requires Critical Hit",
                         checked: modifier.requires_crit,
                         on_change: {
                             let modifier = modifier.clone();
@@ -362,7 +362,7 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                 // The ICD options only mean something once an ICD is set
                 if modifier.icd_secs.is_some() {
                     CheckField {
-                        label: "ICD from application",
+                        label: "ICD from Application",
                         help: "Count the effect's initial application as an ICD proc, so the modifier cannot fire until the ICD has elapsed since the effect was applied",
                         checked: modifier.icd_from_application,
                         on_change: {
@@ -371,7 +371,7 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                         },
                     }
                     CheckField {
-                        label: "ICD affected by alacrity",
+                        label: "ICD Affected by Alacrity",
                         help: "Scale the ICD by the effect holder's alacrity, using the same formula as effect duration",
                         checked: modifier.icd_affected_by_alacrity,
                         on_change: {
@@ -384,7 +384,7 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
 
             SubSection { title: "Modifier",
                 CheckField {
-                    label: "Cancel effect",
+                    label: "Cancel Effect",
                     help: "Remove the effect when this modifier fires instead of adjusting its duration",
                     checked: modifier.cancel,
                     on_change: {
@@ -394,7 +394,7 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                 }
                 if !modifier.cancel {
                     CheckField {
-                        label: "Refill duration",
+                        label: "Refill Duration",
                         help: "Refill the effect to its maximum duration, including adjustment (if applicable).",
                         checked: modifier.refill_duration,
                         on_change: {

@@ -69,7 +69,7 @@ pub fn RunDetailView(
             spawn(async move {
                 match api::set_run_meta(&filename, start_ms, &meta).await {
                     Ok(true) => on_change.call(()),
-                    _ => toast.show("Could not save run tags", ToastSeverity::Normal),
+                    _ => toast.show("Failed to save run tags", ToastSeverity::Normal),
                 }
             });
         }
@@ -143,7 +143,7 @@ pub fn RunDetailView(
                             title: if hidden { "Show this run in Raid Summaries again" } else { "Hide this run from Raid Summaries; its pulls stay in the statistics" },
                             onclick: move |_| save(RunMeta { tags: tags.clone(), note: note.clone(), hidden: !hidden }),
                             i { class: if hidden { "fa-solid fa-eye" } else { "fa-solid fa-eye-slash" } }
-                            if hidden { " Unhide" } else { " Hide run" }
+                            if hidden { " Unhide" } else { " Hide Run" }
                         }
                     }
                 }
@@ -154,7 +154,7 @@ pub fn RunDetailView(
                         disabled: opener.busy(),
                         onclick: move |_| opener.open_in_analysis(path.clone()),
                         i { class: "fa-solid fa-magnifying-glass-chart" }
-                        " Open log"
+                        " Open Log"
                     }
                 } else if run.archived {
                     button {
@@ -166,7 +166,7 @@ pub fn RunDetailView(
                             move |_| opener.restore_and_open(filename.clone(), None)
                         },
                         i { class: "fa-solid fa-box-open" }
-                        " Restore & open"
+                        " Restore & Open"
                     }
                 } else {
                     span { class: "pull-history-operation", title: "The log file was deleted; its pulls stay in the statistics",
@@ -180,7 +180,7 @@ pub fn RunDetailView(
         if hidden {
             div { class: "history-pick",
                 i { class: "fa-solid fa-eye-slash" }
-                " This run is hidden. It only shows while \"Show hidden\" (More filters) is on; its pulls still count in the statistics."
+                " This run is hidden. It only shows while \"Show Hidden\" (More Filters) is on; its pulls still count in the statistics."
             }
         }
         if run.area_id == 0 {
@@ -199,7 +199,7 @@ pub fn RunDetailView(
             // A flashpoint's clock starts on entry, so the Timer card already says this
             if let Some(secs) = run.instance_secs.filter(|_| !run.is_flashpoint) {
                 div { class: "history-card", title: "From entering the instance to the final kill (or leaving, when not cleared)",
-                    div { class: "k", i { class: "fa-solid fa-door-open" } " In instance" }
+                    div { class: "k", i { class: "fa-solid fa-door-open" } " In Instance" }
                     div { class: "v", {fmt_secs(secs)} }
                     if let Some((text, class)) = &instance_delta {
                         div { class: "{class}", "{text}" }
@@ -232,12 +232,12 @@ pub fn RunDetailView(
                     }
                 }
             }
-            div { class: "history-card", div { class: "k", "Boss combat" }
+            div { class: "history-card", div { class: "k", "Boss Combat" }
                 div { class: "v", {fmt_secs(run.pull_secs)} }
                 div { class: "sub", if run.pulls == 1 { "1 pull" } else { "{run.pulls} pulls" } }
             }
             if run.instance_secs.is_some() {
-                div { class: "history-card", div { class: "k", "Trash combat" }
+                div { class: "history-card", div { class: "k", "Trash Combat" }
                     div { class: "v", {fmt_secs(trash_secs)} }
                     div { class: "sub", if d.trash.len() == 1 { "1 fight" } else { "{d.trash.len()} fights" } }
                 }
@@ -249,7 +249,7 @@ pub fn RunDetailView(
                     }
                 }
             }
-            div { class: "history-card", div { class: "k", "Bosses killed" }
+            div { class: "history-card", div { class: "k", "Bosses Killed" }
                 div { class: if run.cleared { "v ok" } else { "v" },
                     if run.bosses_total > 0 { "{run.kills}/{run.bosses_total}" } else { "{run.kills}" }
                 }
@@ -378,7 +378,7 @@ pub fn RunDetailView(
                                         tr { key: "{b.name}-pulls", class: "run-boss-pulls",
                                             td { colspan: "6",
                                                 table { class: "pull-history-table run-pull-subtable",
-                                                    thead { tr { th { "Time" } th { "Result" } th { "Duration" } th { "Deaths" } th { "First death" } th { "" } } }
+                                                    thead { tr { th { "Time" } th { "Result" } th { "Duration" } th { "Deaths" } th { "First Death" } th { "" } } }
                                                     tbody {
                                                         for (idx, row) in pulls {
                                                             {

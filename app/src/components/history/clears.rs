@@ -51,7 +51,7 @@ pub(super) struct OpClears {
     tiers: [TierClears; 3],
 }
 
-/// Operations first, then flashpoints, each by name. Runs in an unrecognised
+/// Operations first, then flashpoints, each by name. Runs in an unrecognized
 /// tier are left out.
 pub(super) fn summarize(runs: &[&RunSummary]) -> Vec<OpClears> {
     let mut out: Vec<OpClears> = Vec::new();

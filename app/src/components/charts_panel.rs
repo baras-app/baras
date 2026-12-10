@@ -18,7 +18,7 @@ use crate::theme::ActiveTheme;
 use crate::utils::{css_var, js_set};
 use baras_types::formatting;
 
-/// Fill under a series line: its own colour, this opaque
+/// Fill under a series line: its own color, this opaque
 const AREA_OPACITY: f64 = 0.15;
 
 /// Sort column for the effects table.
@@ -122,8 +122,8 @@ fn apply_effect_markareas(chart: &JsValue, effect_windows: &[(i64, EffectWindow,
     set_chart_option(chart, &opt.into());
 }
 
-/// Axis tooltip in the theme's colours (ECharts' default is a white box)
-/// Time x-axis over the plotted range, labelled M:SS without gridlines.
+/// Axis tooltip in the theme's colors (ECharts' default is a white box)
+/// Time x-axis over the plotted range, labeled M:SS without gridlines.
 /// Labels that would collide on a narrow chart are dropped.
 fn time_x_axis(min_secs: f64, max_secs: f64) -> js_sys::Object {
     let x_axis = js_sys::Object::new();
@@ -901,7 +901,7 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
     // Update charts when data changes - read signals inside effect to track dependencies
     let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
-        // Colours resolve from CSS when the options are built: redraw when the theme flips
+        // Colors resolve from CSS when the options are built: redraw when the theme flips
         if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }

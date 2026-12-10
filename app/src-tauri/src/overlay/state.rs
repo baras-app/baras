@@ -26,7 +26,7 @@ pub enum OverlayCommand {
     UpdateConfig(OverlayConfigUpdate),
     /// Set the text font family
     SetFontFamily(String),
-    /// Set the window background colour, border and corner radius
+    /// Set the window background color, border and corner radius
     SetFrameStyle(baras_types::FrameStyle),
     /// Pin the render scale (`None` = follow the window size)
     SetScale(Option<f32>),

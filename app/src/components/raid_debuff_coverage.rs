@@ -97,7 +97,7 @@ pub fn RaidDebuffCoverage(
                                 "Could also apply"
                             }
                             th { class: "num debuff-col", title: "Damage of the kind the debuff raises that landed on the enemies covered while it was down",
-                                "Damage without it"
+                                "Damage Without It"
                             }
                         }
                     }

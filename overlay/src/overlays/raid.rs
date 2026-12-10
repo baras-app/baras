@@ -713,7 +713,7 @@ impl RaidOverlay {
 
     /// Top-left corner: the far side of the overlay from the detect button,
     /// so a miss on one cannot land on the other.
-    /// A labelled vertical pill rather than an "×": it must not be mistaken
+    /// A labeled vertical pill rather than an "×": it must not be mistaken
     /// for the per-frame clear button. Vertically centered on the top row
     /// of frames, clear of the detect button in the corner.
     fn clear_all_button_bounds(&self) -> (f32, f32, f32, f32) {
@@ -868,7 +868,7 @@ impl RaidOverlay {
         self.needs_render = true;
     }
 
-    /// The frame only shows them in move mode, bottom-centre so the corners
+    /// The frame only shows them in move mode, bottom-center so the corners
     /// stay free for lining up with the game's raid frame
     fn set_grid_steppers(&mut self) {
         self.frame.set_steppers_centered(true);
@@ -1149,7 +1149,7 @@ impl RaidOverlay {
             colors::raid_clear_button(),
         );
 
-        // One letter per row, centred in the pill.
+        // One letter per row, centered in the pill.
         let letters = ["C", "L", "E", "A", "R"];
         let row = (h - w * 0.8) / letters.len() as f32;
         let mut font = (row * 0.9).min(w * 0.7);
@@ -1668,7 +1668,7 @@ impl RaidOverlay {
         self.frame
             .draw_text_glowed(&text, text_x, text_y, font_size, text_color);
 
-        // A channel besides colour: a name still waiting for its player to
+        // A channel besides color: a name still waiting for its player to
         // appear in the log carries a "…" badge; a confirmed one carries
         // nothing, because badging the default state is noise. Ellipsis, not
         // "?": pending is waiting, a question mark reads as broken.

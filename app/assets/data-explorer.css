@@ -640,7 +640,7 @@
   background: rgba(var(--fg-rgb), 0.04);
 }
 
-/* Shaded as well as underlined, so the selection doesn't rely on colour
+/* Shaded as well as underlined, so the selection doesn't rely on color
    alone; a touch stronger than hover so the two stay distinct */
 .data-tab.active,
 .data-tab.active:hover {
@@ -649,7 +649,7 @@
   background: rgba(var(--fg-rgb), 0.07);
 }
 
-/* Active tab underline (colour per tab below) */
+/* Active tab underline (color per tab below) */
 .data-tab.active::after {
   content: "";
   position: absolute;
@@ -1243,7 +1243,7 @@
   --group: var(--metric-shield);
 }
 
-/* Rates (DPS, EHPS, DTPS…) keep the full group colour; totals, percentages
+/* Rates (DPS, EHPS, DTPS…) keep the full group color; totals, percentages
    and counts keep a hint of it, so the eye lands on what is compared */
 .overview-table .num {
   color: var(--group, inherit);
@@ -2886,7 +2886,7 @@
   border-radius: 3px;
 }
 
-/* Cut channel: coloured outline, ticks landed / full over the icon's foot */
+/* Cut channel: colored outline, ticks landed / full over the icon's foot */
 .gcd-main.clipped,
 .gcd-main.interrupted {
   outline: 0.15em solid var(--color-warning);
@@ -2990,7 +2990,7 @@
 
 .context-menu-item {
   display: flex;
-  text-align: left; /* the page centres text; menus read down a left edge */
+  text-align: left; /* the page centers text; menus read down a left edge */
   padding: 3px 10px;
   cursor: pointer;
   color: var(--text-primary);
@@ -3022,7 +3022,7 @@
    ───────────────────────────────────────────────────────────────────────────── */
 
 /* Damage Taken summary: two matching tables side by side (damage types,
-   mitigation), same columns and colours as the stat tables below */
+   mitigation), same columns and colors as the stat tables below */
 .damage-taken-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(16.25rem, 1fr));
@@ -3550,8 +3550,8 @@
   background: rgba(var(--fg-rgb), 0.04);
 }
 
-/* Each lane takes a chart series colour (`--c`, set per lane) so neighbouring
-   lanes tell apart at a glance; adds stay grey */
+/* Each lane takes a chart series color (`--c`, set per lane) so neighbouring
+   lanes tell apart at a glance; adds stay gray */
 .uptime-bar {
   position: absolute;
   top: 0;
@@ -4011,7 +4011,7 @@ button.aggro-key:hover {
   max-height: 24em;
 }
 
-/* The tab's content area centres text, so text cells align left here */
+/* The tab's content area centers text, so text cells align left here */
 .analysis-table td {
   text-align: left;
   overflow: hidden;

@@ -10,7 +10,7 @@ pub fn MapPrompt(failed: bool, on_download: EventHandler) -> Element {
         false => (
             "Replay maps are downloaded from GitHub the first time a fight in an operation is replayed \
              (1–5 MB per operation) and kept on this computer. ",
-            "Download maps",
+            "Download Maps",
         ),
     };
     rsx! {

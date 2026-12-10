@@ -421,7 +421,7 @@ pub(crate) fn RefreshAbilitiesEditor(
                                     }
                                     span {
                                         class: "help-icon",
-                                        title: "When the refresh fires for an On Cast ability. 'Default' uses the effect's display type — DoT-tracker effects wait for the ability's damage to land, all others refresh the instant the ability is cast. 'Cast' forces an immediate refresh; 'First Damage' waits for the ability's first damaging hit (so an interrupted cast won't refresh).",
+                                        title: "When the refresh fires for an On Cast ability. 'Default' uses the effect's display type: DoT-tracker effects wait for the ability's damage to land, all others refresh the instant the ability is cast. 'Cast' forces an immediate refresh; 'First Damage' waits for the ability's first damaging hit (so an interrupted cast won't refresh).",
                                         "?"
                                     }
                                 }
@@ -442,7 +442,7 @@ pub(crate) fn RefreshAbilitiesEditor(
                                         "Ignore Immune/Resist"
                                         span {
                                             class: "help-icon",
-                                            title: "When refreshing on damage, skip damage events that were immune or resisted — they won't refresh the effect.",
+                                            title: "When refreshing on damage, skip damage events that were immune or resisted.",
                                             "?"
                                         }
                                     }

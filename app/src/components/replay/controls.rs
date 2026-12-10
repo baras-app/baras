@@ -137,7 +137,7 @@ pub(super) fn Controls() -> Element {
                 }
                 button {
                     class: "btn btn-small replay-transport",
-                    title: "Back to the default zoom, recentred",
+                    title: "Back to the default zoom, recentered",
                     onclick: move |_| {
                         scale.set(1.0);
                         with_player(&|p| p.reset_view());
@@ -151,7 +151,7 @@ pub(super) fn Controls() -> Element {
                         checked: compact_cards().unwrap_or((state.crowded)()),
                         onchange: move |e| compact_cards.set(Some(e.checked())),
                     }
-                    "Compact cards"
+                    "Compact Cards"
                 }
                 label { class: "replay-option", title: "NPCs with no name: invisible helpers that boss mechanics are scripted on",
                     input {
@@ -165,13 +165,13 @@ pub(super) fn Controls() -> Element {
                     "Ranges"
                     button {
                         class: if show_rings().0 { "replay-toggle active" } else { "replay-toggle" },
-                        title: "Rings at 4, 10 and 30 metres round the selected player",
+                        title: "Rings at 4, 10 and 30 meters around the selected player",
                         onclick: move |_| show_rings.write().0 ^= true,
                         "Player"
                     }
                     button {
                         class: if show_rings().1 { "replay-toggle active" } else { "replay-toggle" },
-                        title: "Rings at 4, 10 and 30 metres round the selected enemy, measured from its edge",
+                        title: "Rings at 4, 10 and 30 meters around the selected enemy, measured from its edge",
                         onclick: move |_| show_rings.write().1 ^= true,
                         "Enemy"
                     }

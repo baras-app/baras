@@ -35,7 +35,7 @@ pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
                 SelectRow {
                     label: "Direction",
                     value: direction,
-                    options: vec![("vertical", "Vertical (stacked)"), ("horizontal", "Horizontal (side-by-side)")],
+                    options: vec![("vertical", "Vertical (Stacked)"), ("horizontal", "Horizontal (Side-by-Side)")],
                     on_change: move |v: String| draft.edit(|s| {
                         s.challenge_overlay.layout = if v == "horizontal" { ChallengeLayout::Horizontal } else { ChallengeLayout::Vertical };
                     }),
@@ -62,7 +62,7 @@ pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
                                 draft.edit(|s| s.challenge_overlay.visible_challenges = val.min(8));
                             }
                         },
-                        option { value: "0", selected: cfg.visible_challenges == 0, "Auto (fill window)" }
+                        option { value: "0", selected: cfg.visible_challenges == 0, "Auto (Fill Window)" }
                         for n in 1..=8u8 {
                             option { value: "{n}", selected: cfg.visible_challenges == n, "{n}" }
                         }
@@ -99,7 +99,7 @@ pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
             }
             p { class: "hint",
                 i { class: "fa-solid fa-info-circle" }
-                " Per-challenge settings (columns, color, enabled) are configured in the Encounter Editor."
+                " Per-challenge settings (columns, color, enabled) are configured in the Encounter Builder."
             }
         }
     }

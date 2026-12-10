@@ -33,7 +33,7 @@ pub(super) fn TimerDisplaySettings() -> Element {
                         ..current
                     }),
                 }
-                "Enable Dynamic boss timer beta"
+                "Enable Dynamic Timers Beta"
             }
         }
     }

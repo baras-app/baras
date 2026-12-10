@@ -659,7 +659,7 @@ impl TimerManager {
         let game_time = self.interpolated_game_time();
         let mut snapshot = hashbrown::HashMap::new();
         if let Some(game_time) = game_time {
-            // a cancelled bar still showing its X is not running
+            // a canceled bar still showing its X is not running
             for timer in self.active_timers.values().filter(|t| !t.is_dropped()) {
                 let remaining = timer.remaining_secs(game_time);
                 if remaining > 0.0 {
@@ -1095,9 +1095,9 @@ impl TimerManager {
         }
     }
 
-    /// A cancelled bar stays where it is, dimmed with an X, for one GCD (silent, blocks nothing),
+    /// A canceled bar stays where it is, dimmed with an X, for one GCD (silent, blocks nothing),
     /// then leaves. Any bar with `show_cancelled` off goes at once; one already
-    /// showing its X is not cancelled again
+    /// showing its X is not canceled again
     fn cancel_active(&mut self, key: TimerKey) {
         let now = self.last_timestamp;
         let show_x = self.display.show_cancelled;

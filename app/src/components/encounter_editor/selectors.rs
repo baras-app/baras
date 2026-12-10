@@ -7,7 +7,7 @@ use dioxus::prelude::*;
 use crate::components::form_fields::Field;
 use crate::types::{AbilitySelector, EffectSelector, EntityFilter, EntitySelector, MitigationType};
 
-/// A form row when labelled, else just the control stack
+/// A form row when labeled, else just the control stack
 #[component]
 fn Row(
     label: &'static str,

@@ -106,7 +106,7 @@ pub fn HideDisabled(hidden: Signal<bool>, count: usize, noun: &'static str) -> E
                 title: if hidden() { "Disabled {noun} are hidden: click to list them" } else { "Leave disabled {noun} out of the list" },
                 onclick: move |_| hidden.toggle(),
                 i { class: "fa-solid fa-eye-slash" }
-                " Hide disabled ({count})"
+                " Hide Disabled ({count})"
             }
         }
     }

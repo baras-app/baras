@@ -11,7 +11,7 @@ use crate::components::effect_uptime::{UptimeAxis, UptimeGrid};
 #[derive(Clone, PartialEq)]
 pub struct AggroMark {
     pub time: f32,
-    /// Chart series of the taunter; 0 for the plain colour
+    /// Chart series of the taunter; 0 for the plain color
     pub series: u8,
     /// Legend labels the mark belongs to: its taunter's, or on a player's
     /// lane the enemies it reached. Lit while one of them is focused.
@@ -108,7 +108,7 @@ pub fn AggroTimeline(
     }
 }
 
-/// The chart series colour a bar or swatch takes; series 0 keeps the grey fallback
+/// The chart series color a bar or swatch takes; series 0 keeps the gray fallback
 fn series_color(series: u8) -> String {
     if series == 0 {
         String::new()

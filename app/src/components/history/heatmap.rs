@@ -248,7 +248,7 @@ pub fn Heatmap(
                         button { class: "btn btn-xs btn-ghost", title: "Previous year", disabled: !can_back, onclick: back,
                             i { class: "fa-solid fa-chevron-left" }
                         }
-                        span { if let Some(y) = shown_year { "{y}" } else { "Last 12 months" } }
+                        span { if let Some(y) = shown_year { "{y}" } else { "Last 12 Months" } }
                         button { class: "btn btn-xs btn-ghost", title: "Next year", disabled: shown_year.is_none(), onclick: forward,
                             i { class: "fa-solid fa-chevron-right" }
                         }
@@ -265,7 +265,7 @@ pub fn Heatmap(
                     for lvl in 1..=4 { span { class: "heatmap-cell {legend} l{lvl}" } }
                     span { class: "legend-gap", "More" }
                     // The hue is the day's hardest content (`tone`)
-                    for (tone, label) in [("nim", "Master"), ("hm", "Veteran"), ("sm", "Story"), ("pvp", "PvP"), ("wb", "World boss"), ("misc", "Other")] {
+                    for (tone, label) in [("nim", "Master"), ("hm", "Veteran"), ("sm", "Story"), ("pvp", "PvP"), ("wb", "World Boss"), ("misc", "Other")] {
                         span { class: "heatmap-cell {tone} l3" }
                         span { "{label}" }
                     }

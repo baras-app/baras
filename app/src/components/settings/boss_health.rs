@@ -64,7 +64,7 @@ pub fn BossHealthTab(draft: SettingsDraft, actions: Element) -> Element {
                         IconPosition::Right => "right",
                         IconPosition::Bottom => "bottom",
                     }.to_string(),
-                    options: vec![("top", "Top"), ("bottom", "Bottom"), ("left", "Left (4 slots)"), ("right", "Right (4 slots)")],
+                    options: vec![("top", "Top"), ("bottom", "Bottom"), ("left", "Left (4 Slots)"), ("right", "Right (4 Slots)")],
                     disabled: !cfg.show_icons,
                     on_change: move |v: String| {
                         let pos = match v.as_str() {

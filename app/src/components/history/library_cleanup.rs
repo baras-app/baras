@@ -75,12 +75,12 @@ pub fn LibraryActions(
                     disabled: pending == 0,
                     title: "Parse only the logs whose history is missing or out of date",
                     onclick: move |_| backfill.start(true),
-                    i { class: "fa-solid fa-rotate" } " Scan missing"
+                    i { class: "fa-solid fa-rotate" } " Scan Missing"
                     if pending > 0 { span { class: "library-ops-count", "{pending}" } }
                 }
                 button { class: "btn btn-xs", title: "Re-parse every log in the directory and the archive, and recompute the statistics",
                     onclick: move |_| backfill.start(false),
-                    i { class: "fa-solid fa-database" } " Rebuild all"
+                    i { class: "fa-solid fa-database" } " Rebuild All"
                 }
             }
             if let Some(progress) = cleaning {
@@ -91,7 +91,7 @@ pub fn LibraryActions(
                     disabled: due == 0,
                     title: "{cleanup_title}",
                     onclick: move |_| show_confirm.set(true),
-                    i { class: "fa-solid fa-broom" } " Run cleanup…"
+                    i { class: "fa-solid fa-broom" } " Run Cleanup…"
                     if due > 0 { span { class: "library-ops-count", "{due}" } }
                 }
             }
@@ -192,7 +192,7 @@ fn CleanupModal(plan: CleanupPlan, on_close: EventHandler<()>, on_done: EventHan
         div { class: "modal-overlay", onclick: move |_| on_close.call(()),
             div { class: "modal-content library-cleanup", onclick: move |e| e.stop_propagation(),
                 div { class: "modal-header",
-                    h3 { "Run cleanup" }
+                    h3 { "Run Cleanup" }
                     button { title: "Close", class: "btn btn-xs btn-ghost", onclick: move |_| on_close.call(()), i { class: "fa-solid fa-xmark" } }
                 }
                 div { class: "library-delete-body",

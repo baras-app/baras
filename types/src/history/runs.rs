@@ -335,7 +335,7 @@ pub fn difficulty_parts(difficulty: &str) -> (&'static str, u8) {
 }
 
 /// `"Master 8"` from `"8 Player Master"`: the label the overlays use. A
-/// difficulty in an unrecognised language is returned as logged.
+/// difficulty in an unrecognized language is returned as logged.
 pub fn short_difficulty(difficulty: &str) -> String {
     match difficulty_parts(difficulty) {
         ("", _) => difficulty.to_string(),

@@ -129,10 +129,10 @@ pub fn DiscardPrompt() -> Element {
     rsx! {
         div { class: "modal-overlay",
             div { class: "modal-content discard-prompt",
-                div { class: "modal-header", h3 { "Discard unsaved changes?" } }
+                div { class: "modal-header", h3 { "Discard Unsaved Changes?" } }
                 p { "The open item has edits that have not been saved. Discard them and continue?" }
                 div { class: "modal-footer",
-                    button { class: "btn btn-sm", onclick: move |_| pending.set(None), "Keep editing" }
+                    button { class: "btn btn-sm", onclick: move |_| pending.set(None), "Keep Editing" }
                     button {
                         class: "btn btn-danger btn-sm",
                         onclick: move |_| {

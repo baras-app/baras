@@ -307,7 +307,7 @@ impl ServiceHandle {
         }
     }
 
-    /// Remove a tag from every run of one log (the grey run tags in Log Management)
+    /// Remove a tag from every run of one log (the gray run tags in Log Management)
     pub fn remove_run_tag_for_log(&self, filename: &str, tag: &str) -> bool {
         let mut meta = self.shared.library_meta.locked();
         meta.remove_run_tag_for_log(filename, tag);

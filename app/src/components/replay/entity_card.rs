@@ -193,8 +193,8 @@ pub(super) fn EntityCard(
                         img { class: "class-icon", src, alt: "" }
                     }
                     span { class: "replay-card-target-name", "{target.name}" }
-                    if let Some(metres) = view.target_distance {
-                        span { class: "replay-card-distance", "{metres:.1} m" }
+                    if let Some(meters) = view.target_distance {
+                        span { class: "replay-card-distance", "{meters:.1} m" }
                     }
                 } else {
                     "No target"

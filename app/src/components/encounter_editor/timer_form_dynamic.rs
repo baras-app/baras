@@ -27,7 +27,7 @@ pub(super) fn DynamicTimerCard(mut draft: Signal<BossTimerDefinition>) -> Elemen
             },
             if open() {
                 Field {
-                    label: "Follow ability",
+                    label: "Follow Ability",
                     help: "The bar ends when the boss model predicts this ability's next cast, and moves when the boss does something that changes it. Needs a boss model for this fight; without one the bar runs its fixed duration.",
                     top: true,
                     IdChipEditor {
@@ -38,7 +38,7 @@ pub(super) fn DynamicTimerCard(mut draft: Signal<BossTimerDefinition>) -> Elemen
                 }
                 if dynamic {
                     NumberField {
-                        label: "Early window",
+                        label: "Early Window",
                         help: "Boxes drawn before the bar's zero where the cast may land early, in boss GCDs. Leave empty for the default.",
                         value: d.window_gcds.map(|v| v.to_string()).unwrap_or_default(),
                         unit: "GCD",
@@ -49,7 +49,7 @@ pub(super) fn DynamicTimerCard(mut draft: Signal<BossTimerDefinition>) -> Elemen
                         on_input: move |v: String| draft.write().window_gcds = v.parse::<f32>().ok().filter(|&v| v >= 0.0),
                     }
                     CheckField {
-                        label: "Hold on near tie",
+                        label: "Hold on Near Tie",
                         help: "When another ability is almost tied with this one, the bar never moves earlier.",
                         checked: d.hold_on_near_tie,
                         on_change: move |v| draft.write().hold_on_near_tie = v,

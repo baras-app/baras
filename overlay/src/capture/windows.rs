@@ -116,7 +116,7 @@ fn capture_with_dc(
             .all(|p| p[0] == 0 && p[1] == 0 && p[2] == 0)
         {
             Err(CaptureError::Failed(
-                "captured region was entirely black — the game may be in exclusive fullscreen".into(),
+                "captured region was entirely black: the game may be in exclusive fullscreen".into(),
             ))
         } else {
             super::log_timing(

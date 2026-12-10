@@ -282,13 +282,13 @@ pub fn LibraryTab(
                 super::heatmap::LogHeatmap { days: day_stats, selected: day_range }
                 div { class: "history-cards library-stats",
                     div { class: "history-card",
-                        div { class: "k", "Log files" }
+                        div { class: "k", "Log Files" }
                         div { class: "v", "{total}" }
                         if stats.pending > 0 {
                             div { class: "sub warn", title: "Logs with no history yet, or history from an older version", "{stats.pending} need a scan" }
                         }
                     }
-                    div { class: "history-card", div { class: "k", "Storage used" }
+                    div { class: "history-card", div { class: "k", "Storage Used" }
                         div { class: "v", {fmt_bytes(stats.bytes)} }
                     }
                     div { class: "history-card", div { class: "k", "Archived" }
@@ -298,7 +298,7 @@ pub fn LibraryTab(
                             if stats.archived_saved > 0 { " · saved {fmt_bytes(stats.archived_saved)}" }
                         }
                     }
-                    div { class: "history-card", div { class: "k", "Pulls recorded" } div { class: "v", "{stats.pulls}" } }
+                    div { class: "history-card", div { class: "k", "Pulls Recorded" } div { class: "v", "{stats.pulls}" } }
                 }
             }
 
@@ -311,7 +311,7 @@ pub fn LibraryTab(
                     oninput: move |e| search.set(e.value()),
                 }
                 MultiSelect {
-                    any_label: "Any content",
+                    any_label: "Any Content",
                     noun: "content types",
                     entries: tag_entries(),
                     picked: tags.read().iter().map(|t| t.label().to_string()).collect::<Vec<_>>(),
@@ -320,14 +320,14 @@ pub fn LibraryTab(
                     },
                 }
                 MultiSelect {
-                    any_label: "Current + archived",
+                    any_label: "Current + Archived",
                     noun: "locations",
                     entries: LOCATIONS.iter().map(|l| (l.to_string(), vec![l.to_string()])).collect::<Vec<_>>(),
                     picked: locations.read().clone(),
                     on_change: move |picked: Vec<String>| locations.set(picked),
                 }
                 ToggleSwitch { label: "Favorites", checked: *favorites_only.read(), on_change: move |v| favorites_only.set(v) }
-                ToggleSwitch { label: "Needs scan", checked: *scan_only.read(), on_change: move |v| scan_only.set(v) }
+                ToggleSwitch { label: "Needs Scan", checked: *scan_only.read(), on_change: move |v| scan_only.set(v) }
                 if let Some((from, to)) = picked_days.clone() {
                     span { class: "library-day-pick",
                         i { class: "fa-solid fa-calendar-day" }
@@ -348,7 +348,7 @@ pub fn LibraryTab(
                             super::scroll::scroll_to_top(LIB_TABLE);
                         },
                         i { class: "fa-solid fa-location-crosshairs" }
-                        " Focus current"
+                        " Focus Current"
                     }
                 }
                 if !picked.is_empty() {
@@ -631,7 +631,7 @@ pub fn LibraryTab(
                             tr {
                                 td { colspan: "10", class: "library-empty",
                                     "{shown} of {total} shown · scroll for more "
-                                    button { class: "btn btn-xs btn-ghost", onclick: move |_| paged.show_all(&page_key), "Show all" }
+                                    button { class: "btn btn-xs btn-ghost", onclick: move |_| paged.show_all(&page_key), "Show All" }
                                 }
                             }
                         }
@@ -644,7 +644,7 @@ pub fn LibraryTab(
             div { class: "modal-overlay", onclick: move |_| confirm_delete.set(None),
                 div { class: "modal-content library-cleanup", onclick: move |e| e.stop_propagation(),
                     div { class: "modal-header",
-                        h3 { if targets.len() == 1 { "Delete log" } else { "Delete {targets.len()} logs" } }
+                        h3 { if targets.len() == 1 { "Delete Log" } else { "Delete {targets.len()} Logs" } }
                         button { title: "Close", class: "btn btn-xs btn-ghost", onclick: move |_| confirm_delete.set(None), i { class: "fa-solid fa-xmark" } }
                     }
                     div { class: "library-delete-body",
@@ -692,7 +692,7 @@ pub fn LibraryTab(
                                     }
                                 });
                             },
-                            "Delete permanently"
+                            "Delete Permanently"
                         }
                     }
                 }

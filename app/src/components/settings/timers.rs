@@ -59,13 +59,13 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
             Section { group: Group::Content,
                 SelectRow {
                     label: "Bar Lead-in",
-                    tooltip: "When bars appear. As designed: each timer's own lead-in. A lead-in you set on a timer in the encounter editor always wins.",
+                    tooltip: "When bars appear. As designed: each timer's own lead-in. A lead-in you set on a timer in the Encounter Builder always wins.",
                     value: match cfg.lead_in {
                         LeadIn::AsDesigned => "designed",
                         LeadIn::ShowAll => "all",
                         LeadIn::Within(_) => "within",
                     }.to_string(),
-                    options: vec![("designed", "As designed"), ("all", "Show all"), ("within", "Within…")],
+                    options: vec![("designed", "As Designed"), ("all", "Show All"), ("within", "Within…")],
                     on_change: move |v: String| draft.edit(|s| {
                         group.config_mut(s).lead_in = match v.as_str() {
                             "all" => LeadIn::ShowAll,
@@ -84,12 +84,6 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
                         step: 5.0,
                         suffix: "s",
                         on_change: move |v: f64| draft.edit(|s| group.config_mut(s).lead_in = LeadIn::Within(v as u16)),
-                    }
-                }
-                div { class: "timer-legend",
-                    div { class: "timer-legend-item",
-                        span { class: "timer-legend-sample", span { class: "timer-legend-tab", "6.2" } }
-                        span { class: "timer-legend-text", "Outlined block: the boss will cast one of these; the countdown is when" }
                     }
                 }
             }

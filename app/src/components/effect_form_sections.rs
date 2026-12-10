@@ -53,7 +53,7 @@ pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_draft: bool, effe
     rsx! {
         FormCard { icon: "fa-tag", title: "Basics",
             Field { label: "Type", help: "Tracked shows the effect on its overlays for its duration; Instant alert only fires alert text and audio on trigger",
-                for (label, alert) in [("Tracked", false), ("Instant alert", true)] {
+                for (label, alert) in [("Tracked", false), ("Instant Alert", true)] {
                     TogglePill {
                         label,
                         active: d.is_alert == alert,
@@ -111,7 +111,7 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
                 PickField {
                     label: "Overlays",
                     help: "Overlays this effect will appear on. Pick several to show the same effect on more than one overlay.",
-                    none_label: "No overlay",
+                    none_label: "No Overlay",
                     noun: "overlays",
                     options: effect_targets().map(|t| t.label().to_string()).collect::<Vec<_>>(),
                     picked: targets.iter().map(|t| t.label().to_string()).collect::<Vec<_>>(),
@@ -162,17 +162,17 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
             }
 
             SubSection { title: "Options",
-                CheckField { label: "Show icon", checked: d.show_icon, on_change: move |v| draft.write().show_icon = v }
+                CheckField { label: "Show Icon", checked: d.show_icon, on_change: move |v| draft.write().show_icon = v }
                 // Source / target names: personal overlays only
                 if !d.is_alert && (on_effects_overlay(&targets) || on_cooldowns(&targets)) {
                     CheckField {
-                        label: "Display source",
+                        label: "Display Source",
                         help: "Show who applied this effect on the overlay",
                         checked: d.display_source,
                         on_change: move |v| draft.write().display_source = v,
                     }
                     CheckField {
-                        label: "Display target",
+                        label: "Display Target",
                         help: "Show who this effect targets (hidden when the target is the source)",
                         checked: d.show_target,
                         on_change: move |v| draft.write().show_target = v,
@@ -180,7 +180,7 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
                 }
                 if !d.is_alert && (on_effects_overlay(&targets) || targets.contains(&DisplayTarget::RaidFrames)) {
                     CheckField {
-                        label: "Show stack count at 1",
+                        label: "Show Stack Count at 1",
                         help: "Always display a stack count for this effect, starting at 1. Non-stacking effects show \"1\"; real counts show as they climb. Raid frames normally hide counts below 2.",
                         checked: d.show_single_stack,
                         on_change: move |v| draft.write().show_single_stack = v,
@@ -188,19 +188,19 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
                 }
                 if !d.is_alert && on_effects_overlay(&targets) {
                     CheckField {
-                        label: "Show countdown",
+                        label: "Show Countdown",
                         help: "Show the remaining-time text on this effect's icon. Uncheck to hide the countdown for just this effect. The overlay's own 'Show countdown' setting must also be on.",
                         checked: d.show_countdown,
                         on_change: move |v| draft.write().show_countdown = v,
                     }
                     CheckField {
-                        label: "Emphasize stacks",
+                        label: "Emphasize Stacks",
                         help: "Draw this effect's stack count large and centered with the countdown in the corner. Works even when the overlay's own 'Emphasize stacked effects' setting is off.",
                         checked: d.stack_priority,
                         on_change: move |v| draft.write().stack_priority = v,
                     }
                     CheckField {
-                        label: "Show when absent",
+                        label: "Show When Absent",
                         help: "Always show this effect's icon when playing a matching discipline: grayed out while the effect is inactive, colored while active (e.g. tank guard, sniper cover). Requires the discipline to be detected.",
                         checked: d.track_uptime,
                         on_change: move |v: bool| {
@@ -213,7 +213,7 @@ pub(super) fn DisplayCard(mut draft: Signal<EffectListItem>) -> Element {
                     }
                     if d.track_uptime {
                         CheckField { nested: true,
-                            label: "Only show after first appearance",
+                            label: "Only Show After First Appearance",
                             help: "Hide the grayed-out icon until this effect has been applied at least once this session. After that, it persists as usual while the effect is inactive.",
                             checked: d.track_uptime_after_first,
                             on_change: move |v| draft.write().track_uptime_after_first = v,
@@ -244,7 +244,7 @@ pub(super) fn DurationCard(mut draft: Signal<EffectListItem>) -> Element {
                 on_input: move |v: String| draft.write().duration_secs = v.parse::<f32>().ok().filter(|&v| v > 0.0),
             }
             CheckField {
-                label: "Duration affected by alacrity",
+                label: "Duration Affected by Alacrity",
                 help: "Adjusts the effect duration based on the player's alacrity stat",
                 checked: d.is_affected_by_alacrity,
                 on_change: move |v| draft.write().is_affected_by_alacrity = v,
@@ -252,7 +252,7 @@ pub(super) fn DurationCard(mut draft: Signal<EffectListItem>) -> Element {
             // Cooldowns always ignore effect removed, so they don't get the choice
             if !cooldown {
                 CheckField {
-                    label: "Fixed duration",
+                    label: "Fixed Duration",
                     help: "Use the duration timer instead of tracking when the game removes the effect",
                     checked: d.ignore_effect_removed,
                     on_change: move |v| draft.write().ignore_effect_removed = v,
@@ -283,13 +283,13 @@ pub(super) fn DurationCard(mut draft: Signal<EffectListItem>) -> Element {
             }
             SubSection { title: "Tracking",
                 CheckField {
-                    label: "Persist past death",
+                    label: "Persist Past Death",
                     help: "Keep showing effect after player dies",
                     checked: d.persist_past_death,
                     on_change: move |v| draft.write().persist_past_death = v,
                 }
                 CheckField {
-                    label: "Track outside combat",
+                    label: "Track Outside Combat",
                     help: "Continue tracking this effect between combat encounters",
                     checked: d.track_outside_combat,
                     on_change: move |v| draft.write().track_outside_combat = v,
@@ -317,7 +317,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<EffectListItem>) -> Element {
             }
             if d.is_alert {
                 Field { label: "Alert On", help: "Instant alerts always fire when triggered",
-                    span { class: "field-unit", "On trigger (instant)" }
+                    span { class: "field-unit", "On Trigger (Instant)" }
                 }
             } else {
                 Field { label: "Alert On", help: "When to show alert text: on effect start, on effect end, or never",
@@ -362,7 +362,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<EffectListItem>) -> Element {
             }
 
             SubSection { title: "Sound",
-                CheckField { label: "Play a sound", checked: d.audio.enabled, on_change: move |v| draft.write().audio.enabled = v }
+                CheckField { label: "Play a Sound", checked: d.audio.enabled, on_change: move |v| draft.write().audio.enabled = v }
                 if d.audio.enabled {
                     SoundPicker { value: d.audio.file.clone(), on_change: move |v| draft.write().audio.file = v }
                     if !d.is_alert {
@@ -370,7 +370,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<EffectListItem>) -> Element {
                             select {
                                 value: "{d.audio.offset}",
                                 onchange: move |e| if let Ok(v) = e.value().parse::<u8>() { draft.write().audio.offset = v },
-                                option { value: "0", "On expiration" }
+                                option { value: "0", "On Expiration" }
                                 for s in 1..=10u8 { option { value: "{s}", "{s}s before" } }
                             }
                         }

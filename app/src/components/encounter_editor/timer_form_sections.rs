@@ -33,7 +33,7 @@ pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: Strin
     rsx! {
         FormCard { icon: "fa-tag", title: "Basics",
             Field { label: "Type", help: "Countdown shows a timer bar; Instant alert only shows a brief notification",
-                for (label, alert) in [("Countdown", false), ("Instant alert", true)] {
+                for (label, alert) in [("Countdown", false), ("Instant Alert", true)] {
                     TogglePill {
                         label,
                         active: d.is_alert == alert,
@@ -143,7 +143,7 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFie
                 PickField {
                     label: "Overlays",
                     help: "Overlays this timer will appear on. Pick several to show the same timer on more than one overlay.",
-                    none_label: "No overlay",
+                    none_label: "No Overlay",
                     mark: prefs.mark(&["display_targets"]),
                     noun: "overlays",
                     options: timer_targets().map(|t| t.label().to_string()).collect::<Vec<_>>(),
@@ -227,7 +227,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
             if d.is_alert {
                 // Instant alerts always fire on trigger: no choice needed
                 Field { label: "Alert On", help: "Instant alerts always fire when triggered",
-                    span { class: "field-unit", "On trigger (instant)" }
+                    span { class: "field-unit", "On Trigger (Instant)" }
                 }
             } else {
                 Field { label: "Alert On", help: "When to show the alert text: on timer start, on timer end, or never", mark: prefs.mark(&["alert_on"]),
@@ -273,7 +273,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
             }
 
             SubSection { title: "Sound",
-                CheckField { label: "Play a sound", checked: d.audio.enabled, on_change: move |v| draft.write().audio.enabled = v }
+                CheckField { label: "Play a Sound", checked: d.audio.enabled, on_change: move |v| draft.write().audio.enabled = v }
                 if d.audio.enabled {
                     SoundPicker { value: d.audio.file.clone(), on_change: move |v| draft.write().audio.file = v, mark: prefs.mark(&["audio_file"]) }
                     // Audio timing options (only for countdown timers)
@@ -282,7 +282,7 @@ pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: Pref
                             select {
                                 value: "{d.audio.offset}",
                                 onchange: move |e| if let Ok(v) = e.value().parse::<u8>() { draft.write().audio.offset = v },
-                                option { value: "0", "On expiration" }
+                                option { value: "0", "On Expiration" }
                                 for s in 1..=10u8 { option { value: "{s}", "{s}s before" } }
                             }
                         }
@@ -334,25 +334,25 @@ pub(super) fn TimingCard(
                 on_input: move |v: String| if let Ok(v) = v.parse::<f32>() { draft.write().duration_secs = v },
             }
             CheckField {
-                label: "Can refresh",
+                label: "Can Refresh",
                 help: "Resets the timer duration if triggered again while already running",
                 checked: d.can_be_refreshed,
                 on_change: move |v| draft.write().can_be_refreshed = v,
             }
             CheckField {
-                label: "Per caster",
+                label: "Per Caster",
                 help: "Runs a separate timer for each caster, removed when that caster dies. Use {{n}} in the display text to number them",
                 checked: d.per_source,
                 on_change: move |v| draft.write().per_source = v,
             }
             CheckField {
-                label: "Per target",
+                label: "Per Target",
                 help: "Runs a separate timer for each target instead of one shared timer. Casters sharing a target share its timer",
                 checked: d.per_target,
                 on_change: move |v| draft.write().per_target = v,
             }
             NumberField {
-                label: "Retrigger lockout",
+                label: "Retrigger Lockout",
                 help: "Ignores this timer's own trigger for this many seconds after it fires. 0 = off",
                 value: d.retrigger_lockout_secs.unwrap_or(0.0).to_string(),
                 unit: "sec",

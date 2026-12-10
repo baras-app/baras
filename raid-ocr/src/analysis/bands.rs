@@ -1,7 +1,7 @@
 //! Locate the health bar in a raid-frame slot, and the name band above it.
 //!
 //! Every cell of an ops frame is stamped from the same template: name at the top
-//! left, health bar under it. The bar is the one element with a fixed colour, so
+//! left, health bar under it. The bar is the one element with a fixed color, so
 //! it is found first and everything else is measured from it.
 //!
 //! The bar drains right to left, so whatever red remains is anchored at its left
@@ -41,7 +41,7 @@ pub type BarPosition = (u32, u32);
 /// Portion of the cell width searched for the bar's red remnant. The bar sits
 /// behind a border and a shaded left bevel of unpredictable width, so the search
 /// area is generous; what identifies a bar row is a solid red run, not the area's
-/// average colour.
+/// average color.
 const LEFT_SEARCH_FRACTION: f32 = 0.25;
 /// Consecutive red (or, in a text gap, glyph-bright) pixels that mark a row.
 const MIN_RUN_PX: u32 = 3;

@@ -115,7 +115,7 @@ pub(super) fn TimerLog() -> Element {
     rsx! {
         div { class: "replay-timer-log",
             div { class: "replay-timer-log-header",
-                span { class: "replay-cards-title", "Timer log" }
+                span { class: "replay-cards-title", "Timer Log" }
                 input {
                     class: "log-search replay-timer-log-search",
                     r#type: "search",
@@ -154,8 +154,8 @@ fn name_cell(row: &Row) -> Element {
         },
         Row::Alert(alert) => rsx! {
             td {
-                // The alert's colour is drawn for a dark overlay: it marks the row as a
-                // swatch, like a timer's, and the text keeps the theme's colour
+                // The alert's color is drawn for a dark overlay: it marks the row as a
+                // swatch, like a timer's, and the text keeps the theme's color
                 div { class: "replay-timer-log-name",
                     if let Some(color) = alert.color {
                         span { class: "replay-timer-log-swatch", style: "background: {rgb(color)}" }

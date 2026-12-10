@@ -437,7 +437,7 @@
     0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
-/* The number takes the colour of what it measures, as in the tables:
+/* The number takes the color of what it measures, as in the tables:
    damage, healing, a good outcome, a bad one. Counts and times stay plain. */
 .history-card.dmg .v {
   color: var(--metric-damage);
@@ -1035,7 +1035,7 @@
 .run-players-table .pull-discipline { font-weight: 500; }
 .run-players-table td.run-deaths-part { color: var(--text-secondary); }
 .run-players-table td.run-active { color: var(--text-secondary); }
-/* One colour per metric; light theme gets deeper shades for contrast */
+/* One color per metric; light theme gets deeper shades for contrast */
 .run-m-damage { --metric: var(--metric-damage); }
 .run-m-healing { --metric: var(--metric-healing); }
 .run-m-taken { --metric: var(--metric-taken); }
@@ -1061,7 +1061,7 @@
   font-weight: 600;
   background: rgba(var(--fg-rgb), 0.03);
 }
-/* The bar and the column head carry the metric's colour; the number is plain text */
+/* The bar and the column head carry the metric's color; the number is plain text */
 .run-metric-share {
   display: inline-block;
   min-width: 3.4em;
@@ -1115,7 +1115,7 @@
   height: 34px;
   overflow: hidden;
   border-radius: 4px;
-  /* The track itself is the "between pulls" colour; recess-k keeps it
+  /* The track itself is the "between pulls" color; recess-k keeps it
      quiet on the light theme */
   background: rgba(var(--fg-rgb), 0.07);
   border: 1px solid var(--border-light);
@@ -1158,7 +1158,7 @@
 }
 
 .run-seg.kill { background: #2ecc71; }
-/* Hatched as well as red: told from a kill without the colour */
+/* Hatched as well as red: told from a kill without the color */
 .run-seg.wipe {
   background: repeating-linear-gradient(135deg, #c0392b 0 5px, color-mix(in srgb, #c0392b 50%, transparent) 5px 8px);
 }
@@ -2202,7 +2202,7 @@ button.multi-select-group.pickable:hover {
 .clears-table .clears-group,
 .clears-table .clears-count,
 .clears-table .clears-timed { border-left: 1px solid var(--border-subtle); }
-/* Even padding so the centred values sit mid-column */
+/* Even padding so the centered values sit mid-column */
 .clears-table .clears-count,
 .clears-table .clears-median,
 .clears-table .clears-time,
@@ -2220,7 +2220,7 @@ button.multi-select-group.pickable:hover {
 
 /* Run tables: day dividers when sorted by date, time against the median */
 .pull-history-table tr.run-day td {
-  /* A grey band: a divider, not a row */
+  /* A gray band: a divider, not a row */
   background: rgba(var(--fg-rgb), 0.06);
   color: var(--text-muted);
   font-size: 0.85em;
@@ -2430,7 +2430,7 @@ button.multi-select-group.pickable:hover {
 }
 
 /* Disciplines tab: right-aligned figures in the overview table's column
-   colours; tops in full colour, averages faded toward muted */
+   colors; tops in full color, averages faded toward muted */
 .discipline-stats .num {
   text-align: right;
   font-family: var(--font-mono);
@@ -2591,7 +2591,7 @@ button.multi-select-group.pickable:hover {
   cursor: default;
 }
 
-/* Tier colours as on .lib-tag.sm / .hm / .nim */
+/* Tier colors as on .lib-tag.sm / .hm / .nim */
 .boss-splash-tier.sm,
 .boss-splash-count.sm:not(:disabled) {
   color: var(--color-success);

@@ -455,7 +455,7 @@ pub(super) fn UsageTab(
                                         }
                                         selected_abilities.set(sel);
                                     },
-                                    oncontextmenu: move |e| id_menu.set(IdMenu::at(&e, [("Copy ability ID", aid)])),
+                                    oncontextmenu: move |e| id_menu.set(IdMenu::at(&e, [("Copy Ability ID", aid)])),
                                     td { class: "ability-name-cell",
                                         span { class: "ability-name-inner",
                                             AbilityIcon { ability_id: display_id(row.ability_id) }

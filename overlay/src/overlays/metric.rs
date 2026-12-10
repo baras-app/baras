@@ -174,7 +174,7 @@ pub struct MetricOverlay {
     gradient_intensity: f32,
     /// Global dynamic background setting for metrics
     dynamic_background: bool,
-    /// Show grey background bar behind each player's fill bar
+    /// Show gray background bar behind each player's fill bar
     show_background_bar: bool,
     /// Use European number formatting (swap `.` and `,`)
     european_number_format: bool,

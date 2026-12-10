@@ -474,7 +474,7 @@ pub fn SimpleTriggerEditor(
                         rsx! {
                             Fragment {
                                 NumberField {
-                                    label: "HP below",
+                                    label: "HP Below",
                                     unit: "%",
                                     step: "0.1",
                                     min: "0",
@@ -607,7 +607,7 @@ pub fn SimpleTriggerEditor(
                         }
                     },
                     _ => rsx! {
-                        span { class: "hint", "Composite trigger" }
+                        span { class: "hint", "Composite Trigger" }
                     },
                 }
             }

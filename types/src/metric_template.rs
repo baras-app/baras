@@ -1,7 +1,7 @@
 //! Template for the text a metric overlay shows beside each player's name.
 //!
 //! `{name}` placeholders are replaced with values; anything else is literal.
-//! A `|` splits the template into a centre and a right column, so
+//! A `|` splits the template into a center and a right column, so
 //! `{total} | {rate}` lines totals and rates up down the overlay. Without a
 //! `|` the whole template is right-aligned.
 
@@ -52,7 +52,7 @@ impl MetricVar {
     /// Every placeholder, grouped as settings lists them
     pub const GROUPS: &[(&str, &[Placeholder])] = &[
         (
-            "This overlay",
+            "This Overlay",
             &[
                 ("rate", Self::Rate, "The overlay's own per-second value"),
                 ("total", Self::Total, "The overlay's own cumulative total"),
@@ -97,7 +97,7 @@ impl MetricVar {
             ],
         ),
         (
-            "Damage taken",
+            "Damage Taken",
             &[
                 ("dtps", Self::Dtps, "Damage taken per second"),
                 ("edtps", Self::Edtps, "Effective damage taken per second"),
@@ -117,7 +117,7 @@ impl MetricVar {
             ],
         ),
         (
-            "Healing received",
+            "Healing Received",
             &[
                 ("htps", Self::Htps, "Healing received per second"),
                 ("ehtps", Self::Ehtps, "Effective healing received per second"),

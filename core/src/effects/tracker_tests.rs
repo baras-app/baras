@@ -1812,7 +1812,7 @@ fn test_deferred_dot_refresh_ignores_bystander_tick() {
 
 #[test]
 fn test_deferred_dot_refresh_falls_back_when_target_is_self() {
-    // A TargetSet on self carries no information: keep legacy first-damage behaviour.
+    // A TargetSet on self carries no information: keep legacy first-damage behavior.
     let (scorch, local, a, b) = (3384812186370048u64, 1i64, 10i64, 20i64);
     let ts = now();
     let mut tracker = dot_tracker_with_two_targets(scorch, local, a, b, ts);

@@ -434,7 +434,7 @@ pub fn SettingsPanel(
                                     switch.call(());
                                 }
                             },
-                            "Save and switch"
+                            "Save and Switch"
                         }
                     }
                 }
@@ -450,7 +450,7 @@ pub fn SettingsPanel(
                         p { class: "save-status", "{draft.status()}" }
                     }
                     div { class: "modal-footer",
-                        button { class: "btn btn-sm", onclick: move |_| on_return.call(()), "Keep editing" }
+                        button { class: "btn btn-sm", onclick: move |_| on_return.call(()), "Keep Editing" }
                         button { class: "btn btn-danger btn-sm", onclick: discard, "Discard" }
                         button { class: "btn btn-save btn-sm", onclick: move |_| async move { save_to_backend().await; }, "Save" }
                     }

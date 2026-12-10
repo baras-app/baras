@@ -102,7 +102,7 @@ pub(super) fn HeadToHead(person: String, rows: ReadSignal<Vec<PvpMatchRow>>, are
             span { class: "pvp-h2h-item", title: "Matches on your team", span { class: "k", "With" } " {record(with, with_w, with_l)}" }
             span { class: "pvp-h2h-item", title: "Matches on the other team", span { class: "k", "Against" } " {record(against, vs_w, vs_l)}" }
             if let Some(last) = last {
-                span { class: "pvp-h2h-item", span { class: "k", "Last seen" } " {last}" }
+                span { class: "pvp-h2h-item", span { class: "k", "Last Seen" } " {last}" }
             }
             if !disciplines.is_empty() {
                 span { class: "pvp-h2h-item", title: "Disciplines seen on this player", span { class: "k", "Played" } " {disciplines.join(\", \")}" }

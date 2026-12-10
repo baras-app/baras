@@ -168,7 +168,7 @@ pub(super) fn SettingsPage(
                             save_setting("settings", move |cfg| cfg.minimize_to_tray = checked);
                         }
                     }
-                    "Minimize to tray on close"
+                    "Minimize to Tray on Close"
                 }
                 p { class: "hint", "Closing the window hides BARAS to the tray instead of quitting." }
                 label { class: "settings-check", "data-tip": "web-overlay",
@@ -215,7 +215,7 @@ pub(super) fn SettingsPage(
                             });
                         }
                     }
-                    "European number format"
+                    "European Number Format"
                 }
                 p { class: "hint", "Swaps the decimal point and thousands separator (1.50K → 1,50K). Editor inputs still use '.' for decimals." }
                 label { class: "settings-check",
@@ -229,9 +229,9 @@ pub(super) fn SettingsPage(
                             save_setting("settings", move |cfg| cfg.parsely_percentiles = checked);
                         }
                     }
-                    "Parsely percentiles"
+                    "Parsely Percentiles"
                 }
-                p { class: "hint", "Rates each player against their discipline on operation boss kills in the Data Explorer. Downloads the boss's rating table from parsely.io at most once a day." }
+                p { class: "hint", "Rates each player against their discipline on operation boss kills in Encounter Analysis. Downloads the boss's rating table from parsely.io at most once a day." }
             }
 
             DisplaySettingsSection {}
@@ -392,7 +392,7 @@ pub(super) fn SettingsPage(
                                 }
                             });
                         },
-                        "Test sound"
+                        "Test Sound"
                     }
                     button {
                         class: "btn",
@@ -444,7 +444,7 @@ pub(super) fn SettingsPage(
                             save_setting("settings", move |cfg| cfg.ocr_enabled = checked);
                         }
                     }
-                    "Enable name recognition"
+                    "Enable Name Recognition"
                 }
                 p { class: "hint",
                     if is_macos() {
@@ -464,11 +464,11 @@ pub(super) fn SettingsPage(
                             save_setting("settings", move |cfg| cfg.ocr_debug_dump = checked);
                         }
                     }
-                    "Save detection images"
+                    "Save Detection Images"
                 }
                 p { class: "hint", "Saves what name recognition saw to baras/ocr-debug, so misread names can be diagnosed." }
                 div { class: "setting-row",
-                    label { "Detections to keep" }
+                    label { "Detections to Keep" }
                     NumberInput {
                         value: ocr_debug_max_dumps() as f64,
                         min: 1.0,

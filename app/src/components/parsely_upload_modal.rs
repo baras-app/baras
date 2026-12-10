@@ -233,7 +233,7 @@ pub fn ParselyUploadModal(
                                         }
                                     }
                                 }
-                                " Guild only"
+                                " Guild Only"
                             }
                             label { class: "radio-option",
                                 input {
@@ -314,7 +314,7 @@ pub fn ParselyUploadModal(
                                             }
                                         }
                                     }
-                                    " Tag all participants as guild members"
+                                    " Tag All Participants as Guild Members"
                                     if !guild_configured {
                                         span { class: "guild-log-hint", " (No guild configured)" }
                                     } else if req.no_guild {

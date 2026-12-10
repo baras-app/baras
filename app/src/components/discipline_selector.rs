@@ -96,7 +96,7 @@ pub fn DisciplineSelector(
     #[props(default)]
     include_roles: bool,
     /// Label shown when nothing is selected
-    #[props(default = "All disciplines")]
+    #[props(default = "All Disciplines")]
     empty_label: &'static str,
 ) -> Element {
     let roles = include_roles.then_some(("Roles", ALL_ROLES));

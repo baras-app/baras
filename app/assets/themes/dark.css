@@ -87,7 +87,7 @@
   --bg-card-header: #23232c;
   --bg-card-input: #17171d;
   --bg-deep: #18181d;
-  /* Same blue-violet hue as the surfaces: a neutral grey reads olive beside them */
+  /* Same blue-violet hue as the surfaces: a neutral gray reads olive beside them */
   --bg-raised: #3b3b47;
   /* Sticky table headers and totals rows: opaque, so rows never show through */
   --table-head-bg: var(--bg-dark);

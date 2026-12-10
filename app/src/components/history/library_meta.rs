@@ -17,7 +17,7 @@ fn save_meta(filename: String, tags: Vec<String>, note: String, on_change: Event
     spawn(async move {
         match api::set_log_meta(&filename, &tags, &note).await {
             Ok(true) => on_change.call(()),
-            _ => toast.show("Could not save log tags", ToastSeverity::Normal),
+            _ => toast.show("Failed to save log tags", ToastSeverity::Normal),
         }
     });
 }

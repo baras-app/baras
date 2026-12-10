@@ -21,7 +21,7 @@ const CONTRIBUTORS: &[Contributor] = &[
     },
     Contributor {
         name: "Syd-Moonlighter",
-        role: "Raid Frame OCR screen capture",
+        role: "Raid Frame OCR Screen Capture",
         url: Some("https://github.com/Syd-Moonlighter"),
     },
     Contributor {
@@ -75,7 +75,7 @@ struct BundledModel {
 
 const MODELS: &[BundledModel] = &[BundledModel {
     name: "ocrs text recognition",
-    role: "Raid frame name detection",
+    role: "Raid Frame Name Detection",
     license: "CC BY-SA 4.0",
     url: "https://huggingface.co/robertknight/ocrs",
 }];
@@ -109,7 +109,7 @@ pub fn ContributorsModal(open: Signal<bool>) -> Element {
                 }
                 div { class: "changelog-content",
                     p { class: "contributors-intro",
-                        "Thank you to the community memebers who contributed their time and energy into providing feedback, timer and effect definitions, or code contributions to this project."
+                        "Thank you to the community members who contributed their time and energy into providing feedback, timer and effect definitions, or code contributions to this project."
                     }
                     ul { class: "contributors-list",
                         for c in CONTRIBUTORS.iter() {
@@ -133,7 +133,7 @@ pub fn ContributorsModal(open: Signal<bool>) -> Element {
                             }
                         }
                     }
-                    h4 { class: "contributors-section", "Third-party model" }
+                    h4 { class: "contributors-section", "Third-Party Model" }
                     ul { class: "contributors-list",
                         for m in MODELS.iter() {
                             li { key: "{m.name}",

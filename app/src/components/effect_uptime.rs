@@ -36,7 +36,7 @@ pub fn EffectUptimeView(
 ) -> Element {
     let mut targets = use_signal(|| Targets::All);
     // Timeline selection: a row (effect), a column (target), or a cell (both;
-    // shown as the target's timeline with that effect emphasised)
+    // shown as the target's timeline with that effect emphasized)
     let mut picked_target = use_signal(|| None::<String>);
     let mut picked_effect = use_signal(|| None::<i64>);
     let mut id_menu = use_signal(|| None::<IdMenu>);
@@ -213,7 +213,7 @@ pub fn EffectUptimeView(
                             for (id, name, ability, _) in effects.iter().copied().map(|e| (e.0, display_name(e.0, e.1), e.2, e.3)) {
                                 tr {
                                     class: if picked_row == Some(id) { "uptime-row picked" } else { "uptime-row" },
-                                    oncontextmenu: move |e| id_menu.set(IdMenu::at(&e, [("Copy effect ID", id), ("Copy ability ID", ability)])),
+                                    oncontextmenu: move |e| id_menu.set(IdMenu::at(&e, [("Copy Effect ID", id), ("Copy Ability ID", ability)])),
                                     td {
                                         class: "name-col",
                                         title: "{name}: show it on every target",

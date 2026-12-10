@@ -7,7 +7,7 @@ pub(super) struct Prefs {
     /// The user's choice for compact cards; None leaves it to how crowded a column is
     pub compact: Option<bool>,
     pub show_unnamed: bool,
-    /// Range rings round the highlighted entity of the left column, and of the right
+    /// Range rings around the highlighted entity of the left column, and of the right
     pub show_rings: (bool, bool),
     pub show_cones: bool,
     /// Which meter boxes are over the map, in the order of `Metric::ALL`

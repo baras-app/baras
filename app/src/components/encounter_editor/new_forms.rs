@@ -42,7 +42,7 @@ pub fn NewAreaForm(on_create: EventHandler<NewAreaRequest>, on_cancel: EventHand
 
                 // Area ID
                 div { class: "form-field",
-                    label { class: "form-label", "Area ID (from game data)" }
+                    label { class: "form-label", "Area ID (From Game Data)" }
                     input {
                         r#type: "text",
                         class: "input w-full",

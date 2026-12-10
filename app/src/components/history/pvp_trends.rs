@@ -4,7 +4,7 @@
 //! time axis would squeeze a night of matches into one column and stretch
 //! the months without any. Large totals are a line through the matches;
 //! counts that only take a few small values (kills, deaths, medals) are a
-//! bar per match. Every mark takes its chart's colour; the result is in the
+//! bar per match. Every mark takes its chart's color; the result is in the
 //! tooltip. Clicking a match opens it.
 
 use std::cell::RefCell;
@@ -28,13 +28,13 @@ use crate::components::use_file_opener;
 use crate::theme::ActiveTheme;
 use crate::utils::css_var;
 
-// Tooltip text colours (HTML, so the theme's variables resolve there)
+// Tooltip text colors (HTML, so the theme's variables resolve there)
 const WIN_COLOR: &str = "var(--color-success)";
 const LOSS_COLOR: &str = "var(--color-error)";
 const UNDECIDED_COLOR: &str = "var(--text-muted)";
 
-/// One chart: element id, title, the number it plots, its colour (a theme
-/// token: each chart has one series, so the colour only says what kind of
+/// One chart: element id, title, the number it plots, its color (a theme
+/// token: each chart has one series, so the color only says what kind of
 /// number it is: damage, healing, protection, taken, a count, deaths), and
 /// whether values are large totals (compact "1.24M", a line) or small
 /// counts (bars), and whether its highest match is a personal best (not
@@ -315,7 +315,7 @@ pub(super) fn PvpTrends(rows: ReadSignal<Vec<PvpMatchRow>>, european: bool) -> E
     let mut zoomed = use_signal(|| None::<usize>);
     let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
-        // Colours resolve from CSS when the options are built: rebuild on a theme flip
+        // Colors resolve from CSS when the options are built: rebuild on a theme flip
         if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }

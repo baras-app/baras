@@ -13,13 +13,13 @@ use super::widgets::{Check, ColorRow, Group, NumberRow, ResetRow, Row, Section, 
 /// Preset dropdown value when the template matches none of `PRESETS`
 const CUSTOM: &str = "custom";
 
-/// The placeholder group for this overlay's own metric, listed after "This overlay"
+/// The placeholder group for this overlay's own metric, listed after "This Overlay"
 fn own_placeholder_group(tab_key: &str) -> &'static str {
     match tab_key {
         "dps" | "edps" | "bossdps" => "Damage",
         "hps" | "ehps" => "Healing",
-        "dtps" | "incoming_damage" => "Damage taken",
-        "abs" => "Healing received",
+        "dtps" | "incoming_damage" => "Damage Taken",
+        "abs" => "Healing Received",
         _ => "Other",
     }
 }
@@ -82,7 +82,7 @@ pub fn MetricTab(draft: SettingsDraft, tab_key: String, actions: Element) -> Ele
                 if is_custom {
                     Row {
                         label: "Template",
-                        tooltip: "Text shown beside each name. Placeholders in braces are replaced with values; a | splits it into a centre and a right column.",
+                        tooltip: "Text shown beside each name. Placeholders in braces are replaced with values; a | splits it into a center and a right column.",
                         input {
                             r#type: "text",
                             class: "template-input",
@@ -93,7 +93,7 @@ pub fn MetricTab(draft: SettingsDraft, tab_key: String, actions: Element) -> Ele
                     details { class: "collapsible",
                         summary { class: "collapsible-summary", "Placeholders" }
                         p { class: "hint", "Click one to add it to the template. Example: {{total}} | {{rate}} ({{pct}})" }
-                        for (group, vars) in MetricVar::GROUPS.iter().filter(|(g, _)| *g == "This overlay" || *g == own_group) {
+                        for (group, vars) in MetricVar::GROUPS.iter().filter(|(g, _)| *g == "This Overlay" || *g == own_group) {
                             h5 { class: "placeholder-group", "{group}" }
                             div { class: "placeholder-list",
                                 for (name, _, description) in vars.iter() {

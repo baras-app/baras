@@ -86,11 +86,11 @@ pub fn CleanupRules() -> Element {
                         });
                     },
                 }
-                "Scan new logs at startup"
+                "Scan New Logs at Startup"
             }
             p { class: "hint", "The statistics pages are built from scanned logs, archived ones included. You can also scan from the Logs tab." }
 
-            span { class: "library-retain-title", "Automatic cleanup" }
+            span { class: "library-retain-title", "Automatic Cleanup" }
             div { class: "library-rules",
                 RuleRow {
                     on: r.delete_smaller_than > 0,
@@ -155,7 +155,7 @@ pub fn CleanupRules() -> Element {
             }
             ArchiveFolder {}
             div { class: "library-retain",
-                span { class: "library-retain-title", "Never delete logs containing" }
+                span { class: "library-retain-title", "Never Delete Logs Containing" }
                 div { class: "library-retain-tags",
                     for tag in ContentTag::ALL {
                         {

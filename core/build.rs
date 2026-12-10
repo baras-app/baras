@@ -113,7 +113,7 @@ fn generate_pvp_areas(out_dir: &str) {
     }
 }
 
-/// NPC id → hit radius in metres, from `data/npc_radius.csv` (`npc_id,radius_m,spec`).
+/// NPC id → hit radius in meters, from `data/npc_radius.csv` (`npc_id,radius_m,spec`).
 /// The file only lists NPCs that differ from the 1 m default.
 fn generate_npc_radii(out_dir: &str) {
     let csv = fs::read_to_string("data/npc_radius.csv").expect("failed to read npc_radius.csv");

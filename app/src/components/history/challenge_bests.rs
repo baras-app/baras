@@ -190,10 +190,10 @@ fn best_card(rows: &[&PullRow], name: &str, opener: FileOpener, european: bool) 
             div { class: "challenge-best-name", "{name}" }
             div { class: "challenge-best-stats",
                 if let Some(b) = total {
-                    {stat("Best total", b)}
+                    {stat("Best Total", b)}
                 }
                 if let Some(b) = single {
-                    {stat("Best single", b)}
+                    {stat("Best Single", b)}
                 }
             }
         }

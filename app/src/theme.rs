@@ -44,7 +44,7 @@ pub const SCHEMES: &[(&str, bool)] = &[("Dark", false), ("Light", true)];
 pub const DEFAULT: &str = "dark";
 /// Follows the system light/dark preference; not a stylesheet of its own
 pub const AUTO: &str = "auto";
-pub const AUTO_LABEL: &str = "Auto (system)";
+pub const AUTO_LABEL: &str = "Auto (System)";
 
 /// Picker and cycle order within each scheme, grouped by `GROUPS` (Auto is
 /// picker-only, listed first)
@@ -82,9 +82,9 @@ pub const THEMES: &[Theme] = &[
 /// Color vision modes: `data-vision` value and label ("" leaves colors as the theme has them)
 pub const VISIONS: &[(&str, &str)] = &[
     ("", "Standard"),
-    ("protanopia", "Protanopia (red-weak)"),
-    ("deuteranopia", "Deuteranopia (green-weak)"),
-    ("tritanopia", "Tritanopia (blue-yellow)"),
+    ("protanopia", "Protanopia (Red-Weak)"),
+    ("deuteranopia", "Deuteranopia (Green-Weak)"),
+    ("tritanopia", "Tritanopia (Blue-Yellow)"),
 ];
 
 fn find(id: &str) -> Option<&'static Theme> {

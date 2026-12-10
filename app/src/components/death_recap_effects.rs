@@ -87,7 +87,7 @@ pub fn RecapEffects(effects: Vec<DeathRecapEffect>, window_start: f32, death_tim
                                         span { class: "effect-stacks", " ×{e.stacks}" }
                                     }
                                     if !e.source_name.is_empty() {
-                                        span { class: "recap-source", " — {e.source_name}" }
+                                        span { class: "recap-source", " · {e.source_name}" }
                                     }
                                 }
                                 span { class: if e.stack_changes.is_empty() { "effect-track" } else { "effect-track stacked" },

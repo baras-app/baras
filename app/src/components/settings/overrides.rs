@@ -32,7 +32,7 @@ pub fn OverridesSection(
                     "Changing an option here sets it for this overlay only; "
                     i { class: "fa-solid fa-rotate-left" }
                     " puts it back. Muted options follow the "
-                    button { class: "link-btn", onclick: move |_| on_open_global.call(()), "Global tab" }
+                    button { class: "link-btn", onclick: move |_| on_open_global.call(()), "Global Tab" }
                     "."
                 }
                 h5 { class: "override-group", "Window Style" }

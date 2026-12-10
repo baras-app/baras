@@ -66,27 +66,27 @@ pub(super) fn EntityEditForm(
             }
 
             FormCard { icon: "fa-flag", title: "Flags",
-                CheckField { label: "Is boss", checked: d.is_boss, on_change: move |v| draft.write().is_boss = v }
+                CheckField { label: "Is Boss", checked: d.is_boss, on_change: move |v| draft.write().is_boss = v }
                 CheckField {
-                    label: "Triggers encounter",
+                    label: "Triggers Encounter",
                     help: "Appearance of this target loads timers",
                     checked: d.triggers_encounter.unwrap_or(d.is_boss),
                     on_change: move |v| draft.write().triggers_encounter = Some(v),
                 }
                 CheckField {
-                    label: "Is kill target",
+                    label: "Is Kill Target",
                     help: "Death of all kill targets ends the encounter",
                     checked: d.is_kill_target,
                     on_change: move |v| draft.write().is_kill_target = v,
                 }
                 CheckField {
-                    label: "Show on HP overlay",
+                    label: "Show on HP Overlay",
                     help: "Display this entity on the Boss HP bar",
                     checked: d.show_on_hp_overlay.unwrap_or(d.is_boss),
                     on_change: move |v| draft.write().show_on_hp_overlay = Some(v),
                 }
                 CheckField {
-                    label: "Pushes out of combat",
+                    label: "Pushes Out of Combat",
                     help: "Hide the HP bar when the boss is pushed out of combat at this HP",
                     checked: d.pushes_at.is_some(),
                     on_change: move |v: bool| draft.write().pushes_at = v.then_some(25.0),

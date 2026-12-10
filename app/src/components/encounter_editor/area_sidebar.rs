@@ -69,7 +69,7 @@ pub fn AreaCategory(
                                                 class,
                                                 title: if enabled { "{id}" } else { "{id} · disabled" },
                                                 onclick: move |_| on_select_boss.call(id.clone()),
-                                                span { class: "truncate", "{boss_name}" }
+                                                span { class: "boss-name", "{boss_name}" }
                                                 if is_final {
                                                     i { class: "fa-solid fa-flag boss-final", title: "Final boss" }
                                                 }
@@ -79,7 +79,7 @@ pub fn AreaCategory(
                                 }
                                 div { class: "sidebar-boss-item add", onclick: move |_| on_new_boss.call(()),
                                     i { class: "fa-solid fa-plus" }
-                                    " New boss"
+                                    " New Boss"
                                 }
                             }
                         }

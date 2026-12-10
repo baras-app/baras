@@ -67,12 +67,12 @@ pub fn ArchiveFolder() -> Element {
 
     let busy = moving();
     rsx! {
-        span { class: "library-retain-title", "Archive folder" }
+        span { class: "library-retain-title", "Archive Folder" }
         div { class: "directory-picker",
             div { class: "directory-display",
                 i { class: "fa-solid fa-box-archive" }
                 span { class: "directory-path",
-                    if is_custom() { "{folder}" } else { "Default (BARAS config folder)" }
+                    if is_custom() { "{folder}" } else { "Default (BARAS Config Folder)" }
                 }
             }
             button {
@@ -105,7 +105,7 @@ pub fn ArchiveFolder() -> Element {
                     class: "btn btn-sm",
                     disabled: busy,
                     onclick: move |_| start(None, Some(from.clone())),
-                    "Retry move"
+                    "Retry Move"
                 }
             }
         }

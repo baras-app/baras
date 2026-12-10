@@ -1034,7 +1034,7 @@ impl ComparisonOp {
         }
     }
 
-    /// Stable string key for use in `<select>` values and serialisation round-trips.
+    /// Stable string key for use in `<select>` values and serialization round-trips.
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Eq => "eq",
@@ -1047,7 +1047,7 @@ impl ComparisonOp {
     }
 
     /// Parse from a string key produced by [`as_str`](Self::as_str).
-    /// Falls back to `fallback` for unrecognised values.
+    /// Falls back to `fallback` for unrecognized values.
     pub fn from_str_or(s: &str, fallback: Self) -> Self {
         match s {
             "eq" => Self::Eq,

@@ -143,7 +143,7 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
         }
         paths.truncate(num_paths as usize);
 
-        // Normalise the GDI device name for comparison (trim null padding)
+        // Normalize the GDI device name for comparison (trim null padding)
         let gdi_wide: Vec<u16> = gdi_device_name.encode_utf16().collect();
 
         // Step 3: for each path, get the source name and compare to gdi_device_name

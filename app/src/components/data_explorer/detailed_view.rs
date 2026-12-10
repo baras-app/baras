@@ -201,8 +201,8 @@ pub(super) fn detailed_view(
                                     rows: vec![
                                         ("Avoided", s.map(|s| s.avoided_pct), None),
                                         ("Shielded", s.map(|s| s.shielded_pct), None),
-                                        ("Absorbed (self)", s.map(|s| s.absorbed_self_pct), s.map(|s| s.absorbed_self_total)),
-                                        ("Absorbed (given)", s.map(|s| s.absorbed_given_pct), s.map(|s| s.absorbed_given_total)),
+                                        ("Absorbed (Self)", s.map(|s| s.absorbed_self_pct), s.map(|s| s.absorbed_self_total)),
+                                        ("Absorbed (Given)", s.map(|s| s.absorbed_given_pct), s.map(|s| s.absorbed_given_total)),
                                     ],
                                 }
                             }
@@ -229,8 +229,8 @@ pub(super) fn detailed_view(
                     {
                         let tab = current_tab;
                         let is_outgoing = tab.is_outgoing();
-                        let type_label = if is_outgoing { "Target type" } else { "Source type" };
-                        let instance_label = if is_outgoing { "Target instance" } else { "Source instance" };
+                        let type_label = if is_outgoing { "Target Type" } else { "Source Type" };
+                        let instance_label = if is_outgoing { "Target Instance" } else { "Source Instance" };
                         // Instance mode only for Damage/DamageTaken (NPCs), not Healing (players don't have instances)
                         let show_instance = matches!(tab, DataTab::Damage | DataTab::DamageTaken);
                         rsx! {

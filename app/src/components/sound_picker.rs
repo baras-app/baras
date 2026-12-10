@@ -42,7 +42,7 @@ pub fn SoundPicker(props: SoundPickerProps) -> Element {
     let label = match (&found, current.as_str()) {
         (_, "") => "(speak name)".to_string(),
         _ if is_silent => "(no sound)".to_string(),
-        (Some((cat, name)), _) => format!("{name} — {cat}"),
+        (Some((cat, name)), _) => format!("{name} · {cat}"),
         // A browsed file: its name, the full path in the tooltip
         (None, path) => format!("{} (custom)", path.rsplit(['/', '\\']).next().unwrap_or(path)),
     };

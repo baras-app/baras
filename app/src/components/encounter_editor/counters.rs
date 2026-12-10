@@ -71,7 +71,7 @@ fn decrements_on(c: &CounterDefinition) -> Option<&'static str> {
     match &c.decrement_on {
         Some(t) => Some(t.label()),
         // Deprecated flag: the "counts on" trigger lowers it instead
-        None => c.decrement.then_some("Counts down"),
+        None => c.decrement.then_some("Counts Down"),
     }
 }
 

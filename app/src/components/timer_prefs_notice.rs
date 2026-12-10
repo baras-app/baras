@@ -31,7 +31,7 @@ pub fn TimerPrefsNoticeModal(on_show_pinned: EventHandler<()>) -> Element {
                 div { class: "flex flex-col gap-sm",
                     if n.prefs_set > 0 {
                         p {
-                            "{plural(n.prefs_set, \"timer keeps\", \"timers keep\")} your colours, sounds, countdowns and lead-ins. "
+                            "{plural(n.prefs_set, \"timer keeps\", \"timers keep\")} your colors, sounds, countdowns and lead-ins. "
                             "They now follow every fix to the built-in timers."
                         }
                     }
@@ -62,7 +62,7 @@ pub fn TimerPrefsNoticeModal(on_show_pinned: EventHandler<()>) -> Element {
                                 notice.set(None);
                                 on_show_pinned.call(());
                             },
-                            "Show pinned timers"
+                            "Show Pinned Timers"
                         }
                     }
                     button { class: "btn btn-primary btn-sm", onclick: move |_| notice.set(None), "OK" }

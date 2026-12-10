@@ -112,7 +112,7 @@ impl ActiveTimer {
         }
     }
 
-    /// At zero, waiting for the cast (labelled "~0"), until the next tick settles the hold (no gap between the hold's
+    /// At zero, waiting for the cast (labeled "~0"), until the next tick settles the hold (no gap between the hold's
     /// limit and that tick)
     pub fn is_held(&self, now: NaiveDateTime) -> bool {
         !self.over && self.dropped_at.is_none() && self.shown.as_ref().is_some_and(|s| s.zero() <= now)

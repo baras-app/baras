@@ -997,9 +997,9 @@ fn test_any_phase_change_cancel_trigger() {
         },
         None,
     );
-    // a cancelled bar stays dimmed with an X for one GCD, then leaves
+    // a canceled bar stays dimmed with an X for one GCD, then leaves
     let active = manager.active_timers();
-    assert_eq!(active.len(), 1, "the cancelled bar shows its X");
+    assert_eq!(active.len(), 1, "the canceled bar shows its X");
     assert!(active[0].is_dropped());
     assert_eq!(manager.canceled_timer_ids(), ["ability_timer"]);
     manager.handle_signal(
@@ -1011,7 +1011,7 @@ fn test_any_phase_change_cancel_trigger() {
         },
         None,
     );
-    assert!(manager.canceled_timer_ids().is_empty(), "an X is not cancelled again");
+    assert!(manager.canceled_timer_ids().is_empty(), "an X is not canceled again");
     manager.tick_at(now() + chrono::Duration::milliseconds(1600), None);
     assert!(
         manager.active_timers().is_empty(),

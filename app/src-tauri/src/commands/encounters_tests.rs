@@ -50,7 +50,7 @@ fn structural_edit_writes_copy_without_cosmetic_fields() {
     assert_eq!(
         saved.color,
         [255, 0, 0, 255],
-        "the colour is a preference, not part of the copy"
+        "the color is a preference, not part of the copy"
     );
 }
 

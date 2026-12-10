@@ -176,7 +176,7 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
     // Adds Spawn: the boss model drops it with 8s left; its X shows for one GCD, then the slot clears
     const DROP_AT: f32 = 8.0;
     const X_SECS: f32 = 1.5;
-    // Heave: a 12s bar with a 2-GCD window whose cast comes late; it holds at 0 labelled "~0",
+    // Heave: a 12s bar with a 2-GCD window whose cast comes late; it holds at 0 labeled "~0",
     // and restarts when the cast lands 3.5s past its zero
     const HEAVE_SECS: f32 = 12.0;
     const HEAVE_LATE: f32 = 3.5;
