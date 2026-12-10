@@ -162,6 +162,21 @@ fn insert_sorted(queue: &mut Vec<(f64, u64, Pending)>, item: (f64, u64, Pending)
 
 impl NpcModel {
     pub fn new(data: Arc<NpcData>, master: bool) -> Self {
+        // rules for the other mode are dropped once here, so every rule index below is this mode's
+        let data = if data.rules.iter().any(|r| r.on.master.is_some_and(|m| m != master)) {
+            let rules = data
+                .rules
+                .iter()
+                .filter(|r| r.on.master.is_none_or(|m| m == master))
+                .cloned()
+                .collect();
+            Arc::new(NpcData {
+                rules,
+                ..(*data).clone()
+            })
+        } else {
+            data
+        };
         let source = Arc::clone(&data);
         // (tag, charges): level 1 for every tag, higher levels only from a stacking effect
         let mut tag_ids: HashMap<(&str, u8), u16> = HashMap::new();

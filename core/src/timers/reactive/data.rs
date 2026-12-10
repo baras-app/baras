@@ -249,6 +249,9 @@ pub struct RuleOn {
     pub delay: f64,
     #[serde(default)]
     pub hp: Option<HpTest>,
+    /// `true`: master mode only; `false`: every mode but master (Huntmaster's Holdout exit values)
+    #[serde(default)]
+    pub master: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
