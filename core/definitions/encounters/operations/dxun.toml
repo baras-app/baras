@@ -1260,6 +1260,21 @@ icon_ability_id = 4269777312808960
 difficulties = ["veteran", "master"]
 
 [[boss.timer]]
+id = "huntmaster_fg"
+name = "Firestorm Grenade"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [4271559724236800, 4363918700969984, 4277521138843648, 4277787426816000] },
+] }
+cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
+duration_secs = 32.0
+can_be_refreshed = true
+wait_for_ability = [4271559724236800, 4363918700969984]
+color = [255, 150, 0, 255]
+icon_ability_id = 4271559724236800
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
 id = "huntmaster_pf"
 name = "Primal Fear"
 trigger = { type = "any_of", conditions = [
@@ -1304,56 +1319,6 @@ trigger = { type = "ability_cast", abilities = [4277787426816000] }
 duration_secs = 43.0
 color = [100, 149, 237, 255]
 icon_ability_id = 4271065802997760
-difficulties = ["veteran", "master"]
-
-[[boss.timer]]
-id = "huntmaster_firestorm_grenade_p3_vm"
-name = "Firestorm Grenade P3 VM"
-display_text = "Firestorm Grenade"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 16.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [255, 150, 0, 255]
-icon_ability_id = 4271559724236800
-difficulties = ["veteran"]
-
-[[boss.timer]]
-id = "huntmaster_firestorm_grenade_p3"
-name = "Firestorm Grenade P3"
-display_text = "Firestorm Grenade"
-trigger = { type = "timer_expires", timer_id = "huntmaster_p3_jump" }
-duration_secs = 14.5
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-conditions = [
-  { type = "not", condition = { type = "timer_time_remaining", timer_id = "huntmaster_firestorm_grenade", operator = "gt", value = 14.5 } },
-]
-color = [255, 150, 0, 255]
-icon_ability_id = 4271559724236800
-difficulties = ["master"]
-
-[[boss.timer]]
-id = "huntmaster_firestorm_grenade_1st"
-name = "Firestorm Grenade 1st"
-display_text = "Firestorm Grenade"
-trigger = { type = "combat_start" }
-duration_secs = 16.0
-cancel_trigger = { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } }
-color = [255, 150, 0, 255]
-icon_ability_id = 4271559724236800
-difficulties = ["veteran", "master"]
-
-[[boss.timer]]
-id = "huntmaster_firestorm_grenade"
-name = "Firestorm Grenade"
-trigger = { type = "ability_cast", abilities = [4271559724236800] }
-duration_secs = 32.0
-cancel_trigger = { type = "any_of", conditions = [
-  { type = "ability_cast", abilities = [4271405105414144, 4387871733579776] },
-  { type = "timer_started", timer_id = "huntmaster_firestorm_grenade_p3" },
-  { type = "effect_applied", effects = [4281979314896896], target = { selector = ["Huntmaster"] } },
-] }
-color = [255, 150, 0, 255]
-icon_ability_id = 4271559724236800
 difficulties = ["veteran", "master"]
 
 [[boss.timer]]

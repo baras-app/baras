@@ -506,7 +506,7 @@
      "shared": null,
      "chance": 100,
      "master_only": false,
-     "passive": true,
+     "passive": false,
      "hidden": false,
      "gate": null,
      "hp": null,
@@ -732,7 +732,7 @@
      "off_gcd": false,
      "gcd_set": 0.0,
      "min_range": 0.0,
-     "needs_target": false,
+     "needs_target": true,
      "requires": null,
      "tags": null
     },
@@ -1402,7 +1402,7 @@
        }
       },
       {
-       "wait": 78.0
+       "wait": 76.6
       },
       {
        "stage": 2
@@ -1429,7 +1429,7 @@
        }
       },
       {
-       "wait": 78.0
+       "wait": 76.6
       },
       {
        "stage": 2
