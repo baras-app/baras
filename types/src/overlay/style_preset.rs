@@ -1,6 +1,6 @@
-//! One-click looks: the global window style, metric bar shape and text color
-//! together. Per-overlay overrides are left untouched; only Default and
-//! StarParse set metric bar colors and icons.
+//! One-click looks: the global window style (text color included) and metric
+//! bar shape together. Per-overlay overrides are left untouched; only Default
+//! and StarParse set metric bar colors and icons.
 
 use super::settings::{METRIC_KEYS, OverlaySettings, default_gradient_intensity};
 use crate::Color;
@@ -197,11 +197,11 @@ impl StylePreset {
             bar_shine: l.shine,
             title_centered: l.title_centered,
             title_band: l.title_band,
+            text_color: l.text,
         };
         s.metric_bar_radius = l.metric_radius;
         s.metric_bar_gap = l.metric_gap;
         s.metric_gradient_intensity = l.metric_gradient;
-        set_text_color(s, l.text);
         match self {
             Self::Default => {
                 s.class_icon_mode = ClassIconMode::Discipline;
@@ -240,27 +240,4 @@ fn metric_appearance<'a>(s: &'a mut OverlaySettings, key: &str) -> &'a mut Overl
     s.appearances
         .entry(key.to_string())
         .or_insert_with(|| OverlayAppearanceConfig::default_for_type(key))
-}
-
-/// Text color of every overlay that has one, except alerts and raid frames
-fn set_text_color(s: &mut OverlaySettings, color: Color) {
-    for key in METRIC_KEYS.into_iter().chain(["challenges"]) {
-        metric_appearance(s, key).font_color = color;
-    }
-    for c in [&mut s.timers_a_overlay, &mut s.timers_b_overlay, &mut s.effects_overlay] {
-        c.font_color = color;
-    }
-    for (font, label) in [
-        (&mut s.personal_overlay.font_color, &mut s.personal_overlay.label_color),
-        (&mut s.pvp_scorecard.font_color, &mut s.pvp_scorecard.label_color),
-    ] {
-        *font = color;
-        *label = color;
-    }
-    s.boss_health.font_color = color;
-    s.dot_tracker.font_color = color;
-    s.notes_overlay.font_color = color;
-    s.combat_time.font_color = color;
-    s.operation_timer.font_color = color;
-    s.ability_cast.font_color = color;
 }

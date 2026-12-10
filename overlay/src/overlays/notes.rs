@@ -16,8 +16,6 @@ use parse::{NotesLine, TextSpan, parse_lines};
 pub struct NotesConfig {
     /// Font size for notes text
     pub font_size: u8,
-    /// Font color for notes text (RGBA)
-    pub font_color: [u8; 4],
     pub dynamic_background: bool,
 }
 
@@ -25,7 +23,6 @@ impl Default for NotesConfig {
     fn default() -> Self {
         Self {
             font_size: 14,
-            font_color: [255, 255, 255, 255],
             dynamic_background: false,
         }
     }
@@ -204,7 +201,7 @@ impl NotesOverlay {
                 // Section headers in a slightly different color (light blue)
                 [200, 200, 255, 255]
             } else {
-                self.config.font_color
+                self.frame.style().text_color
             };
 
             let size = if line.is_header { font_size * 1.05 } else { font_size };

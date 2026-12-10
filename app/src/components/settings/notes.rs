@@ -5,7 +5,8 @@ use dioxus::prelude::*;
 use crate::components::Slider;
 
 use super::draft::SettingsDraft;
-use super::widgets::{ColorRow, DynamicBackground, Group, ResetRow, Section};
+use super::frame_style::TextColorRow;
+use super::widgets::{DynamicBackground, Group, ResetRow, Section};
 
 #[component]
 pub fn NotesTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -26,7 +27,7 @@ pub fn NotesTab(draft: SettingsDraft, actions: Element) -> Element {
                     suffix: "px",
                     on_change: move |v: f64| draft.edit(|s| s.notes_overlay.font_size = (v as u8).clamp(6, 24)),
                 }
-                ColorRow { label: "Font Color", value: cfg.font_color, on_change: move |v| draft.edit(|s| s.notes_overlay.font_color = v) }
+                TextColorRow { draft, overlay: "notes" }
             }
             ResetRow {
                 on_reset: move |_| draft.edit(|s| {

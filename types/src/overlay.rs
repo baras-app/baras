@@ -12,6 +12,7 @@ mod raid;
 mod settings;
 mod step;
 mod style_preset;
+mod text_color_migration;
 mod timers;
 
 pub use behavior::OverlayBehavior;

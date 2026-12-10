@@ -383,7 +383,7 @@ impl MetricOverlay {
         let min_bar_height = MIN_BAR_HEIGHT_ABSOLUTE;
 
         // Get colors from config
-        let font_color = color_from_rgba(self.appearance.font_color);
+        let font_color = self.frame.text_color();
         let bar_color = color_from_rgba(self.appearance.bar_color);
 
         // Columns showing totals are suppressed during warzones

@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use crate::types::ChallengeLayout;
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
+use super::frame_style::TextColorRow;
 use super::widgets::{Check, ColorRow, Group, ResetRow, Row, Section, SelectRow};
 
 /// Config key; also the key of its bar style in the shared metric appearances
@@ -81,7 +82,7 @@ pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
                 Check { label: "Show Duration", checked: a.show_duration, on_change: move |v| edit_appearance(draft, KEY, |a| a.show_duration = v) }
             }
             Section { group: Group::Text,
-                ColorRow { label: "Font Color", value: a.font_color, on_change: move |v| edit_appearance(draft, KEY, |a| a.font_color = v) }
+                TextColorRow { draft, overlay: KEY }
             }
             ResetRow {
                 // Like the metric tabs: the global overrides are not this tab's style, so they survive

@@ -47,6 +47,8 @@ pub struct FrameStyle {
     pub title_centered: bool,
     /// Put overlay titles on a darker band instead of over an underline
     pub title_band: bool,
+    /// Plain overlay text; alerts and raid frames keep their own colors
+    pub text_color: Color,
 }
 
 impl Default for FrameStyle {
@@ -67,6 +69,7 @@ impl Default for FrameStyle {
             bar_shine: 0.0,
             title_centered: false,
             title_band: false,
+            text_color: crate::appearance::overlay_colors::WHITE,
         }
     }
 }
@@ -97,6 +100,8 @@ pub struct FrameStyleOverride {
     pub bar_outline: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_family: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_color: Option<Color>,
 }
 
 impl FrameStyleOverride {
@@ -118,6 +123,7 @@ impl FrameStyle {
             background_gradient: o.background_gradient.unwrap_or(self.background_gradient),
             border_glow: o.border_glow.unwrap_or(self.border_glow),
             bar_outline: o.bar_outline.unwrap_or(self.bar_outline),
+            text_color: o.text_color.unwrap_or(self.text_color),
             ..self
         }
     }

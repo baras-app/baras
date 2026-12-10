@@ -117,8 +117,8 @@ impl PvpScorecardOverlay {
         }
 
         let width = self.frame.width() as f32 - padding * 2.0;
-        let value_color = color_from_rgba(self.config.font_color);
-        let label_color = color_from_rgba(self.config.label_color);
+        let value_color = self.frame.text_color();
+        let label_color = self.config.label_color.map_or(value_color, color_from_rgba);
 
         let mut y = padding;
         if self.config.show_title {

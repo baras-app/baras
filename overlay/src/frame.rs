@@ -135,6 +135,12 @@ impl OverlayFrame {
         &self.style
     }
 
+    /// Color of plain overlay text
+    pub fn text_color(&self) -> Color {
+        let [r, g, b, a] = self.style.text_color;
+        Color::from_rgba8(r, g, b, a)
+    }
+
     /// Fill color that replaces every bar's own, if set
     pub fn bar_color(&self) -> Option<Color> {
         self.style.bar_color.map(|[r, g, b, a]| Color::from_rgba8(r, g, b, a))

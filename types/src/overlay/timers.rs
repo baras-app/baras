@@ -1,8 +1,7 @@
 //! Timer and alerts overlays
 
-use crate::appearance::default_font_color;
+use crate::Color;
 use crate::serde_defaults::{default_scaling_factor, default_true};
-use crate::{Color, overlay_colors};
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -16,8 +15,9 @@ pub struct TimerOverlayConfig {
     #[serde(default = "default_timer_bar_color")]
     pub default_bar_color: Color,
     /// Font color for timer text
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
+    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
+    #[serde(default, skip_serializing, rename = "font_color")]
+    pub legacy_font_color: Option<Color>,
     /// Maximum number of timers to display
     #[serde(default = "default_max_timers")]
     pub max_display: u8,
@@ -103,7 +103,7 @@ impl Default for TimerOverlayConfig {
     fn default() -> Self {
         Self {
             default_bar_color: default_timer_bar_color(),
-            font_color: overlay_colors::WHITE,
+            legacy_font_color: None,
             max_display: 10,
             sort_by_remaining: true,
             font_scale: 1.0,

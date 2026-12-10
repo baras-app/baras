@@ -1,4 +1,4 @@
-//! Window style (background, opacity, border, corners, font): the global values and
+//! Window style (background, opacity, border, corners, font, text color): the global values and
 //! one overlay's overrides of them.
 
 use baras_types::frame_style::{MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
@@ -81,6 +81,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                 on_change: move |v: f64| draft.edit(|s| s.frame_style.content_opacity = v.round() as u8),
             }
             ColorRow { label: "Background Color", value: style.background_color, on_change: move |v| draft.edit(|s| s.frame_style.background_color = v) }
+            ColorRow { label: "Text Color", value: style.text_color, on_change: move |v| draft.edit(|s| s.frame_style.text_color = v) }
             details { class: "collapsible",
                 summary { class: "collapsible-summary", "Customize Style" }
                 Slider {
@@ -185,6 +186,26 @@ fn edit_override(draft: SettingsDraft, key: &str, f: impl FnOnce(&mut FrameStyle
             s.frame_overrides.remove(key);
         }
     });
+}
+
+/// An overlay's text color: the global one until changed here
+#[component]
+pub fn TextColorRow(
+    draft: SettingsDraft,
+    #[props(into)] overlay: String,
+    #[props(default = "Font Color")] label: &'static str,
+) -> Element {
+    let s = draft.current();
+    let custom = s.frame_overrides.get(&overlay).is_some_and(|o| o.text_color.is_some());
+    let value = s.frame_style_for(&overlay).text_color;
+    let reset_key = overlay.clone();
+    rsx! {
+        Override {
+            custom,
+            on_reset: move |_| edit_override(draft, &reset_key, |o| o.text_color = None),
+            ColorRow { label, value, on_change: move |v| edit_override(draft, &overlay, |o| o.text_color = Some(v)) }
+        }
+    }
 }
 
 /// One overlay's window style overrides, as rows of the overrides section

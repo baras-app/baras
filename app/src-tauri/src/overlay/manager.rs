@@ -470,7 +470,6 @@ impl OverlayManager {
                 let cfg = &settings.notes_overlay;
                 let notes_config = NotesConfig {
                     font_size: cfg.font_size,
-                    font_color: cfg.font_color,
                     dynamic_background: cfg.dynamic_background,
                 };
                 OverlayConfigUpdate::Notes(notes_config, eu)
@@ -481,7 +480,6 @@ impl OverlayManager {
                 let ct_config = CombatTimeConfig {
                     show_title: cfg.show_title,
                     font_scale: cfg.font_scale,
-                    font_color: cfg.font_color,
                     dynamic_background: cfg.dynamic_background,
                     clear_after_combat: cfg.clear_after_combat,
                 };
@@ -495,7 +493,6 @@ impl OverlayManager {
                 let ot_config = OperationTimerConfig {
                     show_title: cfg.show_title,
                     font_scale: cfg.font_scale,
-                    font_color: cfg.font_color,
                     dynamic_background: cfg.dynamic_background,
                 };
                 OverlayConfigUpdate::OperationTimer(ot_config)

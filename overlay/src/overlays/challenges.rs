@@ -196,7 +196,7 @@ impl ChallengeOverlay {
         let mut duration_font_size = self.frame.scaled(BASE_DURATION_FONT_SIZE * font_scale);
         let mut bar_radius = self.appearance.bar_radius.unwrap_or(2.0).clamp(0.0, MAX_BAR_RADIUS) * scale;
 
-        let font_color = color_from_rgba(self.appearance.font_color);
+        let font_color = self.frame.text_color();
         let default_bar_color = color_from_rgba(self.appearance.bar_color);
 
         let show_duration = self.appearance.show_duration;

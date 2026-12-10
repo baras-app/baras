@@ -467,7 +467,7 @@ impl CooldownOverlay {
         // Render header if enabled
         if self.config.show_header {
             let content_width = self.frame.width() as f32 - 2.0 * padding;
-            Header::new("Cooldowns").with_color(colors::white()).render(
+            Header::new("Cooldowns").with_color(self.frame.text_color()).render(
                 &mut self.frame,
                 padding,
                 header_y,
@@ -550,13 +550,13 @@ impl CooldownOverlay {
             let text_x = x + icon_size + padding;
             let text_y = y + icon_size / 2.0;
 
-            let time_color = entry.time_color(colors::white());
+            let time_color = entry.time_color(self.frame.text_color());
 
             if self.config.show_ability_names {
                 // Ability name on top
                 let name_y = text_y - font_size * 0.3;
                 self.frame
-                    .draw_text_heavy(&entry.name, text_x, name_y, font_size, colors::white(), false);
+                    .draw_text_heavy(&entry.name, text_x, name_y, font_size, self.frame.text_color(), false);
 
                 // Countdown below
                 let time_text = entry.format_time(self.european_number_format);
@@ -712,7 +712,7 @@ impl CooldownOverlay {
             return;
         }
 
-        let font_color = tiny_skia::Color::WHITE;
+        let font_color = self.frame.text_color();
         let mut y = bars_start_y;
 
         for entry in self.data.entries.iter().take(max_display) {

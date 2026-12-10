@@ -8,7 +8,6 @@
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::color_from_rgba;
 use crate::widgets::Header;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -22,8 +21,6 @@ pub struct OperationTimerConfig {
     pub show_title: bool,
     /// Font scale multiplier (0.3 - 3.0) — applies to the time digits only
     pub font_scale: f32,
-    /// Font color (RGBA)
-    pub font_color: [u8; 4],
     /// When true, background shrinks to fit content
     pub dynamic_background: bool,
 }
@@ -33,7 +30,6 @@ impl Default for OperationTimerConfig {
         Self {
             show_title: true,
             font_scale: 1.0,
-            font_color: [255, 255, 255, 255],
             dynamic_background: false,
         }
     }
@@ -125,7 +121,7 @@ impl OperationTimerOverlay {
         // Title is intentionally small — it's a compact label, not a headline.
         let header_font_size = base_font_size * HEADER_FONT_RATIO;
         let header_spacing = self.frame.scaled(BASE_HEADER_SPACING);
-        let color = color_from_rgba(self.config.font_color);
+        let color = self.frame.text_color();
 
         // Calculate content height for dynamic background
         let content_height = self.content_height(padding, time_font_size, header_font_size, header_spacing);

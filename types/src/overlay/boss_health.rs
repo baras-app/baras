@@ -1,6 +1,5 @@
 //! Boss health overlay
 
-use crate::appearance::default_font_color;
 use crate::overlay::timers::default_overlay_border_color;
 use crate::serde_defaults::{default_scaling_factor, default_true};
 use crate::{Color, overlay_colors};
@@ -29,8 +28,9 @@ pub enum IconPosition {
 pub struct BossHealthConfig {
     #[serde(default = "default_boss_bar_color")]
     pub bar_color: Color,
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
+    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
+    #[serde(default, skip_serializing, rename = "font_color")]
+    pub legacy_font_color: Option<Color>,
     #[serde(default = "default_true")]
     pub show_percent: bool,
     #[serde(default = "default_true")]
@@ -95,7 +95,7 @@ impl Default for BossHealthConfig {
     fn default() -> Self {
         Self {
             bar_color: overlay_colors::BOSS_BAR,
-            font_color: overlay_colors::WHITE,
+            legacy_font_color: None,
             show_percent: true,
             show_target: true,
             show_hp_value: true,

@@ -167,8 +167,9 @@ pub struct OverlayAppearanceConfig {
     pub show_footer: bool,
     #[serde(default = "default_true")]
     pub show_class_icons: bool,
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
+    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
+    #[serde(default, skip_serializing, rename = "font_color")]
+    pub legacy_font_color: Option<Color>,
     #[serde(default = "default_bar_color")]
     pub bar_color: Color,
     #[serde(default = "default_max_entries")]
@@ -279,9 +280,6 @@ pub(crate) fn default_bar_radius() -> f32 {
     2.0
 }
 
-pub(crate) fn default_font_color() -> Color {
-    overlay_colors::WHITE
-}
 fn default_bar_color() -> Color {
     overlay_colors::DPS
 }
@@ -295,7 +293,7 @@ impl Default for OverlayAppearanceConfig {
             show_header: true,
             show_footer: true,
             show_class_icons: true,
-            font_color: overlay_colors::WHITE,
+            legacy_font_color: None,
             bar_color: overlay_colors::DPS,
             max_entries: 16,
             always_show_self: false,

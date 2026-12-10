@@ -30,8 +30,6 @@ pub struct AbilityCastConfig {
     pub icon_size: u8,
     /// Font scale multiplier (0.3 - 3.0)
     pub font_scale: f32,
-    /// Font color (RGBA)
-    pub font_color: [u8; 4],
     /// When true, background shrinks to fit content
     pub dynamic_background: bool,
     /// When true, rows anchor to the bottom edge with the newest cast lowest
@@ -45,7 +43,6 @@ impl Default for AbilityCastConfig {
             prune_secs: 10.0,
             icon_size: 24,
             font_scale: 1.0,
-            font_color: [255, 255, 255, 255],
             dynamic_background: true,
             stack_from_bottom: false,
         }
@@ -253,7 +250,7 @@ impl AbilityCastOverlay {
 
         let spacing = BASE_ROW_SPACING;
         let row_h = self.row_height();
-        let color = self.config.font_color;
+        let color = self.frame.style().text_color;
 
         // Detach entries so rows can borrow the frame mutably. Entries are
         // newest-first; bottom-up draws them oldest-first so the newest cast

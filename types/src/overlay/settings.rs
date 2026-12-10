@@ -466,7 +466,7 @@ impl OverlaySettings {
             .appearances
             .entry("challenges".to_string())
             .or_insert_with(|| OverlayAppearanceConfig::default_for_type("challenges"));
-        a.font_color = legacy.font_color.unwrap_or(a.font_color);
+        a.legacy_font_color = legacy.font_color.or(a.legacy_font_color);
         a.bar_color = legacy.default_bar_color.unwrap_or(a.bar_color);
         a.show_footer = legacy.show_footer.unwrap_or(a.show_footer);
         a.show_duration = legacy.show_duration.unwrap_or(a.show_duration);
@@ -483,6 +483,7 @@ impl OverlaySettings {
         self.freeze_list_scales();
         self.migrate_bar_gaps();
         self.migrate_challenge_style();
+        self.migrate_text_color();
         for a in self
             .appearances
             .values_mut()
@@ -615,7 +616,7 @@ stack_from_end = true
         let c = &s.challenge_overlay;
         assert_eq!((c.max_display, c.visible_challenges, c.stack_from_end), (3, 2, true));
         let a = &s.appearances["challenges"];
-        assert_eq!(a.font_color, [200, 200, 200, 255]);
+        assert_eq!(s.frame_style_for("challenges").text_color, [200, 200, 200, 255]);
         assert_eq!(a.bar_color, [180, 50, 50, 255]);
         assert!(!a.show_footer && a.show_duration && !a.bar_gradient);
         assert_eq!(a.bar_gap, Some(6.0));

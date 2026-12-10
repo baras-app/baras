@@ -5,7 +5,8 @@ use dioxus::prelude::*;
 use crate::components::Slider;
 
 use super::draft::SettingsDraft;
-use super::widgets::{Check, ColorRow, DynamicBackground, FontScale, Group, ResetRow, Section};
+use super::frame_style::TextColorRow;
+use super::widgets::{Check, DynamicBackground, FontScale, Group, ResetRow, Section};
 
 #[component]
 pub fn AbilityCastTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -48,7 +49,7 @@ pub fn AbilityCastTab(draft: SettingsDraft, actions: Element) -> Element {
             }
             Section { group: Group::Text,
                 FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.ability_cast.font_scale = v) }
-                ColorRow { label: "Font Color", value: cfg.font_color, on_change: move |v| draft.edit(|s| s.ability_cast.font_color = v) }
+                TextColorRow { draft, overlay: "ability_cast" }
             }
             ResetRow {
                 on_reset: move |_| draft.edit(|s| {

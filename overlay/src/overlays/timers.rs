@@ -306,7 +306,7 @@ impl TimerOverlay {
         let font_scale = self.config.font_scale.clamp(0.3, 3.0);
         let font_size = self.frame.scaled(BASE_FONT_SIZE * font_scale);
 
-        let font_color = color_from_rgba(self.config.font_color);
+        let font_color = self.frame.text_color();
 
         // Sort entries soonest-first so max_display retains the most urgent
         // timers; rendering order is reversed below when stacking from bottom.

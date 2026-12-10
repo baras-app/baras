@@ -8,6 +8,7 @@ use crate::types::OverlayAppearanceConfig;
 use baras_types::metric_template::{MetricVar, PRESETS};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
+use super::frame_style::TextColorRow;
 use super::widgets::{Check, ColorRow, Group, NumberRow, ResetRow, Row, Section, SelectRow};
 
 /// Preset dropdown value when the template matches none of `PRESETS`
@@ -118,7 +119,7 @@ pub fn MetricTab(draft: SettingsDraft, tab_key: String, actions: Element) -> Ele
                 Check { label: "Show Footer", checked: a.show_footer, on_change: check(|a, v| a.show_footer = v) }
             }
             Section { group: Group::Text,
-                ColorRow { label: "Font Color", value: a.font_color, on_change: color(|a, v| a.font_color = v) }
+                TextColorRow { draft, overlay: tab_key.clone() }
             }
             ResetRow {
                 // The global overrides are not this tab's style, so they survive
