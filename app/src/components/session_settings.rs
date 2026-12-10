@@ -128,7 +128,7 @@ pub fn AlacrityPill(
     let others = saved.iter().filter(|p| !mine(p)).count();
 
     rsx! {
-        div { class: "session-settings-menu alac-menu",
+        div { class: "session-settings-menu alac-menu", "data-tip": "alacrity",
             button {
                 class: if open() { "btn btn-session-settings open" } else { "btn btn-session-settings" },
                 title: "Alacrity and bias",
@@ -185,7 +185,7 @@ pub fn AlacrityPill(
                     }
                     p { class: "hint", "Alacrity shortens the duration of certain cooldowns, procs, and ticking effects like HOTs and DOTs." }
 
-                    span { class: "pop-title", "Saved per discipline" }
+                    span { class: "pop-title", "Saved per Discipline" }
                     for (idx, p) in saved.iter().enumerate().filter(|(_, p)| show_all() || mine(p)) {
                         div { class: "alac-preset", key: "{p.discipline}|{p.character:?}",
                             span { class: "name",
@@ -228,7 +228,7 @@ pub fn AlacrityPill(
                             select {
                                 title: "Character",
                                 onchange: move |e| new_character.set(e.value()),
-                                option { value: "", selected: new_character().is_empty(), "Any character" }
+                                option { value: "", selected: new_character().is_empty(), "Any Character" }
                                 for c in characters() {
                                     option { value: "{c}", selected: new_character() == c, "{c}" }
                                 }
@@ -251,7 +251,7 @@ pub fn AlacrityPill(
                     } else {
                         button { class: "btn btn-sm btn-ghost alac-add-btn", onclick: start_adding,
                             i { class: "fa-solid fa-plus" }
-                            " Save a value for a discipline"
+                            " Save a Value for a Discipline"
                         }
                     }
                     p { class: "hint", "A saved value is applied when you log in or change discipline. Gear is not logged, so a discipline played in two gear sets needs the value typed in." }
@@ -280,6 +280,7 @@ pub fn OpTimerControl(
     rsx! {
         div {
             class: if running { "op-timer-control running" } else { "op-timer-control" },
+            "data-tip": "op-timer",
             title: if live { "Operation timer" } else { "Operation timer: only runs while live" },
             i { class: "fa-solid fa-hourglass-half" }
             if started {
@@ -339,7 +340,7 @@ pub fn BossNotesMenu(area_bosses: Signal<Vec<BossNotesInfo>>, selected_boss_id: 
     let title = match (&selected_name, none) {
         (_, true) => "Boss notes: none for this area".to_string(),
         (Some(name), _) => format!("Boss notes: {name}"),
-        (None, _) => "Boss notes".to_string(),
+        (None, _) => "Boss Notes".to_string(),
     };
 
     rsx! {

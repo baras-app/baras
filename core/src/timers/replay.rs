@@ -13,7 +13,7 @@ use hashbrown::HashMap;
 use memchr::memchr_iter;
 use memmap2::Mmap;
 
-use baras_types::{ReplayAlert, ReplayStateChange, ReplayTimer, ReplayTimerEnd, ReplayTimers, TimerDisplay};
+use baras_types::{ReplayAlert, ReplayCue, ReplayStateChange, ReplayTimer, ReplayTimerEnd, ReplayTimers, TimerDisplay};
 
 use super::{TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
 use crate::combat_log::LogParser;
@@ -35,6 +35,9 @@ pub struct ReplayLines<'a> {
     pub area_entered: Option<u64>,
     pub start: u64,
     pub end: u64,
+    /// Lines from here to `start` run through the timers unrecorded, as a live session
+    /// reaches a pull: with whatever the fight before and the wait left behind
+    pub warm_from: Option<u64>,
     /// When the fight began as first parsed; a replay that begins it elsewhere is dropped
     pub fight_start: Option<NaiveDateTime>,
 }
@@ -97,6 +100,8 @@ impl SignalHandler for StateLog {
 struct Recorder {
     /// The fight's enter-combat time and encounter id, once it has started
     fight: Option<(NaiveDateTime, u64)>,
+    /// After a warm-up: a fight that began before this is not the one to record
+    not_before: Option<NaiveDateTime>,
     open: HashMap<TimerKey, OpenTimer>,
     state: StateLog,
     out: ReplayTimers,
@@ -132,7 +137,9 @@ impl Recorder {
         let removed = timers.take_model_removals();
         let in_combat = matches!(enc.state, EncounterState::InCombat);
         match (self.fight, enc.enter_combat_time) {
-            (None, Some(start)) if in_combat => self.fight = Some((start, enc.id)),
+            (None, Some(start)) if in_combat && self.not_before.is_none_or(|t| start >= t) => {
+                self.fight = Some((start, enc.id))
+            }
             // Downtime before the pull is not part of the fight
             (None, _) => {
                 timers.take_fired_alerts();
@@ -152,12 +159,23 @@ impl Recorder {
             }
         }
 
+        // Sounds are polled as the live service does, off the bar as shown
+        let mut sounds = timers.check_audio_offsets();
+        sounds.extend(timers.fired_alerts().iter().filter(|a| a.audio_enabled).cloned());
+        if !over {
+            let t = self.secs(now).max(0.0);
+            self.out
+                .cues
+                .extend(sounds.into_iter().map(|a| ReplayCue { t, id: a.id }));
+        }
+
         for alert in timers.take_fired_alerts() {
             // A countdown alert repeats every tick: its timer's bar shows the same
             if alert.alert_text_enabled && alert.remaining_secs.is_none() && !over {
                 let t = self.secs(alert.timestamp).max(0.0);
                 self.out.alerts.push(ReplayAlert {
                     t,
+                    id: alert.id,
                     text: alert.text,
                     color: alert.color,
                 });
@@ -257,6 +275,16 @@ impl Recorder {
         !over
     }
 
+    /// Drops what the warm-up lines produced: none of it belongs to the recorded fight
+    fn discard(&mut self, session: &ParsingSession) {
+        self.state.take();
+        if let Some(timers) = session.timer_manager() {
+            let mut timers = timers.lock().unwrap_or_else(|p| p.into_inner());
+            timers.take_model_removals();
+            timers.take_fired_alerts();
+        }
+    }
+
     /// When the timers next need a look before `until`: the next one to run
     /// out, or a step of the clock
     fn next_step(&self, now: NaiveDateTime, until: NaiveDateTime) -> Option<NaiveDateTime> {
@@ -310,14 +338,32 @@ pub fn replay_timers(
         if number > lines.end {
             break;
         }
-        if number < lines.start && Some(number) != lines.area_entered {
+        if number < lines.warm_from.unwrap_or(lines.start) && Some(number) != lines.area_entered {
             continue;
         }
+        let warming = number < lines.start && lines.warm_from.is_some_and(|from| number >= from);
         let (line, _, _) = WINDOWS_1252.decode(raw);
         let Some(event) = parser.parse_line(number, line.trim_end_matches('\r')) else {
             continue;
         };
         let at = event.timestamp;
+        if warming {
+            // The live tick, with nothing recorded
+            while let Some(now) = clock
+                && now + Duration::milliseconds(STEP_MS) < at
+            {
+                let step = now + Duration::milliseconds(STEP_MS);
+                session.tick_timers_at(step);
+                clock = Some(step);
+            }
+            session.process_event(event);
+            clock = Some(clock.map_or(at, |now| now.max(at)));
+            recorder.discard(&session);
+            continue;
+        }
+        if lines.warm_from.is_some() && recorder.not_before.is_none() {
+            recorder.not_before = Some(at - Duration::milliseconds(START_SLACK_MS));
+        }
         // Timers run out, repeat and chain between two lines
         while recorder.fight.is_some()
             && let Some(now) = clock

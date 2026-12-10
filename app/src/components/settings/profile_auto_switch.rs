@@ -116,12 +116,12 @@ pub fn AutoSwitchEditor(
 
     rsx! {
         div { class: "auto-switch-editor",
-            div { class: "form-subsection-title", "Load automatically when" }
+            div { class: "form-subsection-title", "Load Automatically When" }
                 div { class: "field",
                     span { class: "field-label", "Character" }
                     div { class: "field-control",
                     MultiSelect {
-                    any_label: "Any character",
+                    any_label: "Any Character",
                     noun: "characters",
                     entries: plain_entries(&character_options),
                     picked: rule.characters.clone(),
@@ -136,7 +136,7 @@ pub fn AutoSwitchEditor(
                     span { class: "field-label", "Instance" }
                     div { class: "field-control",
                     MultiSelect {
-                    any_label: "Any instance",
+                    any_label: "Any Instance",
                     noun: "instances",
                     entries: plain_entries(&INSTANCES.map(|(_, l)| l.to_string())),
                     picked: labels(&INSTANCES, &rule.instances),
@@ -150,10 +150,10 @@ pub fn AutoSwitchEditor(
                 }
                 }
                 div { class: "field",
-                    span { class: "field-label", "Group size" }
+                    span { class: "field-label", "Group Size" }
                     div { class: "field-control",
                     MultiSelect {
-                    any_label: "Any size",
+                    any_label: "Any Size",
                     noun: "sizes",
                     entries: plain_entries(&GROUP_SIZES.map(|(_, l)| l.to_string())),
                     picked: labels(&GROUP_SIZES, &rule.group_sizes),
@@ -170,7 +170,7 @@ pub fn AutoSwitchEditor(
                     span { class: "field-label", "Role" }
                     div { class: "field-control",
                     MultiSelect {
-                    any_label: "Any role",
+                    any_label: "Any Role",
                     noun: "roles",
                     entries: plain_entries(&ROLES.map(|(_, l)| l.to_string())),
                     picked: labels(&ROLES, &rule.roles),
@@ -202,7 +202,7 @@ pub fn AutoSwitchEditor(
                         }
                     },
                 }
-                "Default when nothing matches"
+                "Default When Nothing Matches"
             }
         }
     }

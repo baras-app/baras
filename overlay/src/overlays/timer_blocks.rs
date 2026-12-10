@@ -12,9 +12,9 @@ use crate::widgets::IconBarRow;
 const TAB_GAP: f32 = 3.0;
 /// Space each side of the tab's text, before scale
 const TAB_PAD: f32 = 5.0;
-/// Text on a tab: dark on the grey (darkened text-colour) fill
+/// Text on a tab: dark on the gray (darkened text-color) fill
 const TAB_TEXT: [u8; 4] = [17, 17, 17, 255];
-/// Where a line of text sits below its centre, as a share of its size
+/// Where a line of text sits below its center, as a share of its size
 const BASELINE_DROP: f32 = 0.35;
 
 /// Rows `start..=end` of the visible list share one outline and one countdown tab
@@ -75,7 +75,7 @@ pub(super) fn tab_width(frame: &mut OverlayFrame, time: &str, font_size: f32, sc
     time_w + TAB_PAD * scale * 2.0
 }
 
-/// Draw a tab: a solid `fill` box with the countdown centred in dark text
+/// Draw a tab: a solid `fill` box with the countdown centered in dark text
 pub(super) fn draw_tab(
     frame: &mut OverlayFrame,
     (x, y, w, h): (f32, f32, f32, f32),

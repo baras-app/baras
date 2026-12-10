@@ -87,8 +87,8 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
                         }
                         span { class: "replay-focus-name", "{target.name}" }
                     }
-                    if let Some(metres) = view.target_distance {
-                        span { class: "replay-focus-value", "{metres:.1} m" }
+                    if let Some(meters) = view.target_distance {
+                        span { class: "replay-focus-value", "{meters:.1} m" }
                     }
                 }
             }
@@ -115,7 +115,7 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
                     }
                 }
             }
-            if let Some((other, metres)) = other {
+            if let Some((other, meters)) = other {
                 div {
                     class: "replay-focus-row",
                     title: "Distance to the other highlighted entity, edge to edge",
@@ -123,7 +123,7 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
                     span { class: "replay-focus-item",
                         span { class: "replay-focus-name", "{entities[other].name}" }
                     }
-                    span { class: "replay-focus-value", "{metres:.1} m" }
+                    span { class: "replay-focus-value", "{meters:.1} m" }
                 }
             }
         }

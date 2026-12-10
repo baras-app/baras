@@ -15,26 +15,24 @@ ids = [3328380611067904, 3328372021133312, 3319090596806656, 3328376316100608]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 97.0
+label = "Crush"
+
 [[boss.phases]]
 id = "eyeless_kite"
 name = "The Eyeless"
 start_trigger = { type = "combat_start" }
 
 [[boss.timer]]
-id = "eyeless_crush_1st"
-name = "Crush 1st"
-display_text = "Crush"
-duration_secs = 15.0
-trigger = { type = "combat_start" }
-difficulties = ["veteran"]
-
-[[boss.timer]]
 id = "eyeless_crush"
 name = "Crush"
-duration_secs = 35.0
-trigger = { type = "ability_cast", abilities = [
-  3328277531852800,
-], source = { selector = [
-  "The Eyeless",
-] } }
+duration_secs = 34.5
+icon_ability_id = 3328277531852800
+trigger = { type = "ability_cast", abilities = [3328281826820096], source = { selector = ["The Eyeless"] } }
 difficulties = ["veteran"]
+note = "Earliest possible. Later while the boss is kited."
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Crush.mp3"

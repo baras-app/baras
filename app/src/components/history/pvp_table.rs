@@ -239,7 +239,7 @@ pub(super) fn PvpTable(
             if limit < listed_total {
                 div { class: "history-more",
                     span { class: "history-more-count", "Showing {limit} of {listed_total}" }
-                    button { class: "btn btn-xs", onclick: move |_| paged.show_all("pvp"), "Show all" }
+                    button { class: "btn btn-xs", onclick: move |_| paged.show_all("pvp"), "Show All" }
                 }
             }
         }

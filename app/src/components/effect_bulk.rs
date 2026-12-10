@@ -16,7 +16,7 @@ const ACTIONS: [(BulkAction, &str, &str); 5] = [
     (BulkAction::Enabled(true), "fa-power-off", "Enable"),
     (BulkAction::Enabled(false), "fa-ban", "Disable"),
     (BulkAction::Audio(true), "fa-volume-high", "Audio on"),
-    (BulkAction::Audio(false), "fa-volume-xmark", "Audio off"),
+    (BulkAction::Audio(false), "fa-volume-xmark", "Audio Off"),
     (BulkAction::Export, "fa-file-export", "Export"),
 ];
 
@@ -56,7 +56,7 @@ pub(crate) fn BulkMenu(count: usize, total: usize, on_pick: EventHandler<BulkAct
                         title: "Your custom and modified effects, whatever the filters show",
                         onclick: move |_| on_pick.call(BulkAction::ExportOwn),
                         i { class: "fa-solid fa-file-export" }
-                        "Export all custom and modified"
+                        "Export All Custom and Modified"
                     }
                 }
             }

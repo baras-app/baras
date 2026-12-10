@@ -12,9 +12,10 @@ maps_repo := env("BARAS_MAPS_DIR", justfile_directory() / ".." / "baras-maps")
 tauri_dev := "cargo tauri dev"
 
 # Run the app with hot-reload against the dev config directory (the app finds the parse-worker next to its own exe in target/debug)
-dev:
+# Flags after `dev` go to the app: `just dev --review-tips` pages through every tip of the day
+dev *app_args:
   cargo build -p baras-parse-worker && \
-  cd app && BARAS_CONFIG_DIR="{{dev_config}}" BARAS_MAPS_DIR="{{maps_repo}}" DEBUG_LOGGING=1 {{tauri_dev}} 2>&1 | tee /tmp/baras.log
+  cd app && BARAS_CONFIG_DIR="{{dev_config}}" BARAS_MAPS_DIR="{{maps_repo}}" DEBUG_LOGGING=1 {{tauri_dev}} {{ if app_args == "" { "" } else { "-- -- " + app_args } }} 2>&1 | tee /tmp/baras.log
 
 # Same as `dev`, in a 1280x650 window: what a 1080p monitor at 150% display scaling gives the app (docs/ui-sizing.md)
 dev-small:
@@ -36,6 +37,8 @@ dev-seed:
   for item in config.toml characters.json library.json timer_preferences.toml definitions sounds models; do
     [[ -e "$src/$item" ]] && cp -r "$src/$item" "{{dev_config}}/"
   done
+  # Dev builds share the game's log folder: auto-archive there would move logs into the dev archive
+  [[ -e "{{dev_config}}/config.toml" ]] && sed -i '/^archive_after_days *=/d' "{{dev_config}}/config.toml"
   echo "✓ Seeded {{dev_config}} from $src"
 
 # Type-check the backend and the WASM frontend
@@ -199,6 +202,14 @@ release:
   [[ "$(head -n 1 "changelogs/v$VERSION.md" 2> /dev/null)" == "# v$VERSION" ]] || { echo "changelogs/v$VERSION.md is missing or does not start with '# v$VERSION'"; exit 1; }
   gh workflow run build.yml --ref master -f release=true
   echo "✓ Release v$VERSION started; follow it with: gh run watch"
+
+# List site pages to review since the last release (report only; site repo: BARAS_SITE_DIR or ../baras-app.github.io)
+site-check *since:
+  python3 scripts/site_check.py check {{since}}
+
+# Copy changelogs/ into the site repo (no commit)
+site-changelogs:
+  python3 scripts/site_check.py changelogs
 
 # Build the current branch in CI without releasing (args pass to gh, e.g. -f build_macos=false)
 ci-build *args:

@@ -158,7 +158,7 @@ pub fn CharacterTable(
                                     }
                                     td { if row.server.is_empty() { span { class: "text-muted", "Unknown" } } else { "{row.server}" } }
                                     td {
-                                        div { class: "char-icons", title: if row.classes_auto { "From your logs" } else { "Assigned" },
+                                        div { class: "char-icons", title: if row.classes_auto { "From Your Logs" } else { "Assigned" },
                                             for c in row.classes.iter() {
                                                 span {
                                                     class: "char-class",

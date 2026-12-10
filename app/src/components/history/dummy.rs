@@ -254,14 +254,14 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
             div { class: "pvp-head",
                 div { class: "history-toolbar",
                     MultiSelect {
-                        any_label: "All characters",
+                        any_label: "All Characters",
                         noun: "characters",
                         entries: plain_entries(&characters),
                         picked: f.characters.clone(),
                         on_change: move |v| pick(|f| &mut f.characters, v),
                     }
                     MultiSelect {
-                        any_label: "Any discipline",
+                        any_label: "Any Discipline",
                         noun: "disciplines",
                         title: "Mirror disciplines count as one",
                         entries: discipline_entries(&disciplines),
@@ -270,7 +270,7 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                     }
                     if sizes.len() > 1 || !f.sizes.is_empty() {
                         MultiSelect {
-                            any_label: "Any dummy HP",
+                            any_label: "Any Dummy HP",
                             noun: "dummy sizes",
                             title: "DPS and time to kill only compare between dummies of the same HP",
                             entries: plain_entries(&sizes),
@@ -280,7 +280,7 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                     }
                     if versions.len() > 1 || !f.versions.is_empty() {
                         MultiSelect {
-                            any_label: "Any patch",
+                            any_label: "Any Patch",
                             noun: "patches",
                             entries: plain_entries(&versions),
                             picked: f.versions.clone(),
@@ -293,10 +293,10 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                         title: "Clear filters (X)",
                         "data-shortcut": "x",
                         onclick: move |_| filter.set(DummyFilter::default()),
-                        i { class: "fa-solid fa-filter-circle-xmark" } " Clear filters"
+                        i { class: "fa-solid fa-filter-circle-xmark" } " Clear Filters"
                     }
                     ToggleSwitch {
-                        label: "Show hidden",
+                        label: "Show Hidden",
                         title: "List the parses you hid (dimmed); they stay out of the numbers",
                         class: "history-switch",
                         checked: show_hidden(),
@@ -312,7 +312,7 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                     p { "No training dummy kills recorded yet." }
                     p { class: "hint", "Only parses that kill the dummy are listed. Logs scanned before this view existed need one re-scan." }
                     button { class: "btn btn-sm", disabled: backfill.running(), onclick: move |_| backfill.start(true),
-                        i { class: "fa-solid fa-rotate" } " Scan logs"
+                        i { class: "fa-solid fa-rotate" } " Scan Logs"
                     }
                 }
             } else {
@@ -462,7 +462,7 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                     if limit < total {
                         div { class: "history-more",
                             span { class: "history-more-count", "Showing {limit} of {total}" }
-                            button { class: "btn btn-xs", onclick: move |_| paged.show_all("dummy"), "Show all" }
+                            button { class: "btn btn-xs", onclick: move |_| paged.show_all("dummy"), "Show All" }
                         }
                     }
                 }

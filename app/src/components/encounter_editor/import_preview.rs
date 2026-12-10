@@ -61,7 +61,7 @@ pub fn ImportPreviewModal(
                     }
                     span { class: "import-meta-key", "Into" }
                     if preview.is_new_area {
-                        span { class: "text-warning", "New area" }
+                        span { class: "text-warning", "New Area" }
                     } else {
                         span { {target_area_name.clone().unwrap_or_default()} }
                     }
@@ -84,7 +84,7 @@ pub fn ImportPreviewModal(
                             div { class: "import-boss-head",
                                 span { class: "import-boss-name", "{boss.boss_name}" }
                                 if boss.is_new_boss {
-                                    span { class: "import-badge new", "New boss" }
+                                    span { class: "import-badge new", "New Boss" }
                                 }
                             }
                             if boss.is_new_boss {

@@ -14,10 +14,10 @@ const FONT_SIZE: f32 = 12.0;
 const BUTTON_RADIUS: f32 = 3.0;
 /// Matches the move-mode window border
 const PANEL_BORDER: f32 = 2.0;
-/// − and + are drawn as bars, so they centre exactly whatever the font
+/// − and + are drawn as bars, so they center exactly whatever the font
 const GLYPH_LENGTH: f32 = 8.0;
 const GLYPH_THICKNESS: f32 = 2.0;
-/// Baseline offset below centre for label digits, half the cap height
+/// Baseline offset below center for label digits, half the cap height
 const CAP_OFFSET: f32 = FONT_SIZE * 0.35;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,13 +69,13 @@ pub(crate) struct StepperLayout {
     pub label_widths: Vec<f32>,
     /// The panel's bottom edge this layout was anchored to
     pub bottom: f32,
-    /// Horizontal centre it was anchored to (`None` = flush left)
+    /// Horizontal center it was anchored to (`None` = flush left)
     pub center: Option<f32>,
 }
 
 impl StepperLayout {
     /// The panel sits on the bottom edge at `bottom`, clear of the headers that fill the top:
-    /// flush left, or centred on `center` (keeps the corners free for aligning to game UI).
+    /// flush left, or centered on `center` (keeps the corners free for aligning to game UI).
     /// Rows stack downward inside it; every label gets the widest label's width.
     pub fn new(label_widths: &[f32], bottom: f32, center: Option<f32>) -> Self {
         let label_width = label_widths.iter().copied().fold(0.0, f32::max);
@@ -167,7 +167,7 @@ impl OverlayFrame {
         // Flush left, the bottom-left corner follows the window's rounding. The fill
         // covers the window border there, so the panel's own left and bottom sides
         // retrace it (same inset, width and radius as the frame's move-mode border),
-        // keeping the window outline unbroken with the panel inside it. Centred, only
+        // keeping the window outline unbroken with the panel inside it. Centered, only
         // the bottom edge is shared, so both bottom corners stay square
         let p = layout.bounds;
         let radii = if layout.center.is_some() {

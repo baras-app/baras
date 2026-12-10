@@ -1,6 +1,6 @@
 //! Where a run's time went: one bar across the run's time in the instance
-//! (else from the clock start to the last pull). Boss pulls are coloured by
-//! result, trash fights have their own colour, and what is left is downtime.
+//! (else from the clock start to the last pull). Boss pulls are colored by
+//! result, trash fights have their own color, and what is left is downtime.
 //! A checkered flag shows where the run's clock started: the start line
 //! where one exists, else the first pull.
 
@@ -83,9 +83,9 @@ pub(super) fn RunTimeline(detail: RunDetail) -> Element {
         let a = clock_ms.clamp(from, to);
         let b = clock_end.clamp(a, to);
         for (x, y, class, what) in [
-            (from, a, "gap pre", "Before the timer"),
+            (from, a, "gap pre", "Before the Timer"),
             (a, b, "gap", "Downtime"),
-            (b, to, "gap pre", "After the timer"),
+            (b, to, "gap pre", "After the Timer"),
         ] {
             if y > x {
                 segs.push((

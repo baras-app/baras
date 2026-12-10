@@ -62,6 +62,7 @@ pub mod slider;
 pub mod sound_picker;
 pub mod threat;
 pub mod timer_prefs_notice;
+pub mod tip_card;
 pub mod toast;
 pub mod toggle_switch;
 
@@ -82,4 +83,5 @@ pub use settings::{SettingsPanel, SettingsSection, use_profile_switch_guard};
 pub use slider::{NumberInput, Slider};
 pub use sound_picker::SoundPicker;
 pub use timer_prefs_notice::TimerPrefsNoticeModal;
+pub use tip_card::TipCard;
 pub use toast::{ToastFrame, ToastManager, ToastSeverity, use_toast, use_toast_provider};

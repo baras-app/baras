@@ -25,7 +25,7 @@ const HEALER: [u8; 2] = [3, 10];
 const DAMAGE: [u8; 6] = [2, 8, 4, 5, 12, 11];
 /// Chart series there are; no two names share one
 const SERIES: u8 = 16;
-/// Names past the last series: legend label and series 0 (grey)
+/// Names past the last series: legend label and series 0 (gray)
 const OTHER: (&str, u8) = ("Other", 0);
 
 /// A combat second as m:ss, rounded like every time in the tab
@@ -46,7 +46,7 @@ fn by_time<'a>(shares: impl Iterator<Item = &'a AggroShare>) -> Vec<&'a str> {
     totals.into_iter().map(|t| t.0).collect()
 }
 
-/// Colour of each name a lane can be on, and the legend entry it falls under
+/// Color of each name a lane can be on, and the legend entry it falls under
 #[derive(Clone, PartialEq, Default)]
 pub struct Palette {
     /// (legend label, chart series)
@@ -66,7 +66,7 @@ impl Palette {
         }
     }
 
-    /// Players an enemy can be on, coloured by role
+    /// Players an enemy can be on, colored by role
     fn by_role(holders: &[&str], roster: &Roster) -> Self {
         let mut palette = Self::default();
         for name in holders.iter().copied() {
@@ -82,7 +82,7 @@ impl Palette {
         palette
     }
 
-    /// What players targeted, most-targeted first, so the colours go to the
+    /// What players targeted, most-targeted first, so the colors go to the
     /// names that fill the lanes
     fn by_target(players: &[AggroRow]) -> Self {
         let mut palette = Self::default();
@@ -229,8 +229,8 @@ pub fn ThreatView(
     };
 
     let (palette, lanes, title) = if by_player {
-        // Each lane is the taunter's own and the colours belong to targets,
-        // so the marks keep the plain colour and follow the enemies they reached
+        // Each lane is the taunter's own and the colors belong to targets,
+        // so the marks keep the plain color and follow the enemies they reached
         let palette = Palette::by_target(&report.players);
         let lanes = report
             .players
@@ -281,7 +281,7 @@ pub fn ThreatView(
     rsx! {
         div { class: "uptime-view threat-view fade-in",
             div { class: "uptime-toolbar",
-                span { class: "uptime-title", "Enemy aggro" }
+                span { class: "uptime-title", "Enemy Aggro" }
                 BossesOnlyToggle { has_boss, state }
             }
             if enemies.is_empty() {

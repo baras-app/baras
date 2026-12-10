@@ -20,7 +20,7 @@ pub enum Group {
 }
 
 impl Group {
-    /// Cell colour class
+    /// Cell color class
     pub fn class(self) -> &'static str {
         match self {
             Self::Damage => "dmg",
@@ -62,7 +62,7 @@ pub struct ColumnDef {
 }
 
 impl ColumnDef {
-    /// Per-second rates carry the comparison and keep their full colour;
+    /// Per-second rates carry the comparison and keep their full color;
     /// totals, percentages and counts sit back as supporting figures
     pub fn is_rate(&self) -> bool {
         matches!(
@@ -82,7 +82,7 @@ impl ColumnDef {
         )
     }
 
-    /// Cell classes: group colour, toned down for supporting columns and zeros
+    /// Cell classes: group color, toned down for supporting columns and zeros
     pub fn cell_class(&self, value: f64) -> String {
         format!(
             "{}{}{}",
@@ -415,11 +415,11 @@ pub fn OverviewColumnMenu(
                                    });
                                },
                                i { class: if show_percentiles { "fa-solid fa-square-check" } else { "fa-regular fa-square" } }
-                               " Parsely percentiles"
+                               " Parsely Percentiles"
                            }
                            div { class: "nav-menu-divider" }
                        }
-                       div { class: "multi-select-group", if pvp { "Columns — PvP" } else { "Columns — PvE" } }
+                       div { class: "multi-select-group", if pvp { "Columns: PvP" } else { "Columns: PvE" } }
                        for (i, id) in shown.iter().copied().enumerate() {
                            {
                                let def = column(id);
@@ -493,7 +493,7 @@ pub fn OverviewColumnMenu(
                            class: "nav-menu-item",
                            onclick: move |_| save.call(Vec::new()),
                            i { class: "fa-solid fa-rotate-left" }
-                           " Reset to default"
+                           " Reset to Default"
                        }
                    }
                }

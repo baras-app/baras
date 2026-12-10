@@ -193,7 +193,7 @@ pub fn ProfilesSection(
                                                             "Yes"
                                                         } else {
                                                             i { class: "fa-solid fa-floppy-disk" }
-                                                            " Save to profile"
+                                                            " Save to Profile"
                                                         }
                                                     }
                                                     if confirming {
@@ -331,7 +331,7 @@ pub fn ProfilesSection(
                                     });
                                 },
                                 title: "Save the overlays, positions and styles you have now as a new profile",
-                                "+ Save as new"
+                                "+ Save as New"
                             }
                         }
                     }

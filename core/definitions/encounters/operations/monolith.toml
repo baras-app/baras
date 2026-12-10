@@ -114,240 +114,156 @@ effects = [3546045258661888]
 target = "local_player"
 aggregation = "max"
 
-[[boss.timer]]
-id = "monolith_bw_1st"
-name = "Bite Wounds"
-duration_secs = 15.0
-color = [189, 47, 0, 255]
-icon_ability_id = 3546045258661888
-difficulties = ["veteran", "master"]
-roles = []
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[[boss.timer]]
-id = "monolith_gs_1st"
-name = "Great Slam"
-duration_secs = 18.0
-color = [209, 212, 22, 255]
-icon_ability_id = 3518046366859264
-difficulties = ["story", "veteran", "master"]
-show_at_secs = 15.0
-roles = []
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[[boss.timer]]
-id = "monolith_ts_1st"
-name = "Terrible Shout"
-duration_secs = 23.5
-color = [159, 41, 255, 255]
-icon_ability_id = 3543292184625152
-difficulties = ["veteran", "master"]
-show_at_secs = 15.0
-roles = []
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[[boss.timer]]
-id = "monolith_cotm_1st"
-name = "Curse of the Monolith"
-duration_secs = 26.5
-color = [61, 0, 173, 255]
-icon_ability_id = 3545963654283264
-difficulties = ["veteran", "master"]
-show_at_secs = 15.0
-roles = []
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[[boss.timer]]
-id = "monolith_sy_1st"
-name = "Syphon Energy"
-duration_secs = 30.0
-color = [90, 201, 216, 255]
-icon_ability_id = 3545242099777536
-difficulties = ["veteran", "master"]
-show_at_secs = 15.0
-roles = []
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[[boss.timer]]
-id = "monolith_ld_1st"
-name = "Lingering Destruction"
-duration_secs = 40.0
-color = [255, 128, 0, 255]
-icon_ability_id = 3546341611405312
-difficulties = ["story", "veteran", "master"]
-show_at_secs = 15.0
-roles = []
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[[boss.timer]]
-id = "monolith_ep_1st"
-name = "Exposed Power"
-duration_secs = 60.0
-color = [138, 138, 138, 255]
-icon_ability_id = 3545272164548608
-difficulties = ["veteran", "master"]
-show_at_secs = 15.0
-roles = []
-
-[boss.timer.trigger]
-type = "combat_start"
-
-[[boss.timer]]
-id = "monolith_br_1st"
-name = "Breaking the Rift"
-duration_secs = 80.0
-color = [255, 0, 0, 255]
-icon_ability_id = 3546333021470720
-difficulties = ["veteran", "master"]
-show_at_secs = 15.0
-roles = []
-
-[boss.timer.trigger]
-type = "combat_start"
-
+# -- Timers
 [[boss.timer]]
 id = "monolith_bw"
 name = "Bite Wounds"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3546045258661888] },
+] }
 duration_secs = 19.55
+show_at_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3546045258661888]
 color = [189, 47, 0, 255]
 icon_ability_id = 3546045258661888
 difficulties = ["veteran", "master"]
-can_be_refreshed = true
-show_at_secs = 15.0
 roles = []
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [3546045258661888]
-source = "any"
-target = "any"
 
 [[boss.timer]]
 id = "monolith_gs"
 name = "Great Slam"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3543287889657856] },
+] }
 duration_secs = 20.0
+show_at_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3543287889657856]
 color = [209, 212, 22, 255]
 icon_ability_id = 3518046366859264
-difficulties = ["veteran", "master"]
-show_at_secs = 15.0
+difficulties = ["story", "veteran", "master"]
 roles = []
 
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [3543287889657856]
-source = "any"
-target = "any"
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Slam.mp3"
 
 [[boss.timer]]
 id = "monolith_ts"
 name = "Terrible Shout"
-duration_secs = 21.5
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3565583064891392] },
+] }
+duration_secs = 20.0
+show_at_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3565583064891392]
 color = [159, 41, 255, 255]
 icon_ability_id = 3543292184625152
 difficulties = ["veteran", "master"]
-can_be_refreshed = true
-show_at_secs = 15.0
 roles = []
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [3565583064891392]
-source = "any"
-target = "any"
-
-[[boss.timer]]
-id = "monolith_cotm"
-name = "Curse of the Monolith"
-duration_secs = 60.0
-color = [61, 0, 173, 255]
-icon_ability_id = 3545963654283264
-difficulties = ["veteran", "master"]
-show_at_secs = 15.0
-roles = []
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [3545963654283264]
-source = "any"
-target = "any"
 
 [[boss.timer]]
 id = "monolith_sy"
 name = "Syphon Energy"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3545242099777536] },
+] }
 duration_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3545242099777536]
 color = [90, 201, 216, 255]
 icon_ability_id = 3545242099777536
 difficulties = ["veteran", "master"]
 roles = []
 
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [3545242099777536]
-source = "any"
-target = "any"
-
 [[boss.timer]]
 id = "monolith_ld"
 name = "Lingering Destruction"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3546341611405312] },
+] }
 duration_secs = 30.0
+show_at_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3546341611405312]
 color = [255, 128, 0, 255]
 icon_ability_id = 3546341611405312
-difficulties = ["veteran", "master"]
-show_at_secs = 15.0
+difficulties = ["story", "veteran", "master"]
 roles = []
 
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [3546341611405312]
-source = "any"
-target = "any"
+[[boss.timer]]
+id = "monolith_cotm"
+name = "Curse of the Monolith"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3545963654283264] },
+] }
+duration_secs = 60.0
+show_at_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3545963654283264]
+color = [61, 0, 173, 255]
+icon_ability_id = 3545963654283264
+difficulties = ["veteran", "master"]
+roles = []
 
 [[boss.timer]]
 id = "monolith_ep"
 name = "Exposed Power"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3545272164548608] },
+] }
 duration_secs = 71.0
+show_at_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3545272164548608]
 color = [138, 138, 138, 255]
 icon_ability_id = 3545272164548608
 difficulties = ["veteran", "master"]
-can_be_refreshed = true
-show_at_secs = 15.0
 roles = []
-
-[boss.timer.trigger]
-type = "ability_cast"
-abilities = [3545272164548608]
-source = "any"
-target = "any"
 
 [[boss.timer]]
 id = "monolith_br"
 name = "Breaking the Rift"
-duration_secs = 71.5
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "ability_cast", abilities = [3553398242672640] },
+] }
+duration_secs = 70.0
+show_at_secs = 15.0
+can_be_refreshed = true
+wait_for_ability = [3553398242672640]
 color = [255, 0, 0, 255]
 icon_ability_id = 3546333021470720
 difficulties = ["veteran", "master"]
-can_be_refreshed = true
-show_at_secs = 15.0
+roles = []
+
+[[boss.timer]]
+id = "monolith_enrage"
+name = "Enrage"
+duration_secs = 580.0
+color = [165, 29, 45, 255]
+icon_ability_id = 3574280373665792
+difficulties = ["veteran", "master"]
+show_at_secs = 60.0
 roles = []
 
 [boss.timer.trigger]
-type = "ability_cast"
-abilities = [3553398242672640]
-source = "any"
-target = "any"
+type = "combat_start"
 
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Enrage.mp3"
+
+# -- Alerts
 [[boss.timer]]
 id = "monolith_rc"
 name = "Rift Charged"
@@ -371,7 +287,7 @@ target = "any"
 
 [[boss.timer]]
 id = "monolith_not_red"
-name = "Not Red"
+name = "Red Energy"
 duration_secs = 30.0
 is_alert = true
 color = [255, 0, 0, 255]
@@ -393,7 +309,7 @@ value = 1
 
 [[boss.timer]]
 id = "monolith_not_purple"
-name = "Not Purple"
+name = "Purple Energy"
 duration_secs = 30.0
 is_alert = true
 color = [166, 0, 255, 255]
@@ -415,7 +331,7 @@ value = 1
 
 [[boss.timer]]
 id = "monolith_not_green"
-name = "Not Green"
+name = "Green Energy"
 duration_secs = 30.0
 is_alert = true
 color = [50, 200, 50, 255]
@@ -437,7 +353,7 @@ value = 1
 
 [[boss.timer]]
 id = "monolith_not_yellow"
-name = "Not Yellow"
+name = "Yellow Energy"
 duration_secs = 30.0
 is_alert = true
 color = [240, 227, 86, 255]
@@ -474,7 +390,7 @@ value = 3
 
 [[boss.timer]]
 id = "monolith_cursed"
-name = "No Heal"
+name = "Curse of the Monolith"
 duration_secs = 30.0
 is_alert = true
 color = [187, 0, 255, 255]
@@ -490,7 +406,7 @@ target = "local_player"
 
 [[boss.timer]]
 id = "monolith_kite"
-name = "Kite"
+name = "Lingering Destruction"
 duration_secs = 30.0
 is_alert = true
 color = [255, 128, 0, 255]

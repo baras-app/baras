@@ -22,7 +22,7 @@ pub fn parse_health_text(text: &str) -> (Option<u32>, Option<u8>) {
     let percent = parse_percent(&fold_digit_lookalikes(percent_part));
 
     // Nothing that cannot begin a number may lead the value. Splitting the
-    // parenthesised part off first means this cannot eat a '(' and mistake a
+    // parenthesized part off first means this cannot eat a '(' and mistake a
     // percentage for a value.
     let trimmed = value_part.trim_start_matches(|c: char| !c.is_ascii_alphanumeric());
     let value = parse_grouped_value(&fold_digit_lookalikes(trimmed));
@@ -30,7 +30,7 @@ pub fn parse_health_text(text: &str) -> (Option<u32>, Option<u8>) {
     (value, percent)
 }
 
-/// Split the value from the parenthesised percentage.
+/// Split the value from the parenthesized percentage.
 ///
 /// A real '(' always opens it. A bracket only does so after digits: the same
 /// shape at the start of the line is the frame border the crop's left edge

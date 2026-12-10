@@ -734,7 +734,7 @@ pub struct BossTimerDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub per_target: bool,
 
-    /// Separate instance per caster; wins over `per_target`. Cancelled when that caster dies
+    /// Separate instance per caster; wins over `per_target`. Canceled when that caster dies
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub per_source: bool,
 

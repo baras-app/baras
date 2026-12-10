@@ -75,7 +75,7 @@ struct CanvasData<'a> {
 pub struct DotMeta {
     pub icons: std::collections::HashMap<String, String>,
     pub numbers: std::collections::HashMap<String, u8>,
-    /// "tank" | "heal" | "dps", for the ring colour
+    /// "tank" | "heal" | "dps", for the ring color
     pub roles: std::collections::HashMap<String, &'static str>,
     /// A PvP match: rings show the side instead of the role, and maps are not framed
     pub teams: bool,
@@ -180,7 +180,7 @@ impl Player {
         self.handle.set_ui_scale(scale);
     }
 
-    /// Range rings round the highlighted entity of the left column, and of the right
+    /// Range rings around the highlighted entity of the left column, and of the right
     pub fn set_rings(&self, (left, right): (bool, bool)) {
         self.handle.set_rings(left, right);
     }
@@ -195,7 +195,7 @@ impl Player {
         self.handle.set_dimmed(&to_js(&ids));
     }
 
-    /// Default zoom, recentred
+    /// Default zoom, recentered
     pub fn reset_view(&self) {
         self.handle.reset_view();
     }

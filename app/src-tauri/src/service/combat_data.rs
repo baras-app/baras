@@ -226,20 +226,22 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
             // challenge bars can render the same icons + bold local player.
             use baras_core::game_data::Role as GameRole;
             use baras_overlay::Role as OverlayRole;
-            let player_lookup: std::collections::HashMap<i64, (Option<String>, Option<String>, Option<OverlayRole>)> =
-                metrics
-                    .iter()
-                    .map(|m| {
-                        let class_icon = m.class_icon.clone();
-                        let discipline_icon = m.discipline.map(|d| d.icon_name().to_string());
-                        let role = m.discipline.map(|d| match d.role() {
-                            GameRole::Tank => OverlayRole::Tank,
-                            GameRole::Healer => OverlayRole::Healer,
-                            GameRole::Dps => OverlayRole::Damage,
-                        });
-                        (m.entity_id, (class_icon, discipline_icon, role))
-                    })
-                    .collect();
+            let player_lookup: std::collections::HashMap<
+                i64,
+                (Option<String>, Option<String>, Option<OverlayRole>, Option<String>),
+            > = metrics
+                .iter()
+                .map(|m| {
+                    let class_icon = m.class_icon.clone();
+                    let discipline_icon = m.discipline.map(|d| d.icon_name().to_string());
+                    let role = m.discipline.map(|d| match d.role() {
+                        GameRole::Tank => OverlayRole::Tank,
+                        GameRole::Healer => OverlayRole::Healer,
+                        GameRole::Dps => OverlayRole::Damage,
+                    });
+                    (m.entity_id, (class_icon, discipline_icon, role, m.class_name.clone()))
+                })
+                .collect();
 
             let player_lines = |by_player: &std::collections::HashMap<i64, i64>, total: i64, duration: f32| {
                 let mut lines: Vec<PlayerContribution> = by_player
@@ -250,8 +252,8 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                             .get(&entity_id)
                             .map(|p| resolve(p.name).to_string())
                             .unwrap_or_else(|| format!("Player {}", entity_id));
-                        let (class_icon, discipline_icon, role) =
-                            player_lookup.get(&entity_id).cloned().unwrap_or((None, None, None));
+                        let (class_icon, discipline_icon, role, class_name) =
+                            player_lookup.get(&entity_id).cloned().unwrap_or_default();
                         PlayerContribution {
                             entity_id,
                             name,
@@ -266,6 +268,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                             class_icon,
                             discipline_icon,
                             role,
+                            class_name,
                         }
                     })
                     .collect();
@@ -401,20 +404,22 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
         // and bold the local player too.
         use baras_core::game_data::Role as GameRole;
         use baras_overlay::Role as OverlayRole;
-        let player_lookup: std::collections::HashMap<i64, (Option<String>, Option<String>, Option<OverlayRole>)> =
-            metrics
-                .iter()
-                .map(|m| {
-                    let class_icon = m.class_icon.clone();
-                    let discipline_icon = m.discipline.map(|d| d.icon_name().to_string());
-                    let role = m.discipline.map(|d| match d.role() {
-                        GameRole::Tank => OverlayRole::Tank,
-                        GameRole::Healer => OverlayRole::Healer,
-                        GameRole::Dps => OverlayRole::Damage,
-                    });
-                    (m.entity_id, (class_icon, discipline_icon, role))
-                })
-                .collect();
+        let player_lookup: std::collections::HashMap<
+            i64,
+            (Option<String>, Option<String>, Option<OverlayRole>, Option<String>),
+        > = metrics
+            .iter()
+            .map(|m| {
+                let class_icon = m.class_icon.clone();
+                let discipline_icon = m.discipline.map(|d| d.icon_name().to_string());
+                let role = m.discipline.map(|d| match d.role() {
+                    GameRole::Tank => OverlayRole::Tank,
+                    GameRole::Healer => OverlayRole::Healer,
+                    GameRole::Dps => OverlayRole::Damage,
+                });
+                (m.entity_id, (class_icon, discipline_icon, role, m.class_name.clone()))
+            })
+            .collect();
 
         // Build ChallengeData from historical summary if challenges exist
         let challenges = if !summary.challenges.is_empty() {
@@ -423,8 +428,8 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                     lines
                         .iter()
                         .map(|p| {
-                            let (class_icon, discipline_icon, role) =
-                                player_lookup.get(&p.entity_id).cloned().unwrap_or((None, None, None));
+                            let (class_icon, discipline_icon, role, class_name) =
+                                player_lookup.get(&p.entity_id).cloned().unwrap_or_default();
                             PlayerContribution {
                                 entity_id: p.entity_id,
                                 name: p.name.clone(),
@@ -435,6 +440,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                                 class_icon,
                                 discipline_icon,
                                 role,
+                                class_name,
                             }
                         })
                         .collect()

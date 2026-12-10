@@ -20,7 +20,7 @@ const ROLES: [(&str, &str, &str); 3] = [
     ("Healer", "Healer", "icon_heal.png"),
     ("Dps", "DPS", "icon_dps.png"),
 ];
-/// Difficulty tiers: value, icon, CSS class (colours shared with the Library chips)
+/// Difficulty tiers: value, icon, CSS class (colors shared with the Library chips)
 const TIERS: [(&str, &str, &str); 3] = [
     ("Story", "fa-solid fa-book-open", "tier-story"),
     ("Veteran", "fa-solid fa-shield-halved", "tier-veteran"),
@@ -29,7 +29,7 @@ const TIERS: [(&str, &str, &str); 3] = [
 /// Group sizes: value, icon
 const SIZES: [(&str, &str); 2] = [("8", "fa-solid fa-user-group"), ("16", "fa-solid fa-people-group")];
 
-/// The difficulty subset in view, as coloured chips (for section headers)
+/// The difficulty subset in view, as colored chips (for section headers)
 #[component]
 pub fn SubsetChips(filter: Signal<PullFilter>) -> Element {
     let f = filter.read();
@@ -39,11 +39,11 @@ pub fn SubsetChips(filter: Signal<PullFilter>) -> Element {
         span { class: "history-subset",
             match tier {
                 Some((t, icon, class)) => rsx! { span { class: "subset-chip {class}", i { class: "{icon}" } " {t}" } },
-                None => rsx! { span { class: "subset-chip any", "Any difficulty" } },
+                None => rsx! { span { class: "subset-chip any", "Any Difficulty" } },
             }
             match size {
                 Some((s, icon)) => rsx! { span { class: "subset-chip size", i { class: "{icon}" } " {s}-man" } },
-                None => rsx! { span { class: "subset-chip any", "Any size" } },
+                None => rsx! { span { class: "subset-chip any", "Any Size" } },
             }
         }
     }
@@ -163,7 +163,7 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                     class: if *more.read() { "btn btn-xs history-more active" } else { "btn btn-xs history-more" },
                     onclick: move |_| more.toggle(),
                     i { class: if *more.read() { "fa-solid fa-chevron-up" } else { "fa-solid fa-sliders" } }
-                    " More filters"
+                    " More Filters"
                     if extra > 0 { span { class: "history-more-count", "{extra}" } }
                 }
                 button {
@@ -184,7 +184,7 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                         });
                     },
                     i { class: "fa-solid fa-filter-circle-xmark" }
-                    " Clear filters"
+                    " Clear Filters"
                     if active > 0 { span { class: "history-more-count", "{active}" } }
                 }
             }
@@ -194,14 +194,14 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                 // Switches first, then the dropdowns, then the date range
                 div { class: "history-switches",
                     ToggleSwitch {
-                        label: (if runs { "Full clears only" } else { "Kills only" }).to_string(),
+                        label: (if runs { "Full Clears Only" } else { "Kills Only" }).to_string(),
                         class: "history-switch",
                         checked: f.kills_only,
                         on_change: move |checked: bool| filter.write().kills_only = checked,
                     }
                     if runs {
                         ToggleSwitch {
-                            label: "Timed runs",
+                            label: "Timed Runs",
                             title: "Only runs cleared within the area's time limit",
                             class: "history-switch",
                             checked: f.timed_only,
@@ -209,7 +209,7 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                         }
                     }
                     ToggleSwitch {
-                        label: "Show hidden",
+                        label: "Show Hidden",
                         title: if runs { "List the runs you hid" } else { "List the pulls you hid (dimmed)" },
                         class: "history-switch",
                         checked: f.show_hidden,
@@ -218,7 +218,7 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                 }
                 if !runs {
                     label { class: "history-min-secs", title: "Leave out short pulls (0 = keep all); remembered across restarts",
-                        "Ignore pulls under"
+                        "Ignore Pulls Under"
                         input {
                             r#type: "number",
                             class: "pull-history-date",
@@ -238,14 +238,14 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                     }
                 }
                 MultiSelect {
-                    any_label: "All characters",
+                    any_label: "All Characters",
                     noun: "characters",
                     entries: plain_entries(characters),
                     picked: f.characters.clone(),
                     on_change: move |v: Vec<String>| filter.write().characters = v,
                 }
                 MultiSelect {
-                    any_label: "Any discipline",
+                    any_label: "Any Discipline",
                     noun: "disciplines",
                     title: "Mirror disciplines count as one",
                     entries: discipline_entries(disciplines),
@@ -254,7 +254,7 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                 }
                 if servers.len() > 1 || !f.servers.is_empty() {
                     MultiSelect {
-                        any_label: "Any server",
+                        any_label: "Any Server",
                         noun: "servers",
                         title: "Server the log was recorded on",
                         entries: plain_entries(servers),
@@ -264,7 +264,7 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                 }
                 if versions.len() > 1 || !f.game_versions.is_empty() {
                     MultiSelect {
-                        any_label: "Any patch",
+                        any_label: "Any Patch",
                         noun: "patches",
                         title: "Game patch live at the time of the pull",
                         entries: plain_entries(versions),
@@ -274,7 +274,7 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                 }
                 if !tags.is_empty() || !f.tags.is_empty() {
                     MultiSelect {
-                        any_label: "Any tag",
+                        any_label: "Any Tag",
                         noun: "tags",
                         title: "Only pulls and runs with any of these tags",
                         entries: plain_entries(tags),

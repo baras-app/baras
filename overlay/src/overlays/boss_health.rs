@@ -530,7 +530,7 @@ impl BossHealthOverlay {
         let bar_radius = self.frame.element_radius() * self.scale() * factor;
 
         let bar_color = color_from_rgba(self.config.bar_color);
-        let font_color = color_from_rgba(self.config.font_color);
+        let font_color = self.frame.text_color();
 
         let content_width = width - padding * 2.0;
         // Rows sized from the layout font; user font_scale only grows text
@@ -724,7 +724,7 @@ impl BossHealthOverlay {
         let entry_spacing = self.scaled(BASE_ENTRY_SPACING) * compression;
 
         let bar_color = color_from_rgba(self.config.bar_color);
-        let font_color = color_from_rgba(self.config.font_color);
+        let font_color = self.frame.text_color();
 
         let content_width = width - padding * 2.0;
         let bar_radius = self.frame.element_radius() * self.scale() * compression;

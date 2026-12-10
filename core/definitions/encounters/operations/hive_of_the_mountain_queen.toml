@@ -15,3 +15,260 @@ ids = [4204768687816704, 4197299739688960, 4204772982784000, 4204764392849408]
 is_boss = true
 is_kill_target = true
 
+
+[[boss.entities]]
+name = "Geonosian Royal Guard"
+ids = [4197677696811008]
+
+[[boss.entities]]
+name = "Geonosian Berserker"
+ids = [4198317646938112]
+
+[[boss.entities]]
+name = "Caustic Drone"
+ids = [4199438633402368]
+
+[[boss.entities]]
+name = "Bantling Lacerator"
+ids = [4197673401843712]
+
+[[boss.entities]]
+name = "Mutated Egg"
+ids = [4197626157203456]
+
+[[boss.phases]]
+id = "queen_p1"
+name = "Phase 1"
+trigger = { type = "any_of", conditions = [
+  { type = "combat_start" },
+  { type = "effect_removed", effects = [4202509535019277], source = "any", target = "boss" },
+] }
+conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "lte", value = 1 }]
+
+[[boss.phases]]
+id = "queen_burn"
+name = "Burn"
+trigger = { type = "effect_applied", effects = [4202509535019277], source = "any", target = "boss" }
+
+[[boss.phases]]
+id = "queen_p2"
+name = "Phase 2"
+trigger = { type = "effect_removed", effects = [4202509535019277], source = "any", target = "boss" }
+conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "eq", value = 2 }]
+
+[[boss.phases]]
+id = "queen_p3"
+name = "Phase 3"
+trigger = { type = "effect_removed", effects = [4202509535019277], source = "any", target = "boss" }
+conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "gte", value = 3 }]
+
+[[boss.counters]]
+id = "queen_rallying_calls"
+name = "Rallying Calls"
+increment_on = { type = "ability_cast", abilities = [4202509535019008] }
+
+# -- Timers
+
+[[boss.timer]]
+id = "queen_blast"
+name = "Pheromonic Blast"
+display_text = "Pheromonic Blast"
+trigger = { type = "ability_cast", abilities = [4200306216796160] }
+duration_secs = 20.5
+can_be_refreshed = true
+color = [80, 200, 120, 255]
+icon_ability_id = 4200306216796160
+difficulties = ["story", "veteran"]
+cancel_trigger = { type = "ability_cast", abilities = [4202509535019008] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Blast.mp3"
+
+[[boss.timer]]
+id = "queen_blast_rc"
+name = "Pheromonic Blast After Call"
+display_text = "Pheromonic Blast"
+trigger = { type = "ability_cast", abilities = [4202509535019008] }
+duration_secs = 49.5
+show_at_secs = 20.0
+color = [80, 200, 120, 255]
+icon_ability_id = 4200306216796160
+difficulties = ["story", "veteran"]
+conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "eq", value = 1 }]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Blast.mp3"
+
+[[boss.timer]]
+id = "queen_skewer_cs"
+name = "Overhead Skewer Start"
+display_text = "Skewer"
+trigger = { type = "combat_start" }
+duration_secs = 36.0
+color = [220, 140, 40, 255]
+icon_ability_id = 4204025658474496
+difficulties = ["veteran"]
+
+[[boss.timer]]
+id = "queen_skewer_rc"
+name = "Overhead Skewer After Call"
+display_text = "Skewer"
+trigger = { type = "ability_cast", abilities = [4202509535019008] }
+duration_secs = 69.0
+show_at_secs = 20.0
+color = [220, 140, 40, 255]
+icon_ability_id = 4204025658474496
+difficulties = ["veteran"]
+conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "eq", value = 1 }]
+
+[[boss.timer]]
+id = "queen_skewer_rc2"
+name = "Overhead Skewer After Second Call"
+display_text = "Skewer"
+trigger = { type = "ability_cast", abilities = [4202509535019008] }
+duration_secs = 62.0
+show_at_secs = 20.0
+color = [220, 140, 40, 255]
+icon_ability_id = 4204025658474496
+difficulties = ["veteran"]
+conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "eq", value = 2 }]
+
+[[boss.timer]]
+id = "queen_skewer"
+name = "Overhead Skewer"
+display_text = "Skewer"
+trigger = { type = "ability_cast", abilities = [4204025658474496] }
+duration_secs = 18.0
+can_be_refreshed = true
+color = [220, 140, 40, 255]
+icon_ability_id = 4204025658474496
+difficulties = ["veteran"]
+phases = ["queen_p2"]
+cancel_trigger = { type = "ability_cast", abilities = [4202509535019008] }
+
+[[boss.timer]]
+id = "queen_guards_cs"
+name = "Royal Guards Start"
+display_text = "Royal Guards"
+trigger = { type = "combat_start" }
+duration_secs = 50.0
+window_gcds = 1.0
+show_at_secs = 20.0
+color = [70, 130, 230, 255]
+icon_ability_id = 4201156620320768
+difficulties = ["story", "veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "queen_guards"
+name = "Royal Guards"
+display_text = "Royal Guards"
+trigger = { type = "ability_cast", abilities = [4202509535019008] }
+duration_secs = 92.0
+show_at_secs = 20.0
+color = [70, 130, 230, 255]
+icon_ability_id = 4201156620320768
+difficulties = ["story", "veteran"]
+conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "lte", value = 2 }]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "queen_rallying_call"
+name = "Rallying Call"
+display_text = "Rallying Call"
+trigger = { type = "ability_cast", abilities = [4201156620320768] }
+duration_secs = 27.0
+color = [200, 60, 200, 255]
+icon_ability_id = 4202509535019008
+difficulties = ["story", "veteran"]
+
+[[boss.timer]]
+id = "queen_hatch"
+name = "Rallying Call Ends"
+display_text = "Eggs Hatch"
+trigger = { type = "ability_cast", abilities = [4202509535019008] }
+duration_secs = 31.0
+color = [230, 210, 60, 255]
+icon_ability_id = 4202509535019008
+difficulties = ["story", "veteran"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "queen_stun_ends"
+name = "Rallying Call Recovery"
+display_text = "Stun Ends"
+trigger = { type = "effect_applied", effects = [4202509535019277], source = "any", target = "boss" }
+duration_secs = 11.4
+color = [160, 160, 160, 255]
+icon_ability_id = 4202509535019008
+difficulties = ["story", "veteran"]
+
+[[boss.timer]]
+id = "queen_drones"
+name = "Caustic Drones"
+display_text = "Drones"
+trigger = { type = "ability_cast", abilities = [4202509535019008] }
+duration_secs = 44.5
+show_at_secs = 20.0
+color = [40, 190, 200, 255]
+icon_ability_id = 4202908966977536
+difficulties = ["story", "veteran"]
+conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "lte", value = 2 }]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "queen_multi_blast_rc"
+name = "Pheromonic Multi-Blast Start"
+display_text = "Multi-Blast"
+trigger = { type = "ability_cast", abilities = [4202509535019008] }
+duration_secs = 48.5
+show_at_secs = 20.0
+color = [80, 200, 120, 255]
+icon_ability_id = 4203239679459328
+difficulties = ["story", "veteran"]
+conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "eq", value = 2 }]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Blast.mp3"
+
+[[boss.timer]]
+id = "queen_multi_blast"
+name = "Pheromonic Multi-Blast"
+display_text = "Multi-Blast"
+trigger = { type = "ability_cast", abilities = [4203239679459328] }
+duration_secs = 24.0
+can_be_refreshed = true
+color = [80, 200, 120, 255]
+icon_ability_id = 4203239679459328
+difficulties = ["story", "veteran"]
+cancel_trigger = { type = "ability_cast", abilities = [4202509535019008] }
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Blast.mp3"
+
+[[boss.timer]]
+id = "queen_guard_execute"
+name = "Royal Guard Execute"
+display_text = "Execute"
+trigger = { type = "ability_cast", abilities = [4202247542013952] }
+duration_secs = 6.0
+per_source = true
+color = [230, 50, 50, 255]
+icon_ability_id = 4201564642213888
+difficulties = ["veteran"]

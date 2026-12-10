@@ -112,9 +112,9 @@ fn readable_event_type(row: &CombatLogRow) -> &str {
         EFFECT_TYPE_APPLYEFFECT => match row.effect_id {
             EFFECT_DAMAGE => "Damage",
             EFFECT_HEAL => "Healing",
-            _ => "Effect gained",
+            _ => "Effect Gained",
         },
-        EFFECT_TYPE_REMOVEEFFECT => "Effect lost",
+        EFFECT_TYPE_REMOVEEFFECT => "Effect Lost",
         EFFECT_TYPE_EVENT => match row.effect_id {
             EFFECT_ABILITYACTIVATE => "Activation",
             EFFECT_ABILITYDEACTIVATE => "Deactivation",
@@ -162,7 +162,7 @@ fn SpawnPicker(filter: Signal<Option<String>>, spawns: Vec<NpcSpawn>) -> Element
             title: "Spawn of {name}",
             value: "{current}",
             onchange: move |e| filter.set(Some(e.value())),
-            option { value: "{name}", "All spawns ({mine.len()})" }
+            option { value: "{name}", "All Spawns ({mine.len()})" }
             for sp in mine.iter() {
                 option { value: "id:{sp.id}", "{format_mmss(sp.first_hit_secs)}" }
             }
@@ -756,7 +756,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let show_ids_val = *show_ids.read();
     let absolute_time = *show_absolute_time.read();
     let highlighted_row_idx = *highlighted_row.read();
-    // Step to the next/previous Find match, wrapping, and centre it in the viewport
+    // Step to the next/previous Find match, wrapping, and center it in the viewport
     let mut find_step = move |forward: bool| {
         let matches_vec = find_matches.read().clone();
         if matches_vec.is_empty() {
@@ -976,6 +976,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                     // Search input (filter)
                     input {
                         class: "log-search",
+                        "data-tip": "combat-log-filter",
                         r#type: "text",
                         placeholder: "Filter by name, ability, or effect...",
                         title: "Matches source/target names, abilities, effects, and IDs.\nCombine with AND, OR, NOT and (parentheses).\nid:N pins an exact instance ID; src_id:N / tgt_id:N limit it to source or target.",
@@ -1310,7 +1311,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                             }
                             context_menu_pos.set(None);
                         },
-                        "Copy selection"
+                        "Copy Selection"
                     }
                     if let Some(r) = context_menu_row.read().as_ref() {
                         {
@@ -1321,11 +1322,11 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                             // NPCs by their template id (what definitions match on), players by instance
                             let entity_id = |class_id: i64, id: i64| if class_id != 0 { class_id } else { id };
                             let copy_ids: Vec<(&str, i64)> = [
-                                ("Copy source ID", if r.source_name.is_empty() { 0 } else { entity_id(r.source_class_id, r.source_id) }),
-                                ("Copy target ID", if r.target_name.is_empty() { 0 } else { entity_id(r.target_class_id, r.target_id) }),
-                                ("Copy ability ID", r.ability_id),
+                                ("Copy Source ID", if r.source_name.is_empty() { 0 } else { entity_id(r.source_class_id, r.source_id) }),
+                                ("Copy Target ID", if r.target_name.is_empty() { 0 } else { entity_id(r.target_class_id, r.target_id) }),
+                                ("Copy Ability ID", r.ability_id),
                                 // Only buffs and debuffs: other rows carry the generic event's id (Damage, AbilityActivate, …)
-                                ("Copy effect ID", if is_buff_effect(r) { r.effect_id } else { 0 }),
+                                ("Copy Effect ID", if is_buff_effect(r) { r.effect_id } else { 0 }),
                             ].into_iter().filter(|(_, id)| *id != 0).collect();
                             rsx! {
                                 if !r.source_name.is_empty() {
@@ -1367,7 +1368,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                 }
                                 context_menu_pos.set(None);
                             },
-                            "Set as range start"
+                            "Set as Range Start"
                         }
                         div {
                             class: "context-menu-item",
@@ -1378,7 +1379,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                 }
                                 context_menu_pos.set(None);
                             },
-                            "Set as range end"
+                            "Set as Range End"
                         }
                     }
                 }

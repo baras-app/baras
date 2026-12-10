@@ -100,7 +100,7 @@ file = "mechanic-sounds/TankSwap.mp3"
 
 [[boss.timer]]
 id = "sparky_rampage_end"
-name = "Rampage END"
+name = "Rampage End"
 trigger = { type = "ability_cast", abilities = [3380452794564608] }
 duration_secs = 15.0
 color = [187, 29, 224, 255]
@@ -231,6 +231,7 @@ file = "mechanic-sounds/Adds.mp3"
 [[boss.timer]]
 id = "sparky_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 375.0
 color = [200, 0, 0, 255]
@@ -355,6 +356,7 @@ file = "mechanic-sounds/Pirates.mp3"
 [[boss.timer]]
 id = "bulo_pirates"
 name = "Pirates"
+icon_ability_id = 3391748558553088
 trigger = { type = "ability_cast", abilities = [3391757148487680] }
 duration_secs = 45.0
 show_at_secs = 20.0
@@ -434,7 +436,7 @@ difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "bulo_scatter_blaster_end"
-name = "Scatter Blaster END"
+name = "Scatter Blaster End"
 trigger = { type = "ability_cast", abilities = [3391744263585792] }
 duration_secs = 11.0
 color = [224, 29, 29, 255]
@@ -459,7 +461,7 @@ file = "mechanic-sounds/ScatterBlaster.mp3"
 
 [[boss.timer]]
 id = "bulo_mass_barrage_end"
-name = "Mass Barrage END"
+name = "Mass Barrage End"
 trigger = { type = "ability_cast", abilities = [3417496887492608] }
 duration_secs = 18.5
 color = [224, 110, 29, 255]
@@ -724,6 +726,7 @@ file = "mechanic-sounds/Turrets.mp3"
 [[boss.timer]]
 id = "torque_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 340.0
 show_at_secs = 60.0
@@ -904,6 +907,7 @@ target = "any"
 [[boss.timer]]
 id = "master_blaster_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 480.0
 color = [200, 0, 0, 255]
@@ -917,6 +921,7 @@ file = "mechanic-sounds/Enrage.mp3"
 [[boss.timer]]
 id = "master_blaster_enrage_sm"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 540.0
 color = [200, 0, 0, 255]
@@ -1845,7 +1850,7 @@ difficulties = ["veteran"]
 
 [[boss.timer]]
 id = "coratanni_ricochet_on_local"
-name = "Ricochet on local"
+name = "Ricochet on Local"
 is_alert = true
 alert_text = "Ricochet"
 color = [0, 0, 255, 255]
@@ -1861,6 +1866,7 @@ target = "local_player"
 id = "coratanni_multi_charge_1st"
 name = "Multi Charge 1st"
 display_text = "Multi Charge"
+icon_ability_id = 3379568031301632
 trigger = { type = "combat_start" }
 duration_secs = 25.0
 show_at_secs = 20.0
@@ -1942,7 +1948,7 @@ target = "local_player"
 
 [[boss.timer]]
 id = "coratanni_split_removed"
-name = "Split removed"
+name = "Split Removed"
 is_alert = true
 alert_text = "Split Ends"
 color = [0, 175, 255, 255]

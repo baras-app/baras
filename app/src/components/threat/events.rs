@@ -39,7 +39,7 @@ pub fn ThreatEvents(
     let pills = [
         ("All", None),
         ("Taunts", Some(ThreatEventKind::Taunt)),
-        ("AoE taunts", Some(ThreatEventKind::AoeTaunt)),
+        ("AoE Taunts", Some(ThreatEventKind::AoeTaunt)),
         ("Drops", Some(ThreatEventKind::Drop)),
     ];
 
@@ -47,7 +47,7 @@ pub fn ThreatEvents(
         div { class: "analysis-panel",
             div { class: "uptime-toolbar",
                 span { class: "uptime-title",
-                    "Taunts and threat drops"
+                    "Taunts and Threat Drops"
                     if let Some(on) = on {
                         " on {on}"
                     }
@@ -72,7 +72,7 @@ pub fn ThreatEvents(
                                 th { class: "num analysis-time", "Time" }
                                 th { class: "analysis-name", "Player" }
                                 th { class: "analysis-name", "Ability" }
-                                th { class: "threat-result", "Enemy and result" }
+                                th { class: "threat-result", "Enemy and Result" }
                             }
                         }
                         tbody {

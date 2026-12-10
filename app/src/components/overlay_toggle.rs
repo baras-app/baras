@@ -43,6 +43,7 @@ pub fn OverlayToggle(props: OverlayToggleProps) -> Element {
     };
     rsx! {
         div { class: if gear_open { "overlay-toggle editing" } else { "overlay-toggle" },
+            "data-tip": tab_key.map(|k| format!("overlay-{k}")),
             button {
                 class: if active { "btn btn-overlay btn-active" } else { "btn btn-overlay" },
                 title: if title.is_empty() { label } else { title },

@@ -237,21 +237,21 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
             // Filters get their own bar, wrapping within it
             div { class: "history-toolbar pvp-filters",
                 MultiSelect {
-                    any_label: "All characters",
+                    any_label: "All Characters",
                     noun: "characters",
                     entries: plain_entries(&characters),
                     picked: f.characters.clone(),
                     on_change: move |v| pick(|f| &mut f.characters, v),
                 }
                 MultiSelect {
-                    any_label: "Any map",
+                    any_label: "Any Map",
                     noun: "maps",
                     entries: plain_entries(&maps),
                     picked: f.maps.clone(),
                     on_change: move |v| pick(|f| &mut f.maps, v),
                 }
                 MultiSelect {
-                    any_label: "Any discipline",
+                    any_label: "Any Discipline",
                     noun: "disciplines",
                     title: "Mirror disciplines count as one",
                     entries: discipline_entries(&disciplines),
@@ -260,7 +260,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                 }
                 if servers.len() > 1 || !f.servers.is_empty() {
                     MultiSelect {
-                        any_label: "Any server",
+                        any_label: "Any Server",
                         noun: "servers",
                         entries: plain_entries(&servers),
                         picked: f.servers.clone(),
@@ -268,7 +268,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                     }
                 }
                 MultiSelect {
-                    any_label: "Any time",
+                    any_label: "Any Time",
                     noun: "months",
                     title: "Only matches in these months",
                     entries: month_entries(&pool),
@@ -284,7 +284,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                 }
                 if is_arena {
                     ToggleSwitch {
-                        label: "Full matches only",
+                        label: "Full Matches Only",
                         title: "Hide arenas neither side won two rounds of (timeouts, a quit); remembered across restarts",
                         class: "history-switch",
                         checked: full_only,
@@ -300,7 +300,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                     }
                 } else {
                     label { class: "history-min-secs", title: "Leave out short warzones, such as ones the game ended early (0 = keep all); remembered across restarts",
-                        "Ignore matches under"
+                        "Ignore Matches Under"
                         input {
                             r#type: "number",
                             class: "pull-history-date",
@@ -322,7 +322,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                     }
                 }
                 ToggleSwitch {
-                    label: "Show hidden",
+                    label: "Show Hidden",
                     title: "List the matches you hid (dimmed); they stay out of the numbers",
                     class: "history-switch",
                     checked: show_hidden(),
@@ -334,7 +334,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                     title: "Clear filters (X)",
                     "data-shortcut": "x",
                     onclick: move |_| filter.set(PvpFilter::default()),
-                    i { class: "fa-solid fa-filter-circle-xmark" } " Clear filters"
+                    i { class: "fa-solid fa-filter-circle-xmark" } " Clear Filters"
                 }
             }
 
@@ -344,7 +344,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                     p { "No PvP matches recorded yet." }
                     p { class: "hint", "Warzones and arenas are picked up from your logs the same way boss pulls are. Logs scanned before this view existed need one re-scan." }
                     button { class: "btn btn-sm", disabled: backfill.running(), onclick: move |_| backfill.start(true),
-                        i { class: "fa-solid fa-rotate" } " Scan logs"
+                        i { class: "fa-solid fa-rotate" } " Scan Logs"
                     }
                 }
             } else {
@@ -359,7 +359,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                                 div { class: "v", "{wins}–{losses}" }
                             }
                             div { class: if wins >= losses { "history-card good" } else { "history-card bad" }, title: "Wins over decided matches",
-                                div { class: "k", "Win rate" }
+                                div { class: "k", "Win Rate" }
                                 div { class: "v", "{record_rate}" }
                             }
                         }

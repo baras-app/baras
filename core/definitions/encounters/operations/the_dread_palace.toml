@@ -634,6 +634,7 @@ timer_id = "bestia_add11"
 [[boss.timer]]
 id = "bestia_cs_d"
 name = "Seed Explosion"
+icon_ability_id = 3294106772045824
 duration_secs = 10.0
 color = [225, 0, 255, 255]
 difficulties = ["veteran", "master"]
@@ -3166,7 +3167,7 @@ value = 1
 
 [[boss.timer]]
 id = "dread_council_p3_t"
-name = "Masters Returns"
+name = "Masters Return"
 display_text = "Masters Return"
 duration_secs = 150.0
 color = [50, 200, 50, 255]

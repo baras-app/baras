@@ -35,7 +35,7 @@ impl Zoomed {
     fn title(self) -> &'static str {
         match self {
             Zoomed::Metric(i) => METRICS[i].title,
-            Zoomed::WinRate => "Win rate over time",
+            Zoomed::WinRate => "Win Rate Over Time",
         }
     }
 }

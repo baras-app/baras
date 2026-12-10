@@ -13,7 +13,7 @@ pub fn LockoutResetSetting() -> Element {
     let value = hour.read().unwrap_or(12);
     rsx! {
         div { class: "setting-row",
-            label { "Operation reset hour (UTC)" }
+            label { "Operation Reset Hour (UTC)" }
             NumberInput {
                 value: value as f64,
                 min: 0.0,

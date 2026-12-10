@@ -6,7 +6,8 @@ use crate::components::Slider;
 use crate::types::DotTrackerConfig;
 
 use super::draft::SettingsDraft;
-use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section};
+use super::frame_style::TextColorRow;
+use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section};
 
 #[component]
 pub fn DotTrackerTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -73,7 +74,7 @@ pub fn DotTrackerTab(draft: SettingsDraft, actions: Element) -> Element {
             }
             Section { group: Group::Text,
                 FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.dot_tracker.font_scale = v) }
-                ColorRow { label: "Font Color", value: cfg.font_color, on_change: move |v| draft.edit(|s| s.dot_tracker.font_color = v) }
+                TextColorRow { draft, overlay: "dot_tracker" }
             }
             ResetRow {
                 on_reset: move |_| draft.edit(|s| {

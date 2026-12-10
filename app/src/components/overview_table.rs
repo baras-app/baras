@@ -134,6 +134,7 @@ pub fn OverviewTable(props: OverviewTableProps) -> Element {
                             if props.layout_state.is_some() {
                                 button {
                                     class: "overview-columns-btn",
+                                    "data-tip": "overview-columns",
                                     title: "Choose columns",
                                     onclick: move |_| menu_open.toggle(),
                                     i { class: "fa-solid fa-table-columns" }
@@ -271,7 +272,7 @@ fn death_cell(deaths: Vec<PlayerDeath>, on_click: EventHandler<PlayerDeath>) -> 
         td { class: "{class}",
             button {
                 class: "death-badge",
-                title: "{times.join(\" · \")} — click for death recap",
+                title: "{times.join(\" · \")}\nClick for death recap",
                 onclick: move |_| on_click.call(first.clone()),
                 i { class: "fa-solid fa-skull" }
                 "{label}"

@@ -13,7 +13,7 @@ use super::metrics_global::MetricsGlobalSection;
 pub fn GlobalTab(draft: SettingsDraft) -> Element {
     let current_settings = draft.current();
 
-    // Behaviour flags persist on toggle, independent of the draft and its Save
+    // Behavior flags persist on toggle, independent of the draft and its Save
     let mut hide_when_not_live = use_signal(|| false);
     let mut hide_during_conversations = use_signal(|| false);
     let mut overlay_fps = use_signal(|| 10u8);
@@ -71,7 +71,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                         });
                     },
                 }
-                "Auto-hide when not live"
+                "Auto-Hide When Not Live"
             }
             p { class: "hint", "Hide every overlay while viewing a historical log or logged out." }
             label { class: "settings-check",
@@ -90,7 +90,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                         });
                     },
                 }
-                "Hide in conversations"
+                "Hide in Conversations"
             }
             p { class: "hint", "Hide every overlay during in-game conversations." }
             label { class: "settings-check",
@@ -128,7 +128,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                         });
                     },
                 }
-                "Icon countdown wipe"
+                "Icon Countdown Wipe"
             }
             p { class: "hint", "Dim icons from the top down as an effect runs out; cooldowns start dimmed and clear as they come ready." }
             label { class: "settings-check",
@@ -147,9 +147,9 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                         });
                     },
                 }
-                "Cancelled timer X"
+                "Canceled Timer X"
             }
-            p { class: "hint", "A cancelled timer bar stays in place, dimmed with an X, for a moment before it leaves. Off removes it at once." }
+            p { class: "hint", "A canceled timer bar stays in place, dimmed with an X, for a moment before it leaves. Off removes it at once." }
         }
 
         h4 { class: "overlay-options-title", "Overlay Defaults" }

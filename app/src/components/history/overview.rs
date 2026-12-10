@@ -334,7 +334,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                 title: "Back to every operation",
                                 onclick: move |_| selected.set(None),
                                 i { class: "fa-solid fa-arrow-left" }
-                                " All bosses"
+                                " All Bosses"
                             }
                             h3 { "{node.boss}" }
                             span { class: "pull-history-operation", "{node.operation}" }
@@ -348,7 +348,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                 if !rows.is_empty() { span { class: "sub", "{kills * 100 / rows.len()} %" } }
                             }
                         }
-                        div { class: "history-card", title: if fastest_kill.is_some() { "Fastest kill" } else { "Furthest progress" },
+                        div { class: "history-card", title: if fastest_kill.is_some() { "Fastest Kill" } else { "Furthest Progress" },
                             div { class: "k", "Best" }
                             // A kill time reads like the other values; only the longer progress text shrinks
                             div { class: if fastest_kill.is_some() { "v" } else { "v small" }, "{best_label}" }
@@ -509,7 +509,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                     tr {
                                         td { colspan: "10", class: "library-empty",
                                             "{shown} of {total} shown · scroll for more "
-                                            button { class: "btn btn-xs btn-ghost", onclick: move |_| paged.show_all(&page_key), "Show all" }
+                                            button { class: "btn btn-xs btn-ghost", onclick: move |_| paged.show_all(&page_key), "Show All" }
                                         }
                                     }
                                 }

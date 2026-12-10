@@ -118,7 +118,7 @@ id = "golden_fury_lasers_alert"
 name = "Laser Alert"
 duration_secs = 0.5
 is_alert = true
-alert_text = "Laser incoming!"
+alert_text = "Laser Incoming"
 color = [246, 211, 45, 255]
 icon_ability_id = 3258935284858880
 

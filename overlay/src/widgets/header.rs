@@ -47,18 +47,29 @@ impl Header {
     /// # Returns
     /// The y position after the header (ready for next content)
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, font_size: f32, spacing: f32) -> f32 {
+        let (centered, band) = (frame.style().title_centered, frame.style().title_band);
+        let scale = frame.scale_factor();
         let title_y = y + font_size;
-        let title_x = if self.centered {
+        let sep_y = title_y + spacing + 2.0;
+        if band {
+            frame.fill_rect(
+                x,
+                y - 2.0 * scale,
+                width,
+                sep_y - y + 2.0 * scale,
+                colors::header_band(),
+            );
+        }
+        let title_x = if self.centered || centered {
             let (text_width, _) = frame.measure_text(&self.title, font_size);
             x + (width - text_width) / 2.0
         } else {
             x
         };
         frame.draw_text_glowed(&self.title, title_x, title_y, font_size, self.color);
-
-        let scale = frame.scale_factor();
-        let sep_y = title_y + spacing + 2.0;
-        frame.fill_rect(x, sep_y, width, 0.2 * scale, self.color);
+        if !band {
+            frame.fill_rect(x, sep_y, width, 0.2 * scale, self.color);
+        }
 
         y + Self::height(font_size, spacing, scale)
     }

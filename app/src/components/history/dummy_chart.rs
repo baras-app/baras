@@ -94,7 +94,7 @@ pub(super) fn DummyTrend(rows: Vec<DummyRow>, european: bool) -> Element {
     let data = use_memo(use_reactive!(|(rows, european)| (rows, european)));
     let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
-        // Colours resolve from CSS when the option is built: rebuild on a theme flip
+        // Colors resolve from CSS when the option is built: rebuild on a theme flip
         if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }

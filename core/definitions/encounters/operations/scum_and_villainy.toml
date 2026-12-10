@@ -251,6 +251,7 @@ audio = { enabled = false, file = "mechanic-sounds/sandstorm.mp3" }
 [[boss.timer]]
 id = "dash_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 540.0
 show_at_secs = 60.0
@@ -418,10 +419,10 @@ difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "titan6_huge_grenade_on_you"
-name = "Huge Grenade explosion"
+name = "Huge Grenade Explosion"
 duration_secs = 7.0
 alert_on = "on_apply"
-alert_text = "Huge grenade on you"
+alert_text = "Huge Grenade on You"
 color = [255, 200, 0, 255]
 icon_ability_id = 3064205762625536
 difficulties = ["veteran", "master"]
@@ -434,6 +435,7 @@ target = "local_player"
 [[boss.timer]]
 id = "titan_6_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 440.0
 show_at_secs = 60.0
@@ -701,6 +703,7 @@ target = "any"
 [[boss.timer]]
 id = "thrasher_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 420.0
 show_at_secs = 60.0
@@ -712,6 +715,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 id = "thrasher_enrage_master_8"
 name = "Enrage Master 8"
 display_text = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 300.0
 show_at_secs = 60.0
@@ -723,6 +727,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 id = "thrasher_enrage_master_16"
 name = "Enrage Master 16"
 display_text = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 335.0
 show_at_secs = 60.0
@@ -814,6 +819,7 @@ difficulties = ["story", "veteran"]
 [[boss.timer]]
 id = "operations_chief_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "target_set", selector = ["Operations Chief"], target = "any_player" }
 retrigger_lockout_secs = 600.0
 duration_secs = 180.0
@@ -826,6 +832,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 id = "operations_chief_enrage_master"
 name = "Enrage Master"
 display_text = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "target_set", selector = ["Operations Chief"], target = "any_player" }
 retrigger_lockout_secs = 600.0
 duration_secs = 150.0
@@ -899,7 +906,7 @@ difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "olok_the_shadow_flashbang_2"
-name = "Flashbang_"
+name = "Flashbang 2"
 display_text = "Flashbang"
 trigger = { type = "ability_cast", abilities = [3131215842377728] }
 duration_secs = 40.0
@@ -1122,6 +1129,7 @@ type = "combat_end"
 [[boss.timer]]
 id = "cartel_warlords_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 420.0
 show_at_secs = 60.0
@@ -1180,6 +1188,15 @@ cancel_trigger = { type = "entity_death", selector = ["Garr"] }
 duration_secs = 11.5
 color = [150, 0, 0, 255]
 icon_ability_id = 3129673949118464
+difficulties = ["veteran", "master"]
+
+[[boss.timer]]
+id = "cartel_warlords_garr_shivve_tp"
+name = "Garr Shiv after TP"
+trigger = { type = "ability_cast", abilities = [3128772005986304] }
+conditions = [{ type = "timer_time_remaining", timer_id = "cartel_warlords_garr_shivve", operator = "gte", value = 9.25 }]
+moves_timer = ["cartel_warlords_garr_shivve"]
+duration_secs = 12.5
 difficulties = ["veteran", "master"]
 
 [[boss.timer]]
@@ -1539,7 +1556,7 @@ timer_id = "Styrak_k_st_lmf_end_16m"
 
 [[boss.timer]]
 id = "Styrak_k_p2_cnd"
-name = "Styrak comes down"
+name = "Styrak Comes Down"
 duration_secs = 7.0
 color = [255, 0, 0, 255]
 icon_ability_id = 3218004246528000
@@ -2134,6 +2151,7 @@ target = "local_player"
 [[boss.timer]]
 id = "Styrak_k_st_fcs"
 name = "Focus"
+icon_ability_id = 3237241405046784
 duration_secs = 5.0
 is_alert = true
 color = [255, 0, 0, 255]
@@ -2236,8 +2254,8 @@ phase_id = "Styrak_k_p2_stk"
 
 [[boss.timer]]
 id = "Styrak_k_st_thb_t_2nd_mm"
-name = "Thundering Blast"
-display_text = "Thundering Blast 2nd NiM"
+name = "Thundering Blast 2nd NiM"
+display_text = "Thundering Blast"
 duration_secs = 6.0
 color = [146, 48, 181, 255]
 icon_ability_id = 3142262498263040

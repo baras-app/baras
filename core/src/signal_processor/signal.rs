@@ -135,6 +135,15 @@ pub enum GameSignal {
         timestamp: NaiveDateTime,
     },
 
+    /// An NPC's cast ended early: FailedEffect, AbilityInterrupt or AbilityCancel on its ability
+    AbilityFailed {
+        ability_id: i64,
+        source_id: i64,
+        /// NPC class/template ID of source
+        source_npc_id: i64,
+        timestamp: NaiveDateTime,
+    },
+
     /// Damage taken (for tank buster detection, etc.)
     DamageTaken {
         /// The ability that dealt damage
@@ -328,6 +337,7 @@ impl GameSignal {
             | Self::EffectRemoved { timestamp, .. }
             | Self::EffectChargesChanged { timestamp, .. }
             | Self::AbilityActivated { timestamp, .. }
+            | Self::AbilityFailed { timestamp, .. }
             | Self::ResourceSpent { timestamp, .. }
             | Self::DamageTaken { timestamp, .. }
             | Self::HealingDone { timestamp, .. }

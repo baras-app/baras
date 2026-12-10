@@ -2719,7 +2719,7 @@ target = "any"
 
 [[boss.timer]]
 id = "nahut_p2_opressive_gravity"
-name = "P2 Opressive Gravity Detection"
+name = "P2 Oppressive Gravity Detection"
 duration_secs = 2.0
 color = [255, 255, 255, 255]
 difficulties = ["story", "veteran", "master"]

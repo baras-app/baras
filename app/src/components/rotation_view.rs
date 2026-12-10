@@ -314,7 +314,7 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                 }
                                 context_menu_pos.set(None);
                             },
-                            "Set as range start"
+                            "Set as Range Start"
                         }
                         div {
                             class: "context-menu-item",
@@ -325,7 +325,7 @@ pub fn RotationView(props: RotationViewProps) -> Element {
                                 }
                                 context_menu_pos.set(None);
                             },
-                            "Set as range end"
+                            "Set as Range End"
                         }
                     }
                 }
@@ -417,9 +417,9 @@ fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
                 value: secs(summary.expected_gcd_secs, 3),
                 hint: "Your GCD as measured: where gaps between instant on-GCD presses pile up (pressing on time), not their average",
             }
-            SummaryBox { label: "Median gap", value: secs(summary.median_gap_secs, 3) }
+            SummaryBox { label: "Median Gap", value: secs(summary.median_gap_secs, 3) }
             SummaryBox {
-                label: "Long gaps",
+                label: "Long Gaps",
                 value: summary.long_gaps.to_string(),
                 sub: format!("{} lost", secs(summary.lost_secs, 3)),
                 hint: "Gaps longer than the ability pressed takes (GCD, cast or full channel) while the raid kept fighting, and the time past it",
@@ -434,7 +434,7 @@ fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
     }
 }
 
-/// One labelled number in the GCD summary
+/// One labeled number in the GCD summary
 #[component]
 fn SummaryBox(
     label: &'static str,

@@ -854,7 +854,7 @@ pub fn create_dot_tracker_overlay(
 ) -> Result<OverlayHandle, String> {
     let kind = OverlayType::DotTracker;
 
-    // Convert types config to overlay config (font_color in types not used by overlay)
+    // Convert types config to overlay config
     let overlay_config = DotTrackerConfig {
         max_targets: dot_config.max_targets,
         icon_size: dot_config.icon_size,
@@ -914,7 +914,6 @@ pub fn create_notes_overlay(
     // Convert types config to overlay config
     let overlay_config = NotesConfig {
         font_size: notes_config.font_size,
-        font_color: notes_config.font_color,
         dynamic_background: notes_config.dynamic_background,
     };
 
@@ -932,7 +931,6 @@ pub fn ability_cast_config(cfg: &TypesAbilityCastConfig) -> AbilityCastConfig {
         prune_secs: cfg.prune_secs,
         icon_size: cfg.icon_size,
         font_scale: cfg.font_scale,
-        font_color: cfg.font_color,
         dynamic_background: cfg.dynamic_background,
         stack_from_bottom: cfg.stack_from_bottom,
     }
@@ -965,7 +963,6 @@ pub fn create_combat_time_overlay(
     let overlay_config = CombatTimeConfig {
         show_title: ct_config.show_title,
         font_scale: ct_config.font_scale,
-        font_color: ct_config.font_color,
         dynamic_background: ct_config.dynamic_background,
         clear_after_combat: ct_config.clear_after_combat,
     };
@@ -1004,7 +1001,6 @@ pub fn create_operation_timer_overlay(
     let overlay_config = OperationTimerConfig {
         show_title: ot_config.show_title,
         font_scale: ot_config.font_scale,
-        font_color: ot_config.font_color,
         dynamic_background: ot_config.dynamic_background,
     };
 

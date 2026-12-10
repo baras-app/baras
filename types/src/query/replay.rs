@@ -29,7 +29,7 @@ pub struct ReplayEntity {
     pub kind: ReplayEntityKind,
     pub class_id: i64,
     pub is_boss: bool,
-    /// Metres from the centre to the edge the game measures range to; 0 for players
+    /// Meters from the center to the edge the game measures range to; 0 for players
     #[serde(default)]
     pub radius: f32,
     pub discipline_id: Option<i64>,
@@ -148,6 +148,16 @@ pub struct ReplayTimers {
     /// Phases entered and counter values changing, in the order they were evaluated
     #[serde(default)]
     pub state: Vec<ReplayStateChange>,
+    /// Offset and zero sounds the timers played
+    #[serde(default)]
+    pub cues: Vec<ReplayCue>,
+}
+
+/// A timer's sound: `id` is its definition
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReplayCue {
+    pub t: f32,
+    pub id: String,
 }
 
 /// A phase entered (`counter` false, `value` 0) or a counter taking a new value
@@ -249,6 +259,9 @@ impl ReplayTimerEnd {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ReplayAlert {
     pub t: f32,
+    /// The timer definition that fired it
+    #[serde(default)]
+    pub id: String,
     pub text: String,
     pub color: Option<[u8; 4]>,
 }

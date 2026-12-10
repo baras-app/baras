@@ -173,7 +173,7 @@ impl ProfileSwitchGuard {
         self.pending.read().is_some()
     }
 
-    /// The prompt's answer: the held switch, to run unless cancelled
+    /// The prompt's answer: the held switch, to run unless canceled
     pub fn take(&self) -> Option<Callback<()>> {
         let mut pending = self.pending;
         pending.take()

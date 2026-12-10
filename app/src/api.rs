@@ -307,6 +307,11 @@ pub async fn set_ui_zoom(scale: f64) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether the dev build was started with `--review-tips`
+pub async fn review_tips() -> bool {
+    invoke("review_tips", JsValue::NULL).await.as_bool().unwrap_or(false)
+}
+
 /// Set the countdown overlays' redraw rate, 5–30 FPS (persists + applies)
 pub async fn set_overlay_fps(fps: u8) -> Result<(), String> {
     try_invoke("set_overlay_fps", build_args("fps", &fps)).await?;

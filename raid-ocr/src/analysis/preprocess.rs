@@ -140,7 +140,7 @@ fn to_gray_suppressing_red(img: &CapturedImage) -> Vec<u8> {
 
 /// Rescale the intensity range so the darkest pixel becomes 0 and the brightest
 /// 255. Raid frames are translucent, so raw crops often occupy a narrow band of
-/// mid greys that thresholding would flatten entirely.
+/// mid grays that thresholding would flatten entirely.
 fn stretch_contrast(gray: &[u8]) -> Vec<u8> {
     let (min, max) = gray.iter().fold((255u8, 0u8), |(lo, hi), &v| (lo.min(v), hi.max(v)));
 
@@ -161,7 +161,7 @@ fn stretch_contrast(gray: &[u8]) -> Vec<u8> {
 /// scalar, so this needs no target features of its own. Takes `src` by value:
 /// the resizer wants an owned buffer, and the caller has no use for it after.
 ///
-/// Three behaviours are the library's rather than ours, recorded here so they
+/// Three behaviors are the library's rather than ours, recorded here so they
 /// are not re-derived from the pixels:
 ///
 /// - The buffer between the horizontal and vertical passes is 8-bit, not

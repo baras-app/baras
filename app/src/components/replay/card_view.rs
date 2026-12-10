@@ -10,7 +10,7 @@ pub struct IconView {
     pub sources: Vec<String>,
     /// Applied by a highlighted entity
     pub from_highlight: bool,
-    /// Applied by the one highlighted in the right column, marked in its colour
+    /// Applied by the one highlighted in the right column, marked in its color
     pub from_right: bool,
     /// Stacks right now; 1 when it does not stack
     pub stacks: u8,
@@ -35,7 +35,7 @@ pub struct CardView {
     pub died_at: Option<f32>,
     /// Index of the targeted entity in the replay data
     pub target: Option<usize>,
-    /// Metres to the target, rounded to a tenth
+    /// Meters to the target, rounded to a tenth
     pub target_distance: Option<f32>,
     pub cast: Option<CastView>,
     /// Ability last used (id, name, whole seconds since), shown while nothing is being cast

@@ -105,6 +105,17 @@ pub struct AbilityData {
     pub off_gcd: bool,
     /// Busy this long after its channel effect is ended early
     pub end_gcd: f64,
+    /// Logged effects whose removal on the caster also ends the channel early, when the channel's own
+    /// effect is not removed in the log (Monolith's rift: Taunt Immunity is dispelled at the channel's
+    /// end; Apex Vanguard's Voltinator barrier, one id per tier). One id or a list
+    #[serde(deserialize_with = "one_or_many")]
+    pub end_effect: Vec<i64>,
+    /// A logged cast inside its channel means the channel failed: its cooldown never starts and it is
+    /// ready again this many seconds after its start (Huntmaster's Powershot Volley: 6.5)
+    pub retry: Option<f64>,
+    /// Its cooldown is granted from an effect on its target: the target dying before the channel
+    /// lands fails it like a logged failure (Huntmaster's Penetrating Shot). Needs `retry`
+    pub fails_on_target_death: bool,
     pub min_range: f64,
     /// Aimed at an object or ally the script provides: predicted, never pushes
     pub needs_target: bool,
@@ -136,6 +147,9 @@ impl Default for AbilityData {
             gcd_missing: false,
             off_gcd: false,
             end_gcd: 0.0,
+            end_effect: Vec::new(),
+            retry: None,
+            fails_on_target_death: false,
             min_range: 0.0,
             needs_target: false,
             requires: None,
@@ -168,6 +182,20 @@ pub struct TagGate {
 
 fn one() -> u32 {
     1
+}
+
+fn one_or_many<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Vec<i64>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Ids {
+        One(i64),
+        Many(Vec<i64>),
+    }
+    Ok(match Option::<Ids>::deserialize(de)? {
+        Some(Ids::One(id)) => vec![id],
+        Some(Ids::Many(ids)) => ids,
+        None => Vec::new(),
+    })
 }
 
 /// `shared` is null, one timer name, or the list of the ability's timer specs
@@ -241,6 +269,9 @@ pub struct RuleOn {
     pub delay: f64,
     #[serde(default)]
     pub hp: Option<HpTest>,
+    /// `true`: master mode only; `false`: every mode but master (Huntmaster's Holdout exit values)
+    #[serde(default)]
+    pub master: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -291,6 +322,18 @@ pub enum Step {
     /// running cooldown; null = locked until a later step frees it
     Cooldowns {
         cooldowns: std::collections::HashMap<String, Option<f64>>,
+    },
+    /// Cooldown actions that only lengthen: each ability is ready no sooner than this many seconds
+    /// from now, keeping a running cooldown that ends later (Huntmaster's Shot Roll and stage scripts)
+    AtLeast {
+        at_least: std::collections::HashMap<String, f64>,
+    },
+    /// One of these abilities, unknown which, is ready no sooner than this many seconds from now
+    /// (Huntmaster's Shot Roll locks Volley or Scatterblast at random). A cast of one settles it on the
+    /// others; the NPC passing over a ready one for a lower-priority pick settles it on that one.
+    /// Live only: forward play keeps each at its own cooldown
+    OneOf {
+        one_of: std::collections::HashMap<String, f64>,
     },
     /// ModifyCooldown -100%: ready now
     Reset {

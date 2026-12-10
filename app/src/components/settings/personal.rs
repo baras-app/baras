@@ -6,7 +6,8 @@ use crate::components::Slider;
 use crate::types::{PersonalOverlayConfig, PersonalStat};
 
 use super::draft::SettingsDraft;
-use super::widgets::{Check, ColorRow, DynamicBackground, FontScale, Group, ResetRow, Section};
+use super::frame_style::TextColorRow;
+use super::widgets::{Check, ColorRow, DynamicBackground, FontScale, Group, Override, ResetRow, Section};
 
 #[component]
 pub fn PersonalTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -106,8 +107,16 @@ pub fn PersonalTab(draft: SettingsDraft, actions: Element) -> Element {
             }
             Section { group: Group::Text,
                 FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.personal_overlay.font_scale = v) }
-                ColorRow { label: "Value Font Color", value: cfg.font_color, on_change: move |v| draft.edit(|s| s.personal_overlay.font_color = v) }
-                ColorRow { label: "Label Font Color", value: cfg.label_color, on_change: move |v| draft.edit(|s| s.personal_overlay.label_color = v) }
+                TextColorRow { draft, overlay: "personal", label: "Value Font Color" }
+                Override {
+                    custom: cfg.label_color.is_some(),
+                    on_reset: move |_| draft.edit(|s| s.personal_overlay.label_color = None),
+                    ColorRow {
+                        label: "Label Font Color",
+                        value: cfg.label_color.unwrap_or(s.frame_style_for("personal").text_color),
+                        on_change: move |v| draft.edit(|s| s.personal_overlay.label_color = Some(v)),
+                    }
+                }
                 Check { label: "Auto-color Values", checked: cfg.auto_color_values, on_change: move |v| draft.edit(|s| s.personal_overlay.auto_color_values = v) }
             }
             ResetRow {

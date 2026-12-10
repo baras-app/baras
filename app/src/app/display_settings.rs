@@ -47,22 +47,37 @@ pub(super) fn DisplaySettingsSection() -> Element {
     });
 
     rsx! {
-        div { class: "settings-section",
+        div { class: "settings-section", "data-tip": "display",
             h4 { "Display" }
 
             // ─── Theme ─────────────────────────────────────────────────────
-            div { class: "setting-row",
+            div { class: "setting-row", "data-tip": "theme",
                 label { "Theme" }
+                div { class: "filter-pills", title: "Switch between dark and light themes (Ctrl+\\)",
+                    for (scheme, light) in theme::SCHEMES {
+                        button {
+                            key: "{scheme}",
+                            class: "seg",
+                            class: if theme_ctl.is_light() == *light { "active" },
+                            onclick: move |_| theme_ctl.set_scheme(*light),
+                            "{scheme}"
+                        }
+                    }
+                }
                 button { class: "btn btn-sm", title: "Previous theme (Ctrl+[)", onclick: move |_| theme_ctl.step(false),
                     i { class: "fa-solid fa-chevron-left" }
                 }
                 select {
                     onchange: move |e| theme_ctl.set(theme::resolve(&e.value())),
                     option { value: theme::AUTO, selected: choice == theme::AUTO, "{theme::AUTO_LABEL}" }
-                    for group in theme::GROUPS {
-                        optgroup { key: "{group}", label: "{group}",
-                            for t in theme::THEMES.iter().filter(|t| t.group == *group) {
-                                option { key: "{t.id}", value: "{t.id}", selected: t.id == choice, "{t.label}" }
+                    for (scheme, light) in theme::SCHEMES {
+                        for group in theme::GROUPS {
+                            if theme::THEMES.iter().any(|t| t.group == *group && t.light == *light) {
+                                optgroup { key: "{scheme}-{group}", label: "{scheme} · {group}",
+                                    for t in theme::THEMES.iter().filter(|t| t.group == *group && t.light == *light) {
+                                        option { key: "{t.id}", value: "{t.id}", selected: t.id == choice, "{t.label}" }
+                                    }
+                                }
                             }
                         }
                     }
@@ -71,9 +86,9 @@ pub(super) fn DisplaySettingsSection() -> Element {
                     i { class: "fa-solid fa-chevron-right" }
                 }
             }
-            p { class: "hint", "Ctrl+] and Ctrl+[ step through themes from any page." }
+            p { class: "hint", "Ctrl+] and Ctrl+[ step through the dark or light themes from any page; Ctrl+\\ switches between dark and light." }
             div { class: "setting-row",
-                label { "Color vision" }
+                label { "Color Vision" }
                 select {
                     onchange: move |e| theme_ctl.set_vision(theme::resolve_vision(&e.value())),
                     for (id, label) in theme::VISIONS {
@@ -86,7 +101,7 @@ pub(super) fn DisplaySettingsSection() -> Element {
             // ─── Size and text ─────────────────────────────────────────────
             // Steps, not a slider: zooming mid-drag would move the slider under the pointer
             div { class: "setting-row",
-                label { title: "Zooms the whole window, like browser zoom, on top of your system scaling. Large scales need a large window.", "UI scale" }
+                label { title: "Zooms the whole window, like browser zoom, on top of your system scaling. Large scales need a large window.", "UI Scale" }
                 select {
                     onchange: move |e| {
                         if let Ok(pct) = e.value().parse::<u16>() {
@@ -99,19 +114,19 @@ pub(super) fn DisplaySettingsSection() -> Element {
                 }
             }
             FontSelect {
-                label: "Interface font",
+                label: "Interface Font",
                 value: s.ui_font.clone(),
                 fonts: fonts(),
                 on_change: move |font: String| display.update(move |d| d.ui_font = font.clone()),
             }
             FontSelect {
-                label: "Numbers font",
+                label: "Numbers Font",
                 value: s.numbers_font.clone(),
                 fonts: fonts(),
                 on_change: move |font: String| display.update(move |d| d.numbers_font = font.clone()),
             }
             div { class: "setting-row",
-                label { "Row density" }
+                label { "Row Density" }
                 for (label, density) in [("Compact", Density::Compact), ("Standard", Density::Standard), ("Comfortable", Density::Comfortable)] {
                     TogglePill {
                         label,
@@ -142,9 +157,21 @@ pub(super) fn DisplaySettingsSection() -> Element {
                         display.update(move |d| d.reduce_motion = on);
                     },
                 }
-                "Reduce motion"
+                "Reduce Motion"
             }
             p { class: "hint", "Turns off animations and transitions. Always on when your system asks for reduced motion." }
+            label { class: "settings-check",
+                input {
+                    r#type: "checkbox",
+                    checked: s.show_tips,
+                    onchange: move |e| {
+                        let on = e.checked();
+                        display.update(move |d| d.show_tips = on);
+                    },
+                }
+                "Tip of the Day"
+            }
+            p { class: "hint", "A short tip about a BARAS feature, once a day when the app starts." }
         }
     }
 }

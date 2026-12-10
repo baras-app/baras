@@ -1,8 +1,7 @@
 //! Notes, combat time, ability cast and operation timer overlays
 
-use crate::appearance::default_font_color;
+use crate::Color;
 use crate::serde_defaults::{default_scaling_factor, default_true};
-use crate::{Color, overlay_colors};
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -16,8 +15,9 @@ pub struct NotesOverlayConfig {
     #[serde(default = "default_notes_font_size")]
     pub font_size: u8,
     /// Font color for notes text
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
+    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
+    #[serde(default, skip_serializing, rename = "font_color")]
+    pub legacy_font_color: Option<Color>,
     #[serde(default)]
     pub dynamic_background: bool,
 }
@@ -30,7 +30,7 @@ impl Default for NotesOverlayConfig {
     fn default() -> Self {
         Self {
             font_size: default_notes_font_size(),
-            font_color: overlay_colors::WHITE,
+            legacy_font_color: None,
             dynamic_background: false,
         }
     }
@@ -50,8 +50,9 @@ pub struct CombatTimeOverlayConfig {
     #[serde(default = "default_scaling_factor")]
     pub font_scale: f32,
     /// Font color (RGBA)
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
+    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
+    #[serde(default, skip_serializing, rename = "font_color")]
+    pub legacy_font_color: Option<Color>,
     /// When true, background shrinks to fit content
     #[serde(default)]
     pub dynamic_background: bool,
@@ -65,7 +66,7 @@ impl Default for CombatTimeOverlayConfig {
         Self {
             show_title: true,
             font_scale: 1.0,
-            font_color: overlay_colors::WHITE,
+            legacy_font_color: None,
             dynamic_background: false,
             clear_after_combat: true,
         }
@@ -92,8 +93,9 @@ pub struct AbilityCastOverlayConfig {
     #[serde(default = "default_scaling_factor")]
     pub font_scale: f32,
     /// Font color (RGBA)
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
+    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
+    #[serde(default, skip_serializing, rename = "font_color")]
+    pub legacy_font_color: Option<Color>,
     /// When true, background shrinks to fit content
     #[serde(default = "default_true")]
     pub dynamic_background: bool,
@@ -119,7 +121,7 @@ impl Default for AbilityCastOverlayConfig {
             prune_secs: default_ability_cast_prune_secs(),
             icon_size: default_ability_cast_icon_size(),
             font_scale: 1.0,
-            font_color: overlay_colors::WHITE,
+            legacy_font_color: None,
             dynamic_background: true,
             stack_from_bottom: false,
         }
@@ -140,8 +142,9 @@ pub struct OperationTimerOverlayConfig {
     #[serde(default = "default_scaling_factor")]
     pub font_scale: f32,
     /// Font color (RGBA)
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
+    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
+    #[serde(default, skip_serializing, rename = "font_color")]
+    pub legacy_font_color: Option<Color>,
     /// When true, background shrinks to fit content
     #[serde(default)]
     pub dynamic_background: bool,
@@ -152,7 +155,7 @@ impl Default for OperationTimerOverlayConfig {
         Self {
             show_title: true,
             font_scale: 1.0,
-            font_color: overlay_colors::WHITE,
+            legacy_font_color: None,
             dynamic_background: false,
         }
     }

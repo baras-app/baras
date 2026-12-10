@@ -1309,7 +1309,10 @@ name = "Ranged Adds"
 trigger = { type = "npc_appears", selector = ["D-13 Corruption Droid"] }
 duration_secs = 60.0
 show_at_secs = 30.0
-cancel_trigger = { type = "boss_hp_below", hp_percent = 35.0, selector = ["Corruptor Zero"] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 35.0, selector = ["Corruptor Zero"] },
+  { type = "phase_entered", phase_id = "cz_transition" },
+] }
 color = [27, 158, 20, 255]
 difficulties = ["veteran", "master"]
 
@@ -1323,7 +1326,10 @@ name = "Melee Adds"
 trigger = { type = "npc_appears", selector = ["D-15 Corruption Droid"] }
 duration_secs = 60.0
 show_at_secs = 30.0
-cancel_trigger = { type = "boss_hp_below", hp_percent = 35.0, selector = ["Corruptor Zero"] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 35.0, selector = ["Corruptor Zero"] },
+  { type = "phase_entered", phase_id = "cz_transition" },
+] }
 color = [27, 158, 20, 255]
 difficulties = ["veteran", "master"]
 
@@ -1360,7 +1366,7 @@ file = "mechanic-sounds/MeleeAdds.mp3"
 # ─── Alerts ──────────────────────────────────────────────────────────────────
 [[boss.timer]]
 id = "corruptor_zero_mine_alert"
-name = "Concussion Mine on you"
+name = "Concussion Mine on You"
 is_alert = true
 alert_text = "Concussion Mine"
 trigger = { type = "effect_applied", effects = [3321882325549324, 3344271990063374, 3367035316732192], target = "local_player" }
@@ -1737,6 +1743,7 @@ difficulties = ["story", "veteran", "master"]
 [[boss.timer]]
 id = "brontes_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 555.0
 show_at_secs = 60.0

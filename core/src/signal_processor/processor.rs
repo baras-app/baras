@@ -1417,6 +1417,17 @@ impl EventProcessor {
                 target_npc_id,
                 timestamp: event.timestamp,
             });
+        } else if matches!(
+            eid,
+            effect_id::FAILEDEFFECT | effect_id::ABILITYINTERRUPT | effect_id::ABILITYCANCEL
+        ) && event.source_entity.entity_type == EntityType::Npc
+        {
+            out.push(GameSignal::AbilityFailed {
+                ability_id: event.action.action_id,
+                source_id: event.source_entity.log_id,
+                source_npc_id: event.source_entity.class_id,
+                timestamp: event.timestamp,
+            });
         }
     }
 

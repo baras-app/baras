@@ -61,13 +61,19 @@ use baras_core::context::{OverlayAppearanceConfig, OverlaySettings};
 /// If the user has saved custom appearance settings, those are returned.
 /// Otherwise, returns the default appearance with the correct bar color for this type.
 pub fn get_appearance_for_type(settings: &OverlaySettings, overlay_type: MetricType) -> OverlayAppearanceConfig {
-    let key = overlay_type.config_key();
-    let mut appearance = match settings.appearances.get(key) {
-        Some(saved) => saved.clone(),
-        // No saved appearance - use type-specific default
-        None => overlay_type.default_appearance(),
-    };
-    // The overlay only ever sees the resolved spacing and radius
+    resolved_appearance(settings, overlay_type.config_key(), || {
+        overlay_type.default_appearance()
+    })
+}
+
+/// An overlay's metric appearance with spacing and radius resolved: the
+/// overlay only ever sees those, not whether they follow the global value
+pub fn resolved_appearance(
+    settings: &OverlaySettings,
+    key: &str,
+    default: impl FnOnce() -> OverlayAppearanceConfig,
+) -> OverlayAppearanceConfig {
+    let mut appearance = settings.appearances.get(key).cloned().unwrap_or_else(default);
     appearance.bar_gap.get_or_insert(settings.metric_bar_gap);
     appearance.bar_radius.get_or_insert(settings.metric_bar_radius);
     appearance

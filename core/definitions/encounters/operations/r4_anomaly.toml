@@ -1817,6 +1817,7 @@ conditions = [
 [[boss.timer]]
 id = "dominique_targeted_by_reaper"
 name = "Reaper's Mark"
+icon_ability_id = 4479543515545907
 duration_secs = 15.0
 is_alert = true
 color = [0, 255, 238, 255]

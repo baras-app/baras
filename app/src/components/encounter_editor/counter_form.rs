@@ -86,7 +86,7 @@ pub(super) fn CounterEditForm(
                         Field {
                             label: "Type",
                             help: "Triggered: game events raise, lower and reset the counter. Effect stacks: the counter follows the stack count of a game effect.",
-                            for (label, on) in [("Triggered", false), ("Effect stacks", true)] {
+                            for (label, on) in [("Triggered", false), ("Effect Stacks", true)] {
                                 TogglePill {
                                     label,
                                     active: stacks == on,
@@ -131,7 +131,7 @@ pub(super) fn CounterEditForm(
                                 }
                                 if had_set_value || draft().set_value.is_some() {
                                     CheckField {
-                                        label: "Set to a fixed value",
+                                        label: "Set to a Fixed Value",
                                         help: "Set to a specific value on trigger instead of incrementing by 1",
                                         checked: draft().set_value.is_some(),
                                         on_change: move |on: bool| draft.write().set_value = on.then_some(1),

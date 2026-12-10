@@ -32,6 +32,10 @@ pub struct ReactiveTracker {
     just_cast: Option<i64>,
     /// NPC deaths this combat (class id, secs): an NPC seen later may start its clocks from them
     deaths: Vec<(i64, f64)>,
+    /// Tracked NPC entity → who it targets now, and who it targeted at its last cast or turned to since
+    /// (a shot aimed off the current target shows as a target switch into its channel)
+    targets: HashMap<i64, i64>,
+    cast_targets: HashMap<i64, Vec<i64>>,
 }
 
 impl ReactiveTracker {
@@ -45,6 +49,8 @@ impl ReactiveTracker {
             combat_start: None,
             just_cast: None,
             deaths: Vec::new(),
+            targets: HashMap::new(),
+            cast_targets: HashMap::new(),
         })
     }
 
@@ -59,6 +65,8 @@ impl ReactiveTracker {
         self.combat_start = None;
         self.just_cast = None;
         self.deaths.clear();
+        self.targets.clear();
+        self.cast_targets.clear();
     }
 
     /// The NPC's model, started at `start` (its first line in the combat) when new
@@ -100,8 +108,39 @@ impl ReactiveTracker {
                 };
                 model.on_cast(secs(timestamp), *ability_id, hp);
                 self.just_cast = Some(*ability_id);
+                let cast_targets = self.cast_targets.entry(*source_id).or_default();
+                cast_targets.clear();
+                cast_targets.extend(self.targets.get(source_id));
                 true
             }
+            GameSignal::TargetChanged {
+                source_id,
+                source_npc_id,
+                target_id,
+                ..
+            } => {
+                if self.models.contains_key(source_npc_id) {
+                    self.targets.insert(*source_id, *target_id);
+                    if let Some(cast_targets) = self.cast_targets.get_mut(source_id)
+                        && !cast_targets.contains(target_id)
+                    {
+                        cast_targets.push(*target_id);
+                    }
+                }
+                false
+            }
+            GameSignal::TargetCleared { source_id, .. } => {
+                self.targets.remove(source_id);
+                false
+            }
+            GameSignal::AbilityFailed {
+                ability_id,
+                source_id,
+                source_npc_id,
+                timestamp,
+            } => self
+                .instance(*source_id, *source_npc_id, master, 0.0)
+                .is_some_and(|model| model.on_failed(secs(timestamp), *ability_id)),
             GameSignal::EffectApplied {
                 effect_id,
                 target_id,
@@ -148,6 +187,22 @@ impl ReactiveTracker {
                     self.deaths.push((*npc_id, t));
                 }
                 if self.instances.remove(entity_id).is_some() {
+                    self.targets.remove(entity_id);
+                    self.cast_targets.remove(entity_id);
+                    return true;
+                }
+                // the target of a channel died: the channel fails where its cooldown hangs on the target
+                let mut failed = false;
+                for (entity, model) in &mut self.instances {
+                    if self
+                        .cast_targets
+                        .get(entity)
+                        .is_some_and(|targets| targets.contains(entity_id))
+                    {
+                        failed |= model.on_target_death(t);
+                    }
+                }
+                if failed {
                     return true;
                 }
                 // an add's death can fire a rule on a tracked NPC

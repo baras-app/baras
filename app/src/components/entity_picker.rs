@@ -39,7 +39,7 @@ pub fn EntityPicker(
     }
     rows.sort_by(|a, b| b.2.total_cmp(&a.2));
 
-    let label = selected.clone().unwrap_or_else(|| "All sources".to_string());
+    let label = selected.clone().unwrap_or_else(|| "All Sources".to_string());
     let selected_icon = selected.as_deref().and_then(icon_for);
 
     rsx! {

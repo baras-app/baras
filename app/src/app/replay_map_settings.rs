@@ -30,7 +30,7 @@ pub(super) fn ReplayMapSettings() -> Element {
                         save_setting("settings", move |cfg| cfg.replay_map_downloads = checked);
                     }
                 }
-                "Download replay maps"
+                "Download Replay Maps"
             }
             p { class: "hint",
                 "Map images come from GitHub the first time a fight in an operation is replayed (1–5 MB per operation)."

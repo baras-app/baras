@@ -13,7 +13,7 @@ pub fn Help(text: &'static str) -> Element {
 }
 
 /// Label column + control column. `top` pins the label to the first line of a
-/// tall control (trigger editors, chip lists); `muted` greys the label; `mark`
+/// tall control (trigger editors, chip lists); `muted` grays the label; `mark`
 /// goes after the label (a timer's preference marker).
 #[component]
 pub fn Field(

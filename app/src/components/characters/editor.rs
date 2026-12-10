@@ -19,9 +19,9 @@ use super::lockouts::{tier_short, until};
 const SERVER_OPTIONS: &str = "character-server-options";
 const OPERATION_OPTIONS: &str = "character-operation-options";
 const TIERS: &[(&str, &str)] = &[
-    ("Story", "Story mode"),
-    ("Veteran", "Veteran mode"),
-    ("Master", "Master mode"),
+    ("Story", "Story Mode"),
+    ("Veteran", "Veteran Mode"),
+    ("Master", "Master Mode"),
 ];
 
 /// What the editor opens on: a saved or discovered row, or nothing (new)
@@ -114,7 +114,7 @@ pub fn CharacterEditor(
                     on_saved.call(());
                     on_close.call(());
                 }
-                Err(e) => toast.show(format!("Could not save character: {e}"), ToastSeverity::Normal),
+                Err(e) => toast.show(format!("Failed to save the character: {e}"), ToastSeverity::Normal),
             }
         });
     };
@@ -142,7 +142,7 @@ pub fn CharacterEditor(
                         on_saved.call(());
                         on_close.call(());
                     }
-                    _ => toast.show("Could not save the lockout", ToastSeverity::Normal),
+                    _ => toast.show("Failed to save the lockout", ToastSeverity::Normal),
                 }
             });
         }
@@ -159,7 +159,7 @@ pub fn CharacterEditor(
         div { class: "modal-overlay", onclick: move |_| on_close.call(()),
             div { class: "modal-content character-editor", onclick: move |e| e.stop_propagation(),
                 div { class: "modal-header",
-                    h3 { if is_new { "Add character" } else { "Edit character" } }
+                    h3 { if is_new { "Add Character" } else { "Edit Character" } }
                     button { title: "Close", class: "btn btn-xs btn-ghost", onclick: move |_| on_close.call(()), i { class: "fa-solid fa-xmark" } }
                 }
                 div { class: "character-form",
@@ -176,7 +176,7 @@ pub fn CharacterEditor(
                         label { "Faction" }
                         select {
                             onchange: move |e| faction.set(match e.value().as_str() { "republic" => Some(Faction::Republic), "empire" => Some(Faction::Empire), _ => None }),
-                            option { value: "", selected: matches!(*faction.read(), None | Some(Faction::Unknown)), "Not set" }
+                            option { value: "", selected: matches!(*faction.read(), None | Some(Faction::Unknown)), "Not Set" }
                             option { value: "republic", selected: *faction.read() == Some(Faction::Republic), "Republic" }
                             option { value: "empire", selected: *faction.read() == Some(Faction::Empire), "Empire" }
                         }
@@ -186,7 +186,7 @@ pub fn CharacterEditor(
                         input { r#type: "text", value: "{rec.read().guild}", oninput: move |e| rec.write().guild = e.value() }
                     }
                     div { class: "form-row span-2",
-                        label { "Combat styles" span { class: "hint", " · leave empty to follow your logs" } }
+                        label { "Combat Styles" span { class: "hint", " · leave empty to follow your logs" } }
                         div { class: "character-slots",
                             for i in 0..2usize {
                                 select { onchange: move |e| set_slot(&mut rec.write().classes, i, e.value()),
@@ -198,7 +198,7 @@ pub fn CharacterEditor(
                     }
                     if !styles.is_empty() {
                         div { class: "form-row span-2",
-                            label { "Disciplines geared" }
+                            label { "Disciplines Geared" }
                             div { class: "char-icons",
                                 for style in styles.iter() {
                                     span { class: "char-gear-group", key: "{style}",
@@ -229,7 +229,7 @@ pub fn CharacterEditor(
                         }
                     }
                     div { class: "form-row span-2",
-                        label { "Crew skills" }
+                        label { "Crew Skills" }
                         div { class: "character-slots",
                             for i in 0..3usize {
                                 select { onchange: move |e| set_slot(&mut rec.write().crew_skills, i, e.value()),
@@ -281,7 +281,7 @@ pub fn CharacterEditor(
                     }
                     if !is_new {
                         div { class: "form-row span-2 character-locks",
-                            label { "Manual lockouts" span { class: "hint", " · for kills made without logging" } }
+                            label { "Manual Lockouts" span { class: "hint", " · for kills made without logging" } }
                             for l in manual.iter() {
                                 {
                                     let (op, tier, key) = (l.operation.clone(), l.tier.clone(), target.previous_key.clone().unwrap_or_default());
@@ -311,7 +311,7 @@ pub fn CharacterEditor(
                                 select { onchange: move |e| lock_tier.set(e.value()),
                                     for (t, label) in TIERS.iter() { option { value: "{t}", selected: *lock_tier.read() == *t, "{label}" } }
                                 }
-                                button { class: "btn btn-xs", onclick: add_lock, i { class: "fa-solid fa-lock" } " Mark locked" }
+                                button { class: "btn btn-xs", onclick: add_lock, i { class: "fa-solid fa-lock" } " Mark Locked" }
                             }
                         }
                     }

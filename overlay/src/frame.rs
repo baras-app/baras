@@ -14,7 +14,8 @@ use crate::platform::{OverlayConfig, PlatformError, RESIZE_EDGE_SIZE};
 use crate::renderer::CornerRadii;
 use crate::stepper::{StepRequest, Stepper, StepperId, StepperLayout};
 use crate::widgets::colors;
-use baras_types::frame_style::{FrameStyle, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
+use crate::widgets::{darken_color, lighten_color};
+use baras_types::frame_style::{FrameStyle, MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
 use std::time::{Duration, Instant};
 use tiny_skia::Color;
 
@@ -43,7 +44,7 @@ pub struct OverlayFrame {
     stepper_layout: Option<StepperLayout>,
     /// Whether the frame set the interactive region for the steppers
     stepper_region: bool,
-    /// Steppers sit bottom-centre instead of bottom-left
+    /// Steppers sit bottom-center instead of bottom-left
     steppers_centered: bool,
     pending_steps: Vec<StepRequest>,
     /// A held stepper button and when it next repeats
@@ -90,7 +91,7 @@ impl OverlayFrame {
         self.alpha_override = Some(alpha);
     }
 
-    /// Set the background colour, border and corner radius
+    /// Set the background color, border and corner radius
     pub fn set_style(&mut self, style: FrameStyle) {
         self.style = style;
     }
@@ -119,7 +120,7 @@ impl OverlayFrame {
     // Scaling
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// The overlay's background colour, before the move-mode or opacity alpha
+    /// The overlay's background color, before the move-mode or opacity alpha
     pub(crate) fn background_color(&self) -> [u8; 4] {
         self.style.background_color
     }
@@ -127,6 +128,29 @@ impl OverlayFrame {
     /// Corner radius of the window background, scaled
     pub(crate) fn corner_radius(&self) -> f32 {
         self.scaled(self.style.corner_radius.clamp(0.0, MAX_CORNER_RADIUS))
+    }
+
+    /// The resolved style this frame draws with
+    pub fn style(&self) -> &FrameStyle {
+        &self.style
+    }
+
+    /// Color of plain overlay text
+    pub fn text_color(&self) -> Color {
+        let [r, g, b, a] = self.style.text_color;
+        Color::from_rgba8(r, g, b, a)
+    }
+
+    /// Fill color that replaces every bar's own, if set
+    pub fn bar_color(&self) -> Option<Color> {
+        self.style.bar_color.map(|[r, g, b, a]| Color::from_rgba8(r, g, b, a))
+    }
+
+    /// Width and color of the outline drawn around bars, if any
+    pub fn bar_outline(&self) -> Option<(f32, Color)> {
+        let width = self.style.bar_outline.clamp(0.0, MAX_BORDER_WIDTH);
+        let [r, g, b, a] = self.style.border_color;
+        (width > 0.0).then(|| (width, Color::from_rgba8(r, g, b, a)))
     }
 
     /// Corner radius of bars inside the overlay, at base size (unscaled)
@@ -150,7 +174,7 @@ impl OverlayFrame {
         }
     }
 
-    /// Put the steppers at the bottom centre, keeping the corners free
+    /// Put the steppers at the bottom center, keeping the corners free
     pub fn set_steppers_centered(&mut self, centered: bool) {
         self.steppers_centered = centered;
         self.stepper_layout = None;
@@ -262,8 +286,23 @@ impl OverlayFrame {
         if alpha > 0 {
             let [r, g, b, _] = style.background_color;
             let bg_color = Color::from_rgba8(r, g, b, alpha);
-            self.window
-                .fill_rounded_rect(0.0, bg_y, width, bg_height, corner_radius, bg_color);
+            let shade = style.background_gradient.clamp(0.0, 1.0);
+            if shade > 0.0 {
+                self.window.fill_rounded_rect_gradient(
+                    0.0,
+                    bg_y,
+                    width,
+                    bg_height,
+                    corner_radius,
+                    (0.0, bg_y),
+                    (0.0, bg_y + bg_height),
+                    lighten_color(bg_color, shade * 0.3),
+                    darken_color(bg_color, shade * 0.6),
+                );
+            } else {
+                self.window
+                    .fill_rounded_rect(0.0, bg_y, width, bg_height, corner_radius, bg_color);
+            }
         }
 
         // User border follows the background rect; move mode draws its own below
@@ -280,6 +319,29 @@ impl OverlayFrame {
                 border,
                 Color::from_rgba8(r, g, b, a),
             );
+        }
+
+        // Glow fading inward from the border, one pixel ring at a time
+        let glow = style.border_glow.clamp(0.0, MAX_BORDER_GLOW).round() as u32;
+        if !in_move_mode && glow > 0 {
+            let [r, g, b, a] = style.border_color;
+            for i in 0..glow {
+                let falloff = 1.0 - i as f32 / glow as f32;
+                let ring_alpha = (f32::from(a) * 0.35 * falloff * falloff).round() as u8;
+                let inset = border + i as f32 + 0.5;
+                if ring_alpha == 0 || bg_height <= inset * 2.0 {
+                    break;
+                }
+                self.window.stroke_rounded_rect(
+                    inset,
+                    bg_y + inset,
+                    width - inset * 2.0,
+                    bg_height - inset * 2.0,
+                    (corner_radius - inset).max(0.0),
+                    1.0,
+                    Color::from_rgba8(r, g, b, ring_alpha),
+                );
+            }
         }
 
         // Draw border only in move mode (interactive AND drag enabled)
@@ -668,9 +730,9 @@ impl OverlayFrame {
             .fill_corner_rounded_rect(x, y, w, h, radii, self.fade(color));
     }
 
-    /// Draw a filled rounded rectangle with a horizontal linear gradient
-    /// fading `start_color` to `end_color`. `grad_x0`/`grad_x1` set the
-    /// gradient span independently of the rect bounds.
+    /// Draw a filled rounded rectangle with a linear gradient fading
+    /// `start_color` to `end_color` from `grad_from` to `grad_to`, which are
+    /// independent of the rect bounds.
     pub fn fill_rounded_rect_gradient(
         &mut self,
         x: f32,
@@ -678,14 +740,14 @@ impl OverlayFrame {
         w: f32,
         h: f32,
         radius: f32,
-        grad_x0: f32,
-        grad_x1: f32,
+        grad_from: (f32, f32),
+        grad_to: (f32, f32),
         start_color: Color,
         end_color: Color,
     ) {
         let (start_color, end_color) = (self.fade(start_color), self.fade(end_color));
         self.window
-            .fill_rounded_rect_gradient(x, y, w, h, radius, grad_x0, grad_x1, start_color, end_color);
+            .fill_rounded_rect_gradient(x, y, w, h, radius, grad_from, grad_to, start_color, end_color);
     }
 
     /// Draw a rounded rectangle outline

@@ -35,7 +35,7 @@ pub struct TimerEntry {
     pub upcoming: bool,
     /// Shaded "could land now" zone before the zero, in seconds (0 = none)
     pub window_secs: f32,
-    /// Cancelled: the slot shows an X for one GCD
+    /// Canceled: the slot shows an X for one GCD
     pub dropped: bool,
     /// Bars with the same nonzero id are equal-priority abilities ready for the same boss turn (a
     /// random pick decides): they stay together inside one outline, on one countdown
@@ -106,11 +106,11 @@ const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
 /// Gap between a shared slot's bars and the outline around them
 const GROUP_PAD: f32 = 1.0;
-/// A tie block: a thin outline in the overlay's text colour, with the outlines of the rows inside faded
+/// A tie block: a thin outline in the overlay's text color, with the outlines of the rows inside faded
 const BLOCK_BORDER_WIDTH: f32 = 1.0;
 /// The block outline stays quiet: the countdown tab carries the block
 const BLOCK_OUTLINE_OPACITY: f32 = 0.4;
-/// The countdown tab: the text colour darkened to a muted grey, so a block never outshines other bars
+/// The countdown tab: the text color darkened to a muted gray, so a block never outshines other bars
 const BLOCK_TAB_DARKEN: f32 = 0.4;
 const BLOCK_INNER_OPACITY: f32 = 0.2;
 /// An unsorted list has no blocks (their bars are not together): every bar keeps its own countdown
@@ -132,7 +132,7 @@ const FLASH_LIGHTEN: f32 = 0.7;
 /// Above this perceived brightness (0-1) a bar is light, and its window outline turns dark
 const LIGHT_BAR: f32 = 0.6;
 
-/// The window outline: the text colour on dark and mid bars, black on light ones
+/// The window outline: the text color on dark and mid bars, black on light ones
 fn window_outline(bar: tiny_skia::Color, text: tiny_skia::Color) -> tiny_skia::Color {
     let brightness = 0.299 * bar.red() + 0.587 * bar.green() + 0.114 * bar.blue();
     if brightness > LIGHT_BAR {
@@ -142,7 +142,7 @@ fn window_outline(bar: tiny_skia::Color, text: tiny_skia::Color) -> tiny_skia::C
     }
 }
 
-/// A cancelled bar: how much it is darkened, and its text's opacity
+/// A canceled bar: how much it is darkened, and its text's opacity
 const DROPPED_DARKEN: f32 = 0.55;
 const DROPPED_TEXT_ALPHA: f32 = 0.55;
 
@@ -306,7 +306,7 @@ impl TimerOverlay {
         let font_scale = self.config.font_scale.clamp(0.3, 3.0);
         let font_size = self.frame.scaled(BASE_FONT_SIZE * font_scale);
 
-        let font_color = color_from_rgba(self.config.font_color);
+        let font_color = self.frame.text_color();
 
         // Sort entries soonest-first so max_display retains the most urgent
         // timers; rendering order is reversed below when stacking from bottom.

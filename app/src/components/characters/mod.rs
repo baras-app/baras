@@ -166,7 +166,7 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
         spawn(async move {
             match api::toggle_geared(&key, &name).await {
                 Ok(true) => roster.restart(),
-                _ => toast.show("Could not save the character", ToastSeverity::Normal),
+                _ => toast.show("Failed to save the character", ToastSeverity::Normal),
             }
         });
     };
@@ -197,14 +197,14 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
                     oninput: move |e| search.set(e.value()),
                 }
                 MultiSelect {
-                    any_label: "All servers",
+                    any_label: "All Servers",
                     noun: "servers",
                     entries: plain_entries(&data.servers),
                     picked: f.servers.clone(),
                     on_change: move |v| filter.write().servers = v,
                 }
                 MultiSelect {
-                    any_label: "Any class",
+                    any_label: "Any Class",
                     noun: "classes",
                     title: "Mirror classes count as one",
                     entries: class_entries(data.rows.iter().flat_map(|r| r.classes.iter().map(|c| c.name.as_str()))),
@@ -212,7 +212,7 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
                     on_change: move |v| filter.write().classes = v,
                 }
                 MultiSelect {
-                    any_label: "Any geared discipline",
+                    any_label: "Any Geared Discipline",
                     noun: "disciplines",
                     title: "Characters geared for it; mirror disciplines count as one",
                     entries: discipline_entries(
@@ -222,14 +222,14 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
                     on_change: move |v| filter.write().geared = v,
                 }
                 MultiSelect {
-                    any_label: "Any geared role",
+                    any_label: "Any Geared Role",
                     noun: "roles",
                     entries: entries(&[("Tank", "Tank"), ("Healer", "Healer"), ("Dps", "DPS")]),
                     picked: f.roles.clone(),
                     on_change: move |v| filter.write().roles = v,
                 }
                 MultiSelect {
-                    any_label: "Both factions",
+                    any_label: "Both Factions",
                     noun: "factions",
                     entries: entries(&[("Republic", "Republic"), ("Empire", "Empire")]),
                     picked: f.factions.clone(),
@@ -247,7 +247,7 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
                     class: "btn btn-xs characters-add",
                     onclick: move |_| editing.set(Some(EditTarget { record: CharacterRecord::default(), previous_key: None, lockouts: Vec::new(), timers: Vec::new(), classes: Vec::new() })),
                     i { class: "fa-solid fa-plus" }
-                    " Add character"
+                    " Add Character"
                 }
             }
             div { class: "characters-summary",
@@ -257,11 +257,11 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
                         div { class: "v", "{total}" }
                     }
                     div { class: "history-card", title: "Veteran and Master lockouts clear on Tuesday at the reset hour",
-                        div { class: "k", "Weekly reset" }
+                        div { class: "k", "Weekly Reset" }
                         div { class: "v small", {until(data.next_weekly_reset_ms)} }
                     }
                     div { class: "history-card", title: "Story lockouts clear every day at the reset hour",
-                        div { class: "k", "Daily reset" }
+                        div { class: "k", "Daily Reset" }
                         div { class: "v small", {until(data.next_daily_reset_ms)} }
                     }
                 }

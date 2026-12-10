@@ -174,7 +174,7 @@ pub struct MetricOverlay {
     gradient_intensity: f32,
     /// Global dynamic background setting for metrics
     dynamic_background: bool,
-    /// Show grey background bar behind each player's fill bar
+    /// Show gray background bar behind each player's fill bar
     show_background_bar: bool,
     /// Use European number formatting (swap `.` and `,`)
     european_number_format: bool,
@@ -383,7 +383,7 @@ impl MetricOverlay {
         let min_bar_height = MIN_BAR_HEIGHT_ABSOLUTE;
 
         // Get colors from config
-        let font_color = color_from_rgba(self.appearance.font_color);
+        let font_color = self.frame.text_color();
         let bar_color = color_from_rgba(self.appearance.bar_color);
 
         // Columns showing totals are suppressed during warzones

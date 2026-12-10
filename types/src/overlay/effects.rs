@@ -1,9 +1,8 @@
 //! Effects A/B, cooldown tracker and DOT tracker overlays
 
-use crate::appearance::default_font_color;
+use crate::Color;
 use crate::overlay::timers::default_overlay_border_color;
 use crate::serde_defaults::{default_scaling_factor, default_true};
-use crate::{Color, overlay_colors};
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -176,8 +175,9 @@ pub struct DotTrackerConfig {
     #[serde(default = "default_small_icon")]
     pub icon_size: u8,
     /// Font color for target names
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
+    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
+    #[serde(default, skip_serializing, rename = "font_color")]
+    pub legacy_font_color: Option<Color>,
     /// Show DOT names in bar labels (bar layout only)
     #[serde(default)]
     pub show_effect_names: bool,
@@ -230,7 +230,7 @@ impl Default for DotTrackerConfig {
         Self {
             max_targets: 6,
             icon_size: 20,
-            font_color: overlay_colors::WHITE,
+            legacy_font_color: None,
             show_effect_names: false,
             show_source_name: false,
             show_header: false,

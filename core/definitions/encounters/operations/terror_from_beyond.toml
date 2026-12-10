@@ -65,6 +65,7 @@ aggregation = "max"
 [[boss.timer]]
 id = "writhing_horror_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 duration_secs = 345.0
 color = [200, 0, 0, 255]
 difficulties = ["veteran", "master"]
@@ -286,6 +287,7 @@ trigger = { type = "entity_death", selector = ["Ciphas"] }
 [[boss.timer]]
 id = "dg_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 trigger = { type = "combat_start" }
 duration_secs = 440.0
 color = [200, 0, 0, 255]
@@ -603,6 +605,7 @@ effects = [3014530170880000, 3021629751820288]
 [[boss.timer]]
 id = "dg_leech_mark_off"
 name = "Leech"
+icon_ability_id = 3014530170880000
 trigger = { type = "effect_removed", effects = [3014543055781888, 3021651226656768] }
 conditions = [{ type = "timer_time_remaining", timer_id = "dg_leech", operator = "gte", value = 3.0 }]
 moves_timer = ["dg_leech"]
@@ -784,7 +787,7 @@ difficulties = ["veteran", "master"]
 
 [[boss.timer]]
 id = "op_ix_core_under_10"
-name = "Core under 10%"
+name = "Core Under 10%"
 alert_text = "Core Sub-10%"
 is_alert = true
 color = [255, 128, 0, 255]
@@ -830,7 +833,7 @@ trigger = { type = "any_of", conditions = [
   ] },
 ] }
 is_alert = true
-alert_text = "Adds Incoming!"
+alert_text = "Adds Incoming"
 difficulties = ["veteran", "master"]
 
 [boss.timer.audio]
@@ -886,6 +889,7 @@ file = "mechanic-sounds/Adds.mp3"
 [[boss.timer]]
 id = "op_ix_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 duration_secs = 360.0
 color = [200, 0, 0, 255]
 show_at_secs = 60.0
@@ -1129,7 +1133,7 @@ id = "kephess_cascade_jump"
 name = "Cascade Jump"
 trigger = { type = "phase_entered", phase_id = "kephess_cascade" }
 is_alert = true
-alert_text = "Cascade Jump!"
+alert_text = "Cascade Jump"
 color = [219, 29, 28, 255]
 difficulties = ["veteran", "master"]
 
@@ -1203,7 +1207,7 @@ file = "mechanic-sounds/Nanites.mp3"
 id = "kephess_jump_mm"
 name = "Jump"
 is_alert = true
-alert_text = "Jump!"
+alert_text = "Jump"
 color = [220, 34, 26, 255]
 difficulties = ["master"]
 trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 1 }
@@ -1216,7 +1220,7 @@ file = "mechanic-sounds/Jump.mp3"
 id = "kephess_jump_vm"
 name = "Jump"
 is_alert = true
-alert_text = "Jump!"
+alert_text = "Jump"
 color = [220, 34, 26, 255]
 difficulties = ["veteran"]
 trigger = { type = "any_of", conditions = [
@@ -1263,7 +1267,7 @@ name = "Radioactive Emission"
 display_text = "Radioactive"
 duration_secs = 3.0
 color = [150, 210, 60, 255]
-icon_ability_id = 2965984155533312
+icon_ability_id = 3012752054419456
 difficulties = ["veteran", "master"]
 trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 2 }
 
@@ -1272,6 +1276,7 @@ trigger = { type = "counter_reaches", counter_id = "nanites_count", value = 2 }
 [[boss.timer]]
 id = "kephess_targeted"
 name = "Targeted by Boss"
+icon_ability_id = 3012687629910274
 trigger = { type = "effect_applied", effects = [
   3012687629910274,
   2953674779263239,
@@ -1279,7 +1284,7 @@ trigger = { type = "effect_applied", effects = [
   3012696219844866,
 ], target = "local_player" }
 is_alert = true
-alert_text = "Targeted by boss!"
+alert_text = "Targeted by Boss"
 color = [217, 76, 30, 255]
 
 [[boss.timer]]
@@ -1296,7 +1301,7 @@ trigger = { type = "ability_cast", abilities = [3012674745008128, 30126833349427
 id = "kephess_sphere_target"
 name = "Targeted by Sphere"
 is_alert = true
-alert_text = "Targeted by sphere!"
+alert_text = "Targeted by Sphere"
 icon_ability_id = 3012825068863746
 color = [195, 30, 222, 255]
 
@@ -1317,7 +1322,7 @@ trigger = { type = "effect_removed", effects = [
   3012601730564367,
 ], target = "local_player" }
 is_alert = true
-alert_text = "Nanites dropped!"
+alert_text = "Nanites Dropped"
 color = [34, 190, 28, 255]
 icon_ability_id = 3012588845662208
 difficulties = ["veteran", "master"]
@@ -1898,6 +1903,7 @@ file = "mechanic-sounds/Slam.mp3"
 [[boss.timer]]
 id = "tfb_faded_reality"
 name = "Tantrum"
+icon_ability_id = 3041227687592193
 is_alert = true
 alert_text = "Tantrum"
 color = [220, 26, 26, 255]
@@ -2095,6 +2101,7 @@ file = "mechanic-sounds/Slam.mp3"
 [[boss.timer]]
 id = "tfb_enrage"
 name = "Enrage"
+icon_ability_id = 2698025440903168
 duration_secs = 540.0
 color = [200, 0, 0, 255]
 show_at_secs = 60.0
@@ -2121,6 +2128,7 @@ is_kill_target = true
 [[boss.timer]]
 id = "dreadful_awakening"
 name = "Dreadful Awakening"
+icon_ability_id = 3072834351923200
 duration_secs = 35.0
 trigger = { type = "any_of", conditions = [
   { type = "combat_start" },

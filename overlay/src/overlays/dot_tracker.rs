@@ -389,7 +389,7 @@ impl DotTrackerOverlay {
         // Render header if enabled
         if self.config.show_header {
             let content_width = self.frame.width() as f32 - 2.0 * padding;
-            Header::new("DOT Tracker").with_color(colors::white()).render(
+            Header::new("DOT Tracker").with_color(self.frame.text_color()).render(
                 &mut self.frame,
                 padding,
                 header_y,
@@ -432,7 +432,7 @@ impl DotTrackerOverlay {
                         x,
                         text_start_y + i as f32 * line_height,
                         font_size,
-                        colors::white(),
+                        self.frame.text_color(),
                         false,
                     );
                     break;
@@ -443,7 +443,7 @@ impl DotTrackerOverlay {
                     x,
                     text_start_y + i as f32 * line_height,
                     font_size,
-                    colors::white(),
+                    self.frame.text_color(),
                     false,
                 );
             }
@@ -634,7 +634,7 @@ impl DotTrackerOverlay {
         }
 
         if self.config.show_header {
-            Header::new("DOT Tracker").with_color(colors::white()).render(
+            Header::new("DOT Tracker").with_color(self.frame.text_color()).render(
                 &mut self.frame,
                 padding,
                 header_y,
@@ -662,7 +662,7 @@ impl DotTrackerOverlay {
                 padding,
                 y + name_font_size,
                 name_font_size,
-                colors::white(),
+                self.frame.text_color(),
             );
             y += name_line_height;
 
@@ -682,7 +682,7 @@ impl DotTrackerOverlay {
                 let mut bar = ProgressBar::new(&label, dot.progress())
                     .with_fill_color(color_from_rgba(dot.color))
                     .with_bg_color(colors::dps_bar_bg())
-                    .with_text_color(colors::white())
+                    .with_text_color(self.frame.text_color())
                     .with_bold_text()
                     .with_gradient(self.config.bar_gradient)
                     .with_text_glow();

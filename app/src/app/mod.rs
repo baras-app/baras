@@ -12,7 +12,7 @@ use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{
     AlacrityPill, BossNotesMenu, CharactersPanel, ContributorsModal, DataExplorerPanel, EffectEditorPanel,
     EncounterEditorPanel, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayToggle, ParselyUploadModal,
-    SessionStatusChip, SettingsPanel, SettingsSection, ToastFrame, ToastSeverity, use_file_opener_provider,
+    SessionStatusChip, SettingsPanel, SettingsSection, TipCard, ToastFrame, ToastSeverity, use_file_opener_provider,
     use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard, use_toast, use_toast_provider,
 };
 use crate::types::{
@@ -95,7 +95,9 @@ pub fn App() -> Element {
     let mut is_watching = use_signal(|| false);
     // Root-owned: the file opener's `spawn_forever` task writes it
     let mut is_live_tailing = use_hook(|| Signal::new_in_scope(true, ScopeId::ROOT));
-    let opener = use_file_opener_provider(is_live_tailing);
+    // UI Session State - unified state that persists across tab switches
+    let mut ui_state = use_signal(UiSessionState::default);
+    let opener = use_file_opener_provider(is_live_tailing, ui_state);
     let mut session_info = use_signal(|| None::<SessionInfo>);
     let mut session_ended = use_signal(|| false); // True when player logged out but data preserved
 
@@ -113,8 +115,6 @@ pub fn App() -> Element {
     // Hundreds of rows built in one go held up the drawer's first paint past its slide-in
     let file_paged = use_paged("");
 
-    // UI Session State - unified state that persists across tab switches
-    let mut ui_state = use_signal(UiSessionState::default);
     let theme = crate::theme::use_theme();
     let display = crate::display::use_display();
     crate::shortcuts::use_app_shortcuts(ui_state, theme);
@@ -180,6 +180,11 @@ pub fn App() -> Element {
 
     // Changelog state
     let mut changelog_open = use_signal(|| false);
+    let tip_ctl = use_context_provider(|| crate::tips::TipCtl {
+        tip: Signal::new(None),
+        review: Signal::new(false),
+    });
+    let (mut tip, mut review_tips) = (tip_ctl.tip, tip_ctl.review);
     let mut changelog_html = use_signal(String::new);
     let mut contributors_open = use_signal(|| false);
     let mut screen_capture_permission_open = use_signal(|| false);
@@ -208,6 +213,22 @@ pub fn App() -> Element {
             european_number_format.set(config.european_number_format);
             ocr_enabled.set(config.ocr_enabled && !is_macos());
             theme.load(&config.display.theme, &config.display.color_vision);
+            if api::review_tips().await {
+                review_tips.set(true);
+                tip.set(Some(crate::tips::neighbour(&config.tips.last_tip, true)));
+            } else if config.display.show_tips
+                && let Some(t) = crate::tips::pick(&config.tips, &crate::tips::today())
+            {
+                tip.set(Some(t));
+                // Shown as it appears, so closing it still moves to the next tip tomorrow
+                spawn(async move {
+                    let _ = api::patch_config(move |c| {
+                        c.tips.last_day = crate::tips::today();
+                        c.tips.last_tip = t.id.to_string();
+                    })
+                    .await;
+                });
+            }
             display.load(config.display.clone());
             parsely_guilds.set(config.parsely.guilds);
             parsely_selected_guild.set(config.parsely.selected_guild);
@@ -776,6 +797,13 @@ pub fn App() -> Element {
                                     ("fa-solid fa-palette", format!("Theme: {}", crate::theme::label((theme.choice)())),
                                         "Next theme (Ctrl+] / Ctrl+[ from anywhere; pick one in Settings)",
                                         EventHandler::new(move |_| theme.step(true))),
+                                    if theme.is_light() {
+                                        ("fa-solid fa-moon", "Switch to dark themes".into(), "Ctrl+\\ from anywhere",
+                                            EventHandler::new(move |_| theme.flip()))
+                                    } else {
+                                        ("fa-solid fa-sun", "Switch to light themes".into(), "Ctrl+\\ from anywhere",
+                                            EventHandler::new(move |_| theme.flip()))
+                                    },
                                     ("fa-solid fa-circle-question", "Documentation".into(), "Documentation & Help",
                                         EventHandler::new(|_| { spawn(api::open_url("https://baras-app.github.io/features/overview")); })),
                                     ("fa-brands fa-discord", "Discord".into(), "Questions, bugs, or feedback",
@@ -962,7 +990,7 @@ pub fn App() -> Element {
                                     span { class: "dashboard-empty-text", "Loading file..." }
                                 } else if log_files().is_empty() {
                                     i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon" }
-                                    span { class: "dashboard-empty-text", "No log files found — " }
+                                    span { class: "dashboard-empty-text", "No log files found: " }
                                     span {
                                         class: "settings-link",
                                         onclick: move |_| ui_state.write().active_tab = MainTab::Settings,
@@ -986,9 +1014,9 @@ pub fn App() -> Element {
                                 div { class: "dashboard-toggle-row dashboard-empty-state",
                                     i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon warning" }
                                     if session.as_ref().is_some_and(|s| s.area_resume_pending) {
-                                        span { class: "dashboard-empty-text", "Log resumed after a disconnect — engage an NPC to restore the area, boss encounters and timers" }
+                                        span { class: "dashboard-empty-text", "Log resumed after a disconnect: engage an NPC to restore the area, boss encounters and timers" }
                                     } else {
-                                        span { class: "dashboard-empty-text", "Incomplete log file — boss encounters and timers unavailable" }
+                                        span { class: "dashboard-empty-text", "Incomplete log file: boss encounters and timers unavailable" }
                                     }
                                     SessionStatusChip { live_tailing, watching, prior: false, on_restart: restart_watcher, on_resume: resume_live }
                                 }
@@ -1337,7 +1365,7 @@ pub fn App() -> Element {
                                                     key: "{ot.config_key()}",
                                                     label: ot.label(),
                                                     icon: ot.icon_class(),
-                                                    title: "Show your DTPS over the past 20 seconds by source. Optionally enable total DTPS by source for the entire fight",
+                                                    title: "DTPS by source over the past 20 seconds, with an optional total for the whole fight",
                                                     active: on,
                                                     tab_key: ot.config_key(),
                                                     on_toggle: move |_| { spawn(async move {
@@ -1433,7 +1461,7 @@ pub fn App() -> Element {
                                                 let _ = window.location().reload();
                                             }
                                         },
-                                        "Reload page"
+                                        "Reload Page"
                                     }
                                 }
                             }
@@ -1529,7 +1557,7 @@ pub fn App() -> Element {
                             }
                         } else if log_files().is_empty() {
                             div { class: "file-browser-empty",
-                                "No log files found — "
+                                "No log files found: "
                                 span {
                                     class: "settings-link",
                                     onclick: move |_| {
@@ -1582,7 +1610,7 @@ pub fn App() -> Element {
                                     if filtered.is_empty() {
                                         div { class: "file-browser-empty",
                                             if filter.trim().is_empty() {
-                                                "Every log is under 1MB — turn off \"Hide <1MB\" to see them"
+                                                "Every log is under 1MB: turn off \"Hide <1MB\" to see them"
                                             } else {
                                                 "No logs match this filter"
                                             }
@@ -1798,7 +1826,7 @@ pub fn App() -> Element {
                         div { class: "changelog-header screen-capture-header",
                             h3 {
                                 i { class: "fa-solid fa-display" }
-                                " Screen capture permission"
+                                " Screen Capture Permission"
                             }
                             button {
                                 class: "btn btn-close",
@@ -1829,7 +1857,7 @@ pub fn App() -> Element {
                                 class: "btn btn-secondary",
                                 disabled: screen_capture_starting(),
                                 onclick: move |_| screen_capture_permission_open.set(false),
-                                "Not now"
+                                "Not Now"
                             }
                             button {
                                 class: "btn btn-primary",
@@ -1849,7 +1877,7 @@ pub fn App() -> Element {
                                     });
                                 },
                                 i { class: "fa-solid fa-display" }
-                                if screen_capture_starting() { " Waiting..." } else { " Choose monitor" }
+                                if screen_capture_starting() { " Waiting..." } else { " Choose Monitor" }
                             }
                         }
                     }
@@ -1876,6 +1904,9 @@ pub fn App() -> Element {
 
             // Toast notifications (rendered on top of everything)
             FileOpenBanner {}
+            if !changelog_open() {
+                TipCard { ui_state, settings_section }
+            }
             ToastFrame {}
         }
     }

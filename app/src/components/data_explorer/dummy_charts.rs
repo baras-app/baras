@@ -117,7 +117,7 @@ fn timeline_option(parse: &DummyParse, selected: Option<usize>, eu: bool) -> Val
         },
         "yAxis": { "type": "value", "splitNumber": 2, "axisLabel": label, "splitLine": split },
         "series": [{
-            "type": "custom", "name": "To next press", "encode": { "x": 0, "y": 1 },
+            "type": "custom", "name": "To Next Press", "encode": { "x": 0, "y": 1 },
             "data": data, "markLine": typical,
         }],
     })

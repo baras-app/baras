@@ -1984,7 +1984,7 @@ pub async fn import_encounter_toml(
             let area = config
                 .area
                 .as_ref()
-                .ok_or("Import file has no [area] header — cannot create new area")?;
+                .ok_or("Import file has no [area] header, so a new area cannot be created")?;
             let user_dir = ensure_user_dir()?;
             let filename: String = area
                 .name

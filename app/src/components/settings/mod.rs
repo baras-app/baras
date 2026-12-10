@@ -165,7 +165,8 @@ pub fn SettingsPanel(
     let mut toast = use_toast();
 
     let tab = selected_tab();
-    let is_metric_tab = MetricType::all().iter().any(|t| t.config_key() == tab);
+    // Challenges draw metric bars, so they follow the shared metric options too
+    let is_metric_tab = tab == "challenges" || MetricType::all().iter().any(|t| t.config_key() == tab);
     let showing_overlays = section() == SettingsSection::Overlays;
     let overlay_groups = overlay_groups();
     // Captured by the footer's reset button
@@ -433,7 +434,7 @@ pub fn SettingsPanel(
                                     switch.call(());
                                 }
                             },
-                            "Save and switch"
+                            "Save and Switch"
                         }
                     }
                 }
@@ -449,7 +450,7 @@ pub fn SettingsPanel(
                         p { class: "save-status", "{draft.status()}" }
                     }
                     div { class: "modal-footer",
-                        button { class: "btn btn-sm", onclick: move |_| on_return.call(()), "Keep editing" }
+                        button { class: "btn btn-sm", onclick: move |_| on_return.call(()), "Keep Editing" }
                         button { class: "btn btn-danger btn-sm", onclick: discard, "Discard" }
                         button { class: "btn btn-save btn-sm", onclick: move |_| async move { save_to_backend().await; }, "Save" }
                     }

@@ -60,7 +60,7 @@ const DPS_ID: &str = "hist-chart-dps";
 const EHPS_ID: &str = "hist-chart-ehps";
 const NIGHTS_ID: &str = "hist-chart-nights";
 const CHART_IDS: [&str; 3] = [DPS_ID, EHPS_ID, NIGHTS_ID];
-/// Kill / wipe colours for the hover dot and the tooltip's result line
+/// Kill / wipe colors for the hover dot and the tooltip's result line
 const KILL_COLOR: &str = "--color-success";
 const WIPE_COLOR: &str = "--color-error";
 const NO_KILL_COLOR: &str = "--text-disabled";
@@ -159,7 +159,7 @@ fn base_option(title: &str) -> Value {
     })
 }
 
-/// Pulls evenly spaced in order, labelled by day; ECharts thins the labels
+/// Pulls evenly spaced in order, labeled by day; ECharts thins the labels
 /// to what fits, and the tooltip carries the full time.
 fn pull_axis(labels: Vec<String>) -> Value {
     json!({
@@ -173,7 +173,7 @@ fn pull_axis(labels: Vec<String>) -> Value {
 
 /// Axis labels at period boundaries only, keyed by point index: months
 /// while they fit, then quarters, then years. The points themselves stay
-/// evenly spaced and unlabelled; the tooltip has their time.
+/// evenly spaced and unlabeled; the tooltip has their time.
 pub(super) fn period_ticks(timestamps: &[&str]) -> Value {
     let ym = |ts: &str| -> Option<(u32, u32)> { Some((ts.get(..4)?.parse().ok()?, ts.get(5..7)?.parse().ok()?)) };
     let month = |(y, m): (u32, u32)| format!("{} {y}", MONTHS[(m as usize).saturating_sub(1).min(11)]);
@@ -216,12 +216,12 @@ pub(super) fn apply_period_ticks(js: &JsValue, ticks: &Value) {
 }
 
 /// Lines on the DPS / EHPS charts: the role played on the pull (as recorded,
-/// `Role` Debug names), its legend label and colour; unknown role last
+/// `Role` Debug names), its legend label and color; unknown role last
 const ROLE_SERIES: [(Option<&str>, &str, &str); 4] = [
     (Some("Dps"), "DPS", "--text-red"),
     (Some("Tank"), "Tank", "--text-blue"),
     (Some("Healer"), "Healer", "--text-green"),
-    (None, "Unknown role", "--text-muted"),
+    (None, "Unknown Role", "--text-muted"),
 ];
 
 /// One point per pull where the logging character has the metric, one line
@@ -243,7 +243,7 @@ fn metric_option(rows: &[PullRow], title: &str, pick: impl Fn(&PullRow) -> Optio
                 .collect();
             (!data.is_empty()).then(|| {
                 json!({
-                    // No markers; the hover dot takes the pull's kill / wipe colour
+                    // No markers; the hover dot takes the pull's kill / wipe color
                     "type": "line", "name": name, "data": data,
                     "symbol": "circle", "symbolSize": 9, "showAllSymbol": true,
                     "emphasis": { "itemStyle": { "opacity": 1 } },
@@ -289,7 +289,7 @@ fn ttk_option(rows: &[PullRow]) -> Option<Value> {
         .iter()
         .map(|r| pull_point(r, r.duration_seconds, formatting::format_duration(r.duration_seconds)))
         .collect();
-    let mut opt = base_option("Time to kill");
+    let mut opt = base_option("Time to Kill");
     opt["_pull_tooltip"] = json!(true);
     opt["xAxis"] = pull_axis(labels);
     opt["_ticks"] = ticks;
@@ -301,7 +301,7 @@ fn ttk_option(rows: &[PullRow]) -> Option<Value> {
     opt["yAxis"]["scale"] = json!(true);
     opt["dataZoom"] = json!([{ "type": "inside", "zoomOnMouseWheel": true, "moveOnMouseMove": true }]);
     opt["series"] = json!([{
-        "type": "line", "name": "Time to kill", "data": data, "symbol": "circle", "symbolSize": 9, "showAllSymbol": true,
+        "type": "line", "name": "Time to Kill", "data": data, "symbol": "circle", "symbolSize": 9, "showAllSymbol": true,
         "emphasis": { "itemStyle": { "opacity": 1 } },
         "itemStyle": { "color": css_var(KILL_COLOR) },
         // No fill: the axis does not start at zero, so an area's height would mean nothing
@@ -340,8 +340,8 @@ fn previous_day(date: &str) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-/// One bar per raid night and character: pulls that night, grey when the
-/// boss stayed up, green when it went down. Grey bars
+/// One bar per raid night and character: pulls that night, gray when the
+/// boss stayed up, green when it went down. Gray bars
 /// piling up before a green one are the progression cost.
 fn nights_option(rows: &[PullRow]) -> Option<Value> {
     let mut nights: Vec<((String, String), &str, u32, bool)> = Vec::new(); // (key, first timestamp, pulls, killed)
@@ -373,7 +373,7 @@ fn nights_option(rows: &[PullRow]) -> Option<Value> {
             }
         })
         .collect();
-    let mut opt = base_option("Pulls per session");
+    let mut opt = base_option("Pulls per Session");
     opt["xAxis"] = pull_axis(labels);
     opt["yAxis"] = value_axis();
     opt["yAxis"]["minInterval"] = json!(1);
@@ -420,7 +420,7 @@ pub fn PullCharts(pulls: Resource<Option<Vec<PullRow>>>, pick: Signal<Option<Cha
     // exist after this render; two frames give them a size.
     let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
-        // Colours resolve from CSS when the options are built: rebuild on a theme flip
+        // Colors resolve from CSS when the options are built: rebuild on a theme flip
         if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }

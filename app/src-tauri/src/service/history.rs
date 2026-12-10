@@ -239,7 +239,7 @@ pub async fn run_backfill(shared: Arc<SharedState>, app: AppHandle, stale_only: 
             }
         }
         match child.wait().await {
-            Ok(_) if cancelled => info!("History backfill cancelled"),
+            Ok(_) if cancelled => info!("History backfill canceled"),
             Ok(status) if status.success() => info!("History backfill finished"),
             Ok(status) => warn!(?status, "History backfill exited abnormally"),
             Err(e) => warn!(error = %e, "History backfill wait failed"),

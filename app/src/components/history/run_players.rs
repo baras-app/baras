@@ -18,7 +18,7 @@ enum Metric {
     Received,
 }
 
-/// Metric, header, colour class, header tooltip
+/// Metric, header, color class, header tooltip
 const METRICS: [(Metric, &str, &str, &str); 4] = [
     (
         Metric::Damage,
@@ -61,8 +61,8 @@ enum Scope {
 
 const SCOPES: [(Scope, &str, &str); 3] = [
     (Scope::Both, "Both", "Boss pulls and trash together, the split beneath"),
-    (Scope::Boss, "Boss", "Boss pulls only"),
-    (Scope::Trash, "Trash", "Trash fights only"),
+    (Scope::Boss, "Boss", "Boss Pulls Only"),
+    (Scope::Trash, "Trash", "Trash Fights Only"),
 ];
 
 fn scoped(p: &RunPlayer, scope: Scope) -> Totals {
@@ -289,7 +289,7 @@ pub(super) fn RunPlayers(
                     // The raid as a whole, under the same filter
                     tfoot {
                         tr { class: "run-raid-total",
-                            td { "Raid total" }
+                            td { "Raid Total" }
                             for (i, (_, label, color, _)) in METRICS.iter().enumerate() {
                                 td { key: "{label}", class: "run-num run-metric run-group-start {color}",
                                     span { class: "run-metric-total", {fmt(raid[i])} }
@@ -339,7 +339,7 @@ pub(super) fn DeathsByBoss(players: Vec<RunPlayer>, bosses: Vec<RunBoss>, has_tr
     }
     rsx! {
         div { class: "run-section",
-            h4 { "Deaths by boss" }
+            h4 { "Deaths by Boss" }
             div { class: "pull-history-table-wrap",
                 table { class: "pull-history-table run-deaths-table",
                     tbody {

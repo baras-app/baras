@@ -1,4 +1,4 @@
-//! Colours, class colours and shared overlay appearance
+//! Colors, class colors and shared overlay appearance
 
 use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
@@ -24,7 +24,7 @@ pub mod overlay_colors {
     pub const TPS: Color = [50, 100, 180, 255]; // Blue
     pub const DTPS: Color = [180, 80, 80, 255]; // Dark red
     pub const ABS: Color = [100, 150, 200, 255]; // Light blue
-    pub const APM: Color = [140, 140, 140, 255]; // Grey
+    pub const APM: Color = [140, 140, 140, 255]; // Gray
     pub const INTERRUPTS: Color = [180, 130, 50, 255]; // Amber
     pub const BOSS_BAR: Color = [200, 50, 50, 255]; // Boss health red
     pub const FRAME_BG: Color = [40, 40, 40, 200]; // Raid frame background
@@ -167,8 +167,9 @@ pub struct OverlayAppearanceConfig {
     pub show_footer: bool,
     #[serde(default = "default_true")]
     pub show_class_icons: bool,
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
+    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
+    #[serde(default, skip_serializing, rename = "font_color")]
+    pub legacy_font_color: Option<Color>,
     #[serde(default = "default_bar_color")]
     pub bar_color: Color,
     #[serde(default = "default_max_entries")]
@@ -279,9 +280,6 @@ pub(crate) fn default_bar_radius() -> f32 {
     2.0
 }
 
-pub(crate) fn default_font_color() -> Color {
-    overlay_colors::WHITE
-}
 fn default_bar_color() -> Color {
     overlay_colors::DPS
 }
@@ -295,7 +293,7 @@ impl Default for OverlayAppearanceConfig {
             show_header: true,
             show_footer: true,
             show_class_icons: true,
-            font_color: overlay_colors::WHITE,
+            legacy_font_color: None,
             bar_color: overlay_colors::DPS,
             max_entries: 16,
             always_show_self: false,

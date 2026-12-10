@@ -228,7 +228,7 @@ fn PhaseRow(
                     if let Some(end) = end_label(&phase) {
                         "{end}"
                     } else {
-                        span { class: "text-muted", title: "Ends when another phase starts", "Next phase" }
+                        span { class: "text-muted", title: "Ends when another phase starts", "Next Phase" }
                     }
                 }
                 OriginBadge { origin: Origin::of(is_builtin, is_modified), kind: "phase" }

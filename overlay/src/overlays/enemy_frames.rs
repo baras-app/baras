@@ -212,7 +212,7 @@ fn render_cell(
     let name_color = if ef.is_dead {
         colors::label_dim()
     } else {
-        colors::white()
+        frame.text_color()
     };
     // Stale "Ns" label is right-aligned on the name line; the name gets the rest
     let stale = ef.stale_secs.map(|secs| {
@@ -269,7 +269,7 @@ fn render_cell(
     let mut bar = ProgressBar::new(&hp_text, hp_frac)
         .with_fill_color(fill_color)
         .with_bg_color(colors::dps_bar_bg())
-        .with_text_color(colors::white())
+        .with_text_color(frame.text_color())
         .with_text_glow();
     if !pct_text.is_empty() {
         bar = bar.with_right_text(pct_text);

@@ -50,7 +50,7 @@ pub fn ocr_only_names(observations: &[RowObservation]) -> Vec<(u8, String)> {
 /// either end cannot belong to a real name and is safe to drop.
 ///
 /// Only the ends are touched. A reading is still a guess, and rewriting the
-/// middle would make a wrong guess harder to recognise as wrong.
+/// middle would make a wrong guess harder to recognize as wrong.
 fn clean_for_display(text: &str) -> String {
     let trimmed = text.trim_matches(|c: char| !c.is_alphabetic());
 

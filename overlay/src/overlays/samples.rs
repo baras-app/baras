@@ -25,7 +25,7 @@ pub(crate) const SAMPLE_PLAYERS: [(&str, f32, &str, &str, Role); 8] = [
 /// Ability id carried by sample entries; never a real cached icon
 pub(crate) const SAMPLE_ICON_ID: u64 = u64::MAX;
 
-/// Shared solid-colour icon for sample entries, built once
+/// Shared solid-color icon for sample entries, built once
 pub(crate) fn sample_icon() -> Arc<(u32, u32, Vec<u8>)> {
     static ICON: OnceLock<Arc<(u32, u32, Vec<u8>)>> = OnceLock::new();
     ICON.get_or_init(|| {

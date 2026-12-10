@@ -1,6 +1,6 @@
 //! One-time move of cosmetic edits in custom timer copies into timer preferences.
 //!
-//! Before preferences held cosmetic fields, changing a bundled timer's colour or sound saved a full
+//! Before preferences held cosmetic fields, changing a bundled timer's color or sound saved a full
 //! copy of the timer in `<stem>_custom.toml`, which pinned it: later fixes to the timer never
 //! reached the player. This splits each copy against the bundled timer and every shipped version of
 //! it ([`TimerHistory`]): the player's own cosmetic values become preferences, and a copy whose

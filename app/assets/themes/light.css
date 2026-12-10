@@ -122,7 +122,7 @@
   border: 1px solid var(--border-medium);
 }
 
-/* Light theme: the dark translucent fills above read as muddy grey on pale
+/* Light theme: the dark translucent fills above read as muddy gray on pale
    cards, so each box gets a faint tint of its own accent instead */
 :root[data-scheme="light"] .condition-simple {
   background: rgba(var(--fg-rgb), 0.025);
@@ -150,7 +150,7 @@
 }
 
 /* ─── from data-explorer.css ───────────────────────────────────────────────────── */
-/* --bg-dark is the darkest light surface: muted and coloured header text is
+/* --bg-dark is the darkest light surface: muted and colored header text is
    tuned for paler ones, so the header band takes the card header's shade */
 :root[data-scheme="light"] {
   --table-head-bg: var(--bg-card-header);
@@ -193,7 +193,7 @@
 
 /* ─── from replay.css ──────────────────────────────────────────────────────────── */
 /* The game's maps are drawn for a dark backdrop: the canvas and the strip over it keep the
-   dark theme's colours in light mode (the light theme's gold and blue are too dark on it) */
+   dark theme's colors in light mode (the light theme's gold and blue are too dark on it) */
 :root[data-scheme="light"] .replay-canvas-wrap {
   --replay-pick-right: #f0306a;
   --border-light: rgba(255, 255, 255, 0.1);
@@ -208,7 +208,7 @@
   --color-success: #5fd98e;
 }
 
-/* The right column's pick colour, deep enough to read on pale cards */
+/* The right column's pick color, deep enough to read on pale cards */
 :root[data-scheme="light"] .replay-layout {
   --replay-pick-right: #d4245a;
 }

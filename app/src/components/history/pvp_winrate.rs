@@ -78,7 +78,7 @@ pub(super) fn option(rows: &[PvpMatchRow]) -> Option<Value> {
     let matches: Vec<usize> = (1..=points.len()).collect();
     Some(json!({
         "animation": false,
-        "title": chart_title("Win rate over time"),
+        "title": chart_title("Win Rate Over Time"),
         // Chart over the strip, same width; both axes keep their slots
         // (boundaryGap) so each dot sits over its cell
         "grid": [
@@ -100,7 +100,7 @@ pub(super) fn option(rows: &[PvpMatchRow]) -> Option<Value> {
         ],
         "series": [
             {
-                "type": "line", "name": "Win rate", "data": points, "symbol": "circle", "symbolSize": 4, "showAllSymbol": true,
+                "type": "line", "name": "Win Rate", "data": points, "symbol": "circle", "symbolSize": 4, "showAllSymbol": true,
                 "itemStyle": { "color": css_var(LINE_COLOR) }, "lineStyle": { "color": css_var(LINE_COLOR), "width": 1.5 },
                 "markLine": {
                     "silent": true, "symbol": "none", "label": { "show": false },
@@ -138,7 +138,7 @@ pub(super) fn WinRateChart(rows: ReadSignal<Vec<PvpMatchRow>>) -> Element {
     let mut zoomed = use_signal(|| false);
     let active_theme = try_use_context::<ActiveTheme>();
     use_effect(move || {
-        // Colours resolve from CSS when the option is built: rebuild on a theme flip
+        // Colors resolve from CSS when the option is built: rebuild on a theme flip
         if let Some(ActiveTheme(t)) = active_theme {
             t.read();
         }

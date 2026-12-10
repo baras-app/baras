@@ -179,8 +179,8 @@ pub fn ItemActions(
     let removal = match origin {
         Origin::Modified => {
             let (label, question, consequence) = reset_text.unwrap_or((
-                "Reset to built-in",
-                "Reset to built-in?",
+                "Reset to Built-In",
+                "Reset to Built-In?",
                 "Your edits are dropped and the built-in definition comes back.",
             ));
             Some(("fa-rotate-left", label, question, consequence, "btn-warning"))
@@ -188,7 +188,7 @@ pub fn ItemActions(
         Origin::Custom => Some((
             "fa-trash",
             "Delete",
-            "Delete this entry?",
+            "Delete This Entry?",
             "This cannot be undone.",
             "btn-danger",
         )),

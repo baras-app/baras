@@ -246,6 +246,16 @@ impl NpcModel {
                 if !allowed(self.src(b), stage) {
                     continue;
                 }
+                // under an open `one_of` either member may be the locked one: neither takes a turn ahead
+                // of a lower-priority ability (its bar takes the earlier moment and moves later if the
+                // member goes). Higher ones keep the member's hold: skipping it there doubled Primal
+                // Fear's false bars
+                if self.src(index).prio < self.src(b).prio
+                    && !self.one_of.iter().any(|&(m, _)| m == index)
+                    && self.one_of.iter().any(|&(m, lock)| m == b && cursor < lock)
+                {
+                    continue;
+                }
                 let ready = self.ready(b, cursor, hp);
                 if ready <= cursor + READY_EPS {
                     due = Some(b);
@@ -299,7 +309,10 @@ impl NpcModel {
                     .count();
                 return Some((cursor, rivals.min(255) as u8));
             }
-            if self.src(b).prio < self.src(index).prio {
+            // a lower turn in its cooldown group locks it out: no tie, play on (Corruptor Zero's Mine
+            // before the Field)
+            let locks = self.src(b).group_cd > 0.0 && self.src(b).group == self.src(index).group;
+            if self.src(b).prio < self.src(index).prio && !locks {
                 let mine = self.ready(index, cursor, hp);
                 let stage = self.stage_at(timeline, mine);
                 // only a tie with the lower turn: nothing above it is ready by then

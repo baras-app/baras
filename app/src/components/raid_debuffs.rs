@@ -123,7 +123,7 @@ pub fn RaidDebuffsView(
     rsx! {
         div { class: "uptime-view fade-in",
             div { class: "uptime-toolbar",
-                span { class: "uptime-title", "Raid debuffs on enemies" }
+                span { class: "uptime-title", "Raid Debuffs on Enemies" }
                 BossesOnlyToggle { has_boss, state }
             }
             if rows.is_empty() {

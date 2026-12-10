@@ -15,7 +15,7 @@ pub fn BossesOnlyToggle(has_boss: bool, state: Signal<EnemyViewsState>) -> Eleme
                     class: if on { "seg active" } else { "seg" },
                     title: "Hide adds",
                     onclick: move |_| state.with_mut(|s| s.bosses_only = !s.bosses_only),
-                    "Bosses only"
+                    "Bosses Only"
                 }
             }
         }

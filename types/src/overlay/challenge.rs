@@ -1,8 +1,6 @@
 //! Challenge overlay
 
-use crate::appearance::{default_font_color, unmigrated_bar_gap};
-use crate::serde_defaults::{default_scaling_factor, default_true};
-use crate::{Color, overlay_colors};
+use crate::Color;
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -39,46 +37,18 @@ pub enum ChallengeColumns {
     PercentOnly,
 }
 
-/// Configuration for the challenge overlay (global settings)
+/// Card layout of the challenge overlay. Bar style (colors, gradient, spacing,
+/// font scale, footer, ...) is shared with the metric overlays: the
+/// `"challenges"` entry of `OverlaySettings::appearances` over the global
+/// `metric_*` options.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChallengeOverlayConfig {
-    /// Font color for challenge text
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
-    /// Default bar color for challenges (individual challenges may override)
-    #[serde(default = "default_challenge_bar_color")]
-    pub default_bar_color: Color,
-    /// Show footer with totals
-    #[serde(default = "default_true")]
-    pub show_footer: bool,
-    /// Show duration in header
-    #[serde(default = "default_true")]
-    pub show_duration: bool,
     /// Maximum challenges to display
     #[serde(default = "default_max_challenges")]
     pub max_display: u8,
     /// Layout direction for challenge cards
     #[serde(default)]
     pub layout: ChallengeLayout,
-    /// When true, show grey background bar behind each player's fill bar
-    #[serde(default)]
-    pub show_background_bar: bool,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
-    /// When true, background shrinks to fit content instead of filling the window
-    #[serde(default)]
-    pub dynamic_background: bool,
-    /// Fade each bar's fill from its color (left) to a darkened version (right).
-    /// Enabled by default for the challenges overlay.
-    #[serde(default = "default_true")]
-    pub bar_gradient: bool,
-    /// Vertical gap between player bars in pixels, unscaled (0 = connected)
-    #[serde(default = "unmigrated_bar_gap")]
-    pub bar_gap: f32,
-    /// Pre-`bar_gap` gap as a fraction of bar height; read once by `migrate_legacy`
-    #[serde(default, skip_serializing, rename = "bar_spacing_ratio")]
-    pub legacy_bar_spacing_ratio: Option<f32>,
     /// How many challenge cards the window is sized for. 0 = auto (cards
     /// fill the window). When set, each card takes 1/N of the window width
     /// (horizontal layout) or height (vertical) and only compresses when
@@ -89,11 +59,28 @@ pub struct ChallengeOverlayConfig {
     /// horizontal layout, bottom edge in vertical.
     #[serde(default)]
     pub stack_from_end: bool,
+    /// Pre-shared-style fields; read once by `migrate_legacy`
+    #[serde(default, skip_serializing, flatten)]
+    pub legacy: LegacyChallengeStyle,
 }
 
-fn default_challenge_bar_color() -> Color {
-    overlay_colors::DPS
+/// The challenge overlay's own bar style before it followed the metric overlays
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct LegacyChallengeStyle {
+    pub font_color: Option<Color>,
+    pub default_bar_color: Option<Color>,
+    pub show_footer: Option<bool>,
+    pub show_duration: Option<bool>,
+    pub show_background_bar: Option<bool>,
+    pub font_scale: Option<f32>,
+    pub dynamic_background: Option<bool>,
+    pub bar_gradient: Option<bool>,
+    /// Pixels; negative = written before `bar_gap` existed
+    pub bar_gap: Option<f32>,
+    /// Pre-`bar_gap` gap as a fraction of bar height
+    pub bar_spacing_ratio: Option<f32>,
 }
+
 fn default_max_challenges() -> u8 {
     4
 }
@@ -101,20 +88,11 @@ fn default_max_challenges() -> u8 {
 impl Default for ChallengeOverlayConfig {
     fn default() -> Self {
         Self {
-            font_color: overlay_colors::WHITE,
-            default_bar_color: overlay_colors::DPS,
-            show_footer: true,
-            show_duration: true,
             max_display: 4,
             layout: ChallengeLayout::Vertical,
-            show_background_bar: false,
-            font_scale: 1.0,
-            dynamic_background: false,
-            bar_gradient: true,
-            bar_gap: 4.0,
-            legacy_bar_spacing_ratio: None,
             visible_challenges: 0,
             stack_from_end: false,
+            legacy: LegacyChallengeStyle::default(),
         }
     }
 }

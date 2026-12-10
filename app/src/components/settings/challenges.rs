@@ -2,16 +2,20 @@
 
 use dioxus::prelude::*;
 
-use crate::components::Slider;
 use crate::types::ChallengeLayout;
 
-use super::draft::SettingsDraft;
-use super::widgets::{Check, ColorRow, DynamicBackground, FontScale, Group, ResetRow, Row, Section, SelectRow};
+use super::draft::{SettingsDraft, appearance_for, edit_appearance};
+use super::frame_style::TextColorRow;
+use super::widgets::{Check, ColorRow, Group, ResetRow, Row, Section, SelectRow};
+
+/// Config key; also the key of its bar style in the shared metric appearances
+const KEY: &str = "challenges";
 
 #[component]
 pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
     let s = draft.current();
     let cfg = s.challenge_overlay.clone();
+    let a = appearance_for(&s, KEY);
     let horizontal = matches!(cfg.layout, ChallengeLayout::Horizontal);
     let direction = if horizontal { "horizontal" } else { "vertical" }.to_string();
     let stack_from = if cfg.stack_from_end { "end" } else { "start" }.to_string();
@@ -24,16 +28,15 @@ pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
     rsx! {
         div { class: "settings-section",
             Section { group: Group::Background,
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.challenge_overlay.dynamic_background = v) }
-                ColorRow { label: "Default Bar Color", value: cfg.default_bar_color, on_change: move |v| draft.edit(|s| s.challenge_overlay.default_bar_color = v) }
-                Check { label: "Show Background Bar", checked: cfg.show_background_bar, on_change: move |v| draft.edit(|s| s.challenge_overlay.show_background_bar = v) }
-                Check { label: "Gradient Bars", checked: cfg.bar_gradient, on_change: move |v| draft.edit(|s| s.challenge_overlay.bar_gradient = v) }
+                ColorRow { label: "Bar Color", value: a.bar_color, on_change: move |v| edit_appearance(draft, KEY, |a| a.bar_color = v) }
+                Check { label: "Color Bars by Class", checked: a.use_class_color, on_change: move |v| edit_appearance(draft, KEY, |a| a.use_class_color = v) }
+                Check { label: "Gradient Bars", checked: a.bar_gradient, on_change: move |v| edit_appearance(draft, KEY, |a| a.bar_gradient = v) }
             }
             Section { group: Group::Layout,
                 SelectRow {
                     label: "Direction",
                     value: direction,
-                    options: vec![("vertical", "Vertical (stacked)"), ("horizontal", "Horizontal (side-by-side)")],
+                    options: vec![("vertical", "Vertical (Stacked)"), ("horizontal", "Horizontal (Side-by-Side)")],
                     on_change: move |v: String| draft.edit(|s| {
                         s.challenge_overlay.layout = if v == "horizontal" { ChallengeLayout::Horizontal } else { ChallengeLayout::Vertical };
                     }),
@@ -60,7 +63,7 @@ pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
                                 draft.edit(|s| s.challenge_overlay.visible_challenges = val.min(8));
                             }
                         },
-                        option { value: "0", selected: cfg.visible_challenges == 0, "Auto (fill window)" }
+                        option { value: "0", selected: cfg.visible_challenges == 0, "Auto (Fill Window)" }
                         for n in 1..=8u8 {
                             option { value: "{n}", selected: cfg.visible_challenges == n, "{n}" }
                         }
@@ -73,32 +76,31 @@ pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
                     options: stack_options,
                     on_change: move |v: String| draft.edit(|s| s.challenge_overlay.stack_from_end = v == "end"),
                 }
-                Slider {
-                    label: "Bar Spacing",
-                    value: cfg.bar_gap as f64,
-                    min: 0.0,
-                    max: baras_types::MAX_BAR_GAP as f64,
-                    suffix: "px",
-                    on_change: move |v: f64| draft.edit(|s| s.challenge_overlay.bar_gap = v as f32),
-                }
             }
             Section { group: Group::Content,
-                Check { label: "Show Footer Totals", checked: cfg.show_footer, on_change: move |v| draft.edit(|s| s.challenge_overlay.show_footer = v) }
-                Check { label: "Show Duration", checked: cfg.show_duration, on_change: move |v| draft.edit(|s| s.challenge_overlay.show_duration = v) }
+                Check { label: "Show Footer", checked: a.show_footer, on_change: move |v| edit_appearance(draft, KEY, |a| a.show_footer = v) }
+                Check { label: "Show Duration", checked: a.show_duration, on_change: move |v| edit_appearance(draft, KEY, |a| a.show_duration = v) }
             }
             Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.challenge_overlay.font_scale = v) }
-                ColorRow { label: "Font Color", value: cfg.font_color, on_change: move |v| draft.edit(|s| s.challenge_overlay.font_color = v) }
+                TextColorRow { draft, overlay: KEY }
             }
             ResetRow {
+                // Like the metric tabs: the global overrides are not this tab's style, so they survive
                 on_reset: move |_| draft.edit(|s| {
                     s.challenge_overlay = Default::default();
+                    let mut default = crate::types::OverlayAppearanceConfig::default_for_type(KEY);
+                    if let Some(current) = s.appearances.get(KEY) {
+                        default.overrides = current.overrides;
+                        default.bar_gap = current.bar_gap;
+                        default.bar_radius = current.bar_radius;
+                    }
+                    s.appearances.insert(KEY.to_string(), default);
                 }),
                 actions,
             }
             p { class: "hint",
                 i { class: "fa-solid fa-info-circle" }
-                " Per-challenge settings (columns, color, enabled) are configured in the Encounter Editor."
+                " Per-challenge settings (columns, color, enabled) are configured in the Encounter Builder."
             }
         }
     }

@@ -198,9 +198,9 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
                     if kb.amount > 0 {
                         span { class: "recap-verdict-dmg",
                             if kb.is_crit {
-                                " — {fmt(kb.amount as i64)}*"
+                                " · {fmt(kb.amount as i64)}*"
                             } else {
-                                " — {fmt(kb.amount as i64)}"
+                                " · {fmt(kb.amount as i64)}"
                             }
                         }
                     }
@@ -424,7 +424,7 @@ fn HealingReceivedTable(rows: Vec<DeathRecapHealSource>, european: bool, roster:
 }
 
 /// A source row's icon: the player's class, else `fallback` (a Font Awesome
-/// glyph and colour) for NPCs, companions and players with no discipline
+/// glyph and color) for NPCs, companions and players with no discipline
 fn source_icon(roster: &[RaidOverviewRow], name: &str, fallback: &str) -> Element {
     let icon = roster
         .iter()
@@ -585,7 +585,7 @@ fn event_row(ev: &DeathRecapEvent, death_time: f32, european: bool) -> Element {
             span { class: "ledger-ability",
                 "{ev.ability_name}"
                 if !ev.source_name.is_empty() {
-                    span { class: "recap-source", " — {ev.source_name}" }
+                    span { class: "recap-source", " · {ev.source_name}" }
                 }
             }
             span { class: "{detail_class}",
@@ -656,9 +656,9 @@ fn recap_nav(deaths: &[PlayerDeath], name: &str, time: f32, on_select: EventHand
                 {player_btn(p.checked_sub(1), true)}
             }
             if own.len() > 1 {
-                {btn(k.checked_sub(1).and_then(|i| own.get(i)).copied(), "fa-chevron-left", String::new(), "Previous death", true)}
+                {btn(k.checked_sub(1).and_then(|i| own.get(i)).copied(), "fa-chevron-left", String::new(), "Previous Death", true)}
                 span { class: "recap-nav-count", "Death {k + 1}/{own.len()}" }
-                {btn(own.get(k + 1).copied(), "fa-chevron-right", String::new(), "Next death", false)}
+                {btn(own.get(k + 1).copied(), "fa-chevron-right", String::new(), "Next Death", false)}
             }
             if firsts.len() > 1 {
                 {player_btn(Some(p + 1), false)}

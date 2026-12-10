@@ -87,13 +87,13 @@ pub fn DefensivesView(
                 table { class: "analysis-table dcd-table",
                     thead {
                         tr {
-                            th { class: "name-col", "Defensives up" }
+                            th { class: "name-col", "Defensives Up" }
                             th { class: "num", title: "Times pressed (single defensives)", "Uses" }
                             th { class: "num", "Time" }
                             th { class: "num", title: "Attacks that landed", "Hits" }
                             th { class: "num", title: "Landed hits per second", "Hits/s" }
                             th { class: "num", title: "Damage taken per second", "DTPS" }
-                            th { class: "num", title: "Damage per landed hit", "Avg hit" }
+                            th { class: "num", title: "Damage per landed hit", "Avg Hit" }
                             th { class: "num", title: "Melee/ranged attacks missed, dodged, parried or deflected", "Avoid M/R" }
                             th { class: "num", title: "Force/tech attacks resisted", "Resist F/T" }
                             th { class: "num", title: "Landed hits shielded", "Shield" }
@@ -129,7 +129,7 @@ pub fn DefensivesView(
                             }
                         }
                         tr { class: "dcd-row total",
-                            td { class: "name-col", "Whole fight" }
+                            td { class: "name-col", "Whole Fight" }
                             td { class: "num" }
                             {stat_cells(&whole, eu)}
                         }
@@ -235,7 +235,7 @@ fn ability_compare(b: &DefensiveBucket, baseline: Option<&DefensiveBucket>, labe
                         th { class: "dcd-group", colspan: 2, "Attempts" }
                         th { class: "dcd-group", colspan: 2, title: "Missed, dodged, parried, deflected, resisted or immune", "Avoided" }
                         th { class: "dcd-group", colspan: 2, title: "Shielded % of landed hits", "Shield" }
-                        th { class: "dcd-group", colspan: 3, title: "Damage per landed hit", "Avg hit" }
+                        th { class: "dcd-group", colspan: 3, title: "Damage per landed hit", "Avg Hit" }
                     }
                     tr { class: "sub-header",
                         for (i, label) in ["Up", "None", "Up", "None", "Up", "None", "Up", "None", "Change"].into_iter().enumerate() {

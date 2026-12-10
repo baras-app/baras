@@ -57,8 +57,8 @@ pub fn EditorHeader(
                         div { class: "nav-menu-backdrop", onclick: move |_| menu_open.set(false) }
                         div { class: "nav-menu-list",
                             for (icon, label, handler) in [
-                                ("fa-solid fa-file-export", "Export area", on_export_area),
-                                ("fa-solid fa-file-import", "Import into area", on_import),
+                                ("fa-solid fa-file-export", "Export Area", on_export_area),
+                                ("fa-solid fa-file-import", "Import Into Area", on_import),
                             ] {
                                 button {
                                     class: "nav-menu-item",
@@ -78,7 +78,7 @@ pub fn EditorHeader(
                                         confirm_delete_area.set(true);
                                     },
                                     i { class: "fa-solid fa-trash" }
-                                    " Delete area"
+                                    " Delete Area"
                                 }
                             }
                         }
@@ -102,7 +102,7 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
     rsx! {
         button {
             class: if is_final { "btn btn-sm btn-ghost text-warning" } else { "btn btn-sm btn-ghost text-muted" },
-            title: if is_final { "Final boss (auto-stops ops timer) — click to unset" } else { "Mark as final boss (auto-stops ops timer on kill)" },
+            title: if is_final { "Final boss (auto-stops ops timer): click to unset" } else { "Mark as final boss (auto-stops ops timer on kill)" },
             onclick: move |_| {
                 let (bid, fp) = (id_f.clone(), path_f.clone());
                 spawn(async move {
@@ -116,7 +116,7 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
         }
         button {
             class: if enabled { "btn btn-sm btn-ghost text-success" } else { "btn btn-sm btn-ghost text-muted" },
-            title: if enabled { "Enabled — click to disable this boss" } else { "Disabled — click to enable this boss" },
+            title: if enabled { "Enabled: click to disable this boss" } else { "Disabled: click to enable this boss" },
             onclick: move |_| {
                 let (bid, fp) = (id_e.clone(), path_e.clone());
                 spawn(async move {
@@ -152,7 +152,7 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
         }
         if !bwp.is_builtin && confirm_delete() {
             span { class: "flex items-center gap-xs",
-                "Delete boss?"
+                "Delete Boss?"
                 button {
                     class: "btn btn-danger btn-sm",
                     onclick: move |_| {

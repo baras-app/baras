@@ -1,4 +1,4 @@
-//! Options shared by every metric overlay (bar sizing, class colours): the
+//! Options shared by every metric overlay (bar sizing, class colors): the
 //! global values and one overlay's overrides of them.
 
 use dioxus::prelude::*;
@@ -12,7 +12,7 @@ use super::widgets::{
     Check, ColorRow, DynamicBackground, FontScale, Group, Override, PercentSlider, Section, SelectRow,
 };
 
-/// The eight class colours: label and field
+/// The eight class colors: label and field
 const CLASS_COLORS: [(&str, fn(&mut ClassColorConfig) -> &mut Color); 8] = [
     ("Sorcerer / Sage", |c| &mut c.sorcerer_sage),
     ("Assassin / Shadow", |c| &mut c.assassin_shadow),
@@ -52,7 +52,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
     rsx! {
         div { class: "settings-section",
             h4 { "Metric Overlays" }
-            p { class: "hint", "Shared by the metric overlays (DPS, HPS, ...). Class colors cannot be overridden." }
+            p { class: "hint", "Shared by the metric overlays (DPS, HPS, ...) and Challenges. Class colors cannot be overridden." }
             Section { group: Group::Background,
                 DynamicBackground { checked: s.metric_dynamic_background, on_change: move |v| draft.edit(|s| s.metric_dynamic_background = v) }
                 Check { label: "Show Background Bar", checked: s.metric_show_background_bar, on_change: move |v| draft.edit(|s| s.metric_show_background_bar = v) }
@@ -106,7 +106,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
 
 /// One metric overlay's overrides of the options above, as rows of the overrides section
 #[component]
-pub fn MetricOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
+pub fn MetricOverrideRows(draft: SettingsDraft, tab_key: Signal<String>, list_rows: bool) -> Element {
     let s = draft.current();
     let a = appearance_for(&s, &tab_key());
     let o = a.overrides;
@@ -152,15 +152,17 @@ pub fn MetricOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Elem
             on_reset: move |_| edit_appearance(draft, &tab_key(), |a| a.bar_gap = None),
             Slider { label: "Bar Spacing", value: spacing as f64, min: 0.0, max: MAX_BAR_GAP as f64, suffix: "px", on_change: move |v: f64| edit_appearance(draft, &tab_key(), |a| a.bar_gap = Some(v as f32)) }
         }
-        Override {
-            custom: o.stack_from_bottom.is_some(),
-            on_reset: move |_| edit_appearance(draft, &tab_key(), |a| a.overrides.stack_from_bottom = None),
-            Check { label: "Stack from Bottom", checked: m.stack_from_bottom, on_change: move |v| edit_appearance(draft, &tab_key(), |a| a.overrides.stack_from_bottom = Some(v)) }
-        }
-        Override {
-            custom: o.show_empty_bars.is_some(),
-            on_reset: move |_| edit_appearance(draft, &tab_key(), |a| a.overrides.show_empty_bars = None),
-            Check { label: "Show Empty Bars", checked: m.show_empty_bars, on_change: move |v| edit_appearance(draft, &tab_key(), |a| a.overrides.show_empty_bars = Some(v)) }
+        if list_rows {
+            Override {
+                custom: o.stack_from_bottom.is_some(),
+                on_reset: move |_| edit_appearance(draft, &tab_key(), |a| a.overrides.stack_from_bottom = None),
+                Check { label: "Stack from Bottom", checked: m.stack_from_bottom, on_change: move |v| edit_appearance(draft, &tab_key(), |a| a.overrides.stack_from_bottom = Some(v)) }
+            }
+            Override {
+                custom: o.show_empty_bars.is_some(),
+                on_reset: move |_| edit_appearance(draft, &tab_key(), |a| a.overrides.show_empty_bars = None),
+                Check { label: "Show Empty Bars", checked: m.show_empty_bars, on_change: move |v| edit_appearance(draft, &tab_key(), |a| a.overrides.show_empty_bars = Some(v)) }
+            }
         }
         Override {
             custom: o.class_icon_mode.is_some(),

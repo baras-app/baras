@@ -32,14 +32,15 @@ pub fn OverridesSection(
                     "Changing an option here sets it for this overlay only; "
                     i { class: "fa-solid fa-rotate-left" }
                     " puts it back. Muted options follow the "
-                    button { class: "link-btn", onclick: move |_| on_open_global.call(()), "Global tab" }
+                    button { class: "link-btn", onclick: move |_| on_open_global.call(()), "Global Tab" }
                     "."
                 }
                 h5 { class: "override-group", "Window Style" }
                 FrameOverrideRows { draft, tab_key }
                 if is_metric {
                     h5 { class: "override-group", "Metric Overlays" }
-                    MetricOverrideRows { draft, tab_key }
+                    // Challenge cards have their own stacking and list only contributors
+                    MetricOverrideRows { draft, tab_key, list_rows: key != "challenges" }
                 }
             }
         }

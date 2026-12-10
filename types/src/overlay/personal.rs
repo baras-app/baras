@@ -1,8 +1,7 @@
 //! Personal stats overlay
 
-use crate::appearance::default_font_color;
+use crate::Color;
 use crate::serde_defaults::{default_scaling_factor, default_true};
-use crate::{Color, overlay_colors};
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -264,10 +263,12 @@ impl PersonalStat {
 pub struct PersonalOverlayConfig {
     #[serde(default = "default_personal_stats")]
     pub visible_stats: Vec<PersonalStat>,
-    #[serde(default = "default_font_color")]
-    pub font_color: Color,
-    #[serde(default = "default_font_color")]
-    pub label_color: Color,
+    /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
+    #[serde(default, skip_serializing, rename = "font_color")]
+    pub legacy_font_color: Option<Color>,
+    /// `None` follows the overlay's text color
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_color: Option<Color>,
     /// Font scale multiplier (0.3 - 3.0, default 1.0)
     #[serde(default = "default_scaling_factor")]
     pub font_scale: f32,
@@ -304,8 +305,8 @@ impl Default for PersonalOverlayConfig {
     fn default() -> Self {
         Self {
             visible_stats: default_personal_stats(),
-            font_color: overlay_colors::WHITE,
-            label_color: overlay_colors::WHITE,
+            legacy_font_color: None,
+            label_color: None,
             font_scale: 1.0,
             dynamic_background: false,
             auto_color_values: true,

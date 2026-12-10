@@ -3,7 +3,7 @@
 //! Provides a clean interface for spawning, shutting down, and updating overlays.
 //! This consolidates the duplicated logic that was scattered across commands.
 
-use baras_core::context::{OverlayPositionConfig, OverlaySettings};
+use baras_core::context::{OverlayAppearanceConfig, OverlayPositionConfig, OverlaySettings};
 use baras_overlay::{
     DotTrackerConfig, NotesConfig, OverlayConfigUpdate, OverlayData, RaidGridLayout, RaidOverlayConfig, platform,
 };
@@ -20,7 +20,7 @@ use super::spawn::{
 };
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
 use super::types::{MetricType, OverlayType};
-use super::{SharedOverlayState, get_appearance_for_type};
+use super::{SharedOverlayState, get_appearance_for_type, resolved_appearance};
 use crate::service::{CombatData, ServiceHandle};
 
 /// Result of a spawn operation
@@ -410,8 +410,17 @@ impl OverlayManager {
                 OverlayConfigUpdate::TimersB(timer_config, eu)
             }
             OverlayType::Challenges => {
-                let challenge_config = settings.challenge_overlay.clone();
-                OverlayConfigUpdate::Challenge(challenge_config, eu, settings.class_icon_mode)
+                let appearance = resolved_appearance(settings, kind.config_key(), || {
+                    OverlayAppearanceConfig::default_for_type(kind.config_key())
+                });
+                let options = settings.metric_options_for(&appearance.overrides);
+                OverlayConfigUpdate::Challenge(
+                    settings.challenge_overlay.clone(),
+                    appearance,
+                    options,
+                    settings.class_colors.clone(),
+                    eu,
+                )
             }
             OverlayType::Alerts => {
                 let alerts_config = settings.alerts_overlay.clone();
@@ -461,7 +470,6 @@ impl OverlayManager {
                 let cfg = &settings.notes_overlay;
                 let notes_config = NotesConfig {
                     font_size: cfg.font_size,
-                    font_color: cfg.font_color,
                     dynamic_background: cfg.dynamic_background,
                 };
                 OverlayConfigUpdate::Notes(notes_config, eu)
@@ -472,7 +480,6 @@ impl OverlayManager {
                 let ct_config = CombatTimeConfig {
                     show_title: cfg.show_title,
                     font_scale: cfg.font_scale,
-                    font_color: cfg.font_color,
                     dynamic_background: cfg.dynamic_background,
                     clear_after_combat: cfg.clear_after_combat,
                 };
@@ -486,7 +493,6 @@ impl OverlayManager {
                 let ot_config = OperationTimerConfig {
                     show_title: cfg.show_title,
                     font_scale: cfg.font_scale,
-                    font_color: cfg.font_color,
                     dynamic_background: cfg.dynamic_background,
                 };
                 OverlayConfigUpdate::OperationTimer(ot_config)

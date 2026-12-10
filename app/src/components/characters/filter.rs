@@ -156,7 +156,7 @@ pub fn lock_filter_block(
             for (op, tb, pick, picked) in strips {
                     {
                         // Locked adds a trailing "full clear" (no next boss)
-                        let chips = tb.bosses.iter().map(String::as_str).chain((!free).then_some("Full clear"));
+                        let chips = tb.bosses.iter().map(String::as_str).chain((!free).then_some("Full Clear"));
                         let any = pick.clone();
                         rsx! {
                             div { class: "op-boss-strip tier-{tb.tier.to_lowercase()}",

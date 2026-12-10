@@ -204,7 +204,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                     HistoryToolbar { filter, runs: true }
                     div { class: "history-controls",
                         ToggleSwitch {
-                            label: "Include flashpoints",
+                            label: "Include Flashpoints",
                             class: "boss-filter-toggle",
                             checked: filter.read().flashpoints,
                             on_change: move |checked: bool| {
@@ -325,7 +325,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                         }
                         div { class: "clears-col",
                             RunTable {
-                                operation: "Recent runs",
+                                operation: "Recent Runs",
                                 runs: visible.iter().take(recent()).map(|r| (*r).clone()).collect::<Vec<_>>(),
                                 clears,
                                 show_operation: true,
@@ -336,7 +336,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
                                     class: "btn btn-sm clears-more",
                                     onclick: move |_| recent += RECENT,
                                     i { class: "fa-solid fa-chevron-down" }
-                                    " Show more ({visible.len() - recent()} left)"
+                                    " Show More ({visible.len() - recent()} Left)"
                                 }
                             }
                         }

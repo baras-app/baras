@@ -426,7 +426,7 @@ impl EffectsABOverlay {
         if self.config.show_header && !self.config.header_title.is_empty() {
             let content_width = self.frame.width() as f32 - 2.0 * padding;
             Header::new(&self.config.header_title)
-                .with_color(colors::white())
+                .with_color(self.frame.text_color())
                 .render(
                     &mut self.frame,
                     padding,
@@ -490,7 +490,7 @@ impl EffectsABOverlay {
                 let name_y = y + icon_size + name_font_size + 2.0;
 
                 self.frame
-                    .draw_text_heavy(&name, name_x, name_y, name_font_size, colors::white(), false);
+                    .draw_text_heavy(&name, name_x, name_y, name_font_size, self.frame.text_color(), false);
                 text_y_offset = name_font_size + 2.0;
             }
 
@@ -502,8 +502,14 @@ impl EffectsABOverlay {
                 let source_x = x + (icon_size - source_width) / 2.0;
                 let source_y = y + icon_size + source_font_size + 2.0 + text_y_offset;
 
-                self.frame
-                    .draw_text_heavy(&source, source_x, source_y, source_font_size, colors::white(), false);
+                self.frame.draw_text_heavy(
+                    &source,
+                    source_x,
+                    source_y,
+                    source_font_size,
+                    self.frame.text_color(),
+                    false,
+                );
             }
 
             x += icon_size + spacing;
@@ -601,7 +607,7 @@ impl EffectsABOverlay {
         if self.config.show_header && !self.config.header_title.is_empty() {
             let content_width = self.frame.width() as f32 - 2.0 * padding;
             Header::new(&self.config.header_title)
-                .with_color(colors::white())
+                .with_color(self.frame.text_color())
                 .render(
                     &mut self.frame,
                     padding,
@@ -663,7 +669,7 @@ impl EffectsABOverlay {
                 let name_y = text_y - font_size * 0.3;
                 let name = self.frame.truncate_to_width(&effect.name, text_max, font_size, false);
                 self.frame
-                    .draw_text_heavy(&name, text_x, name_y, font_size, colors::white(), false);
+                    .draw_text_heavy(&name, text_x, name_y, font_size, self.frame.text_color(), false);
 
                 // Source/target label below effect name
                 if let Some(label) = effect.entity_label() {
@@ -674,7 +680,7 @@ impl EffectsABOverlay {
                         text_x,
                         name_y + font_size + 2.0,
                         source_font_size,
-                        colors::white(),
+                        self.frame.text_color(),
                         false,
                     );
                 }
@@ -688,7 +694,7 @@ impl EffectsABOverlay {
                         text_x,
                         text_y + font_size / 3.0,
                         source_font_size,
-                        colors::white(),
+                        self.frame.text_color(),
                         false,
                     );
                 }
@@ -736,7 +742,7 @@ impl EffectsABOverlay {
         let padding = self.frame.edge_margin();
         let bar_radius = self.frame.element_radius() * scale;
         let content_width = self.frame.width() as f32 - 2.0 * padding;
-        let font_color = colors::white();
+        let font_color = self.frame.text_color();
         let header_font_size = font_size * 1.4;
 
         let row = IconBarRow::new(padding, content_width, bar_height, bar_radius, scale);
@@ -788,7 +794,7 @@ impl EffectsABOverlay {
 
         if self.config.show_header && !self.config.header_title.is_empty() {
             Header::new(&self.config.header_title)
-                .with_color(colors::white())
+                .with_color(self.frame.text_color())
                 .render(
                     &mut self.frame,
                     padding,

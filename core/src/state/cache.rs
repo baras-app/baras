@@ -312,7 +312,7 @@ impl SessionCache {
     }
 
     /// Rebuild the instance being played from imported visits and summaries,
-    /// so a reset is still recognised after the app restarts mid-run.
+    /// so a reset is still recognized after the app restarts mid-run.
     fn restore_lineage(&mut self) {
         let summaries = self.encounter_history.summaries();
         let Some(last) = summaries.last() else { return };

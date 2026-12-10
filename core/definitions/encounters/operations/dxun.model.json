@@ -1,0 +1,2168 @@
+{
+ "npcs": {
+  "4265104388390912": {
+   "abilities": [
+    {
+     "id": 4274991403106304,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.dispense_adds",
+     "name": "",
+     "prio": 99,
+     "cd": 20.0,
+     "lockout": 0.1,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      1,
+      2,
+      3,
+      7
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4270095140388864,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.stance_ranged",
+     "name": "Stance: Rifle Combat",
+     "prio": 98,
+     "cd": 20.0,
+     "lockout": 1.5,
+     "cast": 0.5,
+     "channel": 0.0,
+     "stages": [
+      3,
+      5
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.huntmaster.signal_huntmaster_vuln",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4270090845421568,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.stance_melee",
+     "name": "Stance: Bladed Combat",
+     "prio": 97,
+     "cd": 20.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      3
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": {
+      "requires": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.huntmaster.signal_huntmaster_vuln",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.huntmaster.stance_melee",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4385986242936832,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.egg_snipe",
+     "name": "Egg Snipe",
+     "prio": 85,
+     "cd": 1.5,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 1.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": true,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": {
+      "requires": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.huntmaster.egg_snipe_token",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4277521138843648,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.holotraverse_to_holdout",
+     "name": "",
+     "prio": 85,
+     "cd": 3600.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      4,
+      6
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4336065838055424,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.shot_roll",
+     "name": "",
+     "prio": 85,
+     "cd": 32.0,
+     "lockout": 0.1,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4335425887928320,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.primal_intimidation",
+     "name": "Primal Fear",
+     "prio": 80,
+     "cd": 27.0,
+     "lockout": 1.5,
+     "cast": 4.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null,
+     "retry": 1.5
+    },
+    {
+     "id": 4271572609138688,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.holotraverse_to_fortress",
+     "name": "Holotraverse",
+     "prio": 77,
+     "cd": 3600.0,
+     "lockout": 0.25,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      2,
+      7
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4271065802997760,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.holotraverse",
+     "name": "Holotraverse",
+     "prio": 77,
+     "cd": 1.5,
+     "lockout": 0.25,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": true,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.light_point.in_the_light",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4386042077511680,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.holotraverse_pre_egg_snipe",
+     "name": "Holotraverse",
+     "prio": 77,
+     "cd": 3600.0,
+     "lockout": 5.0,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4387871733579776,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.flying_fortress",
+     "name": "Flying Fortress",
+     "prio": 75,
+     "cd": 3600.0,
+     "lockout": 2.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      7
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.huntmaster.flying_fortress",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4271405105414144,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.fortress",
+     "name": "Fortress",
+     "prio": 74,
+     "cd": 3600.0,
+     "lockout": 1.5,
+     "cast": 0.5,
+     "channel": 0.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4277783131848704,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.holdout_flare",
+     "name": "CI-Light Flare",
+     "prio": 74,
+     "cd": 3600.0,
+     "lockout": 5.0,
+     "cast": 3.0,
+     "channel": 0.0,
+     "stages": [
+      4
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4281996494766080,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.fortress_ar",
+     "name": "Fortress",
+     "prio": 73,
+     "cd": 3600.0,
+     "lockout": 1.5,
+     "cast": 0.5,
+     "channel": 0.0,
+     "stages": [
+      6
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4363918700969984,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.incendiary_grenade_at_feet",
+     "name": "Firestorm Grenade",
+     "prio": 73,
+     "cd": 60.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 3.0,
+     "stages": [
+      4
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4277787426816000,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.holdout_cover",
+     "name": "Holdout Cover",
+     "prio": 72,
+     "cd": 3600.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      4
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.buff.cover",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4271564019204096,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.concussive_shockwave",
+     "name": "Concussive Shockwave",
+     "prio": 70,
+     "cd": 3.0,
+     "lockout": 1.5,
+     "cast": 0.5,
+     "channel": 0.0,
+     "stages": [
+      2
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": {
+      "requires": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.huntmaster.fortress_enemies_near",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4282365861953536,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.ultimate_hunter",
+     "name": "Ultimate Hunter",
+     "prio": 70,
+     "cd": 600.0,
+     "lockout": 1.5,
+     "cast": 6.0,
+     "channel": 0.0,
+     "stages": [
+      6
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4274819604414464,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.melee_frenzy",
+     "name": "Melee Frenzy",
+     "prio": 70,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      3
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.huntmaster.melee_frenzy_active",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4388876755927040,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.kolto_missile",
+     "name": "Kolto Missile",
+     "prio": 60,
+     "cd": 60.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      4
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": true,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4277027217604608,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.culling_shot",
+     "name": "Culling Shot",
+     "prio": 50,
+     "cd": 0.0,
+     "lockout": 2.0,
+     "cast": 1.0,
+     "channel": 0.0,
+     "stages": [
+      4,
+      5
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": false,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": true,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4271559724236800,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.incendiary_grenade",
+     "name": "Firestorm Grenade",
+     "prio": 40,
+     "cd": 32.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 3.0,
+     "stages": [
+      1,
+      4
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4274896913825792,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.melee_aoe",
+     "name": "Cyclone Strike",
+     "prio": 30,
+     "cd": 6.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      3
+     ],
+     "shared": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.melee_aoe",
+      "16140986763600436168"
+     ],
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": "16140986763600436168",
+     "group_cd": 3.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4335125240217600,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.scatterblast",
+     "name": "Scatterblast",
+     "prio": 25,
+     "cd": 53.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 5.0,
+     "stages": [
+      1
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 6.5,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null,
+     "retry": 6.0
+    },
+    {
+     "id": 4274914093694976,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.melee_leap",
+     "name": "Melee Leap",
+     "prio": 20,
+     "cd": 6.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      3
+     ],
+     "shared": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.melee_leap",
+      "16140986763600436168"
+     ],
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": "16140986763600436168",
+     "group_cd": 3.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4269773017841664,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.powershot_volley",
+     "name": "Powershot Volley",
+     "prio": 25,
+     "cd": 53.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 5.0,
+     "stages": [
+      1,
+      2,
+      7
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 6.5,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": {
+      "requires": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.huntmaster.stance_ranged",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     },
+     "retry": 6.0,
+     "fails_on_target_death": true
+    },
+    {
+     "id": 4269777312808960,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.penetrating_shot",
+     "name": "Penetrating Shot",
+     "prio": 15,
+     "cd": 37.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 5.0,
+     "stages": [
+      1,
+      2,
+      7
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 6.5,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": {
+      "requires": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.huntmaster.stance_ranged",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     },
+     "retry": 6.0,
+     "fails_on_target_death": true
+    },
+    {
+     "id": 4270159564898304,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.melee_attack",
+     "name": "Melee Attack",
+     "prio": 10,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      3
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4269910456795136,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.ranged_attack",
+     "name": "Ranged Attack",
+     "prio": 5,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [
+      1,
+      2,
+      4,
+      7
+     ],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": false,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": {
+      "requires": [
+       {
+        "tag": "abl.operation.dxun.boss.huntmaster.huntmaster.stance_ranged",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 957202181390336,
+     "fqn": "abl.npc.ability.utility.interrupt_immunity",
+     "name": "Unshakable",
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4265130158194688,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.passive_health_and_damage",
+     "name": "",
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 3146776508891136,
+     "fqn": "abl.npc.ability.utility.no_basic_attack",
+     "name": "",
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4281979314896896,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.adrenaline_rush",
+     "name": "Adrenaline Rush",
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": true,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 4279398039552000,
+     "fqn": "abl.operation.dxun.boss.huntmaster.huntmaster.passive_master_of_the_hunt",
+     "name": "Master of the Hunt",
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    },
+    {
+     "id": 1702129899143168,
+     "fqn": "abl.npc.ability.utility.full_flurry_damage",
+     "name": "Full Flurry Damage",
+     "prio": null,
+     "cd": 0.0,
+     "lockout": 1.5,
+     "cast": 0.0,
+     "channel": 0.0,
+     "stages": [],
+     "shared": null,
+     "chance": 100,
+     "master_only": false,
+     "passive": true,
+     "hidden": false,
+     "gate": null,
+     "hp": null,
+     "group": null,
+     "group_cd": 0.0,
+     "not_master": false,
+     "end_gcd": 0.0,
+     "gcd_missing": true,
+     "off_gcd": false,
+     "gcd_set": 0.0,
+     "min_range": 0.0,
+     "needs_target": false,
+     "requires": null,
+     "tags": null
+    }
+   ],
+   "tag_effects": [
+    {
+     "effect": 4270095140389120,
+     "tags": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.stance_ranged"
+     ],
+     "stacks": 0,
+     "duration": 0.0,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": 4270095140388864,
+     "after": null,
+     "offset": 0.5
+    },
+    {
+     "effect": 4270090845421824,
+     "tags": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.stance_melee"
+     ],
+     "stacks": 0,
+     "duration": 0.0,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": 4270090845421568,
+     "after": null,
+     "offset": 1.0
+    },
+    {
+     "effect": 4386042077511990,
+     "tags": [
+      "abl.buff.taunt_immunity",
+      "abl.operation.dxun.boss.huntmaster.huntmaster.egg_snipe_token"
+     ],
+     "stacks": 4,
+     "duration": 0.0,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": 4386042077511680,
+     "after": null,
+     "offset": 0.5
+    },
+    {
+     "effect": 4271405105414411,
+     "tags": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.fortress_enemies_near"
+     ],
+     "stacks": 0,
+     "duration": 1.1,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": null,
+     "after": null,
+     "offset": 0.0
+    },
+    {
+     "effect": 4271405105414431,
+     "tags": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.signal_huntmaster_vuln"
+     ],
+     "stacks": 0,
+     "duration": 60.0,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": null,
+     "after": null,
+     "offset": 0.0
+    },
+    {
+     "effect": 4271405105414443,
+     "tags": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.signal_huntmaster_vuln"
+     ],
+     "stacks": 0,
+     "duration": 60.0,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": null,
+     "after": null,
+     "offset": 0.0
+    },
+    {
+     "effect": 4277787426816271,
+     "tags": [
+      "abl.buff.cover",
+      "abl.buff.taunt_immunity",
+      "abl.buff.cover_bonuses",
+      "abl.smuggler.portable_cover"
+     ],
+     "stacks": 0,
+     "duration": 600.0,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": null,
+     "after": null,
+     "offset": 0.0
+    },
+    {
+     "effect": 4277787426816333,
+     "tags": [
+      "abl.buff.cover",
+      "abl.buff.taunt_immunity",
+      "abl.buff.cover_bonuses",
+      "abl.smuggler.portable_cover"
+     ],
+     "stacks": 0,
+     "duration": 600.0,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": null,
+     "after": null,
+     "offset": 0.0
+    },
+    {
+     "effect": 4274819604414464,
+     "tags": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.melee_frenzy_active"
+     ],
+     "stacks": 0,
+     "duration": 60.0,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": 4274819604414464,
+     "after": null,
+     "offset": 1.0
+    },
+    {
+     "effect": 4274819604414725,
+     "tags": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.signal_huntmaster_vuln"
+     ],
+     "stacks": 0,
+     "duration": 60.0,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": null,
+     "after": null,
+     "offset": 0.0
+    },
+    {
+     "effect": 4274819604414728,
+     "tags": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.signal_huntmaster_vuln"
+     ],
+     "stacks": 0,
+     "duration": 60.0,
+     "at_start": false,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": null,
+     "after": null,
+     "offset": 0.0
+    },
+    {
+     "effect": 4265130158195002,
+     "tags": [
+      "abl.operation.dxun.boss.huntmaster.huntmaster.stance_ranged"
+     ],
+     "stacks": 0,
+     "duration": 0.0,
+     "at_start": true,
+     "then": null,
+     "expire_gcd": 0.0,
+     "cast": null,
+     "after": null,
+     "offset": 0.0
+    }
+   ],
+   "rules": [
+    {
+     "on": {
+      "kind": "combat_start",
+      "master": true
+     },
+     "steps": [
+      {
+       "stage": 1
+      },
+      {
+       "cooldowns": {
+        "4269773017841664": 8,
+        "4271559724236800": 16,
+        "4269777312808960": 20,
+        "4335125240217600": 24,
+        "4386042077511680": 36,
+        "4335425887928320": 42,
+        "4336065838055424": 54
+       }
+      },
+      {
+       "wait": 76.6
+      },
+      {
+       "stage": 2
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "combat_start",
+      "master": false
+     },
+     "steps": [
+      {
+       "stage": 1
+      },
+      {
+       "cooldowns": {
+        "4269773017841664": 8.0,
+        "4271559724236800": 16.0,
+        "4269777312808960": 20.0,
+        "4335125240217600": 24.0,
+        "4335425887928320": 36.0,
+        "4336065838055424": 48.0
+       }
+      },
+      {
+       "wait": 76.6
+      },
+      {
+       "stage": 2
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4270095140388864,
+      "delay": 0.0
+     },
+     "steps": [
+      {
+       "stage": 4
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4270090845421568,
+      "delay": 0.0
+     },
+     "steps": [
+      {
+       "stage": 3
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4277787426816000,
+      "delay": 43.0,
+      "master": true
+     },
+     "steps": [
+      {
+       "stage": 1
+      },
+      {
+       "cooldowns": {
+        "4336065838055424": 0,
+        "4386042077511680": 28
+       }
+      },
+      {
+       "at_least": {
+        "4269777312808960": 6,
+        "4271559724236800": 12,
+        "4335425887928320": 34
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4277787426816000,
+      "delay": 43.0,
+      "master": false
+     },
+     "steps": [
+      {
+       "stage": 1
+      },
+      {
+       "cooldowns": {
+        "4336065838055424": 0.0
+       }
+      },
+      {
+       "at_least": {
+        "4269777312808960": 12.0,
+        "4271559724236800": 16.0,
+        "4335425887928320": 34.0,
+        "4269773017841664": 48.0,
+        "4335125240217600": 48.0
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4387871733579776,
+      "delay": 0.0
+     },
+     "steps": [
+      {
+       "stage": 7
+      },
+      {
+       "at_least": {
+        "4269773017841664": 25,
+        "4269777312808960": 25,
+        "4335125240217600": 25,
+        "4336065838055424": 25
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4336065838055424
+     },
+     "steps": [
+      {
+       "one_of": {
+        "4269773017841664": 16.0,
+        "4335125240217600": 16.0
+       }
+      }
+     ]
+    }
+   ],
+   "ties": true,
+   "forward": "master"
+  },
+  "4350020186800128": {
+   "abilities": [
+    {
+     "id": 4297784794546176,
+     "prio": 100,
+     "cd": 3600,
+     "cast": 10,
+     "stages": [
+      12
+     ],
+     "gcd_missing": true
+    },
+    {
+     "id": 4297819154284544,
+     "prio": 99,
+     "cd": 3600,
+     "channel": 10,
+     "stages": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "gcd_missing": true,
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_dark",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4329997049266176,
+     "prio": 90,
+     "cd": 3600,
+     "cast": 3,
+     "stages": [
+      15
+     ],
+     "gcd_missing": true
+    },
+    {
+     "id": 4333050771013632,
+     "prio": 80,
+     "cd": 325,
+     "channel": 3,
+     "gcd_missing": true,
+     "tags": {
+      "requires": [
+       {
+        "tag": "zd_perm",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4330254747303936,
+     "prio": 77,
+     "cd": 120,
+     "lockout": 1.0,
+     "cast": 2,
+     "stages": [
+      14
+     ]
+    },
+    {
+     "id": 4310493602775040,
+     "prio": 76,
+     "cd": 65,
+     "lockout": 2.0,
+     "cast": 1,
+     "stages": [
+      13,
+      14,
+      15
+     ],
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_spray_token",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4310755595780096,
+     "prio": 75,
+     "cd": 3600,
+     "channel": 20,
+     "stages": [
+      13,
+      14,
+      15
+     ],
+     "gcd_missing": true,
+     "end_effect": [
+      4310755595780426,
+      4310755595780354,
+      4310755595780404,
+      4310755595780434
+     ],
+     "end_gcd": 2.0,
+     "requires": {
+      "ability": 4310493602775040,
+      "window": 4.0
+     }
+    },
+    {
+     "id": 4385835919081472,
+     "prio": 70,
+     "cd": 60,
+     "lockout": 4.0,
+     "cast": 3,
+     "stages": [
+      13
+     ],
+     "master_only": true,
+     "shared": "bl",
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "volt_hold",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4409239195877376,
+     "prio": 70,
+     "cd": 60,
+     "lockout": 4.0,
+     "cast": 3,
+     "stages": [
+      14
+     ],
+     "master_only": true,
+     "shared": "bl",
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "volt_hold",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4305094828883968,
+     "prio": 65,
+     "cd": 30,
+     "lockout": 1.0,
+     "channel": 0.5,
+     "stages": [
+      11,
+      12,
+      13,
+      14,
+      15
+     ],
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "volt_hold",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4308741256118272,
+     "prio": 60,
+     "cd": 24,
+     "lockout": 0.5,
+     "stages": [
+      11,
+      13,
+      14,
+      15
+     ],
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "emp",
+        "on": "caster",
+        "count": 1
+       },
+       {
+        "tag": "lock",
+        "on": "caster",
+        "count": 1
+       },
+       {
+        "tag": "zd",
+        "on": "caster",
+        "count": 1
+       },
+       {
+        "tag": "volt_recover",
+        "on": "caster",
+        "count": 1
+       },
+       {
+        "tag": "volt_hold",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "id": 4306151390838784,
+     "prio": 55,
+     "cd": 30,
+     "lockout": 4.0,
+     "cast": 3,
+     "stages": [
+      13,
+      14
+     ],
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_venom_token",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4308951709515776,
+     "prio": 53,
+     "cd": 3600,
+     "channel": 6,
+     "stages": [
+      13,
+      14,
+      15
+     ],
+     "gcd_missing": true,
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_bombard",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4308938824613888,
+     "prio": 52,
+     "cd": 30,
+     "cast": 2,
+     "stages": [
+      13,
+      14
+     ],
+     "gcd_missing": true,
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_mtl_token",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4306117031100416,
+     "prio": 45,
+     "cd": 60,
+     "lockout": 2.0,
+     "cast": 3,
+     "stages": [
+      11,
+      13,
+      14,
+      15
+     ],
+     "tags": {
+      "requires": [],
+      "blocked": [
+       {
+        "tag": "volt_hold",
+        "on": "caster",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ],
+   "rules": [
+    {
+     "on": {
+      "kind": "combat_start"
+     },
+     "steps": [
+      {
+       "stage": 11
+      },
+      {
+       "cooldowns": {
+        "4305094828883968": 10,
+        "4308741256118272": 16,
+        "4306117031100416": 30
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4297784794546176
+     },
+     "steps": [
+      {
+       "stage": 12
+      },
+      {
+       "cooldowns": {
+        "4305094828883968": 18
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4297819154284544
+     },
+     "steps": [
+      {
+       "stage": 13
+      },
+      {
+       "cooldowns": {
+        "4305094828883968": 11.5,
+        "4385835919081472": 59.0
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4330254747303936
+     },
+     "steps": [
+      {
+       "stage": 14
+      },
+      {
+       "cooldowns": {
+        "4305094828883968": 2.0
+       }
+      },
+      {
+       "at_least": {
+        "4409239195877376": 6.0
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4329997049266176
+     },
+     "steps": [
+      {
+       "stage": 15
+      },
+      {
+       "cooldowns": {
+        "4305094828883968": 30,
+        "4308741256118272": 30,
+        "4306117031100416": 30
+       }
+      }
+     ]
+    }
+   ],
+   "tag_effects": [
+    {
+     "effect": 4296758297362432,
+     "tags": [
+      "emp"
+     ],
+     "duration": 4.9,
+     "then": 9001
+    },
+    {
+     "effect": 9001,
+     "tags": [
+      "zd_perm"
+     ],
+     "duration": 10.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "zd_perm"
+     ],
+     "after": 4296758297362432,
+     "duration": 10.0
+    },
+    {
+     "effect": 4383095729946624,
+     "tags": [
+      "emp"
+     ],
+     "duration": 5.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "lock"
+     ],
+     "cast": 4308938824613888,
+     "offset": 2.0,
+     "ended_by": 4296758297362432,
+     "ended_after": 4383095729946624
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "zd"
+     ],
+     "cast": 4333050771013632,
+     "duration": 23.1
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "volt_recover"
+     ],
+     "after": 4310755595780426,
+     "duration": 5.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "volt_recover"
+     ],
+     "after": 4310755595780354,
+     "duration": 5.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "volt_recover"
+     ],
+     "after": 4310755595780404,
+     "duration": 5.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "volt_recover"
+     ],
+     "after": 4310755595780434,
+     "duration": 5.0
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "deluge_1"
+     ],
+     "cast": 4330254747303936,
+     "offset": 0.0,
+     "duration": 40.0,
+     "cd_mod": {
+      "ability": 4305094828883968,
+      "secs": -27.0
+     }
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "deluge_2"
+     ],
+     "cast": 4330254747303936,
+     "offset": 3.0,
+     "duration": 40.0,
+     "cd_mod": {
+      "ability": 4305094828883968,
+      "secs": -27.0
+     }
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "deluge_3"
+     ],
+     "cast": 4330254747303936,
+     "offset": 7.5,
+     "duration": 40.0,
+     "cd_mod": {
+      "ability": 4305094828883968,
+      "secs": -27.0
+     }
+    },
+    {
+     "effect": 0,
+     "tags": [
+      "volt_hold"
+     ],
+     "cast": 4310755595780096,
+     "ended_by": 4310755595780394
+    }
+   ],
+   "forward": true,
+   "idle_delay": 0.0
+  },
+  "4381150109761536": {
+   "abilities": [
+    {
+     "id": 4381085685252096,
+     "prio": 100,
+     "cd": 3600,
+     "lockout": 9.0,
+     "channel": 8.1,
+     "tags": {
+      "requires": [
+       {
+        "tag": "untracked_1pct",
+        "on": "caster",
+        "count": 1
+       }
+      ],
+      "blocked": []
+     }
+    },
+    {
+     "id": 4381059915448320,
+     "prio": 99,
+     "cd": 24.7,
+     "lockout": 6.0,
+     "channel": 2.0
+    },
+    {
+     "id": 4381072800350208,
+     "prio": 60,
+     "cd": 16.0,
+     "lockout": 4.0,
+     "channel": 3.0
+    },
+    {
+     "id": 4381081390284800,
+     "prio": 50,
+     "cd": 4.0,
+     "lockout": 3.0,
+     "channel": 2.0
+    }
+   ],
+   "rules": [
+    {
+     "on": {
+      "kind": "combat_start"
+     },
+     "steps": [
+      {
+       "cooldowns": {
+        "4381059915448320": 10,
+        "4381072800350208": 15
+       }
+      }
+     ]
+    },
+    {
+     "on": {
+      "kind": "cast",
+      "ability": 4381059915448320
+     },
+     "steps": [
+      {
+       "at_least": {
+        "4381072800350208": 12.6
+       }
+      }
+     ]
+    }
+   ],
+   "tag_effects": [],
+   "forward": true
+  }
+ }
+}

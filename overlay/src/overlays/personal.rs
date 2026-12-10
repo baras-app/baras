@@ -308,8 +308,8 @@ impl PersonalOverlay {
     /// plus separators that would lead the list or double up (e.g. when every
     /// row between two separators is hidden).
     fn build_rows(&self) -> Vec<Row> {
-        let label_color = color_from_rgba(self.config.label_color);
-        let font_color = color_from_rgba(self.config.font_color);
+        let font_color = self.frame.text_color();
+        let label_color = self.config.label_color.map_or(font_color, color_from_rgba);
         let mut rows = Vec::with_capacity(self.config.visible_stats.len());
 
         for &stat in &self.config.visible_stats {

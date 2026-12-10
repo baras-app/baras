@@ -191,7 +191,7 @@ fn copy_of_older_shipped_version_removed_without_prefs() {
         f.custom_timer_ids().is_empty(),
         "an old shipped copy is not a player edit"
     );
-    assert_eq!(f.pref(), None, "an old default colour is not a preference");
+    assert_eq!(f.pref(), None, "an old default color is not a preference");
     assert_eq!(report.copies_removed, 1);
 }
 

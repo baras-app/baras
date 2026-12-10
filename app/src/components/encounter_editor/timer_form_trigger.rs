@@ -71,14 +71,14 @@ pub(super) fn TriggerCard(mut draft: Signal<BossTimerDefinition>, encounter_data
                             "Migrate"
                         }
                     }
-                    Field { label: "Phases (legacy)", muted: true,
+                    Field { label: "Phases (Legacy)", muted: true,
                         PhaseSelector {
                             selected: d.phases.clone(),
                             available: encounter_data.phase_options(),
                             on_change: move |p| draft.write().phases = p,
                         }
                     }
-                    Field { label: "Counter (legacy)", muted: true,
+                    Field { label: "Counter (Legacy)", muted: true,
                         CounterConditionEditor {
                             condition: d.counter_condition.clone(),
                             counters: encounter_data.counter_options(),

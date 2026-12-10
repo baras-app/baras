@@ -12,7 +12,7 @@ use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{CheckField, Field, SubSection, TogglePill};
 use crate::types::{EffectListItem, EntityFilter, RefreshAbility, RefreshScope, Trigger};
 
-const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. Per ability: 'Min Stacks' only refreshes when the effect has at least that many stacks. Trigger 'On Cast' refreshes the moment the ability is used; 'On Heal' waits for a cast-time heal to land; 'On Damage' refreshes on any damage dealt by the ability. For 'On Cast', the 'Refresh on' control chooses Cast vs First Damage timing — 'Default' defers DoT-tracker effects to the ability's first damaging hit and refreshes everything else immediately.";
+const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. Per ability: 'Min Stacks' only refreshes when the effect has at least that many stacks. Trigger 'On Cast' refreshes the moment the ability is used; 'On Heal' waits for a cast-time heal to land; 'On Damage' refreshes on any damage dealt by the ability. For 'On Cast', the 'Refresh on' control chooses Cast vs First Damage timing: 'Default' defers DoT-tracker effects to the ability's first damaging hit and refreshes everything else immediately.";
 const DISCIPLINE_FILTER_HELP: &str =
     "If empty, no restriction. When set, NPCs, companions, and players whose discipline isn't known yet never match.";
 
@@ -186,7 +186,7 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
                     DisciplineSelector {
                         selected: d.source_disciplines.clone(),
                         include_roles: true,
-                        empty_label: "Any discipline",
+                        empty_label: "Any Discipline",
                         on_change: move |v: Vec<String>| draft.write().source_disciplines = v,
                     }
                 }
@@ -194,7 +194,7 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
                     DisciplineSelector {
                         selected: d.target_disciplines.clone(),
                         include_roles: true,
-                        empty_label: "Any discipline",
+                        empty_label: "Any Discipline",
                         on_change: move |v: Vec<String>| draft.write().target_disciplines = v,
                     }
                 }
@@ -231,7 +231,7 @@ pub(super) fn RefreshCard(mut draft: Signal<EffectListItem>) -> Element {
             }
             SubSection { title: "Rules",
                 CheckField {
-                    label: "AoE refresh",
+                    label: "AoE Refresh",
                     help: "Use damage correlation to detect multi-target refreshes instead of requiring individual ApplyEffect signals per target",
                     checked: d.is_aoe_refresh,
                     on_change: move |v: bool| {
@@ -251,13 +251,13 @@ pub(super) fn RefreshCard(mut draft: Signal<EffectListItem>) -> Element {
                     }
                 }
                 CheckField {
-                    label: "Refresh duration when charges modified",
+                    label: "Refresh Duration When Charges Modified",
                     help: "Reset timer when effect stacks change",
                     checked: d.is_refreshed_on_modify,
                     on_change: move |v| draft.write().is_refreshed_on_modify = v,
                 }
                 CheckField {
-                    label: "Ignore refreshes",
+                    label: "Ignore Refreshes",
                     help: "When the effect is already active, do not reset its duration if the trigger fires again.",
                     checked: d.ignore_refreshes,
                     on_change: move |v| draft.write().ignore_refreshes = v,

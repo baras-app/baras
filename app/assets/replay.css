@@ -199,7 +199,7 @@
   border-left: 3px solid var(--swtor-red);
 }
 
-/* A two pixel edge (border plus inner ring) and a tint of the same colour:
+/* A two pixel edge (border plus inner ring) and a tint of the same color:
    one pixel of the light theme's dark gold does not stand out */
 .replay-card.selected {
   --pick: var(--swtor-gold);
@@ -734,7 +734,7 @@
   gap: 2px;
 }
 
-/* Encounter timers and alerts: top centre, between the focus boxes */
+/* Encounter timers and alerts: top center, between the focus boxes */
 /* Half again the size of the other boxes, so the bars read as they do on the overlay */
 .replay-timers {
   --float-w: 315px;
@@ -971,7 +971,7 @@
   background: var(--swtor-red);
 }
 
-/* A PvP match: each team's rows in its side's colour, whichever the meter */
+/* A PvP match: each team's rows in its side's color, whichever the meter */
 .replay-meter .replay-meter-row.team-friendly .replay-meter-bar {
   background: var(--swtor-blue);
 }

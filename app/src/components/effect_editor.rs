@@ -236,7 +236,7 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
         expanded_effect.set(None);
         spawn(async move {
             let done = if effect.is_bundled {
-                "Reset to built-in"
+                "Reset to Built-In"
             } else {
                 "Deleted"
             };

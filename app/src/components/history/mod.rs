@@ -119,7 +119,7 @@ impl Backfill {
 pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
     let mut toast = use_toast();
 
-    // Initialised from the cached state, synced back one way (see data_explorer.rs)
+    // Initialized from the cached state, synced back one way (see data_explorer.rs)
     let filter: Signal<PullFilter> = use_signal(|| props.state.read().history.filter.clone());
     let mut state = props.state;
     use_effect(move || {
@@ -152,7 +152,7 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
         }) = *backfill.event.read()
         {
             let msg = if cancelled {
-                "Re-scan cancelled; logs already scanned kept their history".to_string()
+                "Re-scan canceled; logs already scanned kept their history".to_string()
             } else {
                 format!(
                     "Re-scan complete: {pulls} pulls across {logs} logs, {skipped} already current, {failed} failed"
@@ -327,7 +327,7 @@ fn ScanBar(backfill: Backfill, status: Resource<HistoryStatus>) -> Element {
                 span {
                     if s.stale > 0 { "{what}; scan them to bring these statistics up to date." } else { "{what}; scan them to fill in these statistics." }
                 }
-                button { class: "btn btn-xs", onclick: move |_| backfill.start(true), i { class: "fa-solid fa-rotate" } " Scan now" }
+                button { class: "btn btn-xs", onclick: move |_| backfill.start(true), i { class: "fa-solid fa-rotate" } " Scan Now" }
             }
         }
     }

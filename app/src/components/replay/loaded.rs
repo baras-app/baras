@@ -73,7 +73,7 @@ impl Role {
         }
     }
 
-    /// Name the canvas script colours rings by
+    /// Name the canvas script colors rings by
     pub fn key(self) -> Option<&'static str> {
         match self {
             Self::Tank => Some("tank"),
@@ -150,8 +150,8 @@ impl Loaded {
         e.kind != ReplayEntityKind::Npc && e.faction != Some(PvpFaction::Enemy)
     }
 
-    /// Metres between two entities at `t`, rounded to a tenth. The log gives
-    /// centres; the game measures from edge to edge.
+    /// Meters between two entities at `t`, rounded to a tenth. The log gives
+    /// centers; the game measures from edge to edge.
     pub fn gap(&self, a: &ReplayEntity, b: &ReplayEntity, t: f32) -> Option<f32> {
         let (p, q) = (position_at(a, t)?, position_at(b, t)?);
         let d = ((p.0 - q.0).powi(2) + (p.1 - q.1).powi(2) + (p.2 - q.2).powi(2)).sqrt();

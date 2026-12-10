@@ -13,8 +13,8 @@ use super::effect_editor::effect_origin;
 use super::multi_select::{Entry, MultiSelect};
 use crate::types::{DisplayTarget, EffectFilters, EffectListItem, EffectScope};
 
-const NO_OVERLAY: &str = "No overlay";
-const ALL_CLASSES: &str = "All classes";
+const NO_OVERLAY: &str = "No Overlay";
+const ALL_CLASSES: &str = "All Classes";
 /// (scope, label, tooltip) in toggle order
 const SCOPES: [(EffectScope, &str, &str); 3] = [
     (
@@ -24,12 +24,12 @@ const SCOPES: [(EffectScope, &str, &str); 3] = [
     ),
     (
         EffectScope::ClassOnly,
-        "Class only",
+        "Class Only",
         "Only effects tied to specific disciplines",
     ),
     (
         EffectScope::GeneralOnly,
-        "General only",
+        "General Only",
         "Only general effects: no discipline set, so they are live on every class",
     ),
 ];
@@ -187,7 +187,7 @@ pub fn EffectFilterBar(
                 }
             }
             MultiSelect {
-                any_label: "Any overlay",
+                any_label: "Any Overlay",
                 noun: "overlays",
                 entries: overlays,
                 picked: f.overlays.clone(),
@@ -210,7 +210,7 @@ pub fn EffectFilterBar(
                     filters.set(EffectFilters { class: Some(ALL_CLASSES.to_string()), ..Default::default() });
                 },
                 i { class: "fa-solid fa-filter-circle-xmark" }
-                " Clear filters"
+                " Clear Filters"
                 if active > 0 { span { class: "history-more-count", "{active}" } }
             }
         }

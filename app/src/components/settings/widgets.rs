@@ -2,7 +2,7 @@
 //!
 //! Every tab is laid out from the same sections in the same order
 //! (`Group`), and every value row ends in the same fixed unit column, so
-//! number boxes, colour swatches and dropdowns line up whether or not the
+//! number boxes, color swatches and dropdowns line up whether or not the
 //! row has a unit.
 
 use dioxus::prelude::*;
@@ -30,13 +30,13 @@ pub(super) fn TabButton(label: &'static str, active: bool, onclick: EventHandler
 /// this order: Background & Bars, Layout, Content, Text.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Group {
-    /// Dynamic background, bar colour/gradient, borders
+    /// Dynamic background, bar color/gradient, borders
     Background,
     /// Size, count, direction, stacking, spacing, bar or icon mode
     Layout,
     /// Which parts are shown; timing and clearing
     Content,
-    /// Font size or scale, font colours
+    /// Font size or scale, font colors
     Text,
 }
 
@@ -248,7 +248,7 @@ pub(super) fn Override(custom: bool, on_reset: EventHandler<()>, children: Eleme
     }
 }
 
-/// Show Border and its colour (the colour is disabled while the border is off)
+/// Show Border and its color (the color is disabled while the border is off)
 #[component]
 pub(super) fn BorderRows(
     show: bool,
