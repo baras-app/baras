@@ -2796,7 +2796,7 @@ conditions = [
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_emp_8"
 name = "Rocket Salvo"
-icon_ability_id = 4308741256118272
+icon_ability_id = 4308741256118684
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 duration_secs = 8.0
 color = [250, 150, 0, 255]
@@ -2820,7 +2820,7 @@ conditions = [
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_emp_11"
 name = "Rocket Salvo"
-icon_ability_id = 4308741256118272
+icon_ability_id = 4308741256118684
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 duration_secs = 11.0
 color = [250, 150, 0, 255]
@@ -2844,7 +2844,7 @@ conditions = [
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_emp_14"
 name = "Rocket Salvo"
-icon_ability_id = 4308741256118272
+icon_ability_id = 4308741256118684
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 duration_secs = 14.0
 color = [250, 150, 0, 255]
@@ -2868,7 +2868,7 @@ conditions = [
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_emp_17"
 name = "Rocket Salvo"
-icon_ability_id = 4308741256118272
+icon_ability_id = 4308741256118684
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 duration_secs = 17.0
 color = [250, 150, 0, 255]
@@ -2892,7 +2892,7 @@ conditions = [
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_emp_20"
 name = "Rocket Salvo"
-icon_ability_id = 4308741256118272
+icon_ability_id = 4308741256118684
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 duration_secs = 20.0
 color = [250, 150, 0, 255]
@@ -2944,7 +2944,7 @@ conditions = [
 [[boss.timer]]
 id = "apex_vanguard_rockets_waiting"
 name = "Rocket Salvo"
-icon_ability_id = 4308741256118272
+icon_ability_id = 4308741256118684
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 duration_secs = 4.0
 color = [250, 150, 0, 255]
@@ -3004,7 +3004,7 @@ conditions = [
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_volt_8"
 name = "Rocket Salvo"
-icon_ability_id = 4308741256118272
+icon_ability_id = 4308741256118684
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 duration_secs = 8.0
 color = [250, 150, 0, 255]
@@ -3025,7 +3025,7 @@ conditions = [
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_volt_11"
 name = "Rocket Salvo"
-icon_ability_id = 4308741256118272
+icon_ability_id = 4308741256118684
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 duration_secs = 11.0
 color = [250, 150, 0, 255]
@@ -3046,7 +3046,7 @@ conditions = [
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_volt_14"
 name = "Rocket Salvo"
-icon_ability_id = 4308741256118272
+icon_ability_id = 4308741256118684
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 duration_secs = 14.0
 color = [250, 150, 0, 255]
@@ -3067,7 +3067,7 @@ conditions = [
 [[boss.timer]]
 id = "apex_vanguard_rockets_after_volt_17"
 name = "Rocket Salvo"
-icon_ability_id = 4308741256118272
+icon_ability_id = 4308741256118684
 audio = { enabled = false, file = "mechanic-sounds/RocketsON.mp3" }
 duration_secs = 17.0
 color = [250, 150, 0, 255]
