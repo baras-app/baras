@@ -32,9 +32,10 @@ pub struct ReactiveTracker {
     just_cast: Option<i64>,
     /// NPC deaths this combat (class id, secs): an NPC seen later may start its clocks from them
     deaths: Vec<(i64, f64)>,
-    /// Tracked NPC entity → who it targets now, and who it targeted at its last cast
+    /// Tracked NPC entity → who it targets now, and who it targeted at its last cast or turned to since
+    /// (a shot aimed off the current target shows as a target switch into its channel)
     targets: HashMap<i64, i64>,
-    cast_targets: HashMap<i64, i64>,
+    cast_targets: HashMap<i64, Vec<i64>>,
 }
 
 impl ReactiveTracker {
@@ -107,10 +108,9 @@ impl ReactiveTracker {
                 };
                 model.on_cast(secs(timestamp), *ability_id, hp);
                 self.just_cast = Some(*ability_id);
-                match self.targets.get(source_id) {
-                    Some(&target) => self.cast_targets.insert(*source_id, target),
-                    None => self.cast_targets.remove(source_id),
-                };
+                let cast_targets = self.cast_targets.entry(*source_id).or_default();
+                cast_targets.clear();
+                cast_targets.extend(self.targets.get(source_id));
                 true
             }
             GameSignal::TargetChanged {
@@ -121,6 +121,11 @@ impl ReactiveTracker {
             } => {
                 if self.models.contains_key(source_npc_id) {
                     self.targets.insert(*source_id, *target_id);
+                    if let Some(cast_targets) = self.cast_targets.get_mut(source_id)
+                        && !cast_targets.contains(target_id)
+                    {
+                        cast_targets.push(*target_id);
+                    }
                 }
                 false
             }
@@ -189,7 +194,11 @@ impl ReactiveTracker {
                 // the target of a channel died: the channel fails where its cooldown hangs on the target
                 let mut failed = false;
                 for (entity, model) in &mut self.instances {
-                    if self.cast_targets.get(entity) == Some(entity_id) {
+                    if self
+                        .cast_targets
+                        .get(entity)
+                        .is_some_and(|targets| targets.contains(entity_id))
+                    {
                         failed |= model.on_target_death(t);
                     }
                 }
