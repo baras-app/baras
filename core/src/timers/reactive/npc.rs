@@ -124,6 +124,8 @@ pub struct NpcModel {
     /// A failed channel and when it is ready again: its recast repeats the turn, its cast rules
     /// already fired (Huntmaster's Volley after a Shot Roll)
     failed: Option<(usize, f64)>,
+    /// An open `one_of` step: its members and when the locked one is ready
+    one_of: Vec<(usize, f64)>,
     /// `start_after` NPCs not dead yet; the last death restarts the opening delays
     start_after: Vec<i64>,
     /// Abilities with no cooldown or condition (a saber swing), highest priority first: what the NPC
@@ -312,7 +314,9 @@ impl NpcModel {
         for step in source.rules.iter().flat_map(|r| &r.steps) {
             let ids: Vec<i64> = match step {
                 Step::Cooldowns { cooldowns } => cooldowns.keys().filter_map(|id| id.parse().ok()).collect(),
-                Step::AtLeast { at_least } => at_least.keys().filter_map(|id| id.parse().ok()).collect(),
+                Step::AtLeast { at_least: ids } | Step::OneOf { one_of: ids } => {
+                    ids.keys().filter_map(|id| id.parse().ok()).collect()
+                }
                 Step::Reset { reset } => reset.clone(),
                 _ => continue,
             };
@@ -349,6 +353,7 @@ impl NpcModel {
             double_at: None,
             channeling: None,
             failed: None,
+            one_of: Vec::new(),
             start_after,
             fillers,
             stage: 1,
@@ -386,7 +391,7 @@ impl NpcModel {
             match step {
                 Step::Wait { wait } => t += wait,
                 Step::Stage { stage } => self.push(t, Pending::Stage(*stage)),
-                Step::Cooldowns { .. } | Step::AtLeast { .. } | Step::Reset { .. } => {
+                Step::Cooldowns { .. } | Step::AtLeast { .. } | Step::OneOf { .. } | Step::Reset { .. } => {
                     self.push(t, Pending::Set(rule, k))
                 }
             }
@@ -407,9 +412,7 @@ impl NpcModel {
             Step::AtLeast { at_least } => {
                 for (id, secs) in at_least {
                     if let Some(&i) = id.parse().ok().and_then(|id: i64| self.by_id.get(&id)) {
-                        let a = self.src(i);
-                        let own = self.ready_at[i].or_else(|| self.last_cast[i].map(|c| c + a.cast + a.cd));
-                        self.ready_at[i] = Some(own.map_or(t + secs, |o| o.max(t + secs)));
+                        self.lengthen(i, t + secs);
                     }
                 }
             }
@@ -418,7 +421,61 @@ impl NpcModel {
                     self.ready_at[i] = Some(t);
                 }
             }
-            Step::Wait { .. } | Step::Stage { .. } => {}
+            Step::Wait { .. } | Step::Stage { .. } | Step::OneOf { .. } => {}
+        }
+    }
+
+    /// Ready no sooner than `until`; a running cooldown that ends later is kept
+    fn lengthen(&mut self, i: usize, until: f64) {
+        let a = self.src(i);
+        let own = self.ready_at[i].or_else(|| self.last_cast[i].map(|c| c + a.cast + a.cd));
+        self.ready_at[i] = Some(own.map_or(until, |o| o.max(until)));
+    }
+
+    /// A `one_of` step taking effect at `t` (live only)
+    fn open_one_of(&mut self, t: f64, rule: usize, step: usize) {
+        let data = Arc::clone(&self.data);
+        if let Step::OneOf { one_of } = &data.rules[rule].steps[step] {
+            self.one_of = one_of
+                .iter()
+                .filter_map(|(id, secs)| {
+                    id.parse()
+                        .ok()
+                        .and_then(|id: i64| self.by_id.get(&id))
+                        .map(|&i| (i, t + secs))
+                })
+                .collect();
+        }
+    }
+
+    /// Settle an open `one_of` at a cast at `t`: the cast member was not locked, so the others are; a
+    /// ready member passed over by a free NPC for a lower-priority pick is the locked one
+    fn settle_one_of(&mut self, t: f64, index: Option<usize>, free: bool) {
+        self.one_of.retain(|&(_, lock)| t < lock);
+        if self.one_of.is_empty() {
+            return;
+        }
+        if let Some(i) = index
+            && self.one_of.iter().any(|&(m, _)| m == i)
+        {
+            for (m, lock) in std::mem::take(&mut self.one_of) {
+                if m != i {
+                    self.lengthen(m, lock);
+                }
+            }
+            return;
+        }
+        let Some(prio) = index.and_then(|i| self.src(i).prio).filter(|_| free) else {
+            return;
+        };
+        let passed = self.one_of.iter().copied().find(|&(m, _)| {
+            let a = self.src(m);
+            let own = self.ready_at[m].or_else(|| self.last_cast[m].map(|c| c + a.cast + a.cd));
+            a.prio.is_some_and(|p| p > prio) && own.is_some_and(|r| r <= t - JITTER) && allowed(a, self.stage)
+        });
+        if let Some((m, lock)) = passed {
+            self.one_of.clear();
+            self.lengthen(m, lock);
         }
     }
 
@@ -462,7 +519,10 @@ impl NpcModel {
                         self.expand(when, rule);
                     }
                 }
-                Pending::Set(rule, step) => self.apply_set(when, rule, step),
+                Pending::Set(rule, step) => {
+                    self.apply_set(when, rule, step);
+                    self.open_one_of(when, rule, step);
+                }
             }
         }
     }
@@ -484,6 +544,10 @@ impl NpcModel {
             let a = self.src(i);
             is_off_gcd(a) && (a.prio.is_none() || self.double_at.is_some_and(|d| (t - d).abs() <= JITTER))
         });
+        let free = t >= self.busy_until - JITTER;
+        if !free_pick {
+            self.settle_one_of(t, index, free);
+        }
         let repeat = index.is_some_and(|i| self.failed.is_some_and(|(j, ready)| j == i && t <= ready + RETRY_SLACK));
         if repeat {
             self.failed = None;
@@ -854,9 +918,10 @@ impl NpcModel {
                                     continue;
                                 }
                                 Step::Stage { stage } => Pending::Stage(*stage),
-                                Step::Cooldowns { .. } | Step::AtLeast { .. } | Step::Reset { .. } => {
-                                    Pending::Set(index, k)
-                                }
+                                Step::Cooldowns { .. }
+                                | Step::AtLeast { .. }
+                                | Step::OneOf { .. }
+                                | Step::Reset { .. } => Pending::Set(index, k),
                             };
                             insert_sorted(&mut queue, (t, seq, item));
                         }

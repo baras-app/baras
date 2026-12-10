@@ -308,6 +308,13 @@ pub enum Step {
     AtLeast {
         at_least: std::collections::HashMap<String, f64>,
     },
+    /// One of these abilities, unknown which, is ready no sooner than this many seconds from now
+    /// (Huntmaster's Shot Roll locks Volley or Scatterblast at random). A cast of one settles it on the
+    /// others; the NPC passing over a ready one for a lower-priority pick settles it on that one.
+    /// Live only: forward play keeps each at its own cooldown
+    OneOf {
+        one_of: std::collections::HashMap<String, f64>,
+    },
     /// ModifyCooldown -100%: ready now
     Reset {
         reset: Vec<i64>,
