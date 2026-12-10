@@ -19,6 +19,8 @@ mod modes;
 const DEFAULT_LOCKOUT: f64 = 1.5;
 /// Log timestamps against the boss's turn: closer than this to a lockout end counts as free
 const JITTER: f64 = 0.25;
+/// How late past its retry time a failed channel's recast still counts as the same turn
+const RETRY_SLACK: f64 = 3.0;
 /// Data cooldown meaning "never by itself": enabled only by another ability
 const SCRIPTED_CD: f64 = 1000.0;
 /// A timed stage step can run this far behind the logged pull start
@@ -119,6 +121,9 @@ pub struct NpcModel {
     double_at: Option<f64>,
     /// The last logged channel of an ability with `retry`, and its start
     channeling: Option<(usize, f64)>,
+    /// A failed channel and when it is ready again: its recast repeats the turn, its cast rules
+    /// already fired (Huntmaster's Volley after a Shot Roll)
+    failed: Option<(usize, f64)>,
     /// `start_after` NPCs not dead yet; the last death restarts the opening delays
     start_after: Vec<i64>,
     /// Abilities with no cooldown or condition (a saber swing), highest priority first: what the NPC
@@ -343,6 +348,7 @@ impl NpcModel {
             off_gcd_until: f64::NEG_INFINITY,
             double_at: None,
             channeling: None,
+            failed: None,
             start_after,
             fillers,
             stage: 1,
@@ -478,6 +484,10 @@ impl NpcModel {
             let a = self.src(i);
             is_off_gcd(a) && (a.prio.is_none() || self.double_at.is_some_and(|d| (t - d).abs() <= JITTER))
         });
+        let repeat = index.is_some_and(|i| self.failed.is_some_and(|(j, ready)| j == i && t <= ready + RETRY_SLACK));
+        if repeat {
+            self.failed = None;
+        }
         // a cast inside a channel that can fail: the channel failed, its cooldown never started
         if !free_pick
             && let Some((j, start)) = self.channeling.take()
@@ -485,6 +495,7 @@ impl NpcModel {
             && t < start + self.src(j).cast + self.src(j).channel - JITTER
         {
             self.ready_at[j] = Some(start + retry);
+            self.failed = Some((j, start + retry));
         }
         if let Some(i) = index {
             let a = self.src(i);
@@ -537,7 +548,9 @@ impl NpcModel {
             self.double_at = index.and_then(|i| self.double(i, t));
         }
         self.start_cast_effects(ability_id, t);
-        self.fire_rules(t, RuleKind::Cast, Some(ability_id));
+        if !repeat {
+            self.fire_rules(t, RuleKind::Cast, Some(ability_id));
+        }
         self.advance(t, hp);
     }
 
