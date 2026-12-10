@@ -1309,7 +1309,10 @@ name = "Ranged Adds"
 trigger = { type = "npc_appears", selector = ["D-13 Corruption Droid"] }
 duration_secs = 60.0
 show_at_secs = 30.0
-cancel_trigger = { type = "boss_hp_below", hp_percent = 35.0, selector = ["Corruptor Zero"] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 35.0, selector = ["Corruptor Zero"] },
+  { type = "phase_entered", phase_id = "cz_transition" },
+] }
 color = [27, 158, 20, 255]
 difficulties = ["veteran", "master"]
 
@@ -1323,7 +1326,10 @@ name = "Melee Adds"
 trigger = { type = "npc_appears", selector = ["D-15 Corruption Droid"] }
 duration_secs = 60.0
 show_at_secs = 30.0
-cancel_trigger = { type = "boss_hp_below", hp_percent = 35.0, selector = ["Corruptor Zero"] }
+cancel_trigger = { type = "any_of", conditions = [
+  { type = "boss_hp_below", hp_percent = 35.0, selector = ["Corruptor Zero"] },
+  { type = "phase_entered", phase_id = "cz_transition" },
+] }
 color = [27, 158, 20, 255]
 difficulties = ["veteran", "master"]
 
