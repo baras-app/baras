@@ -22,6 +22,27 @@ ids = [745340034613248, 2514497193377792]
 is_kill_target = true
 is_boss = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 90.0
+label = "Electric Discharge"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "hxi_electric_discharge"
+name = "Electric Discharge"
+trigger = { type = "ability_cast", abilities = [2304219889532928] }
+duration_secs = 13.5
+can_be_refreshed = true
+color = [90, 150, 255, 255]
+icon_ability_id = 2535289130057728
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Discharge.mp3"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Major Alvena
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -48,6 +69,22 @@ name = "Sakan Do'nair"
 ids = [2514522963181568, 739816706670592]
 is_kill_target = true
 is_boss = true
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "sakan_sweep"
+name = "Sweep"
+trigger = { type = "ability_cast", abilities = [2535516763324416] }
+duration_secs = 15.5
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2535516763324416
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Sweep.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Lieutenant Menerus
@@ -85,6 +122,35 @@ is_boss = true
 name = "Medical Officer Alon"
 ids = [2514527258148864, 957597318381568]
 is_boss = true
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "storm_restorative_scan"
+name = "Restorative Scan"
+trigger = { type = "ability_cast", abilities = [2520900989616128] }
+cancel_trigger = { type = "entity_death", selector = [2514527258148864] }
+duration_secs = 21.0
+window_gcds = 1.0
+can_be_refreshed = true
+color = [60, 190, 90, 255]
+icon_ability_id = 2520900989616128
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "storm_explosive_surge"
+name = "Explosive Surge"
+trigger = { type = "ability_cast", abilities = [2520772140597248] }
+cancel_trigger = { type = "entity_death", selector = [2514531553116160] }
+duration_secs = 14.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2520772140597248
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Knockback.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bonus Boss: Chief Engineer Kels

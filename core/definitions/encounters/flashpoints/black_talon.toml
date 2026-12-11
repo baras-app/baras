@@ -22,6 +22,23 @@ ids = [2509699714908160, 430896888938496]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 75.0
+label = "Probes"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Probes"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 25.0
+label = "Probes"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 1a: Sergeant Boran
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -50,6 +67,19 @@ ids = [2509686830006272, 364857471795200]
 is_boss = true
 is_kill_target = true
 
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "ghulil_plasma_probe"
+name = "Plasma Probe"
+trigger = { type = "ability_cast", abilities = [2517091353624576] }
+duration_secs = 15.5
+window_gcds = 3.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2517091353624576
+difficulties = ["master"]
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Yadira Ban
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -65,6 +95,27 @@ ids = [365755119960064, 2509777024319488]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 90.0
+label = "Cyclone Nova"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "yadira_cyclone_nova"
+name = "Cyclone Nova"
+trigger = { type = "ability_cast", abilities = [2523885991886848] }
+duration_secs = 20.5
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2523885991886848
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Cyclone.mp3"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bonus Boss: GXR-7 Command Droid
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -78,3 +129,19 @@ name = "GXR-7 Command Droid"
 ids = [1426904099848192, 2509755549483008]
 is_kill_target = true
 is_boss = true
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "gxr7_power_punch"
+name = "Power Punch"
+trigger = { type = "ability_cast", abilities = [2517117123428352] }
+duration_secs = 25.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2517117123428352
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Power Punch.mp3"

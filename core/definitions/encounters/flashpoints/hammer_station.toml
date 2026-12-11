@@ -22,6 +22,57 @@ ids = [3152170987814912, 2276525940408320]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Demolition Drones"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 30.0
+label = "Demolition Drones"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "tunneler_targeted_laser"
+name = "Targeted Laser"
+trigger = { type = "ability_cast", abilities = [3169647209742336] }
+duration_secs = 21.5
+can_be_refreshed = true
+color = [200, 40, 40, 255]
+icon_ability_id = 3169647209742336
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "tunneler_drones"
+name = "Demolition Drones"
+note = "Three waves, 10s apart, at 80% and 30%."
+trigger = { type = "ability_cast", abilities = [3163939198205952, 3163947788140544] }
+duration_secs = 15.0
+color = [224, 168, 33, 255]
+icon_ability_id = 2282345621094400
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "tunneler_drones_wave"
+name = "Demolition Drones (next wave)"
+display_text = "Demolition Drones"
+trigger = { type = "timer_expires", timer_id = "tunneler_drones" }
+duration_secs = 10.0
+repeats = 1
+color = [224, 168, 33, 255]
+icon_ability_id = 2282345621094400
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Vorgan the Volcano
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -48,6 +99,73 @@ ids = [3152158102913024, 2286241156431872]
 is_boss = true
 is_kill_target = true
 
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "vorgan_shield_self_cs"
+name = "Shield Generator (Vorgan) Start"
+display_text = "Shield Generator (Vorgan)"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "any_of", conditions = [{ type = "ability_cast", abilities = [3230060219727872] }, { type = "entity_death", selector = [3152166692847616] }] }
+duration_secs = 16.5
+window_gcds = 1.0
+color = [90, 150, 255, 255]
+icon_ability_id = 3230060219727872
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Shield.mp3"
+
+[[boss.timer]]
+id = "vorgan_shield_self"
+name = "Shield Generator (Vorgan)"
+trigger = { type = "ability_cast", abilities = [3230060219727872] }
+cancel_trigger = { type = "entity_death", selector = [3152166692847616] }
+duration_secs = 45.0
+can_be_refreshed = true
+show_at_secs = 15.0
+color = [90, 150, 255, 255]
+icon_ability_id = 3230060219727872
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Shield.mp3"
+
+[[boss.timer]]
+id = "vorgan_shield_allies_cs"
+name = "Shield Generator (allies) Start"
+display_text = "Shield Generator (allies)"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "any_of", conditions = [{ type = "ability_cast", abilities = [3230068809662464] }, { type = "entity_death", selector = [3152166692847616] }] }
+duration_secs = 37.0
+window_gcds = 1.0
+show_at_secs = 15.0
+color = [120, 80, 200, 255]
+icon_ability_id = 3230068809662464
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Shield.mp3"
+
+[[boss.timer]]
+id = "vorgan_shield_allies"
+name = "Shield Generator (allies)"
+trigger = { type = "ability_cast", abilities = [3230068809662464] }
+cancel_trigger = { type = "entity_death", selector = [3152166692847616] }
+duration_secs = 60.0
+can_be_refreshed = true
+show_at_secs = 15.0
+color = [120, 80, 200, 255]
+icon_ability_id = 3230068809662464
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Shield.mp3"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Battlelord Kreshan
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -63,6 +181,58 @@ ids = [3172554902601728, 3184361767698432]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Multi Grenades"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "kreshan_call_reinforcements"
+name = "Call Reinforcements"
+trigger = { type = "ability_cast", abilities = [2276560300146688] }
+duration_secs = 32.0
+window_gcds = 1.0
+can_be_refreshed = true
+color = [224, 168, 33, 255]
+icon_ability_id = 2276560300146688
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "kreshan_proximity_pulse"
+name = "Proximity Pulse"
+trigger = { type = "ability_cast", abilities = [2291077289607168] }
+duration_secs = 23.0
+window_gcds = 3.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2291077289607168
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Knockback.mp3"
+
+[[boss.timer]]
+id = "kreshan_grenades"
+name = "Proximity Grenades"
+note = "Below 50% only."
+trigger = { type = "ability_cast", abilities = [2290372914970624] }
+duration_secs = 15.0
+can_be_refreshed = true
+color = [200, 40, 40, 255]
+icon_ability_id = 2290372914970624
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Grenade.mp3"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bonus Boss: Asteroid Beast
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -76,3 +246,34 @@ name = "Asteroid Beast"
 ids = [3251019660132352]
 is_kill_target = true
 is_boss = true
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "asteroid_beast_rampage"
+name = "Rampage"
+trigger = { type = "ability_cast", abilities = [3251036840001536] }
+duration_secs = 22.0
+can_be_refreshed = true
+color = [120, 80, 200, 255]
+icon_ability_id = 3251036840001536
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Rampage.mp3"
+
+[[boss.timer]]
+id = "asteroid_beast_kick"
+name = "Kick"
+trigger = { type = "ability_cast", abilities = [3251036840001536] }
+duration_secs = 6.5
+window_gcds = 1.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 3251041134968832
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Kick.mp3"

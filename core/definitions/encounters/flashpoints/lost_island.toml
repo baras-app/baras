@@ -1,7 +1,6 @@
 # ═══════════════════════════════════════════════════════════════════════════════
 # Lost Island - Flashpoint
 # ═══════════════════════════════════════════════════════════════════════════════
-# 4 bosses, 1 bonus boss
 
 [area]
 name = "Lost Island"
@@ -36,6 +35,45 @@ ids = [2815832098865152, 2808620848775168]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 85.0
+label = "Adds"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 55.0
+label = "Adds"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 25.0
+label = "Adds"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "lr5_experimental_cannon_cs"
+name = "Experimental Cannon Start"
+display_text = "Experimental Cannon"
+trigger = { type = "combat_start" }
+duration_secs = 32.0
+window_gcds = 1.0
+color = [219, 93, 28, 255]
+icon_ability_id = 2851162499842048
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "lr5_experimental_cannon"
+name = "Experimental Cannon"
+trigger = { type = "ability_cast", abilities = [2851162499842048] }
+duration_secs = 33.0
+window_gcds = 2.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2851162499842048
+difficulties = ["master"]
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Project Sav-Rak
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -49,6 +87,42 @@ name = "Project Sav-Rak"
 ids = [2802144038092800, 2819585900281856]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Pipes"
+difficulties = ["master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 60.0
+label = "Pipes"
+difficulties = ["master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Pipes"
+difficulties = ["master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 20.0
+label = "Pipes"
+difficulties = ["master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "sav_rak_smash"
+name = "Sav-Rak Smash"
+trigger = { type = "ability_cast", abilities = [2815067594686464] }
+cancel_trigger = { type = "effect_applied", effects = [2815063299719431, 2918915608936709, 2918911313969413] }
+duration_secs = 12.5
+color = [219, 93, 28, 255]
+icon_ability_id = 2861753889193984
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Smash.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Doctor Lorrick
@@ -64,6 +138,61 @@ name = "Doctor Lorrick"
 ids = [2794163988856832, 2838582540632064, 2809320928444416, 2819959562436608]
 is_boss = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Mutation"
+difficulties = ["master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 10.0
+label = "Burn"
+difficulties = ["master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "lorrick_satchel_charge_cs"
+name = "Satchel Charge Start"
+display_text = "Satchel Charge"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "ability_cast", abilities = [2902289790533632] }
+duration_secs = 21.5
+window_gcds = 1.0
+color = [219, 93, 28, 255]
+icon_ability_id = 2877409044987904
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Satchel Charge.mp3"
+
+[[boss.timer]]
+id = "lorrick_satchel_charge"
+name = "Satchel Charge"
+trigger = { type = "ability_cast", abilities = [2820268800081920] }
+cancel_trigger = { type = "ability_cast", abilities = [2902289790533632] }
+duration_secs = 33.0
+window_gcds = 2.0
+can_be_refreshed = true
+note = "Can come a few seconds early."
+color = [219, 93, 28, 255]
+icon_ability_id = 2877409044987904
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Satchel Charge.mp3"
+
+[[boss.timer]]
+id = "lorrick_kolto_tank"
+name = "Kolto Tank"
+trigger = { type = "ability_cast", abilities = [2877409044987904] }
+cancel_trigger = { type = "ability_cast", abilities = [2902289790533632] }
+duration_secs = 9.0
+color = [60, 190, 90, 255]
+icon_ability_id = 2820268800081920
+difficulties = ["master"]
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bonus Boss: Transgenic Sample Eleven
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -77,3 +206,26 @@ name = "Transgenic Sample Eleven"
 ids = [2835799401824256, 2802509110312960]
 is_kill_target = true
 is_boss = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 75.0
+label = "Frostbite"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "sample_eleven_frostbite"
+name = "Frostbite"
+trigger = { type = "ability_cast", abilities = [2877645268189184] }
+duration_secs = 46.5
+window_gcds = 1.0
+can_be_refreshed = true
+show_at_secs = 15.0
+color = [90, 150, 255, 255]
+icon_ability_id = 2877645268189184
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Frostbite.mp3"
