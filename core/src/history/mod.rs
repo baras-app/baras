@@ -8,6 +8,7 @@
 
 mod catalog;
 mod dummy;
+mod identity;
 mod index;
 mod lineage;
 mod meta;
@@ -31,6 +32,7 @@ use crate::encounter::summary::EncounterSummary;
 
 pub use baras_types::history::difficulty_parts;
 pub use catalog::AreaCatalog;
+pub use identity::Rename;
 pub use index::{FoundRun, LogFacts, LogRef, PullIndex, RefreshReport};
 pub use lineage::InstanceLineage;
 pub use meta::{LibraryMeta, meta_path, now_iso, pull_key};

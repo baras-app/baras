@@ -135,6 +135,34 @@ pub fn history_file_name(log_filename: &str) -> String {
     format!("{stem}.json")
 }
 
+impl LogHistory {
+    /// Put the logging player's lines under the name the character goes by
+    /// now (in memory only: the file keeps the name as logged)
+    pub fn relabel_player(&mut self, name: &str) {
+        let Some(logged) = self.character_name.as_deref().filter(|l| *l != name) else {
+            return;
+        };
+        let names = self
+            .pulls
+            .iter_mut()
+            .flat_map(|p| {
+                p.roster
+                    .iter_mut()
+                    .map(|l| &mut l.name)
+                    .chain(p.deaths.iter_mut().map(|d| &mut d.name))
+            })
+            .chain(
+                self.trash
+                    .iter_mut()
+                    .flat_map(|t| t.roster.iter_mut().map(|l| &mut l.name).chain(t.deaths.iter_mut())),
+            );
+        for n in names.filter(|n| n.as_str() == logged) {
+            *n = name.to_string();
+        }
+        self.character_name = Some(name.to_string());
+    }
+}
+
 /// `history/<log stem>.json`
 pub fn history_file_for(log_filename: &str) -> std::io::Result<PathBuf> {
     Ok(history_dir()?.join(history_file_name(log_filename)))

@@ -11,6 +11,7 @@ use baras_types::characters::{
 };
 
 use crate::game_data::Class;
+use crate::history::Rename;
 
 pub const CHARACTERS_VERSION: u32 = 1;
 
@@ -110,6 +111,27 @@ impl CharacterStore {
         self.hidden.insert(key.to_string());
     }
 
+    /// Move each renamed or transferred character's record to its new key.
+    /// A record already under the new name wins, and a hidden new name stays
+    /// hidden. True when something moved.
+    pub fn apply_renames(&mut self, renames: &[Rename]) -> bool {
+        let mut moved = false;
+        for r in renames {
+            let old = character_key(&r.old_name, &r.old_server);
+            let new = character_key(&r.new_name, &r.new_server);
+            if self.characters.contains_key(&new) || self.hidden.contains(&new) {
+                continue;
+            }
+            if let Some(mut record) = self.characters.remove(&old) {
+                record.name.clone_from(&r.new_name);
+                record.server.clone_from(&r.new_server);
+                self.characters.insert(new, record);
+                moved = true;
+            }
+        }
+        moved
+    }
+
     pub fn restore(&mut self, key: &str) -> bool {
         self.hidden.remove(key)
     }
@@ -169,5 +191,68 @@ mod tests {
         assert!(store.hidden.contains("A@B"));
         store.toggle_geared("A@B", "Seer");
         assert!(store.characters["A@B"].geared.is_empty());
+    }
+
+    fn rename(old: &str, new: &str) -> Rename {
+        Rename {
+            old_name: old.into(),
+            old_server: "Star Forge".into(),
+            new_name: new.into(),
+            new_server: "Star Forge".into(),
+        }
+    }
+
+    fn record(name: &str, guild: &str) -> CharacterRecord {
+        CharacterRecord {
+            name: name.into(),
+            server: "Star Forge".into(),
+            guild: guild.into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn rename_moves_the_record_to_an_empty_key() {
+        let mut s = CharacterStore::default();
+        s.upsert(record("Old", "Ice"), None);
+        assert!(s.apply_renames(&[rename("Old", "New")]));
+        let r = &s.characters["New@Star Forge"];
+        assert_eq!((r.name.as_str(), r.guild.as_str()), ("New", "Ice"));
+        assert!(!s.characters.contains_key("Old@Star Forge"));
+        assert!(!s.apply_renames(&[rename("Old", "New")]));
+    }
+
+    #[test]
+    fn rename_keeps_an_existing_new_record() {
+        let mut s = CharacterStore::default();
+        s.upsert(record("Old", "A"), None);
+        s.upsert(record("New", "B"), None);
+        assert!(!s.apply_renames(&[rename("Old", "New")]));
+        assert_eq!(s.characters["New@Star Forge"].guild, "B");
+        assert_eq!(s.characters["Old@Star Forge"].guild, "A");
+    }
+
+    #[test]
+    fn rename_chain_keeps_the_latest_record() {
+        let mut s = CharacterStore::default();
+        s.upsert(record("A", "oldest"), None);
+        s.upsert(record("B", "latest"), None);
+        // Latest old name first, as the index lists them
+        assert!(s.apply_renames(&[rename("B", "C"), rename("A", "C")]));
+        assert_eq!(s.characters["C@Star Forge"].guild, "latest");
+        assert_eq!(s.characters["A@Star Forge"].guild, "oldest");
+    }
+
+    #[test]
+    fn rename_leaves_hidden_alone() {
+        let mut s = CharacterStore::default();
+        s.remove("Old@Star Forge");
+        assert!(!s.apply_renames(&[rename("Old", "New")]));
+        assert!(s.hidden.contains("Old@Star Forge") && !s.hidden.contains("New@Star Forge"));
+        // A hidden new name is not brought back by the old one's record
+        s.upsert(record("Kept", "A"), None);
+        s.remove("Gone@Star Forge");
+        assert!(!s.apply_renames(&[rename("Kept", "Gone")]));
+        assert!(s.characters.contains_key("Kept@Star Forge"));
     }
 }

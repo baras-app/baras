@@ -788,8 +788,15 @@ impl ServiceHandle {
             let histories: Vec<_> = found
                 .logs
                 .iter()
-                .filter_map(|f| baras_core::history::history_file_for(f).ok())
-                .filter_map(|p| baras_core::history::LogHistory::load(&p).ok())
+                .filter_map(|f| {
+                    let path = baras_core::history::history_file_for(f).ok()?;
+                    let mut loaded = baras_core::history::LogHistory::load(&path).ok()?;
+                    // The file keeps the name as logged; the run goes by the current one
+                    if let Some(name) = index.character_of(&baras_core::history::history_file_name(f)) {
+                        loaded.history.relabel_player(name);
+                    }
+                    Some(loaded)
+                })
                 .collect();
             let records: Vec<_> = histories.iter().flat_map(|l| l.history.pulls.iter().cloned()).collect();
             let trash: Vec<_> = histories.iter().flat_map(|l| l.history.trash.iter().cloned()).collect();
@@ -909,12 +916,37 @@ impl ServiceHandle {
     ) -> Option<T> {
         let log_dir = PathBuf::from(self.config().await.log_directory);
         let shared = self.shared.clone();
-        tokio::task::spawn_blocking(move || {
+        let (out, renamed) = tokio::task::spawn_blocking(move || {
             let index = cleanup::pull_index(&shared, &log_dir);
-            query(&index)
+            (query(&index), index.name_changes())
         })
         .await
-        .ok()
+        .ok()?;
+        self.apply_name_changes(&renamed).await;
+        Some(out)
+    }
+
+    /// Alacrity presets and profile conditions follow a renamed character.
+    /// Nothing is written unless one of them still names the old character.
+    async fn apply_name_changes(&self, renamed: &[(String, String)]) {
+        if renamed.is_empty() {
+            return;
+        }
+        let mut config = self.shared.config.write().await;
+        let mut changed = false;
+        for (old, new) in renamed {
+            changed |= config.rename_character(old, new);
+        }
+        if !changed {
+            return;
+        }
+        let saved = baras_core::paths::profiles_dir()
+            .map_err(|e| e.to_string())
+            .and_then(|dir| config.write_profiles(&dir).map_err(|e| e.to_string()))
+            .and_then(|()| config.clone().save().map_err(|e| e.to_string()));
+        if let Err(e) = saved {
+            tracing::warn!(error = %e, "Failed to save config after a character rename");
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────

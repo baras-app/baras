@@ -22,19 +22,30 @@ use crate::state::SharedState;
 pub fn pull_index<'a>(shared: &'a SharedState, log_dir: &Path) -> std::sync::MutexGuard<'a, PullIndex> {
     let mut index = shared.pull_index.locked();
     match index.refresh(log_dir) {
-        Ok(report) if !report.legacy_parsely.is_empty() => {
-            let mut meta = shared.library_meta.locked();
-            let links = report
-                .legacy_parsely
-                .iter()
-                .map(|(f, ms, l)| (f.as_str(), *ms, l.as_str()));
-            if meta.merge_legacy_parsely(links)
-                && let Err(e) = meta.save()
-            {
-                tracing::warn!(error = %e, "Failed to save migrated Parsely links");
+        Ok(report) => {
+            let renames = index.renames();
+            if !report.legacy_parsely.is_empty() {
+                let mut meta = shared.library_meta.locked();
+                let links = report
+                    .legacy_parsely
+                    .iter()
+                    .map(|(f, ms, l)| (f.as_str(), *ms, l.as_str()));
+                if meta.merge_legacy_parsely(links)
+                    && let Err(e) = meta.save()
+                {
+                    tracing::warn!(error = %e, "Failed to save migrated Parsely links");
+                }
+            }
+            // A renamed or transferred character keeps its roster entry
+            if !renames.is_empty() {
+                let mut store = shared.character_store.locked();
+                if store.apply_renames(renames)
+                    && let Err(e) = store.save()
+                {
+                    tracing::warn!(error = %e, "Failed to save characters.json after a character rename");
+                }
             }
         }
-        Ok(_) => {}
         Err(e) => tracing::warn!(error = %e, "Failed to refresh pull history index"),
     }
     index

@@ -95,6 +95,9 @@ pub trait AppConfigExt {
     fn delete_profile(&mut self, name: &str, profiles_dir: &Path) -> Result<(), &'static str>;
     fn rename_profile(&mut self, old_name: &str, new_name: String, profiles_dir: &Path) -> Result<(), &'static str>;
     fn set_profile_match(&mut self, name: &str, rule: ProfileMatch) -> Result<(), &'static str>;
+    /// Point alacrity presets and profile conditions naming `old` at `new`
+    /// (a character rename). True when something changed.
+    fn rename_character(&mut self, old: &str, new: &str) -> bool;
     /// Make one profile the default; every other loses it
     fn set_default_profile(&mut self, name: &str) -> Result<(), &'static str>;
     fn active_profile(&self) -> Option<&OverlayProfile>;
@@ -348,6 +351,35 @@ impl AppConfigExt for AppConfig {
         Ok(())
     }
 
+    fn rename_character(&mut self, old: &str, new: &str) -> bool {
+        let mut changed = false;
+        for i in 0..self.alacrity_presets.len() {
+            let p = &self.alacrity_presets[i];
+            // A preset already made for the new name wins
+            if p.character.as_deref() == Some(old)
+                && !self
+                    .alacrity_presets
+                    .iter()
+                    .any(|o| o.discipline == p.discipline && o.character.as_deref() == Some(new))
+            {
+                self.alacrity_presets[i].character = Some(new.to_string());
+                changed = true;
+            }
+        }
+        for names in self.profiles.iter_mut().map(|p| &mut p.match_rule.characters) {
+            let Some(at) = names.iter().position(|c| c.eq_ignore_ascii_case(old)) else {
+                continue;
+            };
+            if names.iter().any(|c| c.eq_ignore_ascii_case(new)) {
+                names.remove(at);
+            } else {
+                names[at] = new.to_string();
+            }
+            changed = true;
+        }
+        changed
+    }
+
     fn set_default_profile(&mut self, name: &str) -> Result<(), &'static str> {
         if !self.profiles.iter().any(|p| p.name == name) {
             return Err("Profile not found");
@@ -384,6 +416,32 @@ mod tests {
 
     fn as_json(cfg: &AppConfig) -> serde_json::Value {
         serde_json::to_value(cfg).unwrap()
+    }
+
+    #[test]
+    fn character_rename_moves_presets_and_profile_conditions() {
+        use baras_types::{AlacrityPreset, OverlayProfile};
+        let preset = |discipline: &str, character: Option<&str>, alacrity_percent| AlacrityPreset {
+            discipline: discipline.into(),
+            character: character.map(str::to_string),
+            alacrity_percent,
+        };
+        let mut cfg = sample();
+        cfg.alacrity_presets = vec![
+            preset("Madness", Some("Old"), 7.0),
+            preset("Madness", None, 5.0),
+            preset("Lightning", Some("Old"), 9.0),
+            preset("Lightning", Some("New"), 8.0),
+        ];
+        let mut profile = OverlayProfile::new("Raid".into(), Default::default());
+        profile.match_rule.characters = vec!["old".into(), "Other".into()];
+        cfg.profiles = vec![profile];
+
+        assert!(cfg.rename_character("Old", "New"));
+        let who: Vec<_> = cfg.alacrity_presets.iter().map(|p| p.character.as_deref()).collect();
+        assert_eq!(who, [Some("New"), None, Some("Old"), Some("New")]);
+        assert_eq!(cfg.profiles[0].match_rule.characters, ["New", "Other"]);
+        assert!(!cfg.rename_character("Old", "New"));
     }
 
     #[test]
