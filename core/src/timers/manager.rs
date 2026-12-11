@@ -96,11 +96,13 @@ pub struct TimerManager {
     model_removals: Option<Vec<String>>,
 
     /// Blocks on show, oldest first
-    blocks: Vec<u8>,
+    pub(super) blocks: Vec<u8>,
     last_block: u8,
+    /// The audio of each block on show
+    pub(super) block_cues: Vec<super::block_cue::BlockCue>,
 
     /// How model-driven bars are shown; read when a bar starts
-    display: baras_types::TimerDisplay,
+    pub(super) display: baras_types::TimerDisplay,
 
     /// Batch-level accumulation of expired timer IDs across all signals in a
     /// `handle_signals` or `tick` call. Read by the timer feedback loop.
@@ -220,6 +222,7 @@ impl TimerManager {
             model_removals: None,
             blocks: Vec::new(),
             last_block: 0,
+            block_cues: Vec::new(),
             // raw until the app sets the user's choice (tests and tools build managers directly)
             display: baras_types::TimerDisplay {
                 smooth_model_bars: false,
@@ -262,8 +265,8 @@ impl TimerManager {
         self.display = display;
     }
 
-    pub fn display(&self) -> baras_types::TimerDisplay {
-        self.display
+    pub fn display(&self) -> &baras_types::TimerDisplay {
+        &self.display
     }
 
     /// Model-driven timers follow the boss model: one is loaded and the user has not opted out
@@ -708,16 +711,20 @@ impl TimerManager {
         let Some(interp_time) = self.interpolated_game_time() else {
             return Vec::new();
         };
-        self.active_timers
+        // a bar in a block is silent: its block counts down for it
+        let mut countdowns: Vec<_> = self
+            .active_timers
             .values_mut()
-            .filter(|timer| !timer.role_hidden && timer.audio_enabled && !timer.is_dropped())
+            .filter(|timer| !timer.role_hidden && timer.audio_enabled && !timer.is_dropped() && timer.block == 0)
             .filter_map(|timer| {
                 let remaining = timer.shown_remaining_secs(interp_time);
                 timer
                     .check_countdown(remaining)
                     .map(|secs| (timer.name.clone(), secs, timer.countdown_voice.clone()))
             })
-            .collect()
+            .collect();
+        countdowns.extend(self.block_countdowns(interp_time));
+        countdowns
     }
 
     /// Check all active timers for audio offset triggers
@@ -740,6 +747,7 @@ impl TimerManager {
                 if !timer.role_hidden
                     && timer.audio_enabled
                     && !timer.is_dropped()
+                    && timer.block == 0
                     && timer.check_audio_offset(remaining)
                 {
                     Some((
@@ -756,7 +764,7 @@ impl TimerManager {
             .collect();
 
         // Now format with elapsed time
-        triggered
+        let mut alerts: Vec<FiredAlert> = triggered
             .into_iter()
             .map(|(id, name, color, audio_file, icon_ability_id)| {
                 let text = self.format_alert_text(&name, None);
@@ -773,7 +781,9 @@ impl TimerManager {
                     remaining_secs: None,
                 }
             })
-            .collect()
+            .collect();
+        alerts.extend(self.block_sounds(interp_time));
+        alerts
     }
 
     /// Take all fired alerts, clearing the internal buffer.
@@ -980,7 +990,7 @@ impl TimerManager {
         );
         timer.show_at_from_pref = look.show_at_from_pref;
         if self.model_on() && !def.wait_for_ability.is_empty() {
-            timer.apply_display(self.display, def.window_gcds);
+            timer.apply_display(&self.display, def.window_gcds);
             timer.forecast_pending = true;
             timer.model = true;
         } else if let Some(gcds) = def.window_gcds {
@@ -1290,7 +1300,8 @@ impl TimerManager {
             let Some(t) = self.active_timers.get_mut(&key) else {
                 continue;
             };
-            let audio = t.zero_plays_audio();
+            // a bar in a block is silent: its block plays the sound
+            let audio = t.zero_plays_audio() && t.block == 0;
             let t = &self.active_timers[&key];
             if audio || t.alert_on_expire {
                 let alert = FiredAlert {
@@ -1327,6 +1338,7 @@ impl TimerManager {
             timer.follow_forecast(current_time);
         }
         self.latch_blocks(current_time);
+        self.sync_block_cues(current_time);
         self.cue_shown_bars(current_time);
 
         // Find expired timer keys
@@ -1359,7 +1371,8 @@ impl TimerManager {
                 let has_chain = timer.triggers_timer.is_some();
                 // already cued at its shown zero (a model-driven bar held as "~0")
                 let cued = timer.shown_expiry_fired;
-                let should_fire_audio = !cued && !timer.role_hidden && timer.audio_enabled && timer.audio_offset == 0;
+                let should_fire_audio =
+                    !cued && !timer.role_hidden && timer.audio_enabled && timer.audio_offset == 0 && timer.block == 0;
                 let should_fire_expire_alert = !cued && !timer.role_hidden && timer.alert_on_expire;
 
                 if should_fire_audio || should_fire_expire_alert {
@@ -1462,8 +1475,10 @@ impl TimerManager {
             return;
         }
         let now = signal.timestamp();
-        let display = self.display;
+        let display = &self.display;
         let mut canceled = Vec::new();
+        // blocks a bar was cast from: the pool's next turn cues again
+        let mut cast_blocks = Vec::new();
         for (key, timer) in &mut self.active_timers {
             let Some(def) = self.definitions.get(&timer.definition_id) else {
                 continue;
@@ -1474,6 +1489,9 @@ impl TimerManager {
             }
             // the awaited cast happened: a refreshable timer starts over, any other is at zero now
             let awaited = timer.started_at != now && reactive.was_just_cast(&def.wait_for_ability);
+            if awaited && timer.block != 0 {
+                cast_blocks.push(timer.block);
+            }
             if awaited && def.can_be_refreshed {
                 timer.refresh(now);
                 timer.apply_display(display, def.window_gcds);
@@ -1506,6 +1524,10 @@ impl TimerManager {
         }
         self.group_ties();
         self.latch_blocks(now);
+        for id in cast_blocks {
+            self.rearm_block(id);
+        }
+        self.sync_block_cues(now);
         for key in canceled {
             if let Some(removals) = &mut self.model_removals {
                 removals.push(key.definition_id.clone());

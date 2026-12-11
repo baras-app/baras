@@ -415,7 +415,7 @@ impl ServiceHandle {
 
         let alacrity_changed = old_config.alacrity_percent != config.alacrity_percent;
         let latency_changed = old_config.latency_ms != config.latency_ms;
-        let timer_display = (old_config.timer_display != config.timer_display).then_some(config.timer_display);
+        let timer_display = (old_config.timer_display != config.timer_display).then(|| config.timer_display.clone());
         let new_alacrity = config.alacrity_percent;
         let new_latency = config.latency_ms;
         baras_overlay::colors::set_color_vision(&config.display.color_vision);
@@ -457,7 +457,7 @@ impl ServiceHandle {
 
         if let Some(display) = timer_display {
             if let Some(session) = self.shared.session.read().await.as_ref() {
-                session.read().await.set_timer_display(display);
+                session.read().await.set_timer_display(display.clone());
             }
             // turning dynamic timers on or off swaps the reworked bosses' definitions
             let was = self

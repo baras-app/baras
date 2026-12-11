@@ -8,7 +8,7 @@ use super::{ActiveTimer, secs_until};
 impl ActiveTimer {
     /// A model-driven bar takes the display mode at each (re)start: shown through a `ShownBar` when
     /// smoothing is on (window 1 GCD unless set), else the raw forecast
-    pub fn apply_display(&mut self, display: baras_types::TimerDisplay, window_gcds: Option<f32>) {
+    pub fn apply_display(&mut self, display: &baras_types::TimerDisplay, window_gcds: Option<f32>) {
         self.shown = display
             .smooth_model_bars
             .then(|| ShownBar::new(self.started_at, self.expires_at, window_gcds.unwrap_or(1.0)));

@@ -17,6 +17,7 @@
 use tracing;
 
 mod active;
+mod block_cue;
 mod definition;
 mod error;
 pub mod history;

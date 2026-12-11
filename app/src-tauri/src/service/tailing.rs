@@ -133,7 +133,7 @@ impl CombatService {
 
         // Before the initial parse: a fight in progress at open gets the chosen bars (re-applied after
         // the parse for a change made meanwhile)
-        session.set_timer_display(self.shared.config.read().await.timer_display);
+        session.set_timer_display(self.shared.config.read().await.timer_display.clone());
 
         // Set up sync definition loader for AreaEntered events (fixes race condition)
         let area_index = self.area_index.clone();
@@ -609,7 +609,7 @@ impl CombatService {
             let config = self.shared.config.read().await;
             session_guard.set_effect_alacrity(config.alacrity_percent);
             session_guard.set_effect_latency(config.latency_ms);
-            session_guard.set_timer_display(config.timer_display);
+            session_guard.set_timer_display(config.timer_display.clone());
         }
 
         // Alerts at or before the file's last line at open (e.g. an encounter the

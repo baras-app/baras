@@ -48,7 +48,7 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
             .timer_manager()
             .map(|mgr| {
                 let mgr = mgr.lock().unwrap_or_else(|p| p.into_inner());
-                (mgr.preferences().clone(), mgr.display())
+                (mgr.preferences().clone(), mgr.display().clone())
             })
             .unwrap_or_default();
         (

@@ -91,7 +91,7 @@ pub struct ActiveTimer {
     // ─── Audio (countdown tracking) ───────────────────────────────────────
     /// Tracks which countdown seconds have been announced (1-10)
     /// Index 0 = 1 second, index 9 = 10 seconds
-    countdown_announced: [bool; 10],
+    pub(super) countdown_announced: [bool; 10],
 
     /// When to start countdown audio (0 = disabled, 1-10)
     pub countdown_start: u8,
@@ -109,7 +109,7 @@ pub struct ActiveTimer {
     pub audio_offset: u8,
 
     /// Whether the offset audio has been fired
-    audio_offset_fired: bool,
+    pub(super) audio_offset_fired: bool,
 
     /// Which overlays should display this timer (empty = alerts only).
     pub display_targets: Vec<crate::timers::TimerDisplayTarget>,
@@ -322,27 +322,7 @@ impl ActiveTimer {
     /// - remaining 3.2s → announces 3 (in window [3.0, 3.3))
     /// - remaining 2.2s → announces 2
     pub fn check_countdown(&mut self, remaining: f32) -> Option<u8> {
-        // 0 means countdown disabled for this timer
-        if self.countdown_start == 0 {
-            return None;
-        }
-
-        // Check each second from countdown_start down to 1
-        for seconds in (1..=self.countdown_start).rev() {
-            let lower = seconds as f32;
-            let upper = lower + 0.3;
-
-            // Announce when remaining is in [N, N+0.3)
-            if remaining >= lower && remaining < upper {
-                let index = (seconds - 1) as usize;
-                if !self.countdown_announced[index] {
-                    self.countdown_announced[index] = true;
-                    return Some(seconds);
-                }
-            }
-        }
-
-        None
+        countdown_due(&mut self.countdown_announced, self.countdown_start, remaining)
     }
 
     /// Check if the audio should fire at the configured offset
@@ -378,7 +358,19 @@ impl ActiveTimer {
     }
 }
 
-fn secs_until(end: NaiveDateTime, now: NaiveDateTime) -> f32 {
+/// The countdown number due at `remaining` and not yet announced (0 = countdown off)
+pub(super) fn countdown_due(announced: &mut [bool; 10], start: u8, remaining: f32) -> Option<u8> {
+    for seconds in (1..=start.min(10)).rev() {
+        let index = (seconds - 1) as usize;
+        if (seconds as f32..seconds as f32 + 0.3).contains(&remaining) && !announced[index] {
+            announced[index] = true;
+            return Some(seconds);
+        }
+    }
+    None
+}
+
+pub(super) fn secs_until(end: NaiveDateTime, now: NaiveDateTime) -> f32 {
     (end.signed_duration_since(now).num_milliseconds().max(0) as f32) / 1000.0
 }
 

@@ -1,10 +1,11 @@
-//! The Boss Timers section of the Settings tab: the dynamic boss timers opt-out.
+//! The Boss Timers section of the Settings tab: the dynamic boss timers opt-out and the priority block sound.
 
 use baras_types::TimerDisplay;
 use dioxus::prelude::*;
 
 use super::helpers::save_setting;
 use crate::api;
+use crate::components::SoundPicker;
 
 #[component]
 pub(super) fn TimerDisplaySettings() -> Element {
@@ -16,7 +17,7 @@ pub(super) fn TimerDisplaySettings() -> Element {
     });
     let current = display();
     let mut save = move |next: TimerDisplay| {
-        display.set(next);
+        display.set(next.clone());
         save_setting("settings", move |cfg| cfg.timer_display = next);
     };
 
@@ -30,10 +31,22 @@ pub(super) fn TimerDisplaySettings() -> Element {
                     onchange: move |e| save(TimerDisplay {
                         dynamic_timers: e.checked(),
                         smooth_model_bars: e.checked(),
-                        ..current
+                        ..display()
                     }),
                 }
                 "Enable Dynamic Timers Beta"
+            }
+            SoundPicker {
+                label: "Priority Block Sound",
+                speak_name: false,
+                value: Some(current.block_sound.clone()),
+                on_change: move |file: Option<String>| save(TimerDisplay {
+                    block_sound: file.unwrap_or_else(|| TimerDisplay::default().block_sound),
+                    ..display()
+                }),
+            }
+            p { class: "hint",
+                "Bars tied for the boss's next turn share one countdown and play this sound instead of their own."
             }
         }
     }
