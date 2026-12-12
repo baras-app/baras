@@ -210,7 +210,7 @@ impl MetricType {
     pub fn label(&self) -> &'static str {
         match self {
             MetricType::Dps => "Damage",
-            MetricType::EDps => "Effective Damage",
+            MetricType::EDps => "Damage (Raw/Boss)",
             MetricType::BossDps => "Boss Damage",
             MetricType::Hps => "Healing",
             MetricType::EHps => "Effective Healing",
@@ -224,6 +224,24 @@ impl MetricType {
     }
 
     /// Font Awesome icon class for overlay button display
+    /// What the bar measures and, for split bars, what each shade is
+    /// (`extract_values` in the backend's `overlay/metrics.rs`)
+    pub fn tooltip(&self) -> &'static str {
+        match self {
+            MetricType::Dps => "All damage dealt",
+            MetricType::EDps => "All damage dealt. Solid: damage to bosses. Lighter: damage to everything else",
+            MetricType::BossDps => "Damage dealt to bosses only",
+            MetricType::Hps => "All healing done. Solid: effective healing. Lighter: overheal",
+            MetricType::EHps => "Effective healing done. Solid: healing. Blue: shielding",
+            MetricType::Tps => "Threat generated",
+            MetricType::Dtps => "Damage taken after mitigation",
+            MetricType::Htps => "All healing received. Solid: effective healing. Lighter: overheal",
+            MetricType::Apm => "Actions per minute",
+            MetricType::Interrupts => "Interrupt casts",
+            MetricType::IncomingDamage => "Who is hitting you over the past 20 seconds",
+        }
+    }
+
     pub fn icon_class(&self) -> &'static str {
         match self {
             MetricType::Dps => "fa-solid fa-khanda",

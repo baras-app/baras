@@ -1329,7 +1329,7 @@ pub fn App() -> Element {
                                                     key: "{ot.config_key()}",
                                                     label: ot.label(),
                                                     icon: ot.icon_class(),
-                                                    title: "",
+                                                    title: ot.tooltip(),
                                                     active: on,
                                                     tab_key: ot.config_key(),
                                                     on_toggle: move |_| { spawn(async move {

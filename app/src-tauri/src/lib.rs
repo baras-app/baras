@@ -137,6 +137,7 @@ pub fn run() {
 
     // Initialize logging FIRST - guard must outlive app for buffered log flushing
     let _logging_guard = logging::init();
+    logging::install_panic_hook();
 
     // DataFusion's query planner/optimizer recurses over the logical plan, and the
     // deep multi-CTE queries behind the Data Explorer "Charts" tab overflow the
@@ -261,6 +262,11 @@ pub fn run() {
         .manage(web_overlay_server)
         .manage(updater::PendingUpdate::default())
         .on_window_event(|window, event| {
+            // Back in front of the user after a long run: look for a release again
+            #[cfg(desktop)]
+            if let tauri::WindowEvent::Focused(true) = event {
+                updater::recheck_if_stale(window.app_handle());
+            }
             // Minimize to tray on close instead of quitting (if enabled)
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 // Check if minimize_to_tray is enabled

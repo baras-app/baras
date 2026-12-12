@@ -34,7 +34,7 @@ impl MetricType {
     pub fn title(&self) -> &'static str {
         match self {
             MetricType::Dps => "Damage",
-            MetricType::EDps => "Effective Damage",
+            MetricType::EDps => "Damage (Raw/Boss)",
             MetricType::BossDps => "Boss Damage",
             MetricType::Hps => "Healing",
             MetricType::EHps => "Effective Healing",

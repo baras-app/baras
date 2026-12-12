@@ -10,7 +10,10 @@ use crate::types::{AppConfig, MetricType, WEB_OVERLAY_URL};
 
 /// Query options the browser source page reads (`stream_overlay.rs`)
 const URL_OPTIONS: [(&str, &str); 4] = [
-    ("?names=hide", "Show player roles in place of names"),
+    (
+        "?names=hide",
+        "Show player roles in place of names on metric and challenge overlays",
+    ),
     ("?names=hide-others", "Same, but keep your own name"),
     ("?only=dps,timers_a", "Show only the listed overlays"),
     ("?hide=raid", "Show every overlay except the listed ones"),
