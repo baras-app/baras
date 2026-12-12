@@ -1,4 +1,4 @@
-//! The Replay section of the Settings tab: map downloads and the maps kept on this computer.
+//! Replay map rows of the Settings tab's Application section: map downloads and the maps kept on this computer.
 
 use dioxus::prelude::*;
 
@@ -18,36 +18,33 @@ pub(super) fn ReplayMapSettings() -> Element {
     let stored_mb = stored.read().unwrap_or(0) as f64 / 1_000_000.0;
 
     rsx! {
-        div { class: "settings-section",
-            h4 { "Replay" }
-            label { class: "settings-check",
-                input {
-                    r#type: "checkbox",
-                    checked: downloads(),
-                    onchange: move |e| {
-                        let checked = e.checked();
-                        downloads.set(checked);
-                        save_setting("settings", move |cfg| cfg.replay_map_downloads = checked);
-                    }
+        label { class: "settings-check",
+            input {
+                r#type: "checkbox",
+                checked: downloads(),
+                onchange: move |e| {
+                    let checked = e.checked();
+                    downloads.set(checked);
+                    save_setting("settings", move |cfg| cfg.replay_map_downloads = checked);
                 }
-                "Download Replay Maps"
             }
-            p { class: "hint",
-                "Map images come from GitHub the first time a fight in an operation is replayed (1–5 MB per operation)."
-            }
-            div { class: "setting-row",
-                label { "Downloaded maps: {stored_mb:.1} MB" }
-                button {
-                    class: "btn btn-small",
-                    disabled: stored_mb == 0.0,
-                    onclick: move |_| {
-                        spawn(async move {
-                            api::clear_replay_maps().await;
-                            stored.restart();
-                        });
-                    },
-                    "Clear"
-                }
+            "Download Replay Maps"
+        }
+        p { class: "hint",
+            "Map images come from GitHub the first time a fight in an operation is replayed (1–5 MB per operation)."
+        }
+        div { class: "setting-row",
+            label { "Downloaded maps: {stored_mb:.1} MB" }
+            button {
+                class: "btn btn-small",
+                disabled: stored_mb == 0.0,
+                onclick: move |_| {
+                    spawn(async move {
+                        api::clear_replay_maps().await;
+                        stored.restart();
+                    });
+                },
+                "Clear"
             }
         }
     }

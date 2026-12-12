@@ -15,6 +15,7 @@ use super::samples::SAMPLE_PLAYERS;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::class_icons::{Role, get_discipline_icon, get_role_colored_class_icon, get_white_class_icon};
 use crate::frame::OverlayFrame;
+use crate::name_cover::NameAlias;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, format_duration_short};
 use crate::widgets::{Footer, Header, ProgressBar, colors, draw_icon_placeholder};
@@ -658,6 +659,8 @@ impl ChallengeOverlay {
             (x, width)
         };
 
+        // Running count per role (tank, healer, damage, unknown) for the streaming mirror's aliases
+        let mut role_counts = [0u8; 4];
         for &(rank, player) in &players {
             let progress = if max_value > 0 {
                 player.value as f32 / max_value as f32
@@ -688,7 +691,15 @@ impl ChallengeOverlay {
                 .map_or(bar_color, color_from_rgba);
 
             let label = format!("{}. {}", rank + 1, player.name);
+            let role_slot = player.role.map_or(3, |role| role as usize);
+            role_counts[role_slot] = role_counts[role_slot].saturating_add(1);
             let mut bar = ProgressBar::new(label.as_str(), progress)
+                .with_name_alias(NameAlias {
+                    role: player.role,
+                    index: role_counts[role_slot],
+                    is_self: player.is_local,
+                })
+                .with_name_prefix_len(label.len() - player.name.len())
                 .with_fill_color(fill_color)
                 .with_bg_color(bg_color)
                 .with_text_color(font_color)

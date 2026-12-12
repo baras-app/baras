@@ -34,6 +34,7 @@ pub mod class_icons;
 pub mod frame;
 pub mod icons;
 pub mod manager;
+pub mod name_cover;
 pub mod overlays;
 pub mod platform;
 pub mod renderer;

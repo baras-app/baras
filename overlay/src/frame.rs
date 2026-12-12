@@ -10,6 +10,7 @@
 
 #![allow(clippy::too_many_arguments)]
 use crate::manager::OverlayWindow;
+use crate::name_cover::NameCover;
 use crate::platform::{OverlayConfig, PlatformError, RESIZE_EDGE_SIZE};
 use crate::renderer::CornerRadii;
 use crate::stepper::{StepRequest, Stepper, StepperId, StepperLayout};
@@ -51,6 +52,8 @@ pub struct OverlayFrame {
     held_step: Option<(StepRequest, Instant)>,
     /// A stepper button was pressed or released, so its highlight needs a redraw
     stepper_dirty: bool,
+    /// Names drawn this frame (only filled while the streaming mirror runs)
+    name_covers: Vec<NameCover>,
 }
 
 /// A held stepper button waits this long before repeating, like a held key
@@ -83,6 +86,7 @@ impl OverlayFrame {
             pending_steps: Vec::new(),
             held_step: None,
             stepper_dirty: false,
+            name_covers: Vec::new(),
         })
     }
 
@@ -220,6 +224,14 @@ impl OverlayFrame {
         base_value * self.scale_factor()
     }
 
+    pub fn cover_name(&mut self, cover: NameCover) {
+        self.name_covers.push(cover);
+    }
+
+    pub fn name_covers(&self) -> &[NameCover] {
+        &self.name_covers
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Frame rendering
     // ─────────────────────────────────────────────────────────────────────────
@@ -265,6 +277,7 @@ impl OverlayFrame {
 
         // Clear with transparent
         self.window.clear(colors::transparent());
+        self.name_covers.clear();
 
         // Calculate background alpha
         // In move mode: use 20% of normal alpha, but always at least 20% visible for draggability

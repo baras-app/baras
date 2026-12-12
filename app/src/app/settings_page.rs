@@ -171,29 +171,6 @@ pub(super) fn SettingsPage(
                     "Minimize to Tray on Close"
                 }
                 p { class: "hint", "Closing the window hides BARAS to the tray instead of quitting." }
-                label { class: "settings-check", "data-tip": "web-overlay",
-                    input {
-                        r#type: "checkbox",
-                        checked: web_overlay_enabled(),
-                        onchange: move |e| {
-                            let checked = e.checked();
-                            let previous = web_overlay_enabled();
-                            web_overlay_enabled.set(checked);
-                            let mut toast = use_toast();
-                            spawn(async move {
-                                if let Err(err) = api::set_web_overlay_enabled(checked).await {
-                                    web_overlay_enabled.set(previous);
-                                    toast.show(format!("Failed to change web overlay: {}", err), ToastSeverity::Normal);
-                                }
-                            });
-                        }
-                    }
-                    "Overlay Streaming Source"
-                }
-                p { class: "hint", "Mirrors visible overlays to a local web page for use as an OBS browser source." }
-                if web_overlay_enabled() {
-                    code { class: "web-overlay-url", "{WEB_OVERLAY_URL}" }
-                }
                 label { class: "settings-check",
                     input {
                         r#type: "checkbox",
@@ -231,6 +208,7 @@ pub(super) fn SettingsPage(
                     }
                     "Parsely Percentiles"
                 }
+                p { class: "hint", "Rates each player against their discipline on operation boss kills in Encounter Analysis. Downloads the boss's rating table from parsely.io at most once a day." }
                 label { class: "settings-check",
                     input {
                         r#type: "checkbox",
@@ -244,7 +222,7 @@ pub(super) fn SettingsPage(
                     "Filter Statistics to Live Patch"
                 }
                 p { class: "hint", "Boss Statistics, Raid Summaries, Dummy Parses and PvP Statistics show the newest major game patch (its minor patches together) until you pick patches yourself. Off: every patch." }
-                p { class: "hint", "Rates each player against their discipline on operation boss kills in Encounter Analysis. Downloads the boss's rating table from parsely.io at most once a day." }
+                ReplayMapSettings {}
             }
 
             DisplaySettingsSection {}
@@ -426,7 +404,36 @@ pub(super) fn SettingsPage(
 
             } // settings-col
             div { class: "settings-col",
-            ReplayMapSettings {}
+            div { class: "settings-section", "data-tip": "web-overlay",
+                h4 { "Overlay Streaming" }
+                label { class: "settings-check",
+                    input {
+                        r#type: "checkbox",
+                        checked: web_overlay_enabled(),
+                        onchange: move |e| {
+                            let checked = e.checked();
+                            let previous = web_overlay_enabled();
+                            web_overlay_enabled.set(checked);
+                            let mut toast = use_toast();
+                            spawn(async move {
+                                if let Err(err) = api::set_web_overlay_enabled(checked).await {
+                                    web_overlay_enabled.set(previous);
+                                    toast.show(format!("Failed to change web overlay: {}", err), ToastSeverity::Normal);
+                                }
+                            });
+                        }
+                    }
+                    "Overlay Streaming Source"
+                }
+                p { class: "hint", "Mirrors visible overlays to a local web page for use as an OBS browser source." }
+                if web_overlay_enabled() {
+                    code { class: "web-overlay-url", "{WEB_OVERLAY_URL}" }
+                    p { class: "hint", "Add to the address:" }
+                    p { class: "hint", "?names=hide shows player roles in place of names; ?names=hide-others keeps your own name." }
+                    p { class: "hint", "?only=dps,timers_a shows only those overlays; ?hide=raid leaves some out." }
+                }
+            }
+
             TimerDisplaySettings {}
             ParselySettings {
                 username: parsely_username,
