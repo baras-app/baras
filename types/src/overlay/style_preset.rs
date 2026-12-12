@@ -217,6 +217,7 @@ impl StylePreset {
                     let a = metric_appearance(s, key);
                     a.use_class_color = false;
                     a.bar_color = starparse_color(key);
+                    a.template = "{total} | {rate}".to_string();
                 }
             }
             _ => {}

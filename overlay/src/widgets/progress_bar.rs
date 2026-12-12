@@ -70,8 +70,8 @@ pub fn draw_icon_placeholder(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h
 }
 
 /// How dark, and how opaque, a tinted track is relative to its bar's fill
-const TRACK_DARKEN: f32 = 0.7;
-const TRACK_ALPHA: f32 = 0.75;
+const TRACK_DARKEN: f32 = 0.45;
+const TRACK_ALPHA: f32 = 1.0;
 
 /// How much the trailing edge of a gradient fill is darkened relative to the base
 /// color, used as the default when no explicit intensity is set.
@@ -313,7 +313,8 @@ impl ProgressBar {
         let fill_color = style_fill.unwrap_or(self.fill_color);
 
         // Draw background: a dark shade of the fill when the style tints tracks
-        let bg_color = if frame.style().bar_track_tint {
+        let track_tint = frame.style().bar_track_tint;
+        let bg_color = if track_tint {
             let mut track = darken_color(fill_color, TRACK_DARKEN);
             track.set_alpha(TRACK_ALPHA);
             track
@@ -325,7 +326,8 @@ impl ProgressBar {
         // Draw fill (with optional split for primary/secondary visualization)
         let fill_width = width * self.progress;
         if fill_width > 0.0 {
-            if let Some(primary_fraction) = self.split_progress {
+            // Tinted tracks (StarParse look) draw one solid fill, no split
+            if let Some(primary_fraction) = self.split_progress.filter(|_| !track_tint) {
                 // Split bar: draw full fill as secondary color, then primary on top
                 let secondary_color = self
                     .split_color
