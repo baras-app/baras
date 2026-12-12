@@ -341,10 +341,50 @@ const LIST_OVERLAY_KEYS: [&str; 12] = [
     "ability_cast",
 ];
 
+/// Where an overlay first opens when it has no saved position, so a new set of
+/// overlays doesn't open stacked in one corner
+fn default_origin(overlay_type: &str) -> (i32, i32) {
+    match overlay_type {
+        "dps" | "edps" | "bossdps" => (50, 50),
+        "hps" | "ehps" => (50, 280),
+        "tps" => (50, 510),
+        "incoming_damage" => (50, 740),
+        "dtps" => (350, 50),
+        "abs" => (350, 280),
+        "apm" => (350, 510),
+        "interrupts" => (350, 740),
+        "personal" => (350, 510),
+        "raid" => (650, 50),
+        "boss_health" => (650, 280),
+        "timers_a" => (650, 510),
+        "timers_b" => (650, 740),
+        "challenges" => (950, 50),
+        "alerts" => (950, 400),
+        "effects_a" => (350, 200),
+        "effects_b" => (350, 280),
+        "effects_c" => (350, 360),
+        "cooldowns" => (50, 500),
+        "cooldowns_b" => (250, 500),
+        "dot_tracker" => (50, 650),
+        "notes" => (950, 550),
+        "combat_time" => (400, 100),
+        "operation_timer" => (400, 160),
+        "enemy_frames" => (900, 200),
+        "ability_cast" => (50, 800),
+        "pvp_scorecard" => (350, 620),
+        _ => (50, 50),
+    }
+}
+
 impl OverlaySettings {
     pub fn get_position(&self, overlay_type: &str) -> OverlayPositionConfig {
         self.positions.get(overlay_type).cloned().unwrap_or_else(|| {
-            let default = OverlayPositionConfig::default();
+            let (x, y) = default_origin(overlay_type);
+            let default = OverlayPositionConfig {
+                x,
+                y,
+                ..OverlayPositionConfig::default()
+            };
             match overlay_type {
                 // Tall enough for the default stat rows at the default width
                 "personal" => OverlayPositionConfig { height: 240, ..default },
@@ -641,5 +681,33 @@ stack_from_end = true
         again.migrate_legacy();
         assert_eq!(again.appearances["challenges"].bar_color, [180, 50, 50, 255]);
         assert_eq!(again.appearances["challenges"].overrides, a.overrides);
+    }
+}
+
+#[cfg(test)]
+mod default_position_tests {
+    use super::*;
+
+    #[test]
+    fn recommended_defaults_do_not_overlap() {
+        let s = OverlaySettings::default();
+        let keys = ["dps", "hps", "timers_a", "alerts", "boss_health", "raid"];
+        let rects: Vec<_> = keys.iter().map(|k| (*k, s.get_position(k))).collect();
+        for (k, p) in &rects {
+            assert!(p.x >= 0 && p.y >= 0, "{k} off screen");
+            assert!(
+                p.x + p.width as i32 <= 1920 && p.y + p.height as i32 <= 1080,
+                "{k} past 1920x1080"
+            );
+        }
+        for (i, (ka, a)) in rects.iter().enumerate() {
+            for (kb, b) in &rects[i + 1..] {
+                let apart = a.x + a.width as i32 <= b.x
+                    || b.x + b.width as i32 <= a.x
+                    || a.y + a.height as i32 <= b.y
+                    || b.y + b.height as i32 <= a.y;
+                assert!(apart, "{ka} overlaps {kb}");
+            }
+        }
     }
 }

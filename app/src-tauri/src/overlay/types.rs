@@ -64,23 +64,6 @@ impl MetricType {
         }
     }
 
-    /// Default screen position for this overlay type
-    pub fn default_position(&self) -> (i32, i32) {
-        match self {
-            MetricType::Dps => (50, 50),
-            MetricType::EDps => (50, 50),
-            MetricType::BossDps => (50, 50),
-            MetricType::Hps => (50, 280),
-            MetricType::EHps => (50, 280),
-            MetricType::Tps => (50, 510),
-            MetricType::Dtps => (350, 50),
-            MetricType::Htps => (350, 280),
-            MetricType::Apm => (350, 510),
-            MetricType::Interrupts => (350, 740),
-            MetricType::IncomingDamage => (50, 740),
-        }
-    }
-
     /// All overlay types
     pub fn all() -> &'static [MetricType] {
         &[
@@ -296,32 +279,6 @@ impl OverlayType {
             OverlayType::EnemyFrames => "baras-enemy-frames".to_string(),
             OverlayType::AbilityCast => "baras-ability-cast".to_string(),
             OverlayType::PvpScorecard => "baras-pvp-scorecard".to_string(),
-        }
-    }
-
-    /// Get default position
-    pub fn default_position(&self) -> (i32, i32) {
-        match self {
-            OverlayType::Metric(ot) => ot.default_position(),
-            OverlayType::Personal => (350, 510),
-            OverlayType::Raid => (650, 50),
-            OverlayType::BossHealth => (650, 400),
-            OverlayType::TimersA => (650, 550),
-            OverlayType::TimersB => (650, 700),
-            OverlayType::Challenges => (950, 50),
-            OverlayType::Alerts => (950, 400),
-            OverlayType::EffectsA => (350, 200),
-            OverlayType::EffectsB => (350, 280),
-            OverlayType::EffectsC => (350, 360),
-            OverlayType::Cooldowns => (50, 500),
-            OverlayType::CooldownsB => (250, 500),
-            OverlayType::DotTracker => (50, 650),
-            OverlayType::Notes => (950, 550),
-            OverlayType::CombatTime => (400, 100),
-            OverlayType::OperationTimer => (400, 160),
-            OverlayType::EnemyFrames => (900, 200),
-            OverlayType::AbilityCast => (50, 800),
-            OverlayType::PvpScorecard => (350, 620),
         }
     }
 }
