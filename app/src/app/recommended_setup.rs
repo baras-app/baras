@@ -23,11 +23,15 @@ pub(super) fn RecommendedSetup(overlays_enabled: Signal<HashSet<String>>) -> Ele
     rsx! {
         div { class: "overlay-category mb-md text-left",
             div { class: "category-header",
-                h4 { class: "category-title", "Recommended Setup" }
+                h4 { class: "category-title", "Basic Setup" }
             }
             div { class: "flex flex-wrap items-center gap-md",
+                div { class: "text-sm text-muted",
+                    div { "Damage, Healing, Timers A, Alerts and Boss Health" }
+                    div { class: "mt-sm", "Healers: turn on Raid Frames to see your HoTs." }
+                }
                 button {
-                    class: "btn btn-primary btn-sm",
+                    class: "btn btn-primary btn-sm ml-auto",
                     disabled: busy(),
                     onclick: move |_| async move {
                         busy.set(true);
@@ -44,11 +48,9 @@ pub(super) fn RecommendedSetup(overlays_enabled: Signal<HashSet<String>>) -> Ele
                         }
                         busy.set(false);
                     },
-                    "Turn On Recommended"
+                    "Turn On"
                 }
-                span { class: "text-sm text-muted", "Damage, Healing, Timers A, Alerts and Boss Health" }
             }
-            div { class: "text-sm text-muted mt-sm", "Healers: turn on Raid Frames to see your HoTs." }
         }
     }
 }
