@@ -1,0 +1,4 @@
+effect_id,name,absorb_std_health_pct,absorb_healing_coeff,absorb_std_rating_pct,absorb_flat,source
+808201175957504,Static Barrier,0.164,3.27,,,abl.sith_inquisitor.backlash
+3187716137156608,Force Guard,,,,,abl.jedi_knight.skill.focus.force_guard (6% absorb)
+3192135658504192,Force Resistance,,,,,abl.sith_warrior.skill.rage.force_resistance (6% absorb)
