@@ -22,7 +22,7 @@ pub(crate) fn EffectEditForm(
     on_save: EventHandler<EffectListItem>,
     on_delete: EventHandler<()>,
     on_duplicate: EventHandler<()>,
-    #[props(default)] on_export: EventHandler<()>,
+    #[props(default)] on_export: EventHandler<bool>,
     on_close: EventHandler<()>,
     #[props(default)] on_dirty: EventHandler<bool>,
 ) -> Element {
@@ -88,9 +88,13 @@ pub(crate) fn EffectEditForm(
                     on_delete: move |_| on_delete.call(()),
                     on_duplicate: (!is_draft).then_some(on_duplicate),
                     menu: (!is_draft && is_user_override).then(|| rsx! {
-                        button { class: "nav-menu-item", onclick: move |_| on_export.call(()),
+                        button { class: "nav-menu-item", onclick: move |_| on_export.call(false),
                             i { class: "fa-solid fa-file-export" }
                             "Export"
+                        }
+                        button { class: "nav-menu-item", onclick: move |_| on_export.call(true),
+                            i { class: "fa-solid fa-copy" }
+                            "Copy"
                         }
                     }),
                     PreviewButton {

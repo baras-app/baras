@@ -113,7 +113,7 @@ pub(crate) fn EffectRow(
     on_save: EventHandler<EffectListItem>,
     on_delete: EventHandler<()>,
     on_duplicate: EventHandler<()>,
-    #[props(default)] on_export: EventHandler<()>,
+    #[props(default)] on_export: EventHandler<bool>,
 ) -> Element {
     let mut is_dirty = use_signal(|| false);
     let color = effect.color.unwrap_or([128, 128, 128, 255]);

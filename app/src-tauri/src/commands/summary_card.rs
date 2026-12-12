@@ -1,29 +1,11 @@
 //! Copy or save a boss pull's summary card.
 
-use std::sync::Mutex;
-
 use baras_overlay::summary_card::Card;
 use serde::Deserialize;
 use tauri::State;
 
+use super::clipboard::with_clipboard;
 use crate::service::ServiceHandle;
-use crate::state::MutexExt;
-
-/// Kept for the life of the app: on Linux the contents can vanish with their owner.
-static CLIPBOARD: Mutex<Option<arboard::Clipboard>> = Mutex::new(None);
-
-fn with_clipboard(write: impl FnOnce(&mut arboard::Clipboard) -> Result<(), arboard::Error>) -> Result<(), String> {
-    let mut slot = CLIPBOARD.locked();
-    if slot.is_none() {
-        *slot = Some(arboard::Clipboard::new().map_err(|e| e.to_string())?);
-    }
-    let result = write(slot.as_mut().expect("clipboard was just set"));
-    if result.is_err() {
-        // A handle that failed may be dead (compositor restart): open a new one next time
-        *slot = None;
-    }
-    result.map_err(|e| e.to_string())
-}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

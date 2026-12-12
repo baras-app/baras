@@ -1109,6 +1109,42 @@ pub async fn save_export_file(path: &str, content: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Put text on the system clipboard
+pub async fn copy_text(text: &str) -> Result<(), String> {
+    try_invoke("copy_text", build_args("text", &text)).await?;
+    Ok(())
+}
+
+/// The system clipboard's text
+pub async fn read_clipboard_text() -> Result<String, String> {
+    let result = try_invoke("read_clipboard_text", JsValue::NULL).await?;
+    result
+        .as_string()
+        .ok_or_else(|| "The clipboard holds no text".to_string())
+}
+
+/// Put one encounter item on the clipboard as a TOML snippet
+pub async fn copy_encounter_item(item: &EncounterItem) -> Result<(), String> {
+    try_invoke("copy_encounter_item", build_args("item", item)).await?;
+    Ok(())
+}
+
+/// Add a copied item of `item_type` ("timer", "phase", …) to the boss
+pub async fn paste_encounter_item(
+    boss_id: &str,
+    file_path: &str,
+    item_type: &str,
+    toml_content: &str,
+) -> Result<EncounterItem, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "bossId", &JsValue::from_str(boss_id));
+    js_set(&obj, "filePath", &JsValue::from_str(file_path));
+    js_set(&obj, "itemType", &JsValue::from_str(item_type));
+    js_set(&obj, "tomlContent", &JsValue::from_str(toml_content));
+    let result = try_invoke("paste_encounter_item", obj.into()).await?;
+    from_js(result).ok_or_else(|| "Failed to parse pasted item".to_string())
+}
+
 /// Preview an import (parse + diff against target area)
 pub async fn preview_import_encounter(
     toml_content: &str,

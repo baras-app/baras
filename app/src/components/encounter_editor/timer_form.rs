@@ -1,6 +1,7 @@
 //! Timer edit form, shown in the editor drawer: how the timer presents
 //! (basics, display, alert and sound) beside its mechanics (trigger, timing)
 
+use super::item_clipboard::CopyItemEntry;
 use baras_types::preview::{OverlayPreviewRequest, PreviewAlertTiming, PreviewTarget};
 use dioxus::prelude::*;
 
@@ -226,6 +227,7 @@ pub(super) fn TimerEditForm(
                     on_save: handle_save,
                     on_delete: handle_delete,
                     on_duplicate: handle_duplicate,
+                    menu: rsx! { CopyItemEntry { item: EncounterItem::Timer(timer.clone()) } },
                     PreviewButton {
                         request: preview_request(&draft()),
                     }

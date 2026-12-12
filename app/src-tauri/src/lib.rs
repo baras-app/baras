@@ -408,6 +408,10 @@ pub fn run() {
             // Encounter export/import
             commands::export_encounter_toml,
             commands::save_export_file,
+            commands::copy_text,
+            commands::read_clipboard_text,
+            commands::copy_encounter_item,
+            commands::paste_encounter_item,
             commands::read_import_file,
             commands::preview_import_encounter,
             commands::import_encounter_toml,

@@ -112,6 +112,17 @@ impl EncounterItem {
             Self::Entity(e) => &e.name,
         }
     }
+
+    /// The `item_type` tag, also the snippet's table name
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Timer(_) => "timer",
+            Self::Phase(_) => "phase",
+            Self::Counter(_) => "counter",
+            Self::Challenge(_) => "challenge",
+            Self::Entity(_) => "entity",
+        }
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -138,7 +149,7 @@ pub(crate) fn ensure_user_dir() -> Result<PathBuf, String> {
 }
 
 /// Load all bosses from bundled + user directories with custom overlays merged.
-fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath>, String> {
+pub(super) fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath>, String> {
     let bundled_dir = get_bundled_encounters_dir(app_handle).ok_or("Could not find bundled encounter definitions")?;
     let user_dir = ensure_user_dir()?;
 

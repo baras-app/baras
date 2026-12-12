@@ -1,5 +1,7 @@
 //! Counter edit form, shown in the editor drawer
 
+use super::item_clipboard::CopyItemEntry;
+use crate::types::EncounterItem;
 use dioxus::prelude::*;
 
 use crate::components::editor_common::{FormCard, ItemActions, Origin};
@@ -251,6 +253,7 @@ pub(super) fn CounterEditForm(
                     origin: Origin::of(is_builtin, is_modified),
                     on_save: handle_save,
                     on_delete: handle_delete,
+                    menu: rsx! { CopyItemEntry { item: EncounterItem::Counter(counter.clone()) } },
                 }
             },
             {body}

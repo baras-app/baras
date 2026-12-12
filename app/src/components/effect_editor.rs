@@ -105,13 +105,28 @@ fn notify<T>(mut toast: ToastManager, done: &str, result: Result<T, String>) -> 
     Some(value)
 }
 
-/// Export the given effects (none = every user effect) to a file the user picks
-async fn export_to_file(toast: ToastManager, effect_ids: Option<&[String]>, default_name: &str) {
+/// Export the given effects (none = every user effect) to the clipboard or a file the user picks
+async fn export_effects(toast: ToastManager, effect_ids: Option<&[String]>, default_name: &str, copy: bool) {
     let Some(toml) = or_toast(toast, api::export_effects_toml(effect_ids).await) else {
         return;
     };
-    if let Some(path) = api::save_file_dialog(default_name).await {
+    if copy {
+        notify(toast, "Copied", api::copy_text(&toml).await);
+    } else if let Some(path) = api::save_file_dialog(default_name).await {
         notify(toast, "Exported", api::save_export_file(&path, &toml).await);
+    }
+}
+
+/// Opens the import preview for effects TOML from a file or the clipboard
+async fn preview_import(
+    toast: ToastManager,
+    content: String,
+    mut content_slot: Signal<Option<String>>,
+    mut preview_slot: Signal<Option<EffectImportPreview>>,
+) {
+    if let Some(preview) = or_toast(toast, api::preview_import_effects(&content).await) {
+        content_slot.set(Some(content));
+        preview_slot.set(Some(preview));
     }
 }
 
@@ -259,12 +274,13 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
         });
     };
 
-    let on_export_effect = move |effect: EffectListItem| {
+    let on_export_effect = move |effect: EffectListItem, copy: bool| {
         spawn(async move {
-            export_to_file(
+            export_effects(
                 toast,
                 Some(std::slice::from_ref(&effect.id)),
                 &format!("{}.toml", effect.id),
+                copy,
             )
             .await;
         });
@@ -278,8 +294,8 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
         spawn(async move {
             let n = ids.len();
             let done = match action {
-                BulkAction::Export => return export_to_file(toast, Some(&ids), "effects.toml").await,
-                BulkAction::ExportOwn => return export_to_file(toast, None, "effects_custom.toml").await,
+                BulkAction::Export => return export_effects(toast, Some(&ids), "effects.toml", false).await,
+                BulkAction::ExportOwn => return export_effects(toast, None, "effects_custom.toml", false).await,
                 BulkAction::Enabled(v) => {
                     let verb = if v { "Enabled" } else { "Disabled" };
                     notify(
@@ -341,14 +357,23 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
                         BulkMenu { count: shown_count, total: effects.read().len(), on_pick: on_bulk }
                         button {
                             class: "btn btn-sm",
+                            title: "Import effects copied to the clipboard",
+                            onclick: move |_| {
+                                spawn(async move {
+                                    let Some(content) = or_toast(toast, api::read_clipboard_text().await) else { return };
+                                    preview_import(toast, content, import_toml_content, import_preview).await;
+                                });
+                            },
+                            i { class: "fa-solid fa-paste" }
+                            " Paste"
+                        }
+                        button {
+                            class: "btn btn-sm",
                             onclick: move |_| {
                                 spawn(async move {
                                     let Some(path) = api::open_toml_file_dialog().await else { return };
                                     let Some(content) = or_toast(toast, api::read_import_file(&path).await) else { return };
-                                    if let Some(preview) = or_toast(toast, api::preview_import_effects(&content).await) {
-                                        import_toml_content.set(Some(content));
-                                        import_preview.set(Some(preview));
-                                    }
+                                    preview_import(toast, content, import_toml_content, import_preview).await;
                                 });
                             },
                             "Import"
@@ -426,7 +451,7 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
                                         on_save: on_save,
                                         on_delete: move |_| on_delete(for_delete.clone()),
                                         on_duplicate: move |_| on_duplicate(for_duplicate.clone()),
-                                        on_export: move |_| on_export_effect(for_export.clone()),
+                                        on_export: move |copy| on_export_effect(for_export.clone(), copy),
                                     }
                                 }
                             }

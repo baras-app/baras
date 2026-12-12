@@ -134,16 +134,9 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
             onclick: move |_| {
                 let (bid, fp) = (id.clone(), path.clone());
                 spawn(async move {
-                    match api::export_encounter_toml(Some(&bid), &fp).await {
-                        Ok(result) => {
-                            let default_name = if result.is_bundled { format!("{bid}_custom.toml") } else { format!("{bid}.toml") };
-                            if let Some(save_path) = api::save_file_dialog(&default_name).await {
-                                match api::save_export_file(&save_path, &result.toml).await {
-                                    Ok(()) => on_status.call(("Boss exported".to_string(), false)),
-                                    Err(e) => on_status.call((e, true)),
-                                }
-                            }
-                        }
+                    match export_encounter(Some(&bid), &fp, &bid).await {
+                        Ok(true) => on_status.call(("Boss exported".to_string(), false)),
+                        Ok(false) => {}
                         Err(e) => on_status.call((e, true)),
                     }
                 });
@@ -181,4 +174,16 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
             }
         }
     }
+}
+
+/// A boss (or with no id, the whole area) as TOML in a file the user picks;
+/// `Ok(false)` when the save dialog was cancelled
+pub(super) async fn export_encounter(boss_id: Option<&str>, file_path: &str, stem: &str) -> Result<bool, String> {
+    let result = api::export_encounter_toml(boss_id, file_path).await?;
+    let suffix = if result.is_bundled { "_custom" } else { "" };
+    let Some(path) = api::save_file_dialog(&format!("{stem}{suffix}.toml")).await else {
+        return Ok(false);
+    };
+    api::save_export_file(&path, &result.toml).await?;
+    Ok(true)
 }

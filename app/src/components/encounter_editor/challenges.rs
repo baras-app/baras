@@ -13,6 +13,7 @@ use crate::types::{BossWithPath, ChallengeColumns, ChallengeDefinition, Challeng
 
 use super::InlineNameCreator;
 use super::challenge_form::ChallengeEditForm;
+use super::item_clipboard::PasteItemButton;
 use super::tabs::EncounterData;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -95,7 +96,20 @@ pub fn ChallengesTab(
                 {
                     let bwp = boss_with_path.clone();
                     let challenges_for_create = challenges.clone();
+                    let challenges_for_paste = challenges.clone();
                     rsx! {
+                        PasteItemButton {
+                            kind: "challenge",
+                            boss: bwp.clone(),
+                            on_status,
+                            on_pasted: move |item| if let EncounterItem::Challenge(pasted) = item {
+                                let pasted_key = pasted.id.clone();
+                                let mut current = challenges_for_paste.clone();
+                                current.push(pasted);
+                                on_change.call(current);
+                                expanded_challenge.set(Some(pasted_key));
+                            },
+                        }
                         InlineNameCreator {
                             button_label: "+ New Challenge",
                             placeholder: "Challenge name...",

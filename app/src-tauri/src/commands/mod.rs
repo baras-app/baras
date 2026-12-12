@@ -20,10 +20,12 @@
 
 mod archive;
 mod characters;
+mod clipboard;
 mod effects;
 mod encounters;
 mod environment;
 mod game_data;
+mod item_clipboard;
 mod overlay;
 mod parsely;
 mod query;
@@ -38,10 +40,12 @@ mod window;
 // Re-export all commands for the invoke_handler
 pub use archive::*;
 pub use characters::*;
+pub use clipboard::*;
 pub use effects::*;
 pub use encounters::*;
 pub use environment::*;
 pub use game_data::*;
+pub use item_clipboard::*;
 pub use overlay::*;
 pub use parsely::*;
 pub use query::*;

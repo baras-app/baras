@@ -15,6 +15,7 @@ use crate::types::{BossWithPath, CounterDefinition, EncounterItem, EntityFilter,
 
 use super::InlineNameCreator;
 use super::counter_form::CounterEditForm;
+use super::item_clipboard::PasteItemButton;
 use super::tabs::EncounterData;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -134,7 +135,20 @@ pub fn CountersTab(
                 {
                     let bwp = boss_with_path.clone();
                     let counters_for_create = counters.clone();
+                    let counters_for_paste = counters.clone();
                     rsx! {
+                        PasteItemButton {
+                            kind: "counter",
+                            boss: bwp.clone(),
+                            on_status,
+                            on_pasted: move |item| if let EncounterItem::Counter(pasted) = item {
+                                let pasted_key = pasted.id.clone();
+                                let mut current = counters_for_paste.clone();
+                                current.push(pasted);
+                                on_change.call(current);
+                                expanded_counter.set(Some(pasted_key));
+                            },
+                        }
                         InlineNameCreator {
                             button_label: "+ New Counter",
                             placeholder: "Counter name...",

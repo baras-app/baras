@@ -1,5 +1,7 @@
 //! Entity (NPC roster) edit form, shown in the editor drawer
 
+use super::item_clipboard::CopyItemEntry;
+use crate::types::EncounterItem;
 use dioxus::prelude::*;
 
 use crate::components::editor_common::{FormCard, ItemActions, Origin};
@@ -168,6 +170,7 @@ pub(super) fn EntityEditForm(
                     origin: Origin::Custom,
                     on_save: handle_save,
                     on_delete: handle_delete,
+                    menu: rsx! { CopyItemEntry { item: EncounterItem::Entity(entity.clone()) } },
                 }
             },
             {body}
