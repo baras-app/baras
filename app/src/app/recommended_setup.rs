@@ -19,34 +19,36 @@ const RECOMMENDED: [(OverlayType, &str); 5] = [
 pub(super) fn RecommendedSetup(overlays_enabled: Signal<HashSet<String>>) -> Element {
     let mut busy = use_signal(|| false);
 
+    // The same card as the overlay categories below it
     rsx! {
-        div { class: "recommended-setup",
-            h4 { class: "recommended-setup-title", "Recommended Setup" }
-            p { "Turn on the overlays most players start with: Damage, Healing, Timers A, Alerts and Boss Health." }
-            button {
-                class: "btn btn-primary btn-sm",
-                disabled: busy(),
-                onclick: move |_| async move {
-                    busy.set(true);
-                    // Marked enabled only at the end: the first one would hide this card,
-                    // and the task ends with it
-                    let mut on = Vec::new();
-                    for (kind, key) in RECOMMENDED {
-                        if api::toggle_overlay(kind, false).await {
-                            on.push(key);
+        div { class: "overlay-category mb-md text-left",
+            div { class: "category-header",
+                h4 { class: "category-title", "Recommended Setup" }
+            }
+            div { class: "flex flex-wrap items-center gap-md",
+                button {
+                    class: "btn btn-primary btn-sm",
+                    disabled: busy(),
+                    onclick: move |_| async move {
+                        busy.set(true);
+                        // Marked enabled only at the end: the first one would hide this card,
+                        // and the task ends with it
+                        let mut on = Vec::new();
+                        for (kind, key) in RECOMMENDED {
+                            if api::toggle_overlay(kind, false).await {
+                                on.push(key);
+                            }
                         }
-                    }
-                    for key in on {
-                        set_overlay_enabled(&mut overlays_enabled, key, true);
-                    }
-                    busy.set(false);
-                },
-                "Turn On Recommended"
+                        for key in on {
+                            set_overlay_enabled(&mut overlays_enabled, key, true);
+                        }
+                        busy.set(false);
+                    },
+                    "Turn On Recommended"
+                }
+                span { class: "text-sm text-muted", "Damage, Healing, Timers A, Alerts and Boss Health" }
             }
-            p { class: "hint-subtle", "Healing? Raid Frames show HoTs, shields and debuffs on your group." }
-            p { class: "hint-subtle",
-                "Overlays need the game in Fullscreen (Windowed) or Windowed mode. They can't draw over exclusive Fullscreen."
-            }
+            div { class: "text-sm text-muted mt-sm", "Healers: turn on Raid Frames to see your HoTs." }
         }
     }
 }

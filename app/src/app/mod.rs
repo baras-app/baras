@@ -1256,6 +1256,11 @@ pub fn App() -> Element {
                             }
                         }
 
+                        // Every install has a Default profile, so no overlay on is the new-install sign
+                        if !any_enabled {
+                            RecommendedSetup { overlays_enabled }
+                        }
+
                         // Overlay categories in columns
                         div { class: "overlay-categories",
                             for (category, defs) in OVERLAY_CATEGORIES {
@@ -1384,10 +1389,6 @@ pub fn App() -> Element {
                                     }
                                 }
                             }
-                        }
-                        // Every install has a Default profile, so no overlay on is the new-install sign
-                        if !any_enabled {
-                            RecommendedSetup { overlays_enabled }
                         }
 
                     }
