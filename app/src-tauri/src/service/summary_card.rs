@@ -104,10 +104,7 @@ impl ServiceHandle {
             if summary.partial {
                 return Err("Encounter still in progress".to_string());
             }
-            let date = summary
-                .start_time
-                .as_deref()
-                .and_then(card_date);
+            let date = summary.start_time.as_deref().and_then(card_date);
             let subtitle = [Some(summary.area_name.clone()), summary.difficulty.clone(), date]
                 .into_iter()
                 .flatten()
@@ -237,10 +234,7 @@ impl ServiceHandle {
                 ),
             };
             let time = baras_types::formatting::format_duration(summary.duration_seconds);
-            let date = summary
-                .start_time
-                .as_deref()
-                .and_then(card_date);
+            let date = summary.start_time.as_deref().and_then(card_date);
             let ended = if summary.success {
                 format!("Kill {time}")
             } else {
