@@ -60,6 +60,10 @@ pub struct BreakdownMode {
     pub by_target_type: bool,
     /// Group by target/source instance (log_id) - context depends on DataTab
     pub by_target_instance: bool,
+    /// Split each ability by the entity itself (who dealt it, or who took it).
+    /// For rows covering several entities; replaces the target/source grouping.
+    #[serde(default)]
+    pub by_entity: bool,
 }
 
 impl BreakdownMode {
@@ -68,6 +72,7 @@ impl BreakdownMode {
             by_ability: true,
             by_target_type: false,
             by_target_instance: false,
+            by_entity: false,
         }
     }
 }

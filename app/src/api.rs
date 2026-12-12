@@ -2005,17 +2005,20 @@ pub async fn query_death_recap(
 }
 
 /// Query damage taken summary (damage type breakdown + mitigation stats).
+/// No `entity_name`: every target of `target_types` (the group total).
 pub async fn query_damage_taken_summary(
     encounter_idx: Option<u32>,
-    entity_name: &str,
+    entity_name: Option<&str>,
     entity_id: Option<i64>,
+    target_types: Option<&[&str]>,
     time_range: Option<&TimeRange>,
     entity_types: Option<&[&str]>,
 ) -> Option<DamageTakenSummary> {
     let obj = js_sys::Object::new();
     js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
-    js_set(&obj, "entityName", &JsValue::from_str(entity_name));
+    js_set(&obj, "entityName", &to_js(&entity_name));
     js_set_entity_id(&obj, entity_id);
+    js_set(&obj, "targetTypes", &to_js(&target_types));
     js_set(&obj, "timeRange", &to_js(&time_range));
     js_set(&obj, "entityTypes", &to_js(&entity_types));
     let result = invoke_query("query_damage_taken_summary", obj.into()).await;

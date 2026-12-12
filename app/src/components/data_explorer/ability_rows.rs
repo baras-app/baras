@@ -1,6 +1,7 @@
 //! Body of the ability breakdown table: target group headers and ability rows.
 
 use dioxus::prelude::*;
+use std::collections::HashSet;
 
 use super::ability_table::TableCols;
 use super::grouping::{AbilityGroups, GroupStats};
@@ -9,7 +10,43 @@ use crate::components::ability_icon::AbilityIcon;
 use crate::components::mirror_names::display_id;
 use baras_types::formatting;
 
-pub(super) fn table_body(grouped_abilities: Memo<AbilityGroups>, cols: TableCols, eu: bool) -> Element {
+/// An ability-first group's rows: the ability itself, then (when opened) its entities
+#[derive(Clone, Copy, PartialEq)]
+enum RowKind {
+    Plain,
+    Parent { open: bool, entities: usize },
+    Child,
+}
+
+fn group_rows(
+    stats: &GroupStats,
+    abilities: &[AbilityBreakdown],
+    expanded: &HashSet<i64>,
+) -> Vec<(AbilityBreakdown, RowKind)> {
+    let Some(parent) = &stats.parent else {
+        let kind = if stats.target.is_some() {
+            RowKind::Child
+        } else {
+            RowKind::Plain
+        };
+        return abilities.iter().map(|a| (a.clone(), kind)).collect();
+    };
+    let open = expanded.contains(&parent.ability_id);
+    let head = RowKind::Parent {
+        open,
+        entities: abilities.len(),
+    };
+    std::iter::once((parent.clone(), head))
+        .chain(abilities.iter().filter(|_| open).map(|a| (a.clone(), RowKind::Child)))
+        .collect()
+}
+
+pub(super) fn table_body(
+    grouped_abilities: Memo<AbilityGroups>,
+    mut expanded_abilities: Signal<HashSet<i64>>,
+    cols: TableCols,
+    eu: bool,
+) -> Element {
     let TableCols {
         show_ability_col,
         show_activations,
@@ -17,6 +54,7 @@ pub(super) fn table_body(grouped_abilities: Memo<AbilityGroups>, cols: TableCols
         is_damage_taken,
         is_healing_tab,
         is_outgoing_tab,
+        rows_are_entities,
         ..
     } = cols;
     let format_number = |n: f64| formatting::format_compact_f64(n, eu);
@@ -205,11 +243,36 @@ pub(super) fn table_body(grouped_abilities: Memo<AbilityGroups>, cols: TableCols
                     }
                 }
                 if show_ability_col && !flat {
-                    for (idx, ability) in abilities.iter().enumerate() {
-                        tr { key: "{stats.target.as_deref().unwrap_or(\"\")}-{idx}-{ability.ability_id}", class: if stats.target.is_some() { "ability-row indented" } else { "ability-row" },
+                    for (idx, (ability, kind)) in group_rows(stats, abilities, &expanded_abilities.read()).iter().enumerate() {
+                        tr {
+                            key: "{stats.target.as_deref().unwrap_or(\"\")}-{idx}-{ability.ability_id}-{*kind == RowKind::Child}",
+                            class: match kind {
+                                RowKind::Plain => "ability-row",
+                                RowKind::Parent { .. } => "ability-row cursor-pointer",
+                                RowKind::Child => "ability-row indented",
+                            },
+                            title: if let RowKind::Parent { open, .. } = kind {
+                                if *open { "Click to close" } else { "Click to see each one" }
+                            },
+                            onclick: {
+                                let (id, is_parent) = (ability.ability_id, matches!(kind, RowKind::Parent { .. }));
+                                move |_| {
+                                    if is_parent {
+                                        let mut set = expanded_abilities.write();
+                                        if !set.remove(&id) {
+                                            set.insert(id);
+                                        }
+                                    }
+                                }
+                            },
                             td { class: "ability-name-cell",
                                 span { class: "ability-name-inner",
-                                    AbilityIcon { ability_id: display_id(ability.ability_id) }
+                                    if let RowKind::Parent { open, .. } = kind {
+                                        i { class: if *open { "fa-solid fa-caret-down group-icon" } else { "fa-solid fa-caret-right group-icon" } }
+                                    }
+                                    if !(rows_are_entities && *kind == RowKind::Child) {
+                                        AbilityIcon { ability_id: display_id(ability.ability_id) }
+                                    }
                                     span { class: "ability-name-text",
                                         if !ability.ability_name.is_empty() {
                                             "{ability.ability_name}"
@@ -219,6 +282,13 @@ pub(super) fn table_body(grouped_abilities: Memo<AbilityGroups>, cols: TableCols
                                     }
                                     if ability.is_shield {
                                         span { class: "shield-badge", " (shield)" }
+                                    }
+                                    if let RowKind::Parent { entities, .. } = kind {
+                                        span { class: "target-time", title: "How many this ability involved",
+                                            " "
+                                            i { class: "fa-solid fa-user" }
+                                            " {entities}"
+                                        }
                                     }
                                 }
                             }

@@ -403,13 +403,21 @@ pub async fn query_npc_health(
 pub async fn query_damage_taken_summary(
     handle: State<'_, ServiceHandle>,
     encounter_idx: Option<u32>,
-    entity_name: String,
+    entity_name: Option<String>,
     entity_id: Option<i64>,
+    target_types: Option<Vec<String>>,
     time_range: Option<TimeRange>,
     entity_types: Option<Vec<String>>,
 ) -> Result<DamageTakenSummary, String> {
     handle
-        .query_damage_taken_summary(encounter_idx, entity_name, entity_id, time_range, entity_types)
+        .query_damage_taken_summary(
+            encounter_idx,
+            entity_name,
+            entity_id,
+            target_types.unwrap_or_default(),
+            time_range,
+            entity_types,
+        )
         .await
 }
 

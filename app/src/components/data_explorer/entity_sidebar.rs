@@ -27,6 +27,7 @@ pub(super) fn entity_sidebar(
     let ExplorerCtx {
         selected_source,
         selected_source_id,
+        local_player_name,
         mut show_players_only,
         mut entity_collapsed,
         mut expanded_entity_groups,
@@ -118,6 +119,18 @@ pub(super) fn entity_sidebar(
                     items.sort_by(|a, b| {
                         b.0.total_value.partial_cmp(&a.0.total_value).unwrap_or(std::cmp::Ordering::Equal)
                     });
+                    // The local player leads the list, right under the pinned row
+                    if let Some(local) = local_player_name.read().as_deref()
+                        && let Some(pos) = items.iter().position(|(e, _)| e.entity_type == "Player" && e.source_name == local)
+                    {
+                        items[..=pos].rotate_right(1);
+                    }
+                    // Everyone listed as one pinned row (Detailed tabs only: the others need one player)
+                    let everyone_row = (current_tab.is_some() && !items.is_empty()).then(|| {
+                        let total: f64 = items.iter().map(|(e, _)| e.total_value).sum();
+                        let label = if *show_players_only.read() { "Group Total" } else { "All Enemies" };
+                        (label, total, sel_name.is_none())
+                    });
                     // Spawns within a group read chronologically (earliest first);
                     // ones never seen hitting sort last
                     for (_, members) in items.iter_mut() {
@@ -159,6 +172,26 @@ pub(super) fn entity_sidebar(
                     rsx! {
                     if items.is_empty() {
                         div { class: "empty-message", "Nothing recorded in this range" }
+                    }
+                    if let Some((label, total, is_selected)) = everyone_row {
+                        {
+                            let (per_sec, value_class, rate_label) = row_values(
+                                &EntityBreakdown { total_value: total, ..items[0].0.clone() },
+                                false,
+                            );
+                            rsx! {
+                                div {
+                                    class: if is_selected { "entity-row selected" } else { "entity-row" },
+                                    title: "{label}",
+                                    onclick: move |_| ctx.select_everyone(),
+                                    span { class: "entity-name",
+                                        span { class: "entity-initials", i { class: "fa-solid fa-users" } }
+                                        span { class: "entity-label", "{label}" }
+                                    }
+                                    span { class: "{value_class}", "{format_number(per_sec)} {rate_label}" }
+                                }
+                            }
+                        }
                     }
                     for (head, members) in items.iter() {
                         {

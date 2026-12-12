@@ -8,6 +8,8 @@ use crate::types::{SortColumn, SortDirection};
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct GroupStats {
     pub target: Option<String>,
+    /// Ability-first grouping: the ability's own row, summed over the entities under it
+    pub parent: Option<AbilityBreakdown>,
     pub first_hit: Option<f32>,
     pub total: f64,
     pub percent: f64,
@@ -189,7 +191,10 @@ pub(super) fn group_abilities(
     };
 
     // If not grouping by target, return flat list with empty stats
-    if !mode.by_target_type && !mode.by_target_instance {
+    // Rows still from a single entity (the group query has not landed yet) stay a flat list
+    let mut mode = mode;
+    mode.by_entity &= list.iter().any(|a| a.target_name.is_some());
+    if !mode.by_target_type && !mode.by_target_instance && !mode.by_entity {
         return vec![(GroupStats::default(), sort_abilities(list))];
     }
 
@@ -197,7 +202,17 @@ pub(super) fn group_abilities(
     use std::collections::BTreeMap;
     let mut groups: BTreeMap<(String, Option<i64>), Vec<AbilityBreakdown>> = BTreeMap::new();
 
-    for ability in list {
+    for mut ability in list {
+        // Ability first: the header is the ability, its rows are the entities
+        if mode.by_entity {
+            let entity = ability.target_name.take().unwrap_or_default();
+            let header = std::mem::replace(&mut ability.ability_name, entity);
+            groups
+                .entry((header, Some(ability.ability_id)))
+                .or_default()
+                .push(ability);
+            continue;
+        }
         let target = ability.target_name.clone().unwrap_or_default();
         // Use target_log_id for instance grouping (unique per NPC spawn)
         let instance_key = if mode.by_target_instance {
@@ -235,8 +250,27 @@ pub(super) fn group_abilities(
             let absorbed_total: f64 = abilities.iter().map(|a| a.absorbed_total).sum();
             let max_hit: f64 = abilities.iter().map(|a| a.max_hit).fold(0.0_f64, f64::max);
 
+            let parent = mode.by_entity.then(|| AbilityBreakdown {
+                ability_name: target.clone(),
+                total_value: total,
+                hit_count: hits,
+                crit_count: crits,
+                crit_rate: crit_pct,
+                max_hit,
+                avg_hit: avg,
+                miss_count,
+                activation_count,
+                crit_total,
+                effective_total,
+                shield_count,
+                absorbed_total,
+                dps: rate,
+                percent_of_total: percent,
+                ..abilities[0].clone()
+            });
             let stats = GroupStats {
-                target: Some(target),
+                target: (!mode.by_entity).then_some(target),
+                parent,
                 first_hit,
                 total,
                 percent,
@@ -257,6 +291,19 @@ pub(super) fn group_abilities(
             (stats, sort_abilities(abilities))
         })
         .collect();
+
+    // Ability rows sort like any other ability list
+    if mode.by_entity {
+        let order: Vec<i64> = sort_abilities(result.iter().filter_map(|(s, _)| s.parent.clone()).collect())
+            .iter()
+            .map(|a| a.ability_id)
+            .collect();
+        result.sort_by_key(|(s, _)| {
+            let id = s.parent.as_ref().map(|p| p.ability_id);
+            order.iter().position(|o| Some(*o) == id)
+        });
+        return result;
+    }
 
     // Sort groups by total (descending by default)
     result.sort_by(|a, b| {

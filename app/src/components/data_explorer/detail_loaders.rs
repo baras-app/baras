@@ -47,6 +47,15 @@ async fn load_actor_entities(idx: Option<u32>, tr: Option<&TimeRange>) -> (Vec<E
     (result, dmg_map)
 }
 
+/// With no single source picked, the rows are everyone on the shown side of the sidebar
+pub(super) fn everyone_filter(has_source: bool, players_only: bool) -> Option<&'static [&'static str]> {
+    match (has_source, players_only) {
+        (true, _) => None,
+        (false, true) => Some(&["Player", "Companion"]),
+        (false, false) => Some(&["Npc"]),
+    }
+}
+
 pub(super) fn use_live_loader(ctx: ExplorerCtx) {
     let ExplorerCtx {
         live_query_active,
@@ -54,6 +63,8 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
         view_mode,
         mut selected_source,
         selected_source_id,
+        everyone_selected,
+        show_players_only,
         breakdown_mode,
         mut time_range,
         local_player_name,
@@ -144,8 +155,9 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
                     api::query_entity_breakdown(tab, None, None).await.unwrap_or_default()
                 };
 
-                // Auto-select source if none selected
-                if selected_source.peek().is_none() {
+                // Auto-select source if none selected (unless everyone was picked)
+                let everyone = *everyone_selected.peek() && matches!(mode, ViewMode::Detailed(_));
+                if selected_source.peek().is_none() && !everyone {
                     let players = entity_data
                         .iter()
                         .filter(|e| e.entity_type == "Player" || e.entity_type == "Companion");
@@ -169,7 +181,8 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
                 // Load ability breakdown for selected source
                 let src = selected_source.peek().clone();
                 let src_id = *selected_source_id.peek();
-                let breakdown = *breakdown_mode.peek();
+                let mut breakdown = *breakdown_mode.peek();
+                breakdown.by_entity &= src.is_none();
                 let duration = timeline.read().as_ref().map(|t| t.duration_secs);
                 if let Some(data) = api::query_breakdown(
                     tab,
@@ -177,7 +190,7 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
                     src.as_deref(),
                     src_id,
                     None,
-                    None,
+                    everyone_filter(src.is_some(), *show_players_only.peek()),
                     Some(&breakdown),
                     duration,
                 )
@@ -211,6 +224,8 @@ pub(super) async fn fetch_detail(
     let ExplorerCtx {
         selected_source,
         selected_source_id,
+        everyone_selected,
+        show_players_only,
         breakdown_mode,
         local_player_name,
         ..
@@ -243,7 +258,10 @@ pub(super) async fn fetch_detail(
 
     // Auto-select player: keep the held selection if it exists in this encounter,
     // otherwise fall back to the local player, then the first player
-    let auto_selected = {
+    let everyone = *everyone_selected.peek() && matches!(mode, ViewMode::Detailed(_));
+    let auto_selected = if everyone {
+        None
+    } else {
         let current = selected_source.peek().clone();
         let mut players = entities
             .iter()
@@ -270,12 +288,13 @@ pub(super) async fn fetch_detail(
         None
     };
 
-    let breakdown = *breakdown_mode.peek();
+    // The per-entity split only applies to the everyone row
+    let mut breakdown = *breakdown_mode.peek();
+    breakdown.by_entity &= auto_selected.is_none();
     // The DamageTaken summary sits above the table, so it has to land with
     // it: arriving later would push the table down.
-    let summary_source = auto_selected
-        .as_deref()
-        .filter(|_| mode == ViewMode::Detailed(DataTab::DamageTaken));
+    let wants_summary = mode == ViewMode::Detailed(DataTab::DamageTaken) && (auto_selected.is_some() || everyone);
+    let summary_types = everyone_filter(auto_selected.is_some(), *show_players_only.peek());
     // Only the Detailed tabs show the ability table
     let wants_abilities = matches!(mode, ViewMode::Detailed(_));
     let (abilities, summary) = futures_util::future::join(
@@ -289,17 +308,25 @@ pub(super) async fn fetch_detail(
                 auto_selected.as_deref(),
                 auto_id,
                 tr_opt.as_ref(),
-                None, // No entity filter when source is selected
+                everyone_filter(auto_selected.is_some(), *show_players_only.peek()),
                 Some(&breakdown),
                 duration,
             )
             .await
         },
         async {
-            match summary_source {
-                Some(name) => api::query_damage_taken_summary(idx, name, auto_id, tr_opt.as_ref(), None).await,
-                None => None,
+            if !wants_summary {
+                return None;
             }
+            api::query_damage_taken_summary(
+                idx,
+                auto_selected.as_deref(),
+                auto_id,
+                summary_types,
+                tr_opt.as_ref(),
+                None,
+            )
+            .await
         },
     )
     .await;
@@ -317,6 +344,8 @@ pub(super) async fn fetch_detail(
 pub(super) fn apply_detail(ctx: ExplorerCtx, mode: ViewMode, data: DetailData) {
     let ExplorerCtx {
         mut selected_source,
+        mut everyone_selected,
+        mut breakdown_mode,
         mut abilities,
         mut entities,
         mut entity_dmg_totals,
@@ -332,6 +361,13 @@ pub(super) fn apply_detail(ctx: ExplorerCtx, mode: ViewMode, data: DetailData) {
     let _ = dt_summary.try_write().map(|mut w| *w = data.summary);
     if selected_source.peek().is_none() && data.auto_selected.is_some() {
         let _ = selected_source.try_write().map(|mut w| *w = data.auto_selected);
+        // A view that needs one player (Rotation, Usage) took over the selection
+        if *everyone_selected.peek() {
+            everyone_selected.set(false);
+        }
+        if breakdown_mode.peek().by_entity {
+            breakdown_mode.write().by_entity = false;
+        }
     }
     shown_mode.set(Some(mode));
 }
@@ -434,16 +470,7 @@ pub(super) fn use_ability_reload(ctx: ExplorerCtx) {
         }
 
         spawn(async move {
-            // Apply entity filter only when no specific source is selected
-            let entity_filter: Option<&[&str]> = if src.is_none() {
-                if players_only {
-                    Some(&["Player", "Companion"])
-                } else {
-                    Some(&["Npc"])
-                }
-            } else {
-                None
-            };
+            let entity_filter = everyone_filter(src.is_some(), players_only);
             let tr_opt = if tr.start == 0.0 && tr.end == 0.0 {
                 None
             } else {
@@ -475,6 +502,8 @@ pub(super) fn use_dt_summary(ctx: ExplorerCtx) {
         transitioning_from_live,
         selected_source,
         selected_source_id,
+        everyone_selected,
+        show_players_only,
         time_range,
         shown_mode,
         mut dt_summary,
@@ -493,8 +522,10 @@ pub(super) fn use_dt_summary(ctx: ExplorerCtx) {
             return;
         }
 
-        // Only fetch for DamageTaken tab with a selected source
-        if view != Some(ViewMode::Detailed(DataTab::DamageTaken)) || src.is_none() {
+        let everyone = *everyone_selected.read();
+        let players_only = *show_players_only.read();
+        // Only fetch for DamageTaken tab with a selected source or the group total
+        if view != Some(ViewMode::Detailed(DataTab::DamageTaken)) || (src.is_none() && !everyone) {
             dt_summary.set(None);
             return;
         }
@@ -503,7 +534,6 @@ pub(super) fn use_dt_summary(ctx: ExplorerCtx) {
             return;
         }
 
-        let entity_name = src.unwrap();
         spawn(async move {
             let tr_opt = if tr.start == 0.0 && tr.end == 0.0 {
                 None
@@ -511,7 +541,15 @@ pub(super) fn use_dt_summary(ctx: ExplorerCtx) {
                 Some(tr)
             };
             // Don't filter source entity types — the target_name filter already scopes the query
-            let result = api::query_damage_taken_summary(idx, &entity_name, src_id, tr_opt.as_ref(), None).await;
+            let result = api::query_damage_taken_summary(
+                idx,
+                src.as_deref(),
+                src_id,
+                everyone_filter(src.is_some(), players_only),
+                tr_opt.as_ref(),
+                None,
+            )
+            .await;
             let _ = dt_summary.try_write().map(|mut w| *w = result);
         });
     });

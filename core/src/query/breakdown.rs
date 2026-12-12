@@ -35,7 +35,12 @@ impl EncounterQuery<'_> {
         breakdown_mode: Option<&BreakdownMode>,
         duration_secs: Option<f32>,
     ) -> Result<Vec<AbilityBreakdown>, String> {
-        let mode = breakdown_mode.copied().unwrap_or(BreakdownMode::ability_only());
+        let mut mode = breakdown_mode.copied().unwrap_or(BreakdownMode::ability_only());
+        if mode.by_entity {
+            mode.by_ability = true;
+            mode.by_target_type = false;
+            mode.by_target_instance = false;
+        }
         let value_col = tab.value_column();
         let is_outgoing = tab.is_outgoing();
         let is_damage_tab = tab == DataTab::Damage || tab == DataTab::DamageTaken;
@@ -116,6 +121,9 @@ impl EncounterQuery<'_> {
         if mode.by_target_type || mode.by_target_instance {
             select_cols.push(breakdown_name_col.to_string());
             group_cols.push(breakdown_name_col.to_string());
+        } else if mode.by_entity {
+            select_cols.push(entity_col.to_string());
+            group_cols.push(entity_col.to_string());
         }
         if mode.by_target_type {
             select_cols.push(breakdown_class_col.to_string());
@@ -169,15 +177,24 @@ impl EncounterQuery<'_> {
                 act_conditions.push(format!("{} IN ({})", entity_type_col, type_list));
             }
             let act_filter = act_conditions.join(" AND ");
+            // Split by who pressed it when the rows are (only outgoing tabs show the count)
+            let (act_entity, act_entity_join) = if mode.by_entity && is_outgoing {
+                (
+                    format!(", {entity_col}"),
+                    format!(" AND b.{entity_col} = act.{entity_col}"),
+                )
+            } else {
+                (String::new(), String::new())
+            };
             (
                 format!(
                     "WITH activations AS (\
-                        SELECT ability_id, COUNT(*) as activation_count \
+                        SELECT ability_id{act_entity}, COUNT(*) as activation_count \
                         FROM events WHERE {act_filter} \
-                        GROUP BY ability_id\
+                        GROUP BY ability_id{act_entity}\
                     ) "
                 ),
-                " LEFT JOIN activations act ON b.ability_id = act.ability_id".to_string(),
+                format!(" LEFT JOIN activations act ON b.ability_id = act.ability_id{act_entity_join}"),
                 ", COALESCE(act.activation_count, 0) as activation_count".to_string(),
             )
         } else {
@@ -274,7 +291,7 @@ impl EncounterQuery<'_> {
             col_idx += 1;
 
             // Extract target columns if present
-            let target_names = if mode.by_target_type || mode.by_target_instance {
+            let target_names = if mode.by_target_type || mode.by_target_instance || mode.by_entity {
                 let v = col_strings(batch, col_idx)?;
                 col_idx += 1;
                 Some(v)
@@ -891,18 +908,27 @@ impl EncounterQuery<'_> {
     }
 
     /// Query damage taken summary: damage type breakdown + mitigation stats.
+    /// With no target name or id, covers every target of `target_types` (the group total).
     pub async fn query_damage_taken_summary(
         &self,
-        target_name: &str,
+        target_name: Option<&str>,
         target_id: Option<i64>,
+        target_types: &[&str],
         time_range: Option<&TimeRange>,
         entity_types: Option<&[&str]>,
     ) -> Result<DamageTakenSummary, String> {
-        let name = sql_escape(target_name);
         // Instance id pins the summary to one NPC spawn; players fall back to name.
-        let target_filter = match target_id {
-            Some(id) => format!("target_id = {id}"),
-            None => format!("target_name = '{name}'"),
+        let target_filter = match (target_id, target_name) {
+            (Some(id), _) => format!("target_id = {id}"),
+            (None, Some(name)) => format!("target_name = '{}'", sql_escape(name)),
+            (None, None) => {
+                let list = target_types
+                    .iter()
+                    .map(|t| format!("'{}'", sql_escape(t)))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                format!("target_entity_type IN ({list})")
+            }
         };
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
@@ -962,33 +988,17 @@ impl EncounterQuery<'_> {
             return Ok(DamageTakenSummary::default());
         }
 
-        // Absorbed self vs given, from the parse-time shield credits
-        let target_id = match target_id {
-            Some(id) => id,
-            None => self
-                .sql(&format!(
-                    "SELECT DISTINCT source_id FROM events WHERE source_name = '{name}' LIMIT 1"
-                ))
-                .await?
-                .first()
-                .and_then(|b| {
-                    if b.num_rows() > 0 {
-                        Some(col_i64(b, 0).ok()?[0])
-                    } else {
-                        None
-                    }
-                })
-                .unwrap_or(0),
-        };
+        // Absorbed self vs given, from the parse-time shield credits:
+        // self when the shield's caster is the one it protected
 
         let absorbed_batches = self
             .sql(&format!(
                 r#"
             SELECT
-                CASE WHEN CAST(shield['source_id'] AS BIGINT) = {target_id} THEN 'self' ELSE 'given' END as source_type,
+                CASE WHEN CAST(shield['source_id'] AS BIGINT) = protected_id THEN 'self' ELSE 'given' END as source_type,
                 SUM(CAST(shield['amount'] AS DOUBLE)) as absorbed
             FROM (
-                SELECT UNNEST(shield_credits) as shield
+                SELECT UNNEST(shield_credits) as shield, target_id as protected_id
                 FROM events
                 WHERE {target_filter}
                   AND cardinality(shield_credits) > 0

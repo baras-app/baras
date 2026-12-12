@@ -1144,16 +1144,24 @@ impl ServiceHandle {
     pub async fn query_damage_taken_summary(
         &self,
         encounter_idx: Option<u32>,
-        entity_name: String,
+        entity_name: Option<String>,
         entity_id: Option<i64>,
+        target_types: Vec<String>,
         time_range: Option<TimeRange>,
         entity_types: Option<Vec<String>>,
     ) -> Result<DamageTakenSummary, String> {
         let ctx = self.register_encounter(encounter_idx).await?;
 
         let types_ref: Option<Vec<&str>> = entity_types.as_ref().map(|v| v.iter().map(|s| s.as_str()).collect());
+        let target_types: Vec<&str> = target_types.iter().map(|s| s.as_str()).collect();
         ctx.query()
-            .query_damage_taken_summary(&entity_name, entity_id, time_range.as_ref(), types_ref.as_deref())
+            .query_damage_taken_summary(
+                entity_name.as_deref(),
+                entity_id,
+                &target_types,
+                time_range.as_ref(),
+                types_ref.as_deref(),
+            )
             .await
     }
 

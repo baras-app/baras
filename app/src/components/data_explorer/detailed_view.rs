@@ -238,12 +238,12 @@ pub(super) fn detailed_view(
                                 // Whose rows these are: clicking the selected name again shows everyone
                                 span {
                                     class: "breakdown-label showing-source",
-                                    title: "Click a name in the sidebar to show only it; click it again to show everyone listed",
                                     if let Some(name) = selected_source.read().as_ref() {
                                         "Showing "
                                         strong { "{name}" }
                                     } else {
-                                        "Showing everyone listed"
+                                        "Showing "
+                                        strong { if (ctx.show_players_only)() { "Group Total" } else { "All Enemies" } }
                                     }
                                 }
                                 span { class: "breakdown-label", "Breakdown by" }
@@ -270,6 +270,7 @@ pub(super) fn detailed_view(
                                                 onchange: move |e| {
                                                     let mut mode = *breakdown_mode.read();
                                                     mode.by_target_type = e.checked();
+                                                    mode.by_entity = !e.checked() && selected_source.peek().is_none();
                                                     // If disabling target type, also disable target instance
                                                     if !e.checked() {
                                                         mode.by_target_instance = false;
