@@ -122,11 +122,57 @@ jobs:
           echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
 
   # ───────────────────────────────────────────────────────────────────────────
+  # The WASM frontend is the same on every platform: bundled once here and
+  # handed to each build job, instead of compiled by all three.
+  # ───────────────────────────────────────────────────────────────────────────
+  frontend-bundle:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+
+      - name: Install cargo-binstall
+        uses: cargo-bins/cargo-binstall@v1.27.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Dioxus CLI
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cargo binstall "dioxus-cli@$DIOXUS_CLI_VERSION" \
+            --no-confirm --locked --disable-strategies compile
+
+      - name: Bundle frontend
+        working-directory: app
+        run: dx bundle --release
+
+      - name: Upload frontend bundle
+        uses: actions/upload-artifact@v6
+        with:
+          name: frontend-bundle
+          path: app/dist/public
+          if-no-files-found: error
+          retention-days: 1
+
+  # ───────────────────────────────────────────────────────────────────────────
   # Builds one platform. With a release id the bundles and their signatures go
   # to the draft release; otherwise they are kept as workflow artifacts.
   # ───────────────────────────────────────────────────────────────────────────
   build:
-    needs: preflight
+    needs: [preflight, frontend-bundle]
     name: build-${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
@@ -154,7 +200,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: wasm32-unknown-unknown,${{ matrix.target }}
+          targets: ${{ matrix.target }}
 
       # Only master saves, so branch builds cannot evict master's cache from
       # the 10 GB repository quota.
@@ -172,16 +218,30 @@ jobs:
 
       # The token keeps binstall's release lookups off the anonymous GitHub
       # API rate limit, which the runners' shared IPs exhaust. A failed
-      # download fails the step: compiling both CLIs takes longer than a
-      # rerun. Without --force, CLIs restored by the Rust cache at the pinned
-      # versions are left alone.
-      - name: Install Dioxus and Tauri CLIs
+      # download fails the step: compiling the CLI takes longer than a
+      # rerun. Without --force, a CLI restored by the Rust cache at the pinned
+      # version is left alone.
+      - name: Install Tauri CLI
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cargo binstall "dioxus-cli@$DIOXUS_CLI_VERSION" "tauri-cli@$TAURI_CLI_VERSION" \
+          cargo binstall "tauri-cli@$TAURI_CLI_VERSION" \
             --no-confirm --locked --disable-strategies compile
+
+      # `cargo tauri build` sets this from tauri.conf.json. Any cargo step
+      # without it rebuilds the C dependencies (zstd-sys), and with them
+      # parquet and all of DataFusion, on every run despite the cache.
+      - name: Pin macOS deployment target
+        if: matrix.platform == 'macos'
+        run: |
+          echo "MACOSX_DEPLOYMENT_TARGET=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)" >> "$GITHUB_ENV"
+
+      - name: Download frontend bundle
+        uses: actions/download-artifact@v7
+        with:
+          name: frontend-bundle
+          path: app/dist/public
 
       - name: Setup linuxdeploy
         if: matrix.platform == 'linux'
@@ -212,8 +272,12 @@ jobs:
         with:
           projectPath: app
           tauriScript: cargo tauri
-          # The parse worker is bundled only in release builds (dev builds run target/debug's)
-          args: ${{ matrix.target_args }} --config ${{ github.workspace }}/app/src-tauri/tauri.release.conf.json
+          # The parse worker is bundled only in release builds (dev builds run target/debug's);
+          # the second config skips `dx bundle`, as the frontend comes from the frontend-bundle job
+          args: >-
+            ${{ matrix.target_args }}
+            --config ${{ github.workspace }}/app/src-tauri/tauri.release.conf.json
+            --config ${{ github.workspace }}/app/src-tauri/tauri.ci.conf.json
           releaseId: ${{ needs.preflight.outputs.release_id }}
           includeUpdaterJson: false
           # macOS runners intermittently fail dmg creation with "hdiutil:
