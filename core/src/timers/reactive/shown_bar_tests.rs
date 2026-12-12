@@ -22,12 +22,24 @@ fn with_sound(mut m: TimerManager, refreshable: bool) -> TimerManager {
     m
 }
 
-/// Ticks at each time and counts the expiry cues fired along the way
+/// A log line at `t` (a player dropping their target): shown bars hold and end on the log's time
+fn line(m: &mut TimerManager, t: f64, enc: &crate::encounter::CombatEncounter) {
+    m.handle_signal(
+        &GameSignal::TargetCleared {
+            source_id: 1,
+            timestamp: at(t),
+        },
+        Some(enc),
+    );
+}
+
+/// A log line and a tick at each time; counts the expiry cues fired along the way
 fn cues(m: &mut TimerManager, times: &[f64]) -> usize {
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     times
         .iter()
         .map(|&t| {
+            line(m, t, &enc);
             m.tick_at(at(t), Some(&enc));
             m.take_fired_alerts().iter().filter(|a| a.audio_enabled).count()
         })
@@ -195,6 +207,7 @@ fn countdown_alert_stops_while_due() {
     bar(&mut m).move_end(at(36.0), at(30.0)); // absorbed: holds at 33, "~0" until the cast
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     let mut countdowns = |t: f64| {
+        line(&mut m, t, &enc);
         m.tick_at(at(t), Some(&enc));
         m.take_fired_alerts()
             .iter()
@@ -238,4 +251,18 @@ fn fixed_window_clamped_to_the_bar() {
 fn model_bar_defaults_to_one_gcd() {
     let mut m = started(&mut manager(models(json!({}), json!([]))), true);
     assert_eq!(bar(&mut m).window_secs(), 1.5);
+}
+
+#[test]
+fn hold_ends_on_log_time_not_a_clock_ahead_of_it() {
+    let mut m = started(&mut manager(models(json!({}), json!([]))), true);
+    bar(&mut m).move_end(at(36.0), at(30.0)); // absorbed: holds at 33
+    let enc = encounter(1, EncounterState::InCombat, Some(t0()));
+    line(&mut m, 34.0, &enc);
+    // the live clock is past the hold limit (37.5); the game has not written those lines yet
+    m.tick_at(at(38.5), Some(&enc));
+    assert!(
+        !m.active_timers().is_empty(),
+        "the bar holds until the log reaches its limit"
+    );
 }

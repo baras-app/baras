@@ -98,7 +98,11 @@ impl Forward {
     /// played through `ready`; equal priorities in different logged modes are never twins
     fn is_ordered(&self, model: &NpcModel, index: usize) -> bool {
         let a = model.src(index);
-        if !model.pushers.contains(&index) || a.hp.is_some() || a.chance < 100 || a.requires.is_some() {
+        // with `hp_forward`, a below-X% health test is played once it passes (falling HP keeps it passed)
+        let hp_held =
+            a.hp.as_ref()
+                .is_some_and(|t| !model.data.hp_forward || !matches!(t.op, HpOp::Lt | HpOp::Lte));
+        if !model.pushers.contains(&index) || hp_held || a.chance < 100 || a.requires.is_some() {
             return false;
         }
         if self.moves_stage[index] {
@@ -144,7 +148,8 @@ impl NpcModel {
         sets: &[(f64, usize, usize)],
     ) -> Option<Prediction> {
         let mut fwd = self.forward.take()?;
-        if !fwd.ordered[index] {
+        // a health test not passed yet: the turn waits on HP, not on the order
+        if !fwd.ordered[index] || self.src(index).hp.is_some_and(|t| !t.passes(hp)) {
             self.forward = Some(fwd);
             return None;
         }

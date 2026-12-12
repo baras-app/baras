@@ -138,6 +138,10 @@ pub struct TimerManager {
     /// Together with `last_timestamp`, forms a game-time anchor for interpolation.
     last_timestamp_instant: Option<Instant>,
 
+    /// Latest log line time: what the boss model knows. Shown bars hold and end on it, never on the
+    /// interpolated clock, which runs ahead of lines the game writes late (replay and live agree)
+    known_time: Option<NaiveDateTime>,
+
     /// Whether game time is interpolated with the wall clock between events.
     /// Disabled for historical replay, where game time is the event timestamp.
     interpolate_game_time: bool,
@@ -238,6 +242,7 @@ impl TimerManager {
             in_combat: false,
             combat_start_time: None,
             last_timestamp: None,
+            known_time: None,
             last_timestamp_instant: None,
             interpolate_game_time: true,
             filter_roles: true,
@@ -1364,8 +1369,9 @@ impl TimerManager {
         self.expired_this_tick.clear();
         // shown bars follow the forecast (a hold running out); a dropped one leaves after its X
         self.active_timers.retain(|_, t| !t.drop_done(current_time));
+        let known = self.known_time.map_or(current_time, |t| t.min(current_time));
         for timer in self.active_timers.values_mut().filter(|t| !t.is_dropped()) {
-            timer.follow_forecast(current_time);
+            timer.follow_forecast(known);
         }
         self.latch_blocks(current_time);
         self.sync_block_cues(current_time);
@@ -1885,6 +1891,7 @@ impl SignalHandler for TimerManager {
 
         let ts = signal.timestamp();
         self.advance_game_time_anchor(ts);
+        self.known_time = self.known_time.max(Some(ts));
 
         // ─── Encounter change detection ────────────────────────────────────────
         // If the encounter ID changed, reset timer state. Combat-time triggers
