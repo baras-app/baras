@@ -29,14 +29,19 @@ struct Contents {
     timers: TimerOverlayCounts,
 }
 
-fn use_contents() -> Resource<Contents> {
-    use_resource(|| async {
+/// Fetched again on each return to the Overlays page: the links lead away to change what feeds them
+fn use_contents(ui_state: Signal<UiSessionState>) -> Resource<Option<Contents>> {
+    let on_page = use_memo(move || ui_state.read().active_tab == MainTab::Overlays);
+    use_resource(move || async move {
+        if !on_page() {
+            return None;
+        }
         let (effects, timers) =
             futures_util::future::join(api::get_effect_definitions(), api::get_timer_overlay_counts()).await;
-        Contents {
+        Some(Contents {
             effects: effects.unwrap_or_default(),
             timers: timers.unwrap_or_default(),
-        }
+        })
     })
 }
 
@@ -97,8 +102,8 @@ fn PageLink(ui_state: Signal<UiSessionState>, timers: bool, text: &'static str) 
 
 #[component]
 pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
-    let contents = use_contents();
-    let loaded = contents.read().clone();
+    let contents = use_contents(ui_state);
+    let loaded = contents.read().clone().flatten();
 
     rsx! {
         div { class: "settings-section contents-tab",
@@ -127,8 +132,13 @@ pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
 /// "Shows: ..." under an overlay's settings heading; nothing for overlays that aren't routable
 #[component]
 pub(super) fn ContentsLine(tab_key: String, ui_state: Signal<UiSessionState>) -> Element {
-    let contents = use_contents();
-    let Some(text) = contents.read().as_ref().and_then(|c| summary(&tab_key, c)) else {
+    let contents = use_contents(ui_state);
+    let Some(text) = contents
+        .read()
+        .as_ref()
+        .and_then(|c| c.as_ref())
+        .and_then(|c| summary(&tab_key, c))
+    else {
         return rsx! {};
     };
     let timers = is_timer_key(&tab_key);

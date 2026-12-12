@@ -1900,6 +1900,16 @@ button:active:not(:disabled),
 .contents-line {
   margin: 0 0 0.75em;
 }
+.contents-tab .settings-link,
+.contents-line .settings-link {
+  color: var(--swtor-blue);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.contents-tab .settings-link:hover,
+.contents-line .settings-link:hover {
+  color: var(--swtor-blue-bright);
+}
 /* Note: Main tab-btn styles are defined below in the "Main Tabs" section.
    These are fallback/older styles that may be overridden. */
 

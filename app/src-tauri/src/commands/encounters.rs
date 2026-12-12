@@ -1158,11 +1158,19 @@ pub struct AreaListItem {
 
 /// Enabled timers on Timers A and B, with timer preferences applied
 #[tauri::command]
-pub async fn get_timer_overlay_counts(app_handle: AppHandle) -> Result<baras_types::TimerOverlayCounts, String> {
+pub async fn get_timer_overlay_counts(
+    app_handle: AppHandle,
+    service: State<'_, ServiceHandle>,
+) -> Result<baras_types::TimerOverlayCounts, String> {
     use baras_core::timers::TimerDisplayTarget;
     use baras_types::TimerTargetCount;
 
-    let mut bosses = load_all_bosses(&app_handle)?;
+    // Through the area index, as the Timers tab loads them: legacy copies only stand in when opted out
+    let legacy = opted_out(&service);
+    let mut bosses = Vec::new();
+    for area in get_area_index(app_handle).await? {
+        bosses.extend(load_file_with_custom(Path::new(&area.file_path), legacy).unwrap_or_default());
+    }
     let prefs = load_timer_preferences();
     let mut counts = baras_types::TimerOverlayCounts::default();
     for bwp in &mut bosses {
