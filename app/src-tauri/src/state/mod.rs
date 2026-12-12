@@ -230,15 +230,12 @@ pub struct SharedState {
 
     /// Shared query context for DataFusion queries (reuses SessionContext)
     pub query_context: QueryContext,
-    /// A comparison's contexts, one per side (A, B), so the open session's stays
-    /// registered. B uses its own even when its pull is in the open log
+    /// A comparison's contexts, one per side (A, B), so the session's is never touched
     pub compare_query_contexts: [QueryContext; 2],
-    /// Each side's log when it is not the open one
+    /// Each side's log and the pulls it holds in its own compare dir
     pub compare_logs: [Mutex<Option<crate::service::compare::CompareLog>>; 2],
-    /// Held for the length of a compare-log parse
+    /// Held for the length of a compare-log parse or link
     pub compare_parse: tokio::sync::Mutex<()>,
-    /// Bumped whenever the compare logs are dropped, so a parse that outlived them is discarded
-    pub compare_epoch: std::sync::atomic::AtomicU64,
 
     /// Cache of area indexes for log files (persisted to disk)
     pub area_cache: RwLock<LogAreaCache>,
@@ -305,7 +302,6 @@ impl SharedState {
             compare_query_contexts: [QueryContext::new(), QueryContext::new()],
             compare_logs: [Mutex::new(None), Mutex::new(None)],
             compare_parse: tokio::sync::Mutex::new(()),
-            compare_epoch: std::sync::atomic::AtomicU64::new(0),
             // Area cache - loaded from disk later in service startup
             area_cache: RwLock::new(LogAreaCache::new()),
             // Operation timer (defaults to stopped/empty)

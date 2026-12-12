@@ -31,10 +31,19 @@ pub fn encounters_dir(session_id: &str) -> std::io::Result<PathBuf> {
     Ok(base)
 }
 
-/// Directory for the second log of a comparison: `~/.config/baras/data/compare/`.
-/// Inside the data dir, so `clear_data_dir` removes it with the session's files.
+/// Directory for a comparison's pulls: `~/.config/baras/compare/`. Beside the
+/// data dir, so a new live log clearing that dir never takes an open comparison.
 pub fn compare_dir() -> std::io::Result<PathBuf> {
-    encounters_dir("compare")
+    let dir = crate::paths::data_dir()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("compare");
+    std::fs::create_dir_all(&dir)?;
+    Ok(dir)
+}
+
+/// Clear the comparison's pulls. Called on app startup.
+pub fn clear_compare_dir() -> std::io::Result<()> {
+    clear_dir(&compare_dir()?)
 }
 
 /// Clear all data in the data directory.

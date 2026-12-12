@@ -204,6 +204,9 @@ pub fn run() {
                 if let Err(e) = baras_core::storage::clear_data_dir() {
                     tracing::error!(error = %e, "Failed to clear data directory");
                 }
+                if let Err(e) = baras_core::storage::clear_compare_dir() {
+                    tracing::error!(error = %e, "Failed to clear compare directory");
+                }
 
                 // Scan font coverage off the main thread so the settings font picker fills instantly
                 std::thread::spawn(baras_overlay::available_font_families);

@@ -91,9 +91,6 @@ impl CombatService {
         info!(path = %path.display(), "Starting to tail log file");
         self.stop_tailing().await;
 
-        // A comparison's other log lives in the data dir too: drop it first
-        super::compare::clear_compare_log(&self.shared).await;
-
         // Clear old parquet data from previous session
         if let Err(e) = baras_core::storage::clear_data_dir() {
             warn!(error = %e, "Failed to clear data directory");

@@ -1,8 +1,9 @@
-//! Compare: a side's log when it is not the open one, parsed by the worker
-//! into `data/compare/{a|b}/` and queried through that side's `QueryContext`.
+//! Compare: each side's pulls live in its own `compare/{a|b}/` dir, queried
+//! through that side's `QueryContext`. A pull of the open log is hard-linked in
+//! from the session dir; any other log is parsed there by the worker. Nothing
+//! is read from the session in place, so a new live log never pulls a side away.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
 
 use baras_core::EncounterSummary;
 use baras_core::encounter::summary::ChallengePlayerSummary;
@@ -25,11 +26,22 @@ use super::handler::{apply_replay_icons, discipline_map, enrich_overview};
 use super::history;
 use crate::state::{MutexExt, SharedState};
 
-/// The log behind one side when it is not the open session
+/// The log behind one side: a whole parse, or the pulls linked from it while it was open
 pub struct CompareLog {
     pub log: PathBuf,
     pub dir: PathBuf,
     pub encounters: Vec<EncounterSummary>,
+}
+
+impl CompareLog {
+    /// The pull at `start_ms` and its parquet, when this side holds it
+    fn pull(&self, start_ms: i64) -> Option<(&EncounterSummary, PathBuf)> {
+        let summary = find_pull(&self.encounters, start_ms)?;
+        let parquet = self
+            .dir
+            .join(baras_core::storage::encounter_filename(summary.encounter_id as u32));
+        parquet.exists().then_some((summary, parquet))
+    }
 }
 
 /// A fresh, empty subdirectory of `root` for one parse; older ones are
@@ -56,14 +68,19 @@ fn next_subdir(root: &Path) -> std::io::Result<PathBuf> {
     Ok(dir)
 }
 
-/// Give `to` the parse files of `from`: hard links where the disk allows (no
-/// copy, and each side can remove its own), else copies
+/// Give `to` the file `from`: a hard link where the disk allows (no copy, and
+/// it outlives `from`'s removal), else a copy
+fn link_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    if std::fs::hard_link(from, to).is_err() {
+        std::fs::copy(from, to)?;
+    }
+    Ok(())
+}
+
+/// Give `to` the parse files of `from`
 fn share_files(from: &Path, to: &Path) -> std::io::Result<()> {
     for entry in std::fs::read_dir(from)?.flatten() {
-        let target = to.join(entry.file_name());
-        if std::fs::hard_link(entry.path(), &target).is_err() {
-            std::fs::copy(entry.path(), &target)?;
-        }
+        link_file(&entry.path(), &to.join(entry.file_name()))?;
     }
     Ok(())
 }
@@ -97,37 +114,62 @@ async fn clear_side(shared: &SharedState, side: Side) {
     shared.compare_query_contexts[side as usize].clear().await;
 }
 
-/// Forget both compare logs. Their files go with the next parse or data-dir clear.
-pub async fn clear_compare_log(shared: &SharedState) {
-    shared.compare_epoch.fetch_add(1, Ordering::SeqCst);
-    for side in [Side::A, Side::B] {
-        clear_side(shared, side).await;
-    }
-}
+/// The open log's encounters dir and pulls, when `log` is the open log
+type OpenLog = (PathBuf, Vec<EncounterSummary>);
 
 impl ServiceHandle {
-    /// Parse `log` into the side's compare dir unless it is already that side's log.
-    /// Each side keeps its own files, so one side's next log never pulls the
-    /// other's away; a log the other side already parsed is shared, not parsed again.
-    async fn ensure_compare_log(&self, side: Side, log: &Path) -> Result<(), String> {
-        // One parse at a time: a second request waits, then finds the log loaded
+    /// Make the side hold the pull at `start_ms` of `log`. A pull of the open
+    /// log is linked in; any other log is parsed whole, or shared when the other
+    /// side already parsed it. Each side keeps its own files, so one side's next
+    /// log never pulls the other's away.
+    async fn ensure_compare_pull(
+        &self,
+        side: Side,
+        log: &Path,
+        start_ms: i64,
+        open: Option<OpenLog>,
+    ) -> Result<(), String> {
+        // One parse at a time: a second request waits, then finds the pull loaded
         let _parsing = self.shared.compare_parse.lock().await;
         let slot = &self.shared.compare_logs[side as usize];
-        if slot.locked().as_ref().is_some_and(|c| c.log == log) {
+        let held_log = slot.locked().as_ref().filter(|c| c.log == log).map(|c| c.dir.clone());
+        if slot
+            .locked()
+            .as_ref()
+            .is_some_and(|c| c.log == log && c.pull(start_ms).is_some())
+        {
             return Ok(());
         }
-        // Release the old parquet before its directory is removed
-        clear_side(&self.shared, side).await;
-        let epoch = self.shared.compare_epoch.load(Ordering::SeqCst);
         let root = baras_core::storage::compare_dir()
             .map(|d| d.join(side.dir_name()))
             .map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+        if let Some((session_dir, encounters)) = open {
+            let summary = find_pull(&encounters, start_ms).ok_or("Pull not found in its log")?;
+            let name = baras_core::storage::encounter_filename(summary.encounter_id as u32);
+            // Pulls of the same open log gather in one dir; another log starts a fresh one
+            let dir = match held_log {
+                Some(dir) => dir,
+                None => {
+                    clear_side(&self.shared, side).await;
+                    next_subdir(&root).map_err(|e| e.to_string())?
+                }
+            };
+            link_file(&session_dir.join(&name), &dir.join(&name)).map_err(|e| e.to_string())?;
+            *slot.locked() = Some(CompareLog {
+                log: log.to_path_buf(),
+                dir,
+                encounters,
+            });
+            return Ok(());
+        }
+        // Release the old parquet before its directory is removed
+        clear_side(&self.shared, side).await;
         let mut dir = next_subdir(&root).map_err(|e| e.to_string())?;
         let parsed = self.shared.compare_logs[side.other() as usize]
             .locked()
             .as_ref()
-            .filter(|c| c.log == log)
+            .filter(|c| c.log == log && c.pull(start_ms).is_some())
             .map(|c| (c.dir.clone(), c.encounters.clone()));
         let shared = match parsed {
             Some((from, encounters)) => match share_files(&from, &dir) {
@@ -154,10 +196,6 @@ impl ServiceHandle {
                     .encounters
             }
         };
-        // The open log changed meanwhile and took the data dir with it
-        if self.shared.compare_epoch.load(Ordering::SeqCst) != epoch {
-            return Err("Compare log was closed".into());
-        }
         *slot.locked() = Some(CompareLog {
             log: log.to_path_buf(),
             dir,
@@ -304,11 +342,10 @@ impl ServiceHandle {
         .ok_or_else(|| "Pull not found in history".to_string())
     }
 
-    /// A side is served from the open log when its pull is there, else from
-    /// its own compare log, parsed on demand.
+    /// A side's pull from its own compare dir, linked or parsed on demand
     async fn locate(&self, side: &CompareSide, which: Side) -> Result<Located<'_>, String> {
         let log = Path::new(&side.log);
-        let in_session = {
+        let open = {
             let session_guard = self.shared.session.read().await;
             match session_guard.as_ref() {
                 Some(session) => {
@@ -328,32 +365,17 @@ impl ServiceHandle {
                 None => None,
             }
         };
-        let from_session = in_session.is_some();
-        let (dir, summary) = match in_session {
-            Some((dir, summaries)) => (dir, find_pull(&summaries, side.start_ms).cloned()),
-            None => {
-                self.ensure_compare_log(which, log).await?;
-                let store = self.shared.compare_logs[which as usize].locked();
-                let compare = store.as_ref().ok_or("Compare log was closed")?;
-                (
-                    compare.dir.clone(),
-                    find_pull(&compare.encounters, side.start_ms).cloned(),
-                )
-            }
-        };
-        let summary = summary.ok_or("Pull not found in its log")?;
-        let parquet = dir.join(baras_core::storage::encounter_filename(summary.encounter_id as u32));
-        if !parquet.exists() {
-            return Err(format!("Encounter file not found: {parquet:?}"));
-        }
-        // A in the open log keeps the session's context; every other case has its
-        // side's own, so both sides stay registered at once
-        let ctx = if which == Side::A && from_session {
-            &self.shared.query_context
-        } else {
-            &self.shared.compare_query_contexts[which as usize]
-        };
-        Ok(Located { ctx, parquet, summary })
+        self.ensure_compare_pull(which, log, side.start_ms, open).await?;
+        let store = self.shared.compare_logs[which as usize].locked();
+        let (summary, parquet) = store
+            .as_ref()
+            .and_then(|c| c.pull(side.start_ms))
+            .ok_or("Pull not found in its log")?;
+        Ok(Located {
+            ctx: &self.shared.compare_query_contexts[which as usize],
+            parquet,
+            summary: summary.clone(),
+        })
     }
 
     pub async fn compare_pulls(&self, a: CompareSide, b: CompareSide, cut: CompareCut) -> Result<CompareData, String> {
@@ -663,6 +685,21 @@ mod tests {
         // A moves on to another log: B keeps its files
         next_subdir(&a).unwrap();
         assert_eq!(std::fs::read(to.join("0001.parquet")).unwrap(), b"x");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn linked_live_pull_outlives_the_session_dir() {
+        let root = std::env::temp_dir().join(format!("baras_compare_link_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (session, side) = (root.join("session"), root.join("a"));
+        std::fs::create_dir_all(&session).unwrap();
+        std::fs::create_dir_all(&side).unwrap();
+        std::fs::write(session.join("0003.parquet"), b"x").unwrap();
+        link_file(&session.join("0003.parquet"), &side.join("0003.parquet")).unwrap();
+        // A new live log clears the session dir
+        std::fs::remove_dir_all(&session).unwrap();
+        assert_eq!(std::fs::read(side.join("0003.parquet")).unwrap(), b"x");
         let _ = std::fs::remove_dir_all(&root);
     }
 
