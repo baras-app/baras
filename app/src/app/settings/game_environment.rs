@@ -47,7 +47,7 @@ pub(super) fn GameEnvironmentSettings() -> Element {
         SettingsGroup {
             id: "set-env",
             title: "Game Environment",
-            desc: "Keep a second game install, like the PTS, apart: its own log folder, history, library and characters. Overlays, effects, timers and settings are shared. Switching restarts BARAS.",
+            desc: "Keep a second game install, like the PTS, apart: its own log folder, history, library, characters, effects and timers. Overlays and settings are shared. Switching restarts BARAS.",
             note: if state.set_by_flag { "Set by the --env launch flag for this run." } else { "" },
             SettingRow {
                 label: "Environment",
@@ -107,6 +107,22 @@ pub(super) fn GameEnvironmentSettings() -> Element {
                         i { class: "fa-solid fa-plus" }
                         " Add"
                     }
+                }
+            }
+            SettingRow {
+                label: "Copy Effects and Timers",
+                hint: "A new environment starts with only the bundled effects and timers. To bring your edits over, copy the definitions folder and timer_preferences.toml into environments/<name>.",
+                button {
+                    class: "btn btn-sm",
+                    onclick: move |_| {
+                        spawn(async move {
+                            if let Err(err) = api::open_config_folder().await {
+                                toast.show(format!("Failed to open the BARAS folder: {err}"), ToastSeverity::Normal);
+                            }
+                        });
+                    },
+                    i { class: "fa-solid fa-folder-open" }
+                    " Open BARAS Folder"
                 }
             }
             if !state.set_by_flag && !deletable.is_empty() {

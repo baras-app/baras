@@ -119,7 +119,7 @@ impl EncounterItem {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 pub(crate) fn get_user_encounters_dir() -> Option<PathBuf> {
-    baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"))
+    baras_core::paths::definitions_dir().map(|p| p.join("encounters"))
 }
 
 pub(crate) fn get_bundled_encounters_dir(app_handle: &AppHandle) -> Option<PathBuf> {
@@ -522,7 +522,7 @@ fn save_item_to_custom_file(
 // ═══════════════════════════════════════════════════════════════════════════════
 
 fn timer_preferences_path() -> Option<PathBuf> {
-    baras_core::paths::config_dir().map(|p| p.join("timer_preferences.toml"))
+    baras_core::paths::data_dir().map(|p| p.join("timer_preferences.toml"))
 }
 
 pub(super) fn load_timer_preferences() -> TimerPreferences {

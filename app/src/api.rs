@@ -1471,6 +1471,12 @@ pub async fn add_game_environment(name: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Open the BARAS config folder in the file browser
+pub async fn open_config_folder() -> Result<(), String> {
+    try_invoke("open_config_folder", JsValue::NULL).await?;
+    Ok(())
+}
+
 pub async fn delete_game_environment(name: &str) -> Result<(), String> {
     try_invoke("delete_game_environment", build_args("name", name)).await?;
     Ok(())

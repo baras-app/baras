@@ -61,7 +61,7 @@ pub fn area_catalog(shared: &SharedState, app: &AppHandle) -> Arc<AreaCatalog> {
                 .path()
                 .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
                 .ok();
-            let user = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
+            let user = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
             Arc::new(AreaCatalog::load(bundled.as_deref(), user.as_deref()))
         })
         .clone()

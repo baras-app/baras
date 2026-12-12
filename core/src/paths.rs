@@ -80,13 +80,18 @@ pub fn environments_dir() -> Option<PathBuf> {
     config_dir().map(|p| p.join("environments"))
 }
 
-/// Where log-derived data (history, library, characters, caches) lives:
+/// Where per-environment data (history, library, characters, caches, definitions) lives:
 /// `config_dir()` on Live, its environment's folder otherwise
 pub fn data_dir() -> Option<PathBuf> {
     match environment() {
         Some(name) => environments_dir().map(|p| p.join(name)),
         None => config_dir(),
     }
+}
+
+/// The user's effects and encounter/timer edits; each environment has its own
+pub fn definitions_dir() -> Option<PathBuf> {
+    data_dir().map(|p| p.join("definitions"))
 }
 
 /// Non-Live environments, one per folder, sorted

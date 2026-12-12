@@ -41,7 +41,7 @@ impl CombatService {
             .ok();
 
         // Custom definitions: user's config directory
-        let custom_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
+        let custom_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
 
         // Once per reworked boss: edits made to its old timers move aside so they stay on the legacy timers
         if let (Some(bundled), Some(user)) = (&bundled_dir, &custom_dir) {
@@ -126,7 +126,7 @@ impl CombatService {
         let entry = self.area_index.get(&area_id)?;
 
         // User custom directory for overlay files
-        let user_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
+        let user_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
         let legacy = !self.shared.dynamic_timers.load(Ordering::Relaxed);
 
         match load_bosses_with_custom_legacy(&entry.file_path, user_dir.as_deref(), legacy) {
@@ -193,7 +193,7 @@ impl CombatService {
             Ok(report) if report.is_empty() => {}
             Ok(report) => {
                 info!(?report, "Moved custom timer edits into preferences");
-                if let Some(dir) = baras_core::paths::config_dir()
+                if let Some(dir) = baras_core::paths::data_dir()
                     && let Ok(json) = serde_json::to_vec(&report)
                     && let Err(e) = baras_core::atomic_write::write_atomic(&dir.join(TIMER_PREFS_NOTICE), &json)
                 {
@@ -206,7 +206,7 @@ impl CombatService {
 
     /// Get the path to the timer preferences file
     pub(super) fn timer_preferences_path() -> Option<std::path::PathBuf> {
-        baras_core::paths::config_dir().map(|p| p.join("timer_preferences.toml"))
+        baras_core::paths::data_dir().map(|p| p.join("timer_preferences.toml"))
     }
 
     /// Initialize the icon cache for ability icons
@@ -260,7 +260,7 @@ impl CombatService {
 
     /// Clean up old user effects directory structure (pre-delta architecture)
     fn cleanup_old_effects_dir() {
-        let Some(old_dir) = baras_core::paths::config_dir().map(|p| p.join("definitions").join("effects")) else {
+        let Some(old_dir) = baras_core::paths::definitions_dir().map(|p| p.join("effects")) else {
             return;
         };
 

@@ -137,7 +137,7 @@ impl CombatService {
 
         // Set up sync definition loader for AreaEntered events (fixes race condition)
         let area_index = self.area_index.clone();
-        let user_encounters_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
+        let user_encounters_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
         let shared = self.shared.clone();
         let loader: baras_core::context::DefinitionLoader = Box::new(move |area_id: i64| {
             use baras_core::boss::load_bosses_with_custom_legacy;

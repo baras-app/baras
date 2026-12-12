@@ -66,3 +66,10 @@ pub async fn switch_game_environment(
     }
     app.restart();
 }
+
+/// Open the BARAS config folder (Live's files, `environments/` beside them) in the file browser
+#[tauri::command]
+pub fn open_config_folder() -> Result<(), String> {
+    let dir = paths::config_dir().ok_or("No config folder")?;
+    tauri_plugin_opener::open_path(&dir, None::<&str>).map_err(|e| e.to_string())
+}

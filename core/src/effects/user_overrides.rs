@@ -42,7 +42,7 @@ pub struct UserEffects {
 impl UserEffects {
     /// Default location: `{config}/definitions/effects.toml`
     pub fn default_path() -> Option<PathBuf> {
-        crate::paths::config_dir().map(|p| p.join("definitions").join("effects.toml"))
+        crate::paths::definitions_dir().map(|p| p.join("effects.toml"))
     }
 
     /// Load the user file, migrating a v1 file in place (backup kept at `.v1.bak`).
