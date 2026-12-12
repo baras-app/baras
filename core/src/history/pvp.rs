@@ -86,7 +86,27 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
                 name: m.name.clone(),
                 discipline: m.discipline_name.clone(),
                 friendly,
+                kills: 0,
+                deaths: 0,
             }),
+        }
+    }
+    // Killing blows between me and each of them; entity ids are per round's roster
+    for p in group {
+        let Some(my_id) = p.roster.iter().find(|m| m.name == character).map(|m| m.entity_id) else {
+            continue;
+        };
+        for d in &p.deaths {
+            if d.killer == my_id
+                && let Some(x) = players.iter_mut().find(|x| x.name == d.name)
+            {
+                x.kills += 1;
+            } else if d.entity_id == my_id
+                && let Some(killer) = p.roster.iter().find(|m| m.entity_id == d.killer)
+                && let Some(x) = players.iter_mut().find(|x| x.name == killer.name)
+            {
+                x.deaths += 1;
+            }
         }
     }
     players.sort_by(|a, b| b.friendly.cmp(&a.friendly).then_with(|| a.name.cmp(&b.name)));

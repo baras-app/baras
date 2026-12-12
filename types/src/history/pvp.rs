@@ -13,6 +13,12 @@ pub struct PvpPlayer {
     pub name: String,
     pub discipline: Option<String>,
     pub friendly: bool,
+    /// Killing blows the logging character landed on them
+    #[serde(default)]
+    pub kills: u32,
+    /// Killing blows they landed on the logging character
+    #[serde(default)]
+    pub deaths: u32,
 }
 
 /// One arena round (a warzone has exactly one)

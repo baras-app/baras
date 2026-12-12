@@ -100,6 +100,26 @@ pub(super) fn versus_disciplines(rows: &[PvpMatchRow]) -> Vec<Tally> {
     out
 }
 
+/// Opponents the player traded killing blows with: matches faced, then kills
+/// (`wins`) and deaths (`losses`) against each, most blows first
+pub(super) fn killing_blows(rows: &[PvpMatchRow]) -> Vec<Tally> {
+    let mut out = tally(rows, |r| keyed(names(r, false)));
+    for t in &mut out {
+        let duels = rows
+            .iter()
+            .flat_map(|r| &r.players)
+            .filter(|p| !p.friendly && p.name == t.name);
+        (t.wins, t.losses) = duels.fold((0, 0), |(k, d), p| (k + p.kills, d + p.deaths));
+    }
+    out.retain(|t| t.wins + t.losses > 0);
+    out.sort_by(|a, b| {
+        (b.wins + b.losses)
+            .cmp(&(a.wins + a.losses))
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    out
+}
+
 /// Rows a board shows before "Show All"
 const BOARD_ROWS: usize = 7;
 
@@ -111,6 +131,9 @@ pub(super) fn Board(
     icon: &'static str,
     rows: Vec<Tally>,
     record: bool,
+    /// The record is kills and deaths: its last column is the K/D ratio, not a win rate
+    #[props(default)]
+    kd: bool,
     /// Names shown as picked
     #[props(default)]
     active: Vec<String>,
@@ -147,6 +170,10 @@ pub(super) fn Board(
                                         td { class: "num", "{t.matches}" }
                                         if record {
                                             td { class: "num", "{t.wins}–{t.losses}" }
+                                        }
+                                        if record && kd {
+                                            td { class: "num", title: "Kills per death", {format!("{:.2}", t.wins as f32 / t.losses.max(1) as f32)} }
+                                        } else if record {
                                             td { class: "num",
                                                 if let Some(p) = rate {
                                                     span { class: if p >= 50 { "pvp-rate up" } else { "pvp-rate down" }, "{p} %" }
