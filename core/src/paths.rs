@@ -1,6 +1,7 @@
 //! Where BARAS keeps its own files.
 
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 /// Points every BARAS file (config, history, definitions, caches, logs) at
 /// another directory, so a development build leaves the installed one alone.
@@ -38,4 +39,67 @@ pub fn profiles_dir() -> Result<PathBuf, confy::ConfyError> {
         .parent()
         .map(|p| p.join("profiles"))
         .unwrap_or_else(|| PathBuf::from("profiles")))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Game environments
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Carries the game environment to child processes (the parse worker)
+pub const ENVIRONMENT_ENV: &str = "BARAS_ENVIRONMENT";
+
+static ENVIRONMENT: OnceLock<Option<String>> = OnceLock::new();
+
+/// Usable as a folder name everywhere, and not the default environment's
+pub fn is_valid_environment_name(name: &str) -> bool {
+    (1..=32).contains(&name.len())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        && !name.eq_ignore_ascii_case("live")
+}
+
+/// Pick this process's game environment (None = Live). Only the first call counts.
+pub fn set_environment(name: Option<String>) {
+    let _ = ENVIRONMENT.set(name.filter(|n| is_valid_environment_name(n)));
+}
+
+/// The game environment this process works in; None is Live
+pub fn environment() -> Option<&'static str> {
+    ENVIRONMENT
+        .get_or_init(|| {
+            std::env::var(ENVIRONMENT_ENV)
+                .ok()
+                .filter(|n| is_valid_environment_name(n))
+        })
+        .as_deref()
+}
+
+/// One folder per non-Live environment
+pub fn environments_dir() -> Option<PathBuf> {
+    config_dir().map(|p| p.join("environments"))
+}
+
+/// Where log-derived data (history, library, characters, caches) lives:
+/// `config_dir()` on Live, its environment's folder otherwise
+pub fn data_dir() -> Option<PathBuf> {
+    match environment() {
+        Some(name) => environments_dir().map(|p| p.join(name)),
+        None => config_dir(),
+    }
+}
+
+/// Non-Live environments, one per folder, sorted
+pub fn list_environments() -> Vec<String> {
+    let Some(entries) = environments_dir().and_then(|d| std::fs::read_dir(d).ok()) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| is_valid_environment_name(n))
+        .collect();
+    names.sort_unstable_by_key(|n| n.to_ascii_lowercase());
+    names
 }

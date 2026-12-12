@@ -28,7 +28,7 @@ pub fn init() -> Option<tracing_appender::non_blocking::WorkerGuard> {
     let debug_logging = std::env::var("DEBUG_LOGGING").is_ok();
 
     // Get config directory: ~/.config/baras on Linux, %APPDATA%/baras on Windows
-    let log_dir = match baras_core::paths::config_dir() {
+    let log_dir = match baras_core::paths::data_dir() {
         Some(dir) => dir,
         None => {
             // Fallback: stdout-only logging

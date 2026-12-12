@@ -1459,6 +1459,26 @@ pub async fn is_onedrive_path(path: &str) -> bool {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Game Environments
+// ─────────────────────────────────────────────────────────────────────────────
+
+pub async fn get_game_environments() -> baras_types::GameEnvironments {
+    from_js(invoke("get_game_environments", JsValue::NULL).await).unwrap_or_default()
+}
+
+pub async fn add_game_environment(name: &str) -> Result<(), String> {
+    try_invoke("add_game_environment", build_args("name", name)).await?;
+    Ok(())
+}
+
+/// Saves the choice and restarts the app into it; None = Live.
+/// False when the app could not restart itself (dev builds).
+pub async fn switch_game_environment(name: Option<&str>) -> Result<bool, String> {
+    let result = try_invoke("switch_game_environment", build_args("name", &name)).await?;
+    Ok(from_js(result).unwrap_or(false))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Updater Commands
 // ─────────────────────────────────────────────────────────────────────────────
 

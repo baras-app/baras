@@ -21,6 +21,7 @@ use crate::types::{
 };
 
 mod display_settings;
+mod game_environment;
 mod helpers;
 mod onedrive_note;
 mod parsely_settings;
@@ -94,6 +95,8 @@ pub fn App() -> Element {
 
     // Directory and file state
     let mut log_directory = use_signal(String::new);
+    // A non-Live game environment is named in the header, so its logs never pass for Live
+    let game_env = use_resource(|| async { api::get_game_environments().await.active });
     let mut active_file = use_signal(String::new);
     let mut is_watching = use_signal(|| false);
     // Root-owned: the file opener's `spawn_forever` task writes it
@@ -678,6 +681,11 @@ pub fn App() -> Element {
                         img { class: "header-logo", src: header_logo(), alt: "BARAS mascot" }
                         if let Some(src) = crate::theme::emblem((theme.choice)()) {
                             img { class: "header-emblem", src, alt: "" }
+                        }
+                        if let Some(Some(env)) = game_env() {
+                            span { class: "header-env", title: "Game environment: {env} (change in Settings)",
+                                "{env}"
+                            }
                         }
                     }
                     // Navigation: the views as tabs, statistics behind a menu

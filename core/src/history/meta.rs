@@ -36,7 +36,7 @@ pub fn pull_key(filename: &str, start_ms: i64) -> String {
 
 /// `~/.config/baras/library.json`
 pub fn meta_path() -> PathBuf {
-    crate::paths::config_dir()
+    crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("library.json")
 }

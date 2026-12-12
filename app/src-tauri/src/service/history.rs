@@ -192,8 +192,11 @@ pub async fn run_backfill(shared: Arc<SharedState>, app: AppHandle, stale_only: 
     if stale_only {
         cmd.arg("--stale-only");
     }
-    if let Some(log_path) = baras_core::paths::config_dir().map(|p| p.join("baras.log")) {
+    if let Some(log_path) = baras_core::paths::data_dir().map(|p| p.join("baras.log")) {
         cmd.env("BARAS_LOG_PATH", log_path);
+    }
+    if let Some(env) = baras_core::paths::environment() {
+        cmd.env(baras_core::paths::ENVIRONMENT_ENV, env);
     }
     cmd.env(
         baras_core::library::ARCHIVE_DIR_ENV,

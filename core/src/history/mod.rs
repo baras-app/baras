@@ -47,7 +47,7 @@ pub const DUMMY_GROUP: &str = "Training Dummy";
 
 /// `~/.config/baras/history/` (created on demand)
 pub fn history_dir() -> std::io::Result<PathBuf> {
-    let dir = crate::paths::config_dir()
+    let dir = crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("history");
     std::fs::create_dir_all(&dir)?;

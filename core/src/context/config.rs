@@ -4,7 +4,7 @@
 //! platform-specific Default implementation and persistence for AppConfig.
 
 use super::error::ConfigError;
-use super::{parsely_credentials, profile_store};
+use super::{environment, parsely_credentials, profile_store};
 use baras_types::ProfileMatch;
 use std::path::Path;
 
@@ -61,6 +61,7 @@ pub fn write_config(path: &Path, cfg: &AppConfig) -> Result<(), ConfigError> {
     let to_io = |e: toml::ser::Error| ConfigError::Write(std::io::Error::other(e));
     let mut table = toml::Table::try_from(cfg).map_err(to_io)?;
     parsely_credentials::strip(&mut table);
+    environment::write(&mut table, cfg, path)?;
     if !cfg.profiles_pending_migration {
         table.remove("profiles");
         table.remove("overlay_settings");
@@ -174,6 +175,7 @@ impl AppConfigExt for AppConfig {
                 Self::load_with_defaults()
             }
         };
+        environment::load(&mut config);
         if let (Ok(config_path), Ok(dir)) = (&path, crate::paths::profiles_dir())
             && let Err(e) = super::config_migrate::load_profiles(&mut config, &raw, &dir, config_path)
         {

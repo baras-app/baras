@@ -132,6 +132,9 @@ pub fn run() {
     // a thread; it only sets an environment variable.
     unsafe { baras_raid_ocr::configure_threads() };
 
+    // The game environment decides where log data and baras.log go
+    baras_core::context::environment::init(std::env::args().skip(1));
+
     // Initialize logging FIRST - guard must outlive app for buffered log flushing
     let _logging_guard = logging::init();
 
@@ -313,6 +316,9 @@ pub fn run() {
             commands::get_log_file_count,
             commands::refresh_file_sizes,
             commands::set_archive_directory,
+            commands::get_game_environments,
+            commands::add_game_environment,
+            commands::switch_game_environment,
             commands::retry_archive_move,
             commands::pick_archive_directory,
             commands::get_archive_directory,

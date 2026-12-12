@@ -14,6 +14,7 @@
 //! - `replay` - Boss maps and map images for the Replay tab
 //! - `url` - URL opening with portal support for Linux
 //! - `archive` - Archive folder choice and move, OneDrive detection
+//! - `environment` - Game environments (Live, PTS, …)
 //! - `characters` - Character roster and store edits
 //! - `window` - Main window display (zoom)
 
@@ -21,6 +22,7 @@ mod archive;
 mod characters;
 mod effects;
 mod encounters;
+mod environment;
 mod game_data;
 mod overlay;
 mod parsely;
@@ -38,6 +40,7 @@ pub use archive::*;
 pub use characters::*;
 pub use effects::*;
 pub use encounters::*;
+pub use environment::*;
 pub use game_data::*;
 pub use overlay::*;
 pub use parsely::*;

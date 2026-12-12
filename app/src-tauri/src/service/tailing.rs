@@ -230,8 +230,11 @@ impl CombatService {
                     debug!(definitions_path = ?def_dir, "Using definitions directory");
                 }
                 // Pass log path so subprocess writes to same log file
-                if let Some(log_path) = baras_core::paths::config_dir().map(|p| p.join("baras.log")) {
+                if let Some(log_path) = baras_core::paths::data_dir().map(|p| p.join("baras.log")) {
                     cmd.env("BARAS_LOG_PATH", &log_path);
+                }
+                if let Some(env) = baras_core::paths::environment() {
+                    cmd.env(baras_core::paths::ENVIRONMENT_ENV, env);
                 }
                 tokio::task::spawn_blocking(move || cmd.output())
                     .await

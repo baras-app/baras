@@ -40,13 +40,15 @@ fn archive_dir_from_env_value(value: Option<std::ffi::OsString>) -> Option<PathB
     value.filter(|v| !v.is_empty()).map(PathBuf::from)
 }
 
+/// A non-Live game environment always archives into its own folder
 pub fn set_archive_dir(dir: Option<PathBuf>) {
+    let dir = dir.filter(|_| crate::paths::environment().is_none());
     *ARCHIVE_DIR.write().unwrap_or_else(|p| p.into_inner()) = dir;
 }
 
-/// `<config dir>/archive`, where archives live unless the user chose a folder
+/// `<data dir>/archive`, where archives live unless the user chose a folder
 pub fn default_archive_path() -> PathBuf {
-    crate::paths::config_dir()
+    crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("archive")
 }

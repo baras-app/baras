@@ -505,6 +505,19 @@ select optgroup {
   object-fit: contain;
 }
 
+/* Non-Live game environment beside the mascot */
+.app-header .header-env {
+  padding: 0.2em 0.55em;
+  border: 1px solid color-mix(in srgb, var(--swtor-orange) 55%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--swtor-orange-alpha-15);
+  color: var(--swtor-orange);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
 .app-header .header-version-group {
   display: flex;
   flex-direction: row;
@@ -1908,6 +1921,11 @@ button:active:not(:disabled),
   margin: 0 0 0.75em 0;
   font-size: 0.95em;
   color: var(--text-heading);
+}
+
+/* Name and Add under the Game Environment picker */
+.settings-section .env-add {
+  margin-top: var(--space-sm);
 }
 
 /* In-app shortcut list under Global Hotkeys */

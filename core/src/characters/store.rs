@@ -47,7 +47,7 @@ impl Default for CharacterStore {
 
 /// `~/.config/baras/characters.json`
 pub fn store_path() -> PathBuf {
-    crate::paths::config_dir()
+    crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("characters.json")
 }

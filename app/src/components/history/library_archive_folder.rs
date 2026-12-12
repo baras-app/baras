@@ -27,12 +27,21 @@ pub fn ArchiveFolder() -> Element {
     let mut moving = use_signal(|| false);
     // The folder a move left archives behind in, for "Retry move"
     let mut leftover = use_signal(|| None::<String>);
+    // A non-Live game environment always archives into its own folder
+    let mut env_name = use_signal(|| None::<String>);
 
-    let loaded = use_resource(|| async move { (api::get_archive_directory().await, api::get_config().await) });
+    let loaded = use_resource(|| async move {
+        (
+            api::get_archive_directory().await,
+            api::get_config().await,
+            api::get_game_environments().await.active,
+        )
+    });
     use_effect(move || {
-        if let Some((dir, cfg)) = loaded.read().as_ref() {
+        if let Some((dir, cfg, env)) = loaded.read().as_ref() {
             folder.set(dir.clone().unwrap_or_default());
-            is_custom.set(cfg.as_ref().is_some_and(|c| c.archive_directory.is_some()));
+            env_name.set(env.clone());
+            is_custom.set(env.is_none() && cfg.as_ref().is_some_and(|c| c.archive_directory.is_some()));
             leftover.set(cfg.as_ref().and_then(|c| c.archive_move_from.clone()));
         }
     });
@@ -72,9 +81,11 @@ pub fn ArchiveFolder() -> Element {
             div { class: "directory-display",
                 i { class: "fa-solid fa-box-archive" }
                 span { class: "directory-path",
-                    if is_custom() { "{folder}" } else { "Default (BARAS Config Folder)" }
+                    if let Some(env) = env_name() { "{env} Environment Folder" }
+                    else if is_custom() { "{folder}" } else { "Default (BARAS Config Folder)" }
                 }
             }
+            if env_name().is_none() {
             button {
                 class: "btn btn-primary btn-browse",
                 disabled: busy,
@@ -95,6 +106,7 @@ pub fn ArchiveFolder() -> Element {
                     onclick: move |_| start(None, None),
                     "Default"
                 }
+            }
             }
         }
         if let Some(from) = leftover() {

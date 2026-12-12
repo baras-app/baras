@@ -39,6 +39,9 @@ pub async fn change_folder(
     app: &AppHandle,
     new: Option<String>,
 ) -> Result<ArchiveMoveReport, String> {
+    if baras_core::paths::environment().is_some() {
+        return Err("The archive folder can only be changed on Live".into());
+    }
     let (log_dir, previous, pending) = {
         let config = shared.config.read().await;
         (

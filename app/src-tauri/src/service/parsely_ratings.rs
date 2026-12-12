@@ -233,7 +233,7 @@ async fn fetch(path: &str) -> Result<RatingTable, FetchError> {
 
 fn cache_file(path: &str) -> Option<PathBuf> {
     Some(
-        baras_core::paths::config_dir()?
+        baras_core::paths::data_dir()?
             .join("parsely_ratings")
             .join(format!("{}.json", path.replace('/', "_"))),
     )

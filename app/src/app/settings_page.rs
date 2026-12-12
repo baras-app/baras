@@ -6,6 +6,7 @@
 use dioxus::prelude::*;
 
 use super::display_settings::DisplaySettingsSection;
+use super::game_environment::GameEnvironmentSettings;
 use super::helpers::{is_linux, is_macos, save_setting};
 use super::onedrive_note::OneDriveNote;
 use super::parsely_settings::ParselySettings;
@@ -155,6 +156,8 @@ pub(super) fn SettingsPage(
                     }
                 }
             }
+
+            GameEnvironmentSettings {}
 
             div { class: "settings-section",
                 h4 { "Application" }

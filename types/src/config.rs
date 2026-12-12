@@ -138,6 +138,10 @@ pub struct AppConfig {
     pub onedrive_note_dismissed: bool,
     #[serde(default)]
     pub tips: crate::TipState,
+    /// Game environment picked in Settings (None = Live); takes effect on restart.
+    /// Backend-owned: changed only by the switch command.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game_environment: Option<String>,
     #[serde(default = "default_true")]
     pub minimize_to_tray: bool,
     /// Agreed to downloading replay map images from the maps repository
@@ -299,6 +303,17 @@ fn default_alacrity() -> f32 {
     7.5
 }
 
+/// Game environments for the Settings picker
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct GameEnvironments {
+    /// The one this run uses; None = Live
+    pub active: Option<String>,
+    /// Non-Live environments, one per folder
+    pub available: Vec<String>,
+    /// Picked by the `--env` launch flag, so switching here has no effect
+    pub set_by_flag: bool,
+}
+
 fn default_latency() -> i16 {
     80
 }
@@ -318,6 +333,7 @@ impl AppConfig {
     pub fn keep_backend_owned(&mut self, current: &AppConfig) {
         self.archive_directory = current.archive_directory.clone();
         self.archive_move_from = current.archive_move_from.clone();
+        self.game_environment = current.game_environment.clone();
         // Profiles change only through the profile commands and auto-switching. A save read
         // before a switch carries the old profile's layout: keep the switched-to one's.
         if self.active_profile_name != current.active_profile_name {
@@ -340,6 +356,7 @@ impl AppConfig {
             archive_move_from: None,
             onedrive_note_dismissed: false,
             tips: Default::default(),
+            game_environment: None,
             minimize_to_tray: false,
             replay_map_downloads: false,
             web_overlay_enabled: false,
