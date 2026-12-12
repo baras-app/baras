@@ -24,11 +24,13 @@ mod display_settings;
 mod helpers;
 mod onedrive_note;
 mod parsely_settings;
+mod recommended_setup;
 mod replay_map_settings;
 mod settings_page;
 mod timer_display_settings;
 
 use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, set_overlay_enabled};
+use recommended_setup::RecommendedSetup;
 use settings_page::SettingsPage;
 
 const FILE_LIST: &str = "file-browser-list";
@@ -1382,6 +1384,9 @@ pub fn App() -> Element {
                                     }
                                 }
                             }
+                        }
+                        if !any_enabled && profile_names().is_empty() {
+                            RecommendedSetup { overlays_enabled }
                         }
 
                     }

@@ -1083,6 +1083,31 @@ button:active:not(:disabled),
   flex-direction: column;
 }
 
+/* ─── Recommended Setup ─── */
+/* New installs only: same card treatment as the overlay categories */
+.recommended-setup {
+  max-width: 36rem;
+  margin-top: 1em;
+  padding: 0.8em 0.9em;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+}
+.recommended-setup p {
+  margin: 0.5em 0;
+}
+.recommended-setup .recommended-setup-title {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.recommended-setup .btn {
+  margin: 0.25em 0 0.5em;
+}
+
 /* ═══ Futuristic Control Panel Buttons ═══ */
 /* One overlay per row: accent bar + name on the left, state dot and gear on the right */
 .overlay-toggle {

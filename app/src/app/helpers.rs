@@ -129,7 +129,7 @@ const fn overlay(
 pub(super) const OVERLAY_CATEGORIES: [(&str, &[OverlayDef]); 3] = [
     ("General", &[
         overlay(OverlayType::Personal, "personal", "Personal Stats", "fa-solid fa-chart-bar", "Your own stats for the current fight"),
-        overlay(OverlayType::Raid, "raid", "Raid Frames", "fa-solid fa-users", "Group health bars with HoTs, shields and debuffs"),
+        overlay(OverlayType::Raid, "raid", "Raid Frames", "fa-solid fa-users", "Group health, HoTs, shields and debuffs"),
         overlay(OverlayType::Alerts, "alerts", "Alerts", "fa-solid fa-bell", "Alert text from timers and effects"),
         overlay(OverlayType::CombatTime, "combat_time", "Combat Time", "fa-solid fa-stopwatch", "Time in the current fight"),
         overlay(OverlayType::OperationTimer, "operation_timer", "Op Timer", "fa-solid fa-hourglass-half", "Clock for the whole operation run"),
