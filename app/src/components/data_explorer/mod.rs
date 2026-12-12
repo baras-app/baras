@@ -49,6 +49,9 @@ use view_tabs::{encounter_strip, fullscreen_button, view_tab_bar};
 pub struct DataExplorerProps {
     /// Unified UI session state (includes all persisted state for this panel)
     pub state: Signal<UiSessionState>,
+    /// No overlay is on: the placeholder points at Basic Setup
+    #[props(default)]
+    pub no_overlays: bool,
 }
 
 #[component]
@@ -106,6 +109,19 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                         i { class: "fa-solid fa-chart-bar" }
                         p { "Select an encounter" }
                         p { class: "hint", "Choose an encounter from the sidebar to view detailed breakdown" }
+                        if props.no_overlays {
+                            p { class: "hint",
+                                "New here? "
+                                span {
+                                    class: "settings-link",
+                                    onclick: move |_| {
+                                        let mut state = props.state;
+                                        state.write().active_tab = crate::types::MainTab::Overlays;
+                                    },
+                                    "Turn on the basic overlays"
+                                }
+                            }
+                        }
                     }
                 } else {
                     // Phase timeline filter — always reserve space to prevent layout shift

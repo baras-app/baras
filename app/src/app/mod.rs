@@ -548,8 +548,14 @@ pub fn App() -> Element {
 
     // Check for changelog on startup
     use_future(move || async move {
-        if let Some(response) = api::get_changelog(false).await
-            && response.should_show
+        let Some(response) = api::get_changelog(false).await else {
+            return;
+        };
+        if response.first_run {
+            // A new install has no use for release notes: start it at Basic Setup
+            api::mark_changelog_viewed().await;
+            ui_state.write().active_tab = MainTab::Overlays;
+        } else if response.should_show
             && let Some(html) = response.html
         {
             changelog_html.set(html);
@@ -1485,6 +1491,7 @@ pub fn App() -> Element {
                         },
                         DataExplorerPanel {
                             state: ui_state,
+                            no_overlays: !any_enabled,
                         }
                     }
                 }

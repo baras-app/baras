@@ -89,6 +89,24 @@ const fn plain(id: &'static str, text: &'static str) -> Tip {
 
 pub const TIPS: &[Tip] = &[
     overlays(
+        "unlock-sample-data",
+        "Click **Locked** on the Overlays tab to unlock your overlays: they fill with **sample data** so you can drag and resize them, even out of combat.",
+        None,
+        None,
+    ),
+    view(
+        "tooltips",
+        "Hover over column headers, buttons and settings: most of them have **tooltips** that explain what they show or do.",
+        "Overview",
+        None,
+    ),
+    page(
+        "timer-sounds",
+        "Built-in boss timers ship with **sound off**. Turn a timer's sound on with its speaker button in the Encounter Builder.",
+        MainTab::EncounterBuilder,
+        None,
+    ),
+    overlays(
         "overlay-contents",
         "The **Contents** tab in overlay settings shows what each effect, cooldown and timer overlay is set to show, like the revive cooldowns already on **Cooldowns A**.",
         Some(SettingsSection::Contents),
@@ -152,12 +170,6 @@ pub const TIPS: &[Tip] = &[
         "right-click-copy",
         "**Right-click** a Combat Log row to copy its IDs or selected text, or filter to its source or target. Abilities and effects in Usage and Uptime copy their IDs the same way.",
         "Combat Log",
-        None,
-    ),
-    view(
-        "tooltips",
-        "Hover over column headers, buttons and settings: most of them have **tooltips** that explain what they show or do.",
-        "Overview",
         None,
     ),
     plain(

@@ -31,6 +31,7 @@ pub(super) fn RecommendedSetup(overlays_enabled: Signal<HashSet<String>>, move_m
                 div { class: "text-sm text-muted",
                     div { "Damage, Healing, Timers A, Alerts and Boss Health" }
                     div { class: "mt-sm", "Healers: turn on Raid Frames to see your HoTs." }
+                    div { class: "mt-sm", "Not seeing overlays in game? Set SWTOR's display mode to Fullscreen (Windowed)." }
                 }
                 button {
                     class: "btn btn-primary btn-sm ml-auto",

@@ -609,6 +609,8 @@ pub async fn set_default_profile(name: String, handle: State<'_, ServiceHandle>)
 /// Rendered changelog; `should_show` is set when there are unseen versions.
 #[derive(serde::Serialize)]
 pub struct ChangelogResponse {
+    /// No version was ever viewed: a new install, which skips the release notes
+    pub first_run: bool,
     pub should_show: bool,
     pub html: Option<String>,
     pub version: String,
@@ -654,8 +656,10 @@ pub async fn get_changelog(
         .collect();
     entries.sort_unstable_by_key(|(key, _)| std::cmp::Reverse(*key));
 
+    let first_run = !history && viewed.is_none();
     Ok(ChangelogResponse {
-        should_show: !history && !entries.is_empty(),
+        first_run,
+        should_show: !history && !first_run && !entries.is_empty(),
         html: (!entries.is_empty()).then(|| render_changelog_html(&entries)),
         version: current_version,
     })

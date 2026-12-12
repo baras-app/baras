@@ -173,6 +173,8 @@ pub struct UpdateInfo {
 /// Changelog response from backend
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ChangelogResponse {
+    #[serde(default)]
+    pub first_run: bool,
     pub should_show: bool,
     pub html: Option<String>,
     pub version: String,
