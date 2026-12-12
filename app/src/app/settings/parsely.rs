@@ -1,25 +1,29 @@
-//! The Parsely.io section of the Settings tab: credentials and the guild list.
+//! Settings → Parsely: credentials and the guild list.
 
 use dioxus::prelude::*;
 
 use super::super::helpers::{add_parsely_guild, save_parsely_guild_fields, save_setting};
+use super::rows::{SettingRow, SettingsGroup};
+use crate::types::AppConfig;
 
 #[component]
 pub(super) fn ParselySettings(
-    mut username: Signal<String>,
-    mut password: Signal<String>,
+    config: Signal<AppConfig>,
     mut guilds: Signal<Vec<String>>,
     mut selected_guild: Signal<Option<String>>,
 ) -> Element {
     let mut guild_input = use_signal(String::new);
+    let mut username = use_signal(|| config.read().parsely.username.clone());
+    let mut password = use_signal(|| config.read().parsely.password.clone());
 
     rsx! {
-        div { class: "settings-section",
-            h4 { "Parsely.io" }
-            p { class: "hint", "Upload logs to parsely.io for leaderboards and detailed analysis." }
-            div { class: "setting-row",
-                label { "Username" }
+        SettingsGroup {
+            id: "set-parsely",
+            title: "Parsely",
+            note: "Optional. Lets uploads go to your account and guild.",
+            SettingRow { label: "Username",
                 input {
+                    class: "input input-sm",
                     r#type: "text",
                     placeholder: "Optional",
                     value: username,
@@ -31,9 +35,9 @@ pub(super) fn ParselySettings(
                     },
                 }
             }
-            div { class: "setting-row",
-                label { "Password" }
+            SettingRow { label: "Password",
                 input {
+                    class: "input input-sm",
                     r#type: "password",
                     placeholder: "Optional",
                     value: password,
@@ -44,8 +48,7 @@ pub(super) fn ParselySettings(
                     },
                 }
             }
-            div { class: "setting-row",
-                label { "Guilds" }
+            SettingRow { label: "Guilds",
                 div { class: "parsely-guilds-field",
                     if !guilds.read().is_empty() {
                         div { class: "parsely-guilds-chips",
@@ -89,8 +92,9 @@ pub(super) fn ParselySettings(
                     }
                     div { class: "parsely-guilds-add",
                         input {
+                            class: "input input-sm",
                             r#type: "text",
-                            placeholder: "Add a guild...",
+                            placeholder: "Add a guild",
                             value: guild_input,
                             oninput: move |e| guild_input.set(e.value()),
                             onkeydown: move |e| {
@@ -104,7 +108,7 @@ pub(super) fn ParselySettings(
                             }
                         }
                         button {
-                            class: "btn btn-secondary btn-sm",
+                            class: "btn btn-sm",
                             onclick: move |_| {
                                 add_parsely_guild(
                                     guild_input,

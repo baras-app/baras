@@ -356,27 +356,208 @@ select optgroup {
   border: 1px solid var(--border-accent);
   border-radius: var(--radius-xl);
 }
-/* Two explicit columns on wide windows, one when narrow. Not CSS multi-column:
-   WebKitGTK 2.44 (bundled in the AppImage) paints content at stale positions
-   when a section inside it changes height after loading. */
-.settings-page .settings-content {
+/* ─── App Settings: one column of grouped rows beside a jump list ─── */
+.settings-page.app-settings {
+  flex: 1 1 0;
+  /* sizing-ok: floor for the scrolling pane, the tab scrolls below it */
+  min-height: 24em;
+}
+.app-settings .app-settings-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  display: flex;
+  gap: var(--space-xl);
+  container-type: inline-size;
+}
+.app-settings .app-settings-nav {
+  flex: 0 0 13rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--space-sm);
+  overflow-y: auto;
+}
+.app-settings .app-settings-nav button,
+.app-settings .app-settings-nav button:hover,
+.app-settings .app-settings-nav button:active {
+  padding: var(--space-sm) var(--space-md);
+  background: none;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  transition-property: var(--transition-props);
+}
+.app-settings .app-settings-nav button:hover {
+  color: var(--text-primary);
+}
+.app-settings .app-settings-nav button:focus-visible {
+  outline: 1px solid var(--accent-fill);
+}
+.app-settings .app-settings-nav button.active {
+  color: var(--text-primary);
+  border-left-color: var(--accent-fill);
+}
+@container (max-width: 46rem) {
+  .app-settings .app-settings-nav {
+    display: none;
+  }
+}
+.app-settings .app-settings-pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding-right: var(--space-md);
+}
+.app-settings .app-settings-col {
+  max-width: 42rem;
+}
+.app-settings .app-settings-tail {
+  height: calc(100% - 12em);
+}
+.app-settings .app-settings-caption {
+  margin: var(--space-xl) 0 var(--space-sm);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.app-settings .app-settings-col > :first-child .app-settings-caption,
+.app-settings .app-settings-col > .app-settings-caption:first-child {
+  margin-top: var(--space-sm);
+}
+.app-settings .app-settings-group {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+.app-settings .app-settings-group + .app-settings-group {
+  margin-top: var(--space-sm);
+}
+.app-settings .app-settings-row {
   display: flex;
   flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 0 1.25em;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--border-subtle);
 }
-.settings-page .settings-col {
-  flex: 1 1 28.75rem;
+.app-settings .app-settings-group > :first-child,
+.app-settings .app-settings-group > :first-child > .app-settings-row:first-child {
+  border-top: none;
+}
+.app-settings .app-settings-row.dim {
+  opacity: 0.5;
+}
+.app-settings .app-settings-label {
+  flex: 1 1 14rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+.app-settings .app-settings-label small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.app-settings .app-settings-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+.app-settings .app-settings-control .toggle-text:empty {
+  display: none;
+}
+.app-settings .app-settings-control .setting-row {
+  margin: 0;
+}
+.app-settings .app-settings-control select {
+  width: min(11rem, 100%);
+}
+.app-settings .app-settings-control .slider-number {
+  flex: none;
+}
+.app-settings .app-settings-control .slider-value-input {
+  width: 4.5rem;
+}
+.app-settings .app-settings-num {
+  width: 4.5rem;
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.app-settings .app-settings-unit {
+  min-width: 2rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.app-settings .app-settings-path {
+  flex: 1;
   min-width: 0;
-}
-.settings-page .settings-section {
-  box-sizing: border-box;
-  margin: 0 0 1.25em;
-}
-.settings-page h4 {
-  margin: 0 0 0.5em 0;
-  font-size: 1em;
+  overflow: auto hidden;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--text-secondary);
+}
+.app-settings .app-settings-note {
+  margin: var(--space-xs) var(--space-md) 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.app-settings .app-settings-warning {
+  margin: var(--space-xl) 0 0;
+}
+.app-settings .app-settings-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.app-settings .app-settings-shortcuts {
+  padding: var(--space-sm) var(--space-md);
+  font-size: 0.875rem;
+}
+.app-settings .app-settings-shortcuts summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+.app-settings .app-settings-shortcuts ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-xs) var(--space-lg);
+  margin: var(--space-sm) 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.app-settings .app-settings-shortcuts li {
+  display: grid;
+  grid-template-columns: 3.5em 1fr;
+  align-items: center;
+}
+.app-settings .app-settings-shortcuts kbd {
+  justify-self: start;
+  padding: 1px 6px;
+  font-family: inherit;
+  white-space: pre;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
 }
 /* Checkbox + label, box first, as in the editors */
 .settings-check {
@@ -390,10 +571,6 @@ select optgroup {
 }
 .settings-check + .hint {
   margin-left: calc(14px + 0.55em);
-}
-.settings-page .settings-footer {
-  margin-top: 0.75em;
-  padding: 0.75em 0 0;
 }
 
 .header-meta {
@@ -1923,52 +2100,6 @@ button:active:not(:disabled),
   color: var(--text-heading);
 }
 
-/* Name and Add under the Game Environment picker */
-.settings-section .env-add {
-  margin-top: var(--space-sm);
-}
-
-/* In-app shortcut list under Global Hotkeys */
-.app-shortcuts {
-  margin-top: var(--space-md);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.app-shortcuts h5 {
-  margin: 0 0 var(--space-sm) 0;
-  font-size: 0.85em;
-  color: var(--text-secondary);
-}
-
-.app-shortcuts ul {
-  list-style: none;
-  margin: 0 0 var(--space-sm) 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-xs);
-}
-
-.app-shortcuts li {
-  display: grid;
-  grid-template-columns: 3.5em 1fr;
-  align-items: center;
-  font-size: 0.85em;
-  color: var(--text-primary);
-}
-
-.app-shortcuts kbd {
-  justify-self: start;
-  padding: 1px 6px;
-  font-family: inherit;
-  font-size: 0.9em;
-  white-space: pre;
-  color: var(--text-primary);
-  background: var(--bg-input);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-sm);
-}
-
 /* Overlay tab sections, always in this order: Background & Bars, Layout,
    Content, Text */
 .settings-group + .settings-group {
@@ -2400,13 +2531,6 @@ details[open] .collapsible-summary::before {
   color: var(--text-yellow);
 }
 
-/* Hotkey settings */
-.hotkey-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75em;
-  margin-bottom: 1em;
-}
 
 .hotkey-input {
   flex: 1;
@@ -2674,54 +2798,11 @@ details[open] .collapsible-summary::before {
   user-select: all;
 }
 
-/* Directory picker */
-.directory-picker {
-  display: flex;
-  gap: 0.75em;
-  align-items: stretch;
-  margin: 0.75em 0;
-}
 
-.directory-display {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.75em;
-  padding: 0.75em 1em;
-  background: rgba(0, 0, 0, calc(0.2 * var(--recess-k)));
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(var(--fg-rgb), 0.1);
-  overflow: hidden;
-}
 
-.directory-display i {
-  color: var(--text-muted);
-  font-size: 1.1em;
-  flex-shrink: 0;
-}
 
-.directory-path {
-  font-family: monospace;
-  font-size: 0.85em;
-  color: var(--text-tertiary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
-.btn-browse {
-  padding: 0.75em 1.25em;
-  white-space: nowrap;
-}
 
-.directory-status {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  margin-top: 0.5em;
-  font-size: 0.85em;
-  color: var(--text-green);
-}
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Overlay Profiles

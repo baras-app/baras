@@ -6,7 +6,6 @@ mod editor;
 mod filter;
 mod lockouts;
 mod matrix;
-mod settings;
 mod table;
 mod timers;
 
@@ -20,8 +19,6 @@ use baras_types::characters::{CharacterRecord, CharacterRow};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::{MainTab, UiSessionState};
-
-pub use settings::LockoutResetSetting;
 
 use editor::{CharacterEditor, EditTarget};
 use filter::{LockFilter, lock_filter_block};

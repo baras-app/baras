@@ -130,7 +130,7 @@ pub const TIPS: &[Tip] = &[
     ),
     page(
         "stream-mirror",
-        "Streaming? **Overlay Streaming Source** mirrors your overlays to a local web page you can add to OBS as a browser source.",
+        "Streaming? **Overlay Browser Source** in Settings mirrors your overlays to a local web page you can add to OBS as a browser source.",
         MainTab::Settings,
         Some("web-overlay"),
     ),
@@ -210,7 +210,7 @@ pub const TIPS: &[Tip] = &[
     ),
     page(
         "display-options",
-        "**Settings > Display** has UI scale, row density, fonts and a color vision mode that also recolors overlay text.",
+        "**Settings > Appearance** has UI scale, row density, fonts and a color vision mode that also recolors overlay text.",
         MainTab::Settings,
         Some("display"),
     ),

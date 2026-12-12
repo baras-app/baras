@@ -1,6 +1,6 @@
 //! Log Management: every log (including archived ones) with its history and
 //! metadata, the scan and cleanup actions, favorites and restore. The rules
-//! behind the cleanup are on the Settings page (`library_rules`).
+//! behind the cleanup are on the Settings page (`app/settings/log_cleanup.rs`).
 
 use crate::components::multi_select::{Entry, MultiSelect};
 use crate::components::toggle_switch::ToggleSwitch;

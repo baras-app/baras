@@ -66,13 +66,13 @@ pub mod tip_card;
 pub mod toast;
 pub mod toggle_switch;
 
-pub use characters::{CharactersPanel, LockoutResetSetting};
+pub use characters::CharactersPanel;
 pub use contributors_modal::ContributorsModal;
 pub use data_explorer::DataExplorerPanel;
 pub use effect_editor::EffectEditorPanel;
 pub use encounter_editor::EncounterEditorPanel;
 pub use file_open::{FileOpenBanner, use_file_opener, use_file_opener_provider};
-pub use history::{CleanupRules, HistoryPanel};
+pub use history::HistoryPanel;
 pub use hotkey_input::HotkeyInput;
 pub use nav_menu::NavMenu;
 pub use overlay_toggle::OverlayToggle;

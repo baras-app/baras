@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 
 use baras_types::history::ArchiveMoveReport;
 
+use super::rows::SettingRow;
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 
@@ -20,7 +21,7 @@ fn summary(r: &ArchiveMoveReport) -> String {
 }
 
 #[component]
-pub fn ArchiveFolder() -> Element {
+pub(super) fn ArchiveFolder() -> Element {
     let mut toast = use_toast();
     let mut folder = use_signal(String::new);
     let mut is_custom = use_signal(|| false);
@@ -75,44 +76,43 @@ pub fn ArchiveFolder() -> Element {
     };
 
     let busy = moving();
+    let shown = match env_name() {
+        Some(env) => format!("{env} Environment Folder"),
+        None if is_custom() => folder(),
+        None => "Default (BARAS Config Folder)".to_string(),
+    };
     rsx! {
-        span { class: "library-retain-title", "Archive Folder" }
-        div { class: "directory-picker",
-            div { class: "directory-display",
-                i { class: "fa-solid fa-box-archive" }
-                span { class: "directory-path",
-                    if let Some(env) = env_name() { "{env} Environment Folder" }
-                    else if is_custom() { "{folder}" } else { "Default (BARAS Config Folder)" }
-                }
-            }
+        SettingRow { label: "Archive Folder", hint: shown,
             if env_name().is_none() {
-            button {
-                class: "btn btn-primary btn-browse",
-                disabled: busy,
-                onclick: move |_| {
-                    spawn(async move {
-                        if let Some(path) = api::pick_archive_directory().await {
-                            start(Some(path), None);
-                        }
-                    });
-                },
-                i { class: "fa-solid fa-folder-open" }
-                if busy { " Moving archives…" } else { " Browse" }
-            }
-            if is_custom() {
+                if is_custom() {
+                    button {
+                        class: "btn btn-sm",
+                        disabled: busy,
+                        onclick: move |_| start(None, None),
+                        "Default"
+                    }
+                }
                 button {
                     class: "btn btn-sm",
                     disabled: busy,
-                    onclick: move |_| start(None, None),
-                    "Default"
+                    onclick: move |_| {
+                        spawn(async move {
+                            if let Some(path) = api::pick_archive_directory().await {
+                                start(Some(path), None);
+                            }
+                        });
+                    },
+                    i { class: "fa-solid fa-folder-open" }
+                    if busy { " Moving Archives…" } else { " Change" }
                 }
-            }
             }
         }
         if let Some(from) = leftover() {
-            div { class: "hint hint-warning",
-                i { class: "fa-solid fa-triangle-exclamation" }
-                span { "Some archives are still in {from}." }
+            div { class: "app-settings-row",
+                div { class: "hint hint-warning",
+                    i { class: "fa-solid fa-triangle-exclamation" }
+                    span { "Some archives are still in {from}." }
+                }
                 button {
                     class: "btn btn-sm",
                     disabled: busy,

@@ -2,6 +2,7 @@
 
 use dioxus::prelude::*;
 
+use super::rows::{SettingRow, SettingsGroup};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 
@@ -35,11 +36,13 @@ pub(super) fn GameEnvironmentSettings() -> Element {
     };
 
     rsx! {
-        div { class: "settings-section",
-            h4 { "Game Environment" }
-            p { class: "hint",
-                "Keep a second game install, like the PTS, apart: its own log folder, history, library and characters. Overlays, effects, timers and settings are shared. Switching restarts BARAS."
-            }
+        SettingsGroup {
+            id: "set-env",
+            title: "Game Environment",
+            note: if state.set_by_flag { "Set by the --env launch flag for this run." } else { "" },
+            SettingRow {
+                label: "Environment",
+                hint: "Keeps a second install, like the PTS, separate: its own logs, history and characters. Switching restarts BARAS.",
             div { class: "filter-pills flex-wrap",
                 for name in names {
                     {
@@ -73,10 +76,9 @@ pub(super) fn GameEnvironmentSettings() -> Element {
                     }
                 }
             }
-            if state.set_by_flag {
-                p { class: "hint", "Set by the --env launch flag for this run." }
-            } else {
-                div { class: "flex items-center gap-sm env-add",
+            }
+            if !state.set_by_flag {
+                SettingRow { label: "Add Environment",
                     input {
                         class: "input input-sm",
                         r#type: "text",

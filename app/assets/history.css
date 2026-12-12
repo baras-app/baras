@@ -702,15 +702,6 @@
   color: var(--color-error);
 }
 
-.library-num {
-  width: 4.5em;
-  padding: 2px 4px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-medium);
-  border-radius: 4px;
-  color: var(--text-secondary);
-  font: inherit;
-}
 
 .library-preview {
   padding: 0.4em 0.7em;
@@ -762,65 +753,14 @@
   color: var(--text-muted);
 }
 
-/* Each rule is its own grid with fixed columns so checkboxes, inputs and units
-   line up. Not `display: contents` on one shared grid: WebKitGTK 2.44 (bundled
-   in the AppImage) paints those rows at stale positions after a reflow. */
-.library-rules {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35em;
-}
 
-.library-rule {
-  display: grid;
-  grid-template-columns: 13em 5.5em max-content;
-  align-items: center;
-  column-gap: 0.5em;
-}
 
-.library-rule .settings-check {
-  margin: 0;
-}
 
-.library-rule .library-num {
-  width: 100%;
-  box-sizing: border-box;
-}
 
-.library-rule > .hint {
-  margin: 0;
-  line-height: 1;
-}
 
-.library-num:disabled {
-  opacity: 0.4;
-}
 
-/* Retention sits in its own box between the rules and the hint */
-.library-retain {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45em;
-  margin-top: 0.4em;
-  padding: 0.5em 0.7em 0.6em;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: rgba(var(--fg-rgb), 0.025);
-}
 
-.library-retain-title {
-  margin-top: 0.3em;
-  font-size: 0.8em;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
 
-.library-retain-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4em;
-}
 
 .lib-tag-toggle {
   display: inline-flex;
@@ -2010,21 +1950,8 @@
   color: var(--text-secondary);
 }
 
-/* Rules on the Settings page */
-.cleanup-rules {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5em;
-  max-width: 48em;
-}
 
-.cleanup-rules > .hint {
-  margin: 0;
-}
 
-.cleanup-rules .library-retain-title {
-  margin-top: 0.4em;
-}
 
 /* Multi-select filters: a select-looking button over a checklist */
 .multi-select {
