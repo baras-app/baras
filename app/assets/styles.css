@@ -1878,6 +1878,28 @@ button:active:not(:disabled),
   padding-bottom: 0.35em;
   border-bottom: 1px solid var(--blue-alpha-15);
 }
+
+/* ─── Overlay Contents ─── */
+/* What each routable overlay shows: the Contents tab and the line under an overlay's heading */
+.contents-tab .contents-row {
+  align-items: baseline;
+  padding: 0.35em 0;
+  margin: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.contents-tab .contents-label {
+  flex: 0 0 8em;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.contents-tab .contents-summary {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+}
+.contents-line {
+  margin: 0 0 0.75em;
+}
 /* Note: Main tab-btn styles are defined below in the "Main Tabs" section.
    These are fallback/older styles that may be overridden. */
 

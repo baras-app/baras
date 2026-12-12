@@ -378,6 +378,7 @@ pub fn run() {
             commands::set_default_profile,
             // Encounter editor commands
             commands::get_area_index,
+            commands::get_timer_overlay_counts,
             commands::fetch_area_bosses,
             commands::create_area,
             commands::create_boss,

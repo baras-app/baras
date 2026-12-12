@@ -1046,6 +1046,11 @@ pub async fn get_area_index() -> Option<Vec<AreaListItem>> {
     from_js(result)
 }
 
+/// Enabled timer counts on Timers A and B
+pub async fn get_timer_overlay_counts() -> Option<baras_types::TimerOverlayCounts> {
+    from_js(invoke("get_timer_overlay_counts", JsValue::NULL).await)
+}
+
 use crate::types::{BossEditItem, NewAreaRequest};
 
 /// Create a new boss in an area file

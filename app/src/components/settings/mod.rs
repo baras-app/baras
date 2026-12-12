@@ -8,6 +8,7 @@ mod alerts;
 mod boss_health;
 mod challenges;
 mod combat_time;
+mod contents;
 mod cooldowns;
 mod dot_tracker;
 mod draft;
@@ -33,7 +34,7 @@ use dioxus::prelude::*;
 use crate::api;
 use crate::components::slider::Slider;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{MetricType, OverlaySettings};
+use crate::types::{MetricType, OverlaySettings, UiSessionState};
 use baras_types::{MAX_LIST_SCALE, MIN_LIST_SCALE};
 
 use ability_cast::AbilityCastTab;
@@ -41,6 +42,7 @@ use alerts::AlertsTab;
 use boss_health::BossHealthTab;
 use challenges::ChallengesTab;
 use combat_time::CombatTimeTab;
+use contents::{ContentsLine, ContentsTab};
 use cooldowns::{CooldownGroup, CooldownsTab};
 use dot_tracker::DotTrackerTab;
 use draft::ProfileSwitchGuard;
@@ -66,6 +68,7 @@ pub enum SettingsSection {
     Overlays,
     Profiles,
     Global,
+    Contents,
 }
 
 /// Non-metric overlays as the selector groups them: `(group, [(label, tab key)])`
@@ -149,6 +152,8 @@ pub fn SettingsPanel(
     /// "Keep editing" on the leave prompt: back to the Overlays page
     on_return: EventHandler<()>,
     profile_guard: ProfileSwitchGuard,
+    /// The Contents links switch to the Effects or Timers page
+    ui_state: Signal<UiSessionState>,
 ) -> Element {
     let draft = use_settings_draft(settings);
     use_effect(move || profile_guard.set_dirty(draft.has_changes()));
@@ -290,6 +295,7 @@ pub fn SettingsPanel(
             }
         },
         SettingsSection::Global => rsx! { GlobalTab { draft } },
+        SettingsSection::Contents => rsx! { ContentsTab { ui_state } },
         SettingsSection::Overlays => match tab.as_str() {
             "boss_health" => rsx! { BossHealthTab { draft, actions: reset_position } },
             "timers_a" => rsx! { TimersTab { draft, group: TimerGroup::A, actions: reset_position } },
@@ -331,6 +337,7 @@ pub fn SettingsPanel(
                 TabButton { label: "Overlays", active: section() == SettingsSection::Overlays, onclick: move |_| section.set(SettingsSection::Overlays) }
                 TabButton { label: "Profiles", active: section() == SettingsSection::Profiles, onclick: move |_| section.set(SettingsSection::Profiles) }
                 TabButton { label: "Global", active: section() == SettingsSection::Global, onclick: move |_| section.set(SettingsSection::Global) }
+                TabButton { label: "Contents", active: section() == SettingsSection::Contents, onclick: move |_| section.set(SettingsSection::Contents) }
             }
             if showing_overlays {
                 div { class: "setting-row overlay-select-row",
@@ -352,6 +359,7 @@ pub fn SettingsPanel(
             div { class: "settings-content",
                 if showing_overlays {
                     h4 { class: "overlay-options-title", "{overlay_label(&tab)} Options" }
+                    ContentsLine { tab_key: tab.clone(), ui_state }
                     if let Some(scale) = draft.current().list_scale(&tab) {
                         div { class: "settings-section",
                             Slider {

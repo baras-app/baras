@@ -1493,6 +1493,7 @@ pub fn App() -> Element {
                     on_settings_saved: move |_| {},
                     on_return: move |_| ui_state.write().active_tab = MainTab::Overlays,
                     profile_guard,
+                    ui_state,
                 }
             }
 
