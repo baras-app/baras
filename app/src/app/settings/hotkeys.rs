@@ -57,7 +57,7 @@ pub(super) fn HotkeysSection(config: Signal<AppConfig>, ocr_enabled: Signal<bool
             if wayland().unwrap_or(false) {
                 p { class: "hint hint-warning",
                     i { class: "fa-solid fa-triangle-exclamation" }
-                    " Wayland support is experimental and needs a compositor that implements the global shortcuts portal."
+                    " On Wayland, hotkeys need a desktop that supports the global shortcuts portal. Check your desktop or distribution's documentation if they don't work."
                 }
             }
             {hotkey_row("Show / Hide Overlays", hotkeys, |h| &mut h.toggle_visibility)}
