@@ -6,6 +6,7 @@
 mod dummy;
 mod library;
 mod meta;
+mod patches;
 mod progress;
 mod pull_challenge;
 mod pvp;
@@ -22,6 +23,7 @@ pub use library::{
     HistoryStatus, LOG_NOTE_MAX, LibraryRow, LogCleanup, LogLink, LogStatus,
 };
 pub use meta::{LogMeta, ParselyUpload, PullMeta};
+pub use patches::PATCHES;
 pub use progress::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
 pub use pull_challenge::{BestOccurrence, PullChallenge};
 pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
@@ -250,12 +252,30 @@ pub struct PullFilter {
     pub servers: Vec<String>,
     #[serde(default)]
     pub game_versions: Vec<String>,
+    /// No patch picked means the live one (see `live_patches`), not any.
+    /// Seeded from `AppConfig::history_live_patch`; off for internal lifetime queries
+    #[serde(default)]
+    pub live_patch: bool,
     /// Raid Summaries: only runs cleared within the area's time limit
     #[serde(default)]
     pub timed_only: bool,
     /// Raid Summaries: list runs the user hid
     #[serde(default)]
     pub show_hidden: bool,
+}
+
+/// The live patch as a filter: every patch of the newest major among `versions`.
+/// Minor patches compare well enough to count together; a new major does not.
+pub fn live_patches<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let major = |v: &str| v.split('.').next().and_then(|m| m.parse::<u32>().ok());
+    let mut seen: Vec<&str> = versions.filter(|v| major(v).is_some()).collect();
+    seen.sort_unstable();
+    seen.dedup();
+    let newest = seen.iter().filter_map(|v| major(v)).max();
+    seen.into_iter()
+        .filter(|v| major(v) == newest)
+        .map(str::to_string)
+        .collect()
 }
 
 /// Multi-select filter test: an empty pick list keeps everything
@@ -330,7 +350,10 @@ pub struct HistoryState {
 impl Default for HistoryState {
     fn default() -> Self {
         Self {
-            filter: PullFilter::default(),
+            filter: PullFilter {
+                live_patch: true,
+                ..Default::default()
+            },
             selected: None,
             expanded: HashSet::new(),
             boss_search: String::new(),

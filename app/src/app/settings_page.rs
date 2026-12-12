@@ -231,6 +231,19 @@ pub(super) fn SettingsPage(
                     }
                     "Parsely Percentiles"
                 }
+                label { class: "settings-check",
+                    input {
+                        r#type: "checkbox",
+                        checked: ui_state.read().history.filter.live_patch,
+                        onchange: move |e| {
+                            let checked = e.checked();
+                            ui_state.write().history.filter.live_patch = checked;
+                            save_setting("settings", move |cfg| cfg.history_live_patch = checked);
+                        }
+                    }
+                    "Filter Statistics to Live Patch"
+                }
+                p { class: "hint", "Boss Statistics, Raid Summaries, Dummy Parses and PvP Statistics show the newest major game patch (its minor patches together) until you pick patches yourself. Off: every patch." }
                 p { class: "hint", "Rates each player against their discipline on operation boss kills in Encounter Analysis. Downloads the boss's rating table from parsely.io at most once a day." }
             }
 

@@ -181,6 +181,7 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
             servers: Some(row.server).filter(|v| !v.is_empty()).into_iter().collect(),
             flashpoints: old.flashpoints,
             min_pull_secs: old.min_pull_secs,
+            live_patch: old.live_patch,
             ..Default::default()
         };
         s.active_tab = MainTab::BossStats;

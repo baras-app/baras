@@ -6,6 +6,7 @@
 //! invalidation plumbing. Rows are compact `PullRow`s; everything else is a
 //! linear scan over them (< 10k rows for a heavy raider).
 
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -358,6 +359,7 @@ impl PullIndex {
         catalog: &AreaCatalog,
         meta: &LibraryMeta,
     ) -> Vec<PullRow> {
+        let filter = &*self.resolved(filter);
         let mut out = Vec::new();
         let pull_tags = self.pull_tags(catalog, meta);
         for log in self.logs.values() {
@@ -395,6 +397,7 @@ impl PullIndex {
     /// Operation runs under `filter`, newest first, with the user's tags and
     /// note attached by `meta`.
     pub fn runs(&self, catalog: &AreaCatalog, filter: &PullFilter, meta: &LibraryMeta) -> Vec<RunSummary> {
+        let filter = &*self.resolved(filter);
         let mut out: Vec<RunSummary> = self
             .built_runs(catalog, meta)
             .into_iter()
@@ -512,6 +515,7 @@ impl PullIndex {
     /// Every row passing `filter`, across logs. Run tags are only resolved
     /// when the filter asks for one.
     fn filtered(&self, filter: &PullFilter, catalog: &AreaCatalog, meta: &LibraryMeta) -> Vec<&PullRow> {
+        let filter = &*self.resolved(filter);
         let mut out = Vec::new();
         let pull_tags = (!filter.tags.is_empty()).then(|| self.pull_tags(catalog, meta));
         for log in self.logs.values() {
@@ -559,6 +563,17 @@ impl PullIndex {
     }
 
     /// Boss pulls across logs; dummy parses have their own view
+    /// `filter` with an unpicked patch narrowed to the live one, where it asks for that
+    fn resolved<'a>(&self, filter: &'a PullFilter) -> Cow<'a, PullFilter> {
+        if !filter.live_patch || !filter.game_versions.is_empty() {
+            return Cow::Borrowed(filter);
+        }
+        Cow::Owned(PullFilter {
+            game_versions: baras_types::history::live_patches(self.rows().map(|r| r.game_version.as_str())),
+            ..filter.clone()
+        })
+    }
+
     fn rows(&self) -> impl Iterator<Item = &PullRow> {
         self.logs
             .values()
@@ -723,7 +738,7 @@ fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
         operation,
         area_id: p.area_id,
         server: server_name(&p.server).to_string(),
-        game_version: game_version_at(p.start_time.get(..10).unwrap_or("")).to_string(),
+        game_version: game_version_at(&p.start_time).to_string(),
         tags: Vec::new(),
         hidden: false,
         boss,

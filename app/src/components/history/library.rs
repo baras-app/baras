@@ -247,6 +247,8 @@ pub fn LibraryTab(
     let paged = use_paged(&page_key);
     let limit = paged.limit(&page_key);
     let shown = visible.len().min(limit);
+    let pinned_old = visible.len() > 1 && visible[0].open && visible[1].filename > visible[0].filename;
+    let mut last_patch = None;
     let scroll_key = page_key.clone();
     let total = visible.len();
 
@@ -449,6 +451,11 @@ pub fn LibraryTab(
                         }
                         for row in visible[..shown].iter() {
                             {
+                                // A band above each patch's newest log. An older log opened
+                                // from history is pinned first, out of date order: no band for it
+                                let new_patch = Some(row.game_version.as_str())
+                                    .filter(|v| !v.is_empty() && !(row.open && pinned_old))
+                                    .filter(|v| last_patch.replace(*v) != Some(*v));
                                 let status = status_text(row.status);
                                 let area_names = row.areas.join(" · ");
                                 let editor = editing.read().as_ref().filter(|(f, _)| *f == row.filename).map(|(_, note)| *note);
@@ -470,8 +477,11 @@ pub fn LibraryTab(
                                     (false, true, false) => "open",
                                     _ => "",
                                 };
-                                rsx! {
-                                    tr { key: "{row.filename}", class: "{row_class}",
+                                rsx! { Fragment { key: "{row.filename}",
+                                    if let Some(v) = new_patch {
+                                        tr { class: "run-day", td { colspan: "10", "Patch {v}" } }
+                                    }
+                                    tr { class: "{row_class}",
                                         td { class: "library-pick",
                                             input {
                                                 r#type: "checkbox",
@@ -624,7 +634,7 @@ pub fn LibraryTab(
                                             }
                                         }
                                     }
-                                }
+                                } }
                             }
                         }
                         if shown < total {

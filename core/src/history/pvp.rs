@@ -121,7 +121,7 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
         character,
         timestamp: first.start_time.clone(),
         server: server_name(&first.server).to_string(),
-        game_version: game_version_at(first.start_time.get(..10).unwrap_or("")).to_string(),
+        game_version: game_version_at(&first.start_time).to_string(),
         area_id: first.area_id,
         map: first.area_name.clone(),
         arena,

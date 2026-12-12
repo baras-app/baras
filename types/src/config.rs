@@ -236,6 +236,11 @@ pub struct AppConfig {
     #[serde(default)]
     pub history_min_pull_secs: u32,
 
+    /// History views: no patch picked means the live patch, not every patch
+    /// (seeds `PullFilter::live_patch`)
+    #[serde(default = "default_true")]
+    pub history_live_patch: bool,
+
     /// PvP Statistics "Decided matches only" switch (arenas), remembered across restarts
     #[serde(default)]
     pub pvp_full_matches_only: bool,
@@ -363,6 +368,7 @@ impl AppConfig {
             light_theme: false,
             raid_summaries_include_flashpoints: false,
             history_min_pull_secs: 0,
+            history_live_patch: true,
             pvp_full_matches_only: false,
             pvp_min_match_secs: 0,
             lockout_tiers: [true; 3],

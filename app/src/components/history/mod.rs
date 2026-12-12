@@ -242,7 +242,7 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
                     PvpTab { european: props.european, backfill, state: props.state }
                 },
                 HistorySubTab::Dummy => rsx! {
-                    DummyTab { european: props.european, backfill }
+                    DummyTab { european: props.european, backfill, state: props.state }
                 },
             }
         }

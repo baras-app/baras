@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use dioxus::prelude::*;
 
-use baras_types::history::{ContentTag, LibraryRow, iso_to_ms};
+use baras_types::history::{ContentTag, LibraryRow, PATCHES, iso_to_ms};
 
 use super::library::fmt_bytes;
 
@@ -38,6 +38,20 @@ pub struct DayStat {
 /// Days since epoch for a `YYYY-MM-DD` prefix
 pub fn day_of(date: &str) -> Option<i64> {
     iso_to_ms(&format!("{}T00:00:00", date.get(..10)?)).map(|ms| ms.div_euclid(DAY_MS))
+}
+
+/// Local day a patch began: its start is a local date, or a UTC date and time
+fn patch_day(start: &str) -> Option<i64> {
+    if start.len() == 10 {
+        return day_of(start);
+    }
+    let at = js_sys::Date::new(&format!("{start}Z").into());
+    day_of(&format!(
+        "{:04}-{:02}-{:02}",
+        at.get_full_year(),
+        at.get_month() + 1,
+        at.get_date()
+    ))
 }
 
 /// Howard Hinnant's civil_from_days: (year, month, day)
@@ -181,7 +195,7 @@ pub fn LogHeatmap(days: Vec<DayStat>, selected: Signal<Option<DayRange>>) -> Ele
         })
         .collect();
     rsx! {
-        Heatmap { days: cells, selected, title: "Logging activity", hint: "Click a day or month to filter the table", legend: "pvp", archive_legend: true }
+        Heatmap { days: cells, selected, title: "Logging activity", hint: "Click a day or month to filter the table", legend: "pvp", archive_legend: true, patches: true }
     }
 }
 
@@ -196,7 +210,16 @@ pub fn Heatmap(
     /// Explain the archived marks (Log Management only)
     #[props(default)]
     archive_legend: bool,
+    /// Draw a line where each game patch began
+    #[props(default)]
+    patches: bool,
 ) -> Element {
+    // (first day, version, major) per patch; a patch's line runs down the left of its first seven days
+    let patch_days: Vec<(i64, &str, bool)> = PATCHES
+        .iter()
+        .filter(|_| patches)
+        .filter_map(|(start, v)| Some((patch_day(start)?, *v, v.ends_with(".0"))))
+        .collect();
     let by_day: HashMap<i64, &HeatDay> = days.iter().map(|s| (s.day, s)).collect();
     // None: the last 53 weeks; Some(year): that calendar year
     let mut year = use_signal(|| None::<i64>);
@@ -255,6 +278,10 @@ pub fn Heatmap(
                     }
                 }
                 div { class: "log-heatmap-legend",
+                    if patches {
+                        span { class: "heatmap-cell future patch-edge", title: "A line marks where a game patch began; thicker for a major patch" }
+                        span { class: "legend-gap", "Patch" }
+                    }
                     if archive_legend {
                         span { class: "heatmap-cell {legend} l3 archived" }
                         span { "Archived" }
@@ -313,15 +340,28 @@ pub fn Heatmap(
                                 let cell = by_day.get(&day);
                                 let future = day > end;
                                 let picked = range.as_ref().is_some_and(|r| date >= r.0 && date <= r.1);
-                                let class = match cell {
+                                let mut class = match cell {
                                     Some(c) => format!("heatmap-cell {} l{} {}{}", c.tone, c.level, c.mark, if picked { " picked" } else { "" }),
                                     None if future => "heatmap-cell future".to_string(),
                                     None => format!("heatmap-cell l0{}", if picked { " picked" } else { "" }),
                                 };
-                                let title = match cell {
+                                let mut title = match cell {
                                     Some(c) => format!("{} {date}\n{}", WEEKDAYS[row as usize], c.title),
                                     None => format!("{} {date}", WEEKDAYS[row as usize]),
                                 };
+                                if let Some((first, version, major)) = patch_days.iter().find(|(p, ..)| (*p..*p + 7).contains(&day)) {
+                                    class.push_str(" patch-edge");
+                                    if *major {
+                                        class.push_str(" major");
+                                    }
+                                    if *first == day {
+                                        // The step across to the next column, unless the patch began on a Monday
+                                        if row > 0 {
+                                            class.push_str(" patch-start");
+                                        }
+                                        title.push_str(&format!("\nPatch {version} began"));
+                                    }
+                                }
                                 rsx! {
                                     div {
                                         key: "{day}",

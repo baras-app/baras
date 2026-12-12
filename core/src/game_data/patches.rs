@@ -2,29 +2,34 @@
 //!
 //! The combat log does not carry the patch version (its `<v7.0.0b>` tag is
 //! the log format, unchanged since 7.0), so the version is derived from the
-//! log date. Keep `PATCHES` sorted ascending; the first day of each patch.
+//! log date, against `baras_types::history::PATCHES`.
 
-/// `(YYYY-MM-DD, version)`, ascending. Dates from the official patch notes.
-const PATCHES: &[(&str, &str)] = &[
-    ("2022-02-15", "7.0"),
-    ("2022-08-02", "7.1"),
-    ("2022-12-13", "7.2"),
-    ("2023-06-13", "7.3"),
-    ("2023-12-12", "7.4"),
-    ("2024-05-29", "7.5"),
-    ("2024-12-10", "7.6"),
-    ("2025-05-28", "7.7"),
-    ("2025-12-09", "7.8"),
-    ("2026-06-02", "7.9"),
-    ("2026-12-15", "8.0"),
-];
+use std::sync::LazyLock;
 
-/// Patch live on `day` (`YYYY-MM-DD`); empty before 7.0
-pub fn game_version_at(day: &str) -> &'static str {
+use baras_types::history::PATCHES;
+use chrono::{Local, NaiveDateTime, TimeZone};
+
+const STAMP: &str = "%Y-%m-%dT%H:%M";
+
+/// Patch starts in this machine's local time, comparable as text with log timestamps
+static STARTS: LazyLock<Vec<(String, &'static str)>> = LazyLock::new(|| {
     PATCHES
         .iter()
+        .map(|(start, v)| {
+            let local = NaiveDateTime::parse_from_str(start, STAMP)
+                .map(|utc| Local.from_utc_datetime(&utc).format(STAMP).to_string())
+                .unwrap_or_else(|_| start.to_string());
+            (local, *v)
+        })
+        .collect()
+});
+
+/// Patch live at a local ISO timestamp (`YYYY-MM-DDTHH:MM…`, as logs carry); empty before 7.0
+pub fn game_version_at(local: &str) -> &'static str {
+    STARTS
+        .iter()
         .rev()
-        .find(|(start, _)| day >= *start)
+        .find(|(start, _)| local >= start.as_str())
         .map_or("", |(_, v)| v)
 }
 

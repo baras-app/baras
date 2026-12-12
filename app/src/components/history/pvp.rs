@@ -8,7 +8,7 @@
 
 use dioxus::prelude::*;
 
-use baras_types::history::{BackfillEvent, PvpMatchRow, keeps};
+use baras_types::history::{BackfillEvent, PvpMatchRow, keeps, live_patches};
 
 use super::Backfill;
 use super::heatmap::MONTHS;
@@ -19,6 +19,7 @@ use super::pvp_table::PvpTable;
 use super::pvp_trends::PvpTrends;
 use super::pvp_winrate::WinRateChart;
 use super::scroll::use_paged;
+use super::toolbar::PatchSelect;
 use crate::api;
 use crate::components::multi_select::{MultiSelect, discipline_entries, plain_entries, toggle_value};
 use crate::components::toggle_switch::ToggleSwitch;
@@ -36,6 +37,7 @@ struct PvpFilter {
     /// Discipline names to keep (mirror pairs together); empty = any
     disciplines: Vec<String>,
     servers: Vec<String>,
+    versions: Vec<String>,
     /// `YYYY-MM` months to keep; empty = any time
     months: Vec<String>,
     /// Only matches this player was in, on either side
@@ -48,6 +50,7 @@ impl PvpFilter {
             && keeps(&self.maps, &r.map)
             && (self.disciplines.is_empty() || r.discipline.as_ref().is_some_and(|d| self.disciplines.contains(d)))
             && keeps(&self.servers, &r.server)
+            && keeps(&self.versions, &r.game_version)
             && (self.months.is_empty() || r.timestamp.get(..7).is_some_and(|m| self.months.iter().any(|x| x == m)))
             && (self.person.is_empty() || r.players.iter().any(|p| p.name == self.person))
     }
@@ -58,6 +61,7 @@ impl PvpFilter {
             &self.maps,
             &self.disciplines,
             &self.servers,
+            &self.versions,
             &self.months,
         ]
         .iter()
@@ -117,10 +121,13 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
         let full_only = is_arena && history.pvp_full_only;
         // Arena matches are short by nature; the floor is for warzones the game cut short
         let min_secs = if is_arena { 0 } else { i64::from(history.pvp_min_secs) };
-        let f = filter.read();
-        matches
-            .read()
-            .iter()
+        let mut f = filter.read().clone();
+        let all = matches.read();
+        // No patch picked: the live one, unless the setting is off
+        if history.filter.live_patch && f.versions.is_empty() {
+            f.versions = live_patches(all.iter().flatten().map(|r| r.game_version.as_str()));
+        }
+        all.iter()
             .flatten()
             .filter(|r| {
                 r.arena == is_arena && (!full_only || r.won.is_some()) && r.duration_seconds >= min_secs && f.matches(r)
@@ -164,6 +171,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
     let maps = distinct(pool.iter().map(|r| r.map.as_str()));
     let disciplines = distinct(pool.iter().filter_map(|r| r.discipline.as_deref()));
     let servers = distinct(pool.iter().map(|r| r.server.as_str()));
+    let versions = distinct(pool.iter().map(|r| r.game_version.as_str()));
     let (wz_count, arena_count) = all
         .iter()
         .fold((0, 0), |(w, a), r| if r.arena { (w, a + 1) } else { (w + 1, a) });
@@ -266,6 +274,12 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                         picked: f.servers.clone(),
                         on_change: move |v| pick(|f| &mut f.servers, v),
                     }
+                }
+                PatchSelect {
+                    versions: versions.clone(),
+                    picked: f.versions.clone(),
+                    live: history.filter.live_patch,
+                    on_change: move |v| pick(|f| &mut f.versions, v),
                 }
                 MultiSelect {
                     any_label: "Any Time",

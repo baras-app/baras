@@ -170,6 +170,9 @@ impl ServiceHandle {
         tokio::task::block_in_place(|| {
             let pulls = cleanup::pull_index(&shared, &log_dir);
             let meta = shared.library_meta.locked();
+            let patch = |at: chrono::NaiveDateTime| {
+                baras_core::game_data::game_version_at(&at.format("%Y-%m-%dT%H:%M").to_string()).to_string()
+            };
             let mut rows_out: Vec<LibraryRow> = directory
                 .entries()
                 .into_iter()
@@ -195,6 +198,7 @@ impl ServiceHandle {
                         content: baras_core::library::content_tags(&log_areas, rows),
                         path: e.path.to_string_lossy().into_owned(),
                         filename: e.filename.clone(),
+                        game_version: patch(e.created_at),
                         date: e.formatted_datetime(),
                         character: e.character_name.clone(),
                         server: rows.first().map(|r| r.server.clone()).unwrap_or_default(),
@@ -235,12 +239,14 @@ impl ServiceHandle {
                 let log_meta = meta.log(&a.filename);
                 let facts = pulls.facts_for(&a.filename);
                 let log_areas = baras_core::library::log_areas(areas.get(&a.path), facts, &catalog).unwrap_or_default();
+                let created = baras_core::context::parse_log_filename(&a.filename).map(|(_, dt)| dt);
                 rows_out.push(LibraryRow {
                     link: facts.map(|f| f.link()).unwrap_or_default(),
                     content: baras_core::library::content_tags(&log_areas, rows),
                     path: a.path.to_string_lossy().into_owned(),
-                    date: baras_core::context::parse_log_filename(&a.filename)
-                        .map(|(_, dt)| dt.format("%Y-%m-%d %-H:%M").to_string())
+                    game_version: created.map(patch).unwrap_or_default(),
+                    date: created
+                        .map(|dt| dt.format("%Y-%m-%d %-H:%M").to_string())
                         .unwrap_or_default(),
                     character: rows.first().map(|r| r.character.clone()),
                     server: rows.first().map(|r| r.server.clone()).unwrap_or_default(),
