@@ -70,7 +70,7 @@ pub(super) fn HotkeysSection(config: Signal<AppConfig>, ocr_enabled: Signal<bool
             {hotkey_row("Resume Live Log", hotkeys, |h| &mut h.toggle_live_mode)}
             details { class: "app-settings-shortcuts",
                 summary { "In-App Shortcuts" }
-                ul {
+                ul { class: "app-settings-keys",
                     for (key, action) in IN_APP_SHORTCUTS {
                         li { key: "{key}", kbd { "{key}" } span { "{action}" } }
                     }

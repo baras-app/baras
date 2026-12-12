@@ -522,6 +522,34 @@ select optgroup {
   font-size: 0.75rem;
   color: var(--text-secondary);
 }
+/* Option or name → what it means, e.g. the browser source's URL options */
+.app-settings .app-settings-ref {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: var(--space-sm) 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.app-settings .app-settings-ref li {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: var(--space-lg);
+}
+.app-settings details .app-settings-ref {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--space-xs) var(--space-lg);
+}
+.app-settings details .app-settings-ref li {
+  grid-template-columns: 9rem 1fr;
+}
+.app-settings .app-settings-ref code {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
 /* The protected-content chips take their own line, under the label */
 .app-settings .app-settings-control:has(> .app-settings-tags) {
   flex-basis: 100%;
@@ -540,7 +568,7 @@ select optgroup {
   cursor: pointer;
   color: var(--text-secondary);
 }
-.app-settings .app-settings-shortcuts ul {
+.app-settings .app-settings-keys {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: var(--space-xs) var(--space-lg);
@@ -550,12 +578,12 @@ select optgroup {
   font-size: 0.75rem;
   color: var(--text-secondary);
 }
-.app-settings .app-settings-shortcuts li {
+.app-settings .app-settings-keys li {
   display: grid;
   grid-template-columns: 3.5em 1fr;
   align-items: center;
 }
-.app-settings .app-settings-shortcuts kbd {
+.app-settings .app-settings-keys kbd {
   justify-self: start;
   padding: 1px 6px;
   font-family: inherit;

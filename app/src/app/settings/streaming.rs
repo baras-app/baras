@@ -2,10 +2,28 @@
 
 use dioxus::prelude::*;
 
+use super::super::helpers::OVERLAY_CATEGORIES;
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{AppConfig, WEB_OVERLAY_URL};
+use crate::types::{AppConfig, MetricType, WEB_OVERLAY_URL};
+
+/// Query options the browser source page reads (`stream_overlay.rs`)
+const URL_OPTIONS: [(&str, &str); 4] = [
+    ("?names=hide", "Show player roles in place of names"),
+    ("?names=hide-others", "Same, but keep your own name"),
+    ("?only=dps,timers_a", "Show only the listed overlays"),
+    ("?hide=raid", "Show every overlay except the listed ones"),
+];
+
+/// (name for ?only / ?hide, label) of every overlay, in the Overlays tab's order
+fn overlay_names() -> impl Iterator<Item = (&'static str, &'static str)> {
+    MetricType::all()
+        .iter()
+        .map(|m| (m.config_key(), m.label()))
+        .chain(OVERLAY_CATEGORIES.iter().flat_map(|(_, defs)| defs.iter().map(|d| (d.key, d.label))))
+        .chain([("enemy_frames", "Enemy Frames"), ("pvp_scorecard", "PvP Scorecard")])
+}
 
 #[component]
 pub(super) fn StreamingSection(config: Signal<AppConfig>) -> Element {
@@ -35,9 +53,20 @@ pub(super) fn StreamingSection(config: Signal<AppConfig>) -> Element {
                     SettingRow { label: "Address",
                         code { class: "web-overlay-url", "{WEB_OVERLAY_URL}" }
                     }
-                    p { class: "hint", "Add to the address:" }
-                    p { class: "hint", "?names=hide shows player roles in place of names; ?names=hide-others keeps your own name." }
-                    p { class: "hint", "?only=dps,timers_a shows only those overlays; ?hide=raid leaves some out." }
+                    p { class: "hint app-settings-sub", "Options to add to the address. Join several with &, e.g. ?only=dps,hps&names=hide" }
+                    ul { class: "app-settings-ref",
+                        for (option, what) in URL_OPTIONS {
+                            li { key: "{option}", code { "{option}" } span { "{what}" } }
+                        }
+                    }
+                    details { class: "app-settings-shortcuts",
+                        summary { "Overlay Names" }
+                        ul { class: "app-settings-ref",
+                            for (key, label) in overlay_names() {
+                                li { key: "{key}", code { "{key}" } span { "{label}" } }
+                            }
+                        }
+                    }
                 }
             }
         }
