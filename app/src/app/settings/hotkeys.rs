@@ -50,16 +50,16 @@ pub(super) fn HotkeysSection(config: Signal<AppConfig>, ocr_enabled: Signal<bool
     let wayland = use_resource(api::is_wayland_session);
 
     rsx! {
-        if wayland().unwrap_or(false) {
-            p { class: "hint hint-warning app-settings-warning",
-                i { class: "fa-solid fa-triangle-exclamation" }
-                " Wayland support is experimental and needs a compositor that implements the global shortcuts portal."
-            }
-        }
         SettingsGroup {
             id: "set-keys",
             title: "Hotkeys",
-            note: "Click a field and press keys. Backspace clears. Takes effect after a restart.",
+            desc: "Work while the game has focus. Click a field and press keys; Backspace clears. Takes effect after a restart.",
+            if wayland().unwrap_or(false) {
+                p { class: "hint hint-warning",
+                    i { class: "fa-solid fa-triangle-exclamation" }
+                    " Wayland support is experimental and needs a compositor that implements the global shortcuts portal."
+                }
+            }
             {hotkey_row("Show / Hide Overlays", hotkeys, |h| &mut h.toggle_visibility)}
             {hotkey_row("Lock / Unlock Overlays", hotkeys, |h| &mut h.toggle_move_mode)}
             {hotkey_row("Raid Frame Interaction", hotkeys, |h| &mut h.toggle_rearrange_mode)}
@@ -68,8 +68,6 @@ pub(super) fn HotkeysSection(config: Signal<AppConfig>, ocr_enabled: Signal<bool
                 {hotkey_row("Read Raid Frame Names", hotkeys, |h| &mut h.detect_raid_names)}
             }
             {hotkey_row("Resume Live Log", hotkeys, |h| &mut h.toggle_live_mode)}
-        }
-        div { class: "app-settings-group",
             details { class: "app-settings-shortcuts",
                 summary { "In-App Shortcuts" }
                 ul {

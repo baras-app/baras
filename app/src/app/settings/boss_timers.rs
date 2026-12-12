@@ -40,9 +40,12 @@ pub(super) fn BossTimersSection() -> Element {
                 },
                 span { class: "tag", "Beta" }
             }
+            p { class: "hint app-settings-sub",
+                "When several timers could be the boss's next ability, they are grouped into a priority block. If any timer in the block has audio on, the block plays one countdown and one sound when its turn comes, in place of each timer's own. A block where every timer has audio off stays silent."
+            }
             SettingRow {
                 label: "Priority Block Countdown",
-                hint: "When several timers could be next, count down once for the group. 0 turns it off.",
+                hint: "Seconds counted down before the block's turn. 0 turns it off.",
                 input {
                     class: "input input-sm app-settings-num",
                     r#type: "number",
@@ -58,7 +61,7 @@ pub(super) fn BossTimersSection() -> Element {
                 }
                 span { class: "app-settings-unit", "sec" }
             }
-            SettingRow { label: "Priority Block Sound",
+            SettingRow { label: "Priority Block Sound", hint: "Plays when the block's turn comes",
                 SoundPicker {
                     label: "",
                     speak_name: false,

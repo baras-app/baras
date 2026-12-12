@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 
 use super::super::helpers::save_setting;
 use super::onedrive_note::OneDriveNote;
-use super::rows::{SettingRow, SettingsGroup, SwitchRow};
+use super::rows::{SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::AppConfig;
@@ -36,6 +36,7 @@ pub(super) fn LogFolderSection(
     });
 
     let dir = log_directory();
+    let noun = if count() == 1 { "log" } else { "logs" };
     let browse = move |_| {
         spawn(async move {
             let Some(path) = api::pick_log_directory().await else {
@@ -73,12 +74,12 @@ pub(super) fn LogFolderSection(
                     " Change"
                 }
             }
-            SettingRow {
-                label: if is_watching() { "Watching for New Logs" } else { "Not Watching" },
-                hint: format!("{} {}, {}", count(), if count() == 1 { "log" } else { "logs" }, size_label(size())),
+            p { class: "hint app-settings-status",
                 if is_watching() {
                     span { class: "status-dot status-on" }
+                    "Watching for new logs · "
                 }
+                "{count()} {noun}, {size_label(size())}"
             }
             SwitchRow {
                 label: "Scan New Logs at Startup",

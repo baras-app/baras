@@ -84,7 +84,6 @@ pub(super) fn SettingsPage(
                     },
                     div { class: "app-settings-col",
                         LogFolderSection { config, log_directory, is_watching }
-                        GameEnvironmentSettings {}
                         GeneralSection { config, ui_state, european_number_format }
                         AppearanceSection {}
                         HotkeysSection { config, ocr_enabled }
@@ -95,6 +94,7 @@ pub(super) fn SettingsPage(
                         ParselySettings { config, guilds: parsely_guilds, selected_guild: parsely_selected_guild }
                         StreamingSection { config }
                         NameRecognitionSection { config, ocr_enabled }
+                        GameEnvironmentSettings {}
                     }
                     // Lets the last, short sections scroll up to the top of the pane
                     div { class: "app-settings-tail" }

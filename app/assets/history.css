@@ -702,7 +702,6 @@
   color: var(--color-error);
 }
 
-
 .library-preview {
   padding: 0.4em 0.7em;
   border-radius: 4px;
@@ -752,15 +751,6 @@
   font-size: 0.85em;
   color: var(--text-muted);
 }
-
-
-
-
-
-
-
-
-
 
 .lib-tag-toggle {
   display: inline-flex;
@@ -1950,9 +1940,6 @@
   color: var(--text-secondary);
 }
 
-
-
-
 /* Multi-select filters: a select-looking button over a checklist */
 .multi-select {
   display: flex;
@@ -2365,7 +2352,6 @@ button.multi-select-group.pickable:hover {
 .stat-tabs .data-tab.active::after {
   background: var(--swtor-blue);
 }
-
 
 /* A rule before each column group (challenge Total / Individual) */
 .challenge-table .challenge-group {

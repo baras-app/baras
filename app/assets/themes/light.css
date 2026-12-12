@@ -116,8 +116,7 @@
 
 /* Light mode: settings fields are white wells, not the dark-tinted recess */
 :root[data-scheme="light"] .settings-page input:is([type="text"], [type="password"], :not([type])),
-:root[data-scheme="light"] .hotkey-input:not(.hotkey-input--capturing),
-:root[data-scheme="light"] .directory-display {
+:root[data-scheme="light"] .hotkey-input:not(.hotkey-input--capturing) {
   background: var(--bg-input);
   border: 1px solid var(--border-medium);
 }

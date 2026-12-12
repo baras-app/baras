@@ -1,25 +1,34 @@
-//! Row markup shared by every section of the Settings tab: a captioned group
-//! card of rows, label (and an optional one-line hint) left, control right.
+//! Markup shared by every section of the Settings tab: a section card of rows,
+//! label (and an optional one-line hint) left, control right.
 
 use dioxus::prelude::*;
 
 use crate::components::toggle_switch::ToggleSwitch;
 
-/// A section: its caption (the jump list's scroll target) and a card of rows
+/// A section card: its title, an optional description, its rows, and small
+/// print at the bottom. Its id is the jump list's scroll target.
 #[component]
 pub(super) fn SettingsGroup(
     id: &'static str,
     title: &'static str,
-    /// Small print under the card
+    /// What the section is for, under the title
+    #[props(default)]
+    desc: String,
+    /// Small print after the rows
     #[props(default)]
     note: String,
     children: Element,
 ) -> Element {
     rsx! {
-        h5 { class: "app-settings-caption", id, "{title}" }
-        div { class: "app-settings-group", {children} }
-        if !note.is_empty() {
-            p { class: "app-settings-note", "{note}" }
+        div { class: "settings-section app-settings-card", id,
+            h4 { "{title}" }
+            if !desc.is_empty() {
+                p { class: "hint", "{desc}" }
+            }
+            {children}
+            if !note.is_empty() {
+                p { class: "hint", "{note}" }
+            }
         }
     }
 }

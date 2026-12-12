@@ -11,18 +11,14 @@ use crate::types::{AppConfig, WEB_OVERLAY_URL};
 pub(super) fn StreamingSection(config: Signal<AppConfig>) -> Element {
     let mut toast = use_toast();
     let mut enabled = use_signal(|| config.read().web_overlay_enabled);
-    let note = if enabled() {
-        "Add ?names=hide to show roles in place of names (hide-others keeps yours), ?only=dps,timers_a to show only those overlays, ?hide=raid to leave some out."
-    } else {
-        ""
-    };
-
     rsx! {
         div { "data-tip": "web-overlay",
-            SettingsGroup { id: "set-stream", title: "Streaming", note,
+            SettingsGroup {
+                id: "set-stream",
+                title: "Streaming",
+                desc: "Shows the overlays you can see on a local web page. Add its address to OBS or another streaming app as a browser source to put them on stream.",
                 SwitchRow {
                     label: "Overlay Browser Source",
-                    hint: "Mirrors your visible overlays to a page OBS can capture",
                     checked: enabled(),
                     on_change: move |on: bool| {
                         let previous = enabled();
@@ -39,6 +35,9 @@ pub(super) fn StreamingSection(config: Signal<AppConfig>) -> Element {
                     SettingRow { label: "Address",
                         code { class: "web-overlay-url", "{WEB_OVERLAY_URL}" }
                     }
+                    p { class: "hint", "Add to the address:" }
+                    p { class: "hint", "?names=hide shows player roles in place of names; ?names=hide-others keeps your own name." }
+                    p { class: "hint", "?only=dps,timers_a shows only those overlays; ?hide=raid leaves some out." }
                 }
             }
         }

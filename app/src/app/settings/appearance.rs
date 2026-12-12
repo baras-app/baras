@@ -98,7 +98,7 @@ pub(super) fn AppearanceSection() -> Element {
                     }
                 }
                 // Steps, not a slider: zooming mid-drag would move the slider under the pointer
-                SettingRow { label: "UI Scale", hint: "Zooms the whole window on top of your system scaling",
+                SettingRow { label: "UI Scale", hint: "Zooms the whole window on top of your system scaling. Large scales need a large window.",
                     select {
                         class: "input input-sm",
                         onchange: move |e| {

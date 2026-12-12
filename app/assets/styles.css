@@ -422,39 +422,28 @@ select optgroup {
   max-width: 42rem;
 }
 .app-settings .app-settings-tail {
-  height: calc(100% - 12em);
+  height: calc(100% - 3em);
 }
-.app-settings .app-settings-caption {
-  margin: var(--space-xl) 0 var(--space-sm);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+.app-settings .app-settings-card > h4 {
+  margin-bottom: var(--space-sm);
 }
-.app-settings .app-settings-col > :first-child .app-settings-caption,
-.app-settings .app-settings-col > .app-settings-caption:first-child {
-  margin-top: var(--space-sm);
+.app-settings .app-settings-card > .hint {
+  margin: var(--space-xs) 0 var(--space-sm);
 }
-.app-settings .app-settings-group {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-}
-.app-settings .app-settings-group + .app-settings-group {
-  margin-top: var(--space-sm);
+.app-settings .app-settings-card > .hint.app-settings-sub {
+  margin-top: var(--space-lg);
 }
 .app-settings .app-settings-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm) var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  border-top: 1px solid var(--border-subtle);
+  padding: var(--space-xs) 0;
 }
-.app-settings .app-settings-group > :first-child,
-.app-settings .app-settings-group > :first-child > .app-settings-row:first-child {
-  border-top: none;
+.app-settings .app-settings-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
 }
 .app-settings .app-settings-row.dim {
   opacity: 0.5;
@@ -471,6 +460,7 @@ select optgroup {
 .app-settings .app-settings-label small {
   font-size: 0.75rem;
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 .app-settings .app-settings-control {
   display: flex;
@@ -494,6 +484,20 @@ select optgroup {
 .app-settings .app-settings-control .slider-value-input {
   width: 4.5rem;
 }
+/* Form fields bring their own label column; the row already has the label */
+.app-settings .app-settings-control .field {
+  display: flex;
+  margin: 0;
+}
+.app-settings .app-settings-control .field-label {
+  display: none;
+}
+.app-settings .app-settings-control .field-control {
+  flex-wrap: nowrap;
+}
+.app-settings .app-settings-control .sound-picker-trigger {
+  width: min(14rem, 100%);
+}
 .app-settings .app-settings-num {
   width: 4.5rem;
   font-family: var(--font-mono);
@@ -513,21 +517,13 @@ select optgroup {
   font-size: 0.75rem;
   color: var(--text-secondary);
 }
-.app-settings .app-settings-note {
-  margin: var(--space-xs) var(--space-md) 0;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-.app-settings .app-settings-warning {
-  margin: var(--space-xl) 0 0;
-}
 .app-settings .app-settings-tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs);
 }
 .app-settings .app-settings-shortcuts {
-  padding: var(--space-sm) var(--space-md);
+  margin-top: var(--space-md);
   font-size: 0.875rem;
 }
 .app-settings .app-settings-shortcuts summary {
@@ -1684,7 +1680,6 @@ button:active:not(:disabled),
   color: var(--color-warning);
 }
 
-
 .dashboard-role-icon {
   width: 18px;
   height: 18px;
@@ -1745,9 +1740,6 @@ button:active:not(:disabled),
   color: var(--swtor-blue-bright);
 }
 
-
-
-
 /* ── Duration badge ── */
 .session-duration-badge {
   display: inline-flex;
@@ -1764,12 +1756,6 @@ button:active:not(:disabled),
 }
 
 /* ── Operation timer (session settings row) ── */
-
-
-
-
-
-
 
 /* Character mismatch warning banner */
 .session-mismatch-warning {
@@ -2531,7 +2517,6 @@ details[open] .collapsible-summary::before {
   color: var(--text-yellow);
 }
 
-
 .hotkey-input {
   flex: 1;
   position: relative;
@@ -2797,12 +2782,6 @@ details[open] .collapsible-summary::before {
   white-space: nowrap;
   user-select: all;
 }
-
-
-
-
-
-
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Overlay Profiles
@@ -4701,7 +4680,6 @@ a.contributor-name:hover {
 .filter-pills .seg.origin-seg .origin-badge.builtin {
   display: none;
 }
-
 
 .effect-editor-header {
   display: flex;
@@ -8543,7 +8521,6 @@ a.contributor-name:hover {
   margin-bottom: var(--space-xs);
 }
 
-
 /* ── Session settings pill and its panel (status row) ── */
 .session-settings-menu {
   position: relative;
@@ -8576,7 +8553,6 @@ a.contributor-name:hover {
   font-family: var(--font-mono);
   font-size: 0.95em;
 }
-
 
 .btn-session-settings .caret {
   font-size: 0.7em;
@@ -8641,7 +8617,6 @@ a.contributor-name:hover {
   font-size: 0.8em;
   color: var(--text-muted);
 }
-
 
 /* The value never wraps; the pill keeps its size like its neighbours, and
    the "alac" unit drops out at narrower widths (see the 1300px query) */
@@ -8800,8 +8775,6 @@ a.contributor-name:hover {
   color: var(--text-muted);
 }
 
-
-
 /* One control height across the status row */
 .status-row .header-profile-dropdown,
 .status-row .btn-session-upload,
@@ -8949,7 +8922,6 @@ a.contributor-name:hover {
 .fade-in {
   animation: fade-in var(--transition-normal);
 }
-
 
 @keyframes saved-flash {
   from {

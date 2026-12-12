@@ -1,4 +1,4 @@
-//! Settings → Log Cleanup: the automatic cleanup rules, the archive folder and
+//! Settings → Log Management: the automatic cleanup rules, the archive folder and
 //! the content that is never deleted. Every change saves immediately. The
 //! actions that apply them (run cleanup, scan, rebuild) live on the Logs page.
 
@@ -65,7 +65,8 @@ pub(super) fn CleanupRules() -> Element {
     rsx! {
         SettingsGroup {
             id: "set-cleanup",
-            title: "Log Cleanup",
+            title: "Log Management",
+            desc: "Cleanup runs at startup or from the Logs tab.",
             note: "Archived logs can be restored from the Logs tab. Favorites, the live log and today's logs are never touched. Deleted logs keep their pulls in Statistics.",
             RuleRow {
                 on: r.delete_smaller_than > 0,
