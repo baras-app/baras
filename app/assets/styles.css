@@ -449,7 +449,7 @@ select optgroup {
   opacity: 0.5;
 }
 .app-settings .app-settings-label {
-  flex: 1 1 14rem;
+  flex: 1 1 12rem;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -462,12 +462,17 @@ select optgroup {
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
+/* A control group never splits: when it does not fit beside the label the
+   whole group drops under it (the row wraps), and only then may it shrink */
 .app-settings .app-settings-control {
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-sm);
+  margin-left: auto;
 }
 .app-settings .app-settings-control .toggle-text:empty {
   display: none;
@@ -516,6 +521,11 @@ select optgroup {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--text-secondary);
+}
+/* The protected-content chips take their own line, under the label */
+.app-settings .app-settings-control:has(> .app-settings-tags) {
+  flex-basis: 100%;
+  justify-content: flex-start;
 }
 .app-settings .app-settings-tags {
   display: flex;

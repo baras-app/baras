@@ -52,7 +52,7 @@ pub(super) fn AppearanceSection() -> Element {
                 div { "data-tip": "theme",
                     SettingRow {
                         label: "Theme",
-                        hint: "Ctrl+[ and Ctrl+] cycle themes, Ctrl+\\ toggles dark and light",
+                        hint: "Ctrl+[ and Ctrl+] cycle themes from any page",
                         div { class: "filter-pills", title: "Switch between dark and light themes (Ctrl+\\)",
                             for (scheme, light) in theme::SCHEMES {
                                 button {
