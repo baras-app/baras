@@ -1765,6 +1765,21 @@ pub async fn get_replay_maps(encounter_idx: u32, allow: bool) -> baras_types::Re
     })
 }
 
+/// Replay maps of `boss` in area `area_id` (else the area named `area`), as
+/// `get_replay_maps` finds them for an encounter; for a pull that is not in the
+/// open log. Never downloads.
+pub async fn get_boss_maps(area_id: i64, area: &str, boss: &str) -> baras_types::ReplayMaps {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "areaId", &JsValue::from_f64(area_id as f64));
+    js_set(&obj, "areaName", &JsValue::from_str(area));
+    js_set(&obj, "boss", &JsValue::from_str(boss));
+    js_set(&obj, "allow", &JsValue::from_bool(false));
+    from_js(invoke("get_replay_maps", obj.into()).await).unwrap_or(baras_types::ReplayMaps {
+        maps: Vec::new(),
+        status: baras_types::ReplayMapStatus::Unavailable,
+    })
+}
+
 /// Bytes of downloaded replay maps on disk
 pub async fn get_replay_map_storage() -> u64 {
     from_js(invoke("get_replay_map_storage", JsValue::NULL).await).unwrap_or(0)

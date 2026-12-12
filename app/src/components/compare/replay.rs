@@ -35,7 +35,10 @@ impl PartialEq for Fight {
 pub(super) fn ReplayPair(
     sa: CompareSide,
     sb: CompareSide,
-    encounter_idx: u32,
+    /// Where the opened pull was fought, for its maps
+    area_id: i64,
+    area: String,
+    boss: String,
     a: Shown,
     b: Shown,
     labels: (String, String),
@@ -54,7 +57,11 @@ pub(super) fn ReplayPair(
         }
     });
     // Both pulls are the same boss: the opened pull's maps serve both. Never downloads.
-    let maps = use_resource(move || async move { api::get_replay_maps(encounter_idx, false).await.maps });
+    let place = use_memo(use_reactive!(|(area_id, area, boss)| (area_id, area, boss)));
+    let maps = use_resource(move || {
+        let (area_id, area, boss) = place();
+        async move { api::get_boss_maps(area_id, &area, &boss).await.maps }
+    });
     let maps = maps.read().clone().unwrap_or_default();
     match &*fights.read() {
         None => rsx! { div { class: "empty-state-guidance text-muted", "Loading..." } },

@@ -9,6 +9,16 @@ pub struct PullChallenge {
     /// Owner's best window, on per-occurrence challenges
     #[serde(default)]
     pub best_single: Option<BestOccurrence>,
+    /// Neither more nor less is better (see `challenge_is_neutral`): no best
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    pub neutral: bool,
+}
+
+/// A challenge whose metric may be good or bad depending on the fight (hits
+/// taken, a debuff's applications or stacks): Compare colors no change and
+/// picks no best. `metric` is the summary's `ChallengeMetric` name.
+pub fn challenge_is_neutral(metric: &str) -> bool {
+    matches!(metric, "DamageTaken" | "EffectCount" | "EffectStacks")
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -256,6 +256,23 @@ pub fn register_span_click(chart: &JsValue, mut sink: Signal<Option<(f64, f64)>>
     closure.forget();
 }
 
+/// Click inside the plot area → `f` gets the x-axis value under the cursor.
+/// Replaces the chart's previous handler.
+pub fn register_x_click(chart: &JsValue, f: impl FnMut(f64) + 'static) {
+    use wasm_bindgen::closure::Closure;
+    const INSTALL: &str = "var zr = chart.getZr();\
+        if (chart.__xClick) zr.off('click', chart.__xClick);\
+        chart.__xClick = function (e) {\
+          var pt = [e.offsetX, e.offsetY];\
+          if (chart.containPixel('grid', pt)) cb(chart.convertFromPixel({ xAxisIndex: 0 }, e.offsetX));\
+        };\
+        zr.on('click', chart.__xClick);";
+    let closure = Closure::wrap(Box::new(f) as Box<dyn FnMut(f64)>);
+    let install = js_sys::Function::new_with_args("chart, cb", INSTALL);
+    let _ = install.call2(&JsValue::NULL, chart, closure.as_ref().unchecked_ref());
+    closure.forget();
+}
+
 /// `chart.dispatchAction(action)`, e.g. highlight / downplay a series
 pub fn dispatch_action(chart: &JsValue, action: &serde_json::Value) {
     if let Some(action) = json_to_js(action)

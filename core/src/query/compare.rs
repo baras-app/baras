@@ -3,7 +3,18 @@
 
 use super::off_gcd::player_off_gcd;
 use super::*;
-use crate::game_data::{effect_id, is_boss, is_defensive_ability, is_off_gcd};
+use crate::game_data::{effect_id, is_boss, is_long_cooldown, is_off_gcd};
+
+/// A boss ability whose casts are usually closer than this is left off the timeline
+const SPAM_GAP_SECS: f32 = 10.0;
+
+/// Whether the median gap between an ability's casts (in time order) is under
+/// [`SPAM_GAP_SECS`]: its own cadence, so a short window decides as a long one does
+fn spammed(times: &[f32]) -> bool {
+    let mut gaps: Vec<f32> = times.windows(2).map(|w| w[1] - w[0]).collect();
+    gaps.sort_by(f32::total_cmp);
+    gaps.get(gaps.len() / 2).is_some_and(|&g| g < SPAM_GAP_SECS)
+}
 use baras_types::{CastMark, CastRow};
 
 /// Append to the row named `name`, keeping rows in first-seen order
@@ -51,7 +62,8 @@ impl EncounterQuery<'_> {
     }
 
     /// `(cooldowns per player, casts per boss)` inside `window`. A cooldown is
-    /// an off-GCD or defensive press: the rotation itself is left out.
+    /// an off-GCD press or one with a 30s+ cooldown (adrenals included); a boss's
+    /// abilities cast every few seconds are left out as noise.
     pub async fn query_compare_casts(&self, window: &TimeRange) -> Result<(Vec<CastRow>, Vec<CastRow>), String> {
         let sql = format!(
             "SELECT combat_time_secs, source_name, source_entity_type, source_class_id, \
@@ -71,7 +83,7 @@ impl EncounterQuery<'_> {
             let abilities = col_strings(batch, 5)?;
             for i in 0..times.len() {
                 let rows = match kinds[i].as_str() {
-                    "Player" if is_off_gcd(ids[i]) || is_defensive_ability(ids[i]) => &mut players,
+                    "Player" if is_off_gcd(ids[i]) || is_long_cooldown(ids[i]) => &mut players,
                     "Npc" if is_boss(classes[i]) => &mut bosses,
                     _ => continue,
                 };
@@ -87,6 +99,30 @@ impl EncounterQuery<'_> {
                 );
             }
         }
+        for row in &mut bosses {
+            let mut times: hashbrown::HashMap<i64, Vec<f32>> = hashbrown::HashMap::new();
+            for m in &row.marks {
+                times.entry(m.ability_id).or_default().push(m.time_secs);
+            }
+            row.marks.retain(|m| !spammed(&times[&m.ability_id]));
+        }
+        bosses.retain(|r| !r.marks.is_empty());
         Ok((players, bosses))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spam_is_judged_by_the_gap_not_the_window() {
+        // Every 5s: spam however short the window
+        assert!(spammed(&[0.0, 5.0, 10.0]));
+        // Twice, 15s apart: kept, as it would be in a longer window
+        assert!(!spammed(&[0.0, 15.0]));
+        assert!(!spammed(&[0.0, 15.0, 30.0]));
+        // Once: nothing to judge
+        assert!(!spammed(&[3.0]));
     }
 }

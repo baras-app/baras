@@ -1,6 +1,7 @@
 //! Time series queries (DPS, HPS, DTPS over time).
 
 use super::*;
+use crate::game_data::is_boss;
 
 /// Configuration for time series queries.
 struct TimeSeriesConfig<'a> {
@@ -338,15 +339,24 @@ impl EncounterQuery<'_> {
         time_range: Option<&TimeRange>,
     ) -> Result<GroupTimeSeries, String> {
         let bucket_secs = (bucket_ms as f64 / 1000.0).max(1.0);
-        let (side, value_col, extra) = match metric {
-            GroupMetric::Damage => ("source", "dmg_amount", "AND source_id != target_id"),
-            GroupMetric::Healing => ("source", "heal_effective", ""),
-            GroupMetric::DamageTaken => ("target", "dmg_amount", ""),
-            GroupMetric::Threat => ("source", "threat", ""), // see floored_threat
-        };
         let tr_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
+        let (side, value_col, extra) = match metric {
+            GroupMetric::Damage => ("source", "dmg_amount", "AND source_id != target_id".to_string()),
+            GroupMetric::BossDamage => (
+                "source",
+                "dmg_amount",
+                format!(
+                    "AND source_id != target_id AND target_class_id IN ({})",
+                    self.boss_class_ids(&tr_filter).await?
+                ),
+            ),
+            GroupMetric::Healing => ("source", "heal_effective", String::new()),
+            GroupMetric::HealingTaken => ("target", "heal_effective", String::new()),
+            GroupMetric::DamageTaken => ("target", "dmg_amount", String::new()),
+            GroupMetric::Threat => ("source", "threat", String::new()), // see floored_threat
+        };
 
         let bounds = self
             .sql(&format!(
@@ -382,6 +392,36 @@ impl EncounterQuery<'_> {
                 rows.extend(names.into_iter().zip(buckets).zip(values).map(|((n, b), v)| (n, b, v)));
             }
         }
+        // Shields count as healing, credited to their caster, as in the overview's
+        // EHPS; skipped like there when the column is missing
+        if metric == GroupMetric::Healing
+            && let Ok(batches) = self
+                .sql(&format!(
+                    "WITH credits AS (
+                         SELECT UNNEST(shield_credits) AS shield, combat_time_secs
+                         FROM events
+                         WHERE cardinality(shield_credits) > 0 AND combat_time_secs IS NOT NULL {tr_filter}
+                     ),
+                     entities AS (
+                         SELECT source_id, MIN(source_name) AS source_name,
+                                MIN(source_entity_type) AS entity_type
+                         FROM events GROUP BY source_id
+                     )
+                     SELECT e.source_name,
+                            CAST(FLOOR(c.combat_time_secs / {bucket_secs}) AS BIGINT) AS bucket,
+                            CAST(SUM(CAST(c.shield['amount'] AS BIGINT)) AS DOUBLE)
+                     FROM credits c
+                     JOIN entities e ON CAST(c.shield['source_id'] AS BIGINT) = e.source_id
+                     WHERE e.entity_type IN ('Player', 'Companion')
+                     GROUP BY e.source_name, bucket"
+                ))
+                .await
+        {
+            for batch in &batches {
+                let (names, buckets, values) = (col_strings(batch, 0)?, col_i64(batch, 1)?, col_f64(batch, 2)?);
+                rows.extend(names.into_iter().zip(buckets).zip(values).map(|((n, b), v)| (n, b, v)));
+            }
+        }
 
         let mut series: Vec<(String, Vec<f64>)> = Vec::new();
         for (name, bucket, value) in rows {
@@ -402,6 +442,26 @@ impl EncounterQuery<'_> {
             bucket_secs,
             series,
         })
+    }
+
+    /// Class IDs of the bosses hit in the range, classified like the live boss
+    /// DPS metric, as an SQL list (`-1` when none, so the list is never empty)
+    async fn boss_class_ids(&self, tr_filter: &str) -> Result<String, String> {
+        let batches = self
+            .sql(&format!(
+                "SELECT DISTINCT target_class_id FROM events WHERE dmg_amount > 0 {tr_filter}"
+            ))
+            .await?;
+        let mut ids = vec!["-1".to_string()];
+        for batch in &batches {
+            ids.extend(
+                col_i64(batch, 0)?
+                    .into_iter()
+                    .filter(|&c| is_boss(c))
+                    .map(|c| c.to_string()),
+            );
+        }
+        Ok(ids.join(","))
     }
 
     /// Threat with each player's running total floored at 0, so a drop only

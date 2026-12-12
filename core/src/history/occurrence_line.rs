@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use baras_types::history::{BestOccurrence, PullChallenge};
+use baras_types::history::{BestOccurrence, PullChallenge, challenge_is_neutral};
 
 use super::record::ChallengeLine;
 use crate::encounter::challenge_occurrence_summary::ChallengeOccurrenceSummary;
@@ -85,6 +85,7 @@ impl ChallengeLine {
             value,
             per_second: owner_rate(value, duration),
             best_single,
+            neutral: challenge_is_neutral(&self.metric),
         })
     }
 }

@@ -26,7 +26,7 @@ pub use library::{
 pub use meta::{LogMeta, ParselyUpload, PullMeta};
 pub use patches::PATCHES;
 pub use progress::{BossHpRecord, PhaseRef, PullDeath, PullEnd, PullProgress};
-pub use pull_challenge::{BestOccurrence, PullChallenge};
+pub use pull_challenge::{BestOccurrence, PullChallenge, challenge_is_neutral};
 pub use pvp::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 pub use runs::{
     AreaSeen, InstanceVisit, LogContinuity, NPC_COUNTER_SPAN, PlayerSpec, RunBoss, RunDetail, RunLink, RunList,

@@ -1,6 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════════════
    COMPARE — the pop-up that puts two pulls side by side. Every class is scoped
-   under .compare-modal. A is --series-1, B is --series-2, always with its letter.
+   under .compare-modal. A, the opened pull, takes the theme's accent; B takes
+   the accent's opposite hue. Always with its letter.
    ═══════════════════════════════════════════════════════════════════════════════ */
 
 .compare-modal {
@@ -37,8 +38,9 @@
 .compare-modal .compare-body > * { flex-shrink: 0; }
 
 .compare-modal { --compare-gridline: color-mix(in srgb, var(--text-muted) 40%, transparent); }
-.compare-modal .compare-A { --compare-side: var(--series-1); }
-.compare-modal .compare-B { --compare-side: var(--series-2); }
+.compare-modal .compare-A { --compare-side: rgb(var(--accent-rgb)); }
+/* --compare-b is the accent's opposite, set on the pop-up from Rust */
+.compare-modal .compare-B { --compare-side: var(--compare-b, var(--text-muted)); }
 
 /* The only place a side's color shows besides chart lines and track edges */
 .compare-modal .compare-swatch {
@@ -49,8 +51,23 @@
   background: var(--compare-side);
 }
 
+/* Each part of the pop-up sits on its own raised card, as History's cards do */
+.compare-modal .compare-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-md);
+  background:
+    linear-gradient(180deg, rgba(var(--fg-rgb), 0.045), rgba(var(--fg-rgb), 0) 60%),
+    var(--bg-input);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), 0.06), var(--shadow-sm);
+}
+
 .compare-modal .compare-section {
-  margin: var(--space-sm) 0 0;
+  margin: 0;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-secondary);
@@ -63,6 +80,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
+  /* Pinned while the rest scrolls: the pulls stay in view. Over the cards
+     below, whose marks lift to 1 on hover */
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
 
 .compare-modal .compare-who-line {
@@ -72,23 +94,24 @@
   min-width: 0;
 }
 
-.compare-modal .compare-who-total {
-  flex: 0 0 15rem;
+
+/* The player view's two players, side by side */
+.compare-modal .compare-pair {
   display: flex;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
 }
+.compare-modal .compare-pair-side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  font-weight: 600;
+}
+.compare-modal .compare-pair-side .text-muted { font-weight: normal; }
 
-.compare-modal .compare-who-change { font-weight: 400; }
-.compare-modal .compare-who-change.compare-better { color: var(--color-success); }
-.compare-modal .compare-who-change.compare-worse { color: var(--color-error); }
-
-/* The opened pull is fixed, the second opens a list: both show the same pull line */
-.compare-modal .compare-fixed,
+/* Each side's pull opens a list it is picked from */
 .compare-modal .compare-pick-btn {
   flex: 1;
   display: flex;
@@ -118,7 +141,8 @@
 .compare-modal .compare-pull-line {
   flex: 1;
   display: grid;
-  grid-template-columns: 6.5rem 3rem 6rem 10.5rem minmax(5rem, 1fr);
+  /* Who, result, length and pull line up; the day takes what is left */
+  grid-template-columns: 9rem 6.5rem 3rem 5.5rem minmax(0, 1fr);
   align-items: center;
   gap: var(--space-md);
   min-width: 0;
@@ -129,6 +153,12 @@
 .compare-modal .compare-name {
   min-width: 0;
   overflow: hidden; /* sizing-ok: the full name is in the title */
+  text-overflow: ellipsis;
+}
+
+.compare-modal .compare-pull-when {
+  min-width: 0;
+  overflow: hidden; /* sizing-ok: the full text is in the title */
   text-overflow: ellipsis;
 }
 
@@ -149,9 +179,7 @@
   z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
-  max-height: 22rem;
-  overflow-y: auto;
-  padding: var(--space-xs);
+  max-height: 26rem;
   background: var(--swtor-bg-mid);
   border: 1px solid var(--border-accent-medium);
   border-radius: var(--radius-md);
@@ -173,6 +201,63 @@
 
 .compare-modal .compare-pick-row:hover { background: rgba(var(--fg-rgb), 0.06); }
 .compare-modal .compare-pick-row.active { background: rgba(var(--fg-rgb), 0.1); }
+.compare-modal .compare-pick-row:disabled { opacity: 0.45; cursor: default; }
+.compare-modal .compare-pick-row:disabled:hover { background: none; }
+
+/* Filters stay put above the scrolling pulls; their own lists open over them */
+.compare-modal .compare-pick-filters {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-sm);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.compare-modal .compare-pick-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-xs);
+}
+
+/* A baseline's label, after the pull */
+.compare-modal .compare-pick-tag {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  max-width: 12rem;
+  margin-left: var(--space-sm);
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.compare-modal .compare-pick-tag .fa-star { color: var(--swtor-gold); }
+
+.compare-modal .compare-pick-divider {
+  flex-shrink: 0;
+  margin: var(--space-xs) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.compare-modal .compare-pick-empty { padding: var(--space-md); text-align: center; }
+
+/* A table's title holding the metric picked for the tables and charts */
+.compare-modal .compare-title-ctl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* ─── Challenges ────────────────────────────────────────────────────────────── */
+
+.compare-modal .compare-occ { align-self: flex-start; }
+.compare-modal .compare-table tr.compare-focus-row td { background: rgba(var(--accent-rgb), 0.12); }
 
 /* ─── Cut control ────────────────────────────────────────────────────────────── */
 
@@ -181,6 +266,27 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-md);
+}
+
+.compare-modal .compare-views .data-tab { flex: 0 0 auto; }
+.compare-modal .compare-views .data-tab i { margin-right: 0.4em; }
+.compare-modal .compare-views { margin-bottom: 0; }
+.compare-modal .compare-back { align-self: center; color: var(--text-primary); }
+
+/* One group of controls: a short label, then its pills */
+.compare-modal .compare-ctl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.compare-modal .compare-ctl-end { margin-left: auto; }
+
+.compare-modal .compare-ctl-label {
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
 }
 
 .compare-modal .compare-cut {
@@ -204,7 +310,7 @@
 .compare-modal .compare-upto input {
   flex: 1;
   min-width: 6rem;
-  accent-color: var(--swtor-blue);
+  accent-color: rgb(var(--accent-rgb));
 }
 
 .compare-modal .compare-upto-time {
@@ -278,26 +384,90 @@
   background: var(--color-error);
 }
 
+/* The player view's scrubber lies over both tracks, past the swatch */
+.compare-modal .compare-strip-pair {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.compare-modal .compare-scrub {
+  position: absolute;
+  inset: 0 0 0 calc(0.75rem + var(--space-sm));
+  width: auto;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.compare-modal .compare-scrub::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1px;
+  height: 100%;
+}
+
+.compare-modal .compare-view {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  border: 2px solid var(--text-primary);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+.compare-modal .compare-jump { cursor: pointer; }
+
 .compare-modal .compare-axis {
   position: relative;
   height: 1.1em;
+  margin-top: var(--space-xs);
   margin-left: calc(0.75rem + var(--space-sm));
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   color: var(--text-muted);
 }
 
-.compare-modal .compare-axis span { position: absolute; }
+.compare-modal .compare-axis span { position: absolute; white-space: nowrap; }
 
 /* ─── Numbers ────────────────────────────────────────────────────────────────── */
 
 .compare-modal .pull-history-table-wrap { flex: none; }
 .compare-modal .compare-table { font-size: 0.8125rem; }
+/* Columns sit tight against each other: the last one takes all that is left */
+.compare-modal .compare-table th,
+.compare-modal .compare-table td { width: 1%; white-space: nowrap; }
+.compare-modal .compare-table tr > :last-child { width: auto; }
+/* A last column of numbers stays beside the change instead of at the far edge */
+.compare-modal .compare-table td.num:last-child,
+.compare-modal .compare-table th.compare-num:last-child { text-align: left; }
+/* A side's column head carries its swatch, as on the pull lines */
+.compare-modal .compare-table th .compare-swatch { display: inline-block; margin-right: var(--space-xs); vertical-align: -1px; }
 .compare-modal .compare-table tbody tr { animation: none; }
 .compare-modal .compare-table td.num,
 .compare-modal .compare-table th.compare-num { text-align: right; }
 .compare-modal .compare-table td.compare-better { color: var(--color-success); }
 .compare-modal .compare-table td.compare-worse { color: var(--color-error); }
+/* A crit difference sits in its own narrow cell after its value */
+.compare-modal .compare-table .compare-pts {
+  padding-left: 0;
+  text-align: left;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.compare-modal .compare-table .compare-pts.compare-better { color: var(--color-success); }
+.compare-modal .compare-table .compare-pts.compare-worse { color: var(--color-error); }
+/* The change sits between the two values it compares */
+.compare-modal .compare-table .compare-change {
+  min-width: 5rem;
+  text-align: center;
+  font-size: 0.75rem;
+}
+.compare-modal .compare-died { color: var(--compare-side); font-size: 0.75rem; }
+.compare-modal .compare-logger { color: var(--text-muted); font-size: 0.75rem; }
 .compare-modal .compare-named {
   display: flex;
   align-items: center;
@@ -314,6 +484,7 @@
 .compare-modal .compare-total td { font-weight: 600; border-top: 2px solid var(--border-subtle); }
 
 .compare-modal .compare-chart { height: 13rem; }
+.compare-modal .compare-lead-chart { height: 9rem; }
 
 /* ─── Timeline tab ───────────────────────────────────────────────────────────── */
 
@@ -333,6 +504,7 @@
 .compare-modal .compare-tl-boss { background: rgba(var(--fg-rgb), 0.03); }
 
 .compare-modal .compare-tl-label {
+  position: relative;
   flex: 0 0 11rem;
   min-width: 0;
   display: flex;
@@ -371,50 +543,87 @@
 .compare-modal .compare-tl-axis {
   position: relative;
   height: 1.1em;
+  margin-bottom: var(--space-xs);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   color: var(--text-muted);
 }
 
-.compare-modal .compare-tl-axis span { position: absolute; }
+.compare-modal .compare-tl-axis span { position: absolute; white-space: nowrap; }
 
 /* ─── Player view ────────────────────────────────────────────────────────────── */
 
 .compare-modal .compare-pick-player { flex: 0 0 13rem; }
 .compare-modal .compare-pick-player .compare-named { flex: 1; }
 .compare-modal .compare-open { cursor: pointer; }
+/* Marks a row that opens the two players against each other */
+.compare-modal .compare-drill { color: var(--text-muted); font-size: 0.75rem; }
+.compare-modal .compare-open:hover .compare-drill { color: var(--text-primary); }
+.compare-modal .compare-open:hover .compare-name { text-decoration: underline; }
+.compare-modal .compare-tl-label.compare-open { padding-right: 1.25rem; }
+.compare-modal .compare-tl-label .compare-drill {
+  position: absolute;
+  right: var(--space-xs);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.compare-modal .compare-drill-col { text-align: right; }
+.compare-modal .compare-drill-off { visibility: hidden; }
 .compare-modal .compare-table tr.compare-open:hover td,
 .compare-modal .compare-tl-label.compare-open:hover { background: rgba(var(--fg-rgb), 0.06); }
 
 /* ─── Rotation ───────────────────────────────────────────────────────────────── */
 
+/* A window that slides along the pull; the wheel moves it */
 .compare-modal .compare-rot {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: 2px;
 }
 
-.compare-modal .compare-rot-row {
+.compare-modal .compare-rot-nav {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
+  margin-bottom: var(--space-xs);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
 }
 
-.compare-modal .compare-rot-time {
-  flex: 0 0 2.5rem;
+.compare-modal .compare-rot-nav .compare-section { margin-right: var(--space-sm); }
+.compare-modal .compare-rot-span { font-family: var(--font-mono); }
+.compare-modal .compare-rot-key {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-md);
+  font-size: 0.75rem;
+}
+
+.compare-modal .compare-rot-axis {
+  position: relative;
+  height: 1.1em;
+  margin-bottom: var(--space-xs);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   color: var(--text-muted);
 }
 
-/* Room on the right for an icon pressed at the very end of a row */
-.compare-modal .compare-rot-strips {
-  flex: 1;
-  min-width: 0;
+.compare-modal .compare-rot-axis span { position: absolute; white-space: nowrap; }
+
+.compare-modal .compare-rot-lanes {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-right: 24px;
+  overflow: hidden;
+}
+
+.compare-modal .compare-rot-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--compare-gridline);
+  pointer-events: none;
 }
 
 /* Weaves sit above the line of GCD presses */
@@ -422,9 +631,7 @@
   position: relative;
   height: 44px;
   border-left: 3px solid var(--compare-side);
-  background:
-    repeating-linear-gradient(to right, var(--compare-gridline) 0 1px, transparent 1px var(--compare-grid)),
-    color-mix(in srgb, var(--compare-side) 8%, transparent);
+  background: color-mix(in srgb, var(--compare-side) 8%, transparent);
 }
 
 .compare-modal .compare-rot-press {

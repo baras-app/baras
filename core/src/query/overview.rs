@@ -180,7 +180,8 @@ impl EncounterQuery<'_> {
                 SELECT source_name as name,
                        SUM(dmg_amount) as damage_total,
                        COUNT(*) as hits,
-                       SUM(CASE WHEN is_crit THEN 1 ELSE 0 END) as crits
+                       SUM(CASE WHEN is_crit THEN 1 ELSE 0 END) as crits,
+                       SUM(CASE WHEN is_crit THEN dmg_amount ELSE 0 END) as crit_damage
                 FROM events
                 WHERE dmg_amount > 0 AND source_id != target_id {time_filter}
                 GROUP BY source_name
@@ -203,7 +204,8 @@ impl EncounterQuery<'_> {
                        SUM(heal_amount) as healing_total,
                        SUM(heal_effective) as healing_effective,
                        COUNT(*) as heals,
-                       SUM(CASE WHEN is_crit THEN 1 ELSE 0 END) as heal_crits
+                       SUM(CASE WHEN is_crit THEN 1 ELSE 0 END) as heal_crits,
+                       SUM(CASE WHEN is_crit THEN heal_amount ELSE 0 END) as heal_crit_amount
                 FROM events
                 WHERE heal_amount > 0 {time_filter}
                 GROUP BY source_name
@@ -253,7 +255,9 @@ impl EncounterQuery<'_> {
                 COALESCE(t.hits_taken, 0) as hits_taken,
                 COALESCE(t.defended, 0) as defended,
                 COALESCE(t.shielded, 0) as shielded,
-                COALESCE(a.cleanse_count, 0) as cleanse_count
+                COALESCE(a.cleanse_count, 0) as cleanse_count,
+                COALESCE(d.crit_damage, 0) as crit_damage,
+                COALESCE(h.heal_crit_amount, 0) as heal_crit_amount
             FROM participants p
             LEFT JOIN damage_dealt d ON p.name = d.name
             LEFT JOIN damage_taken t ON p.name = t.name
@@ -306,6 +310,8 @@ impl EncounterQuery<'_> {
             let defended = col_f64(batch, 18)?;
             let shielded = col_f64(batch, 19)?;
             let cleanse_counts = col_f64(batch, 20)?;
+            let crit_damages = col_f64(batch, 21)?;
+            let heal_crit_amounts = col_f64(batch, 22)?;
             let names = col_strings(batch, 0)?;
             let entity_types = col_strings(batch, 1)?;
             let damage_totals = col_f64(batch, 2)?;
@@ -355,6 +361,8 @@ impl EncounterQuery<'_> {
                     boss_damage_total,
                     boss_dps: boss_damage_total * 1000.0 / duration_ms as f64,
                     healing_crit_pct: pct(heal_crits[i], heals[i]),
+                    crit_damage_pct: pct(crit_damages[i], damage_totals[i]),
+                    healing_crit_damage_pct: pct(heal_crit_amounts[i], healing_totals[i]),
                     healing_taken_total: healing_taken_totals[i],
                     htps: healing_taken_totals[i] * 1000.0 / duration_ms as f64,
                     ehtps: healing_taken_effectives[i] * 1000.0 / duration_ms as f64,
@@ -457,6 +465,7 @@ impl EncounterQuery<'_> {
                         .and_then(|r| r.iter().copied().find(|&t| t >= times[i])),
                     name,
                     death_time_secs: times[i],
+                    killed_by: None,
                 });
             }
         }

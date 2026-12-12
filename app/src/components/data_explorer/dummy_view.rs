@@ -7,7 +7,6 @@ use wasm_bindgen::JsCast;
 use baras_types::formatting;
 use baras_types::{DummyParse, GcdPress, LONG_GCD_MARGIN_SECS, RatingSource, is_long_gap, percentile_label};
 
-use super::copy_summary::CopyDummyButton;
 use super::ctx::ExplorerCtx;
 use super::dummy_charts::{IntervalDensity, PressTimeline, ability_gaps, quantile};
 use crate::api;
@@ -28,7 +27,7 @@ const PRESS_ROW_ID: &str = "gcd-press-";
 /// The player a dummy parse view summarizes
 #[derive(Clone, PartialEq)]
 pub(super) struct DummyPlayer {
-    name: String,
+    pub(super) name: String,
     discipline: String,
     role_icon: Option<String>,
     class_icon: Option<String>,
@@ -198,7 +197,6 @@ pub(super) fn DummyParseView(
                 }
                 " {player.name}"
                 span { class: "text-muted", " {player.discipline}" }
-                CopyDummyButton { encounter_idx, player: player.name.clone() }
             }
             div { class: "history-cards",
                 StatCard { label: "DPS", value: formatting::format_compact(parse.dps, eu), pct: pcts.map(|p| p.dps), source: source_info.clone(), count }

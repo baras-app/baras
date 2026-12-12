@@ -1,99 +1,23 @@
-//! Numbers of the Compare pop-up. One metric switch drives the raid line
-//! and the player table; the raid summary sits under the line.
+//! Numbers of the Compare pop-up: the metric, its tables and the change
+//! between the pulls.
 
 use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
-use serde_json::{Value, json};
 
-use baras_types::formatting::{format_compact_f64, format_decimal_f64};
-use baras_types::{CompareSideData, RaidOverviewRow, TimeSeriesPoint, pair_players};
+use baras_types::formatting::{format_compact_f64, format_decimal_f64, format_duration_f32};
+use baras_types::{CompareSideData, RaidOverviewRow, pair_players};
 
+use super::crits::{crit_cells, crit_heads};
+use super::metric::Metric;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::class_icons::get_class_icon;
-use crate::components::echarts::{
-    dispose_chart, init_chart, json_to_js, next_animation_frame, set_js_fn, set_option_replace,
-};
-use crate::components::history::{axis_text, chart_tooltip, grid_lines, legend_text};
-use crate::theme::ActiveTheme;
-use crate::utils::css_var;
 
 /// Abilities listed under Damage Taken by Ability
 const TAKEN_ROWS: usize = 8;
-const CHART_ID: &str = "compare-raid-line";
-/// m:ss of a value in seconds
-const CLOCK: &str = "var s = Math.floor(v % 60); return Math.floor(v / 60) + ':' + (s < 10 ? '0' : '') + s;";
-/// Time into the window, then each pull's value
-const TOOLTIP: &str = "var v = params[0].value[0], s = Math.floor(v % 60);\
-    var out = '<div style=\"font-size:11px;opacity:.7;margin-bottom:2px\">' + Math.floor(v / 60) + ':' + (s < 10 ? '0' : '') + s + '</div>';\
-    for (var i = 0; i < params.length; i++) {\
-      out += '<div>' + params[i].marker + params[i].seriesName + ' <b>' + params[i].value[2] + '</b></div>';\
-    }\
-    return out;";
-
-#[derive(Clone, Copy, PartialEq)]
-pub(super) enum Metric {
-    Damage,
-    Healing,
-    Taken,
-}
-
-impl Metric {
-    pub(super) const ALL: [Self; 3] = [Self::Damage, Self::Healing, Self::Taken];
-
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Damage => "Damage",
-            Self::Healing => "Healing",
-            Self::Taken => "Damage Taken",
-        }
-    }
-
-    /// Per-second unit of the metric
-    pub(super) fn unit(self) -> &'static str {
-        match self {
-            Self::Damage => "DPS",
-            Self::Healing => "HPS",
-            Self::Taken => "DTPS",
-        }
-    }
-
-    pub(super) fn of(self, r: &RaidOverviewRow) -> f64 {
-        match self {
-            Self::Damage => r.dps,
-            Self::Healing => r.ehps,
-            Self::Taken => r.dtps,
-        }
-    }
-
-    pub(super) fn line(self, d: &CompareSideData) -> &[TimeSeriesPoint] {
-        match self {
-            Self::Damage => &d.raid_damage,
-            Self::Healing => &d.raid_healing,
-            Self::Taken => &d.raid_taken,
-        }
-    }
-
-    pub(super) fn lower_is_better(self) -> bool {
-        self == Self::Taken
-    }
-}
 
 pub(super) fn cell(v: Option<f64>, european: bool) -> String {
     v.map_or_else(|| "—".to_string(), |v| num(v, european))
-}
-
-/// Change text and class when both sides have a value
-pub(super) fn change_opt(
-    a: Option<f64>,
-    b: Option<f64>,
-    lower_is_better: bool,
-    european: bool,
-) -> (String, &'static str) {
-    match (a, b) {
-        (Some(a), Some(b)) => change(a, b, lower_is_better, european),
-        _ => (String::new(), ""),
-    }
 }
 
 pub(super) fn num(v: f64, european: bool) -> String {
@@ -104,117 +28,66 @@ pub(super) fn num(v: f64, european: bool) -> String {
     }
 }
 
-/// "+11.9K (+7.7%)" and the class that colors it
-fn change(a: f64, b: f64, lower_is_better: bool, european: bool) -> (String, &'static str) {
-    let d = b - a;
+/// The opened pull against the other (A − B): "+7.7%" (none when B is 0),
+/// "+11.9K", and the class that colors them. None when even.
+fn change_parts(
+    a: f64,
+    b: f64,
+    lower_is_better: Option<bool>,
+    european: bool,
+) -> Option<(String, String, &'static str)> {
+    let d = a - b;
     if d.abs() < 0.05 {
-        return ("Even".to_string(), "");
+        return None;
     }
     let sign = if d > 0.0 { "+" } else { "−" };
-    let pct = if a.abs() > f64::EPSILON {
-        format!(" ({sign}{:.1}%)", (d / a * 100.0).abs())
+    let pct = if b.abs() > f64::EPSILON {
+        format!("{sign}{:.1}%", (d / b * 100.0).abs())
     } else {
         String::new()
     };
-    let good = (d < 0.0) == lower_is_better;
-    (
-        format!("{sign}{}{pct}", num(d.abs(), european)),
-        if good { "compare-better" } else { "compare-worse" },
+    // Colored only where one side is the better one
+    let class = match lower_is_better {
+        None => "",
+        Some(lower) if (d < 0.0) == lower => "compare-better",
+        Some(_) => "compare-worse",
+    };
+    Some((pct, format!("{sign}{}", num(d.abs(), european)), class))
+}
+
+/// The change cell between the two values: the percent, the amount on hover
+pub(super) fn change_cell(a: Option<f64>, b: Option<f64>, lower_is_better: Option<bool>, european: bool) -> Element {
+    let parts = a.zip(b).map(|(a, b)| change_parts(a, b, lower_is_better, european));
+    match parts {
+        None => rsx! { td { class: "compare-change" } },
+        Some(None) => rsx! { td { class: "compare-change", "Even" } },
+        Some(Some((pct, abs, class))) => {
+            let shown = if pct.is_empty() { abs.clone() } else { pct };
+            rsx! { td { class: "compare-change {class}", title: "{abs}", "{shown}" } }
+        }
+    }
+}
+
+/// The Change head's tooltip: which way the difference runs
+pub(super) fn change_title(labels: &(String, String)) -> String {
+    format!(
+        "How {} differs from {}, in percent of {}. Hover a value for the amount",
+        labels.0, labels.1, labels.1
     )
 }
 
-/// Column heads: what the rows are, then each side by its label
+/// Column heads: what the rows are, each side by its label, the change between them
 #[component]
-fn Head(first: &'static str, labels: (String, String)) -> Element {
+pub(super) fn Head(first: &'static str, labels: (String, String)) -> Element {
     rsx! {
         thead {
             tr {
                 th { "{first}" }
-                th { class: "compare-num", "{labels.0}" }
-                th { class: "compare-num", "{labels.1}" }
-                th { class: "compare-num", "Change" }
+                th { class: "compare-num compare-A", span { class: "compare-swatch" } "{labels.0}" }
+                th { class: "compare-change", title: change_title(&labels), "Change" }
+                th { class: "compare-num compare-B", span { class: "compare-swatch" } "{labels.1}" }
             }
         }
-    }
-}
-
-/// One side's line: `[seconds into its window, per second, shown text]`
-fn line_series(name: &str, points: &[TimeSeriesPoint], start: f64, color: &str, european: bool) -> Value {
-    let data: Vec<Value> = points
-        .iter()
-        .map(|p| {
-            json!([
-                p.bucket_start_ms as f64 / 1000.0 - start,
-                p.total_value,
-                num(p.total_value, european)
-            ])
-        })
-        .collect();
-    json!({ "name": name, "type": "line", "data": data, "showSymbol": false, "color": color, "lineStyle": { "width": 1.5 } })
-}
-
-/// A against B per second over time; `start_*` is where each side's window begins
-#[component]
-pub(super) fn LineChart(
-    a: Vec<TimeSeriesPoint>,
-    b: Vec<TimeSeriesPoint>,
-    start_a: f64,
-    start_b: f64,
-    label: &'static str,
-    names: (String, String),
-    european: bool,
-) -> Element {
-    // Props are plain values and the effect keeps its first closure, so it
-    // reads them through a memo
-    let data = use_memo(use_reactive!(|(a, b, start_a, start_b, label, names, european)| (
-        a, b, start_a, start_b, label, names, european
-    )));
-    let active_theme = try_use_context::<ActiveTheme>();
-    use_effect(move || {
-        // Colors resolve from CSS when the option is built: rebuild on a theme flip
-        if let Some(ActiveTheme(t)) = active_theme {
-            t.read();
-        }
-        let (a, b, start_a, start_b, label, names, european) = data();
-        spawn(async move {
-            // The host exists after this render; two frames give it a size
-            next_animation_frame().await;
-            next_animation_frame().await;
-            let option = json!({
-                "animation": false,
-                "grid": { "left": 56, "right": 16, "top": 34, "bottom": 24 },
-                "legend": { "top": 4, "right": 10, "textStyle": legend_text() },
-                "tooltip": chart_tooltip("axis"),
-                "xAxis": { "type": "value", "min": 0, "max": "dataMax", "axisLabel": axis_text(), "splitLine": { "show": false } },
-                "yAxis": {
-                    "type": "value",
-                    "name": label,
-                    "nameLocation": "end",
-                    "nameTextStyle": { "color": css_var("--text-primary"), "fontSize": 12, "fontWeight": 600, "align": "left" },
-                    "axisLabel": axis_text(),
-                    "splitLine": grid_lines(),
-                },
-                "series": [
-                    line_series(&names.0, &a, start_a, &css_var("--series-1"), european),
-                    line_series(&names.1, &b, start_b, &css_var("--series-2"), european),
-                ],
-            });
-            if let (Some(chart), Some(js)) = (init_chart(CHART_ID), json_to_js(&option)) {
-                set_js_fn(&js, &["tooltip", "formatter"], "params", TOOLTIP);
-                set_js_fn(&js, &["xAxis", "axisLabel", "formatter"], "v", CLOCK);
-                set_js_fn(
-                    &js,
-                    &["yAxis", "axisLabel", "formatter"],
-                    "v",
-                    "return v >= 1000 ? (v / 1000) + 'K' : v;",
-                );
-                set_option_replace(&chart, &js);
-            }
-        });
-    });
-    use_drop(|| dispose_chart(CHART_ID));
-    rsx! {
-        div { id: CHART_ID, class: "hist-chart-surface compare-chart" }
     }
 }
 
@@ -253,10 +126,8 @@ pub(super) fn TakenTable(a: CompareSideData, b: CompareSideData, labels: (String
                                 }
                             }
                             td { class: "num", {cell(secs_a.map(|_| va), european)} }
+                            {change_cell(secs_a.map(|_| va), secs_b.map(|_| vb), Some(true), european)}
                             td { class: "num", {cell(secs_b.map(|_| vb), european)} }
-                            td { class: "num {change_opt(secs_a.map(|_| va), secs_b.map(|_| vb), true, european).1}",
-                                {change_opt(secs_a.map(|_| va), secs_b.map(|_| vb), true, european).0}
-                            }
                         }
                     }
                 }
@@ -265,8 +136,64 @@ pub(super) fn TakenTable(a: CompareSideData, b: CompareSideData, labels: (String
     }
 }
 
+/// When `name` first died inside the side's window, so a low number reads as a death
+/// (players, deaths of players inside the window) of one side
+fn headcount(d: &CompareSideData) -> (usize, usize) {
+    let players: Vec<&str> = d
+        .players
+        .iter()
+        .filter(|r| r.entity_type == "Player")
+        .map(|r| r.name.as_str())
+        .collect();
+    let deaths = d.window.map_or(0, |w| {
+        d.deaths
+            .iter()
+            .filter(|x| players.contains(&x.name.as_str()) && (w.start..=w.end).contains(&x.death_time_secs))
+            .count()
+    });
+    (players.len(), deaths)
+}
+
+/// "8" when both sides agree, else "8 / 7"
+fn both(a: usize, b: usize) -> String {
+    if a == b { a.to_string() } else { format!("{a} / {b}") }
+}
+
+fn died_at(d: &CompareSideData, name: &str) -> Option<f32> {
+    let w = d.window?;
+    d.deaths
+        .iter()
+        .find(|x| x.name == name && x.death_time_secs >= w.start && x.death_time_secs <= w.end)
+        .map(|x| x.death_time_secs)
+}
+
+/// A skull in a side's color when that player died inside that side's window
+fn death_mark(d: &CompareSideData, r: Option<&RaidOverviewRow>, letter: &'static str, label: &str) -> Element {
+    let Some(t) = r.and_then(|r| died_at(d, &r.name)) else {
+        return rsx! {};
+    };
+    rsx! {
+        i { class: "fa-solid fa-skull compare-died compare-{letter}", title: "Died at {format_duration_f32(t)} in {label}" }
+    }
+}
+
+/// Who recorded the pull: the player whose name is one of `loggers`
+pub(super) fn logger_mark(r: Option<&RaidOverviewRow>, loggers: &[&String]) -> Element {
+    if !r.is_some_and(|r| loggers.contains(&&r.name)) {
+        return rsx! {};
+    }
+    rsx! {
+        i { class: "fa-solid fa-user compare-logger", title: "Logged this pull" }
+    }
+}
+
 /// Discipline icon and name; the discipline's name is the icon's tooltip
 pub(super) fn player_cell(r: Option<&RaidOverviewRow>) -> Element {
+    player_cell_with(r, rsx! {})
+}
+
+/// `player_cell` with marks after the name
+pub(super) fn player_cell_with(r: Option<&RaidOverviewRow>, marks: Element) -> Element {
     let Some(r) = r else { return rsx! {} };
     let icon = r.class_icon.as_deref().and_then(get_class_icon);
     rsx! {
@@ -280,6 +207,7 @@ pub(super) fn player_cell(r: Option<&RaidOverviewRow>) -> Element {
                 }
             }
             span { class: "compare-name", title: "{r.name}", "{r.name}" }
+            {marks}
         }
     }
 }
@@ -290,6 +218,8 @@ pub(super) fn PlayerTable(
     b: CompareSideData,
     metric: Metric,
     labels: (String, String),
+    /// Who recorded each pull
+    loggers: (String, String),
     european: bool,
     on_focus: EventHandler<(String, String)>,
 ) -> Element {
@@ -321,18 +251,27 @@ pub(super) fn PlayerTable(
         )
     };
     let (total_a, total_b) = (total(&a), total(&b));
+    let (count_a, count_b) = (headcount(&a), headcount(&b));
+    // The players' own crits, where the metric has them
+    let crits = |r: Option<&RaidOverviewRow>| r.and_then(|r| metric.crits(r));
+    let has_crits = metric.crits(&RaidOverviewRow::default()).is_some();
+    let foot_span = 1 + usize::from(mixed) + if has_crits { 4 } else { 0 };
     rsx! {
         div { class: "pull-history-table-wrap",
             table { class: "pull-history-table compare-table",
                 thead {
                     tr {
                         th { "Player" }
-                        th { class: "compare-num", "{labels.0}" }
-                        th { class: "compare-num", "{labels.1}" }
+                        th { class: "compare-num compare-A", span { class: "compare-swatch" } "{labels.0}" }
+                        th { class: "compare-change", title: change_title(&labels), "Change" }
+                        th { class: "compare-num compare-B", span { class: "compare-swatch" } "{labels.1}" }
                         if mixed {
                             th { "Player" }
                         }
-                        th { class: "compare-num", "Change" }
+                        if has_crits {
+                            {crit_heads(&labels)}
+                        }
+                        th { class: "compare-drill-col" }
                     }
                 }
                 tbody {
@@ -341,6 +280,8 @@ pub(super) fn PlayerTable(
                             key: "{i}",
                             // A paired row opens the two players against each other
                             class: if x.is_some() && y.is_some() { "compare-open" },
+                            // The players who logged the pulls stand out
+                            class: if x.is_some_and(|r| r.name == loggers.0) || y.is_some_and(|r| r.name == loggers.1) { "compare-focus-row" },
                             title: if x.is_some() && y.is_some() { "Compare these two players" },
                             onclick: {
                                 let pair = x.zip(*y).map(|(x, y)| (x.name.clone(), y.name.clone()));
@@ -350,27 +291,49 @@ pub(super) fn PlayerTable(
                                     }
                                 }
                             },
-                            td { {player_cell(*x)} }
+                            // One name for both pulls carries both skulls
+                            td {
+                                {player_cell_with(*x, rsx! {
+                                    {logger_mark(*x, &if mixed { vec![&loggers.0] } else { vec![&loggers.0, &loggers.1] })}
+                                    {death_mark(&a, *x, "A", &labels.0)}
+                                    if !mixed {
+                                        {death_mark(&b, *y, "B", &labels.1)}
+                                    }
+                                })}
+                            }
                             td { class: "num", {cell(value(*x), european)} }
+                            {change_cell(value(*x), value(*y), lower, european)}
                             td { class: "num", {cell(value(*y), european)} }
                             if mixed {
-                                td { {player_cell(*y)} }
+                                td {
+                                    {player_cell_with(*y, rsx! {
+                                        {logger_mark(*y, &[&loggers.1])}
+                                        {death_mark(&b, *y, "B", &labels.1)}
+                                    })}
+                                }
                             }
-                            td { class: "num {change_opt(value(*x), value(*y), lower, european).1}",
-                                {change_opt(value(*x), value(*y), lower, european).0}
+                            if has_crits {
+                                {crit_cells(crits(*x), crits(*y))}
+                            }
+                            td { class: "compare-drill-col",
+                                // Kept but hidden on one-sided rows, so the column keeps its width
+                                i { class: if x.is_some() && y.is_some() { "fa-solid fa-chevron-right compare-drill" } else { "fa-solid fa-chevron-right compare-drill compare-drill-off" } }
                             }
                         }
                     }
                 }
                 tfoot {
                     tr { class: "compare-total",
-                        td { "Raid" }
-                        td { class: "num", {cell(total_a, european)} }
-                        td { class: "num", {cell(total_b, european)} }
-                        if mixed {
-                            td {}
+                        td { title: "{labels.0} / {labels.1}",
+                            "Raid"
+                            span { class: "text-muted", " · {both(count_a.0, count_b.0)} Players · {both(count_a.1, count_b.1)} Deaths" }
                         }
-                        td { class: "num {change_opt(total_a, total_b, lower, european).1}", {change_opt(total_a, total_b, lower, european).0} }
+                        td { class: "num", {cell(total_a, european)} }
+                        {change_cell(total_a, total_b, lower, european)}
+                        td { class: "num", {cell(total_b, european)} }
+                        // One cell under the second name, the crits and the chevron, never a
+                        // twin of the head's conditional cells
+                        td { colspan: "{foot_span}" }
                     }
                 }
             }

@@ -73,7 +73,9 @@ fn running(values: &[f64], bucket_secs: f64, metric: GroupMetric) -> Vec<f64> {
 fn chart_note(m: GroupMetric) -> &'static str {
     match m {
         GroupMetric::Damage => "DPS · Running Average",
+        GroupMetric::BossDamage => "Boss DPS · Running Average",
         GroupMetric::Healing => "EHPS · Running Average",
+        GroupMetric::HealingTaken => "EHTPS · Running Average",
         GroupMetric::DamageTaken => "DTPS · Running Average",
         GroupMetric::Threat => "Threat · Running Total",
     }

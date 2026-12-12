@@ -22,6 +22,9 @@ pub struct PlayerDeath {
     /// The local player dealt the killing blow (PvP only)
     #[serde(default)]
     pub local_kill: bool,
+    /// The killing blow's ability; filled where asked for (Compare)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub killed_by: Option<String>,
 }
 
 /// The final hit that killed a player.

@@ -79,6 +79,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
     let eu = props.european;
     let filter = props.filter;
     let opener = use_file_opener();
+    let compare = use_context::<crate::components::compare::CompareCtl>();
 
     let mut selected = use_signal(|| props.state.read().history.selected.clone());
     // Chart click → table narrowed to that pull or night; cleared with the boss
@@ -454,6 +455,17 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                                                 spawn(async move { api::open_url(&link).await });
                                                             },
                                                             i { class: "fa-solid fa-up-right-from-square" }
+                                                        }
+                                                    }
+                                                    if row.path.is_some() {
+                                                        button {
+                                                            class: "btn btn-xs btn-ghost",
+                                                            title: "Compare this pull with another",
+                                                            onclick: {
+                                                                let (filename, start_ms) = (row.filename.clone(), row.start_ms);
+                                                                move |_| compare.open_pull(filename.clone(), start_ms)
+                                                            },
+                                                            i { class: "fa-solid fa-code-compare" }
                                                         }
                                                     }
                                                     if let Some(path) = row.path.clone() {

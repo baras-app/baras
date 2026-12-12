@@ -36,12 +36,16 @@ pub struct CompareCandidates {
     pub is_dummy: bool,
 }
 
-/// A pull and where it falls among its log's pulls of the boss ("Pull 2 of 5")
+/// A pull and where it falls among the boss's pulls of its run, else of its
+/// log ("Pull 2 of 5")
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ComparePull {
     pub row: PullRow,
     pub number: u16,
     pub of: u16,
+    /// The raid night (run) it belongs to: equal on pulls of one night
+    #[serde(default)]
+    pub run: Option<u32>,
 }
 
 /// Every row numbered within its own log, by start time
@@ -56,22 +60,30 @@ pub fn number_pulls(rows: Vec<PullRow>) -> Vec<ComparePull> {
     let places: Vec<(u16, u16)> = rows.iter().map(place).collect();
     rows.into_iter()
         .zip(places)
-        .map(|(row, (number, of))| ComparePull { row, number, of })
+        .map(|(row, (number, of))| ComparePull {
+            row,
+            number,
+            of,
+            run: None,
+        })
         .collect()
 }
 
 /// Which part of each pull is compared
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum CompareCut {
+    #[default]
     WholePull,
-    /// Both sides end at the shorter pull's duration, or at `up_to` when that is earlier
-    SameLength {
-        up_to: Option<f32>,
-    },
-    /// Each side's own span of this phase (its first instance)
+    /// Both sides end at `secs`, or at the shorter pull's end when that is earlier
+    UpTo { secs: f32 },
+    /// Each side's own span of this phase's `instance`-th run (from 1)
     Phase {
         phase_id: String,
+        instance: i64,
+        /// Seconds into each run where both end, if before the shorter run's end
+        #[serde(default)]
+        up_to: Option<f32>,
     },
 }
 
@@ -81,16 +93,60 @@ pub struct CompareSideData {
     /// None when this side never reached the chosen phase
     pub window: Option<TimeRange>,
     pub players: Vec<RaidOverviewRow>,
-    /// Players' summed damage, effective healing and damage taken per second, over time
-    pub raid_damage: Vec<TimeSeriesPoint>,
-    pub raid_healing: Vec<TimeSeriesPoint>,
-    pub raid_taken: Vec<TimeSeriesPoint>,
+    /// Players' summed running totals
+    pub lines: CompareLines,
     pub taken_by_ability: Vec<AbilityBreakdown>,
+    /// Over the whole pull, not only the window
     pub deaths: Vec<PlayerDeath>,
-    /// Off-GCD and defensive presses, one row per player
+    /// Off-GCD presses and presses with a 30s+ cooldown, one row per player
     pub cooldowns: Vec<CastRow>,
     /// Casts of the bosses, one row per boss
     pub boss_casts: Vec<CastRow>,
+    /// The pull's boss challenges as stored, never cut to the window
+    #[serde(default)]
+    pub challenges: Vec<CompareChallenge>,
+}
+
+/// A boss challenge as stored: the pull's total and each occurrence, per player
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CompareChallenge {
+    pub name: String,
+    pub shows: ChallengeShows,
+    /// Neither more nor less is better: the change is not colored
+    pub neutral: bool,
+    pub total: Vec<ChallengeValue>,
+    pub occurrences: Vec<Vec<ChallengeValue>>,
+}
+
+/// What a challenge's definition shows, as the challenge overlay does; with
+/// both, the total leads
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ChallengeShows {
+    Total,
+    PerSecond,
+    TotalAndPerSecond,
+}
+
+/// One player's value on a challenge: the total, and its rate per second
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChallengeValue {
+    pub name: String,
+    pub value: f64,
+    pub per_second: Option<f64>,
+}
+
+/// Running totals over a window, one line per metric with a line: the
+/// point's `bucket_start_ms` is its pull time, the first is 0 at the window's
+/// start. Effective healing, as in EHPS.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompareLines {
+    pub damage: Vec<TimeSeriesPoint>,
+    pub boss_damage: Vec<TimeSeriesPoint>,
+    pub healing: Vec<TimeSeriesPoint>,
+    pub healing_taken: Vec<TimeSeriesPoint>,
+    pub taken: Vec<TimeSeriesPoint>,
+    pub threat: Vec<TimeSeriesPoint>,
 }
 
 /// One press on the Timeline tab; `time_secs` is pull time
@@ -109,12 +165,10 @@ pub struct CastMark {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ComparePlayerSide {
-    /// Per second over time: damage, effective healing, damage taken
-    pub damage: Vec<TimeSeriesPoint>,
-    pub healing: Vec<TimeSeriesPoint>,
-    pub taken: Vec<TimeSeriesPoint>,
+    pub lines: CompareLines,
     pub damage_abilities: Vec<AbilityBreakdown>,
     pub healing_abilities: Vec<AbilityBreakdown>,
+    pub healing_taken_abilities: Vec<AbilityBreakdown>,
     pub taken_abilities: Vec<AbilityBreakdown>,
     /// Every press, in order
     pub casts: Vec<CastMark>,
@@ -145,12 +199,6 @@ pub struct CompareData {
     pub b: CompareSideData,
 }
 
-impl Default for CompareCut {
-    fn default() -> Self {
-        Self::SameLength { up_to: None }
-    }
-}
-
 /// The window of each side for a cut. Never extends past that side's
 /// duration, so nothing after exit combat is counted.
 pub fn compare_windows(
@@ -161,14 +209,24 @@ pub fn compare_windows(
     let (da, db) = (a.duration_secs, b.duration_secs);
     match cut {
         CompareCut::WholePull => (Some(TimeRange::full(da)), Some(TimeRange::full(db))),
-        CompareCut::SameLength { up_to } => {
-            let end = da.min(db).min(up_to.unwrap_or(f32::MAX)).max(0.0);
+        CompareCut::UpTo { secs } => {
+            let end = da.min(db).min(*secs).max(0.0);
             (Some(TimeRange::full(end)), Some(TimeRange::full(end)))
         }
-        CompareCut::Phase { phase_id } => {
+        CompareCut::Phase {
+            phase_id,
+            instance,
+            up_to,
+        } => {
             let span = |t: &EncounterTimeline| {
-                let p = t.phases.iter().find(|p| &p.phase_id == phase_id)?;
-                let end = p.end_secs.min(t.duration_secs);
+                let p = t
+                    .phases
+                    .iter()
+                    .find(|p| &p.phase_id == phase_id && p.instance == *instance)?;
+                let end = p
+                    .end_secs
+                    .min(t.duration_secs)
+                    .min(p.start_secs + up_to.unwrap_or(f32::MAX));
                 (p.start_secs < end).then(|| TimeRange::new(p.start_secs, end))
             };
             (span(a), span(b))
@@ -186,9 +244,10 @@ pub enum PairedBy {
     Unpaired,
 }
 
-/// Rows of the player table: indexes into `a` and `b`. The same player
-/// first, then the same discipline (mirrors as one), then the same role;
-/// within a discipline or role the highest `rank` on each side go together.
+/// Rows of the player table: indexes into `a` and `b`. The same player in the
+/// same role first (a healer who came back as DPS is not their own pair), then
+/// the same discipline (mirrors as one), then the same role; within a
+/// discipline or role the highest `rank` on each side go together.
 pub fn pair_players(
     a: &[RaidOverviewRow],
     b: &[RaidOverviewRow],
@@ -210,7 +269,7 @@ pub fn pair_players(
         )
     };
     let role = |r: &RaidOverviewRow| r.role_icon.clone();
-    let name = |r: &RaidOverviewRow| Some(r.name.clone());
+    let name = |r: &RaidOverviewRow| Some(format!("{}|{}", r.name, r.role_icon.as_deref().unwrap_or_default()));
     let passes: [(&dyn Fn(&RaidOverviewRow) -> Option<String>, PairedBy); 3] = [
         (&name, PairedBy::Name),
         (&discipline, PairedBy::Discipline),
@@ -254,25 +313,10 @@ mod tests {
     }
 
     #[test]
-    fn same_length_cuts_both_at_shorter_pull() {
-        let (a, b) = compare_windows(
-            &CompareCut::SameLength { up_to: None },
-            &tl(342.0, &[]),
-            &tl(428.0, &[]),
-        );
-        assert_eq!((a.unwrap().end, b.unwrap().end), (342.0, 342.0));
-    }
-
-    #[test]
-    fn up_to_moves_cut_earlier_but_never_past_shorter_pull() {
-        let c = |u| {
-            compare_windows(
-                &CompareCut::SameLength { up_to: Some(u) },
-                &tl(342.0, &[]),
-                &tl(428.0, &[]),
-            )
-        };
-        assert_eq!(c(60.0).1.unwrap().end, 60.0);
+    fn up_to_cuts_both_at_the_mark_but_never_past_the_shorter_pull() {
+        let c = |secs| compare_windows(&CompareCut::UpTo { secs }, &tl(342.0, &[]), &tl(428.0, &[]));
+        let (a, b) = c(60.0);
+        assert_eq!((a.unwrap().end, b.unwrap().end), (60.0, 60.0));
         assert_eq!(c(900.0).1.unwrap().end, 342.0);
     }
 
@@ -283,12 +327,30 @@ mod tests {
     }
 
     #[test]
+    fn up_to_in_a_phase_cuts_both_runs_the_same_time_in() {
+        let a = tl(342.0, &[("kephess", 150.0, 262.0)]);
+        let b = tl(428.0, &[("kephess", 138.0, 228.0)]);
+        let cut = |up_to| CompareCut::Phase {
+            phase_id: "kephess".into(),
+            instance: 1,
+            up_to: Some(up_to),
+        };
+        let (wa, wb) = compare_windows(&cut(60.0), &a, &b);
+        assert_eq!((wa.unwrap().start, wa.unwrap().end), (150.0, 210.0));
+        assert_eq!((wb.unwrap().start, wb.unwrap().end), (138.0, 198.0));
+        // Never past a run's own end
+        assert_eq!(compare_windows(&cut(500.0), &a, &b).1.unwrap().end, 228.0);
+    }
+
+    #[test]
     fn phase_uses_each_sides_own_span() {
         let a = tl(342.0, &[("kephess", 150.0, 262.0)]);
         let b = tl(428.0, &[("kephess", 138.0, 228.0)]);
         let (wa, wb) = compare_windows(
             &CompareCut::Phase {
                 phase_id: "kephess".into(),
+                instance: 1,
+                up_to: None,
             },
             &a,
             &b,
@@ -304,6 +366,8 @@ mod tests {
         let (wa, wb) = compare_windows(
             &CompareCut::Phase {
                 phase_id: "burn".into(),
+                instance: 1,
+                up_to: None,
             },
             &a,
             &b,
@@ -312,9 +376,35 @@ mod tests {
     }
 
     #[test]
+    fn phase_picks_the_asked_instance_on_each_side() {
+        let mut a = tl(300.0, &[("add", 30.0, 60.0), ("add", 120.0, 150.0)]);
+        a.phases[1].instance = 2;
+        let b = tl(300.0, &[("add", 40.0, 70.0)]);
+        let (wa, wb) = compare_windows(
+            &CompareCut::Phase {
+                phase_id: "add".into(),
+                instance: 2,
+                up_to: None,
+            },
+            &a,
+            &b,
+        );
+        assert_eq!(wa.unwrap().start, 120.0);
+        assert!(wb.is_none());
+    }
+
+    #[test]
     fn phase_end_is_clamped_to_duration() {
         let a = tl(100.0, &[("p", 80.0, 130.0)]);
-        let (wa, _) = compare_windows(&CompareCut::Phase { phase_id: "p".into() }, &a, &a);
+        let (wa, _) = compare_windows(
+            &CompareCut::Phase {
+                phase_id: "p".into(),
+                instance: 1,
+                up_to: None,
+            },
+            &a,
+            &a,
+        );
         assert_eq!(wa.unwrap().end, 100.0);
     }
 
@@ -351,6 +441,21 @@ mod tests {
         assert!(rows.contains(&("Vexa".into(), "Vexa".into(), PairedBy::Name)));
         assert!(rows.contains(&("Korrin".into(), "Halcyon".into(), PairedBy::Discipline)));
         assert_eq!(rows.len(), 2);
+    }
+
+    #[test]
+    fn same_name_in_another_role_pairs_by_role_instead() {
+        let a = [
+            player("Vexa", "Seer", "healer", 5.0),
+            player("Korrin", "Corruption", "healer", 6.0),
+        ];
+        let b = [
+            player("Vexa", "Balance", "dps", 30.0),
+            player("Halcyon", "Medicine", "healer", 7.0),
+        ];
+        let rows = names(&a, &b);
+        assert!(!rows.iter().any(|(x, y, _)| x == "Vexa" && y == "Vexa"));
+        assert!(rows.iter().any(|(x, y, _)| x != "Vexa" && y == "Halcyon"));
     }
 
     #[test]

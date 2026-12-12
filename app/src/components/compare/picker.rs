@@ -1,15 +1,16 @@
 //! Fields of the Compare pop-up's two header lines: the line that identifies
-//! a pull, the list the second pull is picked from, and the player field.
+//! a pull, the field each side's pull is picked in, and the player field.
 
 use dioxus::prelude::*;
 
 use baras_types::formatting::format_duration;
 use baras_types::history::PullRow;
-use baras_types::{ComparePull, RaidOverviewRow};
+use baras_types::{CompareCandidates, CompareFilter, ComparePull, RaidOverviewRow};
 
 use super::numbers::player_cell;
+use super::pick_list::PickList;
 use crate::components::class_icons::get_class_icon;
-use crate::components::history::short_ts;
+use crate::components::history::{day_label, day_of};
 
 fn result(r: &PullRow) -> String {
     match (r.success, r.boss_hp_pct) {
@@ -19,17 +20,28 @@ fn result(r: &PullRow) -> String {
     }
 }
 
-/// Result, length, which pull of its session, when, and who logged it
+/// "Fri Dec 11" for an ISO time; the year when it is not this one
+pub(super) fn day(ts: &str) -> String {
+    day_of(ts).map(day_label).unwrap_or_default()
+}
+
+/// Who logged it, result, length, which pull of its night, and the day with
+/// the run's tags: the same on every row
 #[component]
 pub(super) fn PullLine(pull: ComparePull) -> Element {
     let row = &pull.row;
     let icon = row.discipline_icon.as_deref().and_then(get_class_icon);
+    let place = if pull.run.is_some() {
+        "Pulls of this boss that night"
+    } else {
+        "Pulls of this boss in the same log"
+    };
+    let when = std::iter::once(day(&row.timestamp))
+        .chain(row.tags.iter().cloned())
+        .collect::<Vec<_>>()
+        .join(" · ");
     rsx! {
         span { class: "compare-pull-line",
-            span { class: if row.success { "compare-kill" }, "{result(row)}" }
-            span { class: "compare-pull-length", "{format_duration(row.duration_seconds)}" }
-            span { title: "Pulls of this boss in the same log", "Pull {pull.number} of {pull.of}" }
-            span { "{short_ts(&row.timestamp)}" }
             span { class: "compare-named",
                 if let Some(asset) = icon {
                     img {
@@ -41,45 +53,48 @@ pub(super) fn PullLine(pull: ComparePull) -> Element {
                 }
                 span { class: "compare-name", title: "Logged by {row.character}", "{row.character}" }
             }
+            span { class: if row.success { "compare-kill" }, "{result(row)}" }
+            span { class: "compare-pull-length", "{format_duration(row.duration_seconds)}" }
+            span { title: place, "Pull {pull.number} of {pull.of}" }
+            span { class: "compare-pull-when", title: "{when}", "{when}" }
         }
     }
 }
 
+/// One side's pull: the pull shown, opening the list it is picked from
 #[component]
 pub(super) fn PullPicker(
     current: ComparePull,
-    others: Vec<ComparePull>,
+    candidates: CompareCandidates,
+    /// The other side's pull: listed, never pickable
+    other: ComparePull,
+    /// List the opened character's own bests
+    show_mine: bool,
+    filter: Signal<CompareFilter>,
     on_pick: EventHandler<ComparePull>,
 ) -> Element {
     let mut open = use_signal(|| false);
-    let key = |p: &ComparePull| (p.row.filename.clone(), p.row.start_ms);
-    let current_key = key(&current);
     rsx! {
         div { class: "compare-pick",
             button {
                 class: "compare-pick-btn",
-                title: "Pull to compare with",
+                title: "Pull to compare",
                 onclick: move |_| open.toggle(),
-                PullLine { pull: current }
+                PullLine { pull: current.clone() }
                 i { class: "fa-solid fa-chevron-down" }
             }
             if open() {
                 div { class: "compare-pick-backdrop", onclick: move |_| open.set(false) }
-                div { class: "compare-pick-list",
-                    for p in others {
-                        button {
-                            key: "{p.row.filename}|{p.row.start_ms}",
-                            class: if key(&p) == current_key { "compare-pick-row active" } else { "compare-pick-row" },
-                            onclick: {
-                                let p = p.clone();
-                                move |_| {
-                                    open.set(false);
-                                    on_pick.call(p.clone());
-                                }
-                            },
-                            PullLine { pull: p.clone() }
-                        }
-                    }
+                PickList {
+                    current,
+                    candidates,
+                    other,
+                    show_mine,
+                    filter,
+                    on_pick: move |p| {
+                        open.set(false);
+                        on_pick.call(p);
+                    },
                 }
             }
         }

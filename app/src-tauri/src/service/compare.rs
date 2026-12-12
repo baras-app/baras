@@ -1,19 +1,21 @@
-//! Compare: the second log of a comparison, parsed by the worker into
-//! `data/compare/` and queried through its own `QueryContext`.
+//! Compare: a side's log when it is not the open one, parsed by the worker
+//! into `data/compare/{a|b}/` and queried through that side's `QueryContext`.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 use baras_core::EncounterSummary;
+use baras_core::encounter::summary::ChallengePlayerSummary;
 use baras_core::history::{DUMMY_GROUP, start_ms_of};
 use baras_core::query::{
     DataTab, EncounterTimeline, GroupMetric, GroupTimeSeries, QueryContext, QueryContextGuard, TimeRange,
     TimeSeriesPoint,
 };
-use baras_types::history::{PullFilter, discipline_mirror};
+use baras_types::history::{PullFilter, challenge_is_neutral, discipline_mirror};
 use baras_types::{
-    CompareCandidates, CompareCut, CompareData, ComparePlayerSide, ComparePlayers, ComparePull, CompareReplay,
-    CompareSide, CompareSideData, ReplayEntityKind, compare_windows, number_pulls,
+    ChallengeShows, ChallengeValue, CompareCandidates, CompareChallenge, CompareCut, CompareData, CompareLines,
+    ComparePlayerSide, ComparePlayers, ComparePull, CompareReplay, CompareSide, CompareSideData, PlayerDeath,
+    ReplayEntityKind, compare_windows, number_pulls,
 };
 use tauri::Manager;
 use tracing::warn;
@@ -23,7 +25,7 @@ use super::handler::{apply_replay_icons, discipline_map, enrich_overview};
 use super::history;
 use crate::state::{MutexExt, SharedState};
 
-/// The log behind side B when it is not the open session
+/// The log behind one side when it is not the open session
 pub struct CompareLog {
     pub log: PathBuf,
     pub dir: PathBuf,
@@ -54,47 +56,119 @@ fn next_subdir(root: &Path) -> std::io::Result<PathBuf> {
     Ok(dir)
 }
 
-/// Forget the compare log. Its files go with the next parse or data-dir clear.
+/// Give `to` the parse files of `from`: hard links where the disk allows (no
+/// copy, and each side can remove its own), else copies
+fn share_files(from: &Path, to: &Path) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(from)?.flatten() {
+        let target = to.join(entry.file_name());
+        if std::fs::hard_link(entry.path(), &target).is_err() {
+            std::fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
+}
+
+/// Which side of a comparison: index into the per-side compare state
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Side {
+    A = 0,
+    B = 1,
+}
+
+impl Side {
+    fn other(self) -> Self {
+        match self {
+            Side::A => Side::B,
+            Side::B => Side::A,
+        }
+    }
+
+    fn dir_name(self) -> &'static str {
+        match self {
+            Side::A => "a",
+            Side::B => "b",
+        }
+    }
+}
+
+/// Forget one side's compare log and release its parquet
+async fn clear_side(shared: &SharedState, side: Side) {
+    shared.compare_logs[side as usize].locked().take();
+    shared.compare_query_contexts[side as usize].clear().await;
+}
+
+/// Forget both compare logs. Their files go with the next parse or data-dir clear.
 pub async fn clear_compare_log(shared: &SharedState) {
     shared.compare_epoch.fetch_add(1, Ordering::SeqCst);
-    shared.compare_log.locked().take();
-    shared.compare_query_context.clear().await;
+    for side in [Side::A, Side::B] {
+        clear_side(shared, side).await;
+    }
 }
 
 impl ServiceHandle {
-    /// Parse `log` into the compare dir unless it is already the loaded compare log
-    pub async fn ensure_compare_log(&self, log: &Path) -> Result<(), String> {
+    /// Parse `log` into the side's compare dir unless it is already that side's log.
+    /// Each side keeps its own files, so one side's next log never pulls the
+    /// other's away; a log the other side already parsed is shared, not parsed again.
+    async fn ensure_compare_log(&self, side: Side, log: &Path) -> Result<(), String> {
         // One parse at a time: a second request waits, then finds the log loaded
         let _parsing = self.shared.compare_parse.lock().await;
-        if self.shared.compare_log.locked().as_ref().is_some_and(|c| c.log == log) {
+        let slot = &self.shared.compare_logs[side as usize];
+        if slot.locked().as_ref().is_some_and(|c| c.log == log) {
             return Ok(());
         }
         // Release the old parquet before its directory is removed
-        clear_compare_log(&self.shared).await;
+        clear_side(&self.shared, side).await;
         let epoch = self.shared.compare_epoch.load(Ordering::SeqCst);
-        let root = baras_core::storage::compare_dir().map_err(|e| e.to_string())?;
-        let dir = next_subdir(&root).map_err(|e| e.to_string())?;
-        let definitions_dir = self
-            .app_handle
-            .path()
-            .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
-            .ok();
-        let output = history::run_worker(log, "compare", &dir, definitions_dir.as_deref()).await?;
+        let root = baras_core::storage::compare_dir()
+            .map(|d| d.join(side.dir_name()))
+            .map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+        let mut dir = next_subdir(&root).map_err(|e| e.to_string())?;
+        let parsed = self.shared.compare_logs[side.other() as usize]
+            .locked()
+            .as_ref()
+            .filter(|c| c.log == log)
+            .map(|c| (c.dir.clone(), c.encounters.clone()));
+        let shared = match parsed {
+            Some((from, encounters)) => match share_files(&from, &dir) {
+                Ok(()) => Some(encounters),
+                Err(e) => {
+                    warn!(error = %e, "Failed to share the other side's compare parse");
+                    // A fresh dir: the worker never writes over a partial share
+                    dir = next_subdir(&root).map_err(|e| e.to_string())?;
+                    None
+                }
+            },
+            None => None,
+        };
+        let encounters = match shared {
+            Some(encounters) => encounters,
+            None => {
+                let definitions_dir = self
+                    .app_handle
+                    .path()
+                    .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
+                    .ok();
+                history::run_worker(log, "compare", &dir, definitions_dir.as_deref())
+                    .await?
+                    .encounters
+            }
+        };
         // The open log changed meanwhile and took the data dir with it
         if self.shared.compare_epoch.load(Ordering::SeqCst) != epoch {
             return Err("Compare log was closed".into());
         }
-        *self.shared.compare_log.locked() = Some(CompareLog {
+        *slot.locked() = Some(CompareLog {
             log: log.to_path_buf(),
             dir,
-            encounters: output.encounters,
+            encounters,
         });
         Ok(())
     }
 }
 
-/// Raid DPS chart resolution
-const BUCKET_MS: i64 = 5000;
+/// Seconds between points of the Over Time charts, in ms
+const BUCKET_MS: i64 = 2000;
 
 /// One side located: its parquet, the context that serves it, its summary
 struct Located<'a> {
@@ -176,14 +250,45 @@ impl ServiceHandle {
                 (r.filename.as_str(), r.start_ms) == (a.filename.as_str(), a.start_ms)
             };
             let mut numbered = number_pulls(all);
+            // Raid nights: a pull in one is numbered among the boss's pulls of that night
+            let run_keys = if is_dummy {
+                Vec::new()
+            } else {
+                index.run_keys(&catalog, &meta)
+            };
+            for p in &mut numbered {
+                p.run = run_keys
+                    .iter()
+                    .position(|keys| keys.iter().any(|(f, ms)| *f == p.row.filename && *ms == p.row.start_ms))
+                    .map(|i| i as u32);
+            }
+            let places: Vec<Option<(u16, u16)>> = numbered
+                .iter()
+                .map(|p| {
+                    let run = p.run?;
+                    let night = numbered.iter().filter(|o| o.run == Some(run));
+                    Some((
+                        night.clone().filter(|o| o.row.timestamp <= p.row.timestamp).count() as u16,
+                        night.count() as u16,
+                    ))
+                })
+                .collect();
+            for (p, place) in numbered.iter_mut().zip(places) {
+                if let Some((number, of)) = place {
+                    (p.number, p.of) = (number, of);
+                }
+            }
             let mut me = numbered.iter().find(|p| same(&p.row)).cloned().unwrap_or(ComparePull {
                 row: a.clone(),
                 number: 1,
                 of: 1,
+                run: None,
             });
             // Index rows carry no path: `pulls` fills it per log. The open log's
             // own path is exact, so side A matches the session byte for byte
             a.path = open_path.or_else(|| me.row.path.clone());
+            // Run tags are only on the rows `pulls` returns
+            a.tags = std::mem::take(&mut me.row.tags);
             me.row = a.clone();
             numbered.retain(|p| {
                 p.row.is_compare_candidate_for(&a)
@@ -199,9 +304,9 @@ impl ServiceHandle {
         .ok_or_else(|| "Pull not found in history".to_string())
     }
 
-    /// Side A must be in the open log; side B is served from the open log
-    /// too, or from the compare log parsed on demand.
-    async fn locate(&self, side: &CompareSide, is_a: bool) -> Result<Located<'_>, String> {
+    /// A side is served from the open log when its pull is there, else from
+    /// its own compare log, parsed on demand.
+    async fn locate(&self, side: &CompareSide, which: Side) -> Result<Located<'_>, String> {
         let log = Path::new(&side.log);
         let in_session = {
             let session_guard = self.shared.session.read().await;
@@ -223,12 +328,12 @@ impl ServiceHandle {
                 None => None,
             }
         };
+        let from_session = in_session.is_some();
         let (dir, summary) = match in_session {
             Some((dir, summaries)) => (dir, find_pull(&summaries, side.start_ms).cloned()),
-            None if is_a => return Err("Pull A is not in the open log".into()),
             None => {
-                self.ensure_compare_log(log).await?;
-                let store = self.shared.compare_log.locked();
+                self.ensure_compare_log(which, log).await?;
+                let store = self.shared.compare_logs[which as usize].locked();
                 let compare = store.as_ref().ok_or("Compare log was closed")?;
                 (
                     compare.dir.clone(),
@@ -241,11 +346,12 @@ impl ServiceHandle {
         if !parquet.exists() {
             return Err(format!("Encounter file not found: {parquet:?}"));
         }
-        // B always uses the second context, so both sides stay registered at once
-        let ctx = if is_a {
+        // A in the open log keeps the session's context; every other case has its
+        // side's own, so both sides stay registered at once
+        let ctx = if which == Side::A && from_session {
             &self.shared.query_context
         } else {
-            &self.shared.compare_query_context
+            &self.shared.compare_query_contexts[which as usize]
         };
         Ok(Located { ctx, parquet, summary })
     }
@@ -254,11 +360,11 @@ impl ServiceHandle {
         let load = |label: &'static str| {
             move |e: String| {
                 warn!(error = %e, side = label, "Compare failed to load a pull");
-                format!("Failed to load pull {label}")
+                format!("Failed to load pull {label}: {e}")
             }
         };
-        let la = self.locate(&a, true).await.map_err(load("A"))?;
-        let lb = self.locate(&b, false).await.map_err(load("B"))?;
+        let la = self.locate(&a, Side::A).await.map_err(load("A"))?;
+        let lb = self.locate(&b, Side::B).await.map_err(load("B"))?;
         let ga = la.ctx.register_parquet(&la.parquet).await.map_err(load("A"))?;
         let gb = lb.ctx.register_parquet(&lb.parquet).await.map_err(load("B"))?;
         let ta = ga.query().encounter_timeline().await.map_err(load("A"))?;
@@ -285,11 +391,11 @@ impl ServiceHandle {
         let load = |label: &'static str| {
             move |e: String| {
                 warn!(error = %e, side = label, "Compare failed to load a player");
-                format!("Failed to load player {label}")
+                format!("Failed to load player {label}: {e}")
             }
         };
-        let la = self.locate(&a, true).await.map_err(load("A"))?;
-        let lb = self.locate(&b, false).await.map_err(load("B"))?;
+        let la = self.locate(&a, Side::A).await.map_err(load("A"))?;
+        let lb = self.locate(&b, Side::B).await.map_err(load("B"))?;
         let ga = la.ctx.register_parquet(&la.parquet).await.map_err(load("A"))?;
         let gb = lb.ctx.register_parquet(&lb.parquet).await.map_err(load("B"))?;
         let ta = ga.query().encounter_timeline().await.map_err(load("A"))?;
@@ -309,11 +415,11 @@ impl ServiceHandle {
         let load = |label: &'static str| {
             move |e: String| {
                 warn!(error = %e, side = label, "Compare failed to load a replay");
-                format!("Failed to load the replay of pull {label}")
+                format!("Failed to load the replay of pull {label}: {e}")
             }
         };
-        let la = self.locate(&a, true).await.map_err(load("A"))?;
-        let lb = self.locate(&b, false).await.map_err(load("B"))?;
+        let la = self.locate(&a, Side::A).await.map_err(load("A"))?;
+        let lb = self.locate(&b, Side::B).await.map_err(load("B"))?;
         let (ra, rb) = {
             let ga = la.ctx.register_parquet(&la.parquet).await.map_err(load("A"))?;
             let gb = lb.ctx.register_parquet(&lb.parquet).await.map_err(load("B"))?;
@@ -356,6 +462,30 @@ impl ServiceHandle {
     }
 }
 
+/// Running totals of every metric with a line over `w`: the players summed,
+/// or only `player`
+async fn running_lines(
+    q: &baras_core::query::EncounterQuery<'_>,
+    w: &TimeRange,
+    player: Option<&str>,
+) -> Result<CompareLines, String> {
+    let line = async |metric| {
+        let mut group = q.group_over_time(BUCKET_MS, metric, Some(w)).await?;
+        if let Some(name) = player {
+            group.series.retain(|(n, _)| n == name);
+        }
+        Ok::<_, String>(raid_running(&group, w))
+    };
+    Ok(CompareLines {
+        damage: line(GroupMetric::Damage).await?,
+        boss_damage: line(GroupMetric::BossDamage).await?,
+        healing: line(GroupMetric::Healing).await?,
+        healing_taken: line(GroupMetric::HealingTaken).await?,
+        taken: line(GroupMetric::DamageTaken).await?,
+        threat: line(GroupMetric::Threat).await?,
+    })
+}
+
 /// Everything the player view shows for one side, over its window only
 async fn player_data(
     guard: &QueryContextGuard<'_>,
@@ -367,54 +497,45 @@ async fn player_data(
     };
     let secs = Some(w.end - w.start);
     let q = guard.query();
-    let mut lines = Vec::with_capacity(3);
-    let mut tables = Vec::with_capacity(3);
-    for (metric, tab) in [
-        (GroupMetric::Damage, DataTab::Damage),
-        (GroupMetric::Healing, DataTab::Healing),
-        (GroupMetric::DamageTaken, DataTab::DamageTaken),
-    ] {
-        let mut group = q.group_over_time(BUCKET_MS, metric, Some(&w)).await?;
-        group.series.retain(|(n, _)| n == name);
-        lines.push(raid_per_second(&group, &w));
-        tables.push(
-            q.query_breakdown(tab, Some(name), None, Some(&w), None, None, secs)
-                .await?,
-        );
-    }
-    let casts = q.query_player_casts(name, &w).await?;
-    let (Ok([damage, healing, taken]), Ok([damage_abilities, healing_abilities, taken_abilities])) =
-        (<[_; 3]>::try_from(lines), <[_; 3]>::try_from(tables))
-    else {
-        return Err("Failed to build the player numbers".into());
+    let abilities = async |tab| {
+        q.query_breakdown(tab, Some(name), None, Some(&w), None, None, secs)
+            .await
     };
     Ok(ComparePlayerSide {
-        damage,
-        healing,
-        taken,
-        damage_abilities,
-        healing_abilities,
-        taken_abilities,
-        casts,
+        lines: running_lines(&q, &w, Some(name)).await?,
+        damage_abilities: abilities(DataTab::Damage).await?,
+        healing_abilities: abilities(DataTab::Healing).await?,
+        healing_taken_abilities: abilities(DataTab::HealingTaken).await?,
+        taken_abilities: abilities(DataTab::DamageTaken).await?,
+        casts: q.query_player_casts(name, &w).await?,
     })
 }
 
-/// Players' summed value per bucket as a per-second raid line. A bucket the
-/// window only partly covers is divided by the covered time, and dropped
-/// when under half is covered, so the line never dives at a cut.
-fn raid_per_second(group: &GroupTimeSeries, w: &TimeRange) -> Vec<TimeSeriesPoint> {
+/// Players' summed value as a running total: 0 at the window's start, then
+/// one point at each bucket's end (the last at the window's end). The chart
+/// reads the running rate and the lead between the pulls off it.
+fn raid_running(group: &GroupTimeSeries, w: &TimeRange) -> Vec<TimeSeriesPoint> {
     let buckets = group.series.iter().map(|(_, v)| v.len()).max().unwrap_or(0);
     let len = group.bucket_secs.max(1.0);
-    (0..buckets)
-        .filter_map(|i| {
-            let start = group.start_secs + i as f64 * len;
-            let covered = (start + len).min(w.end as f64) - start.max(w.start as f64);
-            (covered >= len / 2.0).then(|| TimeSeriesPoint {
-                bucket_start_ms: (start * 1000.0) as i64,
-                total_value: group.series.iter().filter_map(|(_, v)| v.get(i)).sum::<f64>() / covered,
-            })
-        })
-        .collect()
+    let point = |secs: f64, total: f64| TimeSeriesPoint {
+        bucket_start_ms: (secs * 1000.0).round() as i64,
+        total_value: total,
+    };
+    let mut total = 0.0;
+    let mut out = vec![point(w.start as f64, 0.0)];
+    for i in 0..buckets {
+        total += group.series.iter().filter_map(|(_, v)| v.get(i)).sum::<f64>();
+        let end = (group.start_secs + (i + 1) as f64 * len).min(w.end as f64);
+        out.push(point(end, total));
+    }
+    out
+}
+
+/// Deaths inside the pull's combat: run-back deaths and the grace after exit
+/// combat are not part of it
+fn in_pull(mut deaths: Vec<PlayerDeath>, duration_secs: f32) -> Vec<PlayerDeath> {
+    deaths.retain(|d| (0.0..=duration_secs).contains(&d.death_time_secs));
+    deaths
 }
 
 /// Everything the Numbers tab shows for one side, over its window only
@@ -424,33 +545,38 @@ async fn side_data(
     window: Option<TimeRange>,
     summary: &EncounterSummary,
 ) -> Result<CompareSideData, String> {
+    let q = guard.query();
+    // The whole pull's deaths: the strips draw the whole pull, dimmed outside the window
+    let mut deaths = in_pull(q.query_player_deaths(false).await?, timeline.duration_secs);
     let Some(w) = window else {
         return Ok(CompareSideData {
             timeline,
             window,
             players: Vec::new(),
-            raid_damage: Vec::new(),
-            raid_healing: Vec::new(),
-            raid_taken: Vec::new(),
+            lines: CompareLines::default(),
             taken_by_ability: Vec::new(),
-            deaths: Vec::new(),
+            deaths,
             cooldowns: Vec::new(),
             boss_casts: Vec::new(),
+            challenges: challenges_of(summary),
         });
     };
+    // What killed each player inside the window: the recap's killing blow
+    for d in deaths
+        .iter_mut()
+        .filter(|d| (w.start..=w.end).contains(&d.death_time_secs))
+    {
+        d.killed_by = q
+            .query_death_recap(&d.name, d.death_time_secs)
+            .await
+            .ok()
+            .and_then(|r| r.killing_blow)
+            .map(|k| k.ability_name);
+    }
     let secs = Some(w.end - w.start);
-    let q = guard.query();
     let mut players = q.query_raid_overview(Some(&w), secs, false).await?;
     enrich_overview(&mut players, &discipline_map(summary));
-    let mut lines = Vec::with_capacity(3);
-    for metric in [GroupMetric::Damage, GroupMetric::Healing, GroupMetric::DamageTaken] {
-        lines.push(raid_per_second(
-            &q.group_over_time(BUCKET_MS, metric, Some(&w)).await?,
-            &w,
-        ));
-    }
-    let [raid_damage, raid_healing, raid_taken]: [Vec<TimeSeriesPoint>; 3] =
-        lines.try_into().map_err(|_| "Failed to build the raid lines")?;
+    let lines = running_lines(&q, &w, None).await?;
     let taken_by_ability = q
         .query_breakdown(
             DataTab::DamageTaken,
@@ -463,20 +589,47 @@ async fn side_data(
         )
         .await?;
     let (cooldowns, boss_casts) = q.query_compare_casts(&w).await?;
-    let mut deaths = q.query_player_deaths(false).await?;
-    deaths.retain(|d| d.death_time_secs >= w.start && d.death_time_secs <= w.end);
     Ok(CompareSideData {
         timeline,
         window,
         players,
-        raid_damage,
-        raid_healing,
-        raid_taken,
+        lines,
         taken_by_ability,
         deaths,
         cooldowns,
         boss_casts,
+        challenges: challenges_of(summary),
     })
+}
+
+/// The summary's challenges with what their definitions show, as the
+/// challenge overlay does
+fn challenges_of(summary: &EncounterSummary) -> Vec<CompareChallenge> {
+    let values = |players: &[ChallengePlayerSummary]| {
+        players
+            .iter()
+            .map(|p| ChallengeValue {
+                name: p.name.clone(),
+                value: p.value as f64,
+                per_second: p.per_second.map(f64::from),
+            })
+            .collect()
+    };
+    summary
+        .challenges
+        .iter()
+        .map(|c| CompareChallenge {
+            name: c.name.clone(),
+            neutral: challenge_is_neutral(&c.metric),
+            shows: match (c.columns.contains("Total"), c.columns.contains("PerSecond")) {
+                (true, true) => ChallengeShows::TotalAndPerSecond,
+                (false, true) => ChallengeShows::PerSecond,
+                _ => ChallengeShows::Total,
+            },
+            total: values(&c.by_player),
+            occurrences: c.occurrences.iter().map(|o| values(&o.by_player)).collect(),
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -495,6 +648,90 @@ mod tests {
         assert_eq!(std::fs::read_dir(&second).unwrap().count(), 0);
         let _ = std::fs::remove_dir_all(&root);
     }
+
+    #[test]
+    fn shared_parse_outlives_the_side_it_came_from() {
+        let root = std::env::temp_dir().join(format!("baras_compare_share_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (a, b) = (root.join("a"), root.join("b"));
+        std::fs::create_dir_all(&a).unwrap();
+        let from = next_subdir(&a).unwrap();
+        std::fs::write(from.join("0001.parquet"), b"x").unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        let to = next_subdir(&b).unwrap();
+        share_files(&from, &to).unwrap();
+        // A moves on to another log: B keeps its files
+        next_subdir(&a).unwrap();
+        assert_eq!(std::fs::read(to.join("0001.parquet")).unwrap(), b"x");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn deaths_after_the_pull_ended_are_dropped() {
+        let death = |t: f32| PlayerDeath {
+            name: "Vexa".into(),
+            death_time_secs: t,
+            revive_time_secs: None,
+            faction: None,
+            is_local: false,
+            local_kill: false,
+            killed_by: None,
+        };
+        let kept = in_pull(vec![death(-2.0), death(0.0), death(90.0), death(95.0)], 90.0);
+        let times: Vec<f32> = kept.iter().map(|d| d.death_time_secs).collect();
+        assert_eq!(times, vec![0.0, 90.0]);
+    }
+
+    #[test]
+    fn damage_taken_has_no_better_direction() {
+        let summary = EncounterSummary {
+            challenges: vec![baras_core::encounter::summary::ChallengeSummary {
+                name: "Expulsion".into(),
+                metric: "DamageTaken".into(),
+                total_value: 10,
+                event_count: 1,
+                duration_secs: 10.0,
+                per_second: None,
+                by_player: vec![],
+                columns: "TotalOnly".into(),
+                color: None,
+                occurrences: vec![],
+                personal_best: true,
+            }],
+            ..Default::default()
+        };
+        assert!(challenges_of(&summary)[0].neutral);
+    }
+
+    #[test]
+    fn a_total_and_rate_challenge_keeps_both() {
+        let summary = EncounterSummary {
+            challenges: vec![baras_core::encounter::summary::ChallengeSummary {
+                name: "Burn".into(),
+                metric: "Damage".into(),
+                total_value: 1000,
+                event_count: 10,
+                duration_secs: 10.0,
+                per_second: Some(100.0),
+                by_player: vec![ChallengePlayerSummary {
+                    entity_id: 7,
+                    name: "Vexa".into(),
+                    value: 1000,
+                    percent: 100.0,
+                    per_second: Some(100.0),
+                }],
+                columns: "TotalPerSecond".into(),
+                color: None,
+                occurrences: vec![],
+                personal_best: true,
+            }],
+            ..Default::default()
+        };
+        let c = &challenges_of(&summary)[0];
+        assert_eq!(c.shows, ChallengeShows::TotalAndPerSecond);
+        assert!(!c.neutral);
+        assert_eq!((c.total[0].value, c.total[0].per_second), (1000.0, Some(100.0)));
+    }
 }
 
 #[cfg(test)]
@@ -502,30 +739,14 @@ mod raid_line_tests {
     use super::*;
 
     #[test]
-    fn raid_line_sums_players_and_divides_by_bucket_length() {
+    fn running_total_starts_at_zero_and_ends_on_the_window() {
         let group = GroupTimeSeries {
             start_secs: 10.0,
             bucket_secs: 5.0,
-            series: vec![("A".into(), vec![50.0, 100.0]), ("B".into(), vec![25.0])],
+            series: vec![("A".into(), vec![50.0, 30.0]), ("B".into(), vec![25.0])],
         };
-        let line = raid_per_second(&group, &TimeRange { start: 10.0, end: 20.0 });
-        assert_eq!(line.len(), 2);
-        assert_eq!((line[0].bucket_start_ms, line[0].total_value), (10_000, 15.0));
-        assert_eq!((line[1].bucket_start_ms, line[1].total_value), (15_000, 20.0));
-    }
-
-    #[test]
-    fn a_partly_covered_last_bucket_is_scaled_or_dropped_never_a_dive() {
-        let group = GroupTimeSeries {
-            start_secs: 10.0,
-            bucket_secs: 5.0,
-            series: vec![("A".into(), vec![50.0, 30.0])],
-        };
-        // 3 of 5 seconds covered: 30 over 3 seconds
-        let line = raid_per_second(&group, &TimeRange { start: 10.0, end: 18.0 });
-        assert_eq!(line.iter().map(|p| p.total_value).collect::<Vec<_>>(), vec![10.0, 10.0]);
-        // 2 of 5 seconds covered: too little to trust
-        let line = raid_per_second(&group, &TimeRange { start: 10.0, end: 17.0 });
-        assert_eq!(line.iter().map(|p| p.total_value).collect::<Vec<_>>(), vec![10.0]);
+        let line = raid_running(&group, &TimeRange { start: 10.0, end: 18.0 });
+        let got: Vec<(i64, f64)> = line.iter().map(|p| (p.bucket_start_ms, p.total_value)).collect();
+        assert_eq!(got, vec![(10_000, 0.0), (15_000, 75.0), (18_000, 105.0)]);
     }
 }

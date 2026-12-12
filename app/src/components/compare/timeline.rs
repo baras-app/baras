@@ -1,5 +1,5 @@
-//! Timelines of the Compare pop-up. Raid: boss casts, then one row per paired
-//! player with their cooldown presses. Player: the two rotations, press by press.
+//! Cooldowns timeline of the Compare pop-up: boss casts, then one row per
+//! paired player with their cooldown presses.
 
 use dioxus::prelude::*;
 
@@ -7,8 +7,11 @@ use baras_types::formatting::format_duration_f32;
 use baras_types::{CastMark, CastRow, CompareSideData, pair_players};
 
 use super::Shown;
-use super::numbers::player_cell;
+use super::metric::Metric;
+use super::navigator::tick_style;
+use super::numbers::{logger_mark, player_cell_with};
 use crate::components::ability_icon::AbilityIcon;
+use crate::components::mirror_names::{display_id, display_name};
 
 const ICON_PX: u32 = 18;
 
@@ -35,61 +38,7 @@ fn axis(span: f32) -> Element {
             div { class: "compare-tl-label" }
             div { class: "compare-tl-tracks compare-tl-axis",
                 for i in 0..=ticks {
-                    span { key: "{i}", style: "left: {i as f32 * step / span * 100.0}%", {format_duration_f32(i as f32 * step)} }
-                }
-            }
-        }
-    }
-}
-
-/// Seconds of the fight on one row of the rotation
-const ROW_SECS: f32 = 30.0;
-/// Seconds between gridlines on a row
-const GRID_SECS: f32 = 5.0;
-const GCD_PX: u32 = 24;
-const WEAVE_PX: u32 = 16;
-
-/// One side's presses that fall on a row: GCD presses on the line, weaves raised above it
-fn strip(letter: &'static str, marks: &[CastMark], start: f32, from: f32) -> Element {
-    let on_row = marks
-        .iter()
-        .filter(move |m| (from..from + ROW_SECS).contains(&(m.time_secs - start)));
-    rsx! {
-        div { class: "compare-rot-strip compare-{letter}",
-            for (i, m) in on_row.enumerate() {
-                span {
-                    key: "{i}",
-                    class: if m.off_gcd { "compare-rot-press compare-rot-weave" } else { "compare-rot-press" },
-                    title: "{m.ability_name} · {format_duration_f32(m.time_secs - start)}",
-                    style: "left: {(m.time_secs - start - from) / ROW_SECS * 100.0}%",
-                    AbilityIcon { ability_id: m.ability_id, size: if m.off_gcd { WEAVE_PX } else { GCD_PX } }
-                }
-            }
-        }
-    }
-}
-
-/// Both players' presses in order, the first above the second, wrapped into
-/// rows of `ROW_SECS` so every press keeps its icon
-#[component]
-pub(super) fn Rotation(
-    a: Vec<CastMark>,
-    b: Vec<CastMark>,
-    start_a: f32,
-    len_a: f32,
-    start_b: f32,
-    len_b: f32,
-) -> Element {
-    let rows = (len_a.max(len_b) / ROW_SECS).ceil().max(1.0) as u32;
-    rsx! {
-        div { class: "compare-rot", style: "--compare-grid: {GRID_SECS / ROW_SECS * 100.0}%;",
-            for k in 0..rows {
-                div { key: "{k}", class: "compare-rot-row",
-                    span { class: "compare-rot-time", {format_duration_f32(k as f32 * ROW_SECS)} }
-                    div { class: "compare-rot-strips",
-                        {strip("A", &a, start_a, k as f32 * ROW_SECS)}
-                        {strip("B", &b, start_b, k as f32 * ROW_SECS)}
-                    }
+                    span { key: "{i}", style: tick_style(i as f32 * step / span * 100.0), {format_duration_f32(i as f32 * step)} }
                 }
             }
         }
@@ -104,9 +53,9 @@ fn track(letter: &'static str, marks: &[CastMark], start: f32, span: f32) -> Ele
                 span {
                     key: "{i}",
                     class: "compare-tl-mark",
-                    title: "{m.ability_name} · {format_duration_f32(m.time_secs - start)}",
+                    title: "{display_name(m.ability_id, &m.ability_name)} · {format_duration_f32(m.time_secs - start)}",
                     style: "left: {(m.time_secs - start) / span * 100.0}%",
-                    AbilityIcon { ability_id: m.ability_id, size: ICON_PX }
+                    AbilityIcon { ability_id: display_id(m.ability_id), size: ICON_PX }
                 }
             }
         }
@@ -119,7 +68,15 @@ fn marks_of<'a>(rows: &'a [CastRow], name: Option<&str>) -> &'a [CastMark] {
 }
 
 #[component]
-pub(super) fn Timeline(a: Shown, b: Shown, on_focus: EventHandler<(String, String)>) -> Element {
+pub(super) fn Timeline(
+    a: Shown,
+    b: Shown,
+    /// Who recorded each pull
+    loggers: (String, String),
+    /// Ranks the pairs, as in the players table
+    metric: Metric,
+    on_focus: EventHandler<(String, String)>,
+) -> Element {
     let (a, b) = (a.data, b.data);
     let ((start_a, len_a), (start_b, len_b)) = (window_of(&a), window_of(&b));
     let span = len_a.max(len_b).max(1.0);
@@ -130,8 +87,8 @@ pub(super) fn Timeline(a: Shown, b: Shown, on_focus: EventHandler<(String, Strin
             bosses.push(&r.name);
         }
     }
-    // The same pairs as the Numbers table, highest DPS first
-    let pairs = pair_players(&a.players, &b.players, |r| r.dps);
+    // The same pairs as the players table
+    let pairs = pair_players(&a.players, &b.players, |r| metric.of(r));
     rsx! {
         // One gridline per axis tick
         div { class: "compare-tl", style: "--compare-grid: {tick_step(span) / span * 100.0}%;",
@@ -161,10 +118,15 @@ pub(super) fn Timeline(a: Shown, b: Shown, on_focus: EventHandler<(String, Strin
                                 }
                             }
                         },
-                        {player_cell(x.map(|i| &a.players[i]))}
                         // The second name only when B's player is someone else
                         if x.map(|i| &a.players[i].name) != y.map(|j| &b.players[j].name) {
-                            {player_cell(y.map(|j| &b.players[j]))}
+                            {player_cell_with(x.map(|i| &a.players[i]), logger_mark(x.map(|i| &a.players[i]), &[&loggers.0]))}
+                            {player_cell_with(y.map(|j| &b.players[j]), logger_mark(y.map(|j| &b.players[j]), &[&loggers.1]))}
+                        } else {
+                            {player_cell_with(x.map(|i| &a.players[i]), logger_mark(x.map(|i| &a.players[i]), &[&loggers.0, &loggers.1]))}
+                        }
+                        if x.is_some() && y.is_some() {
+                            i { class: "fa-solid fa-chevron-right compare-drill" }
                         }
                     }
                     div { class: "compare-tl-tracks",
