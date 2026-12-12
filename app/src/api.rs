@@ -1548,13 +1548,33 @@ pub async fn query_parsely_ttk_ratings() -> std::collections::HashMap<u64, baras
         .collect()
 }
 
-/// Puts a boss pull's summary card on the clipboard ("image", "text") or saves
-/// it ("file"); Ok(false) when the save dialog was cancelled.
-pub async fn copy_encounter_summary(encounter_idx: u32, output: &str, percentiles: bool) -> Result<bool, String> {
+/// Which summary card to share
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum SummaryKind {
+    Group,
+    /// The local player's own numbers
+    Personal,
+    /// One challenge by its position on the encounter; `occurrence` picks one window
+    Challenge {
+        index: usize,
+        occurrence: Option<usize>,
+    },
+}
+
+/// Puts a summary card on the clipboard ("image", "text") or saves it
+/// ("file"); Ok(false) when the save dialog was cancelled.
+pub async fn copy_encounter_summary(
+    encounter_idx: u32,
+    card: SummaryKind,
+    output: &str,
+    percentiles: bool,
+) -> Result<bool, String> {
     let obj = js_sys::Object::new();
     js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
-    js_set(&obj, "percentiles", &to_js(&percentiles));
+    js_set(&obj, "card", &to_js(&card));
     js_set(&obj, "output", &JsValue::from_str(output));
+    js_set(&obj, "percentiles", &to_js(&percentiles));
     Ok(try_invoke("copy_encounter_summary", obj.into())
         .await?
         .as_bool()

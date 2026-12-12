@@ -2,7 +2,7 @@
 
 use std::sync::Mutex;
 
-use baras_overlay::summary_card::{group_text, render_group};
+use baras_overlay::summary_card::Card;
 use serde::Deserialize;
 use tauri::State;
 
@@ -33,20 +33,47 @@ pub enum SummaryOutput {
     File,
 }
 
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum SummaryKind {
+    Group,
+    /// The local player's own numbers
+    Personal,
+    /// One challenge by its position on the encounter; `occurrence` picks one window
+    Challenge {
+        index: usize,
+        occurrence: Option<usize>,
+    },
+}
+
 /// `Ok(false)` when the save dialog was cancelled.
 #[tauri::command]
 pub async fn copy_encounter_summary(
     app: tauri::AppHandle,
     handle: State<'_, ServiceHandle>,
     encounter_idx: u32,
+    card: SummaryKind,
     output: SummaryOutput,
     percentiles: bool,
 ) -> Result<bool, String> {
-    let card = handle.summary_card(encounter_idx, percentiles).await?;
+    let card = match card {
+        SummaryKind::Group => Card::Group(handle.summary_card(encounter_idx, percentiles).await?),
+        SummaryKind::Personal => {
+            let player = handle.local_player_name().await?;
+            let card = handle.summary_card(encounter_idx, percentiles).await?;
+            if !card.players.iter().any(|p| p.name == player) {
+                return Err("You were not in this pull".to_string());
+            }
+            Card::Personal(card, player)
+        }
+        SummaryKind::Challenge { index, occurrence } => {
+            Card::Challenge(handle.challenge_card(encounter_idx, index, occurrence).await?)
+        }
+    };
     tauri::async_runtime::spawn_blocking(move || match output {
-        SummaryOutput::Text => with_clipboard(|c| c.set_text(group_text(&card))).map(|()| true),
+        SummaryOutput::Text => with_clipboard(|c| c.set_text(card.text())).map(|()| true),
         SummaryOutput::Image => {
-            let image = render_group(&card);
+            let image = card.render();
             with_clipboard(|c| {
                 c.set_image(arboard::ImageData {
                     width: image.width as usize,
@@ -60,12 +87,11 @@ pub async fn copy_encounter_summary(
             use tauri_plugin_dialog::DialogExt;
 
             let mut name: String = card
-                .boss
+                .title()
                 .chars()
                 .filter(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '_' | '-'))
                 .collect();
-            let secs = card.duration_secs.max(0);
-            name.push_str(&format!(" {}m{:02}s.png", secs / 60, secs % 60));
+            name.push_str(".png");
             let Some(path) = app
                 .dialog()
                 .file()
@@ -76,7 +102,7 @@ pub async fn copy_encounter_summary(
                 return Ok(false);
             };
             let path = path.into_path().map_err(|e| e.to_string())?;
-            let image = render_group(&card);
+            let image = card.render();
             let png = baras_overlay::utils::encode_png(image.width, image.height, image.rgba)?;
             std::fs::write(path, png).map_err(|e| e.to_string())?;
             Ok(true)

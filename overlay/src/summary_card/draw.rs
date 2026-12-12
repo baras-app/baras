@@ -9,7 +9,6 @@ use crate::renderer::Renderer;
 
 /// Rendered at 2x so the card stays sharp when Discord scales it.
 const SCALE: f32 = 2.0;
-pub(super) const WIDTH: f32 = 640.0;
 pub(super) const PAD: f32 = 18.0;
 
 const fn rgb(hex: u32) -> [u8; 3] {
@@ -48,15 +47,23 @@ pub(super) struct Canvas {
     buf: Vec<u8>,
     w: u32,
     h: u32,
+    /// Logical width
+    pub(super) width: f32,
 }
 
 impl Canvas {
-    pub(super) fn new(height: f32) -> Self {
-        let (w, h) = ((WIDTH * SCALE) as u32, (height * SCALE).ceil() as u32);
+    pub(super) fn new(width: f32, height: f32) -> Self {
+        let (w, h) = ((width * SCALE) as u32, (height * SCALE).ceil() as u32);
         let renderer = Renderer::new();
         let mut buf = Renderer::create_buffer(w, h);
         renderer.clear(&mut buf, w, h, color(BACKGROUND, 255));
-        Self { renderer, buf, w, h }
+        Self {
+            renderer,
+            buf,
+            w,
+            h,
+            width,
+        }
     }
 
     pub(super) fn finish(self) -> CardImage {
@@ -119,6 +126,20 @@ impl Canvas {
             self.w as f32,
             SCALE,
             color(c, 255),
+        );
+    }
+
+    /// Translucent block, for the share bars behind challenge rows.
+    pub(super) fn tint(&mut self, x: f32, y: f32, w: f32, h: f32, c: [u8; 3], alpha: u8) {
+        self.renderer.fill_rect(
+            &mut self.buf,
+            self.w,
+            self.h,
+            x * SCALE,
+            y * SCALE,
+            w * SCALE,
+            h * SCALE,
+            color(c, alpha),
         );
     }
 
@@ -189,7 +210,7 @@ impl Canvas {
 
     /// Boss with its outcome, subtitle and time; returns the y below the header rule.
     pub(super) fn header(&mut self, card: &SummaryCard) -> f32 {
-        let right = WIDTH - PAD;
+        let right = self.width - PAD;
         let kill = matches!(card.outcome, Outcome::Kill);
         let time = baras_types::formatting::format_duration_u64(card.duration_secs.max(0) as u64);
         let mut time_right = right;
@@ -222,7 +243,7 @@ impl Canvas {
         if let Outcome::Wipe(bosses) = &card.outcome
             && !bosses.is_empty()
         {
-            let line = self.health_line(bosses, card.european, WIDTH - 2.0 * PAD);
+            let line = self.health_line(bosses, card.european, self.width - 2.0 * PAD);
             self.text(&line, PAD, 71.0, 12.0, MUTED, false);
             bottom = 84.0;
         }
@@ -251,7 +272,7 @@ impl Canvas {
     /// Rule, left text and the app name; `top` is where the rule goes.
     pub(super) fn footer(&mut self, top: f32, left: &str) {
         self.rule(top, RULE);
-        let name_left = self.text_right("BARAS", WIDTH - PAD, top + 20.0, 11.0, DIM, true);
+        let name_left = self.text_right("BARAS", self.width - PAD, top + 20.0, 11.0, DIM, true);
         let left = self.truncate(left, 11.0, false, name_left - PAD - 12.0);
         self.text(&left, PAD, top + 20.0, 11.0, MUTED, false);
     }

@@ -37,6 +37,7 @@ mod sync;
 mod usage_tab;
 mod view_tabs;
 
+use copy_summary::CopySummaryBar;
 use ctx::{ExplorerCtx, LoadState, use_explorer_ctx};
 use detailed_view::detailed_view;
 use dummy_view::{DummyParseView, dummy_target};
@@ -82,6 +83,13 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
         ..
     } = ctx;
 
+    let state = ctx.state;
+    let share_idx = selected_encounter().filter(|&idx| {
+        ctx.encounters
+            .read()
+            .iter()
+            .any(|e| e.encounter_id == idx as u64 && e.boss_name.is_some() && !e.partial)
+    });
     // A memo, so this component's own filter and sort writes to the shared state don't re-render it
     let shared = props.state;
     let eu = *use_memo(move || shared.read().european_number_format).read();
@@ -109,6 +117,10 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                                 on_range_change: move |new_range: TimeRange| {
                                     time_range.set(new_range);
                                 },
+                                // Finished boss pulls can be shared as a card
+                                if let Some(encounter_idx) = share_idx {
+                                    CopySummaryBar { encounter_idx, state }
+                                }
                                 {fullscreen_button(overview_fullscreen)}
                             }
                         }

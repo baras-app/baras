@@ -3,7 +3,7 @@
 //! Run with: cargo run -p baras-overlay --example summary_card -- <out_dir>
 
 use baras_overlay::Role;
-use baras_overlay::summary_card::{CardPlayer, Outcome, SummaryCard, group_text, render_group};
+use baras_overlay::summary_card::{Card, CardPlayer, ChallengeCard, ChallengePlayer, Outcome, SummaryCard};
 use baras_overlay::utils::encode_png;
 
 #[allow(clippy::too_many_arguments)]
@@ -196,14 +196,69 @@ fn samples() -> Vec<(&'static str, SummaryCard)> {
     ]
 }
 
+fn challenge() -> ChallengeCard {
+    let players: Vec<ChallengePlayer> = raid()
+        .into_iter()
+        .map(|p| ChallengePlayer {
+            name: p.name,
+            icon: p.icon,
+            value: (p.dps * 47.0) as i64,
+            per_second: Some(p.dps as f32),
+            percent: (p.dps / 1_831.32) as f32,
+        })
+        .collect();
+    ChallengeCard {
+        name: "Burn Phase (2 of 3)".to_string(),
+        context: "Dread Master Brontes · 8 Player Master".to_string(),
+        footer: "Dec 11, 2026 · Kill 5:42".to_string(),
+        total: players.iter().map(|p| p.value).sum(),
+        per_second: Some(183_132.0),
+        duration_secs: 47.0,
+        show_total: true,
+        show_per_second: true,
+        show_percent: true,
+        color: None,
+        players,
+        european: false,
+    }
+}
+
 fn main() {
     let out_dir = std::env::args().nth(1).expect("usage: summary_card <out_dir>");
     std::fs::create_dir_all(&out_dir).expect("create output directory");
-    for (name, card) in samples() {
-        if matches!(name, "kill" | "multi_boss_wipe") {
-            println!("{}\n", group_text(&card));
+    let mut cards: Vec<(&str, Card)> = samples()
+        .into_iter()
+        .map(|(name, card)| (name, Card::Group(card)))
+        .collect();
+    cards.push(("personal", Card::Personal(card(raid()), "Veyra".to_string())));
+    cards.push(("personal_healer", Card::Personal(card(raid()), "Maro".to_string())));
+    cards.push((
+        "personal_wipe",
+        Card::Personal(
+            SummaryCard {
+                outcome: Outcome::Wipe(vec![("Dread Master Brontes".to_string(), 12.4)]),
+                ..card(raid())
+            },
+            "Bracken".to_string(),
+        ),
+    ));
+    cards.push(("challenge", Card::Challenge(challenge())));
+    cards.push((
+        "challenge_total_only",
+        Card::Challenge(ChallengeCard {
+            name: "Orb Damage".to_string(),
+            per_second: None,
+            show_per_second: false,
+            show_percent: false,
+            color: Some([0xc0, 0xa0, 0xdc]),
+            ..challenge()
+        }),
+    ));
+    for (name, card) in cards {
+        if matches!(name, "kill" | "personal" | "challenge") {
+            println!("{}\n", card.text());
         }
-        let image = render_group(&card);
+        let image = card.render();
         let png = encode_png(image.width, image.height, image.rgba).expect("encode PNG");
         let path = format!("{out_dir}/{name}.png");
         std::fs::write(&path, png).expect("write PNG");

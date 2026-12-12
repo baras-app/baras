@@ -4,7 +4,6 @@ use dioxus::prelude::*;
 use std::collections::HashMap;
 
 use super::challenge_card::ChallengeCard;
-use super::copy_summary::CopySummaryMenu;
 use super::ctx::{ExplorerCtx, repaint_with};
 use crate::api::{NpcHealthRow, PlayerDeath, PvpFaction, RaidOverviewRow, TimeRange};
 use crate::components::encounter_types::ChallengeSummary;
@@ -130,19 +129,7 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                    }
                                }
                            } else {
-                               // Finished boss pulls can be shared as a summary card
-                               let summary_idx = nav.filter(|&idx| {
-                                   encounters
-                                       .read()
-                                       .iter()
-                                       .any(|e| e.encounter_id == idx as u64 && e.boss_name.is_some() && !e.partial)
-                               });
                                rsx! {
-                                   if let Some(encounter_idx) = summary_idx {
-                                       div { class: "flex justify-end",
-                                           CopySummaryMenu { encounter_idx, state }
-                                       }
-                                   }
                                    OverviewTable {
                                        rows: table_data.rows.clone(),
                                        percentiles: percentiles.read().1.players.clone(),
@@ -382,12 +369,13 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                                    " Challenges"
                                                }
                                                div { class: "challenge-cards",
-                                                   for challenge in challenges.iter() {
+                                                   for (index, challenge) in challenges.iter().enumerate() {
                                                        ChallengeCard {
                                                            key: "{shown_encounter().unwrap_or_default()}-{challenge.name}",
                                                            challenge: challenge.clone(),
                                                            player_icons: player_icons.clone(),
                                                            eu,
+                                                           share: shown_encounter().map(|idx| (idx, index)),
                                                        }
                                                    }
                                                }

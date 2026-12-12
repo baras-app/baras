@@ -1,9 +1,10 @@
 //! Group card: the whole raid, one row per player.
 
-use super::draw::{BADGE_W, Canvas, DIM, FOOTER_H, MUTED, PAD, ROW_RULE, TEXT, WIDTH, header_height};
+use super::draw::{BADGE_W, Canvas, DIM, FOOTER_H, MUTED, PAD, ROW_RULE, TEXT, header_height};
 use super::{CardImage, SummaryCard};
 use crate::class_icons::{Role, get_discipline_icon};
 
+const WIDTH: f32 = 640.0;
 const COLUMNS_H: f32 = 26.0;
 const ROW_H: f32 = 26.0;
 const ICON: f32 = 20.0;
@@ -16,10 +17,10 @@ const DPS_RIGHT: f32 = BOSS_RIGHT - 70.0 - BADGE_W;
 const NAME_X: f32 = PAD + ICON + 8.0;
 const NAME_MAX: f32 = DPS_RIGHT - 64.0 - NAME_X;
 
-pub fn render_group(card: &SummaryCard) -> CardImage {
+pub(super) fn render_group(card: &SummaryCard) -> CardImage {
     let players = card.sorted_players();
     let header_h = header_height(card);
-    let mut canvas = Canvas::new(header_h + COLUMNS_H + ROW_H * players.len() as f32 + FOOTER_H);
+    let mut canvas = Canvas::new(WIDTH, header_h + COLUMNS_H + ROW_H * players.len() as f32 + FOOTER_H);
 
     let mut y = canvas.header(card);
     canvas.text("PLAYER", PAD, y + 17.0, 11.0, MUTED, true);
