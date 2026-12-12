@@ -334,10 +334,10 @@ pub fn SettingsPanel(
             // Outside the scrolling content, so the section and the overlay being
             // edited stay in view
             div { class: "settings-top-tabs",
-                TabButton { label: "Overlays", active: section() == SettingsSection::Overlays, onclick: move |_| section.set(SettingsSection::Overlays) }
-                TabButton { label: "Profiles", active: section() == SettingsSection::Profiles, onclick: move |_| section.set(SettingsSection::Profiles) }
-                TabButton { label: "Global", active: section() == SettingsSection::Global, onclick: move |_| section.set(SettingsSection::Global) }
-                TabButton { label: "Contents", active: section() == SettingsSection::Contents, onclick: move |_| section.set(SettingsSection::Contents) }
+                TabButton { label: "Overlays", icon: "fa-solid fa-gear", active: section() == SettingsSection::Overlays, onclick: move |_| section.set(SettingsSection::Overlays) }
+                TabButton { label: "Profiles", icon: "fa-solid fa-user", active: section() == SettingsSection::Profiles, onclick: move |_| section.set(SettingsSection::Profiles) }
+                TabButton { label: "Global", icon: "fa-solid fa-globe", active: section() == SettingsSection::Global, onclick: move |_| section.set(SettingsSection::Global) }
+                TabButton { label: "Contents", icon: "fa-solid fa-file-lines", active: section() == SettingsSection::Contents, onclick: move |_| section.set(SettingsSection::Contents) }
             }
             if showing_overlays {
                 div { class: "setting-row overlay-select-row",

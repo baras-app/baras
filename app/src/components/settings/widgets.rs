@@ -12,11 +12,17 @@ use crate::types::Color;
 use crate::utils::{color_to_hex, parse_hex_color};
 
 #[component]
-pub(super) fn TabButton(label: &'static str, active: bool, onclick: EventHandler<()>) -> Element {
+pub(super) fn TabButton(
+    label: &'static str,
+    active: bool,
+    onclick: EventHandler<()>,
+    #[props(default)] icon: Option<&'static str>,
+) -> Element {
     rsx! {
         button {
             class: if active { "tab-btn active" } else { "tab-btn" },
             onclick: move |_| onclick.call(()),
+            if let Some(icon) = icon { i { class: "{icon}" } }
             "{label}"
         }
     }
