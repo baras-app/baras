@@ -1,15 +1,16 @@
 //! A priority block's own audio: its bars are silent, the block cues for them
 //!
-//! The block counts down to its turn (its soonest bar) with the longest countdown among its bars,
-//! in that bar's voice, and plays the global block sound at the longest audio offset among them
-//! (at the turn without one). Only bars with audio on count. It cues once per turn: a cast from the
-//! pool or the turn slipping well past the one cued arms it again, once a full cue fits.
+//! The block counts down to its turn (its soonest bar) with the global block countdown and plays
+//! the global block sound at the turn. It only speaks when one of its bars has audio on, in the
+//! voice of the soonest of those. It cues once per turn: a cast from the pool or the turn slipping
+//! well past the one cued arms it again, once a full cue fits.
 
 use std::collections::HashMap;
 
 use chrono::{Duration, NaiveDateTime};
 
 use super::active::{countdown_due, secs_until};
+use super::countdown_turn::CountdownOwner;
 use super::{ActiveTimer, FiredAlert, TimerKey, TimerManager};
 
 /// A turn later than the one cued by more than two boss GCDs is a new turn, not a slip
@@ -45,6 +46,15 @@ impl BlockCue {
         cue
     }
 
+    pub(super) fn is_block(&self, id: u8) -> bool {
+        self.id == id
+    }
+
+    /// Stay quiet for the rest of this turn's countdown
+    pub(super) fn skip_countdown(&mut self) {
+        self.countdown_announced = [true; 10];
+    }
+
     fn arm(&mut self) {
         self.cued_turn = None;
         self.rearm = false;
@@ -58,18 +68,8 @@ struct BlockAudio<'a> {
     /// The soonest bar: the block's turn
     turn: NaiveDateTime,
     key: &'a TimerKey,
-    countdown_start: u8,
-    voice: &'a str,
-    offset: u8,
-    /// Any bar with audio on
-    sound: bool,
-}
-
-impl BlockAudio<'_> {
-    /// Seconds before the turn its first cue plays
-    fn lead(&self) -> f32 {
-        self.countdown_start.max(self.offset) as f32
-    }
+    /// The soonest bar with audio on; a block without one is silent
+    voice: Option<(NaiveDateTime, &'a str)>,
 }
 
 fn block_audio(timers: &HashMap<TimerKey, ActiveTimer>, id: u8) -> Option<BlockAudio<'_>> {
@@ -78,23 +78,14 @@ fn block_audio(timers: &HashMap<TimerKey, ActiveTimer>, id: u8) -> Option<BlockA
         let a = audio.get_or_insert(BlockAudio {
             turn: t.shown_end(),
             key,
-            countdown_start: 0,
-            voice: &t.countdown_voice,
-            offset: 0,
-            sound: false,
+            voice: None,
         });
         if t.shown_end() < a.turn {
             a.turn = t.shown_end();
             a.key = key;
         }
-        if !t.audio_enabled || t.role_hidden {
-            continue;
-        }
-        a.sound = true;
-        a.offset = a.offset.max(t.audio_offset);
-        if t.countdown_start > a.countdown_start {
-            a.countdown_start = t.countdown_start;
-            a.voice = &t.countdown_voice;
+        if t.audio_enabled && !t.role_hidden && a.voice.is_none_or(|(end, _)| t.shown_end() < end) {
+            a.voice = Some((t.shown_end(), &t.countdown_voice));
         }
     }
     audio
@@ -127,40 +118,58 @@ impl TimerManager {
             {
                 cue.rearm = true;
             }
-            if cue.rearm && secs_until(audio.turn, now) > audio.lead() {
+            if cue.rearm && secs_until(audio.turn, now) > self.display.block_countdown as f32 {
                 cue.arm();
             }
         }
     }
 
-    /// The blocks' countdown numbers due at `now`, as (name, seconds, voice)
-    pub(super) fn block_countdowns(&mut self, now: NaiveDateTime) -> Vec<(String, u8, String)> {
+    /// A bar of block `id` was cast just before the block's turn: whether the block's sound is
+    /// still owed, which plays it now
+    pub(super) fn take_block_sound(&mut self, id: u8, cast_bar_audio: bool) -> bool {
+        let voiced = cast_bar_audio || block_audio(&self.active_timers, id).is_some_and(|a| a.voice.is_some());
+        let Some(cue) = self.block_cues.iter_mut().find(|c| c.id == id) else {
+            return false;
+        };
+        let owed = voiced && !cue.sound_fired;
+        cue.sound_fired |= owed;
+        owed
+    }
+
+    /// The blocks' countdown numbers due at `now`: the block, its turn, and (name, seconds, voice)
+    pub(super) fn block_countdowns(
+        &mut self,
+        now: NaiveDateTime,
+    ) -> Vec<(CountdownOwner, NaiveDateTime, (String, u8, String))> {
         let mut out = Vec::new();
         for cue in &mut self.block_cues {
             let Some(audio) = block_audio(&self.active_timers, cue.id) else {
                 continue;
             };
+            let Some((_, voice)) = audio.voice else {
+                continue;
+            };
             let remaining = secs_until(audio.turn, now);
-            if let Some(secs) = countdown_due(&mut cue.countdown_announced, audio.countdown_start, remaining) {
+            if let Some(secs) = countdown_due(&mut cue.countdown_announced, self.display.block_countdown, remaining) {
                 cue.cued_turn.get_or_insert(audio.turn);
                 out.push((
-                    self.active_timers[audio.key].name.clone(),
-                    secs,
-                    audio.voice.to_string(),
+                    CountdownOwner::Block(cue.id),
+                    audio.turn,
+                    (self.active_timers[audio.key].name.clone(), secs, voice.to_string()),
                 ));
             }
         }
         out
     }
 
-    /// The blocks' sounds due at `now`: the global block sound at the longest offset, or at the turn
+    /// The blocks' sounds due at `now`: the global block sound, at the turn
     pub(super) fn block_sounds(&mut self, now: NaiveDateTime) -> Vec<FiredAlert> {
         let mut out = Vec::new();
         for cue in &mut self.block_cues {
             let Some(audio) = block_audio(&self.active_timers, cue.id) else {
                 continue;
             };
-            if !audio.sound || cue.sound_fired || secs_until(audio.turn, now) > audio.offset as f32 {
+            if audio.voice.is_none() || cue.sound_fired || secs_until(audio.turn, now) > 0.0 {
                 continue;
             }
             cue.sound_fired = true;

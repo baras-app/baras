@@ -17,6 +17,8 @@ use crate::dsl::{BossEncounterDefinition, EntityDefinition};
 use crate::game_data::{Difficulty, Discipline, Role};
 use crate::signal_processor::{GameSignal, SignalHandler};
 
+use super::active::secs_until;
+use super::countdown_turn::CountdownOwner;
 use super::matching::{is_definition_active, is_definition_active_with_snapshot, matches_source_target_filters};
 use super::reactive::{Forecast, ReactiveTracker};
 use super::signal_handlers;
@@ -100,6 +102,7 @@ pub struct TimerManager {
     last_block: u8,
     /// The audio of each block on show
     pub(super) block_cues: Vec<super::block_cue::BlockCue>,
+    countdown_turn: super::countdown_turn::CountdownTurn,
 
     /// How model-driven bars are shown; read when a bar starts
     pub(super) display: baras_types::TimerDisplay,
@@ -223,6 +226,7 @@ impl TimerManager {
             blocks: Vec::new(),
             last_block: 0,
             block_cues: Vec::new(),
+            countdown_turn: Default::default(),
             // raw until the app sets the user's choice (tests and tools build managers directly)
             display: baras_types::TimerDisplay {
                 smooth_model_bars: false,
@@ -712,18 +716,44 @@ impl TimerManager {
             return Vec::new();
         };
         // a bar in a block is silent: its block counts down for it
-        let mut countdowns: Vec<_> = self
+        let mut due: Vec<_> = self
             .active_timers
-            .values_mut()
-            .filter(|timer| !timer.role_hidden && timer.audio_enabled && !timer.is_dropped() && timer.block == 0)
-            .filter_map(|timer| {
+            .iter_mut()
+            .filter(|(_, timer)| !timer.role_hidden && timer.audio_enabled && !timer.is_dropped() && timer.block == 0)
+            .filter_map(|(key, timer)| {
                 let remaining = timer.shown_remaining_secs(interp_time);
-                timer
-                    .check_countdown(remaining)
-                    .map(|secs| (timer.name.clone(), secs, timer.countdown_voice.clone()))
+                let secs = timer.check_countdown(remaining)?;
+                Some((
+                    CountdownOwner::Bar(key.clone()),
+                    timer.shown_end(),
+                    (timer.name.clone(), secs, timer.countdown_voice.clone()),
+                ))
             })
             .collect();
-        countdowns.extend(self.block_countdowns(interp_time));
+        due.extend(self.block_countdowns(interp_time));
+        // One countdown at a time. Starting together, a block goes first, then the soonest bar
+        due.sort_by_key(|(owner, end, _)| (matches!(owner, CountdownOwner::Bar(_)), *end));
+        let mut countdowns = Vec::new();
+        for (owner, _, number) in due {
+            if self.countdown_turn.admit(&owner, number.1, interp_time) {
+                countdowns.push(number);
+                continue;
+            }
+            // turned away: it stays out of this run instead of joining in halfway
+            match owner {
+                CountdownOwner::Bar(key) => {
+                    if let Some(timer) = self.active_timers.get_mut(&key) {
+                        timer.countdown_announced = [true; 10];
+                        timer.countdown_skipped = true;
+                    }
+                }
+                CountdownOwner::Block(id) => {
+                    if let Some(cue) = self.block_cues.iter_mut().find(|c| c.is_block(id)) {
+                        cue.skip_countdown();
+                    }
+                }
+            }
+        }
         countdowns
     }
 
@@ -1479,6 +1509,8 @@ impl TimerManager {
         let mut canceled = Vec::new();
         // blocks a bar was cast from: the pool's next turn cues again
         let mut cast_blocks = Vec::new();
+        // bars cast just before their shown zero: (the zero's alert, its block, its own sound owed)
+        let mut early_zeros = Vec::new();
         for (key, timer) in &mut self.active_timers {
             let Some(def) = self.definitions.get(&timer.definition_id) else {
                 continue;
@@ -1491,6 +1523,35 @@ impl TimerManager {
             let awaited = timer.started_at != now && reactive.was_just_cast(&def.wait_for_ability);
             if awaited && timer.block != 0 {
                 cast_blocks.push(timer.block);
+            }
+            // a cast landing within a GCD before the shown zero is that zero: its cue plays now, since
+            // the restart below would swallow it
+            if awaited
+                && timer.shown.is_some()
+                && !timer.shown_expiry_fired
+                && !timer.role_hidden
+                && secs_until(timer.shown_end(), now) <= baras_types::BOSS_GCD_SECS
+            {
+                timer.shown_expiry_fired = true;
+                let own_audio = timer.zero_plays_audio();
+                early_zeros.push((
+                    FiredAlert {
+                        id: timer.definition_id.clone(),
+                        name: timer.name.clone(),
+                        text: timer.alert_text.clone().unwrap_or_else(|| timer.name.clone()),
+                        color: Some(timer.color),
+                        timestamp: now,
+                        alert_text_enabled: timer.alert_on_expire,
+                        audio_enabled: false,
+                        audio_file: timer.audio_file.clone(),
+                        icon_ability_id: timer.icon_ability_id,
+                        remaining_secs: None,
+                    },
+                    timer.trigger_context,
+                    timer.block,
+                    own_audio,
+                    timer.audio_enabled,
+                ));
             }
             if awaited && def.can_be_refreshed {
                 timer.refresh(now);
@@ -1520,6 +1581,20 @@ impl TimerManager {
             timer.tie_slot = tie_slot;
             if end != timer.expires_at {
                 timer.move_end(end, now);
+            }
+        }
+        for (mut alert, context, block, own_audio, bar_audio) in early_zeros {
+            // a bar in a block is silent: its block plays the sound. The cast bar has left the
+            // block by now, so its own audio setting still counts for the block
+            if block == 0 {
+                alert.audio_enabled = own_audio;
+            } else if self.take_block_sound(block, bar_audio) {
+                alert.audio_enabled = true;
+                alert.audio_file = Some(self.display.block_sound.clone());
+            }
+            if alert.audio_enabled || alert.alert_text_enabled {
+                alert.text = self.format_alert_text(&alert.text, context.as_ref());
+                self.fired_alerts.push(alert);
             }
         }
         self.group_ties();

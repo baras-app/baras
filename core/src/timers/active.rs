@@ -92,6 +92,9 @@ pub struct ActiveTimer {
     /// Tracks which countdown seconds have been announced (1-10)
     /// Index 0 = 1 second, index 9 = 10 seconds
     pub(super) countdown_announced: [bool; 10],
+    /// Another countdown had the turn: this one stays silent for the run, and having spoken
+    /// nothing the bar stays free to follow its forecast
+    pub(super) countdown_skipped: bool,
 
     /// When to start countdown audio (0 = disabled, 1-10)
     pub countdown_start: u8,
@@ -195,6 +198,7 @@ impl ActiveTimer {
             show_at_secs,
             show_at_from_pref: false,
             countdown_announced: [false; 10],
+            countdown_skipped: false,
             countdown_start: audio.countdown_start,
             countdown_voice: audio.countdown_voice.clone().unwrap_or_else(|| "Amy".to_string()),
             audio_enabled: audio.enabled,
@@ -226,6 +230,7 @@ impl ActiveTimer {
         self.alert_fired = false;
         self.audio_offset_fired = false;
         self.countdown_announced = [false; 10];
+        self.countdown_skipped = false;
         self.shown_expiry_fired = false;
         self.over = false;
         self.dropped_at = None;

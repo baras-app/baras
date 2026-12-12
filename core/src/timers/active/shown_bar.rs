@@ -52,6 +52,7 @@ impl ActiveTimer {
                 if secs_until(self.shown_end(), now) > self.countdown_start.max(self.audio_offset) as f32 {
                     self.audio_offset_fired = false;
                     self.countdown_announced = [false; 10];
+                    self.countdown_skipped = false;
                 }
             }
             BarChange::Moved => {}
@@ -60,7 +61,7 @@ impl ActiveTimer {
 
     /// The offset sound or a countdown number has played
     fn has_cued(&self) -> bool {
-        self.audio_offset_fired || self.countdown_announced.contains(&true)
+        self.audio_offset_fired || (!self.countdown_skipped && self.countdown_announced.contains(&true))
     }
 
     /// The shown zero plays the sound: on expiry, or the offset sound a jump past its point skipped

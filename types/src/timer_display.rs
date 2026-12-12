@@ -20,6 +20,13 @@ pub struct TimerDisplay {
     /// The one sound a priority block plays for its bars, whatever sounds they have
     #[serde(default = "default_block_sound")]
     pub block_sound: String,
+    /// Seconds a priority block counts down to its turn (0 = no countdown)
+    #[serde(default = "default_block_countdown")]
+    pub block_countdown: u8,
+}
+
+fn default_block_countdown() -> u8 {
+    3
 }
 
 fn default_block_sound() -> String {
@@ -33,6 +40,7 @@ impl Default for TimerDisplay {
             smooth_model_bars: true,
             show_cancelled: true,
             block_sound: default_block_sound(),
+            block_countdown: default_block_countdown(),
         }
     }
 }
