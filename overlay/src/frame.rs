@@ -90,9 +90,15 @@ impl OverlayFrame {
         })
     }
 
-    /// Force the background alpha (0-255), ignoring the style's opacity
+    /// Force the background alpha (0-255), ignoring the style's opacity.
+    /// Forcing 0 also drops the style's border and glow: the window is meant to be invisible
     pub fn set_background_alpha(&mut self, alpha: u8) {
         self.alpha_override = Some(alpha);
+    }
+
+    /// Back to the style's own background opacity
+    pub fn clear_background_alpha(&mut self) {
+        self.alpha_override = None;
     }
 
     /// Set the background color, border and corner radius
@@ -274,6 +280,7 @@ impl OverlayFrame {
         let style = self.style;
         let corner_radius = self.corner_radius();
         let in_move_mode = self.window.is_interactive() && self.window.is_drag_enabled();
+        let edged = !in_move_mode && self.alpha_override != Some(0);
 
         // Clear with transparent
         self.window.clear(colors::transparent());
@@ -320,7 +327,7 @@ impl OverlayFrame {
 
         // User border follows the background rect; move mode draws its own below
         let border = style.border_width.clamp(0.0, MAX_BORDER_WIDTH);
-        if !in_move_mode && border > 0.0 && bg_height > border * 2.0 {
+        if edged && border > 0.0 && bg_height > border * 2.0 {
             let [r, g, b, a] = style.border_color;
             let inset = border / 2.0;
             self.window.stroke_rounded_rect(
@@ -336,7 +343,7 @@ impl OverlayFrame {
 
         // Glow fading inward from the border, one pixel ring at a time
         let glow = style.border_glow.clamp(0.0, MAX_BORDER_GLOW).round() as u32;
-        if !in_move_mode && glow > 0 {
+        if edged && glow > 0 {
             let [r, g, b, a] = style.border_color;
             for i in 0..glow {
                 let falloff = 1.0 - i as f32 / glow as f32;

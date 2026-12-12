@@ -143,6 +143,10 @@ pub struct AlertsOverlayConfig {
     /// When true, background shrinks to fit content instead of filling the window
     #[serde(default)]
     pub dynamic_background: bool,
+    /// Draw the window background and border behind the alerts. Off on new
+    /// installs (text only); configs saved before this option keep their window
+    #[serde(default = "default_true")]
+    pub show_window: bool,
 }
 
 fn default_alerts_font_size() -> u8 {
@@ -167,6 +171,7 @@ impl Default for AlertsOverlayConfig {
             fade_duration: default_alerts_fade_duration(),
             show_icons: true,
             dynamic_background: false,
+            show_window: false,
         }
     }
 }

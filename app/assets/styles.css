@@ -2041,12 +2041,19 @@ button:active:not(:disabled),
 .settings-top-tabs {
   margin: 0.75em 0;
   flex-shrink: 0;
+  container: settings-tabs / inline-size;
 }
 .settings-top-tabs .tab-btn {
-  flex: 1;
+  flex: 1 1 auto;
   justify-content: center;
-  padding: 0.4em 1em;
+  padding: 0.4em 0.6em;
   font-size: 0.9em;
+}
+/* Too narrow for five labels: only the open tab keeps its label, the rest show their icon */
+@container settings-tabs (max-width: 29rem) {
+  .tab-btn:not(.active) .tab-label {
+    display: none;
+  }
 }
 .overlay-select-row {
   margin-bottom: 0.5em;
@@ -4190,7 +4197,6 @@ a.contributor-name:hover {
 }
 
 .header-tabs .nav-menu {
-  display: flex;
   min-width: 0;
 }
 
@@ -4214,8 +4220,10 @@ a.contributor-name:hover {
 }
 
 /* Header menus: a tab-styled button that drops a list of views */
+/* Flex so the button fills the wrapper and lines up with its neighbours */
 .nav-menu {
   position: relative;
+  display: flex;
 }
 
 /* The caret is its own click target: it opens the list without navigating */

@@ -69,7 +69,6 @@ pub fn RaidTab(draft: SettingsDraft, actions: Element) -> Element {
                     }
                 }
                 p { class: "hint", "Total slots: {cols * rows}" }
-                p { class: "hint hint-subtle", "Grid changes require toggling overlay off/on" }
                 {px_slider(draft, "Frame Spacing", cfg.frame_spacing, 0.0, 75.0, |c, v| c.frame_spacing = v)}
                 NumberRow {
                     label: "Max Effects per Frame",

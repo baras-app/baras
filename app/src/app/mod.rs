@@ -1507,6 +1507,7 @@ pub fn App() -> Element {
                     active_profile: active_profile,
                     overlays_enabled,
                     overlays_visible: overlays_visible,
+                    move_mode,
                     section: settings_section,
                     on_settings_saved: move |_| {},
                     on_return: move |_| ui_state.write().active_tab = MainTab::Overlays,

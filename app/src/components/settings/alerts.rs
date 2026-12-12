@@ -16,7 +16,15 @@ pub fn AlertsTab(draft: SettingsDraft, actions: Element) -> Element {
     rsx! {
         div { class: "settings-section",
             Section { group: Group::Background,
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.alerts_overlay.dynamic_background = v) }
+                Check {
+                    label: "Window Background and Border",
+                    tooltip: "Off: alerts show as text only, whatever the Global style or a preset sets",
+                    checked: cfg.show_window,
+                    on_change: move |v| draft.edit(|s| s.alerts_overlay.show_window = v),
+                }
+                if cfg.show_window {
+                    DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.alerts_overlay.dynamic_background = v) }
+                }
             }
             Section { group: Group::Layout,
                 Row { label: "Max Displayed",

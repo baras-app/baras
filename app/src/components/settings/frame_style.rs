@@ -29,7 +29,14 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
         div { class: "settings-section",
             h4 { "Window Style" }
             div { class: "setting-row", "data-tip": "style-presets",
-                label { title: "Sets the window style, text color and metric bar radius, spacing and gradient. Bar colors and per-overlay overrides are kept.", "Preset" }
+                label {
+                    "Preset"
+                    span {
+                        class: "help-icon",
+                        title: "Sets the window style, text color and metric bar shape for every overlay. Default and StarParse also set metric bar colors and icons, and StarParse sets the metric row text. Overlays with their own style keep it.",
+                        "?"
+                    }
+                }
                 div { class: "style-presets",
                     for preset in StylePreset::ALL {
                         button {
@@ -40,8 +47,26 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     }
                 }
             }
+            p { class: "hint", "A preset only previews until you save; Discard puts everything back." }
+            if !current_settings.frame_overrides.is_empty() {
+                p { class: "hint",
+                    {
+                        let n = current_settings.frame_overrides.len();
+                        if n == 1 { "1 overlay has its own window style and will not follow a preset. ".to_string() } else { format!("{n} overlays have their own window style and will not follow a preset. ") }
+                    }
+                    button {
+                        class: "link-btn",
+                        title: "Remove every overlay's own window style so all of them follow Global again",
+                        onclick: move |_| draft.edit(|s| s.frame_overrides.clear()),
+                        "Clear Overrides"
+                    }
+                }
+            }
             div { class: "setting-row",
-                label { "Overlay Font" }
+                label {
+                    "Overlay Font"
+                    span { class: "settings-check-note", " applies immediately" }
+                }
                 select {
                     value: "{current_settings.overlay_font_family}",
                     onchange: move |e: Event<FormData>| {
@@ -78,6 +103,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                 value: style.content_opacity as f64,
                 min: 0.0,
                 max: 255.0,
+                tooltip: "Opacity of bars, icons and text. Metric overlays use their own Content Opacity under Metric Overlays.",
                 on_change: move |v: f64| draft.edit(|s| s.frame_style.content_opacity = v.round() as u8),
             }
             ColorRow { label: "Background Color", value: style.background_color, on_change: move |v| draft.edit(|s| s.frame_style.background_color = v) }
@@ -98,6 +124,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     min: 0.0,
                     max: MAX_CORNER_RADIUS as f64,
                     suffix: "px",
+                    tooltip: "Corners of timer bars, boss health and bar-mode effects. Metric bars use Bar Corner Radius under Metric Overlays.",
                     on_change: move |v: f64| draft.edit(|s| s.frame_style.element_radius = v as f32),
                 }
                 Slider {
@@ -141,7 +168,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                 Check {
                     label: "One Bar Color",
                     checked: style.bar_color.is_some(),
-                    tooltip: "Draw every bar in one color instead of its own (timer, class or metric color)",
+                    tooltip: "Draw every bar in one color instead of its own. Overrides timer colors, class colors and each metric overlay's Bar Color.",
                     on_change: move |on: bool| draft.edit(|s| s.frame_style.bar_color = on.then_some(DEFAULT_BAR_COLOR)),
                 }
                 if let Some(color) = style.bar_color {

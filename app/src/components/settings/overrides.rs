@@ -25,7 +25,7 @@ pub fn OverridesSection(
         div { class: "settings-section",
             details { class: "collapsible",
                 summary { class: "collapsible-summary",
-                    "Override Global Settings"
+                    "Style for This Overlay Only"
                     span { class: "settings-check-note", if customized { "customized" } else { "following Global" } }
                 }
                 p { class: "hint",

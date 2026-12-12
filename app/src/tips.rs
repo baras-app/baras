@@ -107,6 +107,24 @@ pub const TIPS: &[Tip] = &[
         None,
     ),
     overlays(
+        "overlay-own-style",
+        "One overlay can look different from the rest: open its settings with the gear and expand **Style for This Overlay Only** for its own opacity, background, border and font.",
+        Some(SettingsSection::Overlays),
+        None,
+    ),
+    overlays(
+        "metric-row-text",
+        "A meter's **Row Text** decides what shows beside each name. Pick **Custom** to write your own, such as `{total} | {rate} ({pct})`.",
+        Some(SettingsSection::Overlays),
+        None,
+    ),
+    overlays(
+        "overlay-scale",
+        "**Scale** in an overlay's settings sizes its rows and text; resizing the window only changes how much fits. Unlocked overlays also have **- and +** buttons on them.",
+        Some(SettingsSection::Overlays),
+        None,
+    ),
+    overlays(
         "overlay-contents",
         "The **Contents** tab in overlay settings shows what each effect, cooldown and timer overlay is set to show, like the revive cooldowns already on **Cooldowns A**.",
         Some(SettingsSection::Contents),
@@ -197,7 +215,7 @@ pub const TIPS: &[Tip] = &[
     overlays(
         "overlay-fps",
         "**Countdown Frame Rate** in the overlay settings sets how often bars and icons redraw: raise it for smoother countdowns, lower it to save CPU.",
-        Some(SettingsSection::Global),
+        Some(SettingsSection::Behavior),
         None,
     ),
     overlays(

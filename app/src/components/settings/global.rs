@@ -1,4 +1,4 @@
-//! Options that apply to every overlay at once.
+//! Options that apply to every overlay at once: style defaults (Global) and behavior switches (Behavior).
 
 use dioxus::prelude::*;
 
@@ -11,6 +11,17 @@ use super::metrics_global::MetricsGlobalSection;
 
 #[component]
 pub fn GlobalTab(draft: SettingsDraft) -> Element {
+    rsx! {
+        h4 { class: "overlay-options-title", "Overlay Defaults" }
+        p { class: "hint", "Starting values for every overlay. One overlay can differ: Single tab, Style for This Overlay Only." }
+        FrameStyleSection { draft }
+        MetricsGlobalSection { draft }
+    }
+}
+
+/// Switches that act on every overlay and save as they are changed
+#[component]
+pub fn BehaviorTab(draft: SettingsDraft) -> Element {
     let current_settings = draft.current();
 
     // Behavior flags persist on toggle, independent of the draft and its Save
@@ -35,7 +46,7 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
     rsx! {
         div { class: "settings-section",
             h4 { "Overlay Behavior" }
-            p { class: "hint", "Always apply to every overlay. These cannot be overridden per overlay." }
+            p { class: "hint", "Always apply to every overlay, and take effect as soon as you change them. These cannot be overridden per overlay." }
             Slider {
                 label: "Countdown Frame Rate",
                 value: overlay_fps() as f64,
@@ -93,6 +104,11 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
                 "Hide in Conversations"
             }
             p { class: "hint", "Hide every overlay during in-game conversations." }
+        }
+
+        div { class: "settings-section",
+            h4 { "Icons and Timer Bars" }
+            p { class: "hint", "Apply to every effect, cooldown and timer overlay." }
             label { class: "settings-check",
                 input {
                     r#type: "checkbox",
@@ -151,10 +167,5 @@ pub fn GlobalTab(draft: SettingsDraft) -> Element {
             }
             p { class: "hint", "A canceled timer bar stays in place, dimmed with an X, for a moment before it leaves. Off removes it at once." }
         }
-
-        h4 { class: "overlay-options-title", "Overlay Defaults" }
-        p { class: "hint", "Starting values for every overlay. One overlay can differ: Overlays tab, Override Global Settings." }
-        FrameStyleSection { draft }
-        MetricsGlobalSection { draft }
     }
 }
