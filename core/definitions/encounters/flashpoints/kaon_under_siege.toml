@@ -1,12 +1,46 @@
 # ═══════════════════════════════════════════════════════════════════════════════
 # Kaon Under Siege - Flashpoint
 # ═══════════════════════════════════════════════════════════════════════════════
-# 2 bosses, 1 bonus boss, 1 optional boss
 
 [area]
 name = "Kaon Under Siege"
 area_id = 833571547775674
 area_type = "flashpoint"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Rakghoul Hordes
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "rakghoul_hordes"
+name = "Rakghoul Hordes"
+difficulties = ["story", "veteran", "master"]
+victory_trigger = { type = "npc_appears", selector = [3728856246648832] }
+
+[[boss.entities]]
+name = "Rakghoul Hordes"
+ids = [2774325534916608, 2774316944982016, 2774308355047424, 2774853815894016, 2774329829883904]
+triggers_encounter = true
+
+[[boss.entities]]
+name = "Military Supply Crate"
+ids = [3728856246648832]
+show_on_hp_overlay = false
+
+[[boss.counters]]
+id = "hordes_seen"
+name = "Hordes Seen"
+increment_on = { type = "npc_appears", selector = [2774325534916608, 2774316944982016, 2774308355047424, 2774853815894016, 2774329829883904] }
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "hordes_supply_cache"
+name = "Supply Cache"
+trigger = { type = "counter_reaches", counter_id = "hordes_seen", value = 1 }
+duration_secs = 173.0
+note = "Earliest the waves end. Often runs longer."
+color = [90, 150, 255, 255]
+difficulties = ["story", "veteran", "master"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 1: Rakghoul Behemoth
@@ -15,12 +49,80 @@ area_type = "flashpoint"
 id = "rakghoul_behemoth"
 name = "Rakghoul Behemoth"
 difficulties = ["story", "veteran", "master"]
+notes = "Don't blow up the barrel unless he is under Frenzy."
 
 [[boss.entities]]
 name = "Rakghoul Behemoth"
 ids = [2765357643202560, 2741129732685824]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Frenzy"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 60.0
+label = "Frenzy Ends"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Frenzy"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 20.0
+label = "Frenzy Ends"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "behemoth_barrel_alert"
+name = "Barrel"
+alert_text = "Barrel Now"
+is_alert = true
+trigger = { type = "effect_applied", effects = [2765314693529857] }
+icon_ability_id = 2765306103595008
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Explosion.mp3"
+
+[[boss.timer]]
+id = "behemoth_frenzy"
+name = "Frenzy"
+trigger = { type = "ability_cast", abilities = [2765314693529600] }
+duration_secs = 61.5
+window_gcds = 1.0
+can_be_refreshed = true
+show_at_secs = 15.0
+color = [200, 40, 40, 255]
+icon_ability_id = 2765314693529600
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Frenzy.mp3"
+
+[[boss.timer]]
+id = "behemoth_heavy_smash"
+name = "Smash"
+trigger = { type = "ability_cast", abilities = [2765331873398784] }
+cancel_trigger = { type = "ability_cast", abilities = [2765568096600064] }
+duration_secs = 11.5
+window_gcds = 1.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2765331873398784
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Smash.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Rakghoul Super Soldiers
@@ -62,6 +164,58 @@ name = "KR-82 Expulser"
 ids = [2765349053267968, 2765353348235264]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 70.0
+label = "Adds + Shield"
+difficulties = ["master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Adds + Shield"
+difficulties = ["master"]
+
+[[boss.counters]]
+id = "kr82_barrage_count"
+name = "Barrages"
+increment_on = { type = "ability_cast", abilities = [2765525146927104] }
+reset_on = { type = "combat_end" }
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "kr82_energy_shield"
+name = "Energy Shield"
+display_text = "Shield Ends"
+trigger = { type = "effect_applied", effects = [2765787139932431] }
+cancel_trigger = { type = "effect_removed", effects = [2765787139932431] }
+duration_secs = 20.0
+color = [90, 150, 255, 255]
+icon_ability_id = 2765787139932160
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Shield Down.mp3"
+
+[[boss.timer]]
+id = "kr82_barrage"
+name = "Barrage"
+trigger = { type = "ability_cast", abilities = [2765787139932160] }
+duration_secs = 21.5
+color = [219, 93, 28, 255]
+icon_ability_id = 2765525146927104
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Barrage.mp3"
+
+[[boss.timer.conditions]]
+type = "counter_compare"
+counter_id = "kr82_barrage_count"
+operator = "eq"
+value = 0
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Optional Boss: The Midnight Rakghoul

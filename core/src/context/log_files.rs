@@ -263,7 +263,7 @@ impl DirectoryIndex {
 
     /// Default path for the directory index cache file.
     pub fn default_cache_path() -> Option<PathBuf> {
-        crate::paths::config_dir().map(|p| p.join("directory_cache.json"))
+        crate::paths::data_dir().map(|p| p.join("directory_cache.json"))
     }
 
     pub fn create_entry(&mut self, path: &Path) -> Option<LogFileMetaData> {

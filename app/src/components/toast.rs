@@ -29,6 +29,8 @@ pub struct Toast {
     pub severity: ToastSeverity,
     /// Optional clickable link displayed after the message.
     pub link: Option<String>,
+    /// Text a "Copy Parsely Link" action puts on the clipboard
+    pub copy: Option<String>,
 }
 
 /// Global toast manager for showing notifications.
@@ -69,6 +71,7 @@ impl ToastManager {
             message: message.into(),
             severity,
             link: None,
+            copy: None,
         };
 
         // Add toast, cap at 5 max (remove oldest if exceeded)
@@ -113,6 +116,7 @@ impl ToastManager {
             message: message.into(),
             severity,
             link: Some(link),
+            copy: None,
         };
 
         {
@@ -124,6 +128,18 @@ impl ToastManager {
         }
 
         self.dismiss_after(id, duration_ms);
+    }
+
+    /// A success toast offering to copy `link`; it stays longer than a plain
+    /// one so the action can be reached after pasting the card.
+    pub fn show_with_copy(&mut self, message: impl Into<String>, link: String) {
+        // Shown as `Normal` so `show_id` sets no timer of its own
+        let id = self.show_id(message, ToastSeverity::Normal);
+        if let Some(t) = self.toasts.write().iter_mut().find(|t| t.id == id) {
+            t.severity = ToastSeverity::Success;
+            t.copy = Some(link);
+        }
+        self.dismiss_after(id, 10_000);
     }
 
     /// Manually dismiss a toast by ID.
@@ -192,6 +208,22 @@ pub fn ToastFrame() -> Element {
                                     }
                                 },
                                 "{link}"
+                            }
+                        }
+                        if let Some(text) = &toast.copy {
+                            a {
+                                class: "toast-link",
+                                onclick: {
+                                    let text = text.clone();
+                                    move |e: Event<MouseData>| {
+                                        e.prevent_default();
+                                        let text = text.clone();
+                                        spawn(async move {
+                                            let _ = api::copy_text(&text).await;
+                                        });
+                                    }
+                                },
+                                "Copy Parsely Link"
                             }
                         }
                     }

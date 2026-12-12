@@ -132,8 +132,12 @@ pub fn run() {
     // a thread; it only sets an environment variable.
     unsafe { baras_raid_ocr::configure_threads() };
 
+    // The game environment decides where log data and baras.log go
+    baras_core::context::environment::init(std::env::args().skip(1));
+
     // Initialize logging FIRST - guard must outlive app for buffered log flushing
     let _logging_guard = logging::init();
+    logging::install_panic_hook();
 
     // DataFusion's query planner/optimizer recurses over the logical plan, and the
     // deep multi-CTE queries behind the Data Explorer "Charts" tab overflow the
@@ -258,6 +262,11 @@ pub fn run() {
         .manage(web_overlay_server)
         .manage(updater::PendingUpdate::default())
         .on_window_event(|window, event| {
+            // Back in front of the user after a long run: look for a release again
+            #[cfg(desktop)]
+            if let tauri::WindowEvent::Focused(true) = event {
+                updater::recheck_if_stale(window.app_handle());
+            }
             // Minimize to tray on close instead of quitting (if enabled)
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 // Check if minimize_to_tray is enabled
@@ -313,6 +322,11 @@ pub fn run() {
             commands::get_log_file_count,
             commands::refresh_file_sizes,
             commands::set_archive_directory,
+            commands::get_game_environments,
+            commands::add_game_environment,
+            commands::delete_game_environment,
+            commands::open_config_folder,
+            commands::switch_game_environment,
             commands::retry_archive_move,
             commands::pick_archive_directory,
             commands::get_archive_directory,
@@ -378,6 +392,7 @@ pub fn run() {
             commands::set_default_profile,
             // Encounter editor commands
             commands::get_area_index,
+            commands::get_timer_overlay_counts,
             commands::fetch_area_bosses,
             commands::create_area,
             commands::create_boss,
@@ -399,6 +414,10 @@ pub fn run() {
             // Encounter export/import
             commands::export_encounter_toml,
             commands::save_export_file,
+            commands::copy_text,
+            commands::read_clipboard_text,
+            commands::copy_encounter_item,
+            commands::paste_encounter_item,
             commands::read_import_file,
             commands::preview_import_encounter,
             commands::import_encounter_toml,
@@ -419,6 +438,8 @@ pub fn run() {
             commands::query_parsely_percentiles,
             commands::query_dummy_parse,
             commands::query_parsely_ttk_ratings,
+            commands::copy_encounter_summary,
+            commands::copy_run_summary,
             commands::upload_encounter_to_parsely,
             // URL opening
             commands::open_url,

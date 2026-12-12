@@ -356,27 +356,242 @@ select optgroup {
   border: 1px solid var(--border-accent);
   border-radius: var(--radius-xl);
 }
-/* Two explicit columns on wide windows, one when narrow. Not CSS multi-column:
-   WebKitGTK 2.44 (bundled in the AppImage) paints content at stale positions
-   when a section inside it changes height after loading. */
-.settings-page .settings-content {
+/* ─── App Settings: one column of grouped rows beside a jump list ─── */
+.settings-page.app-settings {
+  flex: 1 1 0;
+  /* sizing-ok: floor for the scrolling pane, the tab scrolls below it */
+  min-height: 24em;
+}
+.app-settings .app-settings-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  display: flex;
+  gap: var(--space-xl);
+  container-type: inline-size;
+}
+.app-settings .app-settings-nav {
+  flex: 0 0 13rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--space-sm);
+  overflow-y: auto;
+}
+.app-settings .app-settings-nav button,
+.app-settings .app-settings-nav button:hover,
+.app-settings .app-settings-nav button:active {
+  padding: var(--space-sm) var(--space-md);
+  background: none;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  transition-property: var(--transition-props);
+}
+.app-settings .app-settings-nav button:hover {
+  color: var(--text-primary);
+}
+.app-settings .app-settings-nav button:focus-visible {
+  outline: 1px solid var(--accent-fill);
+}
+.app-settings .app-settings-nav button.active {
+  color: var(--text-primary);
+  border-left-color: var(--accent-fill);
+}
+@container (max-width: 46rem) {
+  .app-settings .app-settings-nav {
+    display: none;
+  }
+}
+.app-settings .app-settings-pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding-right: var(--space-md);
+}
+.app-settings .app-settings-col {
+  max-width: 42rem;
+}
+.app-settings .app-settings-tail {
+  height: calc(100% - 3em);
+}
+.app-settings .app-settings-card > h4 {
+  margin-bottom: var(--space-sm);
+}
+.app-settings .app-settings-card > .hint {
+  margin: var(--space-xs) 0 var(--space-sm);
+}
+.app-settings .app-settings-card > .hint.app-settings-sub {
+  margin-top: var(--space-lg);
+}
+.app-settings .app-settings-row {
   display: flex;
   flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 0 1.25em;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-xs) 0;
 }
-.settings-page .settings-col {
-  flex: 1 1 28.75rem;
+.app-settings .app-settings-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.app-settings .app-settings-row.dim {
+  opacity: 0.5;
+}
+.app-settings .app-settings-label {
+  flex: 1 1 12rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+.app-settings .app-settings-label small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+/* A control group never splits: when it does not fit beside the label the
+   whole group drops under it (the row wraps), and only then may it shrink */
+.app-settings .app-settings-control {
+  flex: 0 1 auto;
   min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  margin-left: auto;
 }
-.settings-page .settings-section {
-  box-sizing: border-box;
-  margin: 0 0 1.25em;
+.app-settings .app-settings-control .toggle-text:empty {
+  display: none;
 }
-.settings-page h4 {
-  margin: 0 0 0.5em 0;
-  font-size: 1em;
+.app-settings .app-settings-control .setting-row {
+  margin: 0;
+}
+.app-settings .app-settings-control select {
+  width: min(11rem, 100%);
+}
+.app-settings .app-settings-control .slider-number {
+  flex: none;
+}
+.app-settings .app-settings-control .slider-value-input {
+  width: 4.5rem;
+}
+/* Form fields bring their own label column; the row already has the label */
+.app-settings .app-settings-control .field {
+  display: flex;
+  margin: 0;
+}
+.app-settings .app-settings-control .field-label {
+  display: none;
+}
+.app-settings .app-settings-control .field-control {
+  flex-wrap: nowrap;
+}
+.app-settings .app-settings-control .sound-picker-trigger {
+  width: min(14rem, 100%);
+}
+.app-settings .app-settings-num {
+  width: 4.5rem;
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.app-settings .app-settings-unit {
+  min-width: 2rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.app-settings .app-settings-path {
+  flex: 1;
+  min-width: 0;
+  overflow: auto hidden;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--text-secondary);
+}
+/* Option or name → what it means, e.g. the browser source's URL options */
+.app-settings .app-settings-ref {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: var(--space-sm) 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.app-settings .app-settings-ref li {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: var(--space-lg);
+}
+.app-settings details .app-settings-ref {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--space-xs) var(--space-lg);
+}
+.app-settings details .app-settings-ref li {
+  grid-template-columns: 9rem 1fr;
+}
+.app-settings .app-settings-ref code {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+/* The protected-content chips take their own line, under the label */
+.app-settings .app-settings-control:has(> .app-settings-tags) {
+  flex-basis: 100%;
+  justify-content: flex-start;
+}
+.app-settings .app-settings-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.app-settings .app-settings-shortcuts {
+  margin-top: var(--space-md);
+  font-size: 0.875rem;
+}
+.app-settings .app-settings-shortcuts summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+.app-settings .app-settings-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-xs) var(--space-lg);
+  margin: var(--space-sm) 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.app-settings .app-settings-keys li {
+  display: grid;
+  grid-template-columns: 3.5em 1fr;
+  align-items: center;
+}
+.app-settings .app-settings-keys kbd {
+  justify-self: start;
+  padding: 1px 6px;
+  font-family: inherit;
+  white-space: pre;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
 }
 /* Checkbox + label, box first, as in the editors */
 .settings-check {
@@ -390,10 +605,6 @@ select optgroup {
 }
 .settings-check + .hint {
   margin-left: calc(14px + 0.55em);
-}
-.settings-page .settings-footer {
-  margin-top: 0.75em;
-  padding: 0.75em 0 0;
 }
 
 .header-meta {
@@ -503,6 +714,19 @@ select optgroup {
   width: clamp(22px, 4vh, 38px);
   height: clamp(22px, 4vh, 38px);
   object-fit: contain;
+}
+
+/* Non-Live game environment beside the mascot */
+.app-header .header-env {
+  padding: 0.2em 0.55em;
+  border: 1px solid color-mix(in srgb, var(--swtor-orange) 55%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--swtor-orange-alpha-15);
+  color: var(--swtor-orange);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
 }
 
 .app-header .header-version-group {
@@ -1494,7 +1718,6 @@ button:active:not(:disabled),
   color: var(--color-warning);
 }
 
-
 .dashboard-role-icon {
   width: 18px;
   height: 18px;
@@ -1555,9 +1778,6 @@ button:active:not(:disabled),
   color: var(--swtor-blue-bright);
 }
 
-
-
-
 /* ── Duration badge ── */
 .session-duration-badge {
   display: inline-flex;
@@ -1574,12 +1794,6 @@ button:active:not(:disabled),
 }
 
 /* ── Operation timer (session settings row) ── */
-
-
-
-
-
-
 
 /* Character mismatch warning banner */
 .session-mismatch-warning {
@@ -1827,12 +2041,19 @@ button:active:not(:disabled),
 .settings-top-tabs {
   margin: 0.75em 0;
   flex-shrink: 0;
+  container: settings-tabs / inline-size;
 }
 .settings-top-tabs .tab-btn {
-  flex: 1;
+  flex: 1 1 auto;
   justify-content: center;
-  padding: 0.4em 1em;
+  padding: 0.4em 0.6em;
   font-size: 0.9em;
+}
+/* Too narrow for five labels: only the open tab keeps its label, the rest show their icon */
+@container settings-tabs (max-width: 29rem) {
+  .tab-btn:not(.active) .tab-label {
+    display: none;
+  }
 }
 .overlay-select-row {
   margin-bottom: 0.5em;
@@ -1853,6 +2074,45 @@ button:active:not(:disabled),
   padding-bottom: 0.35em;
   border-bottom: 1px solid var(--blue-alpha-15);
 }
+
+/* ─── Overlay Contents ─── */
+/* What each routable overlay shows: the Contents tab and the line under an overlay's heading */
+.contents-tab .contents-row {
+  align-items: baseline;
+  padding: 0.35em 0;
+  margin: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.contents-tab .contents-label {
+  flex: 0 0 8em;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.contents-tab .contents-summary {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+}
+.contents-line {
+  margin: 0 0 0.75em;
+}
+.contents-tab .contents-row-toggle {
+  cursor: pointer;
+}
+.contents-tab .contents-row-toggle:hover .contents-summary,
+.contents-tab .contents-more {
+  color: var(--text-secondary);
+}
+.contents-tab .settings-link,
+.contents-line .settings-link {
+  color: var(--swtor-blue);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.contents-tab .settings-link:hover,
+.contents-line .settings-link:hover {
+  color: var(--swtor-blue-bright);
+}
 /* Note: Main tab-btn styles are defined below in the "Main Tabs" section.
    These are fallback/older styles that may be overridden. */
 
@@ -1869,47 +2129,6 @@ button:active:not(:disabled),
   margin: 0 0 0.75em 0;
   font-size: 0.95em;
   color: var(--text-heading);
-}
-
-/* In-app shortcut list under Global Hotkeys */
-.app-shortcuts {
-  margin-top: var(--space-md);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.app-shortcuts h5 {
-  margin: 0 0 var(--space-sm) 0;
-  font-size: 0.85em;
-  color: var(--text-secondary);
-}
-
-.app-shortcuts ul {
-  list-style: none;
-  margin: 0 0 var(--space-sm) 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-xs);
-}
-
-.app-shortcuts li {
-  display: grid;
-  grid-template-columns: 3.5em 1fr;
-  align-items: center;
-  font-size: 0.85em;
-  color: var(--text-primary);
-}
-
-.app-shortcuts kbd {
-  justify-self: start;
-  padding: 1px 6px;
-  font-family: inherit;
-  font-size: 0.9em;
-  white-space: pre;
-  color: var(--text-primary);
-  background: var(--bg-input);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-sm);
 }
 
 /* Overlay tab sections, always in this order: Background & Bars, Layout,
@@ -2343,14 +2562,6 @@ details[open] .collapsible-summary::before {
   color: var(--text-yellow);
 }
 
-/* Hotkey settings */
-.hotkey-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75em;
-  margin-bottom: 1em;
-}
-
 .hotkey-input {
   flex: 1;
   position: relative;
@@ -2615,55 +2826,6 @@ details[open] .collapsible-summary::before {
   text-overflow: ellipsis;
   white-space: nowrap;
   user-select: all;
-}
-
-/* Directory picker */
-.directory-picker {
-  display: flex;
-  gap: 0.75em;
-  align-items: stretch;
-  margin: 0.75em 0;
-}
-
-.directory-display {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.75em;
-  padding: 0.75em 1em;
-  background: rgba(0, 0, 0, calc(0.2 * var(--recess-k)));
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(var(--fg-rgb), 0.1);
-  overflow: hidden;
-}
-
-.directory-display i {
-  color: var(--text-muted);
-  font-size: 1.1em;
-  flex-shrink: 0;
-}
-
-.directory-path {
-  font-family: monospace;
-  font-size: 0.85em;
-  color: var(--text-tertiary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.btn-browse {
-  padding: 0.75em 1.25em;
-  white-space: nowrap;
-}
-
-.directory-status {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  margin-top: 0.5em;
-  font-size: 0.85em;
-  color: var(--text-green);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -4035,7 +4197,6 @@ a.contributor-name:hover {
 }
 
 .header-tabs .nav-menu {
-  display: flex;
   min-width: 0;
 }
 
@@ -4059,8 +4220,10 @@ a.contributor-name:hover {
 }
 
 /* Header menus: a tab-styled button that drops a list of views */
+/* Flex so the button fills the wrapper and lines up with its neighbours */
 .nav-menu {
   position: relative;
+  display: flex;
 }
 
 /* The caret is its own click target: it opens the list without navigating */
@@ -4563,7 +4726,6 @@ a.contributor-name:hover {
 .filter-pills .seg.origin-seg .origin-badge.builtin {
   display: none;
 }
-
 
 .effect-editor-header {
   display: flex;
@@ -8405,7 +8567,6 @@ a.contributor-name:hover {
   margin-bottom: var(--space-xs);
 }
 
-
 /* ── Session settings pill and its panel (status row) ── */
 .session-settings-menu {
   position: relative;
@@ -8438,7 +8599,6 @@ a.contributor-name:hover {
   font-family: var(--font-mono);
   font-size: 0.95em;
 }
-
 
 .btn-session-settings .caret {
   font-size: 0.7em;
@@ -8503,7 +8663,6 @@ a.contributor-name:hover {
   font-size: 0.8em;
   color: var(--text-muted);
 }
-
 
 /* The value never wraps; the pill keeps its size like its neighbours, and
    the "alac" unit drops out at narrower widths (see the 1300px query) */
@@ -8662,8 +8821,6 @@ a.contributor-name:hover {
   color: var(--text-muted);
 }
 
-
-
 /* One control height across the status row */
 .status-row .header-profile-dropdown,
 .status-row .btn-session-upload,
@@ -8811,7 +8968,6 @@ a.contributor-name:hover {
 .fade-in {
   animation: fade-in var(--transition-normal);
 }
-
 
 @keyframes saved-flash {
   from {

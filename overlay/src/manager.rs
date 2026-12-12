@@ -340,6 +340,43 @@ impl OverlayWindow {
         self.platform.commit();
     }
 
+    /// Copy a rectangle of the pixels drawn so far (premultiplied RGBA), clipped to the window.
+    /// Returns the clipped rectangle with its pixels.
+    pub fn copy_region(&mut self, x: f32, y: f32, w: f32, h: f32) -> Option<((u32, u32, u32, u32), Vec<u8>)> {
+        let (width, height) = (self.platform.width(), self.platform.height());
+        let left = (x.floor().max(0.0) as u32).min(width);
+        let top = (y.floor().max(0.0) as u32).min(height);
+        let right = ((x + w).ceil().max(0.0) as u32).min(width);
+        let bottom = ((y + h).ceil().max(0.0) as u32).min(height);
+        if right <= left || bottom <= top {
+            return None;
+        }
+        let buffer = self.platform.pixel_buffer()?;
+        let stride = width as usize * 4;
+        let row_bytes = (right - left) as usize * 4;
+        let mut pixels = Vec::with_capacity(row_bytes * (bottom - top) as usize);
+        for row in top..bottom {
+            let start = row as usize * stride + left as usize * 4;
+            pixels.extend_from_slice(buffer.get(start..start + row_bytes)?);
+        }
+        Some(((left, top, right - left, bottom - top), pixels))
+    }
+
+    /// Put back pixels taken with `copy_region`
+    pub fn write_region(&mut self, (left, top, w, h): (u32, u32, u32, u32), pixels: &[u8]) {
+        let stride = self.platform.width() as usize * 4;
+        let row_bytes = w as usize * 4;
+        let Some(buffer) = self.platform.pixel_buffer() else {
+            return;
+        };
+        for (row, source) in pixels.chunks_exact(row_bytes).take(h as usize).enumerate() {
+            let start = (top as usize + row) * stride + left as usize * 4;
+            if let Some(target) = buffer.get_mut(start..start + row_bytes) {
+                target.copy_from_slice(source);
+            }
+        }
+    }
+
     /// Copy the final premultiplied RGBA pixels for non-window consumers.
     pub fn snapshot_rgba(&mut self) -> Option<Vec<u8>> {
         self.platform.pixel_buffer().map(|pixels| pixels.to_vec())

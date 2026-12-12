@@ -22,6 +22,42 @@ ids = [1172496007036928, 3158072272879616]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Adds"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Adds"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "leyarsha_adds_explorers"
+name = "Corrupted Explorers"
+alert_text = "Adds"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [2068658113216512] }
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "leyarsha_adds_droids"
+name = "Excavation Droids"
+alert_text = "Adds"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [2068670998118400] }
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Beast of Vodal Kresh
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -35,6 +71,55 @@ name = "Beast of Vodal Kresh"
 ids = [2263129937412096, 3158119517519872]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Adds"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "beast_intimidating_roar"
+name = "Intimidating Roar"
+trigger = { type = "ability_cast", abilities = [2276418566225920] }
+duration_secs = 31.5
+window_gcds = 1.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2276418566225920
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Roar.mp3"
+
+[[boss.timer]]
+id = "beast_adds_alert"
+name = "Tuk'ata Adds"
+alert_text = "Adds"
+is_alert = true
+trigger = { type = "boss_hp_below", hp_percent = 80.0, selector = [3158119517519872] }
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "beast_adds_second"
+name = "Tuk'ata Adds"
+display_text = "Adds"
+note = "Three packs in total, 31.5s apart, starting at 80%."
+trigger = { type = "boss_hp_below", hp_percent = 80.0, selector = [3158119517519872] }
+duration_secs = 31.5
+repeats = 1
+color = [200, 170, 60, 255]
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Prophet of Vodal Kresh
@@ -51,6 +136,84 @@ ids = [1172951273570304, 3158123812487168]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Stealth"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Stealth"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 30.0
+label = "Stealth"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "prophet_soul_rend_alert"
+name = "Soul Rend"
+alert_text = "Soul Rend"
+is_alert = true
+trigger = { type = "effect_applied", effects = [2279489467842560], target = "local_player" }
+icon_ability_id = 2279489467842560
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "prophet_soul_rend"
+name = "Soul Rend"
+trigger = { type = "effect_applied", effects = [2279489467842560], target = "any_player" }
+cancel_trigger = { type = "effect_removed", effects = [2279489467842560] }
+duration_secs = 30.0
+color = [200, 40, 40, 255]
+icon_ability_id = 2279489467842560
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "prophet_crushing_affliction_alert"
+name = "Crushing Affliction"
+alert_text = "Crushing Affliction"
+is_alert = true
+trigger = { type = "effect_applied", effects = [2276813703217436], target = "local_player" }
+icon_ability_id = 2276813703217152
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "prophet_stealth_ends"
+name = "Stealth Ends"
+trigger = { type = "ability_cast", abilities = [2278832337846272] }
+duration_secs = 21.5
+can_be_refreshed = true
+color = [120, 80, 200, 255]
+icon_ability_id = 2278832337846272
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "prophet_creeping_corruption_stealth"
+name = "Creeping Corruption after Stealth"
+display_text = "Creeping Corruption"
+trigger = { type = "ability_cast", abilities = [2278832337846272] }
+cancel_trigger = { type = "ability_cast", abilities = [3229106736988160] }
+duration_secs = 22.5
+can_be_refreshed = true
+color = [140, 60, 200, 255]
+icon_ability_id = 3191766291316736
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "prophet_creeping_corruption"
+name = "Creeping Corruption"
+trigger = { type = "ability_cast", abilities = [3229106736988160] }
+cancel_trigger = { type = "ability_cast", abilities = [2278832337846272] }
+duration_secs = 30.0
+can_be_refreshed = true
+color = [140, 60, 200, 255]
+icon_ability_id = 3191766291316736
+difficulties = ["master"]
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bonus Boss: Ancient Abomination
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -64,3 +227,25 @@ name = "Ancient Abomination"
 ids = [3247459132243968]
 is_kill_target = true
 is_boss = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 80.0
+label = "Smash"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "abomination_smash"
+name = "Smash"
+trigger = { type = "ability_cast", abilities = [2535937670119424] }
+duration_secs = 21.5
+window_gcds = 1.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2535937670119424
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Smash.mp3"

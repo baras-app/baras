@@ -5,6 +5,7 @@
 
 use serde::Serialize;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
@@ -19,8 +20,29 @@ pub struct UpdateAvailable {
     pub date: Option<String>,
 }
 
+/// A session left running this long checks again when its window is next focused
+const RECHECK_AFTER: Duration = Duration::from_secs(12 * 60 * 60);
+
+static LAST_CHECK: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Checks again if the last check is older than `RECHECK_AFTER`. No timer runs:
+/// this is called when the window gains focus.
+pub fn recheck_if_stale(app: &AppHandle) {
+    let mut last = LAST_CHECK.lock().unwrap_or_else(|p| p.into_inner());
+    if last.is_some_and(|t| t.elapsed() >= RECHECK_AFTER) {
+        *last = Some(Instant::now());
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(e) = check_for_update(&app).await {
+                tracing::error!(error = %e, "Update check failed");
+            }
+        });
+    }
+}
+
 /// Check for updates and emit an event if one is available
 pub fn spawn_update_check(app: AppHandle) {
+    *LAST_CHECK.lock().unwrap_or_else(|p| p.into_inner()) = Some(Instant::now());
     tauri::async_runtime::spawn(async move {
         // Small delay to let the app fully initialize
         tokio::time::sleep(std::time::Duration::from_secs(3)).await;

@@ -28,6 +28,68 @@ ids = [3210668442386432, 2504236516507648]
 is_boss = true
 is_kill_target = true
 
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "xander_sticky_grenade"
+name = "Sticky Grenade"
+trigger = { type = "ability_cast", abilities = [3232955027685376] }
+cancel_trigger = { type = "entity_death", selector = [3210672737353728] }
+duration_secs = 15.5
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 3232955027685376
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Grenade.mp3"
+
+[[boss.timer]]
+id = "xander_sticky_grenade_alert"
+name = "Sticky Grenade"
+alert_text = "Sticky Grenade"
+is_alert = true
+trigger = { type = "effect_applied", effects = [3232955027685376], target = "local_player" }
+icon_ability_id = 3232955027685376
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Grenade.mp3"
+
+[[boss.timer]]
+id = "xander_activate_droid_cs"
+name = "Activate Droid Start"
+display_text = "Activate Droid"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "any_of", conditions = [{ type = "ability_cast", abilities = [3230876263514112] }, { type = "entity_death", selector = [3210672737353728] }, { type = "entity_death", selector = [3210668442386432] }] }
+duration_secs = 11.5
+color = [90, 150, 255, 255]
+icon_ability_id = 3230876263514112
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "xander_activate_droid"
+name = "Activate Droid"
+trigger = { type = "ability_cast", abilities = [3230876263514112] }
+cancel_trigger = { type = "any_of", conditions = [{ type = "entity_death", selector = [3210672737353728] }, { type = "entity_death", selector = [3210668442386432] }] }
+duration_secs = 45.0
+can_be_refreshed = true
+show_at_secs = 15.0
+color = [90, 150, 255, 255]
+icon_ability_id = 3230876263514112
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "xander_under_arrest_alert"
+name = "Under Arrest"
+alert_text = "Under Arrest"
+is_alert = true
+trigger = { type = "effect_applied", effects = [2506225086365696], target = "local_player" }
+icon_ability_id = 2506225086365696
+difficulties = ["master"]
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Captain Grimyk
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -41,6 +103,52 @@ name = "Captain Grimyk"
 ids = [2503961638600704, 3210677032321024]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 15.0
+label = "Unstable Fuel"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "grimyk_flamethrower"
+name = "Flamethrower"
+trigger = { type = "ability_cast", abilities = [2505185704280064] }
+duration_secs = 15.5
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2505185704280064
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Flamethrower.mp3"
+
+[[boss.timer]]
+id = "grimyk_ugnaughts"
+name = "Ugnaught Mechanics"
+trigger = { type = "ability_cast", abilities = [2505185704280064] }
+cancel_trigger = { type = "ability_cast", abilities = [2506607338455040] }
+duration_secs = 10.5
+can_be_refreshed = true
+color = [120, 80, 200, 255]
+icon_ability_id = 2505765524865024
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Adds.mp3"
+
+[[boss.timer]]
+id = "grimyk_unstable_fuel"
+name = "Unstable Fuel"
+trigger = { type = "ability_cast", abilities = [2506607338455040] }
+duration_secs = 7.0
+can_be_refreshed = true
+color = [200, 40, 40, 255]
+icon_ability_id = 2506607338455040
+difficulties = ["master"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: General Ortol
@@ -57,6 +165,52 @@ ids = [2506547208912896, 3210659852451840]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 70.0
+label = "Rocket Exhaust"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "ortol_magnetic_clamp"
+name = "Magnetic Clamp"
+trigger = { type = "ability_cast", abilities = [2506624518324224] }
+duration_secs = 17.0
+window_gcds = 1.0
+can_be_refreshed = true
+color = [90, 150, 255, 255]
+icon_ability_id = 2506624518324224
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/MagneticClamp.mp3"
+
+[[boss.timer]]
+id = "ortol_magnetic_clamp_alert"
+name = "Magnetic Clamp"
+alert_text = "Magnetic Clamp"
+is_alert = true
+trigger = { type = "effect_applied", effects = [2506624518324493], target = "local_player" }
+icon_ability_id = 2506624518324224
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/MagneticClamp.mp3"
+
+[[boss.timer]]
+id = "ortol_rocket_exhaust"
+name = "Rocket Exhaust"
+note = "Below 70% only."
+trigger = { type = "ability_cast", abilities = [3213546070474752] }
+duration_secs = 13.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2506620223356928
+difficulties = ["master"]
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bonus Boss: Garold the Dark One
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -70,3 +224,37 @@ name = "Garold the Dark One"
 ids = [3247463427211264]
 is_kill_target = true
 is_boss = true
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "garold_force_pull_cs"
+name = "Force Pull Start"
+display_text = "Force Pull + Storm"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "ability_cast", abilities = [2520518737526784] }
+duration_secs = 32.0
+window_gcds = 1.0
+color = [120, 80, 200, 255]
+icon_ability_id = 2520518737526784
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Pull.mp3"
+
+[[boss.timer]]
+id = "garold_force_pull"
+name = "Force Pull"
+display_text = "Force Pull + Storm"
+trigger = { type = "ability_cast", abilities = [2520518737526784] }
+duration_secs = 32.5
+window_gcds = 1.0
+can_be_refreshed = true
+color = [120, 80, 200, 255]
+icon_ability_id = 2520518737526784
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Pull.mp3"

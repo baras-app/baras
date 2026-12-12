@@ -84,7 +84,8 @@ pub fn toggle_value(picked: &[String], value: &str, mirrored: bool) -> Vec<Strin
 #[component]
 pub fn MultiSelect(
     /// Label when nothing is picked, e.g. "All characters"
-    any_label: &'static str,
+    #[props(into)]
+    any_label: String,
     /// Plural noun for several picks, e.g. "characters"
     noun: &'static str,
     entries: Vec<Entry>,
@@ -101,7 +102,7 @@ pub fn MultiSelect(
         .filter(|(_, vals)| vals.iter().any(|v| picked.contains(v)))
         .collect();
     let button_label = match on.as_slice() {
-        [] => any_label.to_string(),
+        [] => any_label.clone(),
         [(label, _)] => label.clone(),
         many => format!("{} {noun}", many.len()),
     };

@@ -129,16 +129,23 @@ impl AlertsOverlay {
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Alerts");
 
-        Ok(Self {
+        let mut overlay = Self {
             frame,
-            config,
+            config: config.clone(),
             entries: Vec::new(),
             european_number_format: false,
-        })
+        };
+        overlay.set_config(config);
+        Ok(overlay)
     }
 
     /// Update the config
     pub fn set_config(&mut self, config: AlertsOverlayConfig) {
+        if config.show_window {
+            self.frame.clear_background_alpha();
+        } else {
+            self.frame.set_background_alpha(0);
+        }
         self.config = config;
     }
 

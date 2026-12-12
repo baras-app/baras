@@ -20,18 +20,16 @@ use crate::types::{
     UiSessionState, UpdateInfo,
 };
 
-mod display_settings;
 mod helpers;
-mod onedrive_note;
-mod parsely_settings;
-mod replay_map_settings;
-mod settings_page;
-mod timer_display_settings;
+mod recommended_setup;
+mod settings;
 
 use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, set_overlay_enabled};
-use settings_page::SettingsPage;
+use recommended_setup::RecommendedSetup;
+use settings::SettingsPage;
 
 const FILE_LIST: &str = "file-browser-list";
+const NO_DATA_HELP_URL: &str = "https://baras-app.github.io/#no-data";
 /// The views behind the header's Statistics tab
 const STATS_TABS: [MainTab; 4] = [
     MainTab::BossStats,
@@ -91,6 +89,8 @@ pub fn App() -> Element {
 
     // Directory and file state
     let mut log_directory = use_signal(String::new);
+    // A non-Live game environment is named in the header, so its logs never pass for Live
+    let game_env = use_resource(|| async { api::get_game_environments().await.active });
     let mut active_file = use_signal(String::new);
     let mut is_watching = use_signal(|| false);
     // Root-owned: the file opener's `spawn_forever` task writes it
@@ -237,6 +237,7 @@ pub fn App() -> Element {
             ui_state.write().data_explorer.hide_percentiles = config.hide_percentiles;
             ui_state.write().history.filter.flashpoints = config.raid_summaries_include_flashpoints;
             ui_state.write().history.filter.min_pull_secs = config.history_min_pull_secs;
+            ui_state.write().history.filter.live_patch = config.history_live_patch;
             ui_state.write().history.pvp_full_only = config.pvp_full_matches_only;
             ui_state.write().history.pvp_min_secs = config.pvp_min_match_secs;
             ui_state.write().data_explorer.auto_live = config.data_explorer_auto_live;
@@ -547,8 +548,14 @@ pub fn App() -> Element {
 
     // Check for changelog on startup
     use_future(move || async move {
-        if let Some(response) = api::get_changelog(false).await
-            && response.should_show
+        let Some(response) = api::get_changelog(false).await else {
+            return;
+        };
+        if response.first_run {
+            // A new install has no use for release notes: start it at Basic Setup
+            api::mark_changelog_viewed().await;
+            ui_state.write().active_tab = MainTab::Overlays;
+        } else if response.should_show
             && let Some(html) = response.html
         {
             changelog_html.set(html);
@@ -674,6 +681,11 @@ pub fn App() -> Element {
                         img { class: "header-logo", src: header_logo(), alt: "BARAS mascot" }
                         if let Some(src) = crate::theme::emblem((theme.choice)()) {
                             img { class: "header-emblem", src, alt: "" }
+                        }
+                        if let Some(Some(env)) = game_env() {
+                            span { class: "header-env", title: "Game environment: {env} (change in Settings)",
+                                "{env}"
+                            }
                         }
                     }
                     // Navigation: the views as tabs, statistics behind a menu
@@ -805,7 +817,7 @@ pub fn App() -> Element {
                                             EventHandler::new(move |_| theme.flip()))
                                     },
                                     ("fa-solid fa-circle-question", "Documentation".into(), "Documentation & Help",
-                                        EventHandler::new(|_| { spawn(api::open_url("https://baras-app.github.io/features/overview")); })),
+                                        EventHandler::new(|_| { spawn(api::open_url("https://baras-app.github.io/#faq")); })),
                                     ("fa-brands fa-discord", "Discord".into(), "Questions, bugs, or feedback",
                                         EventHandler::new(|_| { spawn(api::open_url("https://discord.gg/zmtkYkhSM4")); })),
                                     ("fa-brands fa-github", "GitHub".into(), "Source code",
@@ -990,11 +1002,17 @@ pub fn App() -> Element {
                                     span { class: "dashboard-empty-text", "Loading file..." }
                                 } else if log_files().is_empty() {
                                     i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon" }
-                                    span { class: "dashboard-empty-text", "No log files found: " }
+                                    span { class: "dashboard-empty-text", "Ensure " }
+                                    span {
+                                        class: "settings-link",
+                                        onclick: move |_| { spawn(api::open_url(NO_DATA_HELP_URL)); },
+                                        "combat logging is enabled"
+                                    }
+                                    span { class: "dashboard-empty-text", " and " }
                                     span {
                                         class: "settings-link",
                                         onclick: move |_| ui_state.write().active_tab = MainTab::Settings,
-                                        "set log directory"
+                                        "log directory is set"
                                     }
                                 } else if watching {
                                     i { class: "fa-solid fa-hourglass-half dashboard-status-icon" }
@@ -1253,6 +1271,11 @@ pub fn App() -> Element {
                             }
                         }
 
+                        // Every install has a Default profile, so no overlay on is the new-install sign
+                        if !any_enabled {
+                            RecommendedSetup { overlays_enabled, move_mode }
+                        }
+
                         // Overlay categories in columns
                         div { class: "overlay-categories",
                             for (category, defs) in OVERLAY_CATEGORIES {
@@ -1306,7 +1329,7 @@ pub fn App() -> Element {
                                                     key: "{ot.config_key()}",
                                                     label: ot.label(),
                                                     icon: ot.icon_class(),
-                                                    title: "",
+                                                    title: ot.tooltip(),
                                                     active: on,
                                                     tab_key: ot.config_key(),
                                                     on_toggle: move |_| { spawn(async move {
@@ -1468,6 +1491,7 @@ pub fn App() -> Element {
                         },
                         DataExplorerPanel {
                             state: ui_state,
+                            no_overlays: !any_enabled,
                         }
                     }
                 }
@@ -1483,10 +1507,12 @@ pub fn App() -> Element {
                     active_profile: active_profile,
                     overlays_enabled,
                     overlays_visible: overlays_visible,
+                    move_mode,
                     section: settings_section,
                     on_settings_saved: move |_| {},
                     on_return: move |_| ui_state.write().active_tab = MainTab::Overlays,
                     profile_guard,
+                    ui_state,
                 }
             }
 
@@ -1557,14 +1583,20 @@ pub fn App() -> Element {
                             }
                         } else if log_files().is_empty() {
                             div { class: "file-browser-empty",
-                                "No log files found: "
+                                "Ensure "
+                                span {
+                                    class: "settings-link",
+                                    onclick: move |_| { spawn(api::open_url(NO_DATA_HELP_URL)); },
+                                    "combat logging is enabled"
+                                }
+                                " and "
                                 span {
                                     class: "settings-link",
                                     onclick: move |_| {
                                         file_browser_open.set(false);
                                         ui_state.write().active_tab = MainTab::Settings;
                                     },
-                                    "set log directory"
+                                    "log directory is set"
                                 }
                             }
                         } else {

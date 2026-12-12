@@ -3,6 +3,7 @@
 mod behavior;
 mod boss_health;
 mod challenge;
+mod contents;
 mod effects;
 mod misc;
 mod personal;
@@ -18,6 +19,7 @@ mod timers;
 pub use behavior::OverlayBehavior;
 pub use boss_health::*;
 pub use challenge::*;
+pub use contents::*;
 pub use effects::*;
 pub use misc::*;
 pub use personal::*;

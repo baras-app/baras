@@ -61,12 +61,13 @@ impl Header {
             );
         }
         let title_x = if self.centered || centered {
-            let (text_width, _) = frame.measure_text(&self.title, font_size);
+            let (text_width, _) = frame.measure_text_styled(&self.title, font_size, band, false);
             x + (width - text_width) / 2.0
         } else {
             x
         };
-        frame.draw_text_glowed(&self.title, title_x, title_y, font_size, self.color);
+        // Banded titles (StarParse look) are bold
+        frame.draw_text_with_glow(&self.title, title_x, title_y, font_size, self.color, band, false);
         if !band {
             frame.fill_rect(x, sep_y, width, 0.2 * scale, self.color);
         }

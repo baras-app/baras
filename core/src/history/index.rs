@@ -6,6 +6,7 @@
 //! invalidation plumbing. Rows are compact `PullRow`s; everything else is a
 //! linear scan over them (< 10k rows for a heavy raider).
 
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -18,6 +19,7 @@ use baras_types::history::{
 
 use super::catalog::AreaCatalog;
 use super::dummy::dummy_rows;
+use super::identity::{Logged, Rename, resolve};
 use super::meta::LibraryMeta;
 use super::pvp::pvp_rows;
 use super::record::PullRecord;
@@ -44,6 +46,11 @@ struct IndexedLog {
     character: String,
     /// Server display name from the first pull that recorded one; empty otherwise
     server: String,
+    /// Player id from the log, 0 when the file never recorded one. `character`
+    /// and `server` follow it to the newest log; these two stay as logged.
+    player_id: i64,
+    logged_name: String,
+    logged_server: String,
     /// Log start from the filename, local time taken as UTC millis (see `PullRow::start_ms`)
     started_ms: i64,
     /// Written by an older store version, or from log bytes that have since
@@ -98,6 +105,7 @@ pub struct PullIndex {
     logs: HashMap<String, IndexedLog>,
     /// Resumed log filename -> the log that resumed it (see `LogContinuity::resumed_from`)
     continued_in: HashMap<String, String>,
+    renames: Vec<Rename>,
 }
 
 impl PullIndex {
@@ -142,12 +150,16 @@ impl PullIndex {
                         .find(|s| !s.is_empty())
                         .unwrap_or_default();
                     let started_ms = history.started_at.map(|t| t.and_utc().timestamp_millis()).unwrap_or(0);
+                    let character = history.character_name.clone().unwrap_or_else(|| "Unknown".into());
                     self.logs.insert(
                         name,
                         IndexedLog {
                             modified,
                             log_path,
-                            character: history.character_name.clone().unwrap_or_else(|| "Unknown".into()),
+                            player_id: history.player.as_ref().map_or(0, |p| p.entity_id),
+                            logged_name: character.clone(),
+                            logged_server: server.clone(),
+                            character,
                             server,
                             started_ms,
                             stale,
@@ -172,8 +184,68 @@ impl PullIndex {
             .iter()
             .filter_map(|(name, l)| Some((l.continuity.resumed_from.clone()?, log_file_name(name))))
             .collect();
+        self.renames = self.stamp_identities();
         self.backfill_area_ids();
         Ok(report)
+    }
+
+    /// Show every log under the newest name and server of its player id, so
+    /// a renamed or transferred character stays one. Runs over every log on
+    /// each refresh: a new log can rename the ones already loaded.
+    fn stamp_identities(&mut self) -> Vec<Rename> {
+        // By filename, so logs with the same start time resolve the same way every refresh
+        let mut logs: Vec<(&String, &mut IndexedLog)> = self.logs.iter_mut().collect();
+        logs.sort_by_key(|(name, _)| *name);
+        let mut logs: Vec<&mut IndexedLog> = logs.into_iter().map(|(_, l)| l).collect();
+        let resolution = {
+            let logged: Vec<Logged> = logs
+                .iter()
+                .map(|l| Logged {
+                    player_id: l.player_id,
+                    name: &l.logged_name,
+                    server: &l.logged_server,
+                    started_ms: l.started_ms,
+                })
+                .collect();
+            resolve(&logged)
+        };
+        for (log, current) in logs.iter_mut().zip(resolution.current) {
+            let (name, server) = current.unwrap_or_else(|| (log.logged_name.clone(), log.logged_server.clone()));
+            if log.character != name {
+                for c in log
+                    .rows
+                    .iter_mut()
+                    .map(|r| &mut r.character)
+                    .chain(log.pvp.iter_mut().map(|r| &mut r.character))
+                    .chain(log.dummy.iter_mut().map(|r| &mut r.character))
+                {
+                    c.clone_from(&name);
+                }
+                log.character = name;
+            }
+            log.server = server;
+        }
+        resolution.renames
+    }
+
+    /// Every rename and server transfer the logs show, as of the last refresh
+    pub fn renames(&self) -> &[Rename] {
+        &self.renames
+    }
+
+    /// `(old, new)` name changes for stores that hold a bare name. A name
+    /// some character still goes by, on any server, is left out.
+    pub fn name_changes(&self) -> Vec<(String, String)> {
+        self.renames
+            .iter()
+            .filter(|r| r.old_name != r.new_name && !self.logs.values().any(|l| l.character == r.old_name))
+            .map(|r| (r.old_name.clone(), r.new_name.clone()))
+            .collect()
+    }
+
+    /// The name a log's character goes by now
+    pub fn character_of(&self, history_file: &str) -> Option<&str> {
+        self.logs.get(history_file).map(|l| l.character.as_str())
     }
 
     /// Files written before area ids were recorded carry 0. The same area
@@ -287,6 +359,7 @@ impl PullIndex {
         catalog: &AreaCatalog,
         meta: &LibraryMeta,
     ) -> Vec<PullRow> {
+        let filter = &*self.resolved(filter);
         let mut out = Vec::new();
         let pull_tags = self.pull_tags(catalog, meta);
         for log in self.logs.values() {
@@ -324,6 +397,7 @@ impl PullIndex {
     /// Operation runs under `filter`, newest first, with the user's tags and
     /// note attached by `meta`.
     pub fn runs(&self, catalog: &AreaCatalog, filter: &PullFilter, meta: &LibraryMeta) -> Vec<RunSummary> {
+        let filter = &*self.resolved(filter);
         let mut out: Vec<RunSummary> = self
             .built_runs(catalog, meta)
             .into_iter()
@@ -441,6 +515,7 @@ impl PullIndex {
     /// Every row passing `filter`, across logs. Run tags are only resolved
     /// when the filter asks for one.
     fn filtered(&self, filter: &PullFilter, catalog: &AreaCatalog, meta: &LibraryMeta) -> Vec<&PullRow> {
+        let filter = &*self.resolved(filter);
         let mut out = Vec::new();
         let pull_tags = (!filter.tags.is_empty()).then(|| self.pull_tags(catalog, meta));
         for log in self.logs.values() {
@@ -488,6 +563,17 @@ impl PullIndex {
     }
 
     /// Boss pulls across logs; dummy parses have their own view
+    /// `filter` with an unpicked patch narrowed to the live one, where it asks for that
+    fn resolved<'a>(&self, filter: &'a PullFilter) -> Cow<'a, PullFilter> {
+        if !filter.live_patch || !filter.game_versions.is_empty() {
+            return Cow::Borrowed(filter);
+        }
+        Cow::Owned(PullFilter {
+            game_versions: baras_types::history::live_patches(self.rows().map(|r| r.game_version.as_str())),
+            ..filter.clone()
+        })
+    }
+
     fn rows(&self) -> impl Iterator<Item = &PullRow> {
         self.logs
             .values()
@@ -652,7 +738,7 @@ fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
         operation,
         area_id: p.area_id,
         server: server_name(&p.server).to_string(),
-        game_version: game_version_at(p.start_time.get(..10).unwrap_or("")).to_string(),
+        game_version: game_version_at(&p.start_time).to_string(),
         tags: Vec::new(),
         hidden: false,
         boss,
@@ -721,5 +807,19 @@ mod tests {
             overview.bosses.len(),
             pulls.len()
         );
+    }
+
+    /// `cargo test -p baras-core --lib history::index::tests::renames_on_real_store -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn renames_on_real_store() {
+        let mut index = PullIndex::default();
+        index.refresh(Path::new(".")).unwrap();
+        println!("{:#?}\n{:?}", index.renames(), index.name_changes());
+        let names = index
+            .overview(&PullFilter::default(), &AreaCatalog::default(), &LibraryMeta::default())
+            .characters;
+        assert!(!names.iter().any(|n| n == "Simonsnipes" || n == "Meltadd"), "{names:?}");
+        assert!(index.logs().all(|l| l.character != "Simonsnipes"));
     }
 }

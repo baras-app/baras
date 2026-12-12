@@ -8,6 +8,7 @@
 
 mod catalog;
 mod dummy;
+mod identity;
 mod index;
 mod lineage;
 mod meta;
@@ -31,6 +32,7 @@ use crate::encounter::summary::EncounterSummary;
 
 pub use baras_types::history::difficulty_parts;
 pub use catalog::AreaCatalog;
+pub use identity::Rename;
 pub use index::{FoundRun, LogFacts, LogRef, PullIndex, RefreshReport};
 pub use lineage::InstanceLineage;
 pub use meta::{LibraryMeta, meta_path, now_iso, pull_key};
@@ -45,7 +47,7 @@ pub const DUMMY_GROUP: &str = "Training Dummy";
 
 /// `~/.config/baras/history/` (created on demand)
 pub fn history_dir() -> std::io::Result<PathBuf> {
-    let dir = crate::paths::config_dir()
+    let dir = crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("history");
     std::fs::create_dir_all(&dir)?;

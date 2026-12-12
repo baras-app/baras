@@ -7,6 +7,7 @@ use dioxus::prelude::*;
 use std::collections::{HashMap, HashSet};
 
 use super::derived::{self, AreaSections};
+use super::detail_loaders::everyone_filter;
 use super::grouping::{AbilityGroups, group_abilities};
 use crate::api::{
     self, AbilityBreakdown, BreakdownMode, DamageTakenSummary, EncounterRatings, EncounterTimeline, EntityBreakdown,
@@ -59,6 +60,9 @@ pub(super) struct ExplorerCtx {
     pub view_mode: Signal<ViewMode>,
     pub selected_source: Signal<Option<String>>,
     pub selected_source_id: Signal<Option<i64>>,
+    /// Everyone listed was picked on purpose (the pinned row): keeps the
+    /// loaders from auto-selecting a player on the Detailed tabs
+    pub everyone_selected: Signal<bool>,
     pub breakdown_mode: Signal<BreakdownMode>,
     pub show_players_only: Signal<bool>,
     pub show_only_bosses: Signal<bool>,
@@ -84,6 +88,8 @@ pub(super) struct ExplorerCtx {
     pub overview_fullscreen: Signal<bool>,
     pub expanded_npc_groups: Signal<HashSet<String>>,
     pub expanded_entity_groups: Signal<HashSet<String>>,
+    /// Abilities opened to show who dealt or took them (everyone selected)
+    pub expanded_abilities: Signal<HashSet<i64>>,
     pub combat_log_state: Signal<CombatLogSessionState>,
     pub time_range: Signal<TimeRange>,
     pub prev_encounter: Signal<Option<u32>>,
@@ -150,7 +156,12 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
     let selected_source = use_signal(|| state.read().data_explorer.selected_source.clone());
     // Instance id of the selected NPC spawn; None for players and name-keyed selections
     let selected_source_id = use_signal(|| state.read().data_explorer.selected_source_id);
-    let breakdown_mode = use_signal(|| state.read().data_explorer.breakdown_mode);
+    let everyone_selected = use_signal(|| false);
+    // The per-entity split belongs to the everyone row, which is never restored
+    let breakdown_mode = use_signal(|| BreakdownMode {
+        by_entity: false,
+        ..state.read().data_explorer.breakdown_mode
+    });
     let show_players_only = use_signal(|| state.read().data_explorer.show_players_only);
     let show_only_bosses = use_signal(|| state.read().data_explorer.show_only_bosses);
     let sort_column = use_signal(|| state.read().data_explorer.sort_column);
@@ -183,6 +194,7 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
     let expanded_npc_groups = use_signal(HashSet::<String>::new);
     // Entity sidebar: NPC names whose same-named spawns are expanded
     let expanded_entity_groups = use_signal(HashSet::<String>::new);
+    let expanded_abilities = use_signal(HashSet::<i64>::new);
 
     // Combat log state is a separate signal that CombatLog component will modify
     let combat_log_state = use_signal(|| state.read().combat_log.clone());
@@ -314,6 +326,7 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
         view_mode,
         selected_source,
         selected_source_id,
+        everyone_selected,
         breakdown_mode,
         show_players_only,
         show_only_bosses,
@@ -338,6 +351,7 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
         overview_fullscreen,
         expanded_npc_groups,
         expanded_entity_groups,
+        expanded_abilities,
         combat_log_state,
         time_range,
         prev_encounter,
@@ -452,15 +466,32 @@ impl ExplorerCtx {
     // Filter by source when selected
     // `id` is the NPC instance id when the row is one spawn among same-named copies
     pub(super) fn select_source(self, name: String, id: Option<i64>) {
+        let current = self.selected_source.read().clone();
+        let current_id = *self.selected_source_id.read();
+        // Toggle selection (same name + same instance = everyone)
+        if current.as_ref() == Some(&name) && current_id == id {
+            self.set_source(None, None);
+        } else {
+            self.set_source(Some(name), id);
+        }
+    }
+
+    /// The pinned row: everyone listed (the whole raid, or all enemies)
+    pub(super) fn select_everyone(self) {
+        self.set_source(None, None);
+    }
+
+    fn set_source(self, new_source: Option<String>, new_id: Option<i64>) {
         let ExplorerCtx {
             shown_encounter,
             view_mode,
             mut selected_source,
             mut selected_source_id,
+            mut everyone_selected,
+            mut breakdown_mode,
             time_range,
             mut usage_selected_abilities,
             show_players_only,
-            breakdown_mode,
             timeline,
             mut abilities,
             ..
@@ -468,17 +499,26 @@ impl ExplorerCtx {
 
         let idx = *shown_encounter.read();
         let mode = *view_mode.read();
-        let current = selected_source.read().clone();
-        let current_id = *selected_source_id.read();
         let tr = time_range();
 
-        // Toggle selection (same name + same instance = deselect)
-        let (new_source, new_id) = if current.as_ref() == Some(&name) && current_id == id {
-            (None, None)
-        } else {
-            (Some(name.clone()), id)
-        };
-
+        everyone_selected.set(new_source.is_none());
+        // Everyone: each ability opens into who dealt or took it, unless a
+        // target/source split is on. One entity has nothing to split.
+        let was = *breakdown_mode.peek();
+        let mut breakdown = was;
+        breakdown.by_entity = new_source.is_none() && !was.by_target_type && !was.by_target_instance;
+        // Leaving the group view for one player: their rows are already here,
+        // so show them at once instead of the group layout until the query lands
+        if was.by_entity
+            && let Some(name) = &new_source
+        {
+            let mut rows = abilities.write();
+            rows.retain(|a| a.target_name.as_ref() == Some(name));
+            rows.iter_mut().for_each(|a| a.target_name = None);
+        }
+        if breakdown != was {
+            breakdown_mode.set(breakdown);
+        }
         selected_source.set(new_source.clone());
         selected_source_id.set(new_id);
         usage_selected_abilities.set(Vec::new());
@@ -496,17 +536,7 @@ impl ExplorerCtx {
         };
 
         spawn(async move {
-            // Apply entity filter only when no specific source is selected
-            let entity_filter: Option<&[&str]> = if new_source.is_none() {
-                if *show_players_only.read() {
-                    Some(&["Player", "Companion"])
-                } else {
-                    Some(&["Npc"])
-                }
-            } else {
-                None
-            };
-            let breakdown = *breakdown_mode.read();
+            let entity_filter = everyone_filter(new_source.is_some(), *show_players_only.read());
             let duration = timeline.read().as_ref().map(|t| t.duration_secs);
             if let Some(data) = api::query_breakdown(
                 tab,

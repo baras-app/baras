@@ -12,12 +12,19 @@ use crate::types::Color;
 use crate::utils::{color_to_hex, parse_hex_color};
 
 #[component]
-pub(super) fn TabButton(label: &'static str, active: bool, onclick: EventHandler<()>) -> Element {
+pub(super) fn TabButton(
+    label: &'static str,
+    active: bool,
+    onclick: EventHandler<()>,
+    #[props(default)] icon: Option<&'static str>,
+) -> Element {
     rsx! {
         button {
             class: if active { "tab-btn active" } else { "tab-btn" },
+            title: "{label}",
             onclick: move |_| onclick.call(()),
-            "{label}"
+            if let Some(icon) = icon { i { class: "{icon}" } }
+            span { class: "tab-label", "{label}" }
         }
     }
 }
@@ -190,7 +197,14 @@ pub(super) fn SelectRow(
 
 #[component]
 pub(super) fn DynamicBackground(checked: bool, on_change: EventHandler<bool>) -> Element {
-    rsx! { Check { label: "Dynamic Background", checked, on_change } }
+    rsx! {
+        Check {
+            label: "Dynamic Background",
+            tooltip: "Shrink the background to fit what is shown instead of filling the whole window",
+            checked,
+            on_change,
+        }
+    }
 }
 
 /// A factor edited as a percentage: 0.2 shows as 20%

@@ -99,7 +99,7 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
                 Section { group: Group::Content,
                     Slider {
                         label: "Flash at",
-                        tooltip: "A timer's outline flashes once when it has this many seconds left, one timer at a time. 0 turns it off. Needs Animations (Global tab).",
+                        tooltip: "A timer's outline flashes once when it has this many seconds left, one timer at a time. 0 turns it off. Needs Animations (Behavior tab).",
                         value: cfg.emphasize_under_secs as f64,
                         min: 0.0,
                         max: MAX_TIMER_EMPHASIS_SECS as f64,

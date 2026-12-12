@@ -369,12 +369,13 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                                    " Challenges"
                                                }
                                                div { class: "challenge-cards",
-                                                   for challenge in challenges.iter() {
+                                                   for (index, challenge) in challenges.iter().enumerate() {
                                                        ChallengeCard {
                                                            key: "{shown_encounter().unwrap_or_default()}-{challenge.name}",
                                                            challenge: challenge.clone(),
                                                            player_icons: player_icons.clone(),
                                                            eu,
+                                                           share: shown_encounter().map(|idx| (idx, index)),
                                                        }
                                                    }
                                                }

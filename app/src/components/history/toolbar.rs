@@ -3,12 +3,12 @@
 //! discipline, server, patch and tag behind "More filters". Option lists come from the overview
 //! resource; the filter itself lives in the parent so it survives tab switches.
 
-use crate::components::multi_select::{MultiSelect, discipline_entries, plain_entries};
+use crate::components::multi_select::{Entry, MultiSelect, discipline_entries, plain_entries};
 use crate::components::toggle_switch::ToggleSwitch;
 use dioxus::prelude::*;
 use wasm_bindgen::prelude::*;
 
-use baras_types::history::PullFilter;
+use baras_types::history::{PullFilter, live_patches};
 
 use crate::api;
 use crate::components::class_icons::get_role_icon;
@@ -63,10 +63,68 @@ fn preset_start(days: Option<i32>) -> String {
     }
 }
 
+fn patch_major(v: &str) -> &str {
+    v.split('.').next().unwrap_or(v)
+}
+
+/// Patches newest first, under a clickable heading per major ("8.x") once there are several
+fn patch_entries(versions: &[String]) -> Vec<Entry> {
+    let key = |v: &String| v.split('.').map(|n| n.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
+    let mut sorted = versions.to_vec();
+    sorted.sort_by_key(|v| std::cmp::Reverse(key(v)));
+    let grouped = sorted.iter().any(|v| patch_major(v) != patch_major(&sorted[0]));
+    let mut out: Vec<Entry> = Vec::new();
+    let mut last = "";
+    for v in &sorted {
+        if grouped && patch_major(v) != last {
+            last = patch_major(v);
+            out.push((format!("{last}.x"), Vec::new()));
+        }
+        out.push((v.clone(), vec![v.clone()]));
+    }
+    out
+}
+
+/// The patch filter of every statistics view. With `live`, no pick means the live patch
+/// (named on the button); without, every patch.
+#[component]
+pub(super) fn PatchSelect(
+    /// Patches with data, any order
+    versions: Vec<String>,
+    picked: Vec<String>,
+    live: bool,
+    on_change: EventHandler<Vec<String>>,
+) -> Element {
+    let any_label = match live_patches(versions.iter().map(String::as_str)).as_slice() {
+        _ if !live => "Any Patch".to_string(),
+        [] => "Live Patch".to_string(),
+        [only] => format!("Live Patch ({only})"),
+        [first, ..] => format!("Live Patch ({}.x)", patch_major(first)),
+    };
+    let title = if live {
+        "Game patch at the time. With none picked: the live patch, minor patches of the newest major together (see Settings)"
+    } else {
+        "Game patch at the time"
+    };
+    rsx! {
+        if live && !versions.is_empty() || versions.len() > 1 || !picked.is_empty() {
+            MultiSelect {
+                any_label,
+                noun: "patches",
+                title,
+                entries: patch_entries(&versions),
+                picked,
+                group_toggle: true,
+                on_change: move |v| on_change.call(v),
+            }
+        }
+    }
+}
+
 /// Filters behind the toggle that are narrowing the view, for its badge
 fn extra_active(f: &PullFilter, runs: bool) -> usize {
     [&f.date_from, &f.date_to].iter().filter(|v| !v.is_empty()).count()
-        + [&f.characters, &f.disciplines, &f.servers, &f.game_versions, &f.tags]
+        + [&f.characters, &f.disciplines, &f.servers, &f.tags]
             .iter()
             .filter(|v| !v.is_empty())
             .count()
@@ -85,6 +143,7 @@ fn active_count(f: &PullFilter, runs: bool) -> usize {
             .iter()
             .filter(|v| !v.is_empty())
             .count()
+        + usize::from(!f.game_versions.is_empty())
 }
 
 /// `runs`: the Raid Summaries view, where the role played is meaningless
@@ -158,6 +217,12 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                     }
                 }
             }
+            PatchSelect {
+                versions: versions.to_vec(),
+                picked: f.game_versions.clone(),
+                live: f.live_patch,
+                on_change: move |v: Vec<String>| filter.write().game_versions = v,
+            }
             div { class: "history-actions",
                 button {
                     class: if *more.read() { "btn btn-xs history-more active" } else { "btn btn-xs history-more" },
@@ -173,13 +238,14 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                     "data-shortcut": "x",
                     // Remembered preferences, not filters to clear
                     onclick: move |_| {
-                        let (flashpoints, min_pull_secs) = {
+                        let (flashpoints, min_pull_secs, live_patch) = {
                             let f = filter.peek();
-                            (f.flashpoints, f.min_pull_secs)
+                            (f.flashpoints, f.min_pull_secs, f.live_patch)
                         };
                         filter.set(PullFilter {
                             flashpoints,
                             min_pull_secs,
+                            live_patch,
                             ..PullFilter::default()
                         });
                     },
@@ -260,16 +326,6 @@ pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
                         entries: plain_entries(servers),
                         picked: f.servers.clone(),
                         on_change: move |v: Vec<String>| filter.write().servers = v,
-                    }
-                }
-                if versions.len() > 1 || !f.game_versions.is_empty() {
-                    MultiSelect {
-                        any_label: "Any Patch",
-                        noun: "patches",
-                        title: "Game patch live at the time of the pull",
-                        entries: plain_entries(versions),
-                        picked: f.game_versions.clone(),
-                        on_change: move |v: Vec<String>| filter.write().game_versions = v,
                     }
                 }
                 if !tags.is_empty() || !f.tags.is_empty() {

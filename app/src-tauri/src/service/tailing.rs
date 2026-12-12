@@ -133,11 +133,11 @@ impl CombatService {
 
         // Before the initial parse: a fight in progress at open gets the chosen bars (re-applied after
         // the parse for a change made meanwhile)
-        session.set_timer_display(self.shared.config.read().await.timer_display);
+        session.set_timer_display(self.shared.config.read().await.timer_display.clone());
 
         // Set up sync definition loader for AreaEntered events (fixes race condition)
         let area_index = self.area_index.clone();
-        let user_encounters_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
+        let user_encounters_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
         let shared = self.shared.clone();
         let loader: baras_core::context::DefinitionLoader = Box::new(move |area_id: i64| {
             use baras_core::boss::load_bosses_with_custom_legacy;
@@ -230,8 +230,11 @@ impl CombatService {
                     debug!(definitions_path = ?def_dir, "Using definitions directory");
                 }
                 // Pass log path so subprocess writes to same log file
-                if let Some(log_path) = baras_core::paths::config_dir().map(|p| p.join("baras.log")) {
+                if let Some(log_path) = baras_core::paths::data_dir().map(|p| p.join("baras.log")) {
                     cmd.env("BARAS_LOG_PATH", &log_path);
+                }
+                if let Some(env) = baras_core::paths::environment() {
+                    cmd.env(baras_core::paths::ENVIRONMENT_ENV, env);
                 }
                 tokio::task::spawn_blocking(move || cmd.output())
                     .await
@@ -609,7 +612,7 @@ impl CombatService {
             let config = self.shared.config.read().await;
             session_guard.set_effect_alacrity(config.alacrity_percent);
             session_guard.set_effect_latency(config.latency_ms);
-            session_guard.set_timer_display(config.timer_display);
+            session_guard.set_timer_display(config.timer_display.clone());
         }
 
         // Alerts at or before the file's last line at open (e.g. an encounter the

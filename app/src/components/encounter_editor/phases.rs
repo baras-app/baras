@@ -14,6 +14,7 @@ use crate::components::editor_drawer::use_drawer_guard;
 use crate::types::{BossWithPath, EncounterItem, PhaseDefinition, Trigger};
 
 use super::InlineNameCreator;
+use super::item_clipboard::PasteItemButton;
 use super::phase_form::PhaseEditForm;
 use super::tabs::EncounterData;
 
@@ -110,7 +111,20 @@ pub fn PhasesTab(
                 {
                     let bwp = boss_with_path.clone();
                     let phases_for_create = phases.clone();
+                    let phases_for_paste = phases.clone();
                     rsx! {
+                        PasteItemButton {
+                            kind: "phase",
+                            boss: bwp.clone(),
+                            on_status,
+                            on_pasted: move |item| if let EncounterItem::Phase(pasted) = item {
+                                let pasted_key = pasted.id.clone();
+                                let mut current = phases_for_paste.clone();
+                                current.push(pasted);
+                                on_change.call(current);
+                                expanded_phase.set(Some(pasted_key));
+                            },
+                        }
                         InlineNameCreator {
                             button_label: "+ New Phase",
                             placeholder: "Phase name...",

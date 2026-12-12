@@ -182,6 +182,28 @@ pub fn format_number(n: i64) -> String {
     formatting::format_compact(n, false)
 }
 
+/// tiny-skia stores premultiplied RGBA; PNG/browser input expects straight RGBA.
+pub fn encode_png(width: u32, height: u32, mut rgba: Vec<u8>) -> Result<Vec<u8>, String> {
+    for pixel in rgba.as_chunks_mut::<4>().0 {
+        let alpha = pixel[3] as u32;
+        if alpha > 0 && alpha < 255 {
+            for channel in &mut pixel[..3] {
+                *channel = (((*channel as u32 * 255) + alpha / 2) / alpha).min(255) as u8;
+            }
+        }
+    }
+
+    let mut output = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(std::io::Cursor::new(&mut output), width, height);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().map_err(|error| error.to_string())?;
+        writer.write_image_data(&rgba).map_err(|error| error.to_string())?;
+    }
+    Ok(output)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

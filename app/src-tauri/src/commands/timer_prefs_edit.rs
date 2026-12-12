@@ -188,7 +188,7 @@ pub(crate) fn backup_before_import(path: &Path) -> Result<Option<std::path::Path
 /// What the timer preference migration did, once: the notice file is renamed aside when read
 #[tauri::command]
 pub async fn take_timer_prefs_notice() -> Result<Option<serde_json::Value>, String> {
-    let Some(dir) = baras_core::paths::config_dir() else {
+    let Some(dir) = baras_core::paths::data_dir() else {
         return Ok(None);
     };
     let path = dir.join(crate::service::TIMER_PREFS_NOTICE);

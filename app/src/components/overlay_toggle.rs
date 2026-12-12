@@ -57,7 +57,7 @@ pub fn OverlayToggle(props: OverlayToggleProps) -> Element {
             if let Some(key) = tab_key {
                 button {
                     class: "{gear_class}",
-                    title: if gear_open { "Close settings" } else { "{label} settings" },
+                    title: "{label} settings",
                     onclick: move |_| on_settings.call(key),
                     i { class: "fa-solid fa-gear" }
                 }

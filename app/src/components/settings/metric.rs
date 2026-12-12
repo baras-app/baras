@@ -53,6 +53,9 @@ pub fn MetricTab(draft: SettingsDraft, tab_key: String, actions: Element) -> Ele
         div { class: "settings-section",
             Section { group: Group::Background,
                 ColorRow { label: "Bar Color", value: a.bar_color, on_change: color(|a, v| a.bar_color = v) }
+                if draft.current().frame_style.bar_color.is_some() {
+                    p { class: "hint", "One Bar Color is on in the Global tab, so this color and class colors are not used." }
+                }
                 Check { label: "Color Bars by Class", checked: a.use_class_color, on_change: check(|a, v| a.use_class_color = v) }
                 Check { label: "Gradient Bars", checked: a.bar_gradient, on_change: check(|a, v| a.bar_gradient = v) }
             }
@@ -68,7 +71,8 @@ pub fn MetricTab(draft: SettingsDraft, tab_key: String, actions: Element) -> Ele
             }
             Section { group: Group::Content,
                 SelectRow {
-                    label: "Values",
+                    label: "Row Text",
+                    tooltip: "What each row shows beside the name. Pick Custom to write your own from placeholders.",
                     value: (if is_custom { CUSTOM } else { preset }).to_string(),
                     options: PRESETS.iter().copied().chain([(CUSTOM, "Custom")]).collect::<Vec<_>>(),
                     on_change: move |v: String| {

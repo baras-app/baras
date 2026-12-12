@@ -170,6 +170,9 @@ impl ServiceHandle {
         tokio::task::block_in_place(|| {
             let pulls = cleanup::pull_index(&shared, &log_dir);
             let meta = shared.library_meta.locked();
+            let patch = |at: chrono::NaiveDateTime| {
+                baras_core::game_data::game_version_at(&at.format("%Y-%m-%dT%H:%M").to_string()).to_string()
+            };
             let mut rows_out: Vec<LibraryRow> = directory
                 .entries()
                 .into_iter()
@@ -195,6 +198,7 @@ impl ServiceHandle {
                         content: baras_core::library::content_tags(&log_areas, rows),
                         path: e.path.to_string_lossy().into_owned(),
                         filename: e.filename.clone(),
+                        game_version: patch(e.created_at),
                         date: e.formatted_datetime(),
                         character: e.character_name.clone(),
                         server: rows.first().map(|r| r.server.clone()).unwrap_or_default(),
@@ -235,12 +239,14 @@ impl ServiceHandle {
                 let log_meta = meta.log(&a.filename);
                 let facts = pulls.facts_for(&a.filename);
                 let log_areas = baras_core::library::log_areas(areas.get(&a.path), facts, &catalog).unwrap_or_default();
+                let created = baras_core::context::parse_log_filename(&a.filename).map(|(_, dt)| dt);
                 rows_out.push(LibraryRow {
                     link: facts.map(|f| f.link()).unwrap_or_default(),
                     content: baras_core::library::content_tags(&log_areas, rows),
                     path: a.path.to_string_lossy().into_owned(),
-                    date: baras_core::context::parse_log_filename(&a.filename)
-                        .map(|(_, dt)| dt.format("%Y-%m-%d %-H:%M").to_string())
+                    game_version: created.map(patch).unwrap_or_default(),
+                    date: created
+                        .map(|dt| dt.format("%Y-%m-%d %-H:%M").to_string())
                         .unwrap_or_default(),
                     character: rows.first().map(|r| r.character.clone()),
                     server: rows.first().map(|r| r.server.clone()).unwrap_or_default(),
@@ -415,7 +421,7 @@ impl ServiceHandle {
 
         let alacrity_changed = old_config.alacrity_percent != config.alacrity_percent;
         let latency_changed = old_config.latency_ms != config.latency_ms;
-        let timer_display = (old_config.timer_display != config.timer_display).then_some(config.timer_display);
+        let timer_display = (old_config.timer_display != config.timer_display).then(|| config.timer_display.clone());
         let new_alacrity = config.alacrity_percent;
         let new_latency = config.latency_ms;
         baras_overlay::colors::set_color_vision(&config.display.color_vision);
@@ -457,7 +463,7 @@ impl ServiceHandle {
 
         if let Some(display) = timer_display {
             if let Some(session) = self.shared.session.read().await.as_ref() {
-                session.read().await.set_timer_display(display);
+                session.read().await.set_timer_display(display.clone());
             }
             // turning dynamic timers on or off swaps the reworked bosses' definitions
             let was = self
@@ -788,8 +794,15 @@ impl ServiceHandle {
             let histories: Vec<_> = found
                 .logs
                 .iter()
-                .filter_map(|f| baras_core::history::history_file_for(f).ok())
-                .filter_map(|p| baras_core::history::LogHistory::load(&p).ok())
+                .filter_map(|f| {
+                    let path = baras_core::history::history_file_for(f).ok()?;
+                    let mut loaded = baras_core::history::LogHistory::load(&path).ok()?;
+                    // The file keeps the name as logged; the run goes by the current one
+                    if let Some(name) = index.character_of(&baras_core::history::history_file_name(f)) {
+                        loaded.history.relabel_player(name);
+                    }
+                    Some(loaded)
+                })
                 .collect();
             let records: Vec<_> = histories.iter().flat_map(|l| l.history.pulls.iter().cloned()).collect();
             let trash: Vec<_> = histories.iter().flat_map(|l| l.history.trash.iter().cloned()).collect();
@@ -909,12 +922,37 @@ impl ServiceHandle {
     ) -> Option<T> {
         let log_dir = PathBuf::from(self.config().await.log_directory);
         let shared = self.shared.clone();
-        tokio::task::spawn_blocking(move || {
+        let (out, renamed) = tokio::task::spawn_blocking(move || {
             let index = cleanup::pull_index(&shared, &log_dir);
-            query(&index)
+            (query(&index), index.name_changes())
         })
         .await
-        .ok()
+        .ok()?;
+        self.apply_name_changes(&renamed).await;
+        Some(out)
+    }
+
+    /// Alacrity presets and profile conditions follow a renamed character.
+    /// Nothing is written unless one of them still names the old character.
+    async fn apply_name_changes(&self, renamed: &[(String, String)]) {
+        if renamed.is_empty() {
+            return;
+        }
+        let mut config = self.shared.config.write().await;
+        let mut changed = false;
+        for (old, new) in renamed {
+            changed |= config.rename_character(old, new);
+        }
+        if !changed {
+            return;
+        }
+        let saved = baras_core::paths::profiles_dir()
+            .map_err(|e| e.to_string())
+            .and_then(|dir| config.write_profiles(&dir).map_err(|e| e.to_string()))
+            .and_then(|()| config.clone().save().map_err(|e| e.to_string()));
+        if let Err(e) = saved {
+            tracing::warn!(error = %e, "Failed to save config after a character rename");
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1106,16 +1144,24 @@ impl ServiceHandle {
     pub async fn query_damage_taken_summary(
         &self,
         encounter_idx: Option<u32>,
-        entity_name: String,
+        entity_name: Option<String>,
         entity_id: Option<i64>,
+        target_types: Vec<String>,
         time_range: Option<TimeRange>,
         entity_types: Option<Vec<String>>,
     ) -> Result<DamageTakenSummary, String> {
         let ctx = self.register_encounter(encounter_idx).await?;
 
         let types_ref: Option<Vec<&str>> = entity_types.as_ref().map(|v| v.iter().map(|s| s.as_str()).collect());
+        let target_types: Vec<&str> = target_types.iter().map(|s| s.as_str()).collect();
         ctx.query()
-            .query_damage_taken_summary(&entity_name, entity_id, time_range.as_ref(), types_ref.as_deref())
+            .query_damage_taken_summary(
+                entity_name.as_deref(),
+                entity_id,
+                &target_types,
+                time_range.as_ref(),
+                types_ref.as_deref(),
+            )
             .await
     }
 

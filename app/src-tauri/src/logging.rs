@@ -28,7 +28,7 @@ pub fn init() -> Option<tracing_appender::non_blocking::WorkerGuard> {
     let debug_logging = std::env::var("DEBUG_LOGGING").is_ok();
 
     // Get config directory: ~/.config/baras on Linux, %APPDATA%/baras on Windows
-    let log_dir = match baras_core::paths::config_dir() {
+    let log_dir = match baras_core::paths::data_dir() {
         Some(dir) => dir,
         None => {
             // Fallback: stdout-only logging
@@ -121,4 +121,27 @@ fn init_stdout_only(debug_logging: bool) {
     tracing_subscriber::registry().with(stdout_layer).with(filter).init();
 
     tracing::info!(debug_logging, "BARAS logging initialized (stdout only)");
+}
+
+/// Writes a panic straight to `baras.log` before the default hook runs. Release
+/// builds abort on panic, which drops whatever the non-blocking writer still holds.
+pub fn install_panic_hook() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if let Some(dir) = baras_core::paths::data_dir()
+            && let Ok(mut file) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(dir.join("baras.log"))
+        {
+            use std::io::Write;
+            let _ = writeln!(
+                file,
+                "{} PANIC baras v{}: {info}",
+                chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%.3f"),
+                env!("CARGO_PKG_VERSION"),
+            );
+        }
+        default_hook(info);
+    }));
 }

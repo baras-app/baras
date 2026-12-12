@@ -112,6 +112,17 @@ impl EncounterItem {
             Self::Entity(e) => &e.name,
         }
     }
+
+    /// The `item_type` tag, also the snippet's table name
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Timer(_) => "timer",
+            Self::Phase(_) => "phase",
+            Self::Counter(_) => "counter",
+            Self::Challenge(_) => "challenge",
+            Self::Entity(_) => "entity",
+        }
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -119,7 +130,7 @@ impl EncounterItem {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 pub(crate) fn get_user_encounters_dir() -> Option<PathBuf> {
-    baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"))
+    baras_core::paths::definitions_dir().map(|p| p.join("encounters"))
 }
 
 pub(crate) fn get_bundled_encounters_dir(app_handle: &AppHandle) -> Option<PathBuf> {
@@ -138,7 +149,7 @@ pub(crate) fn ensure_user_dir() -> Result<PathBuf, String> {
 }
 
 /// Load all bosses from bundled + user directories with custom overlays merged.
-fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath>, String> {
+pub(super) fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath>, String> {
     let bundled_dir = get_bundled_encounters_dir(app_handle).ok_or("Could not find bundled encounter definitions")?;
     let user_dir = ensure_user_dir()?;
 
@@ -522,7 +533,7 @@ fn save_item_to_custom_file(
 // ═══════════════════════════════════════════════════════════════════════════════
 
 fn timer_preferences_path() -> Option<PathBuf> {
-    baras_core::paths::config_dir().map(|p| p.join("timer_preferences.toml"))
+    baras_core::paths::data_dir().map(|p| p.join("timer_preferences.toml"))
 }
 
 pub(super) fn load_timer_preferences() -> TimerPreferences {
@@ -1154,6 +1165,52 @@ pub struct AreaListItem {
     pub timer_count: usize,
     /// A user-created area file with no bundled counterpart: it can be deleted
     pub is_user: bool,
+}
+
+/// Enabled timers on Timers A and B, with timer preferences applied
+#[tauri::command]
+pub async fn get_timer_overlay_counts(
+    app_handle: AppHandle,
+    service: State<'_, ServiceHandle>,
+) -> Result<baras_types::TimerOverlayCounts, String> {
+    use baras_core::timers::TimerDisplayTarget;
+    use baras_types::TimerTargetCount;
+
+    // Through the area index, as the Timers tab loads them: legacy copies only stand in when opted out
+    let legacy = opted_out(&service);
+    let mut bosses = Vec::new();
+    for area in get_area_index(app_handle).await? {
+        bosses.extend(load_file_with_custom(Path::new(&area.file_path), legacy).unwrap_or_default());
+    }
+    let prefs = load_timer_preferences();
+    let mut counts = baras_types::TimerOverlayCounts::default();
+    for bwp in &mut bosses {
+        let (mut on_a, mut on_b) = (false, false);
+        for timer in &mut bwp.boss.timers {
+            if let Some(p) = prefs.get(&boss_timer_key(&bwp.boss.area_name, &bwp.boss.name, &timer.id)) {
+                if let Some(v) = p.enabled {
+                    timer.enabled = v;
+                }
+                p.apply_to(timer);
+            }
+            if !timer.enabled {
+                continue;
+            }
+            for (target, count, seen) in [
+                (TimerDisplayTarget::TimersA, &mut counts.timers_a, &mut on_a),
+                (TimerDisplayTarget::TimersB, &mut counts.timers_b, &mut on_b),
+            ] {
+                if timer.display_targets.contains(&target) {
+                    count.timers += 1;
+                    *seen = true;
+                }
+            }
+        }
+        let add = |c: &mut TimerTargetCount, on: bool| c.bosses += on as usize;
+        add(&mut counts.timers_a, on_a);
+        add(&mut counts.timers_b, on_b);
+    }
+    Ok(counts)
 }
 
 /// Get area index - list of all encounter areas with boss/timer counts.

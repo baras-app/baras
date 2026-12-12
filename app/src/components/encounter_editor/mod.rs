@@ -13,6 +13,7 @@ mod counters;
 mod entities;
 mod entity_form;
 mod import_preview;
+mod item_clipboard;
 mod log_limits;
 mod map_pages;
 mod maps;
@@ -34,7 +35,7 @@ pub mod triggers;
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
 use crate::components::sidebar_header::SidebarHeader;
 use area_sidebar::{AreaCategory, BossRow};
-use boss_header::EditorHeader;
+use boss_header::{EditorHeader, export_encounter};
 use dioxus::prelude::*;
 use import_preview::ImportPreviewModal;
 
@@ -362,22 +363,11 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
     // Area actions (header menu)
     let export_area = move |_| {
         if let Some(area) = selected_area() {
+            let stem = area.name.to_lowercase().replace(' ', "_");
             spawn(async move {
-                match api::export_encounter_toml(None, &area.file_path).await {
-                    Ok(result) => {
-                        let stem = area.name.to_lowercase().replace(' ', "_");
-                        let default_name = if result.is_bundled {
-                            format!("{stem}_custom.toml")
-                        } else {
-                            format!("{stem}.toml")
-                        };
-                        if let Some(save_path) = api::save_file_dialog(&default_name).await {
-                            match api::save_export_file(&save_path, &result.toml).await {
-                                Ok(()) => status_message.set(Some(("Area exported".to_string(), false))),
-                                Err(e) => status_message.set(Some((e, true))),
-                            }
-                        }
-                    }
+                match export_encounter(None, &area.file_path, &stem).await {
+                    Ok(true) => status_message.set(Some(("Area exported".to_string(), false))),
+                    Ok(false) => {}
                     Err(e) => status_message.set(Some((e, true))),
                 }
             });

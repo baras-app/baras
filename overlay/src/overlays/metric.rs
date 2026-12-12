@@ -15,6 +15,7 @@ use super::metric_values::{entry_value, footer_value};
 use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
+use crate::name_cover::NameAlias;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::colors;
@@ -577,6 +578,8 @@ impl MetricOverlay {
             (padding, content_width)
         };
 
+        // Running count per role (tank, healer, damage, unknown) for the streaming mirror's aliases
+        let mut role_counts = [0u8; 4];
         for (i, entry) in visible_entries.iter().enumerate() {
             // Faction divider between friendly and enemy groups
             if divider_before == Some(i) {
@@ -635,6 +638,14 @@ impl MetricOverlay {
             if entry.is_local {
                 bar = bar.with_bold_text();
             }
+
+            let role_slot = entry.role.map_or(3, |role| role as usize);
+            role_counts[role_slot] = role_counts[role_slot].saturating_add(1);
+            bar = bar.with_name_alias(NameAlias {
+                role: entry.role,
+                index: role_counts[role_slot],
+                is_self: entry.is_local,
+            });
 
             // Overlaid class icons push the label right; the discipline
             // column already starts the bar past the icon.

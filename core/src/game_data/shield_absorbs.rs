@@ -36,3 +36,23 @@ pub fn get_shield_info(effect_id: i64) -> Option<&'static ShieldInfo> {
             .flatten()
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn static_shield_ids_resolve() {
+        let listed = get_shield_info(808201175957504).expect("listed Static Barrier");
+        let current = get_shield_info(3411286364782592).expect("current Static Barrier");
+        assert_eq!(listed.std_health_pct, 0.164);
+        assert_eq!(current.std_health_pct, 0.134);
+        // Skill-tree percentage absorbs: known shields with no fixed pool
+        for id in [3187716137156608, 3192135658504192] {
+            assert!(get_shield_info(id).expect("skill-tree absorb").capacity().is_none());
+        }
+        // Named effect IDs reach the current ability through the base fallback
+        assert!(get_shield_info(784716294783260).is_some());
+        assert!(get_shield_info(962484991164693).is_some());
+    }
+}

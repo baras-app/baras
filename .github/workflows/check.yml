@@ -3,6 +3,8 @@ name: Check
 # Runs on master too so pull requests have a cache to restore from.
 on:
   pull_request:
+    # ready_for_review: leaving draft starts the platform jobs that drafts skip
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: &paths
       - "**/*.rs"
       - "**/Cargo.toml"
@@ -120,8 +122,10 @@ jobs:
 
   # Windows and macOS compile their own overlay, audio and tray backends,
   # which the Linux job never sees. Reported without failing the run until
-  # both have had a first cleanup pass.
+  # both have had a first cleanup pass. Skipped on draft pull requests: these
+  # are the expensive runners, and macOS ones are often not available at all.
   platform:
+    if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
     name: platform-${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45

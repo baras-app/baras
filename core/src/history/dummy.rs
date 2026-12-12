@@ -29,7 +29,7 @@ pub(super) fn dummy_rows(log: &LogHistory) -> Vec<DummyRow> {
                 character: character.clone(),
                 timestamp: p.start_time.clone(),
                 server: server_name(&p.server).to_string(),
-                game_version: game_version_at(p.start_time.get(..10).unwrap_or("")).to_string(),
+                game_version: game_version_at(&p.start_time).to_string(),
                 dummy_hp: p.dummy_hp.unwrap_or(0),
                 duration_seconds: p.duration_secs,
                 discipline: me.discipline_name.clone(),

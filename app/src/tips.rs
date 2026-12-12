@@ -88,6 +88,60 @@ const fn plain(id: &'static str, text: &'static str) -> Tip {
 }
 
 pub const TIPS: &[Tip] = &[
+    overlays(
+        "unlock-sample-data",
+        "Click **Locked** on the Overlays tab to unlock your overlays: they fill with **sample data** so you can drag and resize them, even out of combat.",
+        None,
+        None,
+    ),
+    view(
+        "tooltips",
+        "Hover over column headers, buttons and settings: most of them have **tooltips** that explain what they show or do.",
+        "Overview",
+        None,
+    ),
+    page(
+        "timer-sounds",
+        "Built-in boss timers ship with **sound off**. Turn a timer's sound on with its speaker button in the Encounter Builder.",
+        MainTab::EncounterBuilder,
+        None,
+    ),
+    overlays(
+        "overlay-own-style",
+        "One overlay can look different from the rest: open its settings with the gear and expand **Style for This Overlay Only** for its own opacity, background, border and font.",
+        Some(SettingsSection::Overlays),
+        None,
+    ),
+    overlays(
+        "metric-row-text",
+        "A meter's **Row Text** decides what shows beside each name. Pick **Custom** to write your own, such as `{total} | {rate} ({pct})`.",
+        Some(SettingsSection::Overlays),
+        None,
+    ),
+    overlays(
+        "overlay-scale",
+        "**Scale** in an overlay's settings sizes its rows and text; resizing the window only changes how much fits. Unlocked overlays also have **- and +** buttons on them.",
+        Some(SettingsSection::Overlays),
+        None,
+    ),
+    overlays(
+        "overlay-contents",
+        "The **Contents** tab in overlay settings shows what each effect, cooldown and timer overlay is set to show, like the revive cooldowns already on **Cooldowns A**.",
+        Some(SettingsSection::Contents),
+        None,
+    ),
+    overlays(
+        "effect-placement",
+        "Where an effect shows is **your choice**: any effect can go on Effects A, B or C, either Cooldowns overlay, the DOT Tracker or Raid Frames, from its **Overlays** field in the Effects tab.",
+        Some(SettingsSection::Contents),
+        None,
+    ),
+    overlays(
+        "effect-bar-mode",
+        "Effects, Cooldowns and DOT Tracker overlays can show **bars** instead of icons: turn on **Bar Mode** in that overlay's settings.",
+        None,
+        Some("overlay-effects_a"),
+    ),
     view(
         "overview-columns",
         "Reorder or choose your own **columns** in the analysis overview: use the column button beside the Name header.",
@@ -112,7 +166,7 @@ pub const TIPS: &[Tip] = &[
     ),
     page(
         "stream-mirror",
-        "Streaming? **Overlay Streaming Source** mirrors your overlays to a local web page you can add to OBS as a browser source.",
+        "Streaming? **Overlay Browser Source** in Settings mirrors your overlays to a local web page you can add to OBS as a browser source.",
         MainTab::Settings,
         Some("web-overlay"),
     ),
@@ -134,12 +188,6 @@ pub const TIPS: &[Tip] = &[
         "right-click-copy",
         "**Right-click** a Combat Log row to copy its IDs or selected text, or filter to its source or target. Abilities and effects in Usage and Uptime copy their IDs the same way.",
         "Combat Log",
-        None,
-    ),
-    view(
-        "tooltips",
-        "Hover over column headers, buttons and settings: most of them have **tooltips** that explain what they show or do.",
-        "Overview",
         None,
     ),
     plain(
@@ -167,7 +215,7 @@ pub const TIPS: &[Tip] = &[
     overlays(
         "overlay-fps",
         "**Countdown Frame Rate** in the overlay settings sets how often bars and icons redraw: raise it for smoother countdowns, lower it to save CPU.",
-        Some(SettingsSection::Global),
+        Some(SettingsSection::Behavior),
         None,
     ),
     overlays(
@@ -192,7 +240,7 @@ pub const TIPS: &[Tip] = &[
     ),
     page(
         "display-options",
-        "**Settings > Display** has UI scale, row density, fonts and a color vision mode that also recolors overlay text.",
+        "**Settings > Appearance** has UI scale, row density, fonts and a color vision mode that also recolors overlay text.",
         MainTab::Settings,
         Some("display"),
     ),

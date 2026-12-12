@@ -14,6 +14,7 @@ use crate::types::{
 };
 
 use super::InlineNameCreator;
+use super::item_clipboard::PasteItemButton;
 use super::log_limits::LogLimitsHelp;
 use super::tabs::EncounterData;
 use super::timer_row::{self, TimerRow};
@@ -109,6 +110,7 @@ pub fn TimersTab(
     let all_hidden = timers.iter().all(|t| t.roles.is_empty());
     let (bwp_bulk, timers_for_bulk) = (boss_with_path.clone(), timers.clone());
     let (bwp_create, timers_for_create) = (boss_with_path.clone(), timers.clone());
+    let timers_for_paste = timers.clone();
 
     rsx! {
         div { class: "def-tab",
@@ -147,6 +149,18 @@ pub fn TimersTab(
                             i { class: if all_hidden { "fa-solid fa-eye" } else { "fa-solid fa-eye-slash" } }
                             if all_hidden { " Show All" } else { " Hide All" }
                         }
+                    }
+                    PasteItemButton {
+                        kind: "timer",
+                        boss: boss_with_path.clone(),
+                        on_status,
+                        on_pasted: move |item| if let EncounterItem::Timer(pasted) = item {
+                            let pasted_id = pasted.id.clone();
+                            let mut current = timers_for_paste.clone();
+                            current.push(pasted);
+                            on_change.call(current);
+                            expanded_timer.set(Some(pasted_id));
+                        },
                     }
                     InlineNameCreator {
                         button_label: "+ New Timer",

@@ -6,7 +6,6 @@ mod editor;
 mod filter;
 mod lockouts;
 mod matrix;
-mod settings;
 mod table;
 mod timers;
 
@@ -20,8 +19,6 @@ use baras_types::characters::{CharacterRecord, CharacterRow};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::{MainTab, UiSessionState};
-
-pub use settings::LockoutResetSetting;
 
 use editor::{CharacterEditor, EditTarget};
 use filter::{LockFilter, lock_filter_block};
@@ -181,6 +178,7 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
             servers: Some(row.server).filter(|v| !v.is_empty()).into_iter().collect(),
             flashpoints: old.flashpoints,
             min_pull_secs: old.min_pull_secs,
+            live_patch: old.live_patch,
             ..Default::default()
         };
         s.active_tab = MainTab::BossStats;

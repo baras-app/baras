@@ -16,10 +16,8 @@ mod dummy;
 mod dummy_chart;
 mod heatmap;
 mod library;
-mod library_archive_folder;
 mod library_cleanup;
 mod library_meta;
-mod library_rules;
 mod operations;
 mod overview;
 mod pvp;
@@ -46,8 +44,6 @@ use crate::api;
 use crate::components::toast::ToastManager;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::{MainTab, UiSessionState};
-
-pub use library_rules::CleanupRules;
 
 use dummy::DummyTab;
 use library::LibraryTab;
@@ -242,7 +238,7 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
                     PvpTab { european: props.european, backfill, state: props.state }
                 },
                 HistorySubTab::Dummy => rsx! {
-                    DummyTab { european: props.european, backfill }
+                    DummyTab { european: props.european, backfill, state: props.state }
                 },
             }
         }

@@ -89,6 +89,9 @@ pub struct EncounterSummary {
     // Parsely link (set after successful upload)
     #[serde(default)]
     pub parsely_link: Option<String>,
+    /// Still in progress when summarized
+    #[serde(default)]
+    pub partial: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

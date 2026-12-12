@@ -570,7 +570,7 @@ fn main() {
     }
 
     // User custom directory for definitions
-    let user_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
+    let user_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
 
     // Build area index from both bundled and custom definitions (lightweight - only reads headers)
     // Custom definitions can override bundled ones (e.g., for new areas like flashpoints)

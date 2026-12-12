@@ -5,7 +5,7 @@
 use dioxus::prelude::*;
 
 use baras_types::formatting;
-use baras_types::history::{BackfillEvent, DummyRow, keeps};
+use baras_types::history::{BackfillEvent, DummyRow, keeps, live_patches};
 use baras_types::percentile_label;
 
 use super::Backfill;
@@ -14,6 +14,7 @@ use super::heatmap::day_of;
 use super::overview::short_ts;
 use super::run_table::day_label;
 use super::scroll::use_paged;
+use super::toolbar::PatchSelect;
 use crate::api;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::multi_select::{MultiSelect, discipline_entries, plain_entries, toggle_value};
@@ -158,7 +159,7 @@ fn discipline_cell(role_icon: Option<&str>, icon: Option<&str>, name: &str) -> E
 }
 
 #[component]
-pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
+pub fn DummyTab(european: bool, backfill: Backfill, state: Signal<crate::types::UiSessionState>) -> Element {
     let eu = european;
     let opener = use_file_opener();
     let mut filter = use_signal(DummyFilter::default);
@@ -178,9 +179,22 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
     let all = parses.read().clone().unwrap_or_default();
     let loaded = parses.read().is_some();
     let f = filter.read().clone();
+    // No patch picked: the live one, unless the setting is off
+    let live = state.read().history.filter.live_patch;
+    let matching = DummyFilter {
+        versions: if live && f.versions.is_empty() {
+            live_patches(all.iter().map(|r| r.game_version.as_str()))
+        } else {
+            f.versions.clone()
+        },
+        ..f.clone()
+    };
     // Hidden parses are listed (dimmed) on request but never counted
-    let (hidden, kills): (Vec<DummyRow>, Vec<DummyRow>) =
-        all.iter().filter(|r| f.matches(r, eu)).cloned().partition(|r| r.hidden);
+    let (hidden, kills): (Vec<DummyRow>, Vec<DummyRow>) = all
+        .iter()
+        .filter(|r| matching.matches(r, eu))
+        .cloned()
+        .partition(|r| r.hidden);
     let lines = by_discipline(&kills);
     let counted = kills.len();
     let stats = Stats::of(&kills);
@@ -278,14 +292,11 @@ pub fn DummyTab(european: bool, backfill: Backfill) -> Element {
                             on_change: move |v| pick(|f| &mut f.sizes, v),
                         }
                     }
-                    if versions.len() > 1 || !f.versions.is_empty() {
-                        MultiSelect {
-                            any_label: "Any Patch",
-                            noun: "patches",
-                            entries: plain_entries(&versions),
-                            picked: f.versions.clone(),
-                            on_change: move |v| pick(|f| &mut f.versions, v),
-                        }
+                    PatchSelect {
+                        versions: versions.clone(),
+                        picked: f.versions.clone(),
+                        live,
+                        on_change: move |v| pick(|f| &mut f.versions, v),
                     }
                     button {
                         class: if f.active() > 0 { "btn btn-xs history-clear active" } else { "btn btn-xs history-clear" },

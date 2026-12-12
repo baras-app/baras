@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 /// Get the data storage directory for parquet files.
 /// Creates `~/.config/baras/data/` (or equivalent on Windows/Mac) if it doesn't exist.
 pub fn data_dir() -> std::io::Result<PathBuf> {
-    let base = crate::paths::config_dir()
+    let base = crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("data");
 

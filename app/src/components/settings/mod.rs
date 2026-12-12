@@ -8,6 +8,7 @@ mod alerts;
 mod boss_health;
 mod challenges;
 mod combat_time;
+mod contents;
 mod cooldowns;
 mod dot_tracker;
 mod draft;
@@ -33,7 +34,7 @@ use dioxus::prelude::*;
 use crate::api;
 use crate::components::slider::Slider;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{MetricType, OverlaySettings};
+use crate::types::{MetricType, OverlaySettings, UiSessionState};
 use baras_types::{MAX_LIST_SCALE, MIN_LIST_SCALE};
 
 use ability_cast::AbilityCastTab;
@@ -41,6 +42,7 @@ use alerts::AlertsTab;
 use boss_health::BossHealthTab;
 use challenges::ChallengesTab;
 use combat_time::CombatTimeTab;
+use contents::{ContentsLine, ContentsTab};
 use cooldowns::{CooldownGroup, CooldownsTab};
 use dot_tracker::DotTrackerTab;
 use draft::ProfileSwitchGuard;
@@ -48,7 +50,7 @@ pub use draft::use_profile_switch_guard;
 use draft::use_settings_draft;
 use effects::{EffectsGroup, EffectsTab};
 use enemy_frames::EnemyFramesTab;
-use global::GlobalTab;
+use global::{BehaviorTab, GlobalTab};
 use metric::MetricTab;
 use notes::NotesTab;
 use operation_timer::OperationTimerTab;
@@ -66,6 +68,9 @@ pub enum SettingsSection {
     Overlays,
     Profiles,
     Global,
+    Contents,
+    /// Hiding, frame rate and icon/timer effects for every overlay
+    Behavior,
 }
 
 /// Non-metric overlays as the selector groups them: `(group, [(label, tab key)])`
@@ -140,6 +145,8 @@ pub fn SettingsPanel(
     active_profile: Signal<Option<String>>,
     overlays_enabled: Signal<std::collections::HashSet<String>>,
     overlays_visible: Signal<bool>,
+    /// Overlays are unlocked, so each shows sample data
+    move_mode: Signal<bool>,
     /// Which top tab shows; lifted so a control-panel gear can switch to Overlays
     mut section: Signal<SettingsSection>,
     on_settings_saved: EventHandler<()>,
@@ -149,6 +156,8 @@ pub fn SettingsPanel(
     /// "Keep editing" on the leave prompt: back to the Overlays page
     on_return: EventHandler<()>,
     profile_guard: ProfileSwitchGuard,
+    /// The Contents links switch to the Effects or Timers page
+    ui_state: Signal<UiSessionState>,
 ) -> Element {
     let draft = use_settings_draft(settings);
     use_effect(move || profile_guard.set_dirty(draft.has_changes()));
@@ -290,6 +299,8 @@ pub fn SettingsPanel(
             }
         },
         SettingsSection::Global => rsx! { GlobalTab { draft } },
+        SettingsSection::Behavior => rsx! { BehaviorTab { draft } },
+        SettingsSection::Contents => rsx! { ContentsTab { ui_state } },
         SettingsSection::Overlays => match tab.as_str() {
             "boss_health" => rsx! { BossHealthTab { draft, actions: reset_position } },
             "timers_a" => rsx! { TimersTab { draft, group: TimerGroup::A, actions: reset_position } },
@@ -328,9 +339,11 @@ pub fn SettingsPanel(
             // Outside the scrolling content, so the section and the overlay being
             // edited stay in view
             div { class: "settings-top-tabs",
-                TabButton { label: "Overlays", active: section() == SettingsSection::Overlays, onclick: move |_| section.set(SettingsSection::Overlays) }
-                TabButton { label: "Profiles", active: section() == SettingsSection::Profiles, onclick: move |_| section.set(SettingsSection::Profiles) }
-                TabButton { label: "Global", active: section() == SettingsSection::Global, onclick: move |_| section.set(SettingsSection::Global) }
+                TabButton { label: "Global", icon: "fa-solid fa-globe", active: section() == SettingsSection::Global, onclick: move |_| section.set(SettingsSection::Global) }
+                TabButton { label: "Single", icon: "fa-solid fa-gear", active: section() == SettingsSection::Overlays, onclick: move |_| section.set(SettingsSection::Overlays) }
+                TabButton { label: "Profiles", icon: "fa-solid fa-user", active: section() == SettingsSection::Profiles, onclick: move |_| section.set(SettingsSection::Profiles) }
+                TabButton { label: "Contents", icon: "fa-solid fa-file-lines", active: section() == SettingsSection::Contents, onclick: move |_| section.set(SettingsSection::Contents) }
+                TabButton { label: "Behavior", icon: "fa-solid fa-sliders", active: section() == SettingsSection::Behavior, onclick: move |_| section.set(SettingsSection::Behavior) }
             }
             if showing_overlays {
                 div { class: "setting-row overlay-select-row",
@@ -352,6 +365,12 @@ pub fn SettingsPanel(
             div { class: "settings-content",
                 if showing_overlays {
                     h4 { class: "overlay-options-title", "{overlay_label(&tab)} Options" }
+                    if !overlays_enabled.read().contains(&tab) {
+                        p { class: "hint", "This overlay is off. Turn it on to see your changes as you make them." }
+                    } else if !move_mode() {
+                        p { class: "hint", "Out of combat, unlock overlays to preview changes with sample data." }
+                    }
+                    ContentsLine { tab_key: tab.clone(), ui_state }
                     if let Some(scale) = draft.current().list_scale(&tab) {
                         div { class: "settings-section",
                             Slider {

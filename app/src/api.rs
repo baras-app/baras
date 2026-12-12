@@ -1046,6 +1046,11 @@ pub async fn get_area_index() -> Option<Vec<AreaListItem>> {
     from_js(result)
 }
 
+/// Enabled timer counts on Timers A and B
+pub async fn get_timer_overlay_counts() -> Option<baras_types::TimerOverlayCounts> {
+    from_js(invoke("get_timer_overlay_counts", JsValue::NULL).await)
+}
+
 use crate::types::{BossEditItem, NewAreaRequest};
 
 /// Create a new boss in an area file
@@ -1102,6 +1107,42 @@ pub async fn save_export_file(path: &str, content: &str) -> Result<(), String> {
     js_set(&obj, "content", &JsValue::from_str(content));
     try_invoke("save_export_file", obj.into()).await?;
     Ok(())
+}
+
+/// Put text on the system clipboard
+pub async fn copy_text(text: &str) -> Result<(), String> {
+    try_invoke("copy_text", build_args("text", &text)).await?;
+    Ok(())
+}
+
+/// The system clipboard's text
+pub async fn read_clipboard_text() -> Result<String, String> {
+    let result = try_invoke("read_clipboard_text", JsValue::NULL).await?;
+    result
+        .as_string()
+        .ok_or_else(|| "The clipboard holds no text".to_string())
+}
+
+/// Put one encounter item on the clipboard as a TOML snippet
+pub async fn copy_encounter_item(item: &EncounterItem) -> Result<(), String> {
+    try_invoke("copy_encounter_item", build_args("item", item)).await?;
+    Ok(())
+}
+
+/// Add a copied item of `item_type` ("timer", "phase", …) to the boss
+pub async fn paste_encounter_item(
+    boss_id: &str,
+    file_path: &str,
+    item_type: &str,
+    toml_content: &str,
+) -> Result<EncounterItem, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "bossId", &JsValue::from_str(boss_id));
+    js_set(&obj, "filePath", &JsValue::from_str(file_path));
+    js_set(&obj, "itemType", &JsValue::from_str(item_type));
+    js_set(&obj, "tomlContent", &JsValue::from_str(toml_content));
+    let result = try_invoke("paste_encounter_item", obj.into()).await?;
+    from_js(result).ok_or_else(|| "Failed to parse pasted item".to_string())
 }
 
 /// Preview an import (parse + diff against target area)
@@ -1454,6 +1495,37 @@ pub async fn is_onedrive_path(path: &str) -> bool {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Game Environments
+// ─────────────────────────────────────────────────────────────────────────────
+
+pub async fn get_game_environments() -> baras_types::GameEnvironments {
+    from_js(invoke("get_game_environments", JsValue::NULL).await).unwrap_or_default()
+}
+
+pub async fn add_game_environment(name: &str) -> Result<(), String> {
+    try_invoke("add_game_environment", build_args("name", name)).await?;
+    Ok(())
+}
+
+/// Open the BARAS config folder in the file browser
+pub async fn open_config_folder() -> Result<(), String> {
+    try_invoke("open_config_folder", JsValue::NULL).await?;
+    Ok(())
+}
+
+pub async fn delete_game_environment(name: &str) -> Result<(), String> {
+    try_invoke("delete_game_environment", build_args("name", name)).await?;
+    Ok(())
+}
+
+/// Saves the choice and restarts the app into it; None = Live.
+/// False when the app could not restart itself (dev builds).
+pub async fn switch_game_environment(name: Option<&str>) -> Result<bool, String> {
+    let result = try_invoke("switch_game_environment", build_args("name", &name)).await?;
+    Ok(from_js(result).unwrap_or(false))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Updater Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1541,6 +1613,62 @@ pub async fn query_parsely_ttk_ratings() -> std::collections::HashMap<u64, baras
         .unwrap_or_default()
         .into_iter()
         .collect()
+}
+
+/// Which summary card to share
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum SummaryKind {
+    Group,
+    /// The local player's own numbers
+    Personal,
+    /// One challenge by its position on the encounter; `occurrence` picks one window
+    Challenge {
+        index: usize,
+        occurrence: Option<usize>,
+    },
+    /// A training dummy parse, of the player passed beside it
+    Dummy,
+}
+
+/// What a card copy did: `done` is false when the save dialog was cancelled;
+/// `link` is the card's Parsely link, when the parse was uploaded
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct CardCopied {
+    pub done: bool,
+    pub link: Option<String>,
+}
+
+fn card_copied(result: JsValue) -> Result<CardCopied, String> {
+    from_js(result).ok_or_else(|| "Unexpected response".to_string())
+}
+
+/// Puts a Raid Summaries run's card on the clipboard ("image", "text") or
+/// saves it ("file"); Ok(false) when the save dialog was cancelled.
+pub async fn copy_run_summary(filename: &str, start_ms: i64, output: &str) -> Result<CardCopied, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "filename", &JsValue::from_str(filename));
+    js_set(&obj, "startMs", &to_js(&start_ms));
+    js_set(&obj, "output", &JsValue::from_str(output));
+    card_copied(try_invoke("copy_run_summary", obj.into()).await?)
+}
+
+/// Puts a summary card on the clipboard ("image", "text") or saves it
+/// ("file"); Ok(false) when the save dialog was cancelled.
+pub async fn copy_encounter_summary(
+    encounter_idx: u32,
+    card: SummaryKind,
+    output: &str,
+    percentiles: bool,
+    player: Option<&str>,
+) -> Result<CardCopied, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "player", &to_js(&player));
+    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "card", &to_js(&card));
+    js_set(&obj, "output", &JsValue::from_str(output));
+    js_set(&obj, "percentiles", &to_js(&percentiles));
+    card_copied(try_invoke("copy_encounter_summary", obj.into()).await?)
 }
 
 /// One player's training dummy parse: stats, GCD delays and percentiles.
@@ -1967,17 +2095,20 @@ pub async fn query_death_recap(
 }
 
 /// Query damage taken summary (damage type breakdown + mitigation stats).
+/// No `entity_name`: every target of `target_types` (the group total).
 pub async fn query_damage_taken_summary(
     encounter_idx: Option<u32>,
-    entity_name: &str,
+    entity_name: Option<&str>,
     entity_id: Option<i64>,
+    target_types: Option<&[&str]>,
     time_range: Option<&TimeRange>,
     entity_types: Option<&[&str]>,
 ) -> Option<DamageTakenSummary> {
     let obj = js_sys::Object::new();
     js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
-    js_set(&obj, "entityName", &JsValue::from_str(entity_name));
+    js_set(&obj, "entityName", &to_js(&entity_name));
     js_set_entity_id(&obj, entity_id);
+    js_set(&obj, "targetTypes", &to_js(&target_types));
     js_set(&obj, "timeRange", &to_js(&time_range));
     js_set(&obj, "entityTypes", &to_js(&entity_types));
     let result = invoke_query("query_damage_taken_summary", obj.into()).await;

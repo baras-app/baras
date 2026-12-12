@@ -13,6 +13,7 @@ use crate::types::{BossWithPath, EncounterItem, EntityDefinition};
 
 use super::InlineNameCreator;
 use super::entity_form::EntityEditForm;
+use super::item_clipboard::PasteItemButton;
 use super::tabs::EncounterData;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -101,7 +102,20 @@ pub fn EntitiesTab(
                 {
                     let bwp = boss_with_path.clone();
                     let entities_for_create = entities.clone();
+                    let entities_for_paste = entities.clone();
                     rsx! {
+                        PasteItemButton {
+                            kind: "entity",
+                            boss: bwp.clone(),
+                            on_status,
+                            on_pasted: move |item| if let EncounterItem::Entity(pasted) = item {
+                                let pasted_key = pasted.name.clone();
+                                let mut current = entities_for_paste.clone();
+                                current.push(pasted);
+                                on_change.call(current);
+                                expanded_entity.set(Some(pasted_key));
+                            },
+                        }
                         InlineNameCreator {
                             button_label: "+ New Entity",
                             placeholder: "Entity name...",

@@ -207,6 +207,9 @@ pub struct LibraryRow {
     /// Server the log was recorded on (from its pulls); empty when unknown
     #[serde(default)]
     pub server: String,
+    /// Game patch live on the log's date; empty before 7.0
+    #[serde(default)]
+    pub game_version: String,
     pub size: u64,
     /// Archived rows only: the log's size before compression, when known
     #[serde(default, skip_serializing_if = "Option::is_none")]

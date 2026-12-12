@@ -28,6 +28,32 @@ ids = [3158424460197888, 2438158444658688]
 is_boss = true
 is_kill_target = true
 
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "braxx_carbonize"
+name = "Carbonize"
+trigger = { type = "effect_applied", effects = [2463666255429900] }
+cancel_trigger = { type = "entity_death", selector = [3158428755165184] }
+duration_secs = 21.5
+window_gcds = 1.0
+can_be_refreshed = true
+color = [90, 150, 255, 255]
+icon_ability_id = 2463666255429632
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "braxx_inspire_loyalty"
+name = "Inspire Loyalty"
+trigger = { type = "ability_cast", abilities = [2439519949291520] }
+cancel_trigger = { type = "entity_death", selector = [3158428755165184] }
+duration_secs = 31.5
+window_gcds = 1.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2439519949291520
+difficulties = ["master"]
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2 (Republic): Imperial Boarding Party
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -55,6 +81,39 @@ is_boss = true
 name = "Andan"
 ids = [3158394395426816, 2442466296856576]
 is_boss = true
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "imp_bp_mortar_volley"
+name = "Mortar Volley"
+alert_text = "Mortar Volley"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [2464198831374336] }
+icon_ability_id = 2464198831374336
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "imp_bp_forcequake"
+name = "Forcequake"
+alert_text = "Forcequake"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [2455175105085440] }
+icon_ability_id = 2455175105085440
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Quake.mp3"
+
+[[boss.timer]]
+id = "imp_bp_sweeping_gunfire"
+name = "Sweeping Gunfire"
+alert_text = "Sweeping Gunfire"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [2464761472090112] }
+icon_ability_id = 2464761472090112
+difficulties = ["master"]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2 (Imperial): Republic Boarding Party
@@ -84,6 +143,39 @@ name = "Taklan"
 ids = [2442474886791168, 3158411575296000]
 is_boss = true
 
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "rep_bp_mortar_volley"
+name = "Mortar Volley"
+alert_text = "Mortar Volley"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [2464198831374336] }
+icon_ability_id = 2464198831374336
+difficulties = ["master"]
+
+[[boss.timer]]
+id = "rep_bp_forcequake"
+name = "Forcequake"
+alert_text = "Forcequake"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [2455175105085440] }
+icon_ability_id = 2455175105085440
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Quake.mp3"
+
+[[boss.timer]]
+id = "rep_bp_sweeping_gunfire"
+name = "Sweeping Gunfire"
+alert_text = "Sweeping Gunfire"
+is_alert = true
+trigger = { type = "ability_cast", abilities = [2464761472090112] }
+icon_ability_id = 2464761472090112
+difficulties = ["master"]
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Mavrix Varad
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -99,6 +191,63 @@ ids = [3172567787503616, 1276069143379968]
 is_boss = true
 is_kill_target = true
 
+[[boss.entities.hp_markers]]
+hp_percent = 95.0
+label = "Missile Salvo"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 85.0
+label = "Turrets"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 65.0
+label = "Turrets"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 45.0
+label = "Turrets"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 25.0
+label = "Death from Above"
+difficulties = ["master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "mavrix_missile_salvo"
+name = "Missile Salvo"
+trigger = { type = "ability_cast", abilities = [2455162220183552] }
+cancel_trigger = { type = "ability_cast", abilities = [2138713324781568] }
+duration_secs = 19.5
+window_gcds = 1.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2455162220183552
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Salvo.mp3"
+
+[[boss.timer]]
+id = "mavrix_turrets"
+name = "Supercharged Turrets"
+display_text = "Turrets"
+trigger = { type = "ability_cast", abilities = [2138739094585344, 2138730504650752, 2138721914716160] }
+duration_secs = 9.0
+color = [200, 40, 40, 255]
+icon_ability_id = 2450652504522752
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Turrets.mp3"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bonus Boss: Gil
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -111,3 +260,20 @@ difficulties = ["story", "veteran", "master"]
 name = "Gil"
 ids = [3250538623795200]
 is_boss = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 92.0
+label = "Hunter's Leap"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "gil_hunters_leap"
+name = "Hunter's Leap"
+trigger = { type = "ability_cast", abilities = [3250963825557504] }
+duration_secs = 21.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 3250963825557504
+difficulties = ["master"]

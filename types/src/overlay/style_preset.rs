@@ -1,6 +1,7 @@
 //! One-click looks: the global window style (text color included) and metric
 //! bar shape together. Per-overlay overrides are left untouched; only Default
-//! and StarParse set metric bar colors and icons.
+//! and StarParse set metric bar colors and icons, and StarParse the row text
+//! (which Default puts back).
 
 use super::settings::{METRIC_KEYS, OverlaySettings, default_gradient_intensity};
 use crate::Color;
@@ -209,6 +210,10 @@ impl StylePreset {
                     let a = metric_appearance(s, key);
                     a.use_class_color = true;
                     a.bar_color = overlay_colors::for_key(key);
+                    // Undo StarParse's row text; a template the user wrote is left alone
+                    if a.template == STARPARSE_TEMPLATE {
+                        a.template = OverlayAppearanceConfig::default_for_type(key).template;
+                    }
                 }
             }
             Self::StarParse => {
@@ -217,12 +222,16 @@ impl StylePreset {
                     let a = metric_appearance(s, key);
                     a.use_class_color = false;
                     a.bar_color = starparse_color(key);
+                    a.template = STARPARSE_TEMPLATE.to_string();
                 }
             }
             _ => {}
         }
     }
 }
+
+/// StarParse's row text: the total, then the rate
+const STARPARSE_TEMPLATE: &str = "{total} | {rate}";
 
 /// StarParse's meter colors: red damage, green healing, purple damage taken
 fn starparse_color(key: &str) -> Color {

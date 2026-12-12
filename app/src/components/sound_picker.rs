@@ -24,6 +24,11 @@ pub struct SoundPickerProps {
     /// After the "Sound" label (a timer's preference marker)
     #[props(default)]
     pub mark: Option<Element>,
+    #[props(default = "Sound")]
+    pub label: &'static str,
+    /// Offer `(speak name)`: off where there is no single name to speak
+    #[props(default = true)]
+    pub speak_name: bool,
 }
 
 #[component]
@@ -63,7 +68,7 @@ pub fn SoundPicker(props: SoundPickerProps) -> Element {
     };
 
     rsx! {
-        Field { label: "Sound", mark: props.mark.clone(),
+        Field { label: props.label, mark: props.mark.clone(),
             div { class: "nav-menu sound-picker",
                 button {
                     class: "select-trigger sound-picker-trigger",
@@ -84,11 +89,13 @@ pub fn SoundPicker(props: SoundPickerProps) -> Element {
                             oninput: move |e| search.set(e.value()),
                         }
                         if query.is_empty() {
-                            button {
-                                class: if current.is_empty() { "nav-menu-item active" } else { "nav-menu-item" },
-                                r#type: "button",
-                                onclick: move |_| pick(None),
-                                "(speak name)"
+                            if props.speak_name {
+                                button {
+                                    class: if current.is_empty() { "nav-menu-item active" } else { "nav-menu-item" },
+                                    r#type: "button",
+                                    onclick: move |_| pick(None),
+                                    "(speak name)"
+                                }
                             }
                             button {
                                 class: if is_silent { "nav-menu-item active" } else { "nav-menu-item" },

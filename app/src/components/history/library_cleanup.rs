@@ -95,7 +95,7 @@ pub fn LibraryActions(
                     if due > 0 { span { class: "library-ops-count", "{due}" } }
                 }
             }
-            button { class: "btn btn-xs btn-ghost", title: "Cleanup rules, retention and startup scan live in Settings",
+            button { class: "btn btn-xs btn-ghost", title: "Cleanup rules and retention live in Settings",
                 "data-tip": "log-rules-button",
                 onclick: move |_| {
                     state.write().active_tab = MainTab::Settings;

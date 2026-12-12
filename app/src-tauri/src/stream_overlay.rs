@@ -6,12 +6,13 @@
 //! duplicated in the browser.
 
 use std::collections::HashMap;
-use std::io::Cursor;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use baras_overlay::Overlay;
+use baras_overlay::name_cover::{self, NameCover};
+use baras_overlay::utils::encode_png;
 use baras_types::{WEB_OVERLAY_PORT, WEB_OVERLAY_URL};
 use serde::Serialize;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -49,6 +50,15 @@ const OVERLAY_PAGE: &str = r#"<!doctype html>
     const scene = document.getElementById('scene');
     const overlays = new Map();
 
+    // ?only=a,b shows just those overlays, ?hide=a,b leaves them out,
+    // ?names=hide swaps player names for their role (?names=hide-others keeps your own)
+    const params = new URLSearchParams(location.search);
+    const list = (key) => new Set((params.get(key) || '').split(',').filter(Boolean));
+    const only = list('only');
+    const hidden = list('hide');
+    const names = params.get('names');
+    const namesQuery = names ? `&names=${encodeURIComponent(names)}` : '';
+
     function clearScene() {
       for (const image of overlays.values()) image.remove();
       overlays.clear();
@@ -62,6 +72,7 @@ const OVERLAY_PAGE: &str = r#"<!doctype html>
         const active = new Set();
 
         for (const frame of frames) {
+          if (hidden.has(frame.id) || (only.size && !only.has(frame.id))) continue;
           active.add(frame.id);
           let image = overlays.get(frame.id);
           if (!image) {
@@ -81,7 +92,7 @@ const OVERLAY_PAGE: &str = r#"<!doctype html>
           const revision = String(frame.revision);
           if (image.dataset.revision !== revision) {
             image.dataset.revision = revision;
-            image.src = `/frame/${frame.id}.png?v=${revision}`;
+            image.src = `/frame/${frame.id}.png?v=${revision}${namesQuery}`;
           }
         }
 
@@ -123,7 +134,37 @@ struct CachedFrame {
     height: u32,
     revision: u64,
     rgba: Vec<u8>,
-    png: Option<Vec<u8>>,
+    /// One encoding per `Names` mode, made on first request
+    pngs: [Option<Vec<u8>>; 3],
+    covers: Vec<NameCover>,
+}
+
+/// Which player names a requested frame shows (`?names=`)
+#[derive(Clone, Copy)]
+enum Names {
+    Shown,
+    /// `hide-others`: everyone but the local player becomes their role
+    HideOthers,
+    /// `hide`
+    Hidden,
+}
+
+impl Names {
+    fn from_query(query: &str) -> Self {
+        match query.split('&').find_map(|pair| pair.strip_prefix("names=")) {
+            Some("hide") => Self::Hidden,
+            Some("hide-others") => Self::HideOthers,
+            _ => Self::Shown,
+        }
+    }
+
+    fn covers(self, cover: &NameCover) -> bool {
+        match self {
+            Self::Shown => false,
+            Self::HideOthers => !cover.is_self,
+            Self::Hidden => true,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -150,6 +191,8 @@ pub fn capture_overlay<O: Overlay>(kind: OverlayType, overlay: &mut O) {
         .map(|monitor| (monitor.x, monitor.y))
         .unwrap_or((0, 0));
 
+    let covers = overlay.frame().name_covers().to_vec();
+
     let Some(rgba) = overlay.frame_mut().window_mut().snapshot_rgba() else {
         return;
     };
@@ -164,7 +207,8 @@ pub fn capture_overlay<O: Overlay>(kind: OverlayType, overlay: &mut O) {
         height: position.height,
         revision: FRAME_SEQUENCE.fetch_add(1, Ordering::Relaxed),
         rgba,
-        png: None,
+        pngs: [None, None, None],
+        covers,
     };
     lock_frames().insert(kind.config_key().to_string(), frame);
 }
@@ -195,14 +239,26 @@ fn scene_json() -> Vec<u8> {
     serde_json::to_vec(&scene).unwrap_or_else(|_| b"[]".to_vec())
 }
 
-fn frame_png(id: &str) -> Option<Vec<u8>> {
+fn frame_png(id: &str, names: Names) -> Option<Vec<u8>> {
     let (revision, width, height, rgba) = {
         let frames = lock_frames();
         let frame = frames.get(id)?;
-        if let Some(png) = &frame.png {
+        if let Some(png) = &frame.pngs[names as usize] {
             return Some(png.clone());
         }
-        (frame.revision, frame.width, frame.height, frame.rgba.clone())
+        let mut rgba = frame.rgba.clone();
+        let stride = frame.width as usize * 4;
+        for cover in frame.covers.iter().filter(|cover| names.covers(cover)) {
+            let (x, y, w, h) = cover.rect;
+            let row_bytes = w as usize * 4;
+            for (row, pixels) in cover.pixels.chunks_exact(row_bytes).take(h as usize).enumerate() {
+                let start = (y as usize + row) * stride + x as usize * 4;
+                if let Some(target) = rgba.get_mut(start..start + row_bytes) {
+                    target.copy_from_slice(pixels);
+                }
+            }
+        }
+        (frame.revision, frame.width, frame.height, rgba)
     };
 
     let png = encode_png(width, height, rgba).ok()?;
@@ -210,31 +266,9 @@ fn frame_png(id: &str) -> Option<Vec<u8>> {
     if let Some(frame) = frames.get_mut(id)
         && frame.revision == revision
     {
-        frame.png = Some(png.clone());
+        frame.pngs[names as usize] = Some(png.clone());
     }
     Some(png)
-}
-
-/// tiny-skia stores premultiplied RGBA; PNG/browser input expects straight RGBA.
-fn encode_png(width: u32, height: u32, mut rgba: Vec<u8>) -> Result<Vec<u8>, String> {
-    for pixel in rgba.as_chunks_mut::<4>().0 {
-        let alpha = pixel[3] as u32;
-        if alpha > 0 && alpha < 255 {
-            for channel in &mut pixel[..3] {
-                *channel = (((*channel as u32 * 255) + alpha / 2) / alpha).min(255) as u8;
-            }
-        }
-    }
-
-    let mut output = Vec::new();
-    {
-        let mut encoder = png::Encoder::new(Cursor::new(&mut output), width, height);
-        encoder.set_color(png::ColorType::Rgba);
-        encoder.set_depth(png::BitDepth::Eight);
-        let mut writer = encoder.write_header().map_err(|error| error.to_string())?;
-        writer.write_image_data(&rgba).map_err(|error| error.to_string())?;
-    }
-    Ok(output)
 }
 
 struct RunningServer {
@@ -261,6 +295,7 @@ impl WebOverlayServer {
         let (shutdown_tx, shutdown_rx) = oneshot::channel();
 
         CAPTURE_ENABLED.store(true, Ordering::Relaxed);
+        name_cover::set_recording(true);
         let task = tokio::spawn(run_server(listener, shutdown_rx));
         *running = Some(RunningServer {
             shutdown: shutdown_tx,
@@ -273,6 +308,7 @@ impl WebOverlayServer {
     pub async fn stop(&self) {
         let server = self.running.lock().await.take();
         CAPTURE_ENABLED.store(false, Ordering::Relaxed);
+        name_cover::set_recording(false);
         clear_frames();
 
         if let Some(server) = server {
@@ -316,7 +352,7 @@ async fn handle_connection(mut stream: TcpStream) -> std::io::Result<()> {
     let mut request_parts = request.lines().next().unwrap_or_default().split_whitespace();
     let method = request_parts.next().unwrap_or_default();
     let target = request_parts.next().unwrap_or_default();
-    let path = target.split('?').next().unwrap_or(target);
+    let (path, query) = target.split_once('?').unwrap_or((target, ""));
 
     let (status, content_type, body) = if method != "GET" {
         (
@@ -332,7 +368,7 @@ async fn handle_connection(mut stream: TcpStream) -> std::io::Result<()> {
         .strip_prefix("/frame/")
         .and_then(|value| value.strip_suffix(".png"))
     {
-        match frame_png(id) {
+        match frame_png(id, Names::from_query(query)) {
             Some(png) => ("200 OK", "image/png", png),
             None => (
                 "404 Not Found",

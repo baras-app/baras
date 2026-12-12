@@ -21,6 +21,9 @@ pub(super) struct TableCols {
     pub is_damage_taken: bool,
     pub is_healing_tab: bool,
     pub is_outgoing_tab: bool,
+    /// Ability-first grouping: the rows under each ability are players or enemies
+    pub rows_are_entities: bool,
+    pub entities_are_players: bool,
 }
 
 impl TableCols {
@@ -44,7 +47,7 @@ pub(super) fn ability_table(ctx: ExplorerCtx, tab: DataTab, european: bool) -> E
     let is_healing_tab = tab.is_healing();
     let cols = TableCols {
         show_breakdown_col: mode.by_target_type || mode.by_target_instance,
-        show_ability_col: mode.by_ability,
+        show_ability_col: mode.by_ability || mode.by_entity,
         show_activations: mode.by_ability && tab.is_outgoing(),
         breakdown_col_label: if tab.is_outgoing() { "Target" } else { "Source" },
         rate_label: tab.rate_label(),
@@ -52,6 +55,8 @@ pub(super) fn ability_table(ctx: ExplorerCtx, tab: DataTab, european: bool) -> E
         is_damage_taken: tab == DataTab::DamageTaken,
         is_healing_tab,
         is_outgoing_tab: tab.is_outgoing(),
+        rows_are_entities: mode.by_entity,
+        entities_are_players: (ctx.show_players_only)(),
     };
     let table_class = if is_damage_tab {
         "ability-table damage-tab"
@@ -70,7 +75,7 @@ pub(super) fn ability_table(ctx: ExplorerCtx, tab: DataTab, european: bool) -> E
             div { key: "{nav}", class: "ability-table-scroll fade-in",
                 table { class: table_class,
                     {table_head(ctx.sort_column, ctx.sort_direction, cols)}
-                    {table_body(ctx.grouped_abilities, cols, european)}
+                    {table_body(ctx.grouped_abilities, ctx.expanded_abilities, cols, european)}
                     {table_foot(ctx.grouped_abilities, cols, european)}
                 }
             }
@@ -86,6 +91,8 @@ fn table_head(
     let TableCols {
         show_breakdown_col,
         show_activations,
+        rows_are_entities,
+        entities_are_players,
         breakdown_col_label,
         rate_label,
         is_damage_tab,
@@ -137,6 +144,8 @@ fn table_head(
                     onclick: if show_breakdown_col { sort_click(SortColumn::Target, true) } else { sort_click(SortColumn::Ability, true) },
                     if show_breakdown_col {
                         "{breakdown_col_label} / Ability"
+                    } else if rows_are_entities {
+                        if entities_are_players { "Ability / Player" } else { "Ability / Enemy" }
                     } else {
                         "Ability"
                     }

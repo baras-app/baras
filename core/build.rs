@@ -40,6 +40,7 @@ fn main() {
     println!("cargo:rerun-if-changed=data/ability_data.csv");
     println!("cargo:rerun-if-changed=data/effect_data.csv");
     println!("cargo:rerun-if-changed=data/npc_radius.csv");
+    println!("cargo:rerun-if-changed=data/shield_static.csv");
 }
 
 /// Off-GCD abilities: no `ablGlobalCooldownTime` in the game data, plus the IDs in
@@ -728,7 +729,8 @@ fn generate_taunt_effects_map(out_dir: &str) {
 }
 
 /// Shield absorb tables from effect_data.csv:
-/// - `SHIELDS`: exact effect IDs
+/// - `SHIELDS`: exact effect IDs, plus data/shield_static.csv for shields the datamined
+///   data misses (current data wins on a shared ID)
 /// - `SHIELD_BASES`: base ability IDs of unnamed absorb effects
 /// - `SHIELD_ABILITY_NAMED_EFFECTS`: other named effects of those abilities, excluded from the base lookup
 fn generate_shields(out_dir: &str) {
@@ -785,6 +787,17 @@ fn generate_shields(out_dir: &str) {
         } else {
             bases.entry(base(id)).or_insert(value);
         }
+    }
+    let extra = fs::read_to_string("data/shield_static.csv").expect("failed to read shield_static.csv");
+    for line in extra.lines().skip(1) {
+        let f: Vec<&str> = line.split(',').collect();
+        let Some(Ok(id)) = f.first().map(|s| s.parse::<i64>()) else {
+            continue;
+        };
+        let term = |i: usize| f.get(i).copied().unwrap_or("");
+        exact
+            .entry(id)
+            .or_insert_with(|| info([term(2), term(3), term(4), term(5)]));
     }
     let named: BTreeSet<i64> = rows
         .iter()

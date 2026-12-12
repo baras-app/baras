@@ -34,10 +34,12 @@ pub mod class_icons;
 pub mod frame;
 pub mod icons;
 pub mod manager;
+pub mod name_cover;
 pub mod overlays;
 pub mod platform;
 pub mod renderer;
 pub mod stepper;
+pub mod summary_card;
 pub mod utils;
 pub mod widgets;
 

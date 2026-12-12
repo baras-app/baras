@@ -5,6 +5,8 @@ use std::collections::HashMap;
 
 use dioxus::prelude::*;
 
+use super::copy_summary::CopyChallengeButton;
+
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::encounter_types::{ChallengePlayerSummary, ChallengeSummary};
 use baras_types::formatting;
@@ -24,7 +26,15 @@ pub(super) fn ChallengeCard(
     /// Player name → (role icon, class icon, discipline name)
     player_icons: HashMap<String, (Option<String>, Option<String>, String)>,
     eu: bool,
+    /// Encounter and the challenge's position on it, for sharing the card
+    share: Option<(u32, usize)>,
 ) -> Element {
+    let copy = |occurrence: Option<usize>| match share {
+        Some((encounter_idx, index)) => rsx! {
+            CopyChallengeButton { encounter_idx, index, occurrence }
+        },
+        None => rsx! {},
+    };
     // Index of the window the Individual card shows
     let mut view = use_signal(|| 0usize);
     let count = challenge.occurrences.len();
@@ -36,7 +46,7 @@ pub(super) fn ChallengeCard(
         by_player: &challenge.by_player,
     };
     if count == 0 {
-        return card(&challenge, total(challenge.name.clone()), &player_icons, eu, rsx! {});
+        return card(&challenge, total(challenge.name.clone()), &player_icons, eu, copy(None));
     }
 
     let i = view().min(count - 1);
@@ -63,11 +73,12 @@ pub(super) fn ChallengeCard(
                 onclick: move |_| view.set((i + 1) % count),
                 i { class: "fa-solid fa-chevron-right" }
             }
+            {copy(Some(i))}
         }
     };
     rsx! {
         div { class: "challenge-card-pair",
-            {card(&challenge, total(format!("{} (Total)", challenge.name)), &player_icons, eu, rsx! {})}
+            {card(&challenge, total(format!("{} (Total)", challenge.name)), &player_icons, eu, copy(None))}
             {card(&challenge, single, &player_icons, eu, nav)}
         }
     }

@@ -118,7 +118,6 @@ replay.css|raw-color|.replay-play { color }|#111
 replay.css|raw-color|.replay-timer-window.light { color }|#000
 styles.css|base-family|.btn-active|
 styles.css|base-family|.btn-add-stat|
-styles.css|base-family|.btn-browse|
 styles.css|base-family|.btn-clear-frames|
 styles.css|base-family|.btn-close|
 styles.css|base-family|.btn-compose|

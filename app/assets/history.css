@@ -702,16 +702,6 @@
   color: var(--color-error);
 }
 
-.library-num {
-  width: 4.5em;
-  padding: 2px 4px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-medium);
-  border-radius: 4px;
-  color: var(--text-secondary);
-  font: inherit;
-}
-
 .library-preview {
   padding: 0.4em 0.7em;
   border-radius: 4px;
@@ -760,66 +750,6 @@
   margin-left: 4px;
   font-size: 0.85em;
   color: var(--text-muted);
-}
-
-/* Each rule is its own grid with fixed columns so checkboxes, inputs and units
-   line up. Not `display: contents` on one shared grid: WebKitGTK 2.44 (bundled
-   in the AppImage) paints those rows at stale positions after a reflow. */
-.library-rules {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35em;
-}
-
-.library-rule {
-  display: grid;
-  grid-template-columns: 13em 5.5em max-content;
-  align-items: center;
-  column-gap: 0.5em;
-}
-
-.library-rule .settings-check {
-  margin: 0;
-}
-
-.library-rule .library-num {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.library-rule > .hint {
-  margin: 0;
-  line-height: 1;
-}
-
-.library-num:disabled {
-  opacity: 0.4;
-}
-
-/* Retention sits in its own box between the rules and the hint */
-.library-retain {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45em;
-  margin-top: 0.4em;
-  padding: 0.5em 0.7em 0.6em;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: rgba(var(--fg-rgb), 0.025);
-}
-
-.library-retain-title {
-  margin-top: 0.3em;
-  font-size: 0.8em;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.library-retain-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4em;
 }
 
 .lib-tag-toggle {
@@ -1559,6 +1489,26 @@
   cursor: default;
 }
 
+/* Where a game patch began: a stepped line through the gaps, down the left of
+   the patch's first seven days. Thicker and brighter for a major patch */
+.heatmap-cell.patch-edge {
+  --patch-line: 1px;
+  --patch-color: var(--text-secondary);
+  box-shadow: calc(-1 * var(--patch-line)) 0 0 var(--patch-color);
+}
+
+.heatmap-cell.patch-edge.patch-start {
+  box-shadow:
+    calc(-1 * var(--patch-line)) 0 0 var(--patch-color),
+    0 calc(-1 * var(--patch-line)) 0 var(--patch-color),
+    calc(-1 * var(--patch-line)) calc(-1 * var(--patch-line)) 0 var(--patch-color);
+}
+
+.heatmap-cell.patch-edge.major {
+  --patch-line: 2px;
+  --patch-color: var(--text-primary);
+}
+
 .heatmap-cell:not(.future):hover {
   outline: 1px solid var(--text-secondary);
 }
@@ -1880,6 +1830,7 @@
 
 .pvp-board td.name {
   width: 100%;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 0;
@@ -1901,6 +1852,13 @@
 
 .pvp-board tr.active td {
   background: rgba(74, 144, 217, 0.12);
+}
+
+.pvp-board-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-xs);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .pvp-board .empty {
@@ -1988,22 +1946,6 @@
 .library-ops .library-scan-progress {
   font-size: 0.85em;
   color: var(--text-secondary);
-}
-
-/* Rules on the Settings page */
-.cleanup-rules {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5em;
-  max-width: 48em;
-}
-
-.cleanup-rules > .hint {
-  margin: 0;
-}
-
-.cleanup-rules .library-retain-title {
-  margin-top: 0.4em;
 }
 
 /* Multi-select filters: a select-looking button over a checklist */
@@ -2418,7 +2360,6 @@ button.multi-select-group.pickable:hover {
 .stat-tabs .data-tab.active::after {
   background: var(--swtor-blue);
 }
-
 
 /* A rule before each column group (challenge Total / Individual) */
 .challenge-table .challenge-group {

@@ -8,7 +8,7 @@ use super::{ActiveTimer, secs_until};
 impl ActiveTimer {
     /// A model-driven bar takes the display mode at each (re)start: shown through a `ShownBar` when
     /// smoothing is on (window 1 GCD unless set), else the raw forecast
-    pub fn apply_display(&mut self, display: baras_types::TimerDisplay, window_gcds: Option<f32>) {
+    pub fn apply_display(&mut self, display: &baras_types::TimerDisplay, window_gcds: Option<f32>) {
         self.shown = display
             .smooth_model_bars
             .then(|| ShownBar::new(self.started_at, self.expires_at, window_gcds.unwrap_or(1.0)));
@@ -52,6 +52,7 @@ impl ActiveTimer {
                 if secs_until(self.shown_end(), now) > self.countdown_start.max(self.audio_offset) as f32 {
                     self.audio_offset_fired = false;
                     self.countdown_announced = [false; 10];
+                    self.countdown_skipped = false;
                 }
             }
             BarChange::Moved => {}
@@ -60,7 +61,7 @@ impl ActiveTimer {
 
     /// The offset sound or a countdown number has played
     fn has_cued(&self) -> bool {
-        self.audio_offset_fired || self.countdown_announced.contains(&true)
+        self.audio_offset_fired || (!self.countdown_skipped && self.countdown_announced.contains(&true))
     }
 
     /// The shown zero plays the sound: on expiry, or the offset sound a jump past its point skipped

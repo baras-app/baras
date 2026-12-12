@@ -53,4 +53,72 @@ impl ServiceHandle {
         }
         Ok(parse)
     }
+
+    /// The parse as a shareable card. `percentiles: false` leaves every rating off.
+    pub async fn dummy_card(
+        &self,
+        encounter_idx: u32,
+        source_name: String,
+        percentiles: bool,
+    ) -> Result<baras_overlay::summary_card::DummyCard, String> {
+        let (icon, subtitle, parsely_link) = {
+            let session_guard = self.shared.session.read().await;
+            let session = session_guard.as_ref().ok_or("No active session")?.read().await;
+            let summary = session
+                .session_cache
+                .as_ref()
+                .and_then(|c| {
+                    c.encounter_history
+                        .summaries()
+                        .iter()
+                        .find(|s| s.encounter_id == encounter_idx as u64)
+                })
+                .ok_or("Encounter not found")?;
+            let player = summary
+                .player_metrics
+                .iter()
+                .find(|p| p.name == source_name)
+                .ok_or("Player not in encounter")?;
+            let european = self.shared.config.read().await.european_number_format;
+            let dummy = summary
+                .dummy_hp
+                .filter(|hp| *hp > 0)
+                .map(|hp| format!("{} Dummy", baras_types::formatting::format_compact(hp, european)));
+            let date = summary.start_time.as_deref().and_then(super::summary_card::card_date);
+            let subtitle = [player.discipline_name.clone(), dummy, date]
+                .into_iter()
+                .flatten()
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · ");
+            (player.class_icon.clone(), subtitle, summary.parsely_link.clone())
+        };
+        let (european, rated) = {
+            let config = self.shared.config.read().await;
+            (
+                config.european_number_format,
+                percentiles && config.parsely_percentiles && !config.hide_percentiles,
+            )
+        };
+        let parse = self.dummy_parse(encounter_idx, source_name.clone()).await?;
+        let pct = parse.percentiles.filter(|_| rated).unwrap_or_default();
+        Ok(baras_overlay::summary_card::DummyCard {
+            player: source_name,
+            icon,
+            subtitle,
+            killed: parse.killed,
+            duration_secs: parse.duration_secs,
+            dps: parse.dps,
+            apm: parse.apm,
+            crit_pct: parse.crit_pct,
+            crit_damage_pct: parse.crit_damage_pct,
+            ttk_pct: pct.ttk,
+            dps_pct: pct.dps,
+            apm_pct: pct.apm,
+            crit_pct_rating: pct.crit,
+            crit_damage_rating: pct.crit_damage,
+            european,
+            parsely_link,
+        })
+    }
 }

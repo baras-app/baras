@@ -22,6 +22,22 @@ ids = [747710856560640, 2514742006513664]
 is_boss = true
 is_kill_target = true
 
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "guardian_molten_burst"
+name = "Molten Burst"
+trigger = { type = "ability_cast", abilities = [2521794342813696] }
+duration_secs = 31.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2521794342813696
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Molten Burst.mp3"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: HK-47
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -35,6 +51,23 @@ name = "HK-47"
 ids = [2514754891415552, 739833886539776]
 is_boss = true
 is_kill_target = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 75.0
+label = "Stealth"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Stealth"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 25.0
+label = "Stealth"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: N4-10 Exterminator
@@ -57,11 +90,56 @@ id = "mysterious_jedi"
 name = "Mysterious Jedi"
 difficulties = ["story", "veteran", "master"]
 is_final_boss = true
+victory_trigger = { type = "ability_cast", abilities = [2444953082920960] }
 
 [[boss.entities]]
 name = "Mysterious Jedi"
 ids = [2514780661219328, 739846771441664]
 is_boss = true
+
+[[boss.entities.hp_markers]]
+hp_percent = 50.0
+label = "Force Storm"
+difficulties = ["veteran", "master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 25.0
+label = "Asteroids"
+difficulties = ["veteran", "master"]
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "revan_knockback_cs"
+name = "Smash Start"
+display_text = "Smash / Force Push"
+trigger = { type = "combat_start" }
+cancel_trigger = { type = "ability_cast", abilities = [2518448563290112, 2518444268322816] }
+duration_secs = 16.5
+window_gcds = 1.0
+color = [219, 93, 28, 255]
+icon_ability_id = 2518448563290112
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Knockback.mp3"
+
+[[boss.timer]]
+id = "revan_knockback"
+name = "Smash / Force Push"
+trigger = { type = "ability_cast", abilities = [2518448563290112, 2518444268322816] }
+cancel_trigger = { type = "ability_cast", abilities = [2518306829369344] }
+duration_secs = 21.0
+window_gcds = 1.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2518448563290112
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Knockback.mp3"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bonus Boss: Burrower Matriarch
@@ -76,3 +154,20 @@ name = "Burrower Matriarch"
 ids = [1148233736781824, 2514724826644480]
 is_kill_target = true
 is_boss = true
+
+# ─── Timers ─────────────────────────────────────────────────────────────────────
+
+[[boss.timer]]
+id = "matriarch_howl"
+name = "Howl"
+trigger = { type = "ability_cast", abilities = [2541984984072192] }
+duration_secs = 15.0
+window_gcds = 2.0
+can_be_refreshed = true
+color = [219, 93, 28, 255]
+icon_ability_id = 2541984984072192
+difficulties = ["master"]
+
+[boss.timer.audio]
+enabled = false
+file = "mechanic-sounds/Knockback.mp3"

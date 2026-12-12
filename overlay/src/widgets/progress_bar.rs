@@ -3,6 +3,7 @@
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
+use crate::name_cover::{self, NameAlias, NameCover};
 use crate::widgets::colors;
 
 /// Opacity of a timer's shaded "could land now" zone
@@ -69,8 +70,8 @@ pub fn draw_icon_placeholder(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h
 }
 
 /// How dark, and how opaque, a tinted track is relative to its bar's fill
-const TRACK_DARKEN: f32 = 0.7;
-const TRACK_ALPHA: f32 = 0.75;
+const TRACK_DARKEN: f32 = 0.45;
+const TRACK_ALPHA: f32 = 1.0;
 
 /// How much the trailing edge of a gradient fill is darkened relative to the base
 /// color, used as the default when no explicit intensity is set.
@@ -122,6 +123,10 @@ pub struct ProgressBar {
     pub window: Option<(f32, f32, Color)>,
     /// An X in this color where the right text goes (a timer's time left)
     pub cross: Option<Color>,
+    /// The label is a player name: what the streaming mirror shows in its place
+    pub name_alias: Option<NameAlias>,
+    /// Bytes of the label before the name (a rank like "1. "), which stay visible
+    pub name_prefix_len: usize,
 }
 
 impl ProgressBar {
@@ -144,6 +149,8 @@ impl ProgressBar {
             gradient_intensity: GRADIENT_DARKEN,
             window: None,
             cross: None,
+            name_alias: None,
+            name_prefix_len: 0,
         }
     }
 
@@ -156,6 +163,16 @@ impl ProgressBar {
     /// Override how strongly the gradient darkens the leading edge (0.0 = flat).
     pub fn with_gradient_intensity(mut self, intensity: f32) -> Self {
         self.gradient_intensity = intensity.clamp(0.0, 1.0);
+        self
+    }
+
+    pub fn with_name_alias(mut self, alias: NameAlias) -> Self {
+        self.name_alias = Some(alias);
+        self
+    }
+
+    pub fn with_name_prefix_len(mut self, len: usize) -> Self {
+        self.name_prefix_len = len;
         self
     }
 
@@ -296,7 +313,8 @@ impl ProgressBar {
         let fill_color = style_fill.unwrap_or(self.fill_color);
 
         // Draw background: a dark shade of the fill when the style tints tracks
-        let bg_color = if frame.style().bar_track_tint {
+        let track_tint = frame.style().bar_track_tint;
+        let bg_color = if track_tint {
             let mut track = darken_color(fill_color, TRACK_DARKEN);
             track.set_alpha(TRACK_ALPHA);
             track
@@ -308,7 +326,8 @@ impl ProgressBar {
         // Draw fill (with optional split for primary/secondary visualization)
         let fill_width = width * self.progress;
         if fill_width > 0.0 {
-            if let Some(primary_fraction) = self.split_progress {
+            // Tinted tracks (StarParse look) draw one solid fill, no split
+            if let Some(primary_fraction) = self.split_progress.filter(|_| !track_tint) {
                 // Split bar: draw full fill as secondary color, then primary on top
                 let secondary_color = self
                     .split_color
@@ -466,6 +485,44 @@ impl ProgressBar {
         let available_for_label = name_width - text_padding * 2.0 - self.label_offset;
         let display_label =
             frame.truncate_to_width(&self.label, available_for_label.max(0.0), effective_font_size, bold);
+        // For the streaming mirror: draw the alias where the name goes, keep that
+        // patch of pixels, then put the bar back and draw the real name
+        if let Some(alias) = self.name_alias
+            && name_cover::is_recording()
+        {
+            let mut measure = |text: &str| frame.measure_text_styled(text, effective_font_size, bold, false).0;
+            let prefix_width = display_label.get(..self.name_prefix_len).map_or(0.0, &mut measure);
+            let name_width = measure(&display_label) - prefix_width;
+            let alias_label = frame.truncate_to_width(
+                &alias.label(),
+                (available_for_label - prefix_width).max(0.0),
+                effective_font_size,
+                bold,
+            );
+            let alias_width = frame
+                .measure_text_styled(&alias_label, effective_font_size, bold, false)
+                .0;
+            let name_start = label_start + prefix_width;
+            // The prefix ends in a space, so the bleed never reaches its glyphs
+            let bleed = if prefix_width > 0.0 { 1.0 } else { 3.0 } * scale;
+            let region = (
+                name_start - bleed,
+                y,
+                name_width.max(alias_width) + bleed + 3.0 * scale,
+                height,
+            );
+            if let Some((rect, bar_pixels)) = frame.window_mut().copy_region(region.0, region.1, region.2, region.3) {
+                draw_bar_text(frame, &alias_label, name_start, text_y, self.text_color);
+                if let Some((_, pixels)) = frame.window_mut().copy_region(region.0, region.1, region.2, region.3) {
+                    frame.cover_name(NameCover {
+                        rect,
+                        pixels,
+                        is_self: alias.is_self,
+                    });
+                }
+                frame.window_mut().write_region(rect, &bar_pixels);
+            }
+        }
         draw_bar_text(frame, &display_label, label_start, text_y, self.text_color);
 
         // Draw right text (rightmost position)

@@ -21,6 +21,7 @@ use crate::types::{UiSessionState, ViewMode};
 mod ability_rows;
 mod ability_table;
 mod challenge_card;
+mod copy_summary;
 mod ctx;
 mod derived;
 mod detail_loaders;
@@ -36,6 +37,7 @@ mod sync;
 mod usage_tab;
 mod view_tabs;
 
+use copy_summary::CopySummaryBar;
 use ctx::{ExplorerCtx, LoadState, use_explorer_ctx};
 use detailed_view::detailed_view;
 use dummy_view::{DummyParseView, dummy_target};
@@ -47,6 +49,9 @@ use view_tabs::{encounter_strip, fullscreen_button, view_tab_bar};
 pub struct DataExplorerProps {
     /// Unified UI session state (includes all persisted state for this panel)
     pub state: Signal<UiSessionState>,
+    /// No overlay is on: the placeholder points at Basic Setup
+    #[props(default)]
+    pub no_overlays: bool,
 }
 
 #[component]
@@ -81,6 +86,13 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
         ..
     } = ctx;
 
+    let state = ctx.state;
+    let share_idx = selected_encounter().filter(|&idx| {
+        ctx.encounters
+            .read()
+            .iter()
+            .any(|e| e.encounter_id == idx as u64 && e.boss_name.is_some() && !e.partial)
+    });
     // A memo, so this component's own filter and sort writes to the shared state don't re-render it
     let shared = props.state;
     let eu = *use_memo(move || shared.read().european_number_format).read();
@@ -97,6 +109,19 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                         i { class: "fa-solid fa-chart-bar" }
                         p { "Select an encounter" }
                         p { class: "hint", "Choose an encounter from the sidebar to view detailed breakdown" }
+                        if props.no_overlays {
+                            p { class: "hint",
+                                "New here? "
+                                span {
+                                    class: "settings-link",
+                                    onclick: move |_| {
+                                        let mut state = props.state;
+                                        state.write().active_tab = crate::types::MainTab::Overlays;
+                                    },
+                                    "Turn on the basic overlays"
+                                }
+                            }
+                        }
                     }
                 } else {
                     // Phase timeline filter — always reserve space to prevent layout shift
@@ -108,6 +133,10 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                                 on_range_change: move |new_range: TimeRange| {
                                     time_range.set(new_range);
                                 },
+                                // Finished boss pulls can be shared as a card
+                                if let Some(encounter_idx) = share_idx {
+                                    CopySummaryBar { encounter_idx, state }
+                                }
                                 {fullscreen_button(overview_fullscreen)}
                             }
                         }

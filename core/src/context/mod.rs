@@ -2,6 +2,7 @@ mod area_index;
 mod background_tasks;
 mod config;
 mod config_migrate;
+pub mod environment;
 mod error;
 mod failed_scans;
 mod interner;
