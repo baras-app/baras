@@ -4,7 +4,7 @@
 use dioxus::prelude::*;
 
 use baras_types::formatting::format_duration_f32;
-use baras_types::{CompareCut, EncounterTimeline};
+use baras_types::{CompareCut, EncounterTimeline, PhaseSegment};
 
 use super::Shown;
 use super::rotation::{VIEW_SECS, view_start};
@@ -145,7 +145,8 @@ pub(super) fn Strips(
     rsx! {
         div { class: "compare-strips",
             div { class: "compare-strip-pair",
-                Strip { side: a, scale, shared: shared.clone(), on_phase, picked: picked.clone(), view: at.map(|t| start_a + t) }
+                // A's phases also carry how much longer or shorter than B's they ran
+                Strip { side: a.clone(), scale, shared: shared.clone(), on_phase, picked: picked.clone(), view: at.map(|t| start_a + t), versus: b.clone() }
                 Strip { side: b, scale, shared, on_phase, picked, view: at.map(|t| start_b + t) }
                 // Invisible over the tracks: a click or drag centers the window there
                 if let (Some(mut s), Some(t)) = (scrub, at) {
@@ -194,8 +195,17 @@ fn Strip(
     on_phase: EventHandler<(String, i64)>,
     picked: Option<(String, i64)>,
     view: Option<f32>,
+    #[props(default)] versus: Option<Shown>,
 ) -> Element {
     let t = &side.data.timeline;
+    let len = |t: &EncounterTimeline, p: &PhaseSegment| p.end_secs.min(t.duration_secs) - p.start_secs;
+    // A's length minus B's for the same run of a phase, when B has it
+    let diff = |p: &PhaseSegment| {
+        let o = &versus.as_ref()?.data.timeline;
+        let q = o.phases.iter().find(|q| q.phase_id == p.phase_id && q.instance == p.instance)?;
+        let d = len(t, p) - len(o, q);
+        (d.abs() >= 1.0).then(|| format!("{}{}", if d > 0.0 { "+" } else { "−" }, format_duration_f32(d.abs())))
+    };
     let pct = move |secs: f32| secs / scale * 100.0;
     // Outside the compared window: dimmed, still readable
     let (win_start, win_end) = side.data.window.map_or((0.0, 0.0), |w| (w.start, w.end));
@@ -225,7 +235,11 @@ fn Strip(
                                 let run = (p.phase_id.clone(), p.instance);
                                 move |_| on_phase.call(run.clone())
                             },
-                            "{p.phase_name}"
+                            span { class: "compare-name", "{p.phase_name}" }
+                            span { class: "compare-phase-len", "{format_duration_f32(len(t, p))}" }
+                            if let Some(d) = diff(p) {
+                                span { class: "compare-phase-len text-muted", "{d}" }
+                            }
                         }
                     }
                 }

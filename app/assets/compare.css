@@ -310,6 +310,11 @@
 }
 
 .compare-modal .compare-pull .phase-segment:first-child { box-shadow: none; }
+/* A phase's length, and A's difference from B: kept whole while the name shortens */
+.compare-modal .compare-phase-len {
+  flex: none;
+  font-family: var(--font-mono);
+}
 
 .compare-modal .compare-dim {
   position: absolute;

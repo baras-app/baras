@@ -79,7 +79,13 @@ pub(super) fn change_title(labels: &(String, String)) -> String {
 
 /// Column heads: what the rows are, each side by its label, the change between them
 #[component]
-pub(super) fn Head(first: &'static str, labels: (String, String)) -> Element {
+pub(super) fn Head(
+    first: &'static str,
+    labels: (String, String),
+    /// B's own name column, after its value
+    #[props(default)]
+    last: Option<&'static str>,
+) -> Element {
     rsx! {
         thead {
             tr {
@@ -87,6 +93,9 @@ pub(super) fn Head(first: &'static str, labels: (String, String)) -> Element {
                 th { class: "compare-num compare-A", span { class: "compare-swatch" } "{labels.0}" }
                 th { class: "compare-change", title: change_title(&labels), "Change" }
                 th { class: "compare-num compare-B", span { class: "compare-swatch" } "{labels.1}" }
+                if let Some(last) = last {
+                    th { "{last}" }
+                }
             }
         }
     }

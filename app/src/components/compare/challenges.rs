@@ -108,6 +108,8 @@ fn ChallengeCard(
     let top =
         |r: &(Option<&RaidOverviewRow>, Option<&RaidOverviewRow>)| value(&va, r.0).or(value(&vb, r.1)).unwrap_or(0.0);
     rows.sort_by(|x, y| top(y).total_cmp(&top(x)));
+    // A second name column only when some row is not the same player twice
+    let mixed = rows.iter().any(|(x, y)| x.map(|r| &r.name) != y.map(|r| &r.name));
     let total = |vals: &Option<Vec<ChallengeValue>>| {
         vals.as_ref().map(|v| {
             v.iter()
@@ -158,21 +160,17 @@ fn ChallengeCard(
             }
             div { class: "pull-history-table-wrap",
                 table { class: "pull-history-table compare-table",
-                    Head { first: "Player", labels }
+                    Head { first: "Player", labels, last: mixed.then_some("Player") }
                     tbody {
                         for (i, (x, y)) in rows.iter().enumerate() {
                             tr { key: "{i}", class: if focused(*x, *y) { "compare-focus-row" },
-                                td {
-                                    span { class: "flex items-center gap-md",
-                                        {player_cell(x.or(*y))}
-                                        if let (Some(x), Some(y)) = (x, y) && x.name != y.name {
-                                            {player_cell(Some(y))}
-                                        }
-                                    }
-                                }
+                                td { {player_cell(if mixed { *x } else { x.or(*y) })} }
                                 td { class: "num", {cell(value(&va, *x), european)} }
                                 {change_cell(value(&va, *x), value(&vb, *y), better, european)}
                                 td { class: "num", {cell(value(&vb, *y), european)} }
+                                if mixed {
+                                    td { {player_cell(*y)} }
+                                }
                             }
                         }
                     }
@@ -182,6 +180,9 @@ fn ChallengeCard(
                             td { class: "num", {cell(total_a, european)} }
                             {change_cell(total_a, total_b, better, european)}
                             td { class: "num", {cell(total_b, european)} }
+                            if mixed {
+                                td {}
+                            }
                         }
                     }
                 }
