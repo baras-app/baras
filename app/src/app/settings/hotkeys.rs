@@ -53,7 +53,7 @@ pub(super) fn HotkeysSection(config: Signal<AppConfig>, ocr_enabled: Signal<bool
         SettingsGroup {
             id: "set-keys",
             title: "Hotkeys",
-            desc: "Work while the game has focus. Click a field and press keys; Backspace clears. Takes effect after a restart.",
+            desc: "Global hotkeys. Always work while the app is running. Takes effect after a restart.",
             if wayland().unwrap_or(false) {
                 p { class: "hint hint-warning",
                     i { class: "fa-solid fa-triangle-exclamation" }
