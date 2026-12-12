@@ -14,7 +14,7 @@ pub(super) fn render_personal(card: &SummaryCard, player: &str) -> CardImage {
     let mut canvas = Canvas::new(WIDTH, header_h + PLAYER_H + STATS_H + FOOTER_H);
     let y = canvas.header(card);
     let Some(player) = card.players.iter().find(|p| p.name == player) else {
-        canvas.footer(y + PLAYER_H + STATS_H, "");
+        canvas.footer(y + PLAYER_H + STATS_H, "", None);
         return canvas.finish();
     };
 
@@ -57,6 +57,6 @@ pub(super) fn render_personal(card: &SummaryCard, player: &str) -> CardImage {
         canvas.text(label, x, top + 40.0, 11.0, MUTED, false);
     }
 
-    canvas.footer(top + STATS_H, "");
+    canvas.footer(top + STATS_H, "", card.parsely_link.as_deref());
     canvas.finish()
 }

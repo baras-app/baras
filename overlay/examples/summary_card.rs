@@ -3,7 +3,10 @@
 //! Run with: cargo run -p baras-overlay --example summary_card -- <out_dir>
 
 use baras_overlay::Role;
-use baras_overlay::summary_card::{Card, CardPlayer, ChallengeCard, ChallengePlayer, Outcome, SummaryCard};
+use baras_overlay::summary_card::{
+    BossResult, Card, CardPlayer, ChallengeCard, ChallengePlayer, DummyCard, Outcome, RunCard, RunCardBoss,
+    RunCardPlayer, SummaryCard,
+};
 use baras_overlay::utils::encode_png;
 
 #[allow(clippy::too_many_arguments)]
@@ -110,7 +113,7 @@ fn card(players: Vec<CardPlayer>) -> SummaryCard {
         ttk_pct: 97,
         players,
         european: false,
-        parsely_link: None,
+        parsely_link: Some("https://parsely.io/parser/view/1234567/3".to_string()),
     }
 }
 
@@ -220,6 +223,79 @@ fn challenge() -> ChallengeCard {
         color: None,
         players,
         european: false,
+        parsely_link: Some("https://parsely.io/parser/view/1234567/3".to_string()),
+    }
+}
+
+fn boss(name: &str, pulls: u32, deaths: u32, result: BossResult) -> RunCardBoss {
+    RunCardBoss {
+        name: name.to_string(),
+        pulls,
+        deaths,
+        result,
+    }
+}
+
+fn run() -> RunCard {
+    RunCard {
+        operation: "The Dread Fortress".to_string(),
+        subtitle: "8 Player Master · Dec 11, 2026".to_string(),
+        cleared: false,
+        kills: 3,
+        bosses_total: 5,
+        elapsed_secs: 6_312,
+        bosses: vec![
+            boss("Nefra, Who Bars the Way", 1, 0, BossResult::Kill(Some(402))),
+            boss("Gate Commander Draxus", 4, 19, BossResult::Kill(Some(2_655))),
+            boss("Grob'thok, Who Feeds the Forge", 2, 7, BossResult::Kill(Some(3_580))),
+            boss("Corruptor Zero", 6, 31, BossResult::Wipe(Some(23.4))),
+            boss("Dread Master Brontes", 0, 0, BossResult::Skipped),
+        ],
+        players: raid()
+            .into_iter()
+            .enumerate()
+            .map(|(i, p)| {
+                let role = |r: Role| match r {
+                    Role::Tank => "icon_tank.png",
+                    Role::Healer => "icon_heal.png",
+                    Role::Damage => "icon_dps.png",
+                };
+                let mut specs = vec![(role(p.role).to_string(), p.icon.clone().unwrap_or_default())];
+                // One player swapped to healing, one played three specs
+                if i == 3 {
+                    specs.push(("icon_heal.png".to_string(), "corruption.png".to_string()));
+                }
+                if i == 6 {
+                    specs.push(("icon_dps.png".to_string(), "hatred.png".to_string()));
+                    specs.push(("icon_dps.png".to_string(), "deception.png".to_string()));
+                }
+                RunCardPlayer { name: p.name, specs }
+            })
+            .collect(),
+        footer: "13 pulls · 57 deaths · Boss Combat 48:12".to_string(),
+        european: false,
+        parsely_link: Some("https://parsely.io/parser/view/1234567".to_string()),
+    }
+}
+
+fn dummy() -> DummyCard {
+    DummyCard {
+        player: "Veyra".to_string(),
+        icon: Some("lightning.png".to_string()),
+        subtitle: "Lightning · 6.50M Dummy · Dec 11, 2026".to_string(),
+        killed: true,
+        duration_secs: 208,
+        dps: 31_204,
+        apm: 45.1,
+        crit_pct: 41.2,
+        crit_damage_pct: 63.0,
+        ttk_pct: 92,
+        dps_pct: 96,
+        apm_pct: 61,
+        crit_pct_rating: 48,
+        crit_damage_rating: 100,
+        european: false,
+        parsely_link: Some("https://parsely.io/parser/view/1234567/3".to_string()),
     }
 }
 
@@ -254,8 +330,44 @@ fn main() {
             ..challenge()
         }),
     ));
+    cards.push(("dummy", Card::Dummy(dummy())));
+    cards.push((
+        "dummy_unfinished",
+        Card::Dummy(DummyCard {
+            player: "Bracken Of The Long Name Here".to_string(),
+            killed: false,
+            duration_secs: 95,
+            ttk_pct: 0,
+            dps_pct: 0,
+            apm_pct: 0,
+            crit_pct_rating: 0,
+            crit_damage_rating: 0,
+            ..dummy()
+        }),
+    ));
+    cards.push(("run", Card::Run(run())));
+    cards.push((
+        "run_cleared",
+        Card::Run(RunCard {
+            operation: "Hammer Station".to_string(),
+            subtitle: "Master · Dec 11, 2026".to_string(),
+            cleared: true,
+            kills: 3,
+            bosses_total: 3,
+            elapsed_secs: 842,
+            bosses: vec![
+                boss("DN-314 Tunneler", 1, 0, BossResult::Kill(Some(190))),
+                boss("Vorgan the Volcano", 1, 1, BossResult::Kill(Some(512))),
+                boss("Battlelord Kreshan", 1, 0, BossResult::Kill(Some(842))),
+            ],
+            players: Vec::new(),
+            footer: "3 pulls · 1 death · Boss Combat 4:31".to_string(),
+            european: false,
+            parsely_link: None,
+        }),
+    ));
     for (name, card) in cards {
-        if matches!(name, "kill" | "personal" | "challenge") {
+        if matches!(name, "kill" | "personal" | "challenge" | "dummy" | "run") {
             println!("{}\n", card.text());
         }
         let image = card.render();

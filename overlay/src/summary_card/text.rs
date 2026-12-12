@@ -1,6 +1,6 @@
 //! Text version of the group card: a Discord code block with padded columns.
 
-use super::{ChallengeCard, Outcome, SummaryCard};
+use super::{BossResult, ChallengeCard, DummyCard, Outcome, RunCard, SummaryCard};
 use baras_types::formatting::{format_compact, format_duration, format_pct_f32};
 
 const NAME_W: usize = 12;
@@ -143,4 +143,65 @@ pub(super) fn challenge_text(card: &ChallengeCard) -> String {
     }
     out.push_str("\n```");
     out
+}
+
+pub(super) fn dummy_text(card: &DummyCard) -> String {
+    let rated = |(label, value, pct): &(&str, String, u8)| {
+        let badge = if *pct > 0 { format!(" ({pct})") } else { String::new() };
+        format!("{label} {value}{badge}")
+    };
+    let time_label = if card.killed { "Kill Time" } else { "Duration" };
+    let time = rated(&(time_label, card.time(), card.ttk_pct));
+    let stats = card.stats();
+    let out = format!(
+        "**{}** · {} · {time}\n```\n{} · {}\n{} · {}\n```",
+        card.player,
+        card.subtitle,
+        rated(&stats[0]),
+        rated(&stats[3]),
+        rated(&("Crit Rate", stats[1].1.clone(), stats[1].2)),
+        rated(&("Crit Dmg", stats[2].1.clone(), stats[2].2)),
+    );
+    with_link(out, card.parsely_link.as_deref())
+}
+
+fn with_link(mut out: String, link: Option<&str>) -> String {
+    if let Some(link) = link {
+        out.push('\n');
+        out.push_str(link);
+    }
+    out
+}
+
+pub(super) fn run_text(card: &RunCard) -> String {
+    let mut out = format!(
+        "**{}** · {} · {} · {} {}\n```\n",
+        card.operation,
+        card.subtitle,
+        if card.cleared {
+            "Cleared".to_string()
+        } else {
+            card.progress()
+        },
+        if card.cleared { "Clear Time" } else { "Run Time" },
+        format_duration(card.elapsed_secs),
+    );
+    for boss in &card.bosses {
+        let pulls = match boss.result {
+            BossResult::Skipped => String::new(),
+            _ if boss.pulls == 1 => "1 pull".to_string(),
+            _ => format!("{} pulls", boss.pulls),
+        };
+        out.push_str(&format!(
+            "{:<22} {:<16} {pulls}\n",
+            clip(&boss.name, 22),
+            card.result(&boss.result)
+        ));
+    }
+    let names: Vec<&str> = card.roster().iter().map(|p| p.name.as_str()).collect();
+    if !names.is_empty() {
+        out.push_str(&format!("Players: {}\n", names.join(", ")));
+    }
+    out.push_str(&format!("```\n{}", card.footer));
+    with_link(out, card.parsely_link.as_deref())
 }

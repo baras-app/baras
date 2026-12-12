@@ -1627,6 +1627,30 @@ pub enum SummaryKind {
         index: usize,
         occurrence: Option<usize>,
     },
+    /// A training dummy parse, of the player passed beside it
+    Dummy,
+}
+
+/// What a card copy did: `done` is false when the save dialog was cancelled;
+/// `link` is the card's Parsely link, when the parse was uploaded
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct CardCopied {
+    pub done: bool,
+    pub link: Option<String>,
+}
+
+fn card_copied(result: JsValue) -> Result<CardCopied, String> {
+    from_js(result).ok_or_else(|| "Unexpected response".to_string())
+}
+
+/// Puts a Raid Summaries run's card on the clipboard ("image", "text") or
+/// saves it ("file"); Ok(false) when the save dialog was cancelled.
+pub async fn copy_run_summary(filename: &str, start_ms: i64, output: &str) -> Result<CardCopied, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "filename", &JsValue::from_str(filename));
+    js_set(&obj, "startMs", &to_js(&start_ms));
+    js_set(&obj, "output", &JsValue::from_str(output));
+    card_copied(try_invoke("copy_run_summary", obj.into()).await?)
 }
 
 /// Puts a summary card on the clipboard ("image", "text") or saves it
@@ -1636,16 +1660,15 @@ pub async fn copy_encounter_summary(
     card: SummaryKind,
     output: &str,
     percentiles: bool,
-) -> Result<bool, String> {
+    player: Option<&str>,
+) -> Result<CardCopied, String> {
     let obj = js_sys::Object::new();
+    js_set(&obj, "player", &to_js(&player));
     js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
     js_set(&obj, "card", &to_js(&card));
     js_set(&obj, "output", &JsValue::from_str(output));
     js_set(&obj, "percentiles", &to_js(&percentiles));
-    Ok(try_invoke("copy_encounter_summary", obj.into())
-        .await?
-        .as_bool()
-        .unwrap_or(false))
+    card_copied(try_invoke("copy_encounter_summary", obj.into()).await?)
 }
 
 /// One player's training dummy parse: stats, GCD delays and percentiles.

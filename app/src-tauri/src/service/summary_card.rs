@@ -1,11 +1,83 @@
 //! Gathers one finished boss pull into a shareable summary card.
 
 use baras_overlay::Role;
-use baras_overlay::summary_card::{CardPlayer, ChallengeCard, ChallengePlayer, Outcome, SummaryCard};
+use baras_overlay::summary_card::{
+    BossResult, CardPlayer, ChallengeCard, ChallengePlayer, Outcome, RunCard, RunCardBoss, RunCardPlayer, SummaryCard,
+};
 
 use super::ServiceHandle;
+use crate::state::MutexExt;
 
 impl ServiceHandle {
+    /// One run from Raid Summaries, boss by boss.
+    pub async fn run_card(&self, filename: String, start_ms: i64) -> Result<RunCard, String> {
+        let detail = self.operation_run(filename, start_ms).await.ok_or("Run not found")?;
+        let european = self.shared.config.read().await.european_number_format;
+        let run = detail.run;
+        // The first pull's own upload, else the whole log's
+        let parsely_link = self
+            .shared
+            .library_meta
+            .locked()
+            .parsely_link_for(&run.filename, run.start_ms)
+            .map(str::to_string);
+        let date = chrono::DateTime::parse_from_rfc3339(&run.started)
+            .ok()
+            .map(|t| t.with_timezone(&chrono::Local).format("%b %-d, %Y").to_string());
+        let subtitle = [Some(run.difficulty.clone()), date]
+            .into_iter()
+            .flatten()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ");
+        let plural = |n: u32, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
+        let footer = format!(
+            "{} · {} · Boss Combat {}",
+            plural(run.pulls, "pull", "pulls"),
+            plural(run.deaths, "death", "deaths"),
+            baras_types::formatting::format_duration(run.pull_secs),
+        );
+        // Anyone who was in a boss pull, with every discipline they played
+        let players = detail
+            .players
+            .into_iter()
+            .filter(|p| p.pulls > 0)
+            .map(|p| RunCardPlayer {
+                name: p.name,
+                specs: p.specs.into_iter().map(|s| (s.role_icon, s.discipline_icon)).collect(),
+            })
+            .collect();
+        let bosses = detail
+            .bosses
+            .into_iter()
+            .map(|b| RunCardBoss {
+                result: if b.killed {
+                    BossResult::Kill(b.kill_secs)
+                } else if b.skipped {
+                    BossResult::Skipped
+                } else {
+                    BossResult::Wipe(b.best_hp_pct)
+                },
+                name: b.name,
+                pulls: b.pulls,
+                deaths: b.deaths,
+            })
+            .collect();
+        Ok(RunCard {
+            operation: run.operation,
+            subtitle,
+            cleared: run.cleared,
+            kills: run.kills,
+            bosses_total: run.bosses_total,
+            elapsed_secs: run.timer.elapsed_secs,
+            bosses,
+            players,
+            footer,
+            european,
+            parsely_link,
+        })
+    }
+
     /// The whole fight, whatever time range the Overview has selected.
     /// `percentiles: false` leaves every rating off, for sharing without ranking people.
     pub async fn summary_card(&self, encounter_idx: u32, percentiles: bool) -> Result<SummaryCard, String> {
@@ -187,6 +259,7 @@ impl ServiceHandle {
                     summary.difficulty.clone(),
                 ]),
                 footer: join([date, Some(ended)]),
+                parsely_link: summary.parsely_link.clone(),
                 total,
                 per_second,
                 duration_secs: window_secs,

@@ -16,8 +16,8 @@ const fn rgb(hex: u32) -> [u8; 3] {
 }
 
 const BACKGROUND: [u8; 3] = rgb(0x1b1d22);
-const KILL: [u8; 3] = rgb(0x5fd98e);
-const WIPE: [u8; 3] = rgb(0xe87575);
+pub(super) const KILL: [u8; 3] = rgb(0x5fd98e);
+pub(super) const WIPE: [u8; 3] = rgb(0xe87575);
 pub(super) const RULE: [u8; 3] = rgb(0x2c2f36);
 pub(super) const ROW_RULE: [u8; 3] = rgb(0x24272d);
 pub(super) const TEXT: [u8; 3] = rgb(0xe6e7ea);
@@ -149,7 +149,7 @@ impl Canvas {
     }
 
     /// Bold 11px text centered on a faint pill of its own color.
-    fn pill(&mut self, text: &str, x: f32, baseline: f32, width: f32, c: [u8; 3]) {
+    pub(super) fn pill(&mut self, text: &str, x: f32, baseline: f32, width: f32, c: [u8; 3]) {
         self.renderer.fill_rounded_rect(
             &mut self.buf,
             self.w,
@@ -269,10 +269,18 @@ impl Canvas {
         String::new()
     }
 
-    /// Rule, left text and the app name; `top` is where the rule goes.
-    pub(super) fn footer(&mut self, top: f32, left: &str) {
+    /// Rule, left text, the Parsely link when it leaves the left text room, and
+    /// the app name; `top` is where the rule goes.
+    pub(super) fn footer(&mut self, top: f32, left: &str, link: Option<&str>) {
         self.rule(top, RULE);
-        let name_left = self.text_right("BARAS", self.width - PAD, top + 20.0, 11.0, DIM, true);
+        let mut name_left = self.text_right("BARAS", self.width - PAD, top + 20.0, 11.0, DIM, true);
+        if let Some(link) = link {
+            let link = link.trim_start_matches("https://").trim_start_matches("http://");
+            let free = name_left - PAD - 12.0 - self.text_width(left, 11.0, false);
+            if self.text_width(link, 11.0, false) + 24.0 <= free {
+                name_left = self.text_right(link, name_left - 12.0, top + 20.0, 11.0, MUTED, false);
+            }
+        }
         let left = self.truncate(left, 11.0, false, name_left - PAD - 12.0);
         self.text(&left, PAD, top + 20.0, 11.0, MUTED, false);
     }

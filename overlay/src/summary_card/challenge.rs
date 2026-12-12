@@ -84,6 +84,6 @@ pub(super) fn render_challenge(card: &ChallengeCard) -> CardImage {
         y += ROW_H;
     }
 
-    canvas.footer(y, &card.footer);
+    canvas.footer(y, &card.footer, card.parsely_link.as_deref());
     canvas.finish()
 }

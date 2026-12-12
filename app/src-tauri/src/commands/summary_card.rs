@@ -1,7 +1,7 @@
 //! Copy or save a boss pull's summary card.
 
 use baras_overlay::summary_card::Card;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use super::clipboard::with_clipboard;
@@ -15,6 +15,14 @@ pub enum SummaryOutput {
     File,
 }
 
+/// What a copy did, with the card's Parsely link for the "Copy Link" follow-up
+#[derive(Serialize)]
+pub struct CardCopied {
+    /// False when the save dialog was cancelled
+    pub done: bool,
+    pub link: Option<String>,
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum SummaryKind {
@@ -26,9 +34,10 @@ pub enum SummaryKind {
         index: usize,
         occurrence: Option<usize>,
     },
+    /// A training dummy parse; `player` names whose
+    Dummy,
 }
 
-/// `Ok(false)` when the save dialog was cancelled.
 #[tauri::command]
 pub async fn copy_encounter_summary(
     app: tauri::AppHandle,
@@ -37,7 +46,8 @@ pub async fn copy_encounter_summary(
     card: SummaryKind,
     output: SummaryOutput,
     percentiles: bool,
-) -> Result<bool, String> {
+    player: Option<String>,
+) -> Result<CardCopied, String> {
     let card = match card {
         SummaryKind::Group => Card::Group(handle.summary_card(encounter_idx, percentiles).await?),
         SummaryKind::Personal => {
@@ -51,8 +61,31 @@ pub async fn copy_encounter_summary(
         SummaryKind::Challenge { index, occurrence } => {
             Card::Challenge(handle.challenge_card(encounter_idx, index, occurrence).await?)
         }
+        SummaryKind::Dummy => {
+            let player = player.ok_or("No player given")?;
+            Card::Dummy(handle.dummy_card(encounter_idx, player, percentiles).await?)
+        }
     };
-    tauri::async_runtime::spawn_blocking(move || match output {
+    deliver(app, card, output).await
+}
+
+/// Copies one run from Raid Summaries as a card.
+#[tauri::command]
+pub async fn copy_run_summary(
+    app: tauri::AppHandle,
+    handle: State<'_, ServiceHandle>,
+    filename: String,
+    start_ms: i64,
+    output: SummaryOutput,
+) -> Result<CardCopied, String> {
+    let card = Card::Run(handle.run_card(filename, start_ms).await?);
+    deliver(app, card, output).await
+}
+
+/// Puts the card on the clipboard or in a file the user picks.
+async fn deliver(app: tauri::AppHandle, card: Card, output: SummaryOutput) -> Result<CardCopied, String> {
+    let link = card.link().map(str::to_string);
+    let done = tauri::async_runtime::spawn_blocking(move || match output {
         SummaryOutput::Text => with_clipboard(|c| c.set_text(card.text())).map(|()| true),
         SummaryOutput::Image => {
             let image = card.render();
@@ -91,5 +124,6 @@ pub async fn copy_encounter_summary(
         }
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())??;
+    Ok(CardCopied { done, link })
 }

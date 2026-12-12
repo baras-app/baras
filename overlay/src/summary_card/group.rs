@@ -87,6 +87,6 @@ pub(super) fn render_group(card: &SummaryCard) -> CardImage {
 
     let total = |f: fn(&super::CardPlayer) -> f64| card.number(card.players.iter().map(f).sum());
     let totals = format!("Raid DPS {} · Raid EHPS {}", total(|p| p.dps), total(|p| p.ehps));
-    canvas.footer(y, &totals);
+    canvas.footer(y, &totals, card.parsely_link.as_deref());
     canvas.finish()
 }

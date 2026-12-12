@@ -2,8 +2,10 @@
 
 mod challenge;
 mod draw;
+mod dummy;
 mod group;
 mod personal;
+mod run;
 mod text;
 
 use crate::class_icons::Role;
@@ -63,6 +65,7 @@ pub struct ChallengeCard {
     pub color: Option<[u8; 3]>,
     pub players: Vec<ChallengePlayer>,
     pub european: bool,
+    pub parsely_link: Option<String>,
 }
 
 pub struct ChallengePlayer {
@@ -74,8 +77,76 @@ pub struct ChallengePlayer {
     pub percent: f32,
 }
 
+/// One player's training dummy parse.
+pub struct DummyCard {
+    pub player: String,
+    /// Discipline icon file name
+    pub icon: Option<String>,
+    /// Discipline, dummy health, date: already joined
+    pub subtitle: String,
+    /// The dummy died; only kills are rated
+    pub killed: bool,
+    pub duration_secs: i64,
+    pub dps: i64,
+    pub apm: f32,
+    pub crit_pct: f32,
+    pub crit_damage_pct: f32,
+    /// Percentiles; 0 = no badge
+    pub ttk_pct: u8,
+    pub dps_pct: u8,
+    pub apm_pct: u8,
+    pub crit_pct_rating: u8,
+    pub crit_damage_rating: u8,
+    pub european: bool,
+    pub parsely_link: Option<String>,
+}
+
+/// One operation or flashpoint run, boss by boss.
+pub struct RunCard {
+    pub operation: String,
+    /// Difficulty and date: already joined
+    pub subtitle: String,
+    pub cleared: bool,
+    pub kills: u32,
+    /// 0 when the area's boss list is unknown
+    pub bosses_total: u32,
+    /// The run's clock at the final kill, or at the last pull's end
+    pub elapsed_secs: i64,
+    pub bosses: Vec<RunCardBoss>,
+    /// Everyone who was in a boss pull
+    pub players: Vec<RunCardPlayer>,
+    /// Totals line: already joined
+    pub footer: String,
+    pub european: bool,
+    pub parsely_link: Option<String>,
+}
+
+pub struct RunCardPlayer {
+    pub name: String,
+    /// Every discipline played in the run, first played first:
+    /// (role icon, discipline icon) file names
+    pub specs: Vec<(String, String)>,
+}
+
+pub struct RunCardBoss {
+    pub name: String,
+    pub pulls: u32,
+    pub deaths: u32,
+    pub result: BossResult,
+}
+
+pub enum BossResult {
+    /// Seconds into the run, when known
+    Kill(Option<i64>),
+    /// Lowest boss health %, when known
+    Wipe(Option<f32>),
+    Skipped,
+}
+
 pub enum Card {
     Group(SummaryCard),
+    Run(RunCard),
+    Dummy(DummyCard),
     /// One player's numbers from the pull, by name
     Personal(SummaryCard, String),
     Challenge(ChallengeCard),
@@ -87,6 +158,8 @@ impl Card {
             Card::Group(card) => group::render_group(card),
             Card::Personal(card, player) => personal::render_personal(card, player),
             Card::Challenge(card) => challenge::render_challenge(card),
+            Card::Dummy(card) => dummy::render_dummy(card),
+            Card::Run(card) => run::render_run(card),
         }
     }
 
@@ -96,6 +169,18 @@ impl Card {
             Card::Group(card) => text::group_text(card),
             Card::Personal(card, player) => text::personal_text(card, player),
             Card::Challenge(card) => text::challenge_text(card),
+            Card::Dummy(card) => text::dummy_text(card),
+            Card::Run(card) => text::run_text(card),
+        }
+    }
+
+    /// Where the parse was uploaded, when it was.
+    pub fn link(&self) -> Option<&str> {
+        match self {
+            Card::Group(card) | Card::Personal(card, _) => card.parsely_link.as_deref(),
+            Card::Challenge(card) => card.parsely_link.as_deref(),
+            Card::Dummy(card) => card.parsely_link.as_deref(),
+            Card::Run(card) => card.parsely_link.as_deref(),
         }
     }
 
@@ -104,6 +189,8 @@ impl Card {
         match self {
             Card::Group(card) | Card::Personal(card, _) => &card.boss,
             Card::Challenge(card) => &card.name,
+            Card::Dummy(card) => &card.player,
+            Card::Run(card) => &card.operation,
         }
     }
 }

@@ -17,6 +17,17 @@ fn share(
     encounter_idx: u32,
     card: SummaryKind,
     output: &'static str,
+    pending: Signal<Option<SummaryKind>>,
+) -> EventHandler<()> {
+    share_as(encounter_idx, card, None, output, pending)
+}
+
+/// `share`, for a card about one named player
+fn share_as(
+    encounter_idx: u32,
+    card: SummaryKind,
+    player: Option<String>,
+    output: &'static str,
     mut pending: Signal<Option<SummaryKind>>,
 ) -> EventHandler<()> {
     let mut toast = use_toast();
@@ -25,15 +36,20 @@ fn share(
             return;
         }
         pending.set(Some(card));
+        let player = player.clone();
         spawn(async move {
             let (done, failed) = if output == "file" {
                 ("Card saved", "Failed to save card")
             } else {
                 ("Card copied", "Failed to copy card")
             };
-            match api::copy_encounter_summary(encounter_idx, card, output, WITH_PERCENTILES()).await {
-                Ok(true) => toast.show(done, ToastSeverity::Success),
-                Ok(false) => {}
+            match api::copy_encounter_summary(encounter_idx, card, output, WITH_PERCENTILES(), player.as_deref()).await
+            {
+                Ok(copied) if !copied.done => {}
+                Ok(copied) => match copied.link {
+                    Some(link) => toast.show_with_copy(done, link),
+                    None => toast.show(done, ToastSeverity::Success),
+                },
                 Err(e) => toast.show(format!("{failed}: {e}"), ToastSeverity::Normal),
             }
             pending.set(None);
@@ -125,6 +141,22 @@ pub(super) fn CopyChallengeButton(encounter_idx: u32, index: usize, occurrence: 
             title: "Share this challenge: copies it as an image, ready to paste into Discord",
             onclick: move |_| copy.call(()),
             i { class: icon(pending().is_some(), "fa-solid fa-share-nodes") }
+        }
+    }
+}
+
+/// One click copies a training dummy parse as an image.
+#[component]
+pub(super) fn CopyDummyButton(encounter_idx: u32, player: String) -> Element {
+    let pending = use_signal(|| None);
+    let copy = share_as(encounter_idx, SummaryKind::Dummy, Some(player), "image", pending);
+    rsx! {
+        button {
+            class: "btn btn-sm ml-auto",
+            title: "Copy this parse's card as an image, ready to paste into Discord",
+            onclick: move |_| copy.call(()),
+            i { class: icon(pending().is_some(), "fa-solid fa-share-nodes") }
+            " Share Parse"
         }
     }
 }

@@ -136,6 +136,31 @@ pub fn RunDetailView(
             }
             div { class: "run-header-actions",
                 {
+                    let filename = run.filename.clone();
+                    let start_ms = run.start_ms;
+                    rsx! {
+                        button {
+                            class: "btn btn-sm",
+                            title: "Copy this run's card as an image, ready to paste into Discord",
+                            onclick: move |_| {
+                                let filename = filename.clone();
+                                spawn(async move {
+                                    match api::copy_run_summary(&filename, start_ms, "image").await {
+                                        Ok(copied) if !copied.done => {}
+                                        Ok(copied) => match copied.link {
+                                            Some(link) => toast.show_with_copy("Card copied", link),
+                                            None => toast.show("Card copied", ToastSeverity::Success),
+                                        },
+                                        Err(e) => toast.show(format!("Failed to copy card: {e}"), ToastSeverity::Normal),
+                                    }
+                                });
+                            },
+                            i { class: "fa-solid fa-share-nodes" }
+                            " Share Run"
+                        }
+                    }
+                }
+                {
                     let (tags, note, save) = (run.tags.clone(), run.note.clone(), save_meta.clone());
                     rsx! {
                         button {

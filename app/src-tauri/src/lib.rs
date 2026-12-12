@@ -439,6 +439,7 @@ pub fn run() {
             commands::query_dummy_parse,
             commands::query_parsely_ttk_ratings,
             commands::copy_encounter_summary,
+            commands::copy_run_summary,
             commands::upload_encounter_to_parsely,
             // URL opening
             commands::open_url,
