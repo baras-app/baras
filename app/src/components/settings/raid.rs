@@ -86,7 +86,7 @@ pub fn RaidTab(draft: SettingsDraft, actions: Element) -> Element {
                 Check { label: "Show Role Icons", checked: cfg.show_role_icons, on_change: move |v| draft.edit(|s| s.raid_overlay.show_role_icons = v) }
                 Check { label: "Show Class Icons", checked: cfg.show_class_icons, on_change: move |v| draft.edit(|s| s.raid_overlay.show_class_icons = v) }
                 Check { label: "Show Effect Icons", checked: cfg.show_effect_icons, on_change: move |v| draft.edit(|s| s.raid_overlay.show_effect_icons = v) }
-                p { class: "hint", "Display ability icons instead of colored squares (requires icon pack)" }
+                p { class: "hint", "Display ability icons instead of colored squares" }
             }
             ResetRow {
                 on_reset: move |_| draft.edit(|s| {

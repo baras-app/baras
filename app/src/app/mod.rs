@@ -1267,7 +1267,7 @@ pub fn App() -> Element {
 
                         // Every install has a Default profile, so no overlay on is the new-install sign
                         if !any_enabled {
-                            RecommendedSetup { overlays_enabled }
+                            RecommendedSetup { overlays_enabled, move_mode }
                         }
 
                         // Overlay categories in columns

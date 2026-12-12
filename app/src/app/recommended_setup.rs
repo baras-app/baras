@@ -5,6 +5,7 @@ use std::collections::HashSet;
 
 use super::helpers::set_overlay_enabled;
 use crate::api;
+use crate::components::{ToastSeverity, use_toast};
 use crate::types::{MetricType, OverlayType};
 
 const RECOMMENDED: [(OverlayType, &str); 5] = [
@@ -16,8 +17,9 @@ const RECOMMENDED: [(OverlayType, &str); 5] = [
 ];
 
 #[component]
-pub(super) fn RecommendedSetup(overlays_enabled: Signal<HashSet<String>>) -> Element {
+pub(super) fn RecommendedSetup(overlays_enabled: Signal<HashSet<String>>, move_mode: Signal<bool>) -> Element {
     let mut busy = use_signal(|| false);
+    let mut toast = use_toast();
 
     // The same card as the overlay categories below it
     rsx! {
@@ -42,6 +44,15 @@ pub(super) fn RecommendedSetup(overlays_enabled: Signal<HashSet<String>>) -> Ele
                             if api::toggle_overlay(kind, false).await {
                                 on.push(key);
                             }
+                        }
+                        // Timers, Alerts and Boss Health draw nothing out of combat, so unlock
+                        // to show them with sample data
+                        if !on.is_empty() && !move_mode() && api::toggle_move_mode().await == Ok(true) {
+                            move_mode.set(true);
+                            toast.show(
+                                "Overlays are unlocked with sample data. Drag them into place, then click Unlocked to lock them.",
+                                ToastSeverity::Info,
+                            );
                         }
                         for key in on {
                             set_overlay_enabled(&mut overlays_enabled, key, true);
