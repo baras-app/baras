@@ -1385,7 +1385,8 @@ pub fn App() -> Element {
                                 }
                             }
                         }
-                        if !any_enabled && profile_names().is_empty() {
+                        // Every install has a Default profile, so no overlay on is the new-install sign
+                        if !any_enabled {
                             RecommendedSetup { overlays_enabled }
                         }
 
