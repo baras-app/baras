@@ -318,6 +318,7 @@ pub fn run() {
             commands::set_archive_directory,
             commands::get_game_environments,
             commands::add_game_environment,
+            commands::delete_game_environment,
             commands::switch_game_environment,
             commands::retry_archive_move,
             commands::pick_archive_directory,

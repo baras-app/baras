@@ -59,6 +59,27 @@ fn saved_environment() -> Option<String> {
     table.get("game_environment")?.as_str().map(String::from)
 }
 
+/// Remove a non-Live environment's folder: its history, library, characters, caches and
+/// archived logs. Its log folder is the game's and stays. Never the one this run uses.
+pub fn delete(name: &str) -> Result<(), String> {
+    let root = crate::paths::environments_dir().ok_or("No config folder")?;
+    delete_in(&root, name, crate::paths::environment())
+}
+
+fn delete_in(root: &Path, name: &str, active: Option<&str>) -> Result<(), String> {
+    if !crate::paths::is_valid_environment_name(name) {
+        return Err(format!("No environment named {name}"));
+    }
+    if active == Some(name) {
+        return Err("Switch to another environment before deleting this one".into());
+    }
+    let dir = root.join(name);
+    if !dir.is_dir() {
+        return Err(format!("No environment named {name}"));
+    }
+    std::fs::remove_dir_all(&dir).map_err(|e| format!("Failed to delete {}: {e}", dir.display()))
+}
+
 /// On a non-Live environment, use its own log directory (empty until the user picks one)
 pub fn load(cfg: &mut AppConfig) {
     let Some(path) = file() else { return };
@@ -116,6 +137,33 @@ mod tests {
         assert_eq!(table[LOG_DIRECTORY].as_str(), Some("/live"));
         let env: EnvironmentFile = toml::from_str(&std::fs::read_to_string(&env_path).unwrap()).unwrap();
         assert_eq!(env.log_directory, "/pts");
+    }
+
+    #[test]
+    fn delete_removes_only_that_environment() {
+        let root = tempfile::tempdir().unwrap();
+        let (pts, other) = (root.path().join("PTS"), root.path().join("Other"));
+        std::fs::create_dir_all(pts.join("history")).unwrap();
+        std::fs::create_dir_all(&other).unwrap();
+
+        delete_in(root.path(), "PTS", Some("Other")).unwrap();
+        assert!(!pts.exists());
+        assert!(other.is_dir());
+    }
+
+    #[test]
+    fn delete_refuses_active_missing_and_escaping_names() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("PTS")).unwrap();
+        assert!(delete_in(root.path(), "PTS", Some("PTS")).is_err());
+        assert!(delete_in(root.path(), "Nope", None).is_err());
+        assert!(delete_in(root.path(), "..", None).is_err());
+        std::fs::create_dir_all(root.path().join("Live")).unwrap();
+        assert!(delete_in(root.path(), "Live", None).is_err());
+        assert!(delete_in(root.path(), "live", None).is_err());
+        assert!(root.path().join("Live").is_dir());
+        assert!(delete_in(root.path(), "", None).is_err());
+        assert!(root.path().join("PTS").is_dir());
     }
 
     #[test]

@@ -1471,6 +1471,11 @@ pub async fn add_game_environment(name: &str) -> Result<(), String> {
     Ok(())
 }
 
+pub async fn delete_game_environment(name: &str) -> Result<(), String> {
+    try_invoke("delete_game_environment", build_args("name", name)).await?;
+    Ok(())
+}
+
 /// Saves the choice and restarts the app into it; None = Live.
 /// False when the app could not restart itself (dev builds).
 pub async fn switch_game_environment(name: Option<&str>) -> Result<bool, String> {

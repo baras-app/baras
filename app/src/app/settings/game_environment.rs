@@ -12,12 +12,20 @@ pub(super) fn GameEnvironmentSettings() -> Element {
     let mut envs = use_resource(api::get_game_environments);
     let mut new_name = use_signal(String::new);
     let mut switching = use_signal(|| false);
+    // The environment waiting on the delete confirmation
+    let mut confirm_delete = use_signal(|| None::<String>);
 
     let Some(state) = envs.read().clone() else {
         return rsx! {};
     };
     let locked = state.set_by_flag || switching();
     let names = std::iter::once(None).chain(state.available.iter().cloned().map(Some));
+    let deletable: Vec<String> = state
+        .available
+        .iter()
+        .filter(|n| state.active.as_ref() != Some(*n))
+        .cloned()
+        .collect();
 
     let add = move |_| {
         let name = new_name().trim().to_string();
@@ -98,6 +106,47 @@ pub(super) fn GameEnvironmentSettings() -> Element {
                         onclick: move |_| add(()),
                         i { class: "fa-solid fa-plus" }
                         " Add"
+                    }
+                }
+            }
+            if !state.set_by_flag && !deletable.is_empty() {
+                SettingRow { label: "Delete Environment",
+                    for name in deletable {
+                        button {
+                            key: "{name}",
+                            class: "btn btn-sm",
+                            onclick: {
+                                let name = name.clone();
+                                move |_| confirm_delete.set(Some(name.clone()))
+                            },
+                            i { class: "fa-solid fa-trash" }
+                            " {name}"
+                        }
+                    }
+                }
+            }
+            if let Some(name) = confirm_delete() {
+                div { class: "modal-overlay", onclick: move |_| confirm_delete.set(None),
+                    div { class: "modal-content discard-prompt", onclick: move |e| e.stop_propagation(),
+                        div { class: "modal-header", h3 { "Delete {name}?" } }
+                        p { "This deletes its history, library, characters and archived logs. The combat logs in its log folder are kept." }
+                        div { class: "modal-footer",
+                            button { class: "btn btn-sm", onclick: move |_| confirm_delete.set(None), "Cancel" }
+                            button {
+                                class: "btn btn-danger btn-sm",
+                                onclick: move |_| {
+                                    confirm_delete.set(None);
+                                    let name = name.clone();
+                                    spawn(async move {
+                                        match api::delete_game_environment(&name).await {
+                                            Ok(()) => envs.restart(),
+                                            Err(err) => toast.show(format!("Failed to delete environment: {err}"), ToastSeverity::Normal),
+                                        }
+                                    });
+                                },
+                                "Delete"
+                            }
+                        }
                     }
                 }
             }

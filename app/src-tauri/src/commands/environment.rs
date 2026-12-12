@@ -29,6 +29,18 @@ pub fn add_game_environment(name: String) -> Result<(), String> {
     std::fs::create_dir_all(&dir).map_err(|e| format!("Failed to create {}: {e}", dir.display()))
 }
 
+/// Delete a non-Live environment other than this run's; a saved choice of it falls back to Live
+#[tauri::command]
+pub async fn delete_game_environment(name: String, handle: State<'_, ServiceHandle>) -> Result<(), String> {
+    environment::delete(&name)?;
+    let mut config = handle.shared.config.write().await;
+    if config.game_environment.as_deref() == Some(name.as_str()) {
+        config.game_environment = None;
+        config.clone().save().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Save the choice and restart into it; None = Live. False when the app can't restart
 /// itself: under `tauri dev` the frontend server stops with this process.
 #[tauri::command]
