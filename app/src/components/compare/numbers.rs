@@ -8,6 +8,7 @@ use dioxus::prelude::*;
 use baras_types::formatting::{format_compact_f64, format_decimal_f64, format_duration_f32};
 use baras_types::{CompareSideData, RaidOverviewRow, pair_players};
 
+use super::Shared;
 use super::crits::{crit_cells, crit_heads};
 use super::metric::Metric;
 use crate::components::ability_icon::AbilityIcon;
@@ -92,7 +93,12 @@ pub(super) fn Head(first: &'static str, labels: (String, String)) -> Element {
 }
 
 #[component]
-pub(super) fn TakenTable(a: CompareSideData, b: CompareSideData, labels: (String, String), european: bool) -> Element {
+pub(super) fn TakenTable(
+    a: Shared<CompareSideData>,
+    b: Shared<CompareSideData>,
+    labels: (String, String),
+    european: bool,
+) -> Element {
     // Per second of each side's own window, so unequal windows compare fairly
     let secs = |d: &CompareSideData| d.window.map(|w| ((w.end - w.start) as f64).max(1.0));
     let (secs_a, secs_b) = (secs(&a), secs(&b));
@@ -214,8 +220,8 @@ pub(super) fn player_cell_with(r: Option<&RaidOverviewRow>, marks: Element) -> E
 
 #[component]
 pub(super) fn PlayerTable(
-    a: CompareSideData,
-    b: CompareSideData,
+    a: Shared<CompareSideData>,
+    b: Shared<CompareSideData>,
     metric: Metric,
     labels: (String, String),
     /// Who recorded each pull

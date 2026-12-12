@@ -166,7 +166,7 @@ pub(super) fn Strips(
                     }
                 }
             }
-            div { class: "compare-axis",
+            div { class: "compare-axis compare-axis-strip",
                 for m in 0..=minutes {
                     span { key: "{m}", style: tick_style(m as f32 * 60.0 / scale * 100.0), "{m}:00" }
                 }
@@ -207,7 +207,7 @@ fn Strip(
                     for p in t.phases.iter() {
                         button {
                             key: "{p.phase_id}-{p.instance}",
-                            class: "compare-phase",
+                            class: "phase-segment",
                             title: format!(
                                 "{}: {} to {}. {}",
                                 p.phase_name,
@@ -219,7 +219,7 @@ fn Strip(
                                     "Click to compare only this phase"
                                 },
                             ),
-                            style: "left: {p.start_secs / t.duration_secs.max(1.0) * 100.0}%; width: {(p.end_secs - p.start_secs) / t.duration_secs.max(1.0) * 100.0}%; --compare-phase: {phase_color(&p.phase_id)};",
+                            style: "left: {p.start_secs / t.duration_secs.max(1.0) * 100.0}%; width: {(p.end_secs - p.start_secs) / t.duration_secs.max(1.0) * 100.0}%; --seg-color: {phase_color(&p.phase_id)};",
                             disabled: !shared.iter().any(|(id, n)| id == &p.phase_id && *n == p.instance),
                             onclick: {
                                 let run = (p.phase_id.clone(), p.instance);

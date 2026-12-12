@@ -236,7 +236,7 @@ fn render(id: &str, option: &Value, jump: Option<Signal<f32>>, tooltip: &str) {
     }
     set_option_replace(&chart, &js);
     if let Some(mut at) = jump {
-        register_x_click(&chart, move |x| at.set(x as f32 - VIEW_SECS / 2.0));
+        register_x_click(id, &chart, move |x| at.set(x as f32 - VIEW_SECS / 2.0));
     }
 }
 

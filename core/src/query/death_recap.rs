@@ -37,6 +37,7 @@ struct EffectAcc {
 /// A classified event row from the recap window query.
 struct RecapRow {
     time_secs: f32,
+    target_name: String,
     source_name: String,
     source_id: i64,
     ability_name: String,
@@ -81,7 +82,53 @@ impl EncounterQuery<'_> {
     /// the player come from a second pass over the whole fight, since one
     /// applied long before the window can still be up at the death.
     pub async fn query_death_recap(&self, player_name: &str, death_time_secs: f32) -> Result<DeathRecap, String> {
-        let lookback_start = (death_time_secs - WINDOW_SECS - 0.5).max(0.0);
+        let (from, to) = fetch_bounds(death_time_secs);
+        let filter = format!("target_name = '{}'", sql_escape(player_name));
+        let rows = self.recap_rows(&filter, from, to).await?;
+        let mut recap = build_recap(player_name, death_time_secs, rows);
+        recap.effects = self
+            .recap_effects(player_name, recap.window_start_secs, recap.death_time_secs)
+            .await?;
+        recap.defensives = self.recap_defensives(player_name, recap.death_time_secs).await?;
+        Ok(recap)
+    }
+
+    /// The killing blow of each (player, death time), as that death's recap
+    /// finds it, from one query over every death
+    pub async fn query_killing_blows(
+        &self,
+        deaths: &[(&str, f32)],
+    ) -> Result<Vec<Option<DeathRecapKillingBlow>>, String> {
+        if deaths.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut names: Vec<String> = deaths.iter().map(|(n, _)| format!("'{}'", sql_escape(n))).collect();
+        names.sort_unstable();
+        names.dedup();
+        let bounds = deaths.iter().map(|(_, t)| fetch_bounds(*t));
+        let from = bounds.clone().map(|b| b.0).fold(f32::MAX, f32::min);
+        let to = bounds.map(|b| b.1).fold(f32::MIN, f32::max);
+        let rows = self
+            .recap_rows(&format!("target_name IN ({})", names.join(",")), from, to)
+            .await?;
+        Ok(deaths
+            .iter()
+            .map(|&(name, requested)| {
+                let (from, to) = fetch_bounds(requested);
+                // The rows that death's own recap query would fetch
+                let mine = || {
+                    rows.iter()
+                        .filter(move |r| r.target_name == name && r.time_secs >= from && r.time_secs <= to)
+                };
+                let death_time = nearest_death(mine(), requested).map_or(requested, |r| r.time_secs);
+                killing_blow(mine(), death_time)
+            })
+            .collect())
+    }
+
+    /// Damage, heal and death rows on the target(s) of `target_filter`
+    /// between `from` and `to`, in log order
+    async fn recap_rows(&self, target_filter: &str, from: f32, to: f32) -> Result<Vec<RecapRow>, String> {
         let sql = format!(
             r#"
             SELECT
@@ -99,18 +146,16 @@ impl EncounterQuery<'_> {
                 target_hp,
                 target_max_hp,
                 COALESCE(phase_name, '') AS phase_name,
-                ability_id
+                ability_id,
+                target_name
             FROM events
-            WHERE target_name = '{}'
+            WHERE {target_filter}
               AND combat_time_secs IS NOT NULL
-              AND combat_time_secs >= {}
-              AND combat_time_secs <= {}
+              AND combat_time_secs >= {from}
+              AND combat_time_secs <= {to}
               AND effect_id IN ({}, {}, {})
             ORDER BY combat_time_secs ASC, line_number ASC
             "#,
-            sql_escape(player_name),
-            lookback_start,
-            death_time_secs + TRAILING_SECS + 0.5,
             effect_id::DAMAGE,
             effect_id::HEAL,
             effect_id::DEATH,
@@ -134,10 +179,12 @@ impl EncounterQuery<'_> {
             let max_hps = col_i32(batch, 12)?;
             let phases = col_strings(batch, 13)?;
             let ability_ids = col_i64(batch, 14)?;
+            let targets = col_strings(batch, 15)?;
 
             for i in 0..batch.num_rows() {
                 rows.push(RecapRow {
                     time_secs: times[i],
+                    target_name: targets[i].clone(),
                     source_name: sources[i].clone(),
                     source_id: source_ids[i],
                     ability_name: abilities[i].clone(),
@@ -155,13 +202,7 @@ impl EncounterQuery<'_> {
                 });
             }
         }
-
-        let mut recap = build_recap(player_name, death_time_secs, rows);
-        recap.effects = self
-            .recap_effects(player_name, recap.window_start_secs, recap.death_time_secs)
-            .await?;
-        recap.defensives = self.recap_defensives(player_name, recap.death_time_secs).await?;
-        Ok(recap)
+        Ok(rows)
     }
 
     /// Effects on the player overlapping `[window_start, death_time]`.
@@ -306,19 +347,78 @@ impl EncounterQuery<'_> {
     }
 }
 
+/// What a recap of the death near `death_time_secs` fetches: a margin
+/// around its window, since the actual death event may sit a little off
+fn fetch_bounds(death_time_secs: f32) -> (f32, f32) {
+    (
+        (death_time_secs - WINDOW_SECS - 0.5).max(0.0),
+        death_time_secs + TRAILING_SECS + 0.5,
+    )
+}
+
+/// The recap's window around the resolved death
+fn recap_window(death_time: f32) -> (f32, f32) {
+    ((death_time - WINDOW_SECS).max(0.0), death_time + TRAILING_SECS)
+}
+
+/// The actual death event closest to the requested time
+fn nearest_death<'a>(rows: impl IntoIterator<Item = &'a RecapRow>, requested: f32) -> Option<&'a RecapRow> {
+    rows.into_iter()
+        .filter(|r| r.effect_id == effect_id::DEATH)
+        .min_by(|a, b| {
+            let da = (a.time_secs - requested).abs();
+            let db = (b.time_secs - requested).abs();
+            da.total_cmp(&db)
+        })
+}
+
+/// First hit inside the recap window that zeroed HP is the true killing blow;
+/// last damaging hit is the fallback when no zero-HP sample exists
+fn killing_blow<'a>(rows: impl IntoIterator<Item = &'a RecapRow>, death_time: f32) -> Option<DeathRecapKillingBlow> {
+    let (window_start, window_end) = recap_window(death_time);
+    let (mut zeroed, mut last) = (None, None);
+    let mut last_hp: Option<i32> = None;
+    for r in rows {
+        if r.time_secs < window_start || r.time_secs > window_end {
+            continue;
+        }
+        if r.effect_id == effect_id::DAMAGE && r.dmg_effective > 0 {
+            let kb = DeathRecapKillingBlow {
+                ability_name: r.ability_name.clone(),
+                source_name: r.source_name.clone(),
+                amount: r.dmg_effective,
+                overkill: last_hp.map(|hp| (r.dmg_effective - hp).max(0)).unwrap_or(0),
+                is_crit: r.is_crit,
+                damage_type: r.dmg_type.clone(),
+            };
+            if r.max_hp > 0 && r.hp == 0 {
+                // Recorded HP hitting 0 — the definitive killing blow
+                if zeroed.is_none() {
+                    zeroed = Some(kb);
+                }
+            } else if r.max_hp == 0 && last_hp.is_none_or(|hp| r.dmg_effective >= hp) {
+                // Post-hit HP unknown — plausible killer only if the damage
+                // could have exceeded the last known remaining HP. A hit the
+                // player demonstrably survived (post-hit HP > 0) never
+                // qualifies; deaths with no qualifying hit report UNKNOWN
+                // (e.g. /stuck)
+                last = Some(kb);
+            }
+        }
+        if r.max_hp > 0 {
+            last_hp = Some(r.hp);
+        }
+    }
+    zeroed.or(last)
+}
+
 /// Assemble the recap from classified rows (pure aggregation, no I/O).
 fn build_recap(player_name: &str, requested_death_time: f32, rows: Vec<RecapRow>) -> DeathRecap {
-    // Resolve the actual death event closest to the requested time
-    let death = rows.iter().filter(|r| r.effect_id == effect_id::DEATH).min_by(|a, b| {
-        let da = (a.time_secs - requested_death_time).abs();
-        let db = (b.time_secs - requested_death_time).abs();
-        da.total_cmp(&db)
-    });
+    let death = nearest_death(&rows, requested_death_time);
     let death_time = death.map(|r| r.time_secs).unwrap_or(requested_death_time);
     let phase_name = death.map(|r| r.phase_name.clone()).filter(|p| !p.is_empty());
 
-    let window_start = (death_time - WINDOW_SECS).max(0.0);
-    let window_end = death_time + TRAILING_SECS;
+    let (window_start, window_end) = recap_window(death_time);
 
     // Keyed by source instance id so same-named NPC spawns stay separate
     let mut damage_map: HashMap<i64, DeathRecapDamageSource> = HashMap::new();
@@ -326,11 +426,6 @@ fn build_recap(player_name: &str, requested_death_time: f32, rows: Vec<RecapRow>
     let mut damage_total = 0i64;
     let mut absorbed_total = 0i64;
     let mut healing_total = 0i64;
-    // First hit that zeroed HP is the true killing blow; last damaging hit is
-    // the fallback when no zero-HP sample exists
-    let mut kb_zeroed: Option<DeathRecapKillingBlow> = None;
-    let mut kb_last: Option<DeathRecapKillingBlow> = None;
-    let mut last_hp: Option<i32> = None;
     let mut last_hp_pct: Option<f32> = None;
     let mut hp_timeline = Vec::new();
     let mut events = Vec::new();
@@ -380,30 +475,6 @@ fn build_recap(player_name: &str, requested_death_time: f32, rows: Vec<RecapRow>
             row.absorbed += r.dmg_absorbed as i64;
             damage_total += r.dmg_effective as i64;
             absorbed_total += r.dmg_absorbed as i64;
-
-            if r.dmg_effective > 0 {
-                let kb = DeathRecapKillingBlow {
-                    ability_name: r.ability_name.clone(),
-                    source_name: r.source_name.clone(),
-                    amount: r.dmg_effective,
-                    overkill: last_hp.map(|hp| (r.dmg_effective - hp).max(0)).unwrap_or(0),
-                    is_crit: r.is_crit,
-                    damage_type: r.dmg_type.clone(),
-                };
-                if r.max_hp > 0 && r.hp == 0 {
-                    // Recorded HP hitting 0 — the definitive killing blow
-                    if kb_zeroed.is_none() {
-                        kb_zeroed = Some(kb);
-                    }
-                } else if r.max_hp == 0 && last_hp.is_none_or(|hp| r.dmg_effective >= hp) {
-                    // Post-hit HP unknown — plausible killer only if the damage
-                    // could have exceeded the last known remaining HP. A hit the
-                    // player demonstrably survived (post-hit HP > 0) never
-                    // qualifies; deaths with no qualifying hit report UNKNOWN
-                    // (e.g. /stuck)
-                    kb_last = Some(kb);
-                }
-            }
             (DeathRecapEventKind::Damage, r.dmg_effective, r.dmg_absorbed)
         } else if r.effect_id == effect_id::HEAL {
             let src = heal_map.entry(r.source_id).or_insert_with(|| DeathRecapHealSource {
@@ -436,7 +507,6 @@ fn build_recap(player_name: &str, requested_death_time: f32, rows: Vec<RecapRow>
         };
 
         if let Some(pct) = r.hp_pct() {
-            last_hp = Some(r.hp);
             last_hp_pct = Some(pct);
             // Sparkline ends at the death event; trailing samples are all 0
             if r.time_secs <= death_time {
@@ -497,7 +567,7 @@ fn build_recap(player_name: &str, requested_death_time: f32, rows: Vec<RecapRow>
         death_time_secs: death_time,
         window_start_secs: window_start,
         phase_name,
-        killing_blow: kb_zeroed.or(kb_last),
+        killing_blow: killing_blow(&rows, death_time),
         damage_total,
         absorbed_total,
         healing_total,

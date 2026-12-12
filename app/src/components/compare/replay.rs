@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 use baras_types::formatting::format_duration_f32;
 use baras_types::{CompareSide, CompareSideData, MapDefinition, PhaseSegment, ReplayData, ReplayEntityKind};
 
-use super::Shown;
+use super::{Shared, Shown};
 use crate::api;
 use crate::components::class_icons::get_class_icon;
 use crate::components::replay::{DotMeta, Loaded, Player, Role};
@@ -21,15 +21,11 @@ fn window_of(d: &CompareSideData) -> (f32, f32) {
     d.window.map_or((0.0, 0.0), |w| (w.start, w.end - w.start))
 }
 
-/// The loaded fight as a prop: equal only to itself, so it is never compared deeply
-#[derive(Clone)]
-struct Fight(Rc<Loaded>);
+type Fight = Shared<Loaded>;
 
-impl PartialEq for Fight {
-    fn eq(&self, other: &Self) -> bool {
-        Rc::ptr_eq(&self.0, &other.0)
-    }
-}
+/// The last pair's loaded fights, kept by the pop-up so going back to the
+/// Replay view does not load them again; another pair replaces them
+pub(super) type ReplayCache = Signal<Option<((CompareSide, CompareSide), (Fight, Fight))>>;
 
 #[component]
 pub(super) fn ReplayPair(
@@ -44,16 +40,22 @@ pub(super) fn ReplayPair(
     labels: (String, String),
     /// The compared players, tracked on their maps until a dot is clicked
     who: Option<(String, String)>,
+    mut cache: ReplayCache,
 ) -> Element {
     // Props are plain values and the resource keeps its first closure, so it
     // reads them through a memo
     let sides = use_memo(use_reactive!(|(sa, sb)| (sa, sb)));
     let fights = use_resource(move || {
-        let (sa, sb) = sides();
+        let key = sides();
+        let cached = cache.peek().clone().filter(|(k, _)| *k == key);
         async move {
-            api::compare_replay(&sa, &sb)
-                .await
-                .map(|r| (Fight(Rc::new(Loaded::new(r.a))), Fight(Rc::new(Loaded::new(r.b)))))
+            if let Some(hit) = cached {
+                return Ok::<_, String>(hit);
+            }
+            let r = api::compare_replay(&key.0, &key.1).await?;
+            let loaded = (Shared::new(Loaded::new(r.a)), Shared::new(Loaded::new(r.b)));
+            cache.set(Some((key.clone(), loaded.clone())));
+            Ok((key, loaded))
         }
     });
     // Both pulls are the same boss: the opened pull's maps serve both. Never downloads.
@@ -66,8 +68,10 @@ pub(super) fn ReplayPair(
     match &*fights.read() {
         None => rsx! { div { class: "empty-state-guidance text-muted", "Loading..." } },
         Some(Err(e)) => rsx! { p { class: "hint hint-warning", "{e}" } },
-        Some(Ok((fa, fb))) => rsx! {
+        // Keyed by the pair the fights are of: another pair mounts fresh players
+        Some(Ok(((ka, kb), (fa, fb)))) => rsx! {
             Stage {
+                key: "{ka.log}:{ka.start_ms}|{kb.log}:{kb.start_ms}",
                 a: fa.clone(),
                 b: fb.clone(),
                 window_a: window_of(&a.data),
@@ -231,7 +235,7 @@ fn Stage(
     }));
     // Seconds into the window on each side; the shorter pull waits at its end
     let (at_a, at_b) = ((deck_a.time)() - start_a, (deck_b.time)() - start_b);
-    use_effect(use_reactive!(|(at_a, at_b)| {
+    use_effect(use_reactive!(|(at_a, at_b, len_a, len_b)| {
         if at_a >= len_a && *deck_a.playing.peek() {
             deck_a.with(Player::pause);
         }

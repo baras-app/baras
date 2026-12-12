@@ -36,7 +36,7 @@ fn axis(span: f32) -> Element {
     rsx! {
         div { class: "compare-tl-row",
             div { class: "compare-tl-label" }
-            div { class: "compare-tl-tracks compare-tl-axis",
+            div { class: "compare-tl-tracks compare-axis",
                 for i in 0..=ticks {
                     span { key: "{i}", style: tick_style(i as f32 * step / span * 100.0), {format_duration_f32(i as f32 * step)} }
                 }

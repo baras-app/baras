@@ -131,6 +131,7 @@ pub(super) fn MetricTitle(prefix: &'static str, metric: Signal<Metric>) -> Eleme
         div { class: "compare-section compare-title-ctl",
             label { r#for: "compare-metric", "{prefix}" }
             select {
+                class: "select",
                 id: "compare-metric",
                 title: metric().about(),
                 onchange: move |e| {

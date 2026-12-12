@@ -1309,7 +1309,7 @@ impl ServiceHandle {
     ) -> Result<GroupTimeSeries, String> {
         let ctx = self.register_encounter(encounter_idx).await?;
         ctx.query()
-            .group_over_time(bucket_ms, metric, time_range.as_ref())
+            .group_over_time(bucket_ms, metric, time_range.as_ref(), None)
             .await
     }
 

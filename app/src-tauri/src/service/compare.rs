@@ -3,6 +3,7 @@
 //! from the session dir; any other log is parsed there by the worker. Nothing
 //! is read from the session in place, so a new live log never pulls a side away.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use baras_core::EncounterSummary;
@@ -129,8 +130,14 @@ impl ServiceHandle {
         start_ms: i64,
         open: Option<OpenLog>,
     ) -> Result<(), String> {
+        let wanted = &self.shared.compare_wanted[side as usize];
+        *wanted.locked() = Some(log.to_path_buf());
         // One parse at a time: a second request waits, then finds the pull loaded
         let _parsing = self.shared.compare_parse.lock().await;
+        // A newer pick of another log on this side: its result would be thrown away
+        if wanted.locked().as_deref() != Some(log) {
+            return Err("Superseded by a newer pick".into());
+        }
         let slot = &self.shared.compare_logs[side as usize];
         let held_log = slot.locked().as_ref().filter(|c| c.log == log).map(|c| c.dir.clone());
         if slot
@@ -294,21 +301,31 @@ impl ServiceHandle {
             } else {
                 index.run_keys(&catalog, &meta)
             };
+            // A pull's run is the first that holds its key
+            let mut run_of: HashMap<(&str, i64), u32> = HashMap::new();
+            for (i, keys) in run_keys.iter().enumerate() {
+                for (f, ms) in keys {
+                    run_of.entry((f.as_str(), *ms)).or_insert(i as u32);
+                }
+            }
+            let mut per_run: HashMap<u32, Vec<&str>> = HashMap::new();
             for p in &mut numbered {
-                p.run = run_keys
-                    .iter()
-                    .position(|keys| keys.iter().any(|(f, ms)| *f == p.row.filename && *ms == p.row.start_ms))
-                    .map(|i| i as u32);
+                p.run = run_of.get(&(p.row.filename.as_str(), p.row.start_ms)).copied();
+            }
+            for p in &numbered {
+                if let Some(run) = p.run {
+                    per_run.entry(run).or_default().push(&p.row.timestamp);
+                }
+            }
+            for stamps in per_run.values_mut() {
+                stamps.sort_unstable();
             }
             let places: Vec<Option<(u16, u16)>> = numbered
                 .iter()
                 .map(|p| {
-                    let run = p.run?;
-                    let night = numbered.iter().filter(|o| o.run == Some(run));
-                    Some((
-                        night.clone().filter(|o| o.row.timestamp <= p.row.timestamp).count() as u16,
-                        night.count() as u16,
-                    ))
+                    let night = &per_run[&p.run?];
+                    let upto = night.partition_point(|t| *t <= p.row.timestamp.as_str());
+                    Some((upto as u16, night.len() as u16))
                 })
                 .collect();
             for (p, place) in numbered.iter_mut().zip(places) {
@@ -492,10 +509,7 @@ async fn running_lines(
     player: Option<&str>,
 ) -> Result<CompareLines, String> {
     let line = async |metric| {
-        let mut group = q.group_over_time(BUCKET_MS, metric, Some(w)).await?;
-        if let Some(name) = player {
-            group.series.retain(|(n, _)| n == name);
-        }
+        let group = q.group_over_time(BUCKET_MS, metric, Some(w), player).await?;
         Ok::<_, String>(raid_running(&group, w))
     };
     Ok(CompareLines {
@@ -584,16 +598,15 @@ async fn side_data(
         });
     };
     // What killed each player inside the window: the recap's killing blow
-    for d in deaths
-        .iter_mut()
-        .filter(|d| (w.start..=w.end).contains(&d.death_time_secs))
-    {
-        d.killed_by = q
-            .query_death_recap(&d.name, d.death_time_secs)
-            .await
-            .ok()
-            .and_then(|r| r.killing_blow)
-            .map(|k| k.ability_name);
+    let inside = |d: &PlayerDeath| (w.start..=w.end).contains(&d.death_time_secs);
+    let asked: Vec<(&str, f32)> = deaths
+        .iter()
+        .filter(|d| inside(d))
+        .map(|d| (d.name.as_str(), d.death_time_secs))
+        .collect();
+    let blows = q.query_killing_blows(&asked).await.unwrap_or_default();
+    for (d, kb) in deaths.iter_mut().filter(|d| inside(d)).zip(blows) {
+        d.killed_by = kb.map(|k| k.ability_name);
     }
     let secs = Some(w.end - w.start);
     let mut players = q.query_raid_overview(Some(&w), secs, false).await?;

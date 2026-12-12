@@ -16,11 +16,14 @@ mod replay;
 mod rotation;
 mod timeline;
 
+use std::ops::Deref;
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use baras_types::{
-    CompareCut, CompareData, CompareFilter, ComparePull, CompareSide, CompareSideData, RaidOverviewRow, default_b,
-    default_patches, pair_players,
+    CompareCut, CompareFilter, ComparePull, CompareSide, CompareSideData, RaidOverviewRow, default_b, default_patches,
+    pair_players,
 };
 
 use crate::api;
@@ -36,7 +39,7 @@ use navigator::{CutBar, Strips};
 use numbers::{PlayerTable, TakenTable};
 use picker::{PlayerPicker, PullPicker};
 use player::PlayerView;
-use replay::ReplayPair;
+use replay::{ReplayCache, ReplayPair};
 use timeline::Timeline;
 
 /// What the pop-up was opened on
@@ -76,22 +79,44 @@ enum View {
     Challenges,
 }
 
+/// Loaded data as a prop: equal only to itself, so it is never compared or cloned deeply
+pub(super) struct Shared<T>(pub Rc<T>);
+
+impl<T> Shared<T> {
+    pub fn new(value: T) -> Self {
+        Self(Rc::new(value))
+    }
+}
+
+impl<T> Clone for Shared<T> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<T> PartialEq for Shared<T> {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl<T> Deref for Shared<T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+
 /// One side as shown: the class that carries its color, and its numbers
 #[derive(Clone, PartialEq)]
 pub(super) struct Shown {
     pub letter: &'static str,
-    pub data: CompareSideData,
+    pub data: Shared<CompareSideData>,
 }
 
 #[component]
 pub fn CompareHost(european: bool) -> Element {
     let mut open = use_context::<CompareCtl>().0;
-    // An encounter of the open log goes with that log; a pull from History stays
-    api::use_tauri_event("active-file-changed", move |_| {
-        if matches!(*open.peek(), Some(Opened::Encounter(_))) {
-            open.set(None);
-        }
-    });
     let Some(opened) = open() else { return rsx! {} };
     let key = match &opened {
         Opened::Encounter(idx) => format!("e{idx}"),
@@ -182,12 +207,13 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
     let candidates = use_resource(move || {
         let opened = opened.clone();
         async move {
-            match opened {
+            let found = match opened {
                 Opened::Encounter(idx) => api::compare_candidates(None, None, Some(idx)).await,
                 Opened::Pull { filename, start_ms } => {
                     api::compare_candidates(Some(&filename), Some(start_ms), None).await
                 }
-            }
+            };
+            found.map(Shared::new)
         }
     });
     // Each side's pick; None is the opened pull (A) and the previous attempt (B)
@@ -210,6 +236,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
     let mut b_chosen = use_signal(|| false);
     // Start of the player view's rotation window, in seconds into the compared windows
     let mut rot_at = use_signal(|| 0.0f32);
+    let replay_cache: ReplayCache = use_signal(|| None);
     // Another player, pull or window starts the rotation at its beginning
     use_effect(move || {
         let _ = (focus(), picked_a(), picked_b(), cut());
@@ -223,11 +250,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
         let _ = t();
     }
 
-    // A new log clears every compare parse: a pull from History loads again
-    let mut reload = use_signal(|| 0u32);
-    api::use_tauri_event("active-file-changed", move |_| reload += 1);
     let data = use_resource(move || {
-        reload();
         let found = candidates.read().clone();
         let (picked_a, picked_b) = (picked_a(), picked_b());
         let cut = cut();
@@ -236,7 +259,8 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
             let a = picked_a.unwrap_or(c.a.clone());
             let b = picked_b.or_else(|| default_b(&c))?;
             let (sa, sb) = (CompareSide::of(&a.row)?, CompareSide::of(&b.row)?);
-            Some((a, b, api::compare_pulls(&sa, &sb, &cut).await))
+            let loaded = api::compare_pulls(&sa, &sb, &cut).await;
+            Some((a, b, loaded.map(|d| (Shared::new(d.a), Shared::new(d.b)))))
         }
     });
 
@@ -289,7 +313,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
             let who = if c.is_dummy {
                 Some((a_pull.row.character.clone(), b_pull.row.character.clone()))
             } else {
-                ok.and_then(|d| resolve(focus(), &d.a.players, &d.b.players, m))
+                ok.and_then(|(da, db)| resolve(focus(), &da.players, &db.players, m))
             };
             focused = !c.is_dummy && who.is_some();
             let names = labels(a_pull, b_pull, who.as_ref());
@@ -307,13 +331,13 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                 div { class: "compare-who compare-card",
                     div { class: "compare-who-line compare-A",
                         span { class: "compare-swatch" }
-                        if let Some(d) = ok.filter(|_| !c.is_dummy) {
+                        if let Some((da, db)) = ok.filter(|_| !c.is_dummy) {
                             PlayerPicker {
                                 current: who.as_ref().map(|w| w.0.clone()),
-                                players: d.a.players.clone(),
+                                players: da.players.clone(),
                                 // A's player leads: B gets their partner, never the last one's
                                 on_pick: {
-                                    let (mine, theirs) = (d.a.players.clone(), d.b.players.clone());
+                                    let (mine, theirs) = (da.players.clone(), db.players.clone());
                                     move |name: Option<String>| {
                                         b_chosen.set(false);
                                         focus.set(name.and_then(|n| {
@@ -336,13 +360,13 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                     }
                     div { class: "compare-who-line compare-B",
                         span { class: "compare-swatch" }
-                        if let Some(d) = ok.filter(|_| !c.is_dummy) {
+                        if let Some((da, db)) = ok.filter(|_| !c.is_dummy) {
                             PlayerPicker {
                                 current: who.as_ref().map(|w| w.1.clone()),
-                                players: d.b.players.clone(),
+                                players: db.players.clone(),
                                 // Picking B's player keeps A's, so two different people can be compared
                                 on_pick: {
-                                    let (mine, theirs, who) = (d.b.players.clone(), d.a.players.clone(), who.clone());
+                                    let (mine, theirs, who) = (db.players.clone(), da.players.clone(), who.clone());
                                     move |name: Option<String>| {
                                         b_chosen.set(name.is_some());
                                         focus.set(name.and_then(|n| {
@@ -375,7 +399,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                 match loaded.clone() {
                     // The pickers stay, so another pull can be chosen
                     Err(e) => rsx! { p { class: "hint hint-warning", "{e}" } },
-                    Ok(CompareData { a, b }) => {
+                    Ok((a, b)) => {
                         let left = Shown { letter: "A", data: a };
                         let right = Shown { letter: "B", data: b };
                         let start = |d: &CompareSideData| d.window.map_or(0.0, |w| w.start as f64);
@@ -457,7 +481,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                                     ChallengesView { a: left, b: right, labels: names, focus: who, european }
                                 },
                                 (who, Some((sa, sb))) if v == View::Replay && !c.is_dummy => rsx! {
-                                    ReplayPair { sa, sb, area_id: c.a.row.area_id, area: c.a.row.operation.clone(), boss: c.a.row.boss.clone(), a: left, b: right, labels: names, who }
+                                    ReplayPair { sa, sb, area_id: c.a.row.area_id, area: c.a.row.operation.clone(), boss: c.a.row.boss.clone(), a: left, b: right, labels: names, who, cache: replay_cache }
                                 },
                                 (Some((player_a, player_b)), Some((sa, sb))) => rsx! {
                                     PlayerView {
@@ -518,7 +542,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                 style: "--compare-b: {charts::side_colors().1}",
                 div { class: "modal-header",
                     h3 { if is_dummy { "Compare Dummy Parses" } else { "Compare Pulls" } }
-                    span { class: "text-muted compare-subject", "{header}" }
+                    span { class: "text-muted", "{header}" }
                     // From one player of each pull back to everyone
                     if focused {
                         button {

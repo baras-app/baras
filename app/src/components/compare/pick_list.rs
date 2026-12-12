@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 
 use baras_types::{Baseline, CompareCandidates, CompareFilter, ComparePull, baselines, pool};
 
+use super::Shared;
 use super::picker::PullLine;
 use crate::components::multi_select::{MultiSelect, plain_entries};
 use crate::components::toggle_switch::ToggleSwitch;
@@ -31,9 +32,9 @@ fn pick_row(
     let k = key(&p);
     let taken = &k == other;
     let class = if &k == current {
-        "compare-pick-row active"
+        "nav-menu-item active"
     } else {
-        "compare-pick-row"
+        "nav-menu-item"
     };
     let row_key = match &baseline {
         Some(b) => b.label(),
@@ -67,7 +68,7 @@ fn pick_row(
 #[component]
 pub(super) fn PickList(
     current: ComparePull,
-    candidates: CompareCandidates,
+    candidates: Shared<CompareCandidates>,
     other: ComparePull,
     show_mine: bool,
     filter: Signal<CompareFilter>,
@@ -91,7 +92,7 @@ pub(super) fn PickList(
     let (cur, oth) = (key(&current), key(&other));
 
     rsx! {
-        div { class: "compare-pick-list",
+        div { class: "nav-menu-list compare-pick-list",
             div { class: "compare-pick-filters",
                 if !tags.is_empty() {
                     MultiSelect {
@@ -131,7 +132,7 @@ pub(super) fn PickList(
                     {pick_row(p, Some(b), &cur, &oth, on_pick)}
                 }
                 if divided {
-                    div { class: "compare-pick-divider" }
+                    div { class: "nav-menu-divider" }
                 }
                 for p in shown.iter().cloned() {
                     {pick_row(p, None, &cur, &oth, on_pick)}

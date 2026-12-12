@@ -119,7 +119,7 @@ pub(super) fn Rotation(
                     at.set(view_start(shown_at + (step * WHEEL_SECS_PER_PX) as f32, len));
                 }
             },
-            div { class: "compare-rot-axis",
+            div { class: "compare-axis",
                 for t in ticks {
                     span { key: "{t}", style: tick_style(pct(t)), {format_duration_f32(t)} }
                 }

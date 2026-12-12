@@ -7,6 +7,7 @@ use baras_types::formatting::format_duration;
 use baras_types::history::PullRow;
 use baras_types::{CompareCandidates, CompareFilter, ComparePull, RaidOverviewRow};
 
+use super::Shared;
 use super::numbers::player_cell;
 use super::pick_list::PickList;
 use crate::components::class_icons::get_class_icon;
@@ -56,7 +57,7 @@ pub(super) fn PullLine(pull: ComparePull) -> Element {
             span { class: if row.success { "compare-kill" }, "{result(row)}" }
             span { class: "compare-pull-length", "{format_duration(row.duration_seconds)}" }
             span { title: place, "Pull {pull.number} of {pull.of}" }
-            span { class: "compare-pull-when", title: "{when}", "{when}" }
+            span { class: "compare-name", title: "{when}", "{when}" }
         }
     }
 }
@@ -65,7 +66,7 @@ pub(super) fn PullLine(pull: ComparePull) -> Element {
 #[component]
 pub(super) fn PullPicker(
     current: ComparePull,
-    candidates: CompareCandidates,
+    candidates: Shared<CompareCandidates>,
     /// The other side's pull: listed, never pickable
     other: ComparePull,
     /// List the opened character's own bests
@@ -75,7 +76,7 @@ pub(super) fn PullPicker(
 ) -> Element {
     let mut open = use_signal(|| false);
     rsx! {
-        div { class: "compare-pick",
+        div { class: "nav-menu compare-pick",
             button {
                 class: "compare-pick-btn",
                 title: "Pull to compare",
@@ -84,7 +85,7 @@ pub(super) fn PullPicker(
                 i { class: "fa-solid fa-chevron-down" }
             }
             if open() {
-                div { class: "compare-pick-backdrop", onclick: move |_| open.set(false) }
+                div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
                 PickList {
                     current,
                     candidates,
@@ -118,7 +119,7 @@ pub(super) fn PlayerPicker(
         }
     };
     rsx! {
-        div { class: "compare-pick compare-pick-player",
+        div { class: "nav-menu compare-pick compare-pick-player",
             button {
                 class: "compare-pick-btn",
                 title: "Compare the whole raid or one player",
@@ -131,28 +132,30 @@ pub(super) fn PlayerPicker(
                 i { class: "fa-solid fa-chevron-down" }
             }
             if open() {
-                div { class: "compare-pick-backdrop", onclick: move |_| open.set(false) }
-                div { class: "compare-pick-list",
-                    button {
-                        class: if current.is_none() { "compare-pick-row active" } else { "compare-pick-row" },
-                        onclick: move |_| {
-                            open.set(false);
-                            on_pick.call(None);
-                        },
-                        {whole_raid}
-                    }
-                    for r in players {
+                div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
+                div { class: "nav-menu-list compare-pick-list",
+                    div { class: "compare-pick-body",
                         button {
-                            key: "{r.name}",
-                            class: if Some(&r.name) == current.as_ref() { "compare-pick-row active" } else { "compare-pick-row" },
-                            onclick: {
-                                let name = r.name.clone();
-                                move |_| {
-                                    open.set(false);
-                                    on_pick.call(Some(name.clone()));
-                                }
+                            class: if current.is_none() { "nav-menu-item active" } else { "nav-menu-item" },
+                            onclick: move |_| {
+                                open.set(false);
+                                on_pick.call(None);
                             },
-                            {player_cell(Some(&r))}
+                            {whole_raid}
+                        }
+                        for r in players {
+                            button {
+                                key: "{r.name}",
+                                class: if Some(&r.name) == current.as_ref() { "nav-menu-item active" } else { "nav-menu-item" },
+                                onclick: {
+                                    let name = r.name.clone();
+                                    move |_| {
+                                        open.set(false);
+                                        on_pick.call(Some(name.clone()));
+                                    }
+                                },
+                                {player_cell(Some(&r))}
+                            }
                         }
                     }
                 }

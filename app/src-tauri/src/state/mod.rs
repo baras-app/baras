@@ -236,6 +236,9 @@ pub struct SharedState {
     pub compare_logs: [Mutex<Option<crate::service::compare::CompareLog>>; 2],
     /// Held for the length of a compare-log parse or link
     pub compare_parse: tokio::sync::Mutex<()>,
+    /// The log each side was last asked for: a request queued behind a parse
+    /// skips its own once another log is wanted on its side
+    pub compare_wanted: [Mutex<Option<PathBuf>>; 2],
 
     /// Cache of area indexes for log files (persisted to disk)
     pub area_cache: RwLock<LogAreaCache>,
@@ -302,6 +305,7 @@ impl SharedState {
             compare_query_contexts: [QueryContext::new(), QueryContext::new()],
             compare_logs: [Mutex::new(None), Mutex::new(None)],
             compare_parse: tokio::sync::Mutex::new(()),
+            compare_wanted: [Mutex::new(None), Mutex::new(None)],
             // Area cache - loaded from disk later in service startup
             area_cache: RwLock::new(LogAreaCache::new()),
             // Operation timer (defaults to stopped/empty)
