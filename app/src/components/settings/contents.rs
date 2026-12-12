@@ -49,8 +49,9 @@ fn is_timer_key(key: &str) -> bool {
     key.starts_with("timers_")
 }
 
-/// One line saying what shows on `key`; None for overlays nothing is routed to
-fn summary(key: &str, c: &Contents) -> Option<String> {
+/// What shows on `key`, effect names cut to the first few unless `all`; with how many were cut.
+/// None for overlays nothing is routed to
+fn summary(key: &str, c: &Contents, all: bool) -> Option<(String, usize)> {
     let (_, _, target) = ROUTABLE.iter().find(|(_, k, _)| *k == key)?;
     let Some(target) = target else {
         let TimerTargetCount { timers, bosses } = if key == "timers_b" {
@@ -59,8 +60,8 @@ fn summary(key: &str, c: &Contents) -> Option<String> {
             &c.timers.timers_a
         };
         return Some(match (timers, bosses) {
-            (0, _) => "Nothing assigned".to_string(),
-            (t, b) => format!("{t} {} · {b} {}", plural(*t, "timer"), plural(*b, "boss")),
+            (0, _) => ("Nothing assigned".to_string(), 0),
+            (t, b) => (format!("{t} {} · {b} {}", plural(*t, "timer"), plural(*b, "boss")), 0),
         });
     };
     let mut names: Vec<&str> = c
@@ -70,13 +71,12 @@ fn summary(key: &str, c: &Contents) -> Option<String> {
         .map(|e| e.name.as_str())
         .collect();
     if names.is_empty() {
-        return Some("Nothing assigned".to_string());
+        return Some(("Nothing assigned".to_string(), 0));
     }
     names.sort_unstable();
     names.dedup();
-    let rest = names.len().saturating_sub(NAMES_SHOWN);
-    let shown = names[..names.len().min(NAMES_SHOWN)].join(", ");
-    Some(if rest > 0 { format!("{shown} +{rest}") } else { shown })
+    let shown = if all { names.len() } else { names.len().min(NAMES_SHOWN) };
+    Some((names[..shown].join(", "), names.len() - shown))
 }
 
 fn plural(n: usize, word: &str) -> String {
@@ -104,13 +104,14 @@ fn PageLink(ui_state: Signal<UiSessionState>, timers: bool, text: &'static str) 
 pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
     let contents = use_contents(ui_state);
     let loaded = contents.read().clone().flatten();
+    let mut expanded = use_signal(std::collections::HashSet::<&'static str>::new);
 
     rsx! {
         div { class: "settings-section contents-tab",
             p { class: "hint",
-                "What shows where is your choice: pick an effect's Overlays in the "
+                "Change these in the "
                 PageLink { ui_state, timers: false, text: "Effects tab" }
-                ", or a timer's in the "
+                " or "
                 PageLink { ui_state, timers: true, text: "Timers tab" }
                 "."
             }
@@ -118,9 +119,27 @@ pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
                 None => rsx! { p { class: "hint-subtle", "Loading..." } },
                 Some(c) => rsx! {
                     for (label, key, _) in ROUTABLE {
-                        div { key: "{key}", class: "setting-row contents-row",
-                            span { class: "contents-label", "{label}" }
-                            span { class: "contents-summary", {summary(key, &c).unwrap_or_default()} }
+                        {
+                            let open = expanded.read().contains(key);
+                            let (text, hidden) = summary(key, &c, open).unwrap_or_default();
+                            // Rows with a cut list open to the full list, and close again
+                            let toggles = open || hidden > 0;
+                            rsx! {
+                                div {
+                                    key: "{key}",
+                                    class: if toggles { "setting-row contents-row contents-row-toggle" } else { "setting-row contents-row" },
+                                    title: if toggles { if open { "Show fewer" } else { "Show all" } } else { "" },
+                                    onclick: move |_| if toggles {
+                                        let mut set = expanded.write();
+                                        if !set.remove(key) { set.insert(key); }
+                                    },
+                                    span { class: "contents-label", "{label}" }
+                                    span { class: "contents-summary",
+                                        "{text}"
+                                        if hidden > 0 { span { class: "contents-more", " +{hidden} more" } }
+                                    }
+                                }
+                            }
                         }
                     }
                 },
@@ -133,11 +152,11 @@ pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
 #[component]
 pub(super) fn ContentsLine(tab_key: String, ui_state: Signal<UiSessionState>) -> Element {
     let contents = use_contents(ui_state);
-    let Some(text) = contents
+    let Some((text, hidden)) = contents
         .read()
         .as_ref()
         .and_then(|c| c.as_ref())
-        .and_then(|c| summary(&tab_key, c))
+        .and_then(|c| summary(&tab_key, c, false))
     else {
         return rsx! {};
     };
@@ -149,7 +168,9 @@ pub(super) fn ContentsLine(tab_key: String, ui_state: Signal<UiSessionState>) ->
     };
     rsx! {
         p { class: "hint contents-line",
-            "Shows: {text} · "
+            "Shows: {text}"
+            if hidden > 0 { " +{hidden} more" }
+            " · "
             PageLink { ui_state, timers, text: link }
         }
     }

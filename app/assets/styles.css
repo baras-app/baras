@@ -1900,6 +1900,13 @@ button:active:not(:disabled),
 .contents-line {
   margin: 0 0 0.75em;
 }
+.contents-tab .contents-row-toggle {
+  cursor: pointer;
+}
+.contents-tab .contents-row-toggle:hover .contents-summary,
+.contents-tab .contents-more {
+  color: var(--text-secondary);
+}
 .contents-tab .settings-link,
 .contents-line .settings-link {
   color: var(--swtor-blue);
