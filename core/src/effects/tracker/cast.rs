@@ -77,8 +77,26 @@ impl EffectTracker {
                 continue;
             }
 
-            // AbilityCast trigger matched — track the effect on the caster (source)
-            let key = EffectKey::for_scope(def_id, def.refresh_scope, source_id, source_id);
+            // Overlays grouped per target (raid frames, DoT tracker, boss HP) hold the
+            // effect on the entity the cast landed on; a friendly cast with a non-player
+            // targeted lands on the caster. Procs and cooldowns stay on the caster.
+            let on_raid_frames = def.display_targets.contains(&DisplayTarget::RaidFrames);
+            let on_target = if on_raid_frames {
+                target_entity_type == EntityType::Player
+            } else {
+                def.display_targets.contains(&DisplayTarget::DotTracker)
+                    || def.display_targets.contains(&DisplayTarget::BossHealth)
+            };
+            let (holder_id, holder_name) = if on_target {
+                (target_id, target_name)
+            } else {
+                (source_id, if on_raid_frames { source_name } else { target_name })
+            };
+            let names = LogNames {
+                target: holder_name,
+                ..names
+            };
+            let key = EffectKey::for_scope(def_id, def.refresh_scope, source_id, holder_id);
 
             let duration = self.effective_duration(def, timestamp);
 
@@ -92,21 +110,21 @@ impl EffectTracker {
 
                 existing.refresh(timestamp, duration);
 
-                // Recast on a different target: update the displayed target
-                if existing.target_name != target_name {
-                    existing.target_name = target_name;
+                // Recast on a different target: a source-scoped effect moves with it
+                if existing.target_name != holder_name {
+                    existing.target_entity_id = holder_id;
+                    existing.target_name = holder_name;
                     existing.set_display_template(def.display_text());
                 }
 
                 // Fire OnApply alert on refresh
                 self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
             } else {
-                // Tracked on the caster (keying, death cleanup); only the
-                // displayed name is the target resolved at cast time
+                // Caster-held effects keep the cast target as their displayed name
                 let effect = ActiveEffect::from_definition(
                     def,
                     ability_id as u64,
-                    (source_id, source_id),
+                    (source_id, holder_id),
                     names,
                     timestamp,
                     duration,
@@ -115,6 +133,14 @@ impl EffectTracker {
 
                 // Fire OnApply alert for new effect
                 self.fired_alerts.extend(alerts::on_apply(def, timestamp, names, 1));
+            }
+
+            // Same raid-frame registration rule as a logged application
+            if on_raid_frames && self.local_player_id == Some(source_id) {
+                self.new_targets.push(NewTargetInfo {
+                    entity_id: holder_id,
+                    name: holder_name,
+                });
             }
         }
     }
