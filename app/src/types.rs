@@ -223,7 +223,6 @@ impl MetricType {
         }
     }
 
-    /// Font Awesome icon class for overlay button display
     /// What the bar measures and, for split bars, what each shade is
     /// (`extract_values` in the backend's `overlay/metrics.rs`)
     pub fn tooltip(&self) -> &'static str {
@@ -242,6 +241,7 @@ impl MetricType {
         }
     }
 
+    /// Font Awesome icon class for overlay button display
     pub fn icon_class(&self) -> &'static str {
         match self {
             MetricType::Dps => "fa-solid fa-khanda",
