@@ -368,6 +368,12 @@ impl ActiveEffect {
         self.lifecycle == Lifecycle::TimerExpired
     }
 
+    /// Target name shown on list overlays: hidden when the effect is on its own
+    /// caster. Compared by name since cast-triggered effects are held on the caster.
+    pub fn shows_target(&self) -> bool {
+        self.show_target && self.target_name != self.source_name
+    }
+
     /// Shown on overlays
     pub fn is_displayed(&self) -> bool {
         self.lifecycle == Lifecycle::Live
