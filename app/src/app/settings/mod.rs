@@ -5,18 +5,25 @@
 
 use dioxus::prelude::*;
 
-use super::display_settings::DisplaySettingsSection;
-use super::game_environment::GameEnvironmentSettings;
+mod appearance;
+mod boss_timers;
+mod game_environment;
+mod onedrive_note;
+mod parsely;
+mod replay_maps;
+
 use super::helpers::{is_linux, is_macos, save_setting};
-use super::onedrive_note::OneDriveNote;
-use super::parsely_settings::ParselySettings;
-use super::replay_map_settings::ReplayMapSettings;
-use super::timer_display_settings::{BlockAudioSettings, TimerDisplaySettings};
 use crate::api;
 use crate::components::{
     CleanupRules, HotkeyInput, LockoutResetSetting, NumberInput, Slider, ToastSeverity, use_toast,
 };
 use crate::types::{UiSessionState, WEB_OVERLAY_URL};
+use appearance::DisplaySettingsSection;
+use boss_timers::{BlockAudioSettings, TimerDisplaySettings};
+use game_environment::GameEnvironmentSettings;
+use onedrive_note::OneDriveNote;
+use parsely::ParselySettings;
+use replay_maps::ReplayMapSettings;
 
 #[component]
 pub(super) fn SettingsPage(

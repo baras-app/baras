@@ -2,7 +2,7 @@
 
 use dioxus::prelude::*;
 
-use super::helpers::{add_parsely_guild, save_parsely_guild_fields, save_setting};
+use super::super::helpers::{add_parsely_guild, save_parsely_guild_fields, save_setting};
 
 #[component]
 pub(super) fn ParselySettings(

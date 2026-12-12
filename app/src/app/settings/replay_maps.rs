@@ -2,7 +2,7 @@
 
 use dioxus::prelude::*;
 
-use super::helpers::save_setting;
+use super::super::helpers::save_setting;
 use crate::api;
 
 #[component]

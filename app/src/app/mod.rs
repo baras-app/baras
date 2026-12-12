@@ -20,19 +20,13 @@ use crate::types::{
     UiSessionState, UpdateInfo,
 };
 
-mod display_settings;
-mod game_environment;
 mod helpers;
-mod onedrive_note;
-mod parsely_settings;
 mod recommended_setup;
-mod replay_map_settings;
-mod settings_page;
-mod timer_display_settings;
+mod settings;
 
 use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, set_overlay_enabled};
 use recommended_setup::RecommendedSetup;
-use settings_page::SettingsPage;
+use settings::SettingsPage;
 
 const FILE_LIST: &str = "file-browser-list";
 const NO_DATA_HELP_URL: &str = "https://baras-app.github.io/#no-data";
