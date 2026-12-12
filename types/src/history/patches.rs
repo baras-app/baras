@@ -16,7 +16,5 @@ pub const PATCHES: &[(&str, &str)] = &[
     ("2025-05-28", "7.7"),
     ("2025-12-09", "7.8"),
     ("2026-06-02", "7.9"),
-    // RELEASE BLOCKER: 13:00 UTC is a guess at the 8.0 maintenance start. Set the hour from the
-    // official maintenance announcement before the next release goes out.
-    ("2026-12-15T13:00", "8.0"),
+    ("2026-12-15", "8.0"),
 ];
