@@ -88,6 +88,24 @@ const fn plain(id: &'static str, text: &'static str) -> Tip {
 }
 
 pub const TIPS: &[Tip] = &[
+    overlays(
+        "overlay-contents",
+        "The **Contents** tab in overlay settings shows what each effect, cooldown and timer overlay is set to show, like the revive cooldowns already on **Cooldowns A**.",
+        Some(SettingsSection::Contents),
+        None,
+    ),
+    overlays(
+        "effect-placement",
+        "Where an effect shows is **your choice**: any effect can go on Effects A, B or C, either Cooldowns overlay, the DOT Tracker or Raid Frames, from its **Overlays** field in the Effects tab.",
+        Some(SettingsSection::Contents),
+        None,
+    ),
+    overlays(
+        "effect-bar-mode",
+        "Effects, Cooldowns and DOT Tracker overlays can show **bars** instead of icons: turn on **Bar Mode** in that overlay's settings.",
+        None,
+        Some("overlay-effects_a"),
+    ),
     view(
         "overview-columns",
         "Reorder or choose your own **columns** in the analysis overview: use the column button beside the Name header.",
