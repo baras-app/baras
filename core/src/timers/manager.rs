@@ -1401,15 +1401,25 @@ impl TimerManager {
                 let has_chain = timer.triggers_timer.is_some();
                 // already cued at its shown zero (a model-driven bar held as "~0")
                 let cued = timer.shown_expiry_fired;
-                let should_fire_audio =
-                    !cued && !timer.role_hidden && timer.audio_enabled && timer.audio_offset == 0 && timer.block == 0;
+                // a raw bar in a block reached its zero uncast: the block plays its sound now, the bar is gone
+                // before `block_sounds` would see it
+                let block_sound = timer.block != 0
+                    && !cued
+                    && !timer.role_hidden
+                    && self.take_block_sound(timer.block, timer.audio_enabled, current_time);
+                let should_fire_audio = block_sound
+                    || (!cued
+                        && !timer.role_hidden
+                        && timer.audio_enabled
+                        && timer.audio_offset == 0
+                        && timer.block == 0);
                 let should_fire_expire_alert = !cued && !timer.role_hidden && timer.alert_on_expire;
 
                 if should_fire_audio || should_fire_expire_alert {
                     let raw_text = timer.alert_text.as_deref().unwrap_or(&timer.name);
                     let text = self.format_alert_text(raw_text, timer.trigger_context.as_ref());
                     // Move fields from timer since we own it and are done with it (unless chaining)
-                    let (id, name, audio_file) = if has_chain {
+                    let (id, name, mut audio_file) = if has_chain {
                         // Need to clone since timer is still used for chain
                         (
                             timer.definition_id.clone(),
@@ -1424,6 +1434,9 @@ impl TimerManager {
                             timer.audio_file.take(),
                         )
                     };
+                    if block_sound {
+                        audio_file = Some(self.display.block_sound.clone());
+                    }
                     self.fired_alerts.push(FiredAlert {
                         id,
                         name,
@@ -1588,7 +1601,7 @@ impl TimerManager {
             // block by now, so its own audio setting still counts for the block
             if block == 0 {
                 alert.audio_enabled = own_audio;
-            } else if self.take_block_sound(block, bar_audio) {
+            } else if self.take_block_sound(block, bar_audio, now) {
                 alert.audio_enabled = true;
                 alert.audio_file = Some(self.display.block_sound.clone());
             }

@@ -3,7 +3,7 @@
 //! The block counts down to its turn (its soonest bar) with the global block countdown and plays
 //! the global block sound at the turn. It only speaks when one of its bars has audio on, in the
 //! voice of the soonest of those. It cues once per turn: a cast from the pool or the turn slipping
-//! well past the one cued arms it again, once a full cue fits.
+//! well past the one cued arms it again; a turn too close for the countdown still gets its sound.
 
 use std::collections::HashMap;
 
@@ -15,6 +15,8 @@ use super::{ActiveTimer, FiredAlert, TimerKey, TimerManager};
 
 /// A turn later than the one cued by more than two boss GCDs is a new turn, not a slip
 const SLIP_MS: i64 = (2.0 * baras_types::BOSS_GCD_SECS * 1000.0) as i64;
+/// A turn later than the one cued by more than half a boss GCD is the pool's next turn
+const NEW_TURN_MS: i64 = (0.5 * baras_types::BOSS_GCD_SECS * 1000.0) as i64;
 
 #[derive(Debug, Clone)]
 pub(super) struct BlockCue {
@@ -74,7 +76,11 @@ struct BlockAudio<'a> {
 
 fn block_audio(timers: &HashMap<TimerKey, ActiveTimer>, id: u8) -> Option<BlockAudio<'_>> {
     let mut audio: Option<BlockAudio> = None;
-    for (key, t) in timers.iter().filter(|(_, t)| t.block == id && !t.is_dropped()) {
+    // a bar hidden for the player's role never sets the turn or speaks for it
+    for (key, t) in timers
+        .iter()
+        .filter(|(_, t)| t.block == id && !t.is_dropped() && !t.role_hidden)
+    {
         let a = audio.get_or_insert(BlockAudio {
             turn: t.shown_end(),
             key,
@@ -84,7 +90,7 @@ fn block_audio(timers: &HashMap<TimerKey, ActiveTimer>, id: u8) -> Option<BlockA
             a.turn = t.shown_end();
             a.key = key;
         }
-        if t.audio_enabled && !t.role_hidden && a.voice.is_none_or(|(end, _)| t.shown_end() < end) {
+        if t.audio_enabled && a.voice.is_none_or(|(end, _)| t.shown_end() < end) {
             a.voice = Some((t.shown_end(), &t.countdown_voice));
         }
     }
@@ -118,21 +124,36 @@ impl TimerManager {
             {
                 cue.rearm = true;
             }
-            if cue.rearm && secs_until(audio.turn, now) > self.display.block_countdown as f32 {
+            if !cue.rearm {
+                continue;
+            }
+            let secs = secs_until(audio.turn, now);
+            if secs > self.display.block_countdown as f32 {
                 cue.arm();
+            } else if secs > 0.0
+                && cue
+                    .cued_turn
+                    .is_some_and(|t| audio.turn - t > Duration::milliseconds(NEW_TURN_MS))
+            {
+                // the pool's next turn is too close for a full countdown: its sound still plays
+                cue.arm();
+                cue.skip_countdown();
             }
         }
     }
 
-    /// A bar of block `id` was cast just before the block's turn: whether the block's sound is
-    /// still owed, which plays it now
-    pub(super) fn take_block_sound(&mut self, id: u8, cast_bar_audio: bool) -> bool {
+    /// A bar of block `id` was cast just before the block's turn, or reached its zero at `now`:
+    /// whether the block's sound is still owed, which plays it now
+    pub(super) fn take_block_sound(&mut self, id: u8, cast_bar_audio: bool, now: NaiveDateTime) -> bool {
         let voiced = cast_bar_audio || block_audio(&self.active_timers, id).is_some_and(|a| a.voice.is_some());
         let Some(cue) = self.block_cues.iter_mut().find(|c| c.id == id) else {
             return false;
         };
         let owed = voiced && !cue.sound_fired;
         cue.sound_fired |= owed;
+        if owed {
+            cue.cued_turn.get_or_insert(now);
+        }
         owed
     }
 
