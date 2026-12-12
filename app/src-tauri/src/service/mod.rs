@@ -26,6 +26,7 @@ pub(crate) mod process_monitor;
 mod raid_detection;
 mod raid_frames;
 mod signal_handler;
+mod summary_card;
 mod tailing;
 mod timer_data;
 mod watcher;

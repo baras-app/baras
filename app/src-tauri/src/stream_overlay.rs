@@ -6,13 +6,13 @@
 //! duplicated in the browser.
 
 use std::collections::HashMap;
-use std::io::Cursor;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use baras_overlay::Overlay;
 use baras_overlay::name_cover::{self, NameCover};
+use baras_overlay::utils::encode_png;
 use baras_types::{WEB_OVERLAY_PORT, WEB_OVERLAY_URL};
 use serde::Serialize;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -269,28 +269,6 @@ fn frame_png(id: &str, names: Names) -> Option<Vec<u8>> {
         frame.pngs[names as usize] = Some(png.clone());
     }
     Some(png)
-}
-
-/// tiny-skia stores premultiplied RGBA; PNG/browser input expects straight RGBA.
-fn encode_png(width: u32, height: u32, mut rgba: Vec<u8>) -> Result<Vec<u8>, String> {
-    for pixel in rgba.as_chunks_mut::<4>().0 {
-        let alpha = pixel[3] as u32;
-        if alpha > 0 && alpha < 255 {
-            for channel in &mut pixel[..3] {
-                *channel = (((*channel as u32 * 255) + alpha / 2) / alpha).min(255) as u8;
-            }
-        }
-    }
-
-    let mut output = Vec::new();
-    {
-        let mut encoder = png::Encoder::new(Cursor::new(&mut output), width, height);
-        encoder.set_color(png::ColorType::Rgba);
-        encoder.set_depth(png::BitDepth::Eight);
-        let mut writer = encoder.write_header().map_err(|error| error.to_string())?;
-        writer.write_image_data(&rgba).map_err(|error| error.to_string())?;
-    }
-    Ok(output)
 }
 
 struct RunningServer {

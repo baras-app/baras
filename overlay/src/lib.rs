@@ -39,6 +39,7 @@ pub mod overlays;
 pub mod platform;
 pub mod renderer;
 pub mod stepper;
+pub mod summary_card;
 pub mod utils;
 pub mod widgets;
 

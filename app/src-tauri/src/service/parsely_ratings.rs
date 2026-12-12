@@ -400,20 +400,37 @@ impl ServiceHandle {
 
         let mut ratings = Vec::with_capacity(kills.len());
         for (id, path, duration) in kills {
-            let Some(table) = self.shared.parsely_ratings.get(&path).await else {
-                continue;
-            };
-            let pct = percentile(&table.ttk, "all", duration as f32);
-            if pct > 0 {
-                // `_meta` counts player parses, one per player per kill; the
-                // path ends in the group size (`sparky/hm/16`)
-                let size = path.rsplit('/').next().and_then(|s| s.parse().ok()).unwrap_or(1).max(1);
-                let mut source = table.source();
-                source.total = source.total.div_ceil(size);
-                ratings.push((id, TtkRating { pct, source }));
+            if let Some(rating) = self.ttk_rating(&path, duration).await {
+                ratings.push((id, rating));
             }
         }
         ratings
+    }
+
+    /// Kill time percentile of one finished kill; None when it is unrated or
+    /// its table can't be had.
+    pub async fn parsely_ttk_rating(&self, encounter_idx: u32) -> Option<TtkRating> {
+        let (path, duration) = {
+            let session_guard = self.shared.session.read().await;
+            let session = session_guard.as_ref()?.read().await;
+            let summaries = session.session_cache.as_ref()?.encounter_history.summaries();
+            let summary = summaries
+                .iter()
+                .find(|s| s.encounter_id == encounter_idx as u64 && s.success && !s.partial)?;
+            (summary.parsely_rating.clone()?, summary.duration_seconds)
+        };
+        self.ttk_rating(&path, duration).await
+    }
+
+    async fn ttk_rating(&self, path: &str, duration: i64) -> Option<TtkRating> {
+        let table = self.shared.parsely_ratings.get(path).await?;
+        let pct = percentile(&table.ttk, "all", duration as f32);
+        // `_meta` counts player parses, one per player per kill; the
+        // path ends in the group size (`sparky/hm/16`)
+        let size = path.rsplit('/').next().and_then(|s| s.parse().ok()).unwrap_or(1).max(1);
+        let mut source = table.source();
+        source.total = source.total.div_ceil(size);
+        (pct > 0).then_some(TtkRating { pct, source })
     }
 
     /// Fill each row's DPS percentile from the dummy table; rows stay

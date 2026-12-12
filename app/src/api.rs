@@ -1543,6 +1543,19 @@ pub async fn query_parsely_ttk_ratings() -> std::collections::HashMap<u64, baras
         .collect()
 }
 
+/// Puts a boss pull's summary card on the clipboard ("image", "text") or saves
+/// it ("file"); Ok(false) when the save dialog was cancelled.
+pub async fn copy_encounter_summary(encounter_idx: u32, output: &str, percentiles: bool) -> Result<bool, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    js_set(&obj, "percentiles", &to_js(&percentiles));
+    js_set(&obj, "output", &JsValue::from_str(output));
+    Ok(try_invoke("copy_encounter_summary", obj.into())
+        .await?
+        .as_bool()
+        .unwrap_or(false))
+}
+
 /// One player's training dummy parse: stats, GCD delays and percentiles.
 pub async fn query_dummy_parse(encounter_idx: u32, source_name: &str) -> Option<baras_types::DummyParse> {
     let obj = js_sys::Object::new();
