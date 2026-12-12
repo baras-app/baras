@@ -87,8 +87,7 @@ impl ServiceHandle {
             let date = summary
                 .start_time
                 .as_deref()
-                .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
-                .map(|t| t.with_timezone(&chrono::Local).format("%b %-d, %Y").to_string());
+                .and_then(super::summary_card::card_date);
             let subtitle = [player.discipline_name.clone(), dummy, date]
                 .into_iter()
                 .flatten()

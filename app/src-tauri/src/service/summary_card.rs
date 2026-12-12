@@ -8,6 +8,13 @@ use baras_overlay::summary_card::{
 use super::ServiceHandle;
 use crate::state::MutexExt;
 
+/// Card date from a stored start time (`%Y-%m-%dT%H:%M:%S`, already local).
+pub(super) fn card_date(iso: &str) -> Option<String> {
+    chrono::NaiveDateTime::parse_from_str(iso, "%Y-%m-%dT%H:%M:%S")
+        .ok()
+        .map(|t| t.format("%b %-d, %Y").to_string())
+}
+
 impl ServiceHandle {
     /// One run from Raid Summaries, boss by boss.
     pub async fn run_card(&self, filename: String, start_ms: i64) -> Result<RunCard, String> {
@@ -21,9 +28,7 @@ impl ServiceHandle {
             .locked()
             .parsely_link_for(&run.filename, run.start_ms)
             .map(str::to_string);
-        let date = chrono::DateTime::parse_from_rfc3339(&run.started)
-            .ok()
-            .map(|t| t.with_timezone(&chrono::Local).format("%b %-d, %Y").to_string());
+        let date = card_date(&run.started);
         let subtitle = [Some(run.difficulty.clone()), date]
             .into_iter()
             .flatten()
@@ -102,8 +107,7 @@ impl ServiceHandle {
             let date = summary
                 .start_time
                 .as_deref()
-                .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
-                .map(|t| t.with_timezone(&chrono::Local).format("%b %-d, %Y").to_string());
+                .and_then(card_date);
             let subtitle = [Some(summary.area_name.clone()), summary.difficulty.clone(), date]
                 .into_iter()
                 .flatten()
@@ -236,8 +240,7 @@ impl ServiceHandle {
             let date = summary
                 .start_time
                 .as_deref()
-                .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
-                .map(|t| t.with_timezone(&chrono::Local).format("%b %-d, %Y").to_string());
+                .and_then(card_date);
             let ended = if summary.success {
                 format!("Kill {time}")
             } else {
