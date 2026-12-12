@@ -1,7 +1,7 @@
 //! Log directory watching and tailing lifecycle
 
 use super::effect_data::clear_uptime_tracking;
-use super::{CombatService, OverlayUpdate, cleanup, directory, history, process_monitor};
+use super::{CombatService, OverlayUpdate, ServiceCommand, cleanup, directory, history, process_monitor};
 use baras_core::context::DirectoryIndex;
 use baras_core::directory_watcher;
 use baras_core::directory_watcher::DirectoryWatcher;
@@ -276,6 +276,15 @@ impl CombatService {
         // Guard against invalid input
         if !dir.exists() {
             warn!(directory = %dir.display(), "Log directory does not exist");
+            // The game creates the folder once combat logging is turned on:
+            // start watching as soon as it appears instead of needing a restart
+            let cmd_tx = self.cmd_tx.clone();
+            self.directory_handle = Some(tokio::spawn(async move {
+                while !dir.exists() {
+                    tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                }
+                let _ = cmd_tx.send(ServiceCommand::DirectoryChanged).await;
+            }));
             return;
         }
         if !dir.is_dir() {

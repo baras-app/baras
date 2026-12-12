@@ -34,6 +34,7 @@ use recommended_setup::RecommendedSetup;
 use settings_page::SettingsPage;
 
 const FILE_LIST: &str = "file-browser-list";
+const NO_DATA_HELP_URL: &str = "https://baras-app.github.io/#no-data";
 /// The views behind the header's Statistics tab
 const STATS_TABS: [MainTab; 4] = [
     MainTab::BossStats,
@@ -808,7 +809,7 @@ pub fn App() -> Element {
                                             EventHandler::new(move |_| theme.flip()))
                                     },
                                     ("fa-solid fa-circle-question", "Documentation".into(), "Documentation & Help",
-                                        EventHandler::new(|_| { spawn(api::open_url("https://baras-app.github.io/features/overview")); })),
+                                        EventHandler::new(|_| { spawn(api::open_url("https://baras-app.github.io/#faq")); })),
                                     ("fa-brands fa-discord", "Discord".into(), "Questions, bugs, or feedback",
                                         EventHandler::new(|_| { spawn(api::open_url("https://discord.gg/zmtkYkhSM4")); })),
                                     ("fa-brands fa-github", "GitHub".into(), "Source code",
@@ -993,11 +994,17 @@ pub fn App() -> Element {
                                     span { class: "dashboard-empty-text", "Loading file..." }
                                 } else if log_files().is_empty() {
                                     i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon" }
-                                    span { class: "dashboard-empty-text", "No log files found: " }
+                                    span { class: "dashboard-empty-text", "Ensure " }
+                                    span {
+                                        class: "settings-link",
+                                        onclick: move |_| { spawn(api::open_url(NO_DATA_HELP_URL)); },
+                                        "combat logging is enabled"
+                                    }
+                                    span { class: "dashboard-empty-text", " and " }
                                     span {
                                         class: "settings-link",
                                         onclick: move |_| ui_state.write().active_tab = MainTab::Settings,
-                                        "set log directory"
+                                        "log directory is set"
                                     }
                                 } else if watching {
                                     i { class: "fa-solid fa-hourglass-half dashboard-status-icon" }
@@ -1566,14 +1573,20 @@ pub fn App() -> Element {
                             }
                         } else if log_files().is_empty() {
                             div { class: "file-browser-empty",
-                                "No log files found: "
+                                "Ensure "
+                                span {
+                                    class: "settings-link",
+                                    onclick: move |_| { spawn(api::open_url(NO_DATA_HELP_URL)); },
+                                    "combat logging is enabled"
+                                }
+                                " and "
                                 span {
                                     class: "settings-link",
                                     onclick: move |_| {
                                         file_browser_open.set(false);
                                         ui_state.write().active_tab = MainTab::Settings;
                                     },
-                                    "set log directory"
+                                    "log directory is set"
                                 }
                             }
                         } else {
