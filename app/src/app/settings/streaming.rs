@@ -21,7 +21,11 @@ fn overlay_names() -> impl Iterator<Item = (&'static str, &'static str)> {
     MetricType::all()
         .iter()
         .map(|m| (m.config_key(), m.label()))
-        .chain(OVERLAY_CATEGORIES.iter().flat_map(|(_, defs)| defs.iter().map(|d| (d.key, d.label))))
+        .chain(
+            OVERLAY_CATEGORIES
+                .iter()
+                .flat_map(|(_, defs)| defs.iter().map(|d| (d.key, d.label))),
+        )
         .chain([("enemy_frames", "Enemy Frames"), ("pvp_scorecard", "PvP Scorecard")])
 }
 
