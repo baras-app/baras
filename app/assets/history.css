@@ -1830,6 +1830,7 @@
 
 .pvp-board td.name {
   width: 100%;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 0;
@@ -1851,6 +1852,13 @@
 
 .pvp-board tr.active td {
   background: rgba(74, 144, 217, 0.12);
+}
+
+.pvp-board-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-xs);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .pvp-board .empty {

@@ -13,7 +13,7 @@ use baras_types::history::{BackfillEvent, PvpMatchRow, keeps, live_patches};
 use super::Backfill;
 use super::heatmap::MONTHS;
 use super::pvp_bests::PvpBests;
-use super::pvp_boards::{Board, keyed, names, tally, win_rate};
+use super::pvp_boards::{Board, keyed, names, tally, versus_disciplines, win_rate};
 use super::pvp_person::{HeadToHead, PersonSearch};
 use super::pvp_table::PvpTable;
 use super::pvp_trends::PvpTrends;
@@ -191,6 +191,11 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
             .into_iter()
             .collect()
     });
+    let versus = if is_arena {
+        versus_disciplines(&counted)
+    } else {
+        Vec::new()
+    };
     let mut mates = tally(&counted, |r| keyed(names(r, true)));
     let mut foes = tally(&counted, |r| keyed(names(r, false)));
     mates.truncate(PEOPLE);
@@ -392,6 +397,9 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Signal<UiSessionState>)
                     Board { title: "Your disciplines", icon: "fa-solid fa-user-shield", rows: disc_board, record: is_arena, active: f.disciplines.clone(), on_pick: pick_disc }
                     Board { title: "Played with most", icon: "fa-solid fa-people-group", rows: mates, record: is_arena, active: vec![f.person.clone()], on_pick: pick_person }
                     Board { title: "Played against most", icon: "fa-solid fa-skull-crossbones", rows: foes, record: is_arena, active: vec![f.person.clone()], on_pick: pick_person }
+                    if is_arena {
+                        Board { title: "Versus Disciplines", icon: "fa-solid fa-shield-halved", rows: versus, record: true }
+                    }
                 }
 
                 if !f.person.is_empty() {
