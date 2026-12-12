@@ -9,6 +9,7 @@ mod boss_health;
 mod characters;
 mod cleanup;
 mod combat_data;
+pub mod compare;
 mod definitions;
 pub use definitions::TIMER_PREFS_NOTICE;
 #[cfg(debug_assertions)]

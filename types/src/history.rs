@@ -3,6 +3,7 @@
 //! The backend keeps the full per-log summaries; only these compact rows and
 //! aggregates cross IPC.
 
+mod compare;
 mod dummy;
 mod library;
 mod meta;

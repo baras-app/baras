@@ -31,6 +31,12 @@ pub fn encounters_dir(session_id: &str) -> std::io::Result<PathBuf> {
     Ok(base)
 }
 
+/// Directory for the second log of a comparison: `~/.config/baras/data/compare/`.
+/// Inside the data dir, so `clear_data_dir` removes it with the session's files.
+pub fn compare_dir() -> std::io::Result<PathBuf> {
+    encounters_dir("compare")
+}
+
 /// Clear all data in the data directory.
 /// Called on app startup and when switching log files.
 pub fn clear_data_dir() -> std::io::Result<()> {

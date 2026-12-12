@@ -200,10 +200,16 @@ impl Player {
         self.handle.reset_view();
     }
 
-    pub fn set_highlights(&self, picks: &Picks) {
+    pub(super) fn set_highlights(&self, picks: &Picks) {
         let id = |pick: Option<i64>| pick.map_or(JsValue::NULL, |id| JsValue::from_f64(id as f64));
         self.handle
             .set_highlights(id(picks.left), id(picks.right), to_js(&picks.more));
+    }
+
+    /// Highlights one entity alone (its path and target line), or none
+    pub fn track(&self, id: Option<i64>) {
+        let id = id.map_or(JsValue::NULL, |id| JsValue::from_f64(id as f64));
+        self.handle.set_highlights(id, JsValue::NULL, to_js(&[0i64; 0]));
     }
 
     /// Map entries, one image URL per entry (None until it is loaded) and the

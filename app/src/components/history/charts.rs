@@ -125,22 +125,22 @@ pub(super) fn chart_title(text: &str) -> Value {
 }
 
 /// Tooltip box; `trigger` is "axis" or "item"
-pub(super) fn chart_tooltip(trigger: &str) -> Value {
+pub(crate) fn chart_tooltip(trigger: &str) -> Value {
     json!({ "trigger": trigger, "backgroundColor": css_var("--bg-elevated"), "borderColor": css_var("--border-strong"), "textStyle": { "color": css_var("--text-primary") } })
 }
 
 /// Axis tick labels and axis names
-pub(super) fn axis_text() -> Value {
+pub(crate) fn axis_text() -> Value {
     json!({ "color": css_var("--text-muted"), "fontSize": 10 })
 }
 
 /// Gridlines across the plot
-pub(super) fn grid_lines() -> Value {
+pub(crate) fn grid_lines() -> Value {
     json!({ "lineStyle": { "color": css_var("--border-subtle") } })
 }
 
 /// Legend text
-pub(super) fn legend_text() -> Value {
+pub(crate) fn legend_text() -> Value {
     json!({ "color": css_var("--text-secondary"), "fontSize": 10 })
 }
 

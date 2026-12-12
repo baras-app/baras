@@ -29,6 +29,41 @@ use super::{AreaVisitInfo, CombatData, LogFileInfo, ServiceCommand, SessionInfo,
 use crate::state::MutexExt;
 use crate::state::SharedState;
 
+/// name → (class, discipline name, class icon, role icon, discipline GUID)
+pub(super) type DisciplineMap = std::collections::HashMap<String, (String, String, String, String, Option<i64>)>;
+
+/// The discipline each player had in this encounter
+pub(super) fn discipline_map(summary: &EncounterSummary) -> DisciplineMap {
+    let mut map = DisciplineMap::new();
+    for pm in &summary.player_metrics {
+        if let (Some(class_icon), Some(role_icon)) = (&pm.class_icon, &pm.role_icon) {
+            map.insert(
+                pm.name.clone(),
+                (
+                    pm.class_name.clone().unwrap_or_default(),
+                    pm.discipline_name.clone().unwrap_or_default(),
+                    class_icon.clone(),
+                    role_icon.clone(),
+                    pm.discipline.map(Discipline::guid),
+                ),
+            );
+        }
+    }
+    map
+}
+
+pub(super) fn enrich_overview(rows: &mut [RaidOverviewRow], disciplines: &DisciplineMap) {
+    for row in rows {
+        if let Some((class_name, discipline_name, class_icon, role_icon, guid)) = disciplines.get(&row.name) {
+            row.class_name = Some(class_name.clone());
+            row.discipline_name = Some(discipline_name.clone());
+            row.discipline_id = *guid;
+            row.class_icon = Some(class_icon.clone());
+            row.role_icon = Some(role_icon.clone());
+        }
+    }
+}
+
 /// Handle to communicate with the combat service and query state
 #[derive(Clone)]
 pub struct ServiceHandle {
@@ -1190,10 +1225,7 @@ impl ServiceHandle {
 
         // Build discipline map - source depends on live vs historical query
         // name → (class, discipline name, class icon, role icon, discipline GUID)
-        let mut player_discipline_map: std::collections::HashMap<
-            String,
-            (String, String, String, String, Option<i64>),
-        > = std::collections::HashMap::new();
+        let mut player_discipline_map = DisciplineMap::new();
 
         // PvP encounters get friend/enemy faction classification
         let mut is_pvp = false;
@@ -1209,20 +1241,7 @@ impl ServiceHandle {
                     .find(|s| s.encounter_id == idx as u64)
             {
                 is_pvp = summary.encounter_type == baras_core::encounter::PhaseType::PvP;
-                for pm in &summary.player_metrics {
-                    if let (Some(class_icon), Some(role_icon)) = (&pm.class_icon, &pm.role_icon) {
-                        player_discipline_map.insert(
-                            pm.name.clone(),
-                            (
-                                pm.class_name.clone().unwrap_or_default(),
-                                pm.discipline_name.clone().unwrap_or_default(),
-                                class_icon.clone(),
-                                role_icon.clone(),
-                                pm.discipline.map(Discipline::guid),
-                            ),
-                        );
-                    }
-                }
+                player_discipline_map = discipline_map(summary);
             }
 
             let dir = session.encounters_dir().ok_or("No encounters directory")?;
@@ -1260,18 +1279,7 @@ impl ServiceHandle {
             .query_raid_overview(time_range.as_ref(), duration_secs, is_pvp)
             .await?;
 
-        // Enrich results with discipline info
-        for row in &mut results {
-            if let Some((class_name, discipline_name, class_icon, role_icon, guid)) =
-                player_discipline_map.get(&row.name)
-            {
-                row.class_name = Some(class_name.clone());
-                row.discipline_name = Some(discipline_name.clone());
-                row.discipline_id = *guid;
-                row.class_icon = Some(class_icon.clone());
-                row.role_icon = Some(role_icon.clone());
-            }
-        }
+        enrich_overview(&mut results, &player_discipline_map);
 
         Ok(results)
     }
@@ -1360,14 +1368,7 @@ impl ServiceHandle {
                 .iter()
                 .find(|s| s.encounter_id == idx as u64)
         {
-            for entity in &mut data.entities {
-                if let Some(pm) = summary.player_metrics.iter().find(|pm| pm.name == entity.name) {
-                    entity.discipline_id = pm.discipline.map(Discipline::guid);
-                    entity.class_icon = pm.class_icon.clone();
-                    entity.role_icon = pm.role_icon.clone();
-                    entity.faction = pm.pvp_faction;
-                }
-            }
+            apply_replay_icons(&mut data, summary);
             // The definition's bosses too: the built-in list misses NPCs that only
             // a joint fight uses (each Dread Master has its own id in the Council)
             if let Some(name) = &summary.boss_name
@@ -1897,5 +1898,17 @@ impl ServiceHandle {
             .lock()
             .map(|t| t.is_running())
             .unwrap_or(false)
+    }
+}
+
+/// Each player's discipline, icons and side, from the encounter's summary
+pub(super) fn apply_replay_icons(data: &mut ReplayData, summary: &EncounterSummary) {
+    for entity in &mut data.entities {
+        if let Some(pm) = summary.player_metrics.iter().find(|pm| pm.name == entity.name) {
+            entity.discipline_id = pm.discipline.map(Discipline::guid);
+            entity.class_icon = pm.class_icon.clone();
+            entity.role_icon = pm.role_icon.clone();
+            entity.faction = pm.pvp_faction;
+        }
     }
 }

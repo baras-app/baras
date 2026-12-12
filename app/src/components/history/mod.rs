@@ -45,10 +45,12 @@ use crate::components::toast::ToastManager;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::{MainTab, UiSessionState};
 
+pub(crate) use charts::{axis_text, chart_tooltip, grid_lines, legend_text};
 use dummy::DummyTab;
 use library::LibraryTab;
 use operations::OperationsTab;
 use overview::OverviewTab;
+pub(crate) use overview::short_ts;
 use pvp::PvpTab;
 
 #[derive(Props, Clone, PartialEq)]

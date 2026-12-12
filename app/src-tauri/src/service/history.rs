@@ -3,7 +3,7 @@
 //! completes, after every live `CombatEnded`, and when a Parsely link lands.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
@@ -13,7 +13,7 @@ use tracing::{info, warn};
 
 use baras_core::context::{ParsingSession, resolve};
 use baras_core::history::{LogHistory, start_ms_of};
-use baras_core::state::ipc::WorkerPlayerDiscipline;
+use baras_core::state::ipc::{ParseWorkerOutput, WorkerPlayerDiscipline};
 use baras_types::history::BackfillEvent;
 
 use crate::state::MutexExt;
@@ -157,6 +157,44 @@ pub async fn worker_binary() -> Result<PathBuf, String> {
             .map_err(|e| e.to_string())??;
     }
     Ok(path)
+}
+
+/// Parse `log` in the worker subprocess: parquet per encounter into `out_dir`,
+/// summaries back. Runs on a blocking thread so it doesn't stall the runtime.
+pub async fn run_worker(
+    log: &Path,
+    session_id: &str,
+    out_dir: &Path,
+    definitions_dir: Option<&Path>,
+) -> Result<ParseWorkerOutput, String> {
+    let worker = worker_binary()
+        .await
+        .map_err(|e| format!("Failed to spawn subprocess: {e}"))?;
+    let mut cmd = std::process::Command::new(&worker);
+    cmd.arg(log).arg(session_id).arg(out_dir);
+    if let Some(dir) = definitions_dir {
+        cmd.arg(dir);
+    }
+    // Pass log path so subprocess writes to same log file
+    if let Some(log_path) = baras_core::paths::data_dir().map(|p| p.join("baras.log")) {
+        cmd.env("BARAS_LOG_PATH", &log_path);
+    }
+    if let Some(env) = baras_core::paths::environment() {
+        cmd.env(baras_core::paths::ENVIRONMENT_ENV, env);
+    }
+    let output = tokio::task::spawn_blocking(move || cmd.output())
+        .await
+        .unwrap_or_else(|e| Err(std::io::Error::other(e)))
+        .map_err(|e| format!("Failed to spawn subprocess: {e}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "Subprocess failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+    let result = String::from_utf8(output.stdout).map_err(|e| format!("Invalid UTF-8: {e}"))?;
+    serde_json::from_str(&result)
+        .map_err(|e| format!("JSON parse error: {} (input: {})", e, &result[..result.len().min(500)]))
 }
 
 /// Run `baras-parse-worker --backfill` over the configured log directory,

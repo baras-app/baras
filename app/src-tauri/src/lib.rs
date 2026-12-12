@@ -479,6 +479,10 @@ pub fn run() {
             commands::query_ability_usage,
             commands::query_damage_taken_summary,
             commands::query_encounter_timeline,
+            commands::compare_candidates,
+            commands::compare_pulls,
+            commands::compare_players,
+            commands::compare_replay,
             // Updater
             #[cfg(desktop)]
             #[cfg(desktop)]

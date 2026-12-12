@@ -33,7 +33,7 @@ pub struct OverviewProps {
 type BossKey = (String, String);
 
 /// "2026-11-27 21:05" (or "9:05 PM" on the 12-hour clock)
-pub(super) fn short_ts(iso: &str) -> String {
+pub(crate) fn short_ts(iso: &str) -> String {
     let date = iso.get(..10).unwrap_or(iso);
     format!(
         "{date} {}",

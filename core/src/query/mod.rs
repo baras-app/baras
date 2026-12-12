@@ -8,6 +8,7 @@ mod breakdown;
 mod channels;
 mod column_helpers;
 mod combat_log;
+mod compare;
 mod death_recap;
 mod defensive_windows;
 mod effects;

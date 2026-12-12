@@ -1860,6 +1860,65 @@ pub async fn query_encounter_timeline(encounter_idx: Option<u32>) -> Option<Enco
     from_js(result)
 }
 
+/// The pull to compare and the pulls it may be compared with: an encounter
+/// of the open log, or a History row by file name and start.
+pub async fn compare_candidates(
+    filename: Option<&str>,
+    start_ms: Option<i64>,
+    encounter_idx: Option<u32>,
+) -> Result<baras_types::CompareCandidates, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "filename", &to_js(&filename));
+    js_set(&obj, "startMs", &to_js(&start_ms));
+    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    let value = try_invoke("compare_candidates", obj.into()).await?;
+    from_js(value).ok_or_else(|| "Failed to read the pull list".to_string())
+}
+
+/// Where everyone stood over both pulls.
+pub async fn compare_replay(
+    a: &baras_types::CompareSide,
+    b: &baras_types::CompareSide,
+) -> Result<baras_types::CompareReplay, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "a", &to_js(a));
+    js_set(&obj, "b", &to_js(b));
+    let value = try_invoke("compare_replay", obj.into()).await?;
+    from_js(value).ok_or_else(|| "Failed to read the replay".to_string())
+}
+
+/// One player of each pull over the matching window of each.
+pub async fn compare_players(
+    a: &baras_types::CompareSide,
+    b: &baras_types::CompareSide,
+    cut: &baras_types::CompareCut,
+    player_a: &str,
+    player_b: &str,
+) -> Result<baras_types::ComparePlayers, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "a", &to_js(a));
+    js_set(&obj, "b", &to_js(b));
+    js_set(&obj, "cut", &to_js(cut));
+    js_set(&obj, "playerA", &to_js(&player_a));
+    js_set(&obj, "playerB", &to_js(&player_b));
+    let value = try_invoke("compare_players", obj.into()).await?;
+    from_js(value).ok_or_else(|| "Failed to read the comparison".to_string())
+}
+
+/// Both pulls' numbers over the matching window of each.
+pub async fn compare_pulls(
+    a: &baras_types::CompareSide,
+    b: &baras_types::CompareSide,
+    cut: &baras_types::CompareCut,
+) -> Result<baras_types::CompareData, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "a", &to_js(a));
+    js_set(&obj, "b", &to_js(b));
+    js_set(&obj, "cut", &to_js(cut));
+    let value = try_invoke("compare_pulls", obj.into()).await?;
+    from_js(value).ok_or_else(|| "Failed to read the comparison".to_string())
+}
+
 /// Query HPS over time with specified bucket size.
 pub async fn query_hps_over_time(
     encounter_idx: Option<u32>,

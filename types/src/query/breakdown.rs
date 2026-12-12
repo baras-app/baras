@@ -281,7 +281,7 @@ pub struct TtkRating {
 }
 
 /// Raid overview row - aggregated stats per player across all metrics.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RaidOverviewRow {
     pub name: String,
     pub entity_type: String,

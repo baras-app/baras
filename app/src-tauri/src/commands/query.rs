@@ -445,3 +445,49 @@ pub async fn query_ability_usage(
 ) -> Result<Vec<AbilityUsageRow>, String> {
     handle.query_ability_usage(source_name, encounter_idx, time_range).await
 }
+
+/// The pull to compare (an encounter of the open log, or a History row by
+/// file name and start) and the pulls it may be compared with.
+#[tauri::command]
+pub async fn compare_candidates(
+    handle: State<'_, ServiceHandle>,
+    filename: Option<String>,
+    start_ms: Option<i64>,
+    encounter_idx: Option<u32>,
+) -> Result<baras_types::CompareCandidates, String> {
+    handle.compare_candidates(filename, start_ms, encounter_idx).await
+}
+
+/// Where everyone stood over both pulls.
+#[tauri::command]
+pub async fn compare_replay(
+    handle: State<'_, ServiceHandle>,
+    a: baras_types::CompareSide,
+    b: baras_types::CompareSide,
+) -> Result<baras_types::CompareReplay, String> {
+    handle.compare_replay(a, b).await
+}
+
+/// One player of each pull over the matching window of each.
+#[tauri::command]
+pub async fn compare_players(
+    handle: State<'_, ServiceHandle>,
+    a: baras_types::CompareSide,
+    b: baras_types::CompareSide,
+    cut: baras_types::CompareCut,
+    player_a: String,
+    player_b: String,
+) -> Result<baras_types::ComparePlayers, String> {
+    handle.compare_players(a, b, cut, player_a, player_b).await
+}
+
+/// Both pulls' numbers over the matching window of each.
+#[tauri::command]
+pub async fn compare_pulls(
+    handle: State<'_, ServiceHandle>,
+    a: baras_types::CompareSide,
+    b: baras_types::CompareSide,
+    cut: baras_types::CompareCut,
+) -> Result<baras_types::CompareData, String> {
+    handle.compare_pulls(a, b, cut).await
+}

@@ -1,0 +1,479 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   COMPARE — the pop-up that puts two pulls side by side. Every class is scoped
+   under .compare-modal. A is --series-1, B is --series-2, always with its letter.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+.compare-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(78rem, 96vw);
+  max-width: 96vw;
+  max-height: calc(100% - 2rem);
+  min-width: 0;
+  padding: 0;
+  overflow: hidden; /* sizing-ok: .compare-body below scrolls */
+}
+
+.compare-modal .modal-header {
+  gap: var(--space-md);
+  justify-content: flex-start;
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.compare-modal .modal-header .btn-close { margin-left: auto; }
+
+.compare-modal .compare-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  overflow: auto;
+  min-height: 0;
+}
+
+/* The body scrolls: nothing in it gives up height to fit the window */
+.compare-modal .compare-body > * { flex-shrink: 0; }
+
+.compare-modal { --compare-gridline: color-mix(in srgb, var(--text-muted) 40%, transparent); }
+.compare-modal .compare-A { --compare-side: var(--series-1); }
+.compare-modal .compare-B { --compare-side: var(--series-2); }
+
+/* The only place a side's color shows besides chart lines and track edges */
+.compare-modal .compare-swatch {
+  flex-shrink: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--compare-side);
+}
+
+.compare-modal .compare-section {
+  margin: var(--space-sm) 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+/* ─── Who is compared ────────────────────────────────────────────────────────── */
+
+.compare-modal .compare-who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.compare-modal .compare-who-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.compare-modal .compare-who-total {
+  flex: 0 0 15rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.compare-modal .compare-who-change { font-weight: 400; }
+.compare-modal .compare-who-change.compare-better { color: var(--color-success); }
+.compare-modal .compare-who-change.compare-worse { color: var(--color-error); }
+
+/* The opened pull is fixed, the second opens a list: both show the same pull line */
+.compare-modal .compare-fixed,
+.compare-modal .compare-pick-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-xs) var(--space-sm);
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+  background: var(--well-bg);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+}
+
+.compare-modal .compare-pick {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+
+.compare-modal .compare-pick-btn { cursor: pointer; }
+.compare-modal .compare-pick-btn:hover { border-color: var(--border-accent-medium); }
+
+/* Result · length · pull number · when · who logged it, in columns that line up down the list */
+.compare-modal .compare-pull-line {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 6.5rem 3rem 6rem 10.5rem minmax(5rem, 1fr);
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.compare-modal .compare-name {
+  min-width: 0;
+  overflow: hidden; /* sizing-ok: the full name is in the title */
+  text-overflow: ellipsis;
+}
+
+.compare-modal .compare-kill { color: var(--color-success); font-weight: 600; }
+.compare-modal .compare-pull-length { font-family: var(--font-mono); }
+
+.compare-modal .compare-pick-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+}
+
+.compare-modal .compare-pick-list {
+  position: absolute;
+  top: calc(100% + var(--space-xs));
+  left: 0;
+  right: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: var(--space-xs);
+  background: var(--swtor-bg-mid);
+  border: 1px solid var(--border-accent-medium);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.compare-modal .compare-pick-row {
+  display: flex;
+  flex-shrink: 0;
+  padding: var(--space-xs) var(--space-sm);
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.compare-modal .compare-pick-row:hover { background: rgba(var(--fg-rgb), 0.06); }
+.compare-modal .compare-pick-row.active { background: rgba(var(--fg-rgb), 0.1); }
+
+/* ─── Cut control ────────────────────────────────────────────────────────────── */
+
+.compare-modal .compare-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.compare-modal .compare-cut {
+  flex: 1 1 24rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.compare-modal .compare-upto {
+  flex: 1 1 14rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.compare-modal .compare-upto input {
+  flex: 1;
+  min-width: 6rem;
+  accent-color: var(--swtor-blue);
+}
+
+.compare-modal .compare-upto-time {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* ─── Phase strips ───────────────────────────────────────────────────────────── */
+
+.compare-modal .compare-strips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.compare-modal .compare-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.compare-modal .compare-track {
+  position: relative;
+  flex: 1;
+  height: 1.75rem;
+}
+
+.compare-modal .compare-pull {
+  position: relative;
+  height: 100%;
+  background: rgba(var(--fg-rgb), 0.06);
+  border-bottom: 2px solid var(--compare-side);
+}
+
+.compare-modal .compare-phase {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0 var(--space-sm);
+  overflow: hidden; /* sizing-ok: the phase's full name and times are in its title */
+  border: none;
+  border-radius: 0;
+  border-right: 1px solid var(--bg-mid);
+  /* Set per phase as a custom property: an inline `background` holding a var()
+     is dropped when Dioxus rewrites the style attribute of a reused node */
+  background: var(--compare-phase);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.compare-modal .compare-phase:hover { filter: brightness(1.2); }
+
+.compare-modal .compare-dim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--bg-mid) 65%, transparent);
+  pointer-events: none;
+}
+
+.compare-modal .compare-death {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--color-error);
+}
+
+.compare-modal .compare-axis {
+  position: relative;
+  height: 1.1em;
+  margin-left: calc(0.75rem + var(--space-sm));
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+.compare-modal .compare-axis span { position: absolute; }
+
+/* ─── Numbers ────────────────────────────────────────────────────────────────── */
+
+.compare-modal .pull-history-table-wrap { flex: none; }
+.compare-modal .compare-table { font-size: 0.8125rem; }
+.compare-modal .compare-table tbody tr { animation: none; }
+.compare-modal .compare-table td.num,
+.compare-modal .compare-table th.compare-num { text-align: right; }
+.compare-modal .compare-table td.compare-better { color: var(--color-success); }
+.compare-modal .compare-table td.compare-worse { color: var(--color-error); }
+.compare-modal .compare-named {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.compare-modal .compare-named .class-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.compare-modal .compare-total td { font-weight: 600; border-top: 2px solid var(--border-subtle); }
+
+.compare-modal .compare-chart { height: 13rem; }
+
+/* ─── Timeline tab ───────────────────────────────────────────────────────────── */
+
+.compare-modal .compare-tl {
+  display: flex;
+  flex-direction: column;
+}
+
+.compare-modal .compare-tl-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-md);
+  padding: var(--space-xs) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.compare-modal .compare-tl-boss { background: rgba(var(--fg-rgb), 0.03); }
+
+.compare-modal .compare-tl-label {
+  flex: 0 0 11rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  font-size: 0.8125rem;
+}
+
+/* Room on the right for an icon pressed at the very end */
+.compare-modal .compare-tl-tracks {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-right: 18px;
+}
+
+.compare-modal .compare-tl-track {
+  position: relative;
+  height: 20px;
+  border-left: 2px solid var(--compare-side);
+  background:
+    repeating-linear-gradient(to right, var(--compare-gridline) 0 1px, transparent 1px var(--compare-grid)),
+    color-mix(in srgb, var(--compare-side) 8%, transparent);
+}
+
+.compare-modal .compare-tl-mark {
+  position: absolute;
+  top: 1px;
+  line-height: 0;
+}
+
+.compare-modal .compare-tl-mark:hover { z-index: 1; }
+
+.compare-modal .compare-tl-axis {
+  position: relative;
+  height: 1.1em;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+.compare-modal .compare-tl-axis span { position: absolute; }
+
+/* ─── Player view ────────────────────────────────────────────────────────────── */
+
+.compare-modal .compare-pick-player { flex: 0 0 13rem; }
+.compare-modal .compare-pick-player .compare-named { flex: 1; }
+.compare-modal .compare-open { cursor: pointer; }
+.compare-modal .compare-table tr.compare-open:hover td,
+.compare-modal .compare-tl-label.compare-open:hover { background: rgba(var(--fg-rgb), 0.06); }
+
+/* ─── Rotation ───────────────────────────────────────────────────────────────── */
+
+.compare-modal .compare-rot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.compare-modal .compare-rot-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.compare-modal .compare-rot-time {
+  flex: 0 0 2.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+/* Room on the right for an icon pressed at the very end of a row */
+.compare-modal .compare-rot-strips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 24px;
+}
+
+/* Weaves sit above the line of GCD presses */
+.compare-modal .compare-rot-strip {
+  position: relative;
+  height: 44px;
+  border-left: 3px solid var(--compare-side);
+  background:
+    repeating-linear-gradient(to right, var(--compare-gridline) 0 1px, transparent 1px var(--compare-grid)),
+    color-mix(in srgb, var(--compare-side) 8%, transparent);
+}
+
+.compare-modal .compare-rot-press {
+  position: absolute;
+  bottom: 2px;
+  line-height: 0;
+}
+
+.compare-modal .compare-rot-weave {
+  bottom: auto;
+  top: 0;
+}
+
+.compare-modal .compare-rot-press:hover { z-index: 1; }
+
+/* ─── Replay ─────────────────────────────────────────────────────────────────── */
+
+.compare-modal .compare-replay-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.compare-modal .compare-replay-bar input {
+  flex: 1;
+  min-width: 6rem;
+  accent-color: var(--swtor-blue);
+}
+
+/* Two maps are compared by looking across, so this one section sits side by side */
+.compare-modal .compare-replay {
+  display: flex;
+  gap: var(--space-md);
+}
+
+.compare-modal .compare-replay-map {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.compare-modal .compare-replay-map .replay-canvas { height: 26rem; }
+
+.compare-modal .compare-replay-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}

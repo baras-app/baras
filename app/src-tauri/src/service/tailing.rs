@@ -27,7 +27,6 @@ use tracing::{debug, error, info, warn};
 // ─────────────────────────────────────────────────────────────────────────────
 
 use crate::state::MutexExt;
-use baras_core::state::ParseWorkerOutput;
 
 /// Fallback to streaming parse if subprocess fails.
 /// Returns true if the session is in combat after parsing.
@@ -91,6 +90,9 @@ impl CombatService {
     pub(super) async fn start_tailing(&mut self, path: PathBuf) {
         info!(path = %path.display(), "Starting to tail log file");
         self.stop_tailing().await;
+
+        // A comparison's other log lives in the data dir too: drop it first
+        super::compare::clear_compare_log(&self.shared).await;
 
         // Clear old parquet data from previous session
         if let Err(e) = baras_core::storage::clear_data_dir() {
@@ -217,45 +219,9 @@ impl CombatService {
             .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
             .ok();
 
-        // Spawn parse worker subprocess on a blocking thread so it doesn't stall the tokio
-        // runtime. Any failure, a dev worker failing its build check included, falls back to
-        // the in-process parse
-        let output = match history::worker_binary().await {
-            Ok(worker_path) => {
-                debug!(worker_path = ?worker_path, "Using parse worker");
-                let mut cmd = std::process::Command::new(&worker_path);
-                cmd.arg(&path).arg(&session_id).arg(&encounters_dir);
-                if let Some(ref def_dir) = definitions_dir {
-                    cmd.arg(def_dir);
-                    debug!(definitions_path = ?def_dir, "Using definitions directory");
-                }
-                // Pass log path so subprocess writes to same log file
-                if let Some(log_path) = baras_core::paths::data_dir().map(|p| p.join("baras.log")) {
-                    cmd.env("BARAS_LOG_PATH", &log_path);
-                }
-                if let Some(env) = baras_core::paths::environment() {
-                    cmd.env(baras_core::paths::ENVIRONMENT_ENV, env);
-                }
-                tokio::task::spawn_blocking(move || cmd.output())
-                    .await
-                    .unwrap_or_else(|e| Err(std::io::Error::other(e)))
-            }
-            Err(e) => Err(std::io::Error::other(e)),
-        };
-
-        let parsed = match output {
-            Ok(output) if output.status.success() => String::from_utf8(output.stdout)
-                .map_err(|e| format!("Invalid UTF-8: {}", e))
-                .and_then(|result| {
-                    serde_json::from_str::<ParseWorkerOutput>(&result)
-                        .map_err(|e| format!("JSON parse error: {} (input: {})", e, &result[..result.len().min(500)]))
-                }),
-            Ok(output) => Err(format!(
-                "Subprocess failed: {}",
-                String::from_utf8_lossy(&output.stderr)
-            )),
-            Err(e) => Err(format!("Failed to spawn subprocess: {}", e)),
-        };
+        // Any failure, a dev worker failing its build check included, falls back to the
+        // in-process parse
+        let parsed = history::run_worker(&path, &session_id, &encounters_dir, definitions_dir.as_deref()).await;
 
         match parsed {
             Ok(parse_result) => {
