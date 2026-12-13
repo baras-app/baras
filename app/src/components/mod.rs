@@ -9,6 +9,7 @@ pub mod characters;
 pub mod charts_panel;
 pub mod class_icons;
 pub mod combat_log;
+pub mod compare;
 pub mod contributors_modal;
 pub mod data_explorer;
 pub mod death_recap_drawer;

@@ -162,6 +162,7 @@ fn discipline_cell(role_icon: Option<&str>, icon: Option<&str>, name: &str) -> E
 pub fn DummyTab(european: bool, backfill: Backfill, state: Signal<crate::types::UiSessionState>) -> Element {
     let eu = european;
     let opener = use_file_opener();
+    let compare = use_context::<crate::components::compare::CompareCtl>();
     let mut filter = use_signal(DummyFilter::default);
     let paged = use_paged("dummy");
     let mut sort_key = use_signal(|| DummySort::Date);
@@ -438,6 +439,17 @@ pub fn DummyTab(european: bool, backfill: Backfill, state: Signal<crate::types::
                                             td { class: "num", {pct(r.crit_pct)} }
                                             td { class: "num", {pct(r.crit_damage_pct)} }
                                             td { class: "pull-row-actions", onclick: move |e| e.stop_propagation(),
+                                                if path.is_some() {
+                                                    button {
+                                                        class: "btn btn-xs btn-ghost",
+                                                        title: "Compare this parse with another of the same discipline",
+                                                        onclick: {
+                                                            let filename = filename.clone();
+                                                            move |_| compare.open_pull(filename.clone(), start_ms)
+                                                        },
+                                                        i { class: "fa-solid fa-code-compare" }
+                                                    }
+                                                }
                                                 if let Some(path) = path.clone() {
                                                     button {
                                                         class: "btn btn-xs btn-ghost",

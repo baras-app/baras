@@ -340,7 +340,7 @@ pub fn SettingsPanel(
             // edited stay in view
             div { class: "settings-top-tabs",
                 TabButton { label: "Global", icon: "fa-solid fa-globe", active: section() == SettingsSection::Global, onclick: move |_| section.set(SettingsSection::Global) }
-                TabButton { label: "Single", icon: "fa-solid fa-gear", active: section() == SettingsSection::Overlays, onclick: move |_| section.set(SettingsSection::Overlays) }
+                TabButton { label: "Overlay", icon: "fa-solid fa-gear", active: section() == SettingsSection::Overlays, onclick: move |_| section.set(SettingsSection::Overlays) }
                 TabButton { label: "Profiles", icon: "fa-solid fa-user", active: section() == SettingsSection::Profiles, onclick: move |_| section.set(SettingsSection::Profiles) }
                 TabButton { label: "Contents", icon: "fa-solid fa-file-lines", active: section() == SettingsSection::Contents, onclick: move |_| section.set(SettingsSection::Contents) }
                 TabButton { label: "Behavior", icon: "fa-solid fa-sliders", active: section() == SettingsSection::Behavior, onclick: move |_| section.set(SettingsSection::Behavior) }

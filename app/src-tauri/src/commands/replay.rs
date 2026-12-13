@@ -3,7 +3,7 @@
 use base64::Engine;
 use tauri::{AppHandle, State};
 
-use baras_core::boss::{build_area_index, load_area_config, load_bosses_with_custom};
+use baras_core::boss::{AreaIndex, AreaIndexEntry, build_area_index, load_area_config, load_bosses_with_custom};
 use baras_core::game_data::is_pvp_area;
 use baras_core::timers::{ReplayLines, replay_timers};
 use baras_types::{BossMapPages, MapDefinition, MapPage, ReplayMapStatus, ReplayMaps, ReplayTimers};
@@ -83,16 +83,23 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
     .map_err(|e| e.to_string())?
 }
 
-/// Maps of the boss or PvP zone of an encounter, downloading the images that are
-/// not on disk yet. `allow` records the user's agreement to those downloads.
+/// Maps of the boss or PvP zone of an encounter of the open log, or of `boss`
+/// in `area_id` (a pull from History), downloading the images that are not on
+/// disk yet. `allow` records the user's agreement to those downloads.
 #[tauri::command]
 pub async fn get_replay_maps(
     app_handle: AppHandle,
     handle: State<'_, ServiceHandle>,
-    encounter_idx: u32,
+    encounter_idx: Option<u32>,
+    area_id: Option<i64>,
+    boss: Option<String>,
+    area_name: Option<String>,
     allow: bool,
 ) -> Result<ReplayMaps, String> {
-    let (area_id, boss_name) = {
+    let (area_id, boss_name) = if let Some(area_id) = area_id {
+        (area_id, boss)
+    } else {
+        let encounter_idx = encounter_idx.ok_or("No encounter given")?;
         let session_guard = handle.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?;
         let session = session.read().await;
@@ -115,11 +122,12 @@ pub async fn get_replay_maps(
     };
 
     let user_dir = get_user_encounters_dir();
-    let file = [get_bundled_encounters_dir(&app_handle), user_dir.clone()]
+    let entry = [get_bundled_encounters_dir(&app_handle), user_dir.clone()]
         .into_iter()
         .flatten()
-        .find_map(|dir| build_area_index(&dir).ok()?.remove(&area_id))
-        .map(|entry| entry.file_path);
+        .find_map(|dir| area_entry(build_area_index(&dir).ok()?, area_id, area_name.as_deref()));
+    let area_id = entry.as_ref().map_or(area_id, |e| e.area_id);
+    let file = entry.map(|e| e.file_path);
     let mut config = handle.config().await;
     if allow && !config.replay_map_downloads {
         config.replay_map_downloads = true;
@@ -162,6 +170,15 @@ pub async fn get_replay_maps(
         }
     };
     Ok(ReplayMaps { maps, status })
+}
+
+/// The area of `area_id`, else of `name`: History rows written before area
+/// ids were recorded carry 0
+fn area_entry(mut index: AreaIndex, area_id: i64, name: Option<&str>) -> Option<AreaIndexEntry> {
+    index.remove(&area_id).or_else(|| {
+        let name = name?;
+        index.into_values().find(|e| e.name == name)
+    })
 }
 
 /// An area's pages narrowed to the ones a boss is fought on (`map_pages`).
@@ -237,4 +254,24 @@ pub async fn get_replay_map_storage() -> u64 {
 #[tauri::command]
 pub async fn clear_replay_maps() -> Result<(), String> {
     map_store::clear()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_area_recorded_without_its_id_is_found_by_name() {
+        let entry = AreaIndexEntry {
+            name: "Dread Palace".into(),
+            area_id: 5,
+            file_path: "dp.toml".into(),
+        };
+        let index = AreaIndex::from_iter([(5, entry)]);
+        assert_eq!(
+            area_entry(index.clone(), 0, Some("Dread Palace")).map(|e| e.area_id),
+            Some(5)
+        );
+        assert_eq!(area_entry(index, 5, None).map(|e| e.area_id), Some(5));
+    }
 }

@@ -41,6 +41,7 @@ const STATS_TABS: [MainTab; 4] = [
 static CSS: Asset = asset!("/assets/styles.css");
 static DATA_EXPLORER_CSS: Asset = asset!("/assets/data-explorer.css");
 static HISTORY_CSS: Asset = asset!("/assets/history.css");
+static COMPARE_CSS: Asset = asset!("/assets/compare.css");
 static REPLAY_CSS: Asset = asset!("/assets/replay.css");
 static CHARACTERS_CSS: Asset = asset!("/assets/characters.css");
 static THEMES_DIR: Asset = asset!("/assets/themes", AssetOptions::folder());
@@ -166,6 +167,7 @@ pub fn App() -> Element {
     let mut european_number_format = use_signal(|| false);
     // Raid frame OCR name recognition, as set in Settings (never available on macOS)
     let mut ocr_enabled = use_signal(|| false);
+    crate::components::compare::use_compare_provider();
     let mut pending_steps = use_context_provider(|| Signal::new(Vec::<OverlayStepPatch>::new()));
     // An overlay's move-mode step button changed one setting; the backend already saved it
     api::use_tauri_payload("overlay-step", move |patch: OverlayStepPatch| {
@@ -661,6 +663,7 @@ pub fn App() -> Element {
         link { rel: "stylesheet", href: CSS }
         link { rel: "stylesheet", href: DATA_EXPLORER_CSS }
         link { rel: "stylesheet", href: HISTORY_CSS }
+        link { rel: "stylesheet", href: COMPARE_CSS }
         link { rel: "stylesheet", href: REPLAY_CSS }
         link { rel: "stylesheet", href: CHARACTERS_CSS }
         // Themes after the components: a theme's component overrides win ties
@@ -1933,6 +1936,8 @@ pub fn App() -> Element {
                 guilds: parsely_guilds.read().clone(),
                 selected_guild: parsely_selected_guild,
             }
+
+            crate::components::compare::CompareHost { european: *european_number_format.read() }
 
             // Toast notifications (rendered on top of everything)
             FileOpenBanner {}

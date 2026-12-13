@@ -17,6 +17,7 @@ fn main() {
     generate_internal_names_map(&out_dir);
     generate_discipline_abilities_map(&out_dir);
     generate_interrupt_abilities_set(&out_dir);
+    generate_long_cooldown_set(&out_dir);
     generate_battle_rez_set(&out_dir);
     generate_cleanse_abilities_set(&out_dir);
     let mirrors = mirror_entries();
@@ -59,9 +60,29 @@ fn generate_off_gcd_set(out_dir: &str) {
     write_id_set(out_dir, "conditional_off_gcd.rs", "CONDITIONAL_OFF_GCD", ids);
 }
 
+/// Class abilities whose cooldown is at least `LONG_COOLDOWN_SECS`, plus the
+/// consumables of data/off_gcd_extra.txt (adrenals, medpacs): the presses
+/// Compare lines up as cooldowns.
+fn generate_long_cooldown_set(out_dir: &str) {
+    const LONG_COOLDOWN_SECS: f32 = 30.0;
+    let extra = fs::read_to_string("data/off_gcd_extra.txt").expect("failed to read off_gcd_extra.txt");
+    let ids = ability_rows()
+        .iter()
+        .filter(|f| is_player_class(&f[0]))
+        .filter(|f| {
+            f.get(18)
+                .and_then(|c| c.parse::<f32>().ok())
+                .is_some_and(|c| c >= LONG_COOLDOWN_SECS)
+        })
+        .filter_map(|f| f[1].parse().ok())
+        .chain(extra.lines().filter_map(|l| l.trim().parse().ok()))
+        .collect();
+    write_id_set(out_dir, "long_cooldown_abilities.rs", "LONG_COOLDOWN_ABILITIES", ids);
+}
+
 /// Rows of data/ability_data.csv, header skipped.
 /// Columns: fqn(0), global_combat_id(1), name(2), ablGlobalCooldownTime(5), mirror_fqn(6),
-/// is_interrupt(8), its_revive(10), channel_time(17), disciplines(20), channel_ticks(21).
+/// is_interrupt(8), its_revive(10), channel_time(17), cooldown(18), disciplines(20), channel_ticks(21).
 fn ability_rows() -> Vec<Vec<String>> {
     let csv = fs::read_to_string("data/ability_data.csv").expect("failed to read ability_data.csv");
     csv.trim_start_matches('\u{feff}')

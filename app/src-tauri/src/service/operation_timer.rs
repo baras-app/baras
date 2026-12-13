@@ -46,13 +46,17 @@ impl AreaKind {
     }
 }
 
-/// Whole seconds from a game-log (local) timestamp to now.
+/// Longest run a log timestamp may put on the clock: guards against a misdated log.
+const MAX_RUN_OFFSET_SECS: u64 = 4 * 3600;
+
+/// Whole seconds from a game-log (local) timestamp to now, capped at a run's length.
 pub(super) fn secs_since(at: chrono::NaiveDateTime) -> u64 {
-    chrono::Local::now()
+    let secs = chrono::Local::now()
         .naive_local()
         .signed_duration_since(at)
         .num_seconds()
-        .max(0) as u64
+        .max(0) as u64;
+    secs.min(MAX_RUN_OFFSET_SECS)
 }
 
 /// Stop the operation timer if the player stays outside the instance this long.

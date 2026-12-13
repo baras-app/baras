@@ -49,6 +49,16 @@ fn swap_for(id: i64) -> Option<MirrorAbility> {
         .cloned()
 }
 
+/// One ID for both halves of a mirror pair (the Imperial base ability), so a
+/// Sage's and a Sorcerer's presses of the same ability line up. Any other ID
+/// is returned as is.
+pub fn pair_id(id: i64) -> i64 {
+    let map = MIRROR_MAP.read();
+    let base = if map.contains_key(&id) { id } else { base_ability_id(id) };
+    map.get(&base)
+        .map_or(id, |m| if m.is_imperial { base } else { m.mirror_id })
+}
+
 /// Ability or effect id to use for icons under the current naming preference.
 pub fn display_id(id: i64) -> i64 {
     swap_for(id).map_or(id, |m| m.mirror_id)

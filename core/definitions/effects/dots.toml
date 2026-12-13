@@ -548,6 +548,7 @@ target = "any"
 id = "plasma_probe"
 name = "Plasma Probe"
 refresh_abilities = [{ ability = 993073748246528, on_first_damage = false }]
+refresh_scope = "source"
 duration_secs = 9.0
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
@@ -562,6 +563,7 @@ target = "any"
 id = "incendiary_grenade"
 name = "Incendiary Grenade"
 refresh_abilities = [{ ability = 1159319047372800, on_first_damage = false }]
+refresh_scope = "source"
 duration_secs = 9.0
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]

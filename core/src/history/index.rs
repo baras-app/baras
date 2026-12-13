@@ -466,6 +466,14 @@ impl PullIndex {
             .collect()
     }
 
+    /// Every run's pulls as keys `(filename, start_ms)`, hidden runs included
+    pub fn run_keys(&self, catalog: &AreaCatalog, meta: &LibraryMeta) -> Vec<Vec<(String, i64)>> {
+        self.built_runs(catalog, meta)
+            .into_iter()
+            .map(|run| run.rows.iter().map(|r| (r.filename.clone(), r.start_ms)).collect())
+            .collect()
+    }
+
     /// Runs across every log, with the user's tags and note attached. A run
     /// merged from several logs keeps whichever of its old keys carries them.
     fn built_runs(&self, catalog: &AreaCatalog, meta: &LibraryMeta) -> Vec<BuiltRun<'_>> {

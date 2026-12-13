@@ -25,12 +25,12 @@ use baras_types::{MapDefinition, PhaseSegment, PvpFaction, ReplayEntityKind, Rep
 use crate::api;
 use crate::components::class_icons::get_class_icon;
 use crate::components::enemy_views::{LoadFailed, loading};
-use canvas::{DotMeta, Player};
+pub(crate) use canvas::{DotMeta, Player};
 use controls::Controls;
 use entity_card::EntityCard;
 use floating::WRAP_ID;
 use focus_card::FocusCard;
-use loaded::{Loaded, Role};
+pub(crate) use loaded::{Loaded, Role};
 pub use map_prompt::MapPrompt;
 use map_tabs::MapTabs;
 use meter::{Metric, RaidMeter};

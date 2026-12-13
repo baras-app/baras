@@ -11,9 +11,10 @@ use std::sync::OnceLock;
 #[cfg(test)]
 mod tests;
 
-/// A first line stamped this far ahead of the filename time was written before
-/// midnight into a file created just after it.
-const PREVIOUS_DAY_LEAD_HOURS: i64 = 12;
+/// A first line this far from the filename time is across midnight from it:
+/// ahead, written before midnight into a file named just after it; behind, a
+/// filename clock that is still before midnight (seen an hour behind the lines).
+const OTHER_DAY_LEAD_HOURS: i64 = 12;
 
 macro_rules! parse_i64 {
     ($s:expr) => {
@@ -87,12 +88,15 @@ impl LogParser {
 
     fn anchor_at(&self, first: NaiveTime) -> NaiveDateTime {
         let date = self.file_time.date();
-        let lead = first.signed_duration_since(self.file_time.time());
-        if lead.num_hours() >= PREVIOUS_DAY_LEAD_HOURS {
-            date.pred_opt().unwrap_or(date).and_time(first)
+        let lead = first.signed_duration_since(self.file_time.time()).num_hours();
+        let date = if lead >= OTHER_DAY_LEAD_HOURS {
+            date.pred_opt().unwrap_or(date)
+        } else if lead <= -OTHER_DAY_LEAD_HOURS {
+            date.succ_opt().unwrap_or(date)
         } else {
-            date.and_time(first)
-        }
+            date
+        };
+        date.and_time(first)
     }
 
     pub fn parse_line(&self, line_number: u64, _line: &str) -> Option<CombatEvent> {

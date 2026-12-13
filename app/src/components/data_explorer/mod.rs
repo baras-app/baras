@@ -37,7 +37,7 @@ mod sync;
 mod usage_tab;
 mod view_tabs;
 
-use copy_summary::CopySummaryBar;
+use copy_summary::{CopyDummyButton, CopySummaryBar};
 use ctx::{ExplorerCtx, LoadState, use_explorer_ctx};
 use detailed_view::detailed_view;
 use dummy_view::{DummyParseView, dummy_target};
@@ -93,6 +93,15 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
             .iter()
             .any(|e| e.encounter_id == idx as u64 && e.boss_name.is_some() && !e.partial)
     });
+    // Boss pulls and dummy parses compare with others, as from the sidebar
+    let compare_idx = selected_encounter().filter(|&idx| {
+        ctx.encounters
+            .read()
+            .iter()
+            .any(|e| e.encounter_id == idx as u64 && e.boss_name.is_some() && e.pvp_outcome.is_none())
+    });
+    let compare = use_context::<crate::components::compare::CompareCtl>();
+    let dummy = dummy_target(ctx);
     // A memo, so this component's own filter and sort writes to the shared state don't re-render it
     let shared = props.state;
     let eu = *use_memo(move || shared.read().european_number_format).read();
@@ -133,9 +142,23 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                                 on_range_change: move |new_range: TimeRange| {
                                     time_range.set(new_range);
                                 },
-                                // Finished boss pulls can be shared as a card
-                                if let Some(encounter_idx) = share_idx {
-                                    CopySummaryBar { encounter_idx, state }
+                                div { class: "flex gap-sm",
+                                    if let Some(encounter_idx) = compare_idx {
+                                        button {
+                                            class: "btn btn-sm",
+                                            title: "Compare this pull with another",
+                                            onclick: move |_| compare.open(encounter_idx),
+                                            i { class: "fa-solid fa-code-compare" }
+                                            " Compare"
+                                        }
+                                    }
+                                    // A dummy parse is shared as its own card; finished boss pulls as
+                                    // the group's or the player's
+                                    if let Some((encounter_idx, player)) = dummy.clone() {
+                                        CopyDummyButton { encounter_idx, player: player.name }
+                                    } else if let Some(encounter_idx) = share_idx {
+                                        CopySummaryBar { encounter_idx, state }
+                                    }
                                 }
                                 {fullscreen_button(overview_fullscreen)}
                             }

@@ -1765,6 +1765,21 @@ pub async fn get_replay_maps(encounter_idx: u32, allow: bool) -> baras_types::Re
     })
 }
 
+/// Replay maps of `boss` in area `area_id` (else the area named `area`), as
+/// `get_replay_maps` finds them for an encounter; for a pull that is not in the
+/// open log. Never downloads.
+pub async fn get_boss_maps(area_id: i64, area: &str, boss: &str) -> baras_types::ReplayMaps {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "areaId", &JsValue::from_f64(area_id as f64));
+    js_set(&obj, "areaName", &JsValue::from_str(area));
+    js_set(&obj, "boss", &JsValue::from_str(boss));
+    js_set(&obj, "allow", &JsValue::from_bool(false));
+    from_js(invoke("get_replay_maps", obj.into()).await).unwrap_or(baras_types::ReplayMaps {
+        maps: Vec::new(),
+        status: baras_types::ReplayMapStatus::Unavailable,
+    })
+}
+
 /// Bytes of downloaded replay maps on disk
 pub async fn get_replay_map_storage() -> u64 {
     from_js(invoke("get_replay_map_storage", JsValue::NULL).await).unwrap_or(0)
@@ -1858,6 +1873,65 @@ pub async fn query_encounter_timeline(encounter_idx: Option<u32>) -> Option<Enco
     js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
     let result = invoke_query("query_encounter_timeline", obj.into()).await;
     from_js(result)
+}
+
+/// The pull to compare and the pulls it may be compared with: an encounter
+/// of the open log, or a History row by file name and start.
+pub async fn compare_candidates(
+    filename: Option<&str>,
+    start_ms: Option<i64>,
+    encounter_idx: Option<u32>,
+) -> Result<baras_types::CompareCandidates, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "filename", &to_js(&filename));
+    js_set(&obj, "startMs", &to_js(&start_ms));
+    js_set(&obj, "encounterIdx", &to_js(&encounter_idx));
+    let value = try_invoke("compare_candidates", obj.into()).await?;
+    from_js(value).ok_or_else(|| "Failed to read the pull list".to_string())
+}
+
+/// Where everyone stood over both pulls.
+pub async fn compare_replay(
+    a: &baras_types::CompareSide,
+    b: &baras_types::CompareSide,
+) -> Result<baras_types::CompareReplay, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "a", &to_js(a));
+    js_set(&obj, "b", &to_js(b));
+    let value = try_invoke("compare_replay", obj.into()).await?;
+    from_js(value).ok_or_else(|| "Failed to read the replay".to_string())
+}
+
+/// One player of each pull over the matching window of each.
+pub async fn compare_players(
+    a: &baras_types::CompareSide,
+    b: &baras_types::CompareSide,
+    cut: &baras_types::CompareCut,
+    player_a: &str,
+    player_b: &str,
+) -> Result<baras_types::ComparePlayers, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "a", &to_js(a));
+    js_set(&obj, "b", &to_js(b));
+    js_set(&obj, "cut", &to_js(cut));
+    js_set(&obj, "playerA", &to_js(&player_a));
+    js_set(&obj, "playerB", &to_js(&player_b));
+    let value = try_invoke("compare_players", obj.into()).await?;
+    from_js(value).ok_or_else(|| "Failed to read the comparison".to_string())
+}
+
+/// Both pulls' numbers over the matching window of each.
+pub async fn compare_pulls(
+    a: &baras_types::CompareSide,
+    b: &baras_types::CompareSide,
+    cut: &baras_types::CompareCut,
+) -> Result<baras_types::CompareData, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "a", &to_js(a));
+    js_set(&obj, "b", &to_js(b));
+    js_set(&obj, "cut", &to_js(cut));
+    let value = try_invoke("compare_pulls", obj.into()).await?;
+    from_js(value).ok_or_else(|| "Failed to read the comparison".to_string())
 }
 
 /// Query HPS over time with specified bucket size.

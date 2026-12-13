@@ -3,6 +3,8 @@
 mod breakdown;
 mod channel;
 mod combat_log;
+mod compare;
+mod compare_pick;
 mod death_recap;
 mod defensives;
 mod dummy;
@@ -15,6 +17,8 @@ mod threat;
 pub use breakdown::*;
 pub use channel::*;
 pub use combat_log::*;
+pub use compare::*;
+pub use compare_pick::*;
 pub use death_recap::*;
 pub use defensives::*;
 pub use dummy::*;

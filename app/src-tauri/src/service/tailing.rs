@@ -3,7 +3,7 @@
 use super::boss_health::build_boss_health_data;
 use super::combat_data::calculate_combat_data;
 use super::effect_data::{build_cooldowns_data, build_dot_tracker_data, build_effects_ab_data, process_effect_audio};
-use super::operation_timer::AreaKind;
+use super::operation_timer::{AreaKind, secs_since};
 use super::raid_frames::{build_raid_frame_data, promote_provisional_slots};
 use super::signal_handler::CombatSignalHandler;
 use super::timer_data::build_timer_data_with_audio;
@@ -27,7 +27,6 @@ use tracing::{debug, error, info, warn};
 // ─────────────────────────────────────────────────────────────────────────────
 
 use crate::state::MutexExt;
-use baras_core::state::ParseWorkerOutput;
 
 /// Fallback to streaming parse if subprocess fails.
 /// Returns true if the session is in combat after parsing.
@@ -217,45 +216,9 @@ impl CombatService {
             .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
             .ok();
 
-        // Spawn parse worker subprocess on a blocking thread so it doesn't stall the tokio
-        // runtime. Any failure, a dev worker failing its build check included, falls back to
-        // the in-process parse
-        let output = match history::worker_binary().await {
-            Ok(worker_path) => {
-                debug!(worker_path = ?worker_path, "Using parse worker");
-                let mut cmd = std::process::Command::new(&worker_path);
-                cmd.arg(&path).arg(&session_id).arg(&encounters_dir);
-                if let Some(ref def_dir) = definitions_dir {
-                    cmd.arg(def_dir);
-                    debug!(definitions_path = ?def_dir, "Using definitions directory");
-                }
-                // Pass log path so subprocess writes to same log file
-                if let Some(log_path) = baras_core::paths::data_dir().map(|p| p.join("baras.log")) {
-                    cmd.env("BARAS_LOG_PATH", &log_path);
-                }
-                if let Some(env) = baras_core::paths::environment() {
-                    cmd.env(baras_core::paths::ENVIRONMENT_ENV, env);
-                }
-                tokio::task::spawn_blocking(move || cmd.output())
-                    .await
-                    .unwrap_or_else(|e| Err(std::io::Error::other(e)))
-            }
-            Err(e) => Err(std::io::Error::other(e)),
-        };
-
-        let parsed = match output {
-            Ok(output) if output.status.success() => String::from_utf8(output.stdout)
-                .map_err(|e| format!("Invalid UTF-8: {}", e))
-                .and_then(|result| {
-                    serde_json::from_str::<ParseWorkerOutput>(&result)
-                        .map_err(|e| format!("JSON parse error: {} (input: {})", e, &result[..result.len().min(500)]))
-                }),
-            Ok(output) => Err(format!(
-                "Subprocess failed: {}",
-                String::from_utf8_lossy(&output.stderr)
-            )),
-            Err(e) => Err(format!("Failed to spawn subprocess: {}", e)),
-        };
+        // Any failure, a dev worker failing its build check included, falls back to the
+        // in-process parse
+        let parsed = history::run_worker(&path, &session_id, &encounters_dir, definitions_dir.as_deref()).await;
 
         match parsed {
             Ok(parse_result) => {
@@ -479,16 +442,11 @@ impl CombatService {
                     let timer_already_running = self.shared.operation_timer.locked().is_running();
 
                     if !timer_already_running {
-                        const MAX_BACKFILL_SECS: u64 = 4 * 3600; // 4-hour cap
-
                         match area_kind {
                             AreaKind::Flashpoint | AreaKind::PvP => {
                                 // Use area entry timestamp for backfill
                                 if let Some(entered_at) = parse_result.area.entered_at {
-                                    let now = chrono::Local::now().naive_local();
-                                    let elapsed = now.signed_duration_since(entered_at);
-                                    let elapsed_secs = elapsed.num_seconds().max(0) as u64;
-                                    let capped = elapsed_secs.min(MAX_BACKFILL_SECS);
+                                    let capped = secs_since(entered_at);
                                     let mut timer = self.shared.operation_timer.locked();
                                     if !timer.manually_stopped {
                                         info!(
@@ -529,10 +487,7 @@ impl CombatService {
                                     .min();
 
                                 if let Some(first_pull) = earliest_start {
-                                    let now = chrono::Local::now().naive_local();
-                                    let elapsed = now.signed_duration_since(first_pull);
-                                    let elapsed_secs = elapsed.num_seconds().max(0) as u64;
-                                    let capped = elapsed_secs.min(MAX_BACKFILL_SECS);
+                                    let capped = secs_since(first_pull);
                                     let mut timer = self.shared.operation_timer.locked();
                                     if !timer.manually_stopped {
                                         info!(elapsed_secs = capped, "Backfilling operation timer from the run start");

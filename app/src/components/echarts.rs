@@ -179,6 +179,7 @@ pub fn set_option_replace(chart: &JsValue, option: &JsValue) {
 }
 
 pub fn dispose_chart(element_id: &str) {
+    X_CLICKS.with_borrow_mut(|m| m.remove(element_id));
     if let Some(chart) = get_chart(element_id) {
         call0(&chart, "dispose");
     }
@@ -254,6 +255,31 @@ pub fn register_span_click(chart: &JsValue, mut sink: Signal<Option<(f64, f64)>>
     let install = js_sys::Function::new_with_args("chart, cb", INSTALL);
     let _ = install.call2(&JsValue::NULL, chart, closure.as_ref().unchecked_ref());
     closure.forget();
+}
+
+thread_local! {
+    /// The x-click callback of each chart, by element id: one per chart, freed
+    /// when replaced or the chart is disposed
+    static X_CLICKS: std::cell::RefCell<std::collections::HashMap<String, wasm_bindgen::closure::Closure<dyn FnMut(f64)>>> =
+        Default::default();
+}
+
+/// Click inside the plot area of the chart on `element_id` → `f` gets the
+/// x-axis value under the cursor. Replaces the chart's previous handler.
+pub fn register_x_click(element_id: &str, chart: &JsValue, f: impl FnMut(f64) + 'static) {
+    use wasm_bindgen::closure::Closure;
+    const INSTALL: &str = "var zr = chart.getZr();\
+        if (chart.__xClick) zr.off('click', chart.__xClick);\
+        chart.__xClick = function (e) {\
+          var pt = [e.offsetX, e.offsetY];\
+          if (chart.containPixel('grid', pt)) cb(chart.convertFromPixel({ xAxisIndex: 0 }, e.offsetX));\
+        };\
+        zr.on('click', chart.__xClick);";
+    let closure = Closure::wrap(Box::new(f) as Box<dyn FnMut(f64)>);
+    let install = js_sys::Function::new_with_args("chart, cb", INSTALL);
+    let _ = install.call2(&JsValue::NULL, chart, closure.as_ref().unchecked_ref());
+    // The old handler is off the chart now: dropping its closure is safe
+    X_CLICKS.with_borrow_mut(|m| m.insert(element_id.to_string(), closure));
 }
 
 /// `chart.dispatchAction(action)`, e.g. highlight / downplay a series

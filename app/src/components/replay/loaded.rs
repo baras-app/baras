@@ -261,7 +261,7 @@ impl Loaded {
         whole.or(most).map(|m| vec![maps[m].clone()]).unwrap_or_default()
     }
 
-    pub fn card(
+    pub(super) fn card(
         &self,
         e: &ReplayEntity,
         t: f32,
@@ -394,7 +394,7 @@ impl Loaded {
 
     /// Each player's rate for a metric, highest first: over the whole fight
     /// so far, or over its last seconds
-    pub fn meter(&self, t: f32, metric: Metric, recent: bool) -> Vec<(usize, f32)> {
+    pub(super) fn meter(&self, t: f32, metric: Metric, recent: bool) -> Vec<(usize, f32)> {
         let rate = if recent { recent_rate } else { rate };
         let mut rows: Vec<(usize, f32)> = self
             .data

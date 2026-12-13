@@ -79,7 +79,7 @@ impl BreakdownMode {
 
 /// Query result for damage/healing breakdown.
 /// Can be grouped by ability, target type, or target instance.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct AbilityBreakdown {
     // Ability info
     pub ability_name: String,
@@ -281,7 +281,7 @@ pub struct TtkRating {
 }
 
 /// Raid overview row - aggregated stats per player across all metrics.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RaidOverviewRow {
     pub name: String,
     pub entity_type: String,
@@ -347,6 +347,12 @@ pub struct RaidOverviewRow {
     /// Share of heals that crit (0-100)
     #[serde(default)]
     pub healing_crit_pct: f64,
+    /// Share of damage dealt by crits (0-100)
+    #[serde(default)]
+    pub crit_damage_pct: f64,
+    /// Share of healing done by crits, overheal included (0-100)
+    #[serde(default)]
+    pub healing_crit_damage_pct: f64,
     /// Healing received, overheal included
     #[serde(default)]
     pub healing_taken_total: f64,
@@ -381,7 +387,11 @@ pub struct TimeSeriesPoint {
 pub enum GroupMetric {
     #[default]
     Damage,
+    /// Damage into bosses only
+    BossDamage,
     Healing,
+    /// Effective healing received
+    HealingTaken,
     DamageTaken,
     Threat,
 }

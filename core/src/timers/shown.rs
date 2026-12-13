@@ -49,7 +49,8 @@ impl ShownBar {
     /// Follow a forecast (called on every forecast move and every tick)
     pub fn update(&mut self, forecast: NaiveDateTime, now: NaiveDateTime) -> BarChange {
         if self.hold_over(now) {
-            if forecast > now {
+            // judged at the hold's limit, not at the line that reported it (logs and live clocks differ in density)
+            if forecast > self.zero + Duration::milliseconds(HOLD_LIMIT_MS) {
                 self.zero = forecast;
                 return BarChange::Moved;
             }

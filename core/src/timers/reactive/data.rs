@@ -27,6 +27,9 @@ pub struct NpcData {
     /// With `ties`: an equal-priority ability ready within this many seconds after a turn starts is
     /// in that turn's pick (the turn's time is known only to within the filler swing in progress)
     pub tie_window: f64,
+    /// Forward play also covers an ability with a below-X% health test once it passes (Raptus' Nightmare
+    /// Spin after the second challenge). Per NPC: Grob'thok's script-paced Lava loses its casts with it
+    pub hp_forward: bool,
     /// NPC class ids whose deaths start this NPC's combat (a script sets it on them when they are all
     /// dead: Ruugar after the bridge crew); its opening delays run from the last of these deaths
     pub start_after: Vec<i64>,

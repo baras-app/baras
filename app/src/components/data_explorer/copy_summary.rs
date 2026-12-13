@@ -152,7 +152,7 @@ pub(super) fn CopyDummyButton(encounter_idx: u32, player: String) -> Element {
     let copy = share_as(encounter_idx, SummaryKind::Dummy, Some(player), "image", pending);
     rsx! {
         button {
-            class: "btn btn-sm ml-auto",
+            class: "btn btn-sm",
             title: "Copy this parse's card as an image, ready to paste into Discord",
             onclick: move |_| copy.call(()),
             i { class: icon(pending().is_some(), "fa-solid fa-share-nodes") }

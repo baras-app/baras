@@ -29,7 +29,7 @@ fn parse_time(s: &str) -> Option<f32> {
 /// Generate a consistent HSL color based on phase_id string.
 /// All instances of the same phase type will get the same color.
 /// Uses muted colors; lightness follows the active theme via `--phase-l`.
-fn phase_color(phase_id: &str) -> String {
+pub(crate) fn phase_color(phase_id: &str) -> String {
     // Simple hash function to get a consistent hue
     let hash: u32 = phase_id
         .bytes()

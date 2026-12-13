@@ -44,6 +44,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
 
     // Parsely upload state for per-encounter uploads
     let mut parsely_upload = use_parsely_upload();
+    let compare = use_context::<crate::components::compare::CompareCtl>();
 
     rsx! {
         // Sidebar with encounter list
@@ -307,6 +308,17 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                                 }
                                                             }
                                                             div { class: "encounter-main-right",
+                                                                if enc.boss_name.is_some() && enc.pvp_outcome.is_none() {
+                                                                    button {
+                                                                        class: "parsely-upload-btn",
+                                                                        title: "Compare With Another Pull",
+                                                                        onclick: move |e| {
+                                                                            e.stop_propagation();
+                                                                            compare.open(enc_idx);
+                                                                        },
+                                                                        i { class: "fa-solid fa-code-compare" }
+                                                                    }
+                                                                }
                                                                 // Parsely upload / link button
                                                                 {
                                                                     if let Some(url) = persisted_link.clone() {
