@@ -115,7 +115,7 @@ id = "kenox_oro_split_forces_side_switch"
 name = "Split Forces After Side switch"
 display_text = "Split Forces"
 duration_secs = 11.1
-color = [29, 228, 31, 255]
+color = [28, 113, 216, 255]
 icon_ability_id = 4969234211799040
 difficulties = ["story", "veteran"]
 can_be_refreshed = true
@@ -136,7 +136,7 @@ id = "kenox_oro_split_forces_after_venn_freeze_sm"
 name = "Split Forces After Venn/Freeze SM"
 display_text = "Split Forces"
 duration_secs = 7.1
-color = [29, 228, 31, 255]
+color = [28, 113, 216, 255]
 icon_ability_id = 4969234211799040
 difficulties = ["story"]
 
@@ -151,7 +151,7 @@ id = "kenox_oro_split_forces_after_venn_freeze"
 name = "Split Forces After Venn/Freeze"
 display_text = "Split Forces"
 duration_secs = 8.1
-color = [29, 228, 31, 255]
+color = [28, 113, 216, 255]
 icon_ability_id = 4969234211799040
 difficulties = ["veteran"]
 
@@ -169,7 +169,7 @@ timer_id = "kenox_oro_split_forces_side_switch"
 id = "kenox_oro_split_forces"
 name = "Split Forces"
 duration_secs = 40.0
-color = [29, 228, 31, 255]
+color = [28, 113, 216, 255]
 icon_ability_id = 4969234211799040
 difficulties = ["story", "veteran"]
 show_at_secs = 15.0
@@ -199,7 +199,7 @@ timer_id = "kenox_oro_split_forces_after_venn_freeze"
 id = "kenox_oro_deadly_dual_saber_throw"
 name = "Deadly Dual Saber Throw"
 duration_secs = 4.7
-color = [29, 28, 231, 255]
+color = [255, 128, 0, 255]
 icon_ability_id = 4984683209162752
 difficulties = ["story", "veteran"]
 
@@ -213,7 +213,7 @@ target = "any"
 id = "kenox_oro_dual_saber_throw"
 name = "Dual Saber Throw"
 duration_secs = 8.5
-color = [29, 28, 231, 255]
+color = [255, 128, 0, 255]
 icon_ability_id = 4968620031475712
 difficulties = ["story", "veteran"]
 
@@ -227,7 +227,7 @@ target = "any"
 id = "kenox_oro_freeze_after_split_forces"
 name = "Freeze"
 duration_secs = 13.0
-color = [129, 28, 231, 255]
+color = [246, 211, 45, 255]
 icon_ability_id = 4925593049104384
 difficulties = ["story", "veteran"]
 
@@ -269,7 +269,7 @@ value = 13.0
 id = "kenox_oro_venn_diagram_after_split_forces"
 name = "Venn Diagram"
 duration_secs = 13.0
-color = [29, 228, 231, 255]
+color = [129, 61, 156, 255]
 icon_ability_id = 4925593049104384
 difficulties = ["story", "veteran"]
 
@@ -311,7 +311,7 @@ value = 13.0
 id = "kenox_oro_freeze_tag"
 name = "Freeze"
 duration_secs = 60.0
-color = [129, 28, 231, 255]
+color = [246, 211, 45, 255]
 icon_ability_id = 4925593049104384
 difficulties = ["story", "veteran"]
 show_at_secs = 20.0
@@ -336,7 +336,7 @@ timer_id = "kenox_oro_split_forces_side_switch"
 id = "kenox_oro_venn_diagram"
 name = "Venn Diagramm"
 duration_secs = 60.0
-color = [29, 228, 231, 255]
+color = [129, 61, 156, 255]
 icon_ability_id = 4924167119962112
 difficulties = ["story", "veteran"]
 show_at_secs = 20.0
@@ -361,7 +361,7 @@ timer_id = "kenox_oro_split_forces_side_switch"
 id = "kenox_oro_freeze_tag_high_stacks"
 name = "Freeze"
 duration_secs = 50.0
-color = [129, 28, 231, 255]
+color = [246, 211, 45, 255]
 icon_ability_id = 4925593049104384
 difficulties = ["story", "veteran"]
 show_at_secs = 20.0
@@ -386,7 +386,7 @@ timer_id = "kenox_oro_split_forces_side_switch"
 id = "kenox_oro_venn_diagram_high_stacks"
 name = "Venn Diagramm"
 duration_secs = 50.0
-color = [29, 228, 231, 255]
+color = [129, 61, 156, 255]
 icon_ability_id = 4924167119962112
 difficulties = ["story", "veteran"]
 show_at_secs = 20.0
@@ -412,7 +412,7 @@ id = "kenox_oro_high_stacks"
 name = "Boss At High Stacks"
 duration_secs = 10.0
 is_alert = true
-color = [150, 0, 0, 255]
+color = [133, 19, 32, 255]
 difficulties = ["veteran"]
 
 [boss.timer.trigger]
@@ -461,6 +461,226 @@ name = "Force Experiment V-0R"
 ids = [4932512241418240]
 is_boss = true
 triggers_encounter = true
+
+[[boss.timer]]
+id = "force_experiment_1st_force_infused_clap"
+name = "1st Force Infused Clap"
+display_text = "Force Infused Clap"
+duration_secs = 5.0
+color = [246, 211, 45, 255]
+icon_ability_id = 5007120118317056
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "combat_start"
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "force_experiment_force_infused_clap_after_food"
+
+[[boss.timer]]
+id = "force_experiment_1st_crush"
+name = "1st Crush"
+display_text = "Crush"
+duration_secs = 10.0
+color = [28, 113, 216, 255]
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "combat_start"
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "force_experiment_crush_after_food"
+
+[[boss.timer]]
+id = "force_experiment_1st_implant_malfunction"
+name = "1st Implant Malfunction"
+display_text = "Implant Malfunction"
+duration_secs = 15.0
+color = [133, 19, 32, 255]
+icon_ability_id = 5042514943803392
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "combat_start"
+
+[[boss.timer]]
+id = "force_experiment_force_infused_clap"
+name = "Force Infused Clap"
+duration_secs = 11.0
+color = [246, 211, 45, 255]
+icon_ability_id = 5007120118317056
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [5007120118317056]
+source = "any"
+target = "any"
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "force_experiment_force_infused_clap_after_food"
+
+[[boss.timer]]
+id = "force_experiment_crush"
+name = "Crush"
+duration_secs = 18.5
+color = [28, 113, 216, 255]
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "any_of"
+
+[[boss.timer.trigger.conditions]]
+type = "damage_taken"
+abilities = [5007098643480576]
+source = "any"
+target = "any"
+
+[[boss.timer.trigger.conditions]]
+type = "damage_taken"
+abilities = [5007098643480576]
+source = "any"
+target = "any"
+mitigation = ["miss", "parry", "dodge", "shield", "reflected", "immune"]
+
+[boss.timer.cancel_trigger]
+type = "timer_started"
+timer_id = "force_experiment_crush_after_food"
+
+[[boss.timer]]
+id = "force_experiment_implant_malfunction"
+name = "Implant Malfunction"
+duration_secs = 20.0
+color = [133, 19, 32, 255]
+icon_ability_id = 5042514943803392
+difficulties = ["story", "veteran"]
+can_be_refreshed = true
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [5042514943803392]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "force_experiment_reversal_of_fortune"
+name = "Reversal Of Fortune"
+duration_secs = 7.0
+color = [129, 61, 156, 255]
+icon_ability_id = 5008013471514624
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [5016710780289024]
+source = "any"
+target = "any"
+
+[[boss.timer]]
+id = "force_experiment_force_infused_clap_after_food"
+name = "Force Infused Clap After Food"
+display_text = "Force Infused Clap"
+duration_secs = 3.0
+color = [246, 211, 45, 255]
+icon_ability_id = 5007120118317056
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [5016710780289024]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "force_experiment_force_infused_clap"
+operator = "gt"
+value = 3.0
+
+[[boss.timer]]
+id = "force_experiment_crush_after_food"
+name = "Crush After Food"
+display_text = "Crush"
+duration_secs = 5.0
+color = [28, 113, 216, 255]
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "ability_cast"
+abilities = [5016710780289024]
+source = "any"
+target = "any"
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "force_experiment_crush"
+operator = "gt"
+value = 5.0
+
+[[boss.timer.conditions]]
+type = "not"
+
+[boss.timer.conditions.condition]
+type = "timer_time_remaining"
+timer_id = "force_experiment_1st_crush"
+operator = "gt"
+value = 5.0
+
+[[boss.timer]]
+id = "force_experiment_implant_malfunction_received"
+name = "Implant Malfunction Received"
+duration_secs = 10.0
+is_alert = true
+color = [133, 19, 32, 255]
+icon_ability_id = 5020288488046871
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [5020288488046871]
+source = "any"
+target = "local_player"
+
+[[boss.timer]]
+id = "force_experiment_bile_brain_rot_received"
+name = "Bile Brain Rot Received"
+duration_secs = 10.0
+is_alert = true
+color = [46, 194, 126, 255]
+icon_ability_id = 5008013471515042
+difficulties = ["veteran"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [5008013471515042]
+source = "any"
+target = "local_player"
+
+[[boss.timer]]
+id = "force_experiment_is_starving"
+name = "Boss Is Starving"
+duration_secs = 10.0
+is_alert = true
+color = [51, 200, 237, 255]
+icon_ability_id = 5007107233415439
+difficulties = ["story", "veteran"]
+
+[boss.timer.trigger]
+type = "effect_applied"
+effects = [5007107233415439]
+source = "any"
+
+[boss.timer.trigger.target]
+selector = [4932512241418240]
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Vunsilla Akossa
