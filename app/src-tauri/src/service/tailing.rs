@@ -3,7 +3,7 @@
 use super::boss_health::build_boss_health_data;
 use super::combat_data::calculate_combat_data;
 use super::effect_data::{build_cooldowns_data, build_dot_tracker_data, build_effects_ab_data, process_effect_audio};
-use super::operation_timer::AreaKind;
+use super::operation_timer::{AreaKind, secs_since};
 use super::raid_frames::{build_raid_frame_data, promote_provisional_slots};
 use super::signal_handler::CombatSignalHandler;
 use super::timer_data::build_timer_data_with_audio;
@@ -442,16 +442,11 @@ impl CombatService {
                     let timer_already_running = self.shared.operation_timer.locked().is_running();
 
                     if !timer_already_running {
-                        const MAX_BACKFILL_SECS: u64 = 4 * 3600; // 4-hour cap
-
                         match area_kind {
                             AreaKind::Flashpoint | AreaKind::PvP => {
                                 // Use area entry timestamp for backfill
                                 if let Some(entered_at) = parse_result.area.entered_at {
-                                    let now = chrono::Local::now().naive_local();
-                                    let elapsed = now.signed_duration_since(entered_at);
-                                    let elapsed_secs = elapsed.num_seconds().max(0) as u64;
-                                    let capped = elapsed_secs.min(MAX_BACKFILL_SECS);
+                                    let capped = secs_since(entered_at);
                                     let mut timer = self.shared.operation_timer.locked();
                                     if !timer.manually_stopped {
                                         info!(
@@ -492,10 +487,7 @@ impl CombatService {
                                     .min();
 
                                 if let Some(first_pull) = earliest_start {
-                                    let now = chrono::Local::now().naive_local();
-                                    let elapsed = now.signed_duration_since(first_pull);
-                                    let elapsed_secs = elapsed.num_seconds().max(0) as u64;
-                                    let capped = elapsed_secs.min(MAX_BACKFILL_SECS);
+                                    let capped = secs_since(first_pull);
                                     let mut timer = self.shared.operation_timer.locked();
                                     if !timer.manually_stopped {
                                         info!(elapsed_secs = capped, "Backfilling operation timer from the run start");

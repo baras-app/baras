@@ -7,6 +7,21 @@ fn test_parser() -> LogParser {
     LogParser::new(date)
 }
 
+// anchor_at: the first line's date, relative to the filename time
+#[test]
+fn test_anchor_date_across_midnight() {
+    let at = |file: &str, first: &str| {
+        let file = NaiveDateTime::parse_from_str(file, "%Y-%m-%d %H:%M:%S").unwrap();
+        let first = NaiveTime::parse_from_str(first, "%H:%M:%S").unwrap();
+        LogParser::new(file).anchor_at(first).to_string()
+    };
+    assert_eq!(at("2026-12-12 18:45:08", "18:45:35"), "2026-12-12 18:45:35");
+    // First line written before midnight, file named after it
+    assert_eq!(at("2026-12-13 00:00:05", "23:59:58"), "2026-12-12 23:59:58");
+    // Filename clock an hour behind the lines, just before midnight
+    assert_eq!(at("2026-12-12 23:02:04", "00:02:20"), "2026-12-13 00:02:20");
+}
+
 // parse_entity
 #[test]
 fn test_parse_entity_npc() {
