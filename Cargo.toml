@@ -40,10 +40,8 @@ inherits = "release"
 strip = false
 
 [workspace.dependencies]
-# Pin swash to 0.2.6: version 0.2.8 has a hinting cache bug where LRU-evicted
-# entries keep stale size/coords fields, causing glyphs to be hinted at the
-# wrong font size and rendering at visually inconsistent sizes mid-fight.
-swash = "=0.2.6"
+# 0.2.8 (yanked) hinted glyphs at stale sizes after cache eviction; fixed in 0.2.9
+swash = "0.2.9"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tracing-appender = "0.2"
