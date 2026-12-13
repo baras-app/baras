@@ -36,6 +36,23 @@ pub struct AreaIndexEntry {
 /// Index mapping area_id -> file path for lazy loading
 pub type AreaIndex = HashMap<i64, AreaIndexEntry>;
 
+/// Index key of the training dummy definitions: dummies stand only in
+/// content without definitions of its own (fleet, strongholds, open world)
+pub const ANY_AREA_ID: i64 = 0;
+
+/// An area's boss definitions, or the training dummy ones for an area without any
+pub fn load_area_bosses(
+    index: &AreaIndex,
+    area_id: i64,
+    user_dir: Option<&Path>,
+    legacy: bool,
+) -> Option<Vec<BossEncounterDefinition>> {
+    let entry = index.get(&area_id).or_else(|| index.get(&ANY_AREA_ID))?;
+    load_bosses_with_custom_legacy(&entry.file_path, user_dir, legacy)
+        .map_err(|e| tracing::warn!(area_id, path = %entry.file_path.display(), error = %e, "Failed to load boss definitions"))
+        .ok()
+}
+
 /// Load boss definitions from a single TOML file
 /// Handles both legacy format (area_name on each boss) and new consolidated format
 pub fn load_bosses_from_file(path: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
@@ -120,7 +137,7 @@ fn build_area_index_recursive(dir: &Path, index: &mut AreaIndex) -> Result<(), S
                 .is_some_and(|s| s.ends_with("_custom"))
         {
             match load_area_config(&path) {
-                Ok(Some(area)) if area.area_id != 0 => {
+                Ok(Some(area)) if area.area_id != ANY_AREA_ID || area.area_type == AreaType::TrainingDummy => {
                     if let Some(existing) = index.get(&area.area_id) {
                         tracing::warn!(
                             area_id = area.area_id,
@@ -140,7 +157,7 @@ fn build_area_index_recursive(dir: &Path, index: &mut AreaIndex) -> Result<(), S
                         },
                     );
                 }
-                Ok(_) => {} // No [area] section or area_id is 0, skip silently
+                Ok(_) => {} // No [area] section, or no area_id outside the area-less dummy file
                 Err(e) => {
                     tracing::warn!(path = %path.display(), error = %e, "Failed to parse definition file");
                 }

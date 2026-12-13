@@ -139,11 +139,8 @@ impl CombatService {
         let user_encounters_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
         let shared = self.shared.clone();
         let loader: baras_core::context::DefinitionLoader = Box::new(move |area_id: i64| {
-            use baras_core::boss::load_bosses_with_custom_legacy;
             let legacy = !shared.dynamic_timers.load(Ordering::Relaxed);
-            area_index.get(&area_id).and_then(|entry| {
-                load_bosses_with_custom_legacy(&entry.file_path, user_encounters_dir.as_deref(), legacy).ok()
-            })
+            baras_core::boss::load_area_bosses(&area_index, area_id, user_encounters_dir.as_deref(), legacy)
         });
         session.set_definition_loader(std::sync::Arc::new(loader));
 

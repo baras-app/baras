@@ -121,26 +121,9 @@ impl CombatService {
 
     /// Load boss definitions for a specific area, merging with custom overlays
     pub(super) fn load_area_definitions(&self, area_id: i64) -> Option<Vec<BossEncounterDefinition>> {
-        use baras_core::boss::load_bosses_with_custom_legacy;
-
-        let entry = self.area_index.get(&area_id)?;
-
-        // User custom directory for overlay files
         let user_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
         let legacy = !self.shared.dynamic_timers.load(Ordering::Relaxed);
-
-        match load_bosses_with_custom_legacy(&entry.file_path, user_dir.as_deref(), legacy) {
-            Ok(bosses) => Some(bosses),
-            Err(e) => {
-                warn!(
-                    area_id,
-                    path = %entry.file_path.display(),
-                    error = %e,
-                    "Failed to load boss definitions"
-                );
-                None
-            }
-        }
+        baras_core::boss::load_area_bosses(&self.area_index, area_id, user_dir.as_deref(), legacy)
     }
 
     /// Switch to the alacrity saved for the local player's discipline. Live

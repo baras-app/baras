@@ -1,0 +1,75 @@
+[area]
+name = "Training Dummies"
+area_type = "training_dummy"
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Operations Training Dummy
+# ═══════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "operations_training_dummy"
+name = "Operations Training Dummy"
+
+[[boss.entities]]
+name = "Operations Training Dummy"
+ids = [2857785339412480]
+is_boss = true
+triggers_encounter = true
+
+[[boss.phases]]
+id = "otd_dummy"
+name = "Dummy"
+start_trigger = { type = "combat_start" }
+
+[[boss.phases]]
+id = "otd_sub30"
+name = "Sub-30%"
+start_trigger = { type = "boss_hp_below", hp_percent = 30.0, selector = ["Operations Training Dummy"] }
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Warzone Training Dummy
+# ═══════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "warzone_training_dummy"
+name = "Warzone Training Dummy"
+
+[[boss.entities]]
+name = "Warzone Training Dummy"
+ids = [2857781044445184]
+is_boss = true
+triggers_encounter = true
+
+[[boss.phases]]
+id = "wtd_dummy"
+name = "Dummy"
+start_trigger = { type = "combat_start" }
+
+[[boss.phases]]
+id = "wtd_sub30"
+name = "Sub-30%"
+start_trigger = { type = "boss_hp_below", hp_percent = 30.0, selector = ["Warzone Training Dummy"] }
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Combat Training Target
+# ═══════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "combat_training_target"
+name = "Combat Training Target"
+
+[[boss.entities]]
+name = "Combat Training Target"
+ids = [2816261595594752, 2816257300627456]
+is_boss = true
+triggers_encounter = true
+
+[[boss.phases]]
+id = "ctt_dummy"
+name = "Dummy"
+start_trigger = { type = "combat_start" }
+
+[[boss.phases]]
+id = "ctt_sub30"
+name = "Sub-30%"
+start_trigger = { type = "boss_hp_below", hp_percent = 30.0, selector = ["Combat Training Target"] }

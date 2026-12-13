@@ -520,8 +520,11 @@ pub fn create_encounter_summary(
         .and_then(|def| def.parsely_slug.as_deref())
         .zip(Difficulty::from_difficulty_id(difficulty_id_for_classification))
         .map(|(slug, d)| d.parsely_rating_path(slug))
-        // Dummy parses share one table whatever area the dummy stands in
-        .or_else(|| (encounter_type == PhaseType::DummyParse).then(|| DUMMY_RATING_PATH.to_string()));
+        // Operations dummy parses share one table whatever area the dummy stands in
+        .or_else(|| {
+            (encounter_type == PhaseType::DummyParse && training_dummies(encounter).next().is_some())
+                .then(|| DUMMY_RATING_PATH.to_string())
+        });
 
     // Get boss name: prefer active definition, fall back to detected boss NPC
     // This allows non-boss trigger entities to classify the encounter
