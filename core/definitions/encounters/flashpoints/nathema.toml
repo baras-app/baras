@@ -82,8 +82,10 @@ difficulties = ["story", "veteran", "master"]
 name = "Hand of Zildrog"
 ids = [4172294440091648]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Hand of Zildrog"
 ids = [4172298735058944]
 is_boss = true
+is_kill_target = true

@@ -4103,6 +4103,13 @@ a.contributor-name:hover {
   text-align: right;
 }
 
+/* Parsely percentile at the end of each row; an empty slot keeps unrated rows aligned */
+.challenge-players .challenge-rating-slot {
+  position: relative;
+  flex: none;
+  width: 1.625rem;
+}
+
 .section-count {
   color: var(--text-muted);
   font-size: 0.85em;

@@ -329,6 +329,14 @@ pub struct EntityDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pushes_at: Option<f32>,
 
+    /// Whether a pushed entity's bar comes back if it heals above `pushes_at`.
+    /// False: once pushed during the pull, it stays off the Boss HP overlay.
+    #[serde(
+        default = "crate::serde_defaults::default_true",
+        skip_serializing_if = "crate::serde_defaults::is_true"
+    )]
+    pub can_return: bool,
+
     /// Only one live instance of this entity can exist per pull. Seeing a
     /// second live instance mid-encounter means the boss reset (e.g. Zorn &
     /// Toth pulled with a player outside the arena), which splits the
@@ -361,6 +369,12 @@ where
 }
 
 impl EntityDefinition {
+    /// Pushed for the rest of the pull: `can_return` is off and the entity's
+    /// lowest HP% this pull reached `pushes_at`
+    pub fn stays_pushed(&self, lowest_hp_pct: f32) -> bool {
+        !self.can_return && self.pushes_at.is_some_and(|t| lowest_hp_pct <= t)
+    }
+
     /// Check if an NPC ID matches this entity
     pub fn matches_id(&self, id: i64) -> bool {
         self.ids.contains(&id)
@@ -1277,5 +1291,27 @@ mod timer_start_tests {
         // Inside the corridor box but on the safe side of the diagonal.
         assert!(!t.matches(mm, pos(-365.0, 148.0, 0.0)));
         assert!(!t.matches(mm, pos(-340.0, 151.0, 0.0)));
+    }
+}
+
+#[cfg(test)]
+mod push_tests {
+    use super::EntityDefinition;
+
+    fn entity(toml: &str) -> EntityDefinition {
+        toml::from_str(&format!("name = \"Lorrick\"\nids = [1]\n{toml}")).expect("entity")
+    }
+
+    #[test]
+    fn a_pushed_entity_returns_unless_flagged() {
+        // Default: the bar follows current HP, as before
+        let returns = entity("pushes_at = 10.0");
+        assert!(returns.can_return);
+        assert!(!returns.stays_pushed(8.0));
+        // can_return = false: once pushed this pull, the bar stays off
+        let stays = entity("pushes_at = 10.0\ncan_return = false");
+        assert!(stays.stays_pushed(8.0));
+        assert!(!stays.stays_pushed(50.0));
+        assert!(!entity("can_return = false").stays_pushed(0.0));
     }
 }

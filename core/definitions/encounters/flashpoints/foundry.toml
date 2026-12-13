@@ -81,6 +81,7 @@ difficulties = ["story", "veteran", "master"]
 name = "N4-10 Exterminator"
 ids = [2514729121611776, 1169322026205184]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Mysterious Jedi

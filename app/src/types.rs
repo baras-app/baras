@@ -711,6 +711,8 @@ pub struct ChallengeDefinition {
     pub per_occurrence: bool,
     #[serde(default = "crate::utils::default_true")]
     pub personal_best: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parsely: Option<String>,
 }
 
 /// HP threshold marker for visual display on boss health bar
@@ -780,6 +782,9 @@ pub struct EntityDefinition {
     /// HP% at which this entity is "pushed" out of combat (health bar removed)
     #[serde(default)]
     pub pushes_at: Option<f32>,
+    /// Whether a pushed entity's bar comes back if it heals above `pushes_at`
+    #[serde(default = "crate::utils::default_true")]
+    pub can_return: bool,
     /// A second live instance of this entity mid-encounter means a boss reset
     #[serde(default)]
     pub single_instance: bool,

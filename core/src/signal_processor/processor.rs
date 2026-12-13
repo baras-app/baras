@@ -1460,7 +1460,7 @@ impl EventProcessor {
             target_npc_id: event.target_entity.class_id,
             timestamp: event.timestamp,
             absorbed: event.details.dmg_absorbed,
-            defense_type_id: event.details.defense_type_id,
+            defense_type_id: event.details.trigger_defense_type(),
             is_crit: event.details.is_crit,
         });
     }

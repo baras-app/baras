@@ -19,10 +19,14 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Deserializer, Serialize};
 use tracing::{debug, warn};
 
-use baras_core::game_data::Role;
+use baras_core::encounter::metrics::PlayerMetrics;
+use baras_core::encounter::summary::ChallengeSummary;
+use baras_core::game_data::{Discipline, Role};
 use baras_types::{DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, TtkRating};
 
 use super::ServiceHandle;
+
+mod challenges;
 use crate::commands::USER_AGENT;
 use crate::state::MutexExt;
 
@@ -313,6 +317,11 @@ impl RatingsCache {
         Some(table)
     }
 
+    /// No usable table for `path` here, but one may still be downloaded
+    fn needs_download(&self, path: &str) -> bool {
+        self.local(path).is_none() && !self.state.locked().blocked(path)
+    }
+
     /// The table for `path`, downloading it when the cached one isn't current. A
     /// failed download falls back to the stale file, if there is one.
     async fn get(&self, path: &str) -> Option<Arc<RatingTable>> {
@@ -475,82 +484,131 @@ impl ServiceHandle {
         })
     }
 
-    /// Percentiles for a finished kill of a rated boss, from the encounter's
-    /// final metrics; empty when there is nothing to rate. Healing is rated
-    /// for healers only.
+    /// Percentiles for a finished kill, from the encounter's final metrics:
+    /// the boss's (when it is rated) and those of its Parsely challenges; empty
+    /// when there is nothing to rate. Healing is rated for healers only.
     ///
     /// With `local_only` the network is never touched and None means the
-    /// table has to be downloaded first.
+    /// boss table has to be downloaded first.
     pub async fn parsely_percentiles(&self, encounter_idx: u32, local_only: bool) -> Option<EncounterRatings> {
         // Copy what the lookup needs so the session lock isn't held over a fetch
-        let (path, area_paths, players) = {
+        let (path, area_paths, players, rated_challenges) = {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref()?.read().await;
             let summaries = session.session_cache.as_ref()?.encounter_history.summaries();
             let summary = summaries.iter().find(|s| s.encounter_id == encounter_idx as u64)?;
-            let Some(path) = summary
-                .parsely_rating
-                .clone()
-                .filter(|_| summary.success && !summary.partial)
-            else {
+            if !challenges::is_rated(summary) {
                 return Some(EncounterRatings::default());
-            };
-            // Every rated boss pulled in this area, so tabbing between them stays in memory
+            }
+            // Every rated boss and challenge pulled in this area, so tabbing
+            // between them stays in memory
             let mut area_paths: Vec<String> = summaries
                 .iter()
                 .filter(|s| s.area_id == summary.area_id)
-                .filter_map(|s| s.parsely_rating.clone())
+                .flat_map(|s| {
+                    let challenge_paths = s
+                        .challenges
+                        .iter()
+                        .filter_map(challenges::table_paths)
+                        .flat_map(|(single, total)| std::iter::once(single).chain(total));
+                    s.parsely_rating.clone().into_iter().chain(challenge_paths)
+                })
                 .collect();
             area_paths.sort_unstable();
             area_paths.dedup();
-            (path, area_paths, summary.player_metrics.clone())
+            let rated_challenges: Vec<ChallengeSummary> =
+                summary.challenges.iter().filter(|c| c.parsely.is_some()).cloned().collect();
+            (
+                summary.parsely_rating.clone(),
+                area_paths,
+                summary.player_metrics.clone(),
+                rated_challenges,
+            )
         };
 
         let cache = &self.shared.parsely_ratings;
-        let table = if local_only {
+        if local_only {
             cache.keep_only(&area_paths);
-            cache.local(&path)?
+            // A challenge table still to download makes the whole answer wait for it
+            let challenge_paths = rated_challenges
+                .iter()
+                .filter_map(challenges::table_paths)
+                .flat_map(|(single, total)| std::iter::once(single).chain(total));
+            if challenge_paths.into_iter().any(|p| cache.needs_download(&p)) {
+                return None;
+            }
         } else {
-            let table = cache.get(&path).await;
             let shared = Arc::clone(&self.shared);
             tokio::spawn(async move { shared.parsely_ratings.load_set(area_paths).await });
-            match table {
-                Some(t) => t,
-                None => {
-                    return Some(EncounterRatings {
-                        unavailable: true,
-                        ..Default::default()
-                    });
-                }
-            }
+        }
+        let table = |path: String| async move {
+            if local_only { cache.local(&path) } else { cache.get(&path).await }
         };
 
-        Some(EncounterRatings {
-            stale_as_of: (!table.is_current()).then(|| table.fetched.clone()),
-            unavailable: false,
-            source: table.source(),
-            players: players
-                .into_iter()
-                .filter_map(|pm| {
-                    let disc = pm.discipline?;
-                    let slug = disc_slug(disc);
-                    let rate = |t: &Thresholds, v: f32| percentile(t, &slug, v);
-                    let healer = disc.role() == Role::Healer;
-                    let count = rating_key(&table.dps, &slug).map_or(0, |key| table.meta.count(key));
-                    Some((
-                        pm.name,
-                        RatingPercentiles {
-                            dps: rate(&table.dps, pm.dps as f32),
-                            boss_dps: rate(&table.boss_dps, pm.bossdps as f32),
-                            hps: if healer { rate(&table.hps, pm.hps as f32) } else { 0 },
-                            ehps: if healer { rate(&table.ehps, pm.ehps as f32) } else { 0 },
-                            dtps: rate(&table.dtps, pm.dtps as f32),
-                            apm: rate(&table.apm, pm.apm),
-                            count,
-                        },
-                    ))
-                })
-                .collect(),
-        })
+        let disciplines: HashMap<String, Discipline> = players
+            .iter()
+            .filter_map(|pm| Some((pm.name.clone(), pm.discipline?)))
+            .collect();
+        let mut challenge_ratings = HashMap::with_capacity(rated_challenges.len());
+        for c in &rated_challenges {
+            let Some((single, total)) = challenges::table_paths(c) else {
+                continue;
+            };
+            let single = table(single).await;
+            let total = match total {
+                Some(path) => table(path).await,
+                None => None,
+            };
+            challenge_ratings.insert(
+                c.name.clone(),
+                challenges::rate_challenge(c, &disciplines, single.as_deref(), total.as_deref()),
+            );
+        }
+
+        let mut ratings = match path {
+            None => EncounterRatings::default(),
+            Some(path) => match table(path).await {
+                Some(t) => boss_ratings(&t, players),
+                None if local_only => return None,
+                None => EncounterRatings {
+                    unavailable: true,
+                    ..Default::default()
+                },
+            },
+        };
+        ratings.challenges = challenge_ratings;
+        Some(ratings)
+    }
+}
+
+/// Each player's percentiles on a boss table
+fn boss_ratings(table: &RatingTable, players: Vec<PlayerMetrics>) -> EncounterRatings {
+    EncounterRatings {
+        stale_as_of: (!table.is_current()).then(|| table.fetched.clone()),
+        unavailable: false,
+        source: table.source(),
+        players: players
+            .into_iter()
+            .filter_map(|pm| {
+                let disc = pm.discipline?;
+                let slug = disc_slug(disc);
+                let rate = |t: &Thresholds, v: f32| percentile(t, &slug, v);
+                let healer = disc.role() == Role::Healer;
+                let count = rating_key(&table.dps, &slug).map_or(0, |key| table.meta.count(key));
+                Some((
+                    pm.name,
+                    RatingPercentiles {
+                        dps: rate(&table.dps, pm.dps as f32),
+                        boss_dps: rate(&table.boss_dps, pm.bossdps as f32),
+                        hps: if healer { rate(&table.hps, pm.hps as f32) } else { 0 },
+                        ehps: if healer { rate(&table.ehps, pm.ehps as f32) } else { 0 },
+                        dtps: rate(&table.dtps, pm.dtps as f32),
+                        apm: rate(&table.apm, pm.apm),
+                        count,
+                    },
+                ))
+            })
+            .collect(),
+        challenges: HashMap::new(),
     }
 }

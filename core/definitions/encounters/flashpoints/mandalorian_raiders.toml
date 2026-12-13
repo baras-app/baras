@@ -66,21 +66,25 @@ difficulties = ["story", "veteran", "master"]
 name = "Vincine"
 ids = [2442462001889280, 3158407280328704]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Rotham"
 ids = [3158415870263296, 2442457706921984]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Kyrenic"
 ids = [2442470591823872, 3158265546407936]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Andan"
 ids = [3158394395426816, 2442466296856576]
 is_boss = true
+is_kill_target = true
 
 # ─── Timers ─────────────────────────────────────────────────────────────────────
 
@@ -127,21 +131,25 @@ difficulties = ["story", "veteran", "master"]
 name = "Magnus"
 ids = [3158398690394112, 2442483476725760]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Ezeraline"
 ids = [2442479181758464, 3158402985361408]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Keenor"
 ids = [2442487771693056, 3158420165230592]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Taklan"
 ids = [2442474886791168, 3158411575296000]
 is_boss = true
+is_kill_target = true
 
 # ─── Timers ─────────────────────────────────────────────────────────────────────
 
@@ -260,6 +268,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Gil"
 ids = [3250538623795200]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities.hp_markers]]
 hp_percent = 92.0

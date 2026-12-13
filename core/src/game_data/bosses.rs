@@ -192,6 +192,15 @@ impl Difficulty {
         // Fall back to tier-only match (e.g., "veteran" matches both 8 and 16)
         self.config_key() == key_lower
     }
+
+    /// Whether this is the highest tier among a boss's `difficulties`
+    /// (empty = every tier, so master)
+    pub fn is_top_tier_of(&self, tiers: &[String]) -> bool {
+        const ORDER: [&str; 3] = ["story", "veteran", "master"];
+        let rank = |t: &str| ORDER.iter().position(|o| t.eq_ignore_ascii_case(o));
+        let top = tiers.iter().filter_map(|t| rank(t.split('_').next().unwrap_or(t))).max();
+        rank(self.config_key()) == Some(top.unwrap_or(ORDER.len() - 1))
+    }
 }
 
 /// Information about a boss entity
@@ -211,17 +220,19 @@ pub fn lookup_boss(entity_id: i64) -> Option<&'static BossInfo> {
     BOSS_LOOKUP.get(&entity_id)
 }
 
-/// Check if an entity ID is a known boss.
-///
-/// Returns true if the entity is in the dynamic registry OR the hardcoded data.
-/// Fallback only, see the module docs: check the definition's `is_boss` entities first.
+/// Whether damage to an NPC counts as boss damage. With definitions loaded
+/// only their `is_boss` counts (an NPC they don't list is no boss); the
+/// hardcoded table is the fallback for areas without definitions only.
 pub fn is_boss(entity_id: i64) -> bool {
-    // Check dynamic registry (from loaded definitions)
-    if super::boss_registry::is_registered_boss(entity_id) == Some(true) {
-        return true;
-    }
-    // Also check hardcoded data
-    BOSS_LOOKUP.contains_key(&entity_id)
+    boss_by_precedence(
+        super::boss_registry::defined_is_boss(entity_id),
+        super::boss_registry::definitions_loaded(),
+        BOSS_LOOKUP.contains_key(&entity_id),
+    )
+}
+
+fn boss_by_precedence(defined: Option<bool>, definitions_loaded: bool, hardcoded: bool) -> bool {
+    if definitions_loaded { defined.unwrap_or(false) } else { hardcoded }
 }
 
 /// Get all boss IDs for a specific operation and boss name
@@ -242,6 +253,34 @@ pub fn lookup_area_content_type(area_name: &str) -> Option<ContentType> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn top_tier_is_the_highest_the_boss_offers() {
+        let tiers = |t: &[&str]| t.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let ops = tiers(&["story", "veteran", "master"]);
+        assert!(Difficulty::Master8.is_top_tier_of(&ops));
+        assert!(Difficulty::Master16.is_top_tier_of(&ops));
+        assert!(!Difficulty::Veteran8.is_top_tier_of(&ops));
+        // No master mode (Temple of Sacrifice, R-4): veteran is the top
+        let no_master = tiers(&["story", "veteran"]);
+        assert!(Difficulty::Veteran16.is_top_tier_of(&no_master));
+        assert!(!Difficulty::Story8.is_top_tier_of(&no_master));
+        // No list means every tier: master is the top
+        assert!(Difficulty::Master8.is_top_tier_of(&[]));
+        assert!(!Difficulty::Veteran8.is_top_tier_of(&[]));
+    }
+
+    #[test]
+    fn a_defined_entity_decides_boss_damage_over_the_hardcoded_table() {
+        // Definitions loaded: their flag decides, and an NPC they don't list
+        // is no boss, whatever the old table says
+        assert!(!boss_by_precedence(Some(false), true, true));
+        assert!(boss_by_precedence(Some(true), true, false));
+        assert!(!boss_by_precedence(None, true, true));
+        // No definitions loaded: the old table is the fallback
+        assert!(boss_by_precedence(None, false, true));
+        assert!(!boss_by_precedence(None, false, false));
+    }
 
     #[test]
     fn test_matches_config_key_tier_only() {

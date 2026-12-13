@@ -204,7 +204,7 @@ impl ServiceHandle {
         challenge: usize,
         occurrence: Option<usize>,
     ) -> Result<ChallengeCard, String> {
-        let (mut card, duration_secs) = {
+        let (mut card, duration_secs, challenge_name) = {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref().ok_or("No active session")?.read().await;
             let summary = session
@@ -272,14 +272,28 @@ impl ServiceHandle {
                         value: p.value,
                         per_second: p.per_second,
                         percent: p.percent,
+                        pct: 0,
                     })
                     .collect(),
                 european: false,
             };
-            (card, summary.duration_seconds)
+            (card, summary.duration_seconds, c.name.clone())
         };
 
         card.european = self.shared.config.read().await.european_number_format;
+        // Parsely percentiles of this window, or of the total
+        let ratings = self
+            .parsely_percentiles(encounter_idx, false)
+            .await
+            .and_then(|r| r.challenges.get(&challenge_name).cloned())
+            .and_then(|r| match occurrence {
+                Some(i) => r.windows.into_iter().nth(i),
+                None => Some(r.total),
+            })
+            .unwrap_or_default();
+        for player in &mut card.players {
+            player.pct = ratings.get(&player.name).map_or(0, |r| r.pct);
+        }
         // Icons come from the same per-player discipline lookup the Overview uses
         let rows = self
             .query_raid_overview(Some(encounter_idx), None, Some(duration_secs as f32))

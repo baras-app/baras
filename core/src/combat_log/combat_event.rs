@@ -114,6 +114,18 @@ pub struct Details {
     pub resource_amount: f32,
 }
 
+impl Details {
+    /// Hit result as triggers see it: the log writes no defense type for a hit
+    /// a shield or barrier swallowed whole, so that one reads as `Absorbed`
+    pub fn trigger_defense_type(&self) -> i64 {
+        if self.defense_type_id == 0 && self.dmg_effective == 0 && self.dmg_absorbed > 0 {
+            crate::game_data::defense_type::ABSORBED
+        } else {
+            self.defense_type_id
+        }
+    }
+}
+
 impl Default for Details {
     fn default() -> Self {
         Self {
@@ -132,5 +144,31 @@ impl Default for Details {
             ability_id: 0,
             resource_amount: 0.0,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Details;
+    use crate::game_data::defense_type;
+
+    fn hit(effective: i32, absorbed: i32, defense: i64) -> Details {
+        Details {
+            dmg_amount: effective + absorbed,
+            dmg_effective: effective,
+            dmg_absorbed: absorbed,
+            defense_type_id: defense,
+            ..Details::default()
+        }
+    }
+
+    #[test]
+    fn a_fully_absorbed_hit_is_an_absorbed_result() {
+        assert_eq!(hit(0, 27090, 0).trigger_defense_type(), defense_type::ABSORBED);
+        // Partly absorbed still landed
+        assert_eq!(hit(5000, 1200, 0).trigger_defense_type(), 0);
+        // An avoidance keeps its own result
+        assert_eq!(hit(0, 0, defense_type::SHIELD).trigger_defense_type(), defense_type::SHIELD);
+        assert_eq!(hit(4000, 0, 0).trigger_defense_type(), 0);
     }
 }

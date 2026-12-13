@@ -75,6 +75,6 @@ difficulties = ["master"]
 
 [[boss.entities]]
 name = "ISS-994 Power Droid"
-ids = [1461006140178432]
+ids = [1461006140178432, 2510782046666752]
 is_kill_target = true
 is_boss = true

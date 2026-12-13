@@ -133,6 +133,7 @@ mod tests {
             hp_markers: vec![],
             shields: vec![],
             pushes_at: None,
+            can_return: true,
             single_instance: false,
         }];
 

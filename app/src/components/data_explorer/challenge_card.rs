@@ -9,7 +9,8 @@ use super::copy_summary::CopyChallengeButton;
 
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::encounter_types::{ChallengePlayerSummary, ChallengeSummary};
-use baras_types::formatting;
+use crate::components::overview_table::pct_tier;
+use baras_types::{ChallengeRating, ChallengeRatings, formatting, percentile_label};
 
 /// What one card shows: the total or a single window
 struct View<'a> {
@@ -18,6 +19,8 @@ struct View<'a> {
     per_second: Option<f32>,
     duration_secs: f32,
     by_player: &'a [ChallengePlayerSummary],
+    /// Parsely percentile by player name; None when the challenge isn't rated
+    ratings: Option<&'a HashMap<String, ChallengeRating>>,
 }
 
 #[component]
@@ -28,6 +31,8 @@ pub(super) fn ChallengeCard(
     eu: bool,
     /// Encounter and the challenge's position on it, for sharing the card
     share: Option<(u32, usize)>,
+    /// Parsely percentiles of this challenge, when it is rated
+    ratings: Option<ChallengeRatings>,
 ) -> Element {
     let copy = |occurrence: Option<usize>| match share {
         Some((encounter_idx, index)) => rsx! {
@@ -38,15 +43,18 @@ pub(super) fn ChallengeCard(
     // Index of the window the Individual card shows
     let mut view = use_signal(|| 0usize);
     let count = challenge.occurrences.len();
+    // Closing tooltip line of every badge: how old the Parsely data is
+    let note = ratings.as_ref().map(|r| r.source.updated_note()).unwrap_or_default();
     let total = |title: String| View {
         title,
         total_value: challenge.total_value,
         per_second: challenge.per_second,
         duration_secs: challenge.duration_secs,
         by_player: &challenge.by_player,
+        ratings: ratings.as_ref().map(|r| &r.total).filter(|r| !r.is_empty()),
     };
     if count == 0 {
-        return card(&challenge, total(challenge.name.clone()), &player_icons, eu, copy(None));
+        return card(&challenge, total(challenge.name.clone()), &player_icons, eu, copy(None), &note);
     }
 
     let i = view().min(count - 1);
@@ -57,6 +65,7 @@ pub(super) fn ChallengeCard(
         per_second: o.per_second,
         duration_secs: o.duration_secs,
         by_player: &o.by_player,
+        ratings: ratings.as_ref().and_then(|r| r.windows.get(i)).filter(|r| !r.is_empty()),
     };
     let nav = rsx! {
         span { class: "challenge-occ-nav",
@@ -78,8 +87,8 @@ pub(super) fn ChallengeCard(
     };
     rsx! {
         div { class: "challenge-card-pair",
-            {card(&challenge, total(format!("{} (Total)", challenge.name)), &player_icons, eu, copy(None))}
-            {card(&challenge, single, &player_icons, eu, nav)}
+            {card(&challenge, total(format!("{} (Total)", challenge.name)), &player_icons, eu, copy(None), &note)}
+            {card(&challenge, single, &player_icons, eu, nav, &note)}
         }
     }
 }
@@ -90,6 +99,7 @@ fn card(
     player_icons: &HashMap<String, (Option<String>, Option<String>, String)>,
     eu: bool,
     nav: Element,
+    note: &str,
 ) -> Element {
     let View {
         title,
@@ -97,6 +107,7 @@ fn card(
         per_second,
         duration_secs,
         by_player,
+        ratings,
     } = v;
     let format_compact = |n: i64| formatting::format_compact(n, eu);
     let duration_str = formatting::format_duration(duration_secs as i64);
@@ -138,6 +149,9 @@ fn card(
                         if show_pct {
                             span { class: "challenge-player-pct", "%" }
                         }
+                        if ratings.is_some() {
+                            span { class: "challenge-rating-slot" }
+                        }
                     }
                     for player in by_player.iter() {
                         {
@@ -168,6 +182,17 @@ fn card(
                                     }
                                     if show_pct {
                                         span { class: "challenge-player-pct", "{formatting::format_pct_f32(player.percent, eu)}" }
+                                    }
+                                    if let Some(ratings) = ratings {
+                                        if let Some(r) = ratings.get(&player.name) {
+                                            span {
+                                                class: "challenge-rating-slot pct-badge {pct_tier(r.pct)}",
+                                                title: "{percentile_label(r.pct)}\n{r.count} total {player_icons.get(&player.name).map_or(\"discipline\", |i| i.2.as_str())} parses (mirror included)\n{note}",
+                                                "{r.pct}"
+                                            }
+                                        } else {
+                                            span { class: "challenge-rating-slot" }
+                                        }
                                     }
                                 }
                             }

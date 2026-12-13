@@ -263,3 +263,7 @@ extract-abilities *args:
     cp "$EXTRACTOR/data/extracted/$f.csv" "{{justfile_directory()}}/core/data/$f.csv"
     echo "✓ core/data/$f.csv updated ($(($(wc -l < "{{justfile_directory()}}/core/data/$f.csv") - 1)) rows)"
   done
+
+# Sync bundled definitions with Parsely's metadata snapshot (core/data/parsely_metadata.json): --fetch refreshes it, --slugs / --boss-damage pick what to sync, --write applies
+parsely-sync *args:
+  python3 -I scripts/parsely_sync.py {{args}}

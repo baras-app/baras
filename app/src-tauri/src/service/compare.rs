@@ -747,6 +747,7 @@ mod tests {
                 color: None,
                 occurrences: vec![],
                 personal_best: true,
+                parsely: None,
             }],
             ..Default::default()
         };
@@ -774,6 +775,7 @@ mod tests {
                 color: None,
                 occurrences: vec![],
                 personal_best: true,
+                parsely: None,
             }],
             ..Default::default()
         };

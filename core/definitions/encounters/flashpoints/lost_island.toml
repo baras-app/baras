@@ -135,8 +135,26 @@ is_final_boss = true
 
 [[boss.entities]]
 name = "Doctor Lorrick"
-ids = [2794163988856832, 2838582540632064, 2809320928444416, 2819959562436608]
+ids = [2794163988856832, 2838582540632064]
 is_boss = true
+pushes_at = 10.0
+can_return = false
+
+[[boss.entities.hp_markers]]
+hp_percent = 40.0
+label = "Mutation"
+difficulties = ["master"]
+
+[[boss.entities.hp_markers]]
+hp_percent = 10.0
+label = "Burn"
+difficulties = ["master"]
+
+[[boss.entities]]
+name = "Doctor Lorrick"
+ids = [2809320928444416, 2819959562436608]
+is_boss = true
+is_kill_target = true
 
 [[boss.entities.hp_markers]]
 hp_percent = 40.0

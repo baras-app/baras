@@ -27,7 +27,9 @@ mod world_bosses;
 
 pub use alacrity_buffs::{ALACRITY_BUFFS, AlacrityBuff};
 pub use attack_types::ATTACK_TYPES;
-pub use boss_registry::{clear_boss_registry, is_registered_boss, lookup_registered_name, register_hp_overlay_entity};
+pub use boss_registry::{
+    clear_boss_registry, defined_is_boss, lookup_registered_name, register_defined_entity, register_hp_overlay_entity,
+};
 pub use bosses::{
     BossInfo, ContentType, Difficulty, difficulty_id, get_boss_ids, is_boss, lookup_area_content_type, lookup_boss,
 };

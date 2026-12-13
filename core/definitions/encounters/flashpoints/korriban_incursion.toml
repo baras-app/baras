@@ -63,6 +63,7 @@ difficulties = ["master"]
 name = "Imperial Commander"
 ids = [3484816204890112, 3493187096150016]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Imperial Boss 1: Master Riilna
@@ -119,3 +120,4 @@ difficulties = ["master"]
 name = "Republic Commander"
 ids = [3484803319988224, 3493182801182720]
 is_boss = true
+is_kill_target = true

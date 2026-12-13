@@ -558,6 +558,7 @@ impl CombatEncounter {
     /// Returns `Some((old_hp, new_hp))` if HP changed significantly
     pub fn update_entity_hp(&mut self, npc_id: i64, current: i32, max: i32) -> Option<(f32, f32)> {
         let combat_secs = self.combat_time_secs;
+        let in_combat = matches!(self.state, EncounterState::InCombat);
         let npc = self.npcs.get_mut(&npc_id)?;
 
         // Use current HP as "old" for first readings - prevents false threshold crossings
@@ -571,7 +572,8 @@ impl CombatEncounter {
         }
 
         let new_pct = npc.hp_percent();
-        if new_pct < npc.lowest_hp_pct {
+        // Lowest HP belongs to the pull: lines before it or after its exit don't count
+        if in_combat && new_pct < npc.lowest_hp_pct {
             npc.lowest_hp_pct = new_pct;
             npc.lowest_hp_at_secs = combat_secs;
         }
@@ -657,6 +659,11 @@ impl CombatEncounter {
             // shield applied). The flag is sticky for the encounter, so an NPC
             // healed back to 100% remains visible instead of disappearing.
             .filter(|npc| entity_class_ids.contains(&npc.class_id) && npc.is_displayed)
+            .filter(|npc| {
+                !def
+                    .entity_for_id(npc.class_id)
+                    .is_some_and(|e| e.stays_pushed(npc.lowest_hp_pct))
+            })
             .map(|npc| {
                 // Look up entity definition for hp_markers and shields
                 let entity_def = def.entity_for_id(npc.class_id);

@@ -103,6 +103,12 @@ pub(super) fn EntityEditForm(
                         step: "1",
                         on_input: move |v: String| if let Ok(v) = v.parse::<f32>() { draft.write().pushes_at = Some(v) },
                     }
+                    CheckField {
+                        label: "Can Return",
+                        help: "Show the HP bar again if the boss heals back above this HP. Turn off for a boss that heals before changing into another NPC.",
+                        checked: d.can_return,
+                        on_change: move |v: bool| draft.write().can_return = v,
+                    }
                 }
             }
 

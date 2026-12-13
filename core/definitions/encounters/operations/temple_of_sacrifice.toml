@@ -1384,6 +1384,7 @@ set_value = 1
 [[boss.challenge]]
 id = "rev_core_dps"
 name = "Machine Core Burn"
+parsely = "core"
 metric = "damage"
 
 [[boss.challenge.conditions]]

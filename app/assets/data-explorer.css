@@ -4184,6 +4184,17 @@ button.aggro-key:hover {
   max-width: none;
 }
 
+/* Half-width cards: the header wraps instead of running past the card's edge */
+.challenge-card-pair .challenge-card-header {
+  flex-wrap: wrap;
+  row-gap: var(--space-xs);
+}
+
+.challenge-card-pair .challenge-total,
+.challenge-card-pair .challenge-duration {
+  white-space: nowrap;
+}
+
 .challenge-occ-nav {
   display: inline-flex;
   align-items: center;

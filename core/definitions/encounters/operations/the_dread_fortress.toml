@@ -1457,7 +1457,9 @@ is_boss = false
 [[boss.entities]]
 name = "Burn Hand"
 ids = [3314013945462784, 3314958838267904]
-is_boss = false
+is_boss = true
+show_on_hp_overlay = false
+triggers_encounter = false
 
 [[boss.entities]]
 name = "Droids"
@@ -1576,10 +1578,12 @@ set_value = 1
 [[boss.challenges]]
 id = "brontes_burn"
 name = "Brontes Burn"
+parsely = "brontes"
 metric = "damage"
 conditions = [
   { type = "counter", counter_id = "brontes_burn_armed", operator = "eq", value = 1 },
   { type = "counter", counter_id = "brontes_burn_hit", operator = "eq", value = 1 },
+  { type = "target", match = { selector = ["Dread Master Brontes", "Burn Hand"] } },
 ]
 color = [100, 210, 237, 255]
 

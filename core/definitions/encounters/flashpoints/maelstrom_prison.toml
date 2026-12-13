@@ -18,7 +18,7 @@ difficulties = ["story", "veteran", "master"]
 
 [[boss.entities]]
 name = "Colonel Daksh"
-ids = [2513608135147520]
+ids = [2513608135147520, 748153238192128]
 is_boss = true
 is_kill_target = true
 
@@ -32,8 +32,9 @@ difficulties = ["story", "veteran", "master"]
 
 [[boss.entities]]
 name = "Lord Kancras"
-ids = [2513668264689664]
+ids = [2513668264689664, 1007388874244096]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Lord Vanithrast
@@ -45,8 +46,9 @@ difficulties = ["story", "veteran", "master"]
 
 [[boss.entities]]
 name = "Lord Vanithrast"
-ids = [2513672559656960]
+ids = [2513672559656960, 748170418061312]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Grand Moff Kilran
@@ -59,7 +61,7 @@ is_final_boss = true
 
 [[boss.entities]]
 name = "Grand Moff Kilran"
-ids = [2536938397499392]
+ids = [2536938397499392, 723873788067840]
 is_boss = true
 is_kill_target = true
 
@@ -73,6 +75,6 @@ difficulties = ["story", "veteran", "master"]
 
 [[boss.entities]]
 name = "Ancient Maelstrom Flayer"
-ids = [2513784228806656]
+ids = [2513784228806656, 1450539304878080]
 is_kill_target = true
 is_boss = true

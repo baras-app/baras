@@ -1635,7 +1635,7 @@ is_kill_target = false
 name = "Imperial Demolitions Probe"
 ids = [2854160387014656, 2854156092047360, 2783478110224384, 2854151797080064]
 triggers_encounter = true
-is_boss = false
+is_boss = true
 show_on_hp_overlay = true
 
 [[boss.counters]]
@@ -2257,6 +2257,7 @@ selector = ["Warlord Kephess"]
 [[boss.challenge]]
 id = "wk_ch_walker_burn"
 name = "Walker Burn Damage"
+parsely = "battlewalker"
 metric = "damage"
 per_occurrence = true
 

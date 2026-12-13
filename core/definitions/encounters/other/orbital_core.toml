@@ -5,6 +5,7 @@ area_type = "lair_boss"
 
 [[boss]]
 id = "orbital_core"
+parsely_slug = "orbital-core"
 name = "Orbital Core"
 difficulties = ["story", "veteran", "master"]
 is_final_boss = true

@@ -20,7 +20,9 @@ map_pages = [
 [[boss.entities]]
 name = "Defender Construct"
 ids = [4831241207545856]
-is_boss = true
+is_boss = false
+show_on_hp_overlay = true
+triggers_encounter = true
 is_kill_target = false
 pushes_at = 0.0
 
@@ -49,7 +51,9 @@ total = 1500000
 [[boss.entities]]
 name = "Rampaging Construct"
 ids = [4831722243883008]
-is_boss = true
+is_boss = false
+show_on_hp_overlay = true
+triggers_encounter = true
 is_kill_target = false
 pushes_at = 0.0
 
@@ -78,7 +82,9 @@ total = 1500000
 [[boss.entities]]
 name = "Supplicant Construct"
 ids = [4831533265321984]
-is_boss = true
+is_boss = false
+show_on_hp_overlay = true
+triggers_encounter = true
 is_kill_target = false
 pushes_at = 0.0
 

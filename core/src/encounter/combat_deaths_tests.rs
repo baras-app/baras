@@ -58,3 +58,33 @@ fn death_after_combat_exit_is_not_a_pull_death() {
     let ids: Vec<i64> = enc.deaths.iter().map(|d| d.0).collect();
     assert_eq!(ids, vec![7]);
 }
+
+#[test]
+fn lowest_hp_counts_only_in_combat() {
+    use super::entity_info::NpcInfo;
+    let mut enc = encounter();
+    enc.npcs.insert(
+        50,
+        NpcInfo {
+            log_id: 50,
+            max_hp: 100,
+            current_hp: 100,
+            ..Default::default()
+        },
+    );
+    // A trailing line from the last pull reaches the waiting encounter
+    enc.update_entity_hp(50, 9, 100);
+    assert_eq!(enc.npcs[&50].lowest_hp_pct, 100.0);
+
+    enc.state = EncounterState::InCombat;
+    enc.enter_combat_time = Some(t("20:00:00"));
+    enc.update_entity_hp(50, 100, 100);
+    enc.update_entity_hp(50, 40, 100);
+    assert_eq!(enc.npcs[&50].lowest_hp_pct, 40.0);
+
+    enc.state = EncounterState::PostCombat {
+        exit_time: t("20:02:00"),
+    };
+    enc.update_entity_hp(50, 5, 100);
+    assert_eq!(enc.npcs[&50].lowest_hp_pct, 40.0);
+}

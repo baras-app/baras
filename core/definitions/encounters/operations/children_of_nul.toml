@@ -9,6 +9,7 @@ area_type = "operation"
 
 [[boss]]
 id = "kenox_oro"
+parsely_slug = "nul-acolyte"
 name = "Kenox Oro"
 difficulties = ["story", "veteran"]
 
@@ -16,6 +17,7 @@ difficulties = ["story", "veteran"]
 name = "Kenox Oro"
 ids = [4922389003501568]
 is_boss = true
+is_kill_target = true
 triggers_encounter = true
 
 [[boss.counters]]
@@ -453,6 +455,7 @@ type = "combat_start"
 
 [[boss]]
 id = "force_experiment_v_0r"
+parsely_slug = "force-beast"
 name = "Force Experiment V-0R"
 difficulties = ["story", "veteran"]
 
@@ -460,6 +463,7 @@ difficulties = ["story", "veteran"]
 name = "Force Experiment V-0R"
 ids = [4932512241418240]
 is_boss = true
+is_kill_target = true
 triggers_encounter = true
 
 [[boss.timer]]
@@ -688,6 +692,7 @@ selector = [4932512241418240]
 
 [[boss]]
 id = "vunsilla_akossa"
+parsely_slug = "the-last-daughter"
 name = "Vunsilla Akossa"
 difficulties = ["story", "veteran"]
 
@@ -695,4 +700,5 @@ difficulties = ["story", "veteran"]
 name = "Vunsilla Akossa"
 ids = [4946380690817024]
 is_boss = true
+is_kill_target = true
 triggers_encounter = true

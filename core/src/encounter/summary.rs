@@ -42,6 +42,9 @@ pub struct ChallengeSummary {
     pub occurrences: Vec<ChallengeOccurrenceSummary>,
     #[serde(default = "crate::serde_defaults::default_true")]
     pub personal_best: bool,
+    /// Challenge slug on parsely.io, from the definition
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parsely: Option<String>,
 }
 
 /// Per-player contribution to a challenge
@@ -619,8 +622,13 @@ pub fn create_encounter_summary(
         .collect();
     npc_names.sort();
 
-    // Build challenge summaries from the encounter's tracker
+    // Build challenge summaries from the encounter's tracker. Parsely rates a
+    // challenge on the boss's top tier only: lower tiers keep it unrated.
     let challenge_defs = encounter.challenge_tracker.definitions();
+    let top_tier = encounter
+        .active_boss_definition()
+        .zip(Difficulty::from_difficulty_id(difficulty_id_for_classification))
+        .is_some_and(|(def, d)| d.is_top_tier_of(&def.difficulties));
     let challenges: Vec<ChallengeSummary> = encounter
         .challenge_tracker
         .snapshot()
@@ -642,6 +650,7 @@ pub fn create_encounter_summary(
                     .map(|d| format!("{:?}", d.metric))
                     .unwrap_or_else(|| format!("{:?}", val.columns)),
                 personal_best: def.is_none_or(|d| d.personal_best),
+                parsely: def.and_then(|d| d.parsely.clone()).filter(|_| top_tier),
                 total_value: val.value,
                 event_count: val.event_count,
                 duration_secs: challenge_duration,

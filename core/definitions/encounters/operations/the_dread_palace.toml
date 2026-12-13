@@ -1090,7 +1090,8 @@ map_pages = [
 [[boss.entities]]
 name = "Dread Master Calphayus (Past)"
 ids = [3284949901770752]
-is_boss = true
+is_boss = false
+show_on_hp_overlay = true
 triggers_encounter = false
 is_kill_target = false
 pushes_at = 20.0
@@ -1124,7 +1125,8 @@ difficulties = ["veteran", "master"]
 [[boss.entities]]
 name = "Dread Master Calphayus (Future)"
 ids = [3284954196738048]
-is_boss = true
+is_boss = false
+show_on_hp_overlay = true
 triggers_encounter = false
 is_kill_target = false
 pushes_at = 20.0
@@ -2503,6 +2505,57 @@ phase_id = "raptus_challenges"
 enabled = false
 file = "mechanic-sounds/DeadlySlash.mp3"
 
+[[boss.counters]]
+id = "raptus_portals_open"
+name = "Raptus Portals Open"
+set_value = 1
+
+[boss.counters.increment_on]
+type = "effect_applied"
+effects = [3301008784490496]
+
+[boss.counters.reset_on]
+type = "any_of"
+
+[[boss.counters.reset_on.conditions]]
+type = "effect_applied"
+effects = [3302078231347587]
+
+[[boss.counters.reset_on.conditions]]
+type = "combat_end"
+
+[[boss.counters]]
+id = "raptus_spins_ended"
+name = "Raptus Spins Ended"
+
+[boss.counters.increment_on]
+type = "effect_removed"
+effects = [3301008784490496]
+
+[[boss.challenges]]
+id = "raptus_portals_dps"
+name = "Portals"
+parsely = "raptus"
+metric = "damage"
+columns = "total_per_second"
+difficulties = ["master"]
+
+[[boss.challenges.conditions]]
+type = "counter"
+counter_id = "raptus_portals_open"
+operator = "eq"
+value = 1
+
+[[boss.challenges.conditions]]
+type = "counter"
+counter_id = "raptus_spins_ended"
+operator = "lt"
+value = 2
+
+[[boss.challenges.conditions]]
+type = "target"
+match = { selector = [3289335063379968, 3289498272137216, 3289511157039104, 3355490444640256] }
+
 [[boss]]
 id = "dread_council"
 parsely_slug = "dread-council"
@@ -3726,3 +3779,51 @@ columns = "per_second_percent"
 [[boss.challenges.conditions]]
 type = "phase"
 phase_ids = ["dread_council_p4"]
+
+[[boss.counters]]
+id = "dread_council_bs_engaged"
+name = "Brontes And Styrak Engaged"
+set_value = 1
+
+[boss.counters.increment_on]
+type = "any_of"
+
+[[boss.counters.increment_on.conditions]]
+type = "damage_taken"
+target = { selector = [3274019210002432, 3303830578003968] }
+
+[[boss.counters.increment_on.conditions]]
+type = "damage_dealt"
+source = { selector = [3274019210002432, 3303830578003968] }
+
+[[boss.counters]]
+id = "dread_council_bs_dead"
+name = "Brontes And Styrak Dead"
+
+[boss.counters.increment_on]
+type = "entity_death"
+selector = [3274019210002432, 3303830578003968]
+
+[[boss.challenges]]
+id = "dread_council_bs_dps"
+name = "Brontes And Styrak"
+parsely = "brontes-and-styrak"
+metric = "damage"
+columns = "total_per_second"
+difficulties = ["master"]
+
+[[boss.challenges.conditions]]
+type = "counter"
+counter_id = "dread_council_bs_engaged"
+operator = "eq"
+value = 1
+
+[[boss.challenges.conditions]]
+type = "counter"
+counter_id = "dread_council_bs_dead"
+operator = "lt"
+value = 2
+
+[[boss.challenges.conditions]]
+type = "target"
+match = { selector = [3274019210002432, 3303830578003968] }
