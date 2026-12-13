@@ -202,7 +202,10 @@ fn Strip(
     // A's length minus B's for the same run of a phase, when B has it
     let diff = |p: &PhaseSegment| {
         let o = &versus.as_ref()?.data.timeline;
-        let q = o.phases.iter().find(|q| q.phase_id == p.phase_id && q.instance == p.instance)?;
+        let q = o
+            .phases
+            .iter()
+            .find(|q| q.phase_id == p.phase_id && q.instance == p.instance)?;
         let d = len(t, p) - len(o, q);
         (d.abs() >= 1.0).then(|| format!("{}{}", if d > 0.0 { "+" } else { "−" }, format_duration_f32(d.abs())))
     };
