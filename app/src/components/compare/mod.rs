@@ -535,7 +535,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
     };
 
     rsx! {
-        // Closed by its button only: a stray click beside it keeps the comparison
+        // Closed by its button or Escape: a stray click beside it keeps the comparison
         div { class: "modal-overlay",
             div { class: "modal-content compare-modal",
                 // B's color comes from the theme's accent, which CSS here cannot turn
@@ -553,7 +553,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                             " Whole Raid"
                         }
                     }
-                    button { class: "btn btn-close", title: "Close", onclick: move |_| on_close.call(()),
+                    button { class: "btn btn-close", title: "Close", "data-esc-close": true, onclick: move |_| on_close.call(()),
                         i { class: "fa-solid fa-xmark" }
                     }
                 }

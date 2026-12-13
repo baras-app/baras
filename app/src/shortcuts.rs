@@ -1,8 +1,8 @@
 //! In-app keyboard shortcuts: one document-level keydown listener.
 //!
 //! Escape is DOM-driven so dialogs need no registration: it clicks the
-//! topmost click-to-dismiss backdrop, else the last open drawer's
-//! `data-esc-close` button. Letter keys click the visible element tagged
+//! topmost backdrop (or its own `data-esc-close` button, for one that ignores
+//! clicks), else the last open drawer's `data-esc-close` button. Letter keys click the visible element tagged
 //! `data-shortcut="<key>"` (also `space`, `arrowleft`, `arrowright`), so buttons own their actions. Up/Down step through
 //! the Analysis encounter list and digits pick its view tab. Shortcuts are
 //! ignored while typing, with a modifier held, or inside a
@@ -92,8 +92,18 @@ pub fn use_app_shortcuts(ui_state: Signal<UiSessionState>, theme: ThemeCtl) {
                     }
                 }
                 "Escape" => {
-                    let Some(el) = last_visible(&doc, BACKDROPS).or_else(|| last_visible(&doc, DRAWER_CLOSE)) else {
-                        return;
+                    // A backdrop that ignores clicks (keeps its view) closes through its tagged button
+                    let el = match last_visible(&doc, BACKDROPS) {
+                        Some(b) => b
+                            .query_selector(DRAWER_CLOSE)
+                            .ok()
+                            .flatten()
+                            .and_then(|c| c.dyn_into::<HtmlElement>().ok())
+                            .unwrap_or(b),
+                        None => match last_visible(&doc, DRAWER_CLOSE) {
+                            Some(c) => c,
+                            None => return,
+                        },
                     };
                     el.click();
                 }
