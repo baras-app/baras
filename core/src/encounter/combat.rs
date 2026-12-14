@@ -156,6 +156,12 @@ pub struct CombatEncounter {
     /// split on ExitCombat; when the player zones out, the encounter end is
     /// backdated to the final ExitCombat seen.
     pub last_exit_combat_time: Option<NaiveDateTime>,
+    /// Dummy parses only: local player's last damage after ExitCombat (grace window).
+    /// Extends the end so duration/APM match Parsely (EnterCombat → last damage).
+    pub grace_damage_end: Option<NaiveDateTime>,
+    /// Dummy parses only: sources of grace-window ability activations, counted as
+    /// actions once a later local-player damage event moves the end past them.
+    grace_actions: Vec<i64>,
 
     // ─── PvP Faction Tracking ───────────────────────────────────────────────
     /// Friend/enemy inference for PvP matches (unused in PvE)
@@ -274,6 +280,8 @@ impl CombatEncounter {
             battle_rez_casters: Vec::new(),
             local_player_ooc_revive_time: None,
             last_exit_combat_time: None,
+            grace_damage_end: None,
+            grace_actions: Vec::new(),
             pvp_factions: PvpFactionTracker::default(),
             arena_outcome: None,
             pvp_match_end: false,
@@ -660,8 +668,7 @@ impl CombatEncounter {
             // healed back to 100% remains visible instead of disappearing.
             .filter(|npc| entity_class_ids.contains(&npc.class_id) && npc.is_displayed)
             .filter(|npc| {
-                !def
-                    .entity_for_id(npc.class_id)
+                !def.entity_for_id(npc.class_id)
                     .is_some_and(|e| e.stays_pushed(npc.lowest_hp_pct))
             })
             .map(|npc| {
@@ -1106,10 +1113,25 @@ impl CombatEncounter {
 
     /// Get the effective end time of the encounter.
     /// For victory-trigger encounters, this is when the victory trigger fired.
-    /// Otherwise, it's the exit_combat_time.
+    /// Otherwise, it's the exit_combat_time, extended on dummy parses to the
+    /// local player's last grace-window damage.
     pub fn effective_end_time(&self) -> Option<NaiveDateTime> {
         // Victory trigger time takes precedence (that's when the boss actually died)
-        self.victory_triggered_at.or(self.exit_combat_time)
+        self.victory_triggered_at.or_else(|| {
+            self.exit_combat_time
+                .map(|exit| self.grace_damage_end.map_or(exit, |d| d.max(exit)))
+        })
+    }
+
+    /// Training dummy fight: dummy definition active or a known dummy NPC present.
+    fn is_training_dummy_fight(&self) -> bool {
+        use crate::game_data::{ContentType, lookup_boss};
+        self.active_boss_definition()
+            .is_some_and(|def| def.area_type == crate::dsl::AreaType::TrainingDummy)
+            || self
+                .npcs
+                .values()
+                .any(|npc| lookup_boss(npc.class_id).is_some_and(|i| i.content_type == ContentType::TrainingDummy))
     }
 
     /// Get combat duration in milliseconds
@@ -1588,6 +1610,23 @@ impl CombatEncounter {
         use crate::is_boss;
 
         let defense_type = event.details.defense_type_id;
+        // Dummy parses end on the local player's last damage, even after ExitCombat
+        // (Parsely's window). Grace activations before that damage count as actions.
+        let after_exit = self.exit_combat_time.is_some_and(|t| event.timestamp > t);
+        if after_exit
+            && event.source_entity.log_id == local_player_id
+            && event.details.dmg_amount > 0
+            && event.source_entity.log_id != event.target_entity.log_id
+            && self.is_training_dummy_fight()
+        {
+            self.grace_damage_end = Some(event.timestamp);
+            for source_id in std::mem::take(&mut self.grace_actions) {
+                self.accumulated_data.entry(source_id).or_default().actions += 1;
+            }
+        } else if after_exit && event.effect.effect_id == effect_id::ABILITYACTIVATE && self.is_training_dummy_fight() {
+            self.grace_actions.push(event.source_entity.log_id);
+        }
+
         let is_defense = matches!(
             defense_type,
             defense_type::MISS
@@ -1731,6 +1770,8 @@ impl CombatEncounter {
                 let name = self.get_entity_name(*id)?;
                 let entity_type = self.get_entity_type(*id)?;
 
+                // Landed hits only. Parsely counts misses/dodges as hits (crits / attempts),
+                // so its crit % is lower for off-hand classes, whose off-hand stays under 100% accuracy.
                 let damage_crit_pct = if acc.damage_hit_count > 0 {
                     (acc.damage_crit_count as f32 / acc.damage_hit_count as f32) * 100.0
                 } else {

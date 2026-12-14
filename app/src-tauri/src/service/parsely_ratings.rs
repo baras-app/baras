@@ -473,9 +473,21 @@ impl ServiceHandle {
         let table = self.shared.parsely_ratings.get(path).await?;
         let slug = disc_slug(discipline);
         let rate = |t: &Thresholds, v: f32| percentile(t, &slug, v);
+        // TEMPORARY: Parsely's crit % counts off-hand misses/dodges as hits, ours
+        // counts landed hits only, so dual-wield crit percentiles would be inflated.
+        // 0 = not shown.
+        use baras_core::game_data::Class;
+        let dual_wield = matches!(
+            discipline.class(),
+            Class::Mercenary | Class::Gunslinger | Class::Marauder | Class::Sentinel
+        );
         Some(DummyPercentiles {
             dps: rate(&table.dps, parse.dps as f32),
-            crit: rate(&table.crit_percent, parse.crit_pct),
+            crit: if dual_wield {
+                0
+            } else {
+                rate(&table.crit_percent, parse.crit_pct)
+            },
             crit_damage: rate(&table.crit_damage_percent, parse.crit_damage_pct),
             apm: rate(&table.apm, parse.apm),
             ttk: percentile(&table.ttk, "all", parse.duration_secs as f32),
@@ -516,8 +528,12 @@ impl ServiceHandle {
                 .collect();
             area_paths.sort_unstable();
             area_paths.dedup();
-            let rated_challenges: Vec<ChallengeSummary> =
-                summary.challenges.iter().filter(|c| c.parsely.is_some()).cloned().collect();
+            let rated_challenges: Vec<ChallengeSummary> = summary
+                .challenges
+                .iter()
+                .filter(|c| c.parsely.is_some())
+                .cloned()
+                .collect();
             (
                 summary.parsely_rating.clone(),
                 area_paths,
@@ -542,7 +558,11 @@ impl ServiceHandle {
             tokio::spawn(async move { shared.parsely_ratings.load_set(area_paths).await });
         }
         let table = |path: String| async move {
-            if local_only { cache.local(&path) } else { cache.get(&path).await }
+            if local_only {
+                cache.local(&path)
+            } else {
+                cache.get(&path).await
+            }
         };
 
         let disciplines: HashMap<String, Discipline> = players
