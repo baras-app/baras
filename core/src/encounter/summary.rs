@@ -68,6 +68,9 @@ pub struct EncounterSummary {
     /// ISO 8601 formatted end time (or None if unknown)
     pub end_time: Option<String>,
     pub duration_seconds: i64,
+    /// Same span to the millisecond (0 in summaries saved before it existed)
+    #[serde(default)]
+    pub duration_ms: i64,
     pub success: bool,
     /// Arena round outcome inferred from faction deaths (None for non-arena encounters)
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -757,6 +760,7 @@ pub fn create_encounter_summary(
             .effective_end_time()
             .map(|t| t.format("%Y-%m-%dT%H:%M:%S").to_string()),
         duration_seconds,
+        duration_ms: encounter.duration_ms(None).unwrap_or(0),
         success,
         // Arena rounds surface a tri-state outcome; no team wipe = unknown
         pvp_outcome: (pvp_area_kind(area_id_for_classification) == Some(PvpAreaKind::Arena))

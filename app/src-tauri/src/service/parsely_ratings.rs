@@ -490,7 +490,7 @@ impl ServiceHandle {
             },
             crit_damage: rate(&table.crit_damage_percent, parse.crit_damage_pct),
             apm: rate(&table.apm, parse.apm),
-            ttk: percentile(&table.ttk, "all", parse.duration_secs as f32),
+            ttk: percentile(&table.ttk, "all", parse.duration_secs),
             count: rating_key(&table.dps, &slug).map_or(0, |key| table.meta.count(key)),
             source: table.source(),
         })
