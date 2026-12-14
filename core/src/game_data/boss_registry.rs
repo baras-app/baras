@@ -59,4 +59,3 @@ pub fn clear_boss_registry() {
 pub fn lookup_registered_name(npc_id: i64) -> Option<String> {
     HP_OVERLAY_REGISTRY.read().ok().and_then(|r| r.get(&npc_id).cloned())
 }
-

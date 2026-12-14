@@ -168,7 +168,10 @@ mod tests {
         // Partly absorbed still landed
         assert_eq!(hit(5000, 1200, 0).trigger_defense_type(), 0);
         // An avoidance keeps its own result
-        assert_eq!(hit(0, 0, defense_type::SHIELD).trigger_defense_type(), defense_type::SHIELD);
+        assert_eq!(
+            hit(0, 0, defense_type::SHIELD).trigger_defense_type(),
+            defense_type::SHIELD
+        );
         assert_eq!(hit(4000, 0, 0).trigger_defense_type(), 0);
     }
 }

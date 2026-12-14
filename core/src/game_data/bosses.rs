@@ -198,7 +198,10 @@ impl Difficulty {
     pub fn is_top_tier_of(&self, tiers: &[String]) -> bool {
         const ORDER: [&str; 3] = ["story", "veteran", "master"];
         let rank = |t: &str| ORDER.iter().position(|o| t.eq_ignore_ascii_case(o));
-        let top = tiers.iter().filter_map(|t| rank(t.split('_').next().unwrap_or(t))).max();
+        let top = tiers
+            .iter()
+            .filter_map(|t| rank(t.split('_').next().unwrap_or(t)))
+            .max();
         rank(self.config_key()) == Some(top.unwrap_or(ORDER.len() - 1))
     }
 }
@@ -232,7 +235,11 @@ pub fn is_boss(entity_id: i64) -> bool {
 }
 
 fn boss_by_precedence(defined: Option<bool>, definitions_loaded: bool, hardcoded: bool) -> bool {
-    if definitions_loaded { defined.unwrap_or(false) } else { hardcoded }
+    if definitions_loaded {
+        defined.unwrap_or(false)
+    } else {
+        hardcoded
+    }
 }
 
 /// Get all boss IDs for a specific operation and boss name

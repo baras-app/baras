@@ -175,7 +175,11 @@ mod tests {
     fn unknown_discipline_and_zero_value_are_unrated() {
         let c = challenge(
             "Damage",
-            vec![player("Nobody", Some(95.0)), player("Idle", Some(0.0)), player("NoRate", None)],
+            vec![
+                player("Nobody", Some(95.0)),
+                player("Idle", Some(0.0)),
+                player("NoRate", None),
+            ],
             0,
         );
         let r = rate_challenge(&c, &darkness(&["Idle", "NoRate"]), Some(&table()), None);
@@ -216,7 +220,10 @@ mod tests {
         let c = challenge("Damage", vec![], 2);
         assert_eq!(
             table_paths(&c),
-            Some(("challenge/pursuit-droid".into(), Some("challenge/pursuit-droid-total".into())))
+            Some((
+                "challenge/pursuit-droid".into(),
+                Some("challenge/pursuit-droid-total".into())
+            ))
         );
         let single = challenge("Damage", vec![], 0);
         assert_eq!(table_paths(&single), Some(("challenge/pursuit-droid".into(), None)));
@@ -239,9 +246,6 @@ mod tests {
         };
         assert!(is_rated(&kill));
         assert!(!is_rated(&EncounterSummary::default()));
-        assert!(!is_rated(&EncounterSummary {
-            partial: true,
-            ..kill
-        }));
+        assert!(!is_rated(&EncounterSummary { partial: true, ..kill }));
     }
 }

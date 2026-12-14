@@ -54,7 +54,14 @@ pub(super) fn ChallengeCard(
         ratings: ratings.as_ref().map(|r| &r.total).filter(|r| !r.is_empty()),
     };
     if count == 0 {
-        return card(&challenge, total(challenge.name.clone()), &player_icons, eu, copy(None), &note);
+        return card(
+            &challenge,
+            total(challenge.name.clone()),
+            &player_icons,
+            eu,
+            copy(None),
+            &note,
+        );
     }
 
     let i = view().min(count - 1);
@@ -65,7 +72,10 @@ pub(super) fn ChallengeCard(
         per_second: o.per_second,
         duration_secs: o.duration_secs,
         by_player: &o.by_player,
-        ratings: ratings.as_ref().and_then(|r| r.windows.get(i)).filter(|r| !r.is_empty()),
+        ratings: ratings
+            .as_ref()
+            .and_then(|r| r.windows.get(i))
+            .filter(|r| !r.is_empty()),
     };
     let nav = rsx! {
         span { class: "challenge-occ-nav",
