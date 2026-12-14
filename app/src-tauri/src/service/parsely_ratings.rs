@@ -432,6 +432,11 @@ impl ServiceHandle {
     }
 
     async fn ttk_rating(&self, path: &str, duration: i64) -> Option<TtkRating> {
+        // TEMPORARY: dummy kill times are rated against every discipline at once
+        // (see `dummy_percentiles`), so dummy kills get no kill time rating
+        if path == baras_core::encounter::summary::DUMMY_RATING_PATH {
+            return None;
+        }
         let table = self.shared.parsely_ratings.get(path).await?;
         let pct = percentile(&table.ttk, "all", duration as f32);
         // `_meta` counts player parses, one per player per kill; the
@@ -490,7 +495,11 @@ impl ServiceHandle {
             },
             crit_damage: rate(&table.crit_damage_percent, parse.crit_damage_pct),
             apm: rate(&table.apm, parse.apm),
-            ttk: percentile(&table.ttk, "all", parse.duration_secs),
+            // TEMPORARY: Parsely's dummy TTK table is one "all" bucket across every
+            // discipline, so the percentile misleads for any single discipline.
+            // Bring it back (rated by `slug`) once Parsely splits TTK by discipline.
+            // 0 = not shown.
+            ttk: 0,
             count: rating_key(&table.dps, &slug).map_or(0, |key| table.meta.count(key)),
             source: table.source(),
         })

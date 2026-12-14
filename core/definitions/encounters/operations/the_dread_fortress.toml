@@ -1588,13 +1588,13 @@ metric = "damage"
 conditions = [
   { type = "counter", counter_id = "brontes_burn_armed", operator = "eq", value = 1 },
   { type = "counter", counter_id = "brontes_burn_hit", operator = "eq", value = 1 },
-  { type = "target", match = { selector = ["Dread Master Brontes", "Burn Hand"] } },
 ]
 color = [100, 210, 237, 255]
 
 [[boss.challenges]]
 id = "brontes_burn_heals"
 name = "Burn Heals Total"
+parsely = "brontes"
 metric = "healing"
 columns = "total_per_second"
 conditions = [
