@@ -15,6 +15,7 @@ fn main() {
     generate_alacrity_buffs_map(&out_dir);
     generate_channel_times_map(&out_dir);
     generate_internal_names_map(&out_dir);
+    generate_model_ability_names(&out_dir);
     generate_discipline_abilities_map(&out_dir);
     generate_interrupt_abilities_set(&out_dir);
     generate_long_cooldown_set(&out_dir);
@@ -316,6 +317,48 @@ fn generate_internal_names_map(out_dir: &str) {
     writeln!(
         file,
         "static INTERNAL_NAMES: phf::Map<i64, &str> = {};",
+        builder.build()
+    )
+    .unwrap();
+}
+
+/// Display names of the abilities in the bundled boss models (the boss priority board's rows), only
+/// those: the full ability list would add every NPC in the game to the binary
+fn generate_model_ability_names(out_dir: &str) {
+    let mut ids = BTreeSet::new();
+    let mut dirs = vec![Path::new("definitions/encounters").to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        println!("cargo:rerun-if-changed={}", dir.display());
+        for entry in fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else if path.to_string_lossy().ends_with(".model.json") {
+                let text = fs::read_to_string(&path).unwrap_or_default();
+                for part in text.split("\"id\":").skip(1) {
+                    let digits: String = part.trim_start().chars().take_while(char::is_ascii_digit).collect();
+                    if let Ok(id) = digits.parse::<i64>() {
+                        ids.insert(id);
+                    }
+                }
+            }
+        }
+    }
+    let mut builder = phf_codegen::Map::new();
+    let mut seen = BTreeSet::new();
+    for f in ability_rows() {
+        if let Ok(id) = f[1].trim().parse::<i64>()
+            && ids.contains(&id)
+            && !f[2].trim().is_empty()
+            && seen.insert(id)
+        {
+            builder.entry(id, format!("{:?}", f[2].trim()));
+        }
+    }
+    let mut file = BufWriter::new(fs::File::create(Path::new(out_dir).join("model_ability_names.rs")).unwrap());
+    writeln!(
+        file,
+        "static MODEL_ABILITY_NAMES: phf::Map<i64, &str> = {};",
         builder.build()
     )
     .unwrap();

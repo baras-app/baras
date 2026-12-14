@@ -1,6 +1,6 @@
 //! Challenge card: one challenge window, one row per player.
 
-use super::draw::{Canvas, FOOTER_H, MUTED, PAD, ROW_RULE, RULE, TEXT};
+use super::draw::{BADGE_W, Canvas, FOOTER_H, MUTED, PAD, ROW_RULE, RULE, TEXT};
 use super::{CardImage, ChallengeCard};
 use crate::class_icons::get_discipline_icon;
 use baras_types::formatting::{format_compact, format_duration, format_pct_f32};
@@ -46,7 +46,10 @@ pub(super) fn render_challenge(card: &ChallengeCard) -> CardImage {
     .into_iter()
     .filter_map(|(shown, label)| shown.then_some(label))
     .collect();
-    let column_right = |i: usize| right - COLUMN_W * i as f32;
+    // Percentile badges take the right edge when anyone is rated
+    let rated = card.players.iter().any(|p| p.pct > 0);
+    let values_right = if rated { right - BADGE_W - 8.0 } else { right };
+    let column_right = |i: usize| values_right - COLUMN_W * i as f32;
     let mut y = HEADER_H;
     canvas.text("PLAYER", PAD, y + 17.0, 11.0, MUTED, true);
     for (i, label) in columns.iter().enumerate() {
@@ -80,6 +83,9 @@ pub(super) fn render_challenge(card: &ChallengeCard) -> CardImage {
                     .unwrap_or_default(),
             };
             canvas.text_right(&value, column_right(i), baseline, 13.0, TEXT, false);
+        }
+        if player.pct > 0 {
+            canvas.badge(player.pct, right - BADGE_W, baseline);
         }
         y += ROW_H;
     }

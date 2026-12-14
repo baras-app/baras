@@ -88,6 +88,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Assembler"
 ids = [2511976047575040, 1628604354002944]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 6: Mentor

@@ -55,6 +55,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Major Alvena"
 ids = [1004464001515520, 2514505783312384]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Sakan Do'nair
@@ -98,6 +99,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Lieutenant Menerus"
 ids = [1005417484255232, 2514501488345088]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 5: Storm Squad
@@ -112,16 +114,19 @@ is_final_boss = true
 name = "Security Chief Massey"
 ids = [957850721452032, 2514535848083456]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Commander Jorland"
 ids = [2514531553116160, 739825296605184]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Medical Officer Alon"
 ids = [2514527258148864, 957597318381568]
 is_boss = true
+is_kill_target = true
 
 # ─── Timers ─────────────────────────────────────────────────────────────────────
 
@@ -164,3 +169,4 @@ difficulties = ["story", "veteran", "master"]
 name = "Chief Engineer Kels"
 ids = [1004111814197248, 2514488603443200]
 is_boss = true
+is_kill_target = true

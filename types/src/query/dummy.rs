@@ -92,7 +92,7 @@ pub struct DummyParse {
     pub crit_pct: f32,
     /// Share of damage dealt by crits, 0-100
     pub crit_damage_pct: f32,
-    pub duration_secs: i64,
+    pub duration_secs: f32,
     /// The dummy died, so the parse can be rated
     pub killed: bool,
     /// None when the parse isn't a kill or the rating table couldn't be had

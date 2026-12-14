@@ -75,6 +75,8 @@ pub struct ChallengePlayer {
     pub value: i64,
     pub per_second: Option<f32>,
     pub percent: f32,
+    /// Parsely percentile; 0 = no badge
+    pub pct: u8,
 }
 
 /// One player's training dummy parse.

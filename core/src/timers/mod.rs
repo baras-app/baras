@@ -18,6 +18,7 @@ use tracing;
 
 mod active;
 mod block_cue;
+mod boss_board;
 mod countdown_turn;
 mod definition;
 mod error;
@@ -41,6 +42,7 @@ mod preference_fields_tests;
 mod shown_tests;
 
 pub use active::{ActiveTimer, TimerKey, TriggerContext};
+pub use boss_board::{BossBoard, BossBoardRow};
 pub use definition::{
     TimerConfig, TimerDefinition, TimerDisplayTarget, TimerTrigger, default_display_targets,
     deserialize_display_targets,

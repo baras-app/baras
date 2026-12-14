@@ -151,6 +151,44 @@ pub struct ReplayTimers {
     /// Offset and zero sounds the timers played
     #[serde(default)]
     pub cues: Vec<ReplayCue>,
+    /// The boss's priority board each time its model changed it
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub board: Vec<ReplayBoard>,
+}
+
+/// A boss ability on the priority board, labeled by the timer that waits on it
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoardAbility {
+    pub name: String,
+    pub icon_ability_id: u64,
+    /// The color of the boss timer cast by this ability, if one is
+    pub color: Option<[u8; 4]>,
+}
+
+/// One row of the priority board, in seconds since the fight's start
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoardRow {
+    pub ability: BoardAbility,
+    /// The boss's AI priority: the highest ready row goes when its current cast ends
+    pub prio: i32,
+    /// When its cooldown ends: fixed at its cast, never moves. None = not usable in this phase
+    pub off_cooldown: Option<f32>,
+    /// When the boss could pick it: also after a lockout (no-casts) window a cast put on
+    pub free: Option<f32>,
+    pub last: Option<f32>,
+}
+
+/// The boss's priority board as it stood from `t` (no rows: gone, the boss is dead)
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ReplayBoard {
+    pub t: f32,
+    /// The ability the boss is casting: (it, start, end of its hold)
+    pub turn: Option<(BoardAbility, f32, f32)>,
+    pub rows: Vec<BoardRow>,
+    /// The next major cast, fixed when the boss started its cast
+    pub next: Option<f32>,
+    /// When the current cast was canceled: the countdown restarted there
+    pub canceled_at: Option<f32>,
 }
 
 /// A timer's sound: `id` is its definition

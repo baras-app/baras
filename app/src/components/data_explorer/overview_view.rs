@@ -376,6 +376,7 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                                            player_icons: player_icons.clone(),
                                                            eu,
                                                            share: shown_encounter().map(|idx| (idx, index)),
+                                                           ratings: percentiles.read().1.challenges.get(&challenge.name).cloned(),
                                                        }
                                                    }
                                                }

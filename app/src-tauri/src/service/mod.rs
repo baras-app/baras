@@ -146,6 +146,8 @@ pub enum OverlayUpdate {
     NotesUpdated(NotesData),
     /// Operation timer update (persistent across encounters)
     OperationTimerUpdated(baras_overlay::OperationTimerData),
+    /// The boss priority board as of this tick
+    BossPriorityUpdated(baras_overlay::BossPriorityData),
     /// Local player activated an ability (ability cast overlay)
     AbilityCast {
         ability_id: u64,

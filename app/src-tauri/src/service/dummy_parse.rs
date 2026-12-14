@@ -32,7 +32,7 @@ impl ServiceHandle {
                 DummyParse {
                     dps: player.dps,
                     apm: player.apm,
-                    duration_secs: summary.duration_seconds,
+                    duration_secs: summary.duration_ms as f32 / 1000.0,
                     killed,
                     ..Default::default()
                 },
@@ -107,7 +107,7 @@ impl ServiceHandle {
             icon,
             subtitle,
             killed: parse.killed,
-            duration_secs: parse.duration_secs,
+            duration_secs: parse.duration_secs as i64,
             dps: parse.dps,
             apm: parse.apm,
             crit_pct: parse.crit_pct,

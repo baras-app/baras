@@ -6,6 +6,7 @@
 mod ability_cast;
 mod alerts;
 mod boss_health;
+mod boss_priority;
 mod challenges;
 mod combat_time;
 mod contents;
@@ -40,6 +41,7 @@ use baras_types::{MAX_LIST_SCALE, MIN_LIST_SCALE};
 use ability_cast::AbilityCastTab;
 use alerts::AlertsTab;
 use boss_health::BossHealthTab;
+use boss_priority::BossPriorityTab;
 use challenges::ChallengesTab;
 use combat_time::CombatTimeTab;
 use contents::{ContentsLine, ContentsTab};
@@ -94,6 +96,7 @@ const OVERLAY_GROUPS: &[(&str, &[(&str, &str)])] = &[
             ("Timers B", "timers_b"),
             ("Challenges", "challenges"),
             ("Notes", "notes"),
+            ("Boss Priority", "boss_priority"),
         ],
     ),
     (
@@ -223,6 +226,7 @@ pub fn SettingsPanel(
                 config.overlay_settings.dot_tracker = new_settings.dot_tracker.clone();
                 config.overlay_settings.notes_overlay = new_settings.notes_overlay.clone();
                 config.overlay_settings.combat_time = new_settings.combat_time.clone();
+                config.overlay_settings.boss_priority = new_settings.boss_priority.clone();
                 config.overlay_settings.operation_timer = new_settings.operation_timer.clone();
                 config.overlay_settings.enemy_frames = new_settings.enemy_frames.clone();
                 config.overlay_settings.pvp_scorecard = new_settings.pvp_scorecard.clone();
@@ -313,6 +317,7 @@ pub fn SettingsPanel(
             "dot_tracker" => rsx! { DotTrackerTab { draft, actions: reset_position } },
             "notes" => rsx! { NotesTab { draft, actions: reset_position } },
             "combat_time" => rsx! { CombatTimeTab { draft, actions: reset_position } },
+            "boss_priority" => rsx! { BossPriorityTab { draft, actions: reset_position } },
             "ability_cast" => rsx! { AbilityCastTab { draft, actions: reset_position } },
             "operation_timer" => rsx! { OperationTimerTab { draft, actions: reset_position } },
             "challenges" => rsx! { ChallengesTab { draft, actions: reset_position } },

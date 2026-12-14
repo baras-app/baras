@@ -10,6 +10,7 @@ area_id = 3367426158755840
 # ═══════════════════════════════════════════════════════════════════════════════
 [[boss]]
 id = "malaphar"
+unexplained_deaths_are_stuck = true
 parsely_slug = "malaphar-the-savage"
 name = "Malaphar the Savage"
 difficulties = ["story", "veteran"]
@@ -162,6 +163,7 @@ value = 10
 # ═══════════════════════════════════════════════════════════════════════════════
 [[boss]]
 id = "sword_squadron"
+unexplained_deaths_are_stuck = true
 parsely_slug = "sword-squadron"
 name = "Sword Squadron"
 difficulties = ["story", "veteran"]
@@ -388,6 +390,7 @@ audio = { enabled = false, file = "mechanic-sounds/RainOfMissiles.mp3" }
 # ═══════════════════════════════════════════════════════════════════════════════
 [[boss]]
 id = "underlurker"
+unexplained_deaths_are_stuck = true
 parsely_slug = "the-underlurker"
 name = "The Underlurker"
 difficulties = ["story", "veteran"]
@@ -510,6 +513,7 @@ audio = { enabled = false, file = "mechanic-sounds/Adds.mp3" }
 # ═══════════════════════════════════════════════════════════════════════════════
 [[boss]]
 id = "revanite_commanders"
+unexplained_deaths_are_stuck = true
 parsely_slug = "revanite-commanders"
 name = "Revanite Commanders"
 difficulties = ["story", "veteran"]
@@ -1384,6 +1388,7 @@ set_value = 1
 [[boss.challenge]]
 id = "rev_core_dps"
 name = "Machine Core Burn"
+parsely = "core"
 metric = "damage"
 
 [[boss.challenge.conditions]]

@@ -6,6 +6,7 @@ use std::sync::Arc;
 use hashbrown::HashMap;
 use serde::Deserialize;
 
+use crate::game_data::Difficulty;
 use crate::timers::TimerError;
 
 /// NPC class id → its model
@@ -30,6 +31,8 @@ pub struct NpcData {
     /// Forward play also covers an ability with a below-X% health test once it passes (Raptus' Nightmare
     /// Spin after the second challenge). Per NPC: Grob'thok's script-paced Lava loses its casts with it
     pub hp_forward: bool,
+    /// Shown on the boss priority board (its AI's pick order); needs `forward`
+    pub board: bool,
     /// NPC class ids whose deaths start this NPC's combat (a script sets it on them when they are all
     /// dead: Ruugar after the bridge crew); its opening delays run from the last of these deaths
     pub start_after: Vec<i64>,
@@ -124,6 +127,57 @@ pub struct AbilityData {
     pub needs_target: bool,
     pub requires: Option<Requires>,
     pub tags: Option<TagGates>,
+    /// Cooldown on each difficulty where the boss's passive tunes it (Kell Dragon's Vomit Pool:
+    /// 10 on master 8, 15 on master 16); `cd` holds on the rest
+    pub cd_tiers: Option<CdTiers>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct CdTiers {
+    pub story_8: Option<f64>,
+    pub story_16: Option<f64>,
+    pub veteran_8: Option<f64>,
+    pub veteran_16: Option<f64>,
+    pub master_8: Option<f64>,
+    pub master_16: Option<f64>,
+}
+
+impl CdTiers {
+    fn get(&self, difficulty: Difficulty) -> Option<f64> {
+        match difficulty {
+            Difficulty::Story8 => self.story_8,
+            Difficulty::Story16 => self.story_16,
+            Difficulty::Veteran8 => self.veteran_8,
+            Difficulty::Veteran16 => self.veteran_16,
+            Difficulty::Master8 => self.master_8,
+            Difficulty::Master16 => self.master_16,
+            Difficulty::Veteran4 | Difficulty::Master4 => None,
+        }
+    }
+}
+
+impl NpcData {
+    /// This model with its cooldowns for `difficulty`; the same model when none is tuned
+    pub fn for_difficulty(self: &Arc<Self>, difficulty: Option<Difficulty>) -> Arc<Self> {
+        let tuned = |a: &AbilityData| {
+            a.cd_tiers
+                .as_ref()
+                .zip(difficulty)
+                .and_then(|(t, d)| t.get(d))
+                .filter(|&cd| cd != a.cd)
+        };
+        if !self.abilities.iter().any(|a| tuned(a).is_some()) {
+            return Arc::clone(self);
+        }
+        let mut data = (**self).clone();
+        for a in &mut data.abilities {
+            if let Some(cd) = tuned(a) {
+                a.cd = cd;
+            }
+        }
+        Arc::new(data)
+    }
 }
 
 impl Default for AbilityData {
@@ -157,6 +211,7 @@ impl Default for AbilityData {
             needs_target: false,
             requires: None,
             tags: None,
+            cd_tiers: None,
         }
     }
 }

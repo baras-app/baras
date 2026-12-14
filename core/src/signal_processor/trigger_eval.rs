@@ -429,7 +429,7 @@ pub fn check_event_trigger(trigger: &Trigger, event: &CombatEvent, filter_ctx: O
     {
         let action_id = event.action.action_id as u64;
         let action_name = crate::context::resolve(event.action.name);
-        if trigger.matches_damage_taken(action_id, Some(action_name), event.details.defense_type_id)
+        if trigger.matches_damage_taken(action_id, Some(action_name), event.details.trigger_defense_type())
             && check_event_filters(trigger, event, filter_ctx)
         {
             return true;

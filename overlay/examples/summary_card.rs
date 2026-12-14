@@ -208,6 +208,7 @@ fn challenge() -> ChallengeCard {
             value: (p.dps * 47.0) as i64,
             per_second: Some(p.dps as f32),
             percent: (p.dps / 1_831.32) as f32,
+            pct: p.dps_pct,
         })
         .collect();
     ChallengeCard {

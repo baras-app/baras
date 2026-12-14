@@ -16,6 +16,7 @@ area_type = "operation"
 
 [[boss]]
 id = "dashroode"
+unexplained_deaths_are_stuck = true
 parsely_slug = "dashroode"
 name = "Dash'Roode"
 difficulties = ["story", "veteran", "master"]
@@ -265,6 +266,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 [[boss]]
 id = "titan6"
+unexplained_deaths_are_stuck = true
 parsely_slug = "titan-6"
 name = "Titan 6"
 difficulties = ["story", "veteran", "master"]
@@ -449,6 +451,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 [[boss]]
 id = "hateful_entity"
+unexplained_deaths_are_stuck = true
 parsely_slug = "hateful-entity"
 name = "Hateful Entity"
 difficulties = ["master"]
@@ -741,6 +744,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 [[boss]]
 id = "operations_chief"
+unexplained_deaths_are_stuck = true
 parsely_slug = "operations-chief"
 name = "Operations Chief"
 difficulties = ["story", "veteran", "master"]
@@ -847,6 +851,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 [[boss]]
 id = "olok"
+unexplained_deaths_are_stuck = true
 parsely_slug = "olok-the-shadow"
 name = "Olok the Shadow"
 difficulties = ["story", "veteran", "master"]
@@ -1006,6 +1011,7 @@ timer_id = "olok_wave_4"
 
 [[boss]]
 id = "cartel_warlords"
+unexplained_deaths_are_stuck = true
 parsely_slug = "cartel-warlords"
 name = "Cartel Warlords"
 difficulties = ["story", "veteran", "master"]
@@ -1015,7 +1021,7 @@ map_pages = [
 
 [[boss.entities]]
 name = "Horic"
-ids = [3054400352288768, 3032770896986112]
+ids = [3054400352288768]
 is_boss = true
 is_kill_target = true
 
@@ -1030,7 +1036,7 @@ difficulties = ["master"]
 
 [[boss.entities]]
 name = "Garr"
-ids = [3032753717116928, 3054408942223360]
+ids = [3054408942223360]
 is_boss = true
 is_kill_target = true
 
@@ -1048,7 +1054,6 @@ name = "Tuchuk"
 ids = [
   3156899746807808,
   3156904041775104,
-  3032779486920704,
   3156895451840512,
   3054413237190656,
 ]
@@ -1066,7 +1071,7 @@ difficulties = ["master"]
 
 [[boss.entities]]
 name = "Sunder"
-ids = [3054404647256064, 3032766602018816]
+ids = [3054404647256064]
 is_boss = true
 is_kill_target = true
 
@@ -1268,6 +1273,7 @@ difficulties = ["veteran", "master"]
 
 [[boss]]
 id = "Styrak_k"
+unexplained_deaths_are_stuck = true
 parsely_slug = "dread-master-styrak"
 name = "Dread Master Styrak"
 difficulties = ["story", "veteran", "master"]
@@ -1302,7 +1308,8 @@ difficulties = ["veteran", "master"]
 [[boss.entities]]
 name = "Chained Manifestation"
 ids = [3147154466013184]
-is_boss = true
+is_boss = false
+show_on_hp_overlay = true
 triggers_encounter = false
 is_kill_target = false
 
@@ -2491,6 +2498,7 @@ value = 2
 [[boss.challenges]]
 id = "Styrak_k_chained_dps"
 name = "Chained DPS"
+parsely = "manifestation"
 metric = "damage"
 enabled = true
 per_occurrence = true

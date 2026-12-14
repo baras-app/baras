@@ -119,6 +119,13 @@ pub(super) fn ChallengeEditForm(
                             checked: draft().personal_best,
                             on_change: move |v| draft.write().personal_best = v,
                         }
+                        TextField {
+                            label: "Parsely Challenge",
+                            help: "Challenge name on parsely.io (e.g. pursuit-droid). Rates each player against Parsely's percentiles for it.",
+                            value: draft().parsely.unwrap_or_default(),
+                            placeholder: "(none)",
+                            on_input: move |v: String| draft.write().parsely = (!v.is_empty()).then_some(v),
+                        }
                         NoteField { value: draft().description, on_input: move |v| draft.write().description = v }
                     }
                     FormCard { icon: "fa-display", title: "Display",

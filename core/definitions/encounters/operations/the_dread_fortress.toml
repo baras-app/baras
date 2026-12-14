@@ -19,6 +19,7 @@ lingering = [3270364192833536, 3272541741252608]
 
 [[boss]]
 id = "nefra"
+unexplained_deaths_are_stuck = true
 parsely_slug = "nefra"
 name = "Nefra, Who Bars The Way"
 difficulties = ["story", "veteran", "master"]
@@ -294,6 +295,7 @@ file = "mechanic-sounds/Enrage.mp3"
 
 [[boss]]
 id = "draxus"
+unexplained_deaths_are_stuck = true
 parsely_slug = "gate-commander-draxus"
 name = "Gate Commander Draxus"
 difficulties = ["story", "veteran", "master"]
@@ -746,6 +748,7 @@ difficulties = ["veteran"]
 
 [[boss]]
 id = "grobthok"
+unexplained_deaths_are_stuck = true
 parsely_slug = "grobthok"
 name = "Grob'thok, Who Feeds The Forge"
 difficulties = ["story", "veteran", "master"]
@@ -934,6 +937,7 @@ file = "mechanic-sounds/Enrage.mp3"
 
 [[boss]]
 id = "corruptor_zero"
+unexplained_deaths_are_stuck = true
 parsely_slug = "corruptor-zero"
 name = "Corruptor Zero"
 difficulties = ["story", "veteran", "master"]
@@ -1384,6 +1388,7 @@ file = "mechanic-sounds/Mine.mp3"
 
 [[boss]]
 id = "brontes"
+unexplained_deaths_are_stuck = true
 parsely_slug = "dread-master-brontes"
 name = "Dread Master Brontes"
 difficulties = ["story", "veteran", "master"]
@@ -1457,7 +1462,9 @@ is_boss = false
 [[boss.entities]]
 name = "Burn Hand"
 ids = [3314013945462784, 3314958838267904]
-is_boss = false
+is_boss = true
+show_on_hp_overlay = false
+triggers_encounter = false
 
 [[boss.entities]]
 name = "Droids"
@@ -1576,6 +1583,7 @@ set_value = 1
 [[boss.challenges]]
 id = "brontes_burn"
 name = "Brontes Burn"
+parsely = "brontes"
 metric = "damage"
 conditions = [
   { type = "counter", counter_id = "brontes_burn_armed", operator = "eq", value = 1 },
@@ -1586,6 +1594,7 @@ color = [100, 210, 237, 255]
 [[boss.challenges]]
 id = "brontes_burn_heals"
 name = "Burn Heals Total"
+parsely = "brontes"
 metric = "healing"
 columns = "total_per_second"
 conditions = [

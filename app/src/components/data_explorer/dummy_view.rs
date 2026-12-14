@@ -141,7 +141,8 @@ pub(super) fn DummyParseView(
     let pcts = parse.percentiles.as_ref();
     let source_info = pcts.map(|p| p.source.clone()).unwrap_or_default();
     let count = pcts.map_or(0, |p| p.count);
-    let dec = |v: f32| formatting::format_decimal(v, 1, eu);
+    let dec = |v: f32| formatting::format_decimal(v, 2, eu);
+    let dps = formatting::format_thousands_eu(&formatting::format_thousands(parse.dps as i32), eu);
     let secs = |v: f32| format!("{} s", formatting::format_decimal(v, 3, eu));
     let gcd = &parse.gcd;
 
@@ -199,11 +200,11 @@ pub(super) fn DummyParseView(
                 span { class: "text-muted", " {player.discipline}" }
             }
             div { class: "history-cards",
-                StatCard { label: "DPS", value: formatting::format_compact(parse.dps, eu), pct: pcts.map(|p| p.dps), source: source_info.clone(), count }
+                StatCard { label: "DPS", value: dps, pct: pcts.map(|p| p.dps), source: source_info.clone(), count }
                 StatCard { label: "Crit Rate", value: format!("{} %", dec(parse.crit_pct)), pct: pcts.map(|p| p.crit), source: source_info.clone(), count }
                 StatCard { label: "Crit Dmg", value: format!("{} %", dec(parse.crit_damage_pct)), pct: pcts.map(|p| p.crit_damage), source: source_info.clone(), count }
                 StatCard { label: "APM", value: dec(parse.apm), pct: pcts.map(|p| p.apm), source: source_info.clone(), count }
-                StatCard { label: "TTK", value: formatting::format_duration(parse.duration_secs), pct: pcts.map(|p| p.ttk), source: source_info.clone(), count: source_info.total }
+                StatCard { label: "TTK", value: formatting::format_duration_ms(parse.duration_secs), pct: pcts.map(|p| p.ttk), source: source_info.clone(), count: source_info.total }
             }
             if !parse.killed {
                 p { class: "overview-ratings-note", "Only parses that kill the dummy are rated on Parsely." }

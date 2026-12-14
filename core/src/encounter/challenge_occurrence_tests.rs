@@ -29,6 +29,7 @@ fn def(conditions: Vec<ChallengeCondition>, per_occurrence: bool) -> ChallengeDe
         difficulties: vec![],
         per_occurrence,
         personal_best: true,
+        parsely: None,
     }
 }
 

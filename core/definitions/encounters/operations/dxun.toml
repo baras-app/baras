@@ -28,6 +28,7 @@ position = [
 
 [[boss]]
 id = "red"
+unexplained_deaths_are_stuck = true
 parsely_slug = "the-pack-leader"
 name = "Red"
 difficulties = ["story", "veteran", "master"]
@@ -217,6 +218,7 @@ name = "Czerka Pursuit Droid"
 ids = [4389417921806336]
 is_boss = true
 triggers_encounter = true
+pushes_at = 90.0
 
 [[boss.entities]]
 name = "Czerka Warden Droid"
@@ -237,6 +239,14 @@ target = "any_player"
 selector = ["Czerka Pursuit Droid"]
 
 [boss.phases.end_trigger]
+type = "any_of"
+
+[[boss.phases.end_trigger.conditions]]
+type = "boss_hp_below"
+hp_percent = 90.0
+selector = ["Czerka Pursuit Droid"]
+
+[[boss.phases.end_trigger.conditions]]
 type = "ability_cast"
 abilities = [4389426511740928]
 source = "boss"
@@ -259,6 +269,7 @@ phase_id = "holding_pens_pursuit_droid"
 [[boss.challenge]]
 id = "holding_pens_pursuit_dps"
 name = "Pursuit Droid DPS"
+parsely = "pursuit-droid"
 metric = "damage"               # See metrics below
 enabled = true
 per_occurrence = true
@@ -1097,6 +1108,39 @@ color = [200, 0, 0, 255]
 icon_ability_id = 4381085685252096
 difficulties = ["master"]
 
+[[boss.counters]]
+id = "trandos_hunter_engaged"
+name = "Ultimate Hunter Engaged"
+set_value = 1
+
+[boss.counters.increment_on]
+type = "any_of"
+
+[[boss.counters.increment_on.conditions]]
+type = "damage_taken"
+target = { selector = [4381150109761536] }
+
+[[boss.counters.increment_on.conditions]]
+type = "damage_dealt"
+source = { selector = [4381150109761536] }
+
+[[boss.challenges]]
+id = "trandos_ultimate_hunter_dps"
+name = "Ultimate Hunter"
+parsely = "ultimate-hunter"
+metric = "damage"
+columns = "total_per_second"
+difficulties = ["master"]
+
+[[boss.challenges.conditions]]
+type = "counter"
+counter_id = "trandos_hunter_engaged"
+operator = "eq"
+value = 1
+
+[[boss.challenges.conditions]]
+type = "target"
+match = { selector = [4381150109761536] }
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Huntmaster
@@ -1500,6 +1544,66 @@ is_boss = false
 show_on_hp_overlay = false
 is_kill_target = false
 
+[[boss.timer]]
+id = "apex_volt_barrier_seen"
+name = "[Hidden] Voltinator Barrier"
+duration_secs = 20.0
+can_be_refreshed = false
+display_targets = []
+
+[boss.timer.trigger]
+type = "damage_taken"
+target = { selector = ["Apex Vanguard"] }
+mitigation = ["absorbed"]
+
+[[boss.counters]]
+id = "apex_volt_landed"
+name = "Hits Landed On Apex"
+
+[boss.counters.increment_on]
+type = "damage_taken"
+target = { selector = ["Apex Vanguard"] }
+mitigation = ["hit"]
+
+[boss.counters.reset_on]
+type = "any_of"
+
+[[boss.counters.reset_on.conditions]]
+type = "damage_taken"
+target = { selector = ["Apex Vanguard"] }
+mitigation = ["absorbed"]
+
+[[boss.counters.reset_on.conditions]]
+type = "timer_started"
+timer_id = "apex_volt_barrier_seen"
+
+[[boss.counters.reset_on.conditions]]
+type = "combat_end"
+
+[[boss.counters]]
+id = "apex_volt_barrier_up"
+name = "Voltinator Barrier Up"
+set_value = 1
+
+[boss.counters.increment_on]
+type = "timer_started"
+timer_id = "apex_volt_barrier_seen"
+
+[boss.counters.reset_on]
+type = "any_of"
+
+[[boss.counters.reset_on.conditions]]
+type = "counter_reaches"
+counter_id = "apex_volt_landed"
+value = 3
+
+[[boss.counters.reset_on.conditions]]
+type = "timer_expires"
+timer_id = "apex_volt_barrier_seen"
+
+[[boss.counters.reset_on.conditions]]
+type = "combat_end"
+
 [[boss.counters]]
 id = "apex_voltinator_active"
 name = "Voltinator Active"
@@ -1558,6 +1662,7 @@ abilities = [4308741256118272]
 [[boss.challenges]]
 id = "apex_volt_dmg"
 name = "Voltinator Damage"
+parsely = "voltinator"
 metric = "damage_absorbed"
 enabled = true
 per_occurrence = true
@@ -1570,7 +1675,7 @@ match = "boss"
 
 [[boss.challenges.conditions]]
 type = "counter"
-counter_id = "apex_voltinator_active"
+counter_id = "apex_volt_barrier_up"
 operator = "eq"
 value = 1
 

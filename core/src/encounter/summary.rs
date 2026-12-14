@@ -42,6 +42,9 @@ pub struct ChallengeSummary {
     pub occurrences: Vec<ChallengeOccurrenceSummary>,
     #[serde(default = "crate::serde_defaults::default_true")]
     pub personal_best: bool,
+    /// Challenge slug on parsely.io, from the definition
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parsely: Option<String>,
 }
 
 /// Per-player contribution to a challenge
@@ -65,6 +68,9 @@ pub struct EncounterSummary {
     /// ISO 8601 formatted end time (or None if unknown)
     pub end_time: Option<String>,
     pub duration_seconds: i64,
+    /// Same span to the millisecond (0 in summaries saved before it existed)
+    #[serde(default)]
+    pub duration_ms: i64,
     pub success: bool,
     /// Arena round outcome inferred from faction deaths (None for non-arena encounters)
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -136,6 +142,9 @@ pub struct EncounterSummary {
     /// Distinct players seen in combat
     #[serde(default)]
     pub raid_size: u8,
+    /// The boss definition's `unexplained_deaths_are_stuck`, kept with the pull
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
+    pub unexplained_deaths_are_stuck: bool,
     #[serde(default)]
     pub end_reason: PullEnd,
     /// Combat never exited before the log ended (truncated / still writing)
@@ -517,8 +526,11 @@ pub fn create_encounter_summary(
         .and_then(|def| def.parsely_slug.as_deref())
         .zip(Difficulty::from_difficulty_id(difficulty_id_for_classification))
         .map(|(slug, d)| d.parsely_rating_path(slug))
-        // Dummy parses share one table whatever area the dummy stands in
-        .or_else(|| (encounter_type == PhaseType::DummyParse).then(|| DUMMY_RATING_PATH.to_string()));
+        // Operations dummy parses share one table whatever area the dummy stands in
+        .or_else(|| {
+            (encounter_type == PhaseType::DummyParse && training_dummies(encounter).next().is_some())
+                .then(|| DUMMY_RATING_PATH.to_string())
+        });
 
     // Get boss name: prefer active definition, fall back to detected boss NPC
     // This allows non-boss trigger entities to classify the encounter
@@ -619,8 +631,13 @@ pub fn create_encounter_summary(
         .collect();
     npc_names.sort();
 
-    // Build challenge summaries from the encounter's tracker
+    // Build challenge summaries from the encounter's tracker. Parsely rates a
+    // challenge on the boss's top tier only: lower tiers keep it unrated.
     let challenge_defs = encounter.challenge_tracker.definitions();
+    let top_tier = encounter
+        .active_boss_definition()
+        .zip(Difficulty::from_difficulty_id(difficulty_id_for_classification))
+        .is_some_and(|(def, d)| d.is_top_tier_of(&def.difficulties));
     let challenges: Vec<ChallengeSummary> = encounter
         .challenge_tracker
         .snapshot()
@@ -642,6 +659,7 @@ pub fn create_encounter_summary(
                     .map(|d| format!("{:?}", d.metric))
                     .unwrap_or_else(|| format!("{:?}", val.columns)),
                 personal_best: def.is_none_or(|d| d.personal_best),
+                parsely: def.and_then(|d| d.parsely.clone()).filter(|_| top_tier),
                 total_value: val.value,
                 event_count: val.event_count,
                 duration_secs: challenge_duration,
@@ -742,6 +760,7 @@ pub fn create_encounter_summary(
             .effective_end_time()
             .map(|t| t.format("%Y-%m-%dT%H:%M:%S").to_string()),
         duration_seconds,
+        duration_ms: encounter.duration_ms(None).unwrap_or(0),
         success,
         // Arena rounds surface a tri-state outcome; no team wipe = unknown
         pvp_outcome: (pvp_area_kind(area_id_for_classification) == Some(PvpAreaKind::Arena))
@@ -756,6 +775,9 @@ pub fn create_encounter_summary(
         difficulty,
         boss_name,
         raid_size: player_metrics.len() as u8,
+        unexplained_deaths_are_stuck: encounter
+            .active_boss_definition()
+            .is_some_and(|d| d.unexplained_deaths_are_stuck),
         player_metrics,
         is_phase_start,
         instance_entered: instance_entered.map(str::to_string),

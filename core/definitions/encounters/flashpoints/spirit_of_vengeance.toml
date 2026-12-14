@@ -20,6 +20,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Gorga Brak"
 ids = [4419697441243136]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Bask Sunn
@@ -33,6 +34,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Bask Sunn"
 ids = [4419710326145024]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: Troya Ajak
@@ -46,6 +48,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Troya Ajak"
 ids = [4419714621112320]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Heta Kol
@@ -80,3 +83,4 @@ difficulties = ["story", "veteran", "master"]
 name = "Goldie"
 ids = [4434373344493568]
 is_boss = true
+is_kill_target = true

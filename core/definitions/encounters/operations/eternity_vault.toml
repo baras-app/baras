@@ -15,6 +15,7 @@ id = 833571547775670
 
 [[boss]]
 id = "xrr3"
+unexplained_deaths_are_stuck = true
 parsely_slug = "annihilation-droid"
 name = "Annihilation Droid XRR-3"
 difficulties = ["story", "veteran"]
@@ -165,6 +166,7 @@ icon_ability_id = 2508436994523136
 
 [[boss]]
 id = "gharj"
+unexplained_deaths_are_stuck = true
 parsely_slug = "gharj"
 name = "Gharj"
 difficulties = ["story", "veteran"]
@@ -178,7 +180,6 @@ ids = [
   2034534598049792,
   1783772932472832,
   2034526008115200,
-  3725089560330240,
   2016946706972672,
 ]
 is_boss = true
@@ -282,6 +283,7 @@ icon_ability_id = 2508411224719360
 
 [[boss]]
 id = "pylons"
+unexplained_deaths_are_stuck = true
 name = "Pylons"
 difficulties = ["story", "veteran"]
 # Completing the pylons teleports the raid to the door and spawns a loot vault that
@@ -348,6 +350,7 @@ color = [255, 50, 50, 255]
 
 [[boss]]
 id = "infernal_council"
+unexplained_deaths_are_stuck = true
 parsely_slug = "infernal-council"
 name = "Infernal Council"
 difficulties = ["story", "veteran"]
@@ -394,6 +397,7 @@ is_kill_target = true
 
 [[boss]]
 id = "soa"
+unexplained_deaths_are_stuck = true
 parsely_slug = "soa"
 name = "Soa"
 difficulties = ["story", "veteran"]

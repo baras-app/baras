@@ -12,6 +12,7 @@ use baras_types::{OverviewColumn, RatingPercentiles, UiSessionState, formatting}
 use crate::api::{PlayerDeath, RaidOverviewRow};
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::overview_columns::{ColumnDef, OverviewColumnMenu, column};
+use baras_types::StuckVerdict;
 
 #[derive(Props, Clone, PartialEq)]
 pub struct OverviewTableProps {
@@ -263,8 +264,20 @@ fn death_cell(deaths: Vec<PlayerDeath>, on_click: EventHandler<PlayerDeath>) -> 
     } else {
         format!("\u{00D7}{}", deaths.len())
     };
+    let tooltip: Vec<String> = deaths
+        .iter()
+        .zip(&times)
+        .map(|(d, t)| match d.stuck {
+            Some(StuckVerdict::Likely) => format!("{t} (likely /stuck)"),
+            Some(StuckVerdict::ByElimination) => format!("{t} (/stuck)"),
+            None => t.clone(),
+        })
+        .collect();
+    // Faded only when every death in the cell is a /stuck
     let class = if deaths.iter().any(|d| d.local_kill) {
         "death-col local-kill"
+    } else if deaths.iter().all(|d| d.stuck.is_some()) {
+        "death-col likely-stuck"
     } else {
         "death-col"
     };
@@ -272,7 +285,7 @@ fn death_cell(deaths: Vec<PlayerDeath>, on_click: EventHandler<PlayerDeath>) -> 
         td { class: "{class}",
             button {
                 class: "death-badge",
-                title: "{times.join(\" · \")}\nClick for death recap",
+                title: "{tooltip.join(\" · \")}\nClick for death recap",
                 onclick: move |_| on_click.call(first.clone()),
                 i { class: "fa-solid fa-skull" }
                 "{label}"

@@ -29,13 +29,15 @@ map_pages = [
 [[boss.entities]]
 name = "Inferno Enforcer"
 ids = [4480200645541888]
-is_boss = true
+is_boss = false
+show_on_hp_overlay = true
 triggers_encounter = false
 
 [[boss.entities]]
 name = "Overload Enforcer"
 ids = [4480196350574592]
-is_boss = true
+is_boss = false
+show_on_hp_overlay = true
 triggers_encounter = false
 
 [[boss.entities]]
@@ -118,9 +120,13 @@ increment_on = { type = "phase_entered", phase_id = "ip_bombs" }
 [[boss.challenges]]
 id = "ip_cpt_burn"
 name = "Burn"
+parsely = "ip-cpt"
 metric = "damage"
 columns = "total_per_second"
-conditions = [{ type = "phase", phase_ids = ["burn"] }]
+conditions = [
+  { type = "phase", phase_ids = ["burn"] },
+  { type = "target", match = { selector = ["IP-CPT"] } },
+]
 
 [[boss.challenges]]
 id = "ip_cpt_big_grenade"
@@ -1388,7 +1394,9 @@ total = 600000
 [[boss.entities]]
 name = "Watchdog"
 ids = [4488524292161536]
-is_boss = true
+is_boss = false
+show_on_hp_overlay = true
+triggers_encounter = true
 pushes_at = 0.1
 
 [[boss.entities]]
@@ -1463,6 +1471,7 @@ target = "local_player"
 [[boss.challenges]]
 id = "dominique_burn"
 name = "Burn"
+parsely = "lady-dominique"
 description = "Starts when Lady Dominique drops below 25% HP. Parsely starts on her Unify cast about one GCD later."
 metric = "damage"
 columns = "total_per_second"

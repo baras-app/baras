@@ -111,7 +111,7 @@ fn timeline_option(parse: &DummyParse, selected: Option<usize>, eu: bool) -> Val
         // Wheel zooms and drag pans, to pick single presses out of a long parse
         "dataZoom": [{ "type": "inside", "xAxisIndex": 0, "filterMode": "none" }],
         "xAxis": {
-            "type": "value", "min": 0, "max": parse.duration_secs.max(1),
+            "type": "value", "min": 0, "max": parse.duration_secs.max(1.0),
             "axisLabel": label, "splitLine": { "show": false },
             "axisPointer": { "snap": true },
         },

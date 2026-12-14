@@ -35,6 +35,7 @@ fn default_challenge(name: String) -> ChallengeDefinition {
         difficulties: vec![],
         per_occurrence: false,
         personal_best: true,
+        parsely: None,
     }
 }
 

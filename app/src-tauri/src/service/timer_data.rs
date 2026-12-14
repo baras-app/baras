@@ -2,8 +2,10 @@
 
 use crate::state::MutexExt;
 use crate::state::SharedState;
+use baras_core::timers::BossBoard;
 use baras_core::timers::FiredAlert;
-use baras_overlay::{TimerData, TimerEntry};
+use baras_overlay::icons::IconCache;
+use baras_overlay::{BossPriorityAbility, BossPriorityData, BossPriorityRow, TimerData, TimerEntry};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -14,6 +16,8 @@ pub(super) struct TimerDataBundle {
     pub(super) timers_b: TimerData,
     pub(super) countdowns: Vec<(String, u8, String)>,
     pub(super) alerts: Vec<FiredAlert>,
+    /// Only when the boss priority overlay is open and the boss has a board
+    pub(super) boss_priority: Option<BossPriorityData>,
 }
 
 fn bar_key(definition_id: &str, instance_id: Option<i64>) -> u64 {
@@ -28,7 +32,8 @@ fn bar_key(definition_id: &str, instance_id: Option<i64>) -> u64 {
 /// so a single timer can appear on both overlays simultaneously.
 pub(super) async fn build_timer_data_with_audio(
     shared: &Arc<SharedState>,
-    icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
+    icon_cache: Option<&Arc<IconCache>>,
+    board_active: bool,
 ) -> Option<TimerDataBundle> {
     use baras_core::timers::TimerDisplayTarget;
 
@@ -72,6 +77,7 @@ pub(super) async fn build_timer_data_with_audio(
             timers_b: TimerData::default(),
             countdowns: Vec::new(),
             alerts,
+            boss_priority: None,
         });
     }
 
@@ -80,6 +86,15 @@ pub(super) async fn build_timer_data_with_audio(
 
     // Compute interpolated game time once for all timers
     let interp_time = timer_mgr.interpolated_game_time();
+
+    // an empty board when the model has none (boss dead, wipe), so the overlay never keeps a stale one
+    let boss_priority = board_active.then(|| {
+        timer_mgr
+            .boss_board()
+            .zip(interp_time)
+            .map(|(board, now)| board_data(board, now, icon_cache))
+            .unwrap_or_default()
+    });
 
     let mut entries_a = Vec::new();
     let mut entries_b = Vec::new();
@@ -139,5 +154,40 @@ pub(super) async fn build_timer_data_with_audio(
         timers_b: TimerData { entries: entries_b },
         countdowns,
         alerts,
+        boss_priority,
     })
+}
+
+/// The board as of `now`: seconds from it
+fn board_data(board: &BossBoard, now: chrono::NaiveDateTime, icons: Option<&Arc<IconCache>>) -> BossPriorityData {
+    let t = now.signed_duration_since(board.start).num_milliseconds() as f64 / 1000.0;
+    let ability = |a: &baras_types::BoardAbility| BossPriorityAbility {
+        name: a.name.clone(),
+        icon_ability_id: a.icon_ability_id,
+        color: a.color,
+        icon: icons.and_then(|c| c.get_icon(a.icon_ability_id)),
+    };
+    let until = |at: f64| at.is_finite().then(|| (at - t).max(0.0) as f32);
+    BossPriorityData {
+        // a cancel restarted the countdown: the bar fills from it
+        since_cast: (t - board
+            .canceled_at
+            .or(board.turn.as_ref().map(|turn| turn.1))
+            .unwrap_or(0.0)) as f32,
+        canceled_ago: board.canceled_at.map(|c| (t - c) as f32),
+        hold_in: board.turn.as_ref().map_or(0.0, |turn| (turn.2 - t).max(0.0)) as f32,
+        next_in: board.next.map(|n| (n - t) as f32),
+        rows: board
+            .rows
+            .iter()
+            .map(|r| BossPriorityRow {
+                ability: ability(&r.ability),
+                prio: r.prio,
+                ready_in: until(r.off_cooldown),
+                free_in: until(r.free),
+                // before its first cast, the opening delay runs from the pull
+                cooldown_secs: (r.off_cooldown - r.last.unwrap_or(0.0)).max(0.0) as f32,
+            })
+            .collect(),
+    }
 }

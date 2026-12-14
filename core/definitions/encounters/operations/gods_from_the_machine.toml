@@ -2863,6 +2863,29 @@ show_at_secs = 30.0
 [boss.timer.trigger]
 type = "combat_start"
 
+[[boss.counters]]
+id = "nahut_k_burn_started"
+name = "Nahut Burn Started"
+set_value = 1
+
+[boss.counters.increment_on]
+type = "ability_cast"
+abilities = [4133906022400000, 4133047028940800]
+
+[[boss.challenges]]
+id = "nahut_k_burn_dps"
+name = "Nahut Burn"
+parsely = "nahut"
+metric = "damage"
+columns = "total_per_second"
+difficulties = ["master"]
+
+[[boss.challenges.conditions]]
+type = "counter"
+counter_id = "nahut_k_burn_started"
+operator = "eq"
+value = 1
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: SCYVA
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -2921,7 +2944,9 @@ total = 4605357
 [[boss.entities]]
 name = "Omega Protocol Droid"
 ids = [4126527268585472]
-is_boss = true
+is_boss = false
+show_on_hp_overlay = true
+triggers_encounter = true
 is_kill_target = false
 
 [[boss.phases]]
@@ -3187,6 +3212,7 @@ type = "combat_end"
 [[boss.challenges]]
 id = "scyva_ignite_core_damage"
 name = "Ignite Core Damage"
+parsely = "ignite-core"
 metric = "damage_absorbed"
 enabled = true
 color = [255, 120, 0, 255]
@@ -4101,7 +4127,9 @@ total = 4883050
 [[boss.entities]]
 name = "Relay Tower"
 ids = [4163128979881984, 4163124684914688, 4163133274849280, 4163137569816576]
-is_boss = false
+is_boss = true
+show_on_hp_overlay = false
+triggers_encounter = false
 is_kill_target = true
 
 [[boss.phases]]
@@ -5400,3 +5428,64 @@ timer_id = "IZAX_K_p6_rad_vm"
 [boss.timer.cancel_trigger]
 type = "phase_entered"
 phase_id = "IZAX_K_p6_w"
+
+[[boss.counters]]
+id = "IZAX_K_burn_started"
+name = "Izax Burn Started"
+set_value = 1
+
+[boss.counters.increment_on]
+type = "effect_applied"
+effects = [4168751092072448]
+
+[[boss.challenges]]
+id = "IZAX_K_burn_dps"
+name = "Izax Burn"
+parsely = "izax-burn"
+metric = "damage"
+columns = "total_per_second"
+difficulties = ["master"]
+
+[[boss.challenges.conditions]]
+type = "counter"
+counter_id = "IZAX_K_burn_started"
+operator = "eq"
+value = 1
+
+[[boss.counters]]
+id = "IZAX_K_p4_started"
+name = "Izax Phase Four Started"
+set_value = 1
+
+[boss.counters.increment_on]
+type = "effect_applied"
+effects = [4173226447994880]
+
+[[boss.counters]]
+id = "IZAX_K_p4_ended"
+name = "Izax Phase Four Ended"
+set_value = 1
+
+[boss.counters.increment_on]
+type = "ability_cast"
+abilities = [4163854829355008]
+
+[[boss.challenges]]
+id = "IZAX_K_p4_dps"
+name = "Izax Phase Four"
+parsely = "izax"
+metric = "damage"
+columns = "total_per_second"
+difficulties = ["master"]
+
+[[boss.challenges.conditions]]
+type = "counter"
+counter_id = "IZAX_K_p4_started"
+operator = "eq"
+value = 1
+
+[[boss.challenges.conditions]]
+type = "counter"
+counter_id = "IZAX_K_p4_ended"
+operator = "eq"
+value = 0

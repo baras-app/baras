@@ -5,6 +5,38 @@
 use super::super::data::HpOp;
 use super::{DEFAULT_LOCKOUT, IMPOSSIBLE, NpcModel, Prediction, Step, allowed, hold, is_off_gcd};
 
+/// One ability on the priority board, in model seconds
+#[derive(Debug, Clone, PartialEq)]
+pub struct BoardRow {
+    pub id: i64,
+    /// The ability raiders know it as: itself, or for a nameless cast the scripted one a rule readies
+    /// after it (XR-53's immobilize shows as Hungering Bite)
+    pub shown: i64,
+    pub prio: i32,
+    /// When its cooldown ends: fixed at its cast, never moves. Infinite = not usable in this stage
+    pub off_cooldown: f64,
+    /// When the boss could pick it: also after any lockout tag a cast put on (a no-casts window)
+    pub free: f64,
+    /// How long its cast keeps the boss busy
+    pub hold: f64,
+    pub last: Option<f64>,
+    /// Castable in the current phase
+    pub usable: bool,
+}
+
+/// The boss's current turn (id, start, end of its hold) and its priority board
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Board {
+    pub turn: Option<(i64, f64, f64)>,
+    pub rows: Vec<BoardRow>,
+    /// The current turn's cast failed (canceled, interrupted): no cooldown started, it comes back on retry
+    pub failed: bool,
+}
+
+/// Rows are rotation abilities: shorter cooldowns are filler-like (always ready), longer ones are
+/// once-a-phase casts (Huntmaster's Fortress, Holotraverse)
+const ROW_CD: std::ops::Range<f64> = 10.0..300.0;
+
 /// An ability this close to ready at a free moment goes (0 and 0.25 score worse in the sim)
 const READY_EPS: f64 = 0.1;
 const MAX_TURNS: usize = 96;
@@ -158,7 +190,7 @@ impl NpcModel {
         fwd.group_free.clone_from(&self.group_free);
         fwd.active.clone_from(&self.active);
         fwd.levels.clone_from(&self.levels);
-        let (busy_until, off_gcd_until) = (self.busy_until, self.off_gcd_until);
+        let (busy_until, off_gcd_until, cast_by) = (self.busy_until, self.off_gcd_until, self.cast_by);
         let at = self.play(&fwd, index, now, hp, timeline, sets);
         std::mem::swap(&mut self.last_cast, &mut fwd.last_cast);
         std::mem::swap(&mut self.ready_at, &mut fwd.ready_at);
@@ -167,6 +199,7 @@ impl NpcModel {
         std::mem::swap(&mut self.levels, &mut fwd.levels);
         self.busy_until = busy_until;
         self.off_gcd_until = off_gcd_until;
+        self.cast_by = cast_by;
         self.forward = Some(fwd);
         Some(
             at.filter(|(t, _)| t.is_finite())
@@ -352,6 +385,143 @@ impl NpcModel {
             exact = true;
         }
         None
+    }
+
+    /// The priority board: per ability that takes turns, (id, priority, when its cooldown and modes allow
+    /// it, ignoring the boss's current cast; infinite = not usable in this stage, its last cast), and the
+    /// boss's current turn (id, start, end of its hold). Filler is left out: it never takes a turn
+    fn shown_as(&self, id: i64) -> i64 {
+        use crate::game_data::model_ability_name as named;
+        if named(id).is_some() {
+            return id;
+        }
+        self.data
+            .rules
+            .iter()
+            .filter(|r| r.on.kind == super::RuleKind::Cast && r.on.ability == Some(id))
+            .flat_map(|r| &r.steps)
+            .find_map(|step| match step {
+                Step::Reset { reset } => reset.iter().copied().find(|&r| named(r).is_some()),
+                _ => None,
+            })
+            .unwrap_or(id)
+    }
+
+    pub fn board(&mut self, now: f64, hp: f64) -> Board {
+        let Some(mut fwd) = self.forward.take() else {
+            return Board::default();
+        };
+        let actors = fwd.actors.clone();
+        // the ability cast, not another member of its shared cooldown stamped at the same time
+        let cast_by = self.cast_by;
+        let mut turn = actors
+            .iter()
+            .filter_map(|&i| self.last_cast[i].map(|t| (i, t)))
+            .max_by(|a, b| {
+                a.1.total_cmp(&b.1)
+                    .then((Some(a.0) == cast_by).cmp(&(Some(b.0) == cast_by)))
+            })
+            .map(|(i, t)| (self.src(i).id, t, t + hold(self.src(i))));
+        // played on the model's own state, restored below
+        fwd.last_cast.clone_from(&self.last_cast);
+        fwd.ready_at.clone_from(&self.ready_at);
+        fwd.group_free.clone_from(&self.group_free);
+        fwd.active.clone_from(&self.active);
+        fwd.levels.clone_from(&self.levels);
+        // a scripted cast the current one enables (Hungering Bite's bite after the immobilize) is part of
+        // the same turn: play it, lockout tags and all, so the board reads as after it
+        if let Some((_, start, end)) = turn.as_mut() {
+            let (busy, off) = (self.busy_until, self.off_gcd_until);
+            self.busy_until = f64::NEG_INFINITY;
+            self.off_gcd_until = f64::NEG_INFINITY;
+            let follow = actors
+                .iter()
+                .copied()
+                .filter(|&i| self.src(i).cd >= super::SCRIPTED_CD && self.last_cast[i].is_none_or(|t| t < *start))
+                .map(|i| (i, self.ready(i, *start, hp)))
+                .filter(|&(_, at)| at <= *end + READY_EPS)
+                .max_by_key(|&(i, _)| self.src(i).prio);
+            if let Some((i, at)) = follow {
+                let at = at.max(*end);
+                self.play_cast(&fwd, i, at, &mut Vec::new());
+                *end = at + hold(self.src(i));
+            }
+            self.cast_by = cast_by;
+            self.busy_until = busy;
+            self.off_gcd_until = off;
+        }
+        // the boss's own cast is the top bar: each row shows only what its cooldown and modes allow.
+        // Times are measured from its last cast (or `now` before its first), so they change only on casts
+        let anchor = turn.map_or(now, |t| t.1);
+        // a phase change already scheduled (XR-53's 2:00 transition) takes abilities away before they are free
+        let (timeline, _) = self.schedule(hp);
+        let (busy, off) = (self.busy_until, self.off_gcd_until);
+        self.busy_until = f64::NEG_INFINITY;
+        self.off_gcd_until = f64::NEG_INFINITY;
+        // scripted abilities (fired by the fight's script, not a cooldown) and filler never sit on the board
+        let rows = actors
+            .iter()
+            .filter(|&&i| ROW_CD.contains(&self.src(i).cd))
+            .map(|&i| {
+                let a = self.src(i);
+                let usable = allowed(a, self.stage);
+                // measured from the last cast, not the clock: a free ability keeps its time. A lockout tag
+                // the current cast puts on later (XR-53's no-casts after Lethal Strike) counts at the pick
+                let mut ready = if usable {
+                    self.ready(i, anchor, hp)
+                } else {
+                    f64::INFINITY
+                };
+                if let Some((_, _, end)) = turn
+                    && ready < end
+                {
+                    let at_pick = self.ready(i, end, hp);
+                    if at_pick > end + READY_EPS {
+                        ready = at_pick;
+                    }
+                }
+                if ready.is_finite() && !allowed(a, self.stage_at(&timeline, ready)) {
+                    ready = f64::INFINITY;
+                }
+                let off_cooldown = if !usable || ready.is_infinite() {
+                    f64::INFINITY
+                } else if a.requires.is_some() {
+                    ready
+                } else {
+                    match (self.ready_at[i], self.last_cast[i]) {
+                        (Some(at), _) => at,
+                        (None, Some(t)) => t + a.cast + a.cd,
+                        (None, None) if a.cd >= super::SCRIPTED_CD && !self.abilities[i].opener => f64::INFINITY,
+                        // never cast: its opening cooldown is a rule's `ready_at`, else ready from the start
+                        (None, None) => ready,
+                    }
+                    .max(self.group_free[i])
+                };
+                BoardRow {
+                    id: a.id,
+                    shown: self.shown_as(a.id),
+                    prio: a.prio.unwrap_or(0),
+                    off_cooldown,
+                    free: ready,
+                    hold: hold(a),
+                    last: self.last_cast[i],
+                    usable,
+                }
+            })
+            .collect();
+        self.busy_until = busy;
+        self.off_gcd_until = off;
+        std::mem::swap(&mut self.last_cast, &mut fwd.last_cast);
+        std::mem::swap(&mut self.ready_at, &mut fwd.ready_at);
+        std::mem::swap(&mut self.group_free, &mut fwd.group_free);
+        std::mem::swap(&mut self.active, &mut fwd.active);
+        std::mem::swap(&mut self.levels, &mut fwd.levels);
+        self.cast_by = cast_by;
+        self.forward = Some(fwd);
+        let failed = self.failed.is_some_and(|(j, _)| {
+            turn.is_some_and(|(id, start, _)| self.src(j).id == id && self.last_cast[j] == Some(start))
+        });
+        Board { turn, rows, failed }
     }
 
     /// A played turn's cast: cooldowns, tag effects it starts, cooldown steps its cast rules run

@@ -16,6 +16,7 @@ timed_run_title = "From Beyond"
 
 [[boss]]
 id = "writhing_horror"
+unexplained_deaths_are_stuck = true
 parsely_slug = "the-writhing-horror"
 name = "The Writhing Horror"
 difficulties = ["story", "veteran", "master"]
@@ -211,6 +212,7 @@ file = "mechanic-sounds/Adds.mp3"
 
 [[boss]]
 id = "dread_guard"
+unexplained_deaths_are_stuck = true
 parsely_slug = "dread-guards"
 name = "The Dread Guard"
 difficulties = ["story", "veteran", "master"]
@@ -224,7 +226,6 @@ ids = [
   3013374824677376,
   3013327580037120,
   3013409184415744,
-  2831414240215040,
   2938002443599872,
 ]
 is_boss = true
@@ -235,7 +236,6 @@ ids = [
   3013387709579264,
   3013336169971712,
   3013417774350336,
-  2831422830149632,
   2938011033534464,
 ]
 is_boss = true
@@ -246,7 +246,6 @@ ids = [
   3013379119644672,
   3013331875004416,
   3013413479383040,
-  2831418535182336,
   2938006738567168,
 ]
 is_boss = true
@@ -643,6 +642,7 @@ effects = [3014530170880000, 3021629751820288]
 
 [[boss]]
 id = "op_ix"
+unexplained_deaths_are_stuck = true
 parsely_slug = "operator-ix"
 name = "Operator IX"
 difficulties = ["story", "veteran", "master"]
@@ -972,6 +972,7 @@ file = "mechanic-sounds/Deletion.mp3"
 
 [[boss]]
 id = "kephess_the_undying"
+unexplained_deaths_are_stuck = true
 parsely_slug = "kephess-the-undying"
 name = "Kephess"
 difficulties = ["story", "veteran", "master"]
@@ -1346,6 +1347,7 @@ target = "local_player"
 
 [[boss]]
 id = "the_terror_from_beyond"
+unexplained_deaths_are_stuck = true
 parsely_slug = "the-terror-from-beyond"
 name = "The Terror From Beyond"
 difficulties = ["story", "veteran", "master"]
@@ -1379,7 +1381,7 @@ increment_on = { type = "entity_death", selector = ["Grasping Tentacle"] }
 [[boss.entities]]
 name = "Terror (P1)"
 ids = [2938887206862848, 3025224639447040, 3025220344479744, 3025228934414336]
-is_boss = true
+is_boss = false
 show_on_hp_overlay = false
 triggers_encounter = true
 
@@ -2114,6 +2116,7 @@ file = "mechanic-sounds/Enrage.mp3"
 #---------- Dreadful Entity
 [[boss]]
 id = "dreadful"
+unexplained_deaths_are_stuck = true
 parsely_slug = "dreadful-entity"
 name = "Dreadful Entity"
 difficulties = ["master"]

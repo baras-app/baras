@@ -20,6 +20,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Tregg the Destroyer"
 ids = [1690314444111872, 2511761299210240]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Jindo Krey
@@ -47,11 +48,13 @@ difficulties = ["story", "veteran", "master"]
 name = "Prototype A-14"
 ids = [1790202498514944, 2511718349537280]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Prototype B-16"
 ids = [1790206793482240, 2511726939471872]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: HK-47
@@ -79,6 +82,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Chondrus Berani"
 ids = [2511675399864320, 1690331623981056]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 6: Darth Malgus

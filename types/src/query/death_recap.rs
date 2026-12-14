@@ -25,6 +25,28 @@ pub struct PlayerDeath {
     /// The killing blow's ability; filled where asked for (Compare)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub killed_by: Option<String>,
+    /// Filled where asked for (finished PvE pulls in the Overview)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stuck: Option<StuckVerdict>,
+}
+
+/// A death nothing explains (no hit, fall, NPC or drop) read as a /stuck
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StuckVerdict {
+    /// In the pull's last seconds
+    Likely,
+    /// On a fight whose boss marks every unexplained death a /stuck
+    ByElimination,
+}
+
+impl StuckVerdict {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Likely => "Unknown (likely /stuck)",
+            Self::ByElimination => "/stuck",
+        }
+    }
 }
 
 /// The final hit that killed a player.
@@ -38,6 +60,10 @@ pub struct DeathRecapKillingBlow {
     pub overkill: i32,
     pub is_crit: bool,
     pub damage_type: String,
+    /// No hit or fall explains the death: the NPC the death line names is
+    /// given as `ability_name`, with nothing else known
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    pub no_damage: bool,
 }
 
 /// Damage taken from one ability, aggregated over the recap window.
@@ -203,4 +229,6 @@ pub struct DeathRecap {
     /// latest press first
     #[serde(default)]
     pub defensives: Vec<DeathRecapDefensive>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stuck: Option<StuckVerdict>,
 }

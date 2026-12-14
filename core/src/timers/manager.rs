@@ -119,6 +119,10 @@ pub struct TimerManager {
 
     /// Boss models for timers with `wait_for_ability`; None when no loaded timer has one
     pub(super) reactive: Option<ReactiveTracker>,
+    /// The boss's priority board, refreshed whenever its model changes
+    board: Option<super::BossBoard>,
+    /// The Boss Priority overlay is open: board NPCs' models load and run (never in the parse worker)
+    board_enabled: bool,
     /// The signal being handled is a cast the model will not see (an NPC missing from it, or out of
     /// combat): a refreshable model-driven bar restarts on it like a fixed timer
     cast_unmodelled: bool,
@@ -208,6 +212,19 @@ impl TimerManager {
         self
     }
 
+    /// The boss's priority board from its model (None while its overlay is closed or nothing is modeled)
+    pub fn boss_board(&self) -> Option<&super::BossBoard> {
+        self.board.as_ref()
+    }
+
+    /// Takes effect on the next definitions load, which loads the board NPCs' models
+    pub fn set_board_enabled(&mut self, enabled: bool) {
+        self.board_enabled = enabled;
+        if !enabled {
+            self.board = None;
+        }
+    }
+
     pub fn take_model_removals(&mut self) -> Vec<String> {
         self.model_removals.as_mut().map(std::mem::take).unwrap_or_default()
     }
@@ -219,6 +236,8 @@ impl TimerManager {
             preferences: TimerPreferences::new(),
             active_timers: HashMap::new(),
             reactive: None,
+            board: None,
+            board_enabled: false,
             cast_unmodelled: false,
             fired_alerts: Vec::new(),
             expired_this_tick: Vec::new(),
@@ -410,6 +429,13 @@ impl TimerManager {
                 tracing::debug!(boss_id = %boss.id, "Skipping disabled boss definition");
                 continue;
             }
+            // the model also feeds the boss priority board while its overlay is open
+            if self.board_enabled
+                && let Some(path) = &boss.model_path
+                && !model_paths.contains(path)
+            {
+                model_paths.push(path.clone());
+            }
             // Extract boss timers and convert to TimerDefinition
             for boss_timer in &boss.timers {
                 if boss_timer.enabled {
@@ -448,7 +474,7 @@ impl TimerManager {
             }
         }
 
-        // Boss models are read only when a loaded timer asks for one
+        // Boss models are read only when a loaded timer asks for one or the board is open
         let mut models = super::reactive::AreaModels::new();
         for path in model_paths {
             match super::reactive::load_area_models(&path) {
@@ -456,7 +482,7 @@ impl TimerManager {
                 Err(err) => tracing::warn!(path = %path.display(), %err, "Boss model not loaded, timers stay static"),
             }
         }
-        self.reactive = ReactiveTracker::new(models, wanted);
+        self.reactive = ReactiveTracker::new(models, wanted, self.board_enabled);
 
         // Update fingerprint
         self.definitions_fingerprint = new_fingerprint;
@@ -1507,7 +1533,7 @@ impl TimerManager {
     /// `wait_for_ability` timer to the model's answer. Runs before expirations, so a timer
     /// whose ability was just cast completes through the normal expiry path.
     fn apply_forecasts(&mut self, signal: &GameSignal, encounter: Option<&crate::encounter::CombatEncounter>) {
-        if !self.display.dynamic_timers {
+        if self.reactive.is_none() || !(self.display.dynamic_timers || self.board_enabled) {
             return;
         }
         let combat_start = self.model_combat_start(encounter);
@@ -1518,8 +1544,26 @@ impl TimerManager {
             )
         });
         let Some(reactive) = &mut self.reactive else { return };
+        reactive.set_difficulty(encounter.and_then(|enc| enc.difficulty));
         // a changed model moves every bar; otherwise only bars started since the last forecast
         let changed = reactive.observe(signal, combat_start, master);
+        // no board on story: nothing there needs it
+        let story =
+            encounter.is_some_and(|enc| matches!(enc.difficulty, Some(Difficulty::Story8 | Difficulty::Story16)));
+        if changed && self.board_enabled && !story {
+            let mut board = reactive
+                .board(signal.timestamp())
+                .map(|(start, board)| super::boss_board::label(start, board, &self.definitions));
+            if let Some(board) = board.as_mut() {
+                let now = (signal.timestamp() - board.start).num_milliseconds() as f64 / 1000.0;
+                board.keep_next(self.board.as_ref(), now);
+            }
+            self.board = board;
+        }
+        // the board follows the model either way; timers only when the user kept dynamic timers on
+        if !self.display.dynamic_timers {
+            return;
+        }
         if !changed && !self.active_timers.values().any(|t| t.forecast_pending) {
             return;
         }
@@ -1908,6 +1952,7 @@ impl SignalHandler for TimerManager {
                 if let Some(reactive) = &mut self.reactive {
                     reactive.reset();
                 }
+                self.board = None;
             }
         }
 

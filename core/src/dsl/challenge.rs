@@ -77,6 +77,10 @@ pub struct ChallengeDefinition {
         skip_serializing_if = "crate::serde_defaults::is_true"
     )]
     pub personal_best: bool,
+
+    /// Challenge slug on parsely.io (`challenge` in `/api/metadata`), for percentile ratings
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parsely: Option<String>,
 }
 
 fn default_enabled() -> bool {
@@ -409,6 +413,18 @@ mod tests {
         state
     }
 
+    #[test]
+    fn parsely_key_round_trips() {
+        let base = "id = \"x\"\nname = \"X\"\nmetric = \"damage\"\n";
+        let with: ChallengeDefinition = toml::from_str(&format!("{base}parsely = \"pursuit-droid\"\n")).unwrap();
+        assert_eq!(with.parsely.as_deref(), Some("pursuit-droid"));
+        assert!(toml::to_string(&with).unwrap().contains("parsely = \"pursuit-droid\""));
+
+        let without: ChallengeDefinition = toml::from_str(base).unwrap();
+        assert_eq!(without.parsely, None);
+        assert!(!toml::to_string(&without).unwrap().contains("parsely"));
+    }
+
     /// Convert a parsed Entity to EntityInfo for challenge matching
     fn entity_to_info(entity: &crate::combat_log::Entity, local_player_id: i64) -> EntityInfo {
         use crate::combat_log::EntityType;
@@ -588,6 +604,7 @@ mod tests {
             difficulties: vec![],
             per_occurrence: false,
             personal_best: true,
+            parsely: None,
         };
 
         // Both conditions pass
@@ -621,6 +638,7 @@ mod tests {
             difficulties: vec![],
             per_occurrence: false,
             personal_best: true,
+            parsely: None,
         };
 
         // Empty conditions = always matches
@@ -681,6 +699,7 @@ mod tests {
             difficulties: vec![],
             per_occurrence: false,
             personal_best: true,
+            parsely: None,
         };
 
         let add_damage_challenge = ChallengeDefinition {
@@ -700,6 +719,7 @@ mod tests {
             difficulties: vec![],
             per_occurrence: false,
             personal_best: true,
+            parsely: None,
             columns: ChallengeColumns::default(),
         };
 
@@ -860,6 +880,7 @@ mod tests {
             difficulties: vec![],
             per_occurrence: false,
             personal_best: true,
+            parsely: None,
         };
 
         // Track metrics

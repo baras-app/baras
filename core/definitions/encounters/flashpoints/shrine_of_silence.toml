@@ -20,6 +20,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Corrupted Vorantikus"
 ids = [4702752965918720, 4702735786049536, 4702748670951424]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 2: Voss Mystics
@@ -31,13 +32,15 @@ difficulties = ["story", "veteran", "master"]
 
 [[boss.entities]]
 name = "Temu San"
-ids = [4705604824203264, 4705600529235968, 4705596234268672]
+ids = [4705604824203264, 4705600529235968, 4705596234268672, 4677666061942784]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Rada-Ki"
-ids = [4705570464464896, 4705574759432192, 4705591939301376]
+ids = [4705570464464896, 4705574759432192, 4705591939301376, 4677661766975488]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 3: The Curse
@@ -50,8 +53,9 @@ is_final_boss = true
 
 [[boss.entities]]
 name = "The Curse"
-ids = [4705566169497600, 4705557579563008, 4705561874530304]
+ids = [4705566169497600, 4705557579563008, 4705561874530304, 4680316056764416]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bonus Boss: Kirba, the Forgotten
@@ -65,3 +69,4 @@ difficulties = ["story", "veteran", "master"]
 name = "Kirba, the Forgotten"
 ids = [4702761555853312, 4702765850820608, 4702770145787904]
 is_boss = true
+is_kill_target = true

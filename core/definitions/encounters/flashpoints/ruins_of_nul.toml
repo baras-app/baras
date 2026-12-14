@@ -49,6 +49,7 @@ is_final_boss = true
 name = "Darth Malgus"
 ids = [4468509744562176]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Bonus Boss: Warden Units
@@ -62,13 +63,16 @@ difficulties = ["story", "veteran", "master"]
 name = "AG-99 Warden Unit"
 ids = [4563939622912000]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "PR-33 Warden Unit"
 ids = [4563943917879296]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "ND-66 Warden Unit"
 ids = [4563948212846592]
 is_boss = true
+is_kill_target = true

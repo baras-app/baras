@@ -6,7 +6,7 @@ use crate::dsl::{BossEncounterDefinition, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::entity_info::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
 use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry, ProcessingMode};
-use crate::game_data::{Difficulty, clear_boss_registry, register_hp_overlay_entity};
+use crate::game_data::{Difficulty, clear_boss_registry, register_defined_entity, register_hp_overlay_entity};
 use crate::history::InstanceLineage;
 use crate::state::info::AreaInfo;
 use crate::state::ipc::{ParseWorkerOutput, WorkerAreaInfo, WorkerPlayerDiscipline, WorkerPlayerInfo};
@@ -637,8 +637,13 @@ impl SessionCache {
     /// Dread Fortress → Scum and Villainy) correctly update the pre-combat encounter
     /// with fresh definitions.
     pub fn load_boss_definitions(&mut self, definitions: Vec<BossEncounterDefinition>, force: bool) {
-        // Register HP overlay entities for name lookup
+        // Register HP overlay entities for name lookup, and every entity's boss flag
         for def in &definitions {
+            for entity in &def.entities {
+                for &npc_id in &entity.ids {
+                    register_defined_entity(npc_id, entity.is_boss);
+                }
+            }
             for entity in def.hp_overlay_entities() {
                 for &npc_id in &entity.ids {
                     register_hp_overlay_entity(npc_id, &entity.name);

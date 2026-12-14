@@ -13,6 +13,7 @@ id = 3367421863788544
 
 [[boss]]
 id = "sparky"
+unexplained_deaths_are_stuck = true
 parsely_slug = "sparky"
 name = "Sparky"
 difficulties = ["story", "veteran"]
@@ -249,6 +250,7 @@ file = "mechanic-sounds/Enrage.mp3"
 
 [[boss]]
 id = "bulo"
+unexplained_deaths_are_stuck = true
 parsely_slug = "quartermaster-bulo"
 name = "Quartermaster Bulo"
 difficulties = ["story", "veteran"]
@@ -491,6 +493,7 @@ file = "mechanic-sounds/Barrage.mp3"
 
 [[boss]]
 id = "torque"
+unexplained_deaths_are_stuck = true
 parsely_slug = "torque"
 name = "Torque"
 difficulties = ["story", "veteran"]
@@ -744,6 +747,7 @@ file = "mechanic-sounds/Enrage.mp3"
 
 [[boss]]
 id = "master_blaster"
+unexplained_deaths_are_stuck = true
 parsely_slug = "master-and-blaster"
 name = "Master & Blaster"
 difficulties = ["story", "veteran"]
@@ -755,7 +759,6 @@ map_pages = ["the_ravagers__map_section_03.webp"]
 [[boss.entities]]
 name = "Blaster"
 ids = [
-  3725149689872384,
   3391095723524096,
   3462181727240192,
   3462186022207488,
@@ -1733,6 +1736,7 @@ phase_id = "master_blaster_p3_t"
 
 [[boss]]
 id = "coratanni"
+unexplained_deaths_are_stuck = true
 parsely_slug = "coratanni"
 name = "Coratanni"
 difficulties = ["story", "veteran"]
@@ -1746,7 +1750,7 @@ map_pages = [
 
 [[boss.entities]]
 name = "Coratanni"
-ids = [3619433364848640, 3371437658210304]
+ids = [3371437658210304]
 is_boss = true
 single_instance = true
 pushes_at = 20.0
@@ -1764,7 +1768,7 @@ difficulties = ["veteran"]
 
 [[boss.entities]]
 name = "Ruugar"
-ids = [3371441953177600, 3397039958261760]
+ids = [3371441953177600]
 is_boss = true
 single_instance = true
 

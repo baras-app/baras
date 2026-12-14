@@ -27,7 +27,9 @@ mod world_bosses;
 
 pub use alacrity_buffs::{ALACRITY_BUFFS, AlacrityBuff};
 pub use attack_types::ATTACK_TYPES;
-pub use boss_registry::{clear_boss_registry, is_registered_boss, lookup_registered_name, register_hp_overlay_entity};
+pub use boss_registry::{
+    clear_boss_registry, defined_is_boss, lookup_registered_name, register_defined_entity, register_hp_overlay_entity,
+};
 pub use bosses::{
     BossInfo, ContentType, Difficulty, difficulty_id, get_boss_ids, is_boss, lookup_area_content_type, lookup_boss,
 };
@@ -37,7 +39,7 @@ pub use discipline::{Class, Discipline, DisciplineFilter, Role};
 pub use discipline_abilities::{narrow_disciplines, resolved_discipline};
 pub use effects::*;
 pub use flashpoints::{FLASHPOINT_AREAS, get_flashpoint_name, is_flashpoint};
-pub use internal_names::internal_name;
+pub use internal_names::{internal_name, model_ability_name};
 pub use interrupt_abilities::{CLEANSE_ABILITIES, INTERRUPT_ABILITIES};
 pub use long_cooldowns::is_long_cooldown;
 pub use mirror_abilities::{MIRROR_ABILITIES, MirrorAbility};

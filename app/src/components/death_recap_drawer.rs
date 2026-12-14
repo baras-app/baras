@@ -6,7 +6,7 @@
 //! taken / healing received tables, the effects on the player, and a
 //! condensed event ledger.
 
-use baras_types::{DeathRecapDamageSource, DeathRecapEvent, DeathRecapHealSource, formatting};
+use baras_types::{DeathRecapDamageSource, DeathRecapEvent, DeathRecapHealSource, StuckVerdict, formatting};
 use dioxus::prelude::*;
 
 use crate::api::{self, DeathRecap, DeathRecapEventKind, PlayerDeath, RaidOverviewRow};
@@ -183,9 +183,22 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
         div { class: "recap-content",
             // Killing blow verdict
             if r.killing_blow.is_none() {
-                div { class: "recap-verdict",
-                    span { class: "recap-verdict-label", "Killed by " }
-                    span { class: "recap-verdict-ability", "UNKNOWN" }
+                div { class: if r.stuck.is_some() { "recap-verdict recap-verdict-stuck" } else { "recap-verdict" },
+                    match r.stuck {
+                        Some(StuckVerdict::ByElimination) => rsx! {
+                            span { class: "recap-verdict-label", "Died to " }
+                            span { class: "recap-verdict-stuck-note", "/stuck" }
+                        },
+                        Some(StuckVerdict::Likely) => rsx! {
+                            span { class: "recap-verdict-label", "Killed by " }
+                            span { class: "recap-verdict-ability", "UNKNOWN" }
+                            span { class: "recap-verdict-stuck-note", " (likely /stuck)" }
+                        },
+                        None => rsx! {
+                            span { class: "recap-verdict-label", "Killed by " }
+                            span { class: "recap-verdict-ability", "UNKNOWN" }
+                        },
+                    }
                 }
             }
             if let Some(kb) = r.killing_blow.clone() {
@@ -194,6 +207,9 @@ fn RecapBody(recap: DeathRecap, european: bool, roster: Vec<RaidOverviewRow>) ->
                     span { class: "recap-verdict-ability", "{kb.ability_name}" }
                     if !kb.source_name.is_empty() {
                         span { class: "recap-verdict-source", " ({kb.source_name})" }
+                    }
+                    if kb.no_damage {
+                        span { class: "recap-verdict-source", " (no damage logged)" }
                     }
                     if kb.amount > 0 {
                         span { class: "recap-verdict-dmg",

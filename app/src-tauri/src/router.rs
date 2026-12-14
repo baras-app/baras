@@ -710,6 +710,15 @@ async fn process_overlay_update(
             )
             .await;
         }
+        OverlayUpdate::BossPriorityUpdated(data) => {
+            send_data(
+                overlay_state,
+                shared,
+                OverlayType::BossPriority,
+                OverlayData::BossPriority(data),
+            )
+            .await;
+        }
         OverlayUpdate::NotesUpdated(notes_data) => {
             send_data(
                 overlay_state,
@@ -811,6 +820,11 @@ async fn process_overlay_update(
                     channels.push((tx.clone(), OverlayData::CombatTime(Default::default())));
                 }
 
+                // Boss priority overlay
+                if let Some(tx) = state.get_tx(OverlayType::BossPriority) {
+                    channels.push((tx.clone(), OverlayData::BossPriority(Default::default())));
+                }
+
                 channels
             };
 
@@ -910,6 +924,11 @@ async fn process_overlay_update(
                 // Combat time overlay
                 if let Some(tx) = state.get_tx(OverlayType::CombatTime) {
                     channels.push((tx.clone(), OverlayData::CombatTime(Default::default())));
+                }
+
+                // Boss priority overlay
+                if let Some(tx) = state.get_tx(OverlayType::BossPriority) {
+                    channels.push((tx.clone(), OverlayData::BossPriority(Default::default())));
                 }
 
                 // Ability cast overlay

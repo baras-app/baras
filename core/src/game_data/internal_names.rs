@@ -13,3 +13,10 @@ pub fn internal_name(id: i64) -> Option<&'static str> {
         .or_else(|| INTERNAL_NAMES.get(&base_ability_id(id)))
         .copied()
 }
+
+include!(concat!(env!("OUT_DIR"), "/model_ability_names.rs"));
+
+/// The game's name for an ability in a bundled boss model
+pub fn model_ability_name(id: i64) -> Option<&'static str> {
+    MODEL_ABILITY_NAMES.get(&id).copied()
+}

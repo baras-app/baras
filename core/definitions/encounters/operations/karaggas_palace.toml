@@ -153,6 +153,7 @@ icon_ability_id = 2624594385043456
 
 [[boss]]
 id = "jarg_sorno"
+unexplained_deaths_are_stuck = true
 parsely_slug = "jarg-and-sorno"
 name = "Jarg & Sorno"
 difficulties = ["story", "veteran"]
@@ -257,6 +258,7 @@ icon_ability_id = 2786398687985664
 
 [[boss]]
 id = "foreman_crusher"
+unexplained_deaths_are_stuck = true
 parsely_slug = "foreman-crusher"
 name = "Foreman Crusher"
 difficulties = ["story", "veteran"]
@@ -358,6 +360,7 @@ difficulties = ["story"]
 
 [[boss]]
 id = "g4b3"
+unexplained_deaths_are_stuck = true
 parsely_slug = "heavy-fabricator"
 name = "G4-B3 Heavy Fabricator"
 difficulties = ["story", "veteran"]
@@ -445,6 +448,7 @@ icon_ability_id = 2778641977049088
 
 [[boss]]
 id = "karagga"
+unexplained_deaths_are_stuck = true
 parsely_slug = "karagga-the-unyielding"
 name = "Karagga the Unyielding"
 difficulties = ["story", "veteran"]

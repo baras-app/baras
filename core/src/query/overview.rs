@@ -466,6 +466,7 @@ impl EncounterQuery<'_> {
                     name,
                     death_time_secs: times[i],
                     killed_by: None,
+                    stuck: None,
                 });
             }
         }

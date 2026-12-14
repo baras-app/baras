@@ -238,6 +238,30 @@ pub struct EncounterRatings {
     pub unavailable: bool,
     #[serde(default)]
     pub source: RatingSource,
+    /// Challenge percentiles, by challenge name (unique within an encounter;
+    /// a string key, as the frontend can't read integer object keys)
+    #[serde(default)]
+    pub challenges: std::collections::HashMap<String, ChallengeRatings>,
+}
+
+/// Parsely percentiles of one challenge, by player name; unrated players are absent.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChallengeRatings {
+    pub total: std::collections::HashMap<String, ChallengeRating>,
+    /// One map per window, for per-occurrence challenges
+    #[serde(default)]
+    pub windows: Vec<std::collections::HashMap<String, ChallengeRating>>,
+    /// The challenge's table (the per-window one when there are two)
+    #[serde(default)]
+    pub source: RatingSource,
+}
+
+/// One player's percentile (1-100) on a challenge
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChallengeRating {
+    pub pct: u8,
+    /// Parses the discipline's percentiles are drawn from (mirror included)
+    pub count: u32,
 }
 
 /// Size and age of the Parsely table a percentile was read from.

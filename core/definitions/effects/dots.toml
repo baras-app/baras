@@ -200,6 +200,60 @@ is_affected_by_alacrity = true
 color = [144, 80, 204, 255]
 
 [[effect]]
+id = "incendiary_missile_continuous_fire"
+name = "Incendiary Missile (Continuous Fire)"
+enabled = false
+display_text = "Incendiary Missile"
+display_target = "dot_tracker"
+track_outside_combat = false
+trigger = { type = "effect_applied", effects = [
+  2027022700249344,
+  3391477975613734,
+], source = "local_player", target = "any" }
+refresh_abilities = [
+  { ability = 2027022700249088, on_first_damage = true },
+  { ability = 3391477975613440, on_first_damage = true },
+]
+modifiers = [
+  { refill_duration = true, icd_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_taken", abilities = [
+    814201245270016,
+    2296252725198848,
+    2292571938226176,
+    801294868545536,
+  ] } },
+]
+duration_secs = 15.0
+is_affected_by_alacrity = true
+color = [204, 145, 37, 255]
+
+[[effect]]
+id = "serrated_bolt_continuous_fire"
+name = "Serrated Bolt (Continuous Fire)"
+enabled = false
+display_text = "Serrated Bolt"
+display_target = "dot_tracker"
+track_outside_combat = false
+trigger = { type = "effect_applied", effects = [
+  3418278571540736,
+  3394707791020290,
+], source = "local_player", target = "any" }
+refresh_abilities = [
+  { ability = 3418278571540480, on_first_damage = true },
+  { ability = 3394707791020032, on_first_damage = true },
+]
+modifiers = [
+  { refill_duration = true, icd_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_taken", abilities = [
+    814201245270016,
+    2296252725198848,
+    2292571938226176,
+    801294868545536,
+  ] } },
+]
+duration_secs = 15.0
+is_affected_by_alacrity = true
+color = [144, 80, 204, 255]
+
+[[effect]]
 id = "marked"
 name = "Marked"
 display_target = "dot_tracker"

@@ -29,10 +29,12 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     }
     // A kill ends combat at 0 boss HP, a few events before its Death line.
     // Until that line everything counts; after it only trailing player hits on
-    // the dead boss do. Grace events after a wipe are downtime.
+    // a dead boss do (a boss still alive, like Brontes's Burn Hand, doesn't
+    // stretch the window). Grace events after a wipe are downtime.
     if matches!(enc.state, EncounterState::PostCombat { .. }) {
         let boss_ids = enc.challenge_tracker.boss_npc_ids();
         let is_boss = |e: &Entity| e.entity_type == EntityType::Npc && boss_ids.contains(&e.class_id);
+        let is_dead = |e: &Entity| enc.npcs.get(&e.log_id).is_some_and(|n| n.is_dead);
         let killed = enc.npcs.values().any(|n| n.is_dead && boss_ids.contains(&n.class_id));
         let tracker = &mut enc.challenge_tracker;
         let counts = if !killed {
@@ -46,6 +48,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
             event.effect.effect_id == effect_id::DAMAGE
                 && event.source_entity.entity_type == EntityType::Player
                 && is_boss(&event.target_entity)
+                && is_dead(&event.target_entity)
         };
         if !counts {
             return;

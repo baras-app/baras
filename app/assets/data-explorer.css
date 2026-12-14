@@ -1316,7 +1316,8 @@
   border: 1px solid rgba(var(--fg-rgb), 0.14);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast),
+    opacity var(--transition-fast);
 }
 
 .overview-table .death-badge i {
@@ -1329,6 +1330,10 @@
   background: rgba(var(--fg-rgb), 0.1);
   border-color: rgba(var(--fg-rgb), 0.28);
 }
+
+/* Every death in the cell is a likely /stuck: kept, but out of the way */
+.overview-table .death-col.likely-stuck .death-badge { opacity: 0.45; }
+.overview-table .death-col.likely-stuck .death-badge:hover { opacity: 1; }
 
 /* PvP: the local player landed a killing blow on this player */
 .overview-table .death-col.local-kill .death-badge {
@@ -1517,6 +1522,13 @@
   border: 1px solid var(--color-error-border);
   border-radius: var(--radius-sm);
 }
+
+.recap-verdict.recap-verdict-stuck {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+
+.recap-verdict-stuck-note { color: var(--color-warning); font-weight: 600; }
 
 .recap-verdict-label { color: var(--text-secondary); }
 .recap-verdict-ability { font-weight: 600; color: var(--text-primary); }
@@ -4182,6 +4194,17 @@ button.aggro-key:hover {
   flex: 1 1 280px;
   min-width: 0;
   max-width: none;
+}
+
+/* Half-width cards: the header wraps instead of running past the card's edge */
+.challenge-card-pair .challenge-card-header {
+  flex-wrap: wrap;
+  row-gap: var(--space-xs);
+}
+
+.challenge-card-pair .challenge-total,
+.challenge-card-pair .challenge-duration {
+  white-space: nowrap;
 }
 
 .challenge-occ-nav {

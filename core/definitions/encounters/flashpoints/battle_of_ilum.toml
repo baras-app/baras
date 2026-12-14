@@ -54,11 +54,13 @@ difficulties = ["story", "veteran", "master"]
 name = "Crystal Cutter Droid"
 ids = [1675690080468992, 2511460651499520]
 is_boss = true
+is_kill_target = true
 
 [[boss.entities]]
 name = "Crystal Harvester Droid"
 ids = [1675672900599808, 2511456356532224]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 4: Krel Thak
@@ -86,6 +88,7 @@ difficulties = ["story", "veteran", "master"]
 name = "Commander Folex"
 ids = [2511439176663040, 1675861879160832]
 is_boss = true
+is_kill_target = true
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss 6: Darth Serevin
