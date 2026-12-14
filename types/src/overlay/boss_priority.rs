@@ -12,9 +12,6 @@ pub struct BossPriorityOverlayConfig {
     pub show_list: bool,
     /// The countdown bar empties toward the cast like a timer, instead of filling
     pub drain: bool,
-    /// Draw nothing while the boss has no ability it can cast (a phase it sits out)
-    #[serde(default = "default_true")]
-    pub hide_in_downtime: bool,
     pub countdown_color: Color,
     /// Outline of the current cast's bar and the next pick's row
     pub highlight_color: Color,
@@ -34,7 +31,6 @@ impl Default for BossPriorityOverlayConfig {
         Self {
             show_list: true,
             drain: false,
-            hide_in_downtime: true,
             countdown_color: [120, 200, 255, 255],
             highlight_color: [255, 210, 90, 255],
             show_border: true,

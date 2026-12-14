@@ -94,12 +94,12 @@ pub(super) fn label(
         let shown = board.rows.iter().find(|r| r.id == id).map_or(id, |r| r.shown);
         Some((ability(shown, id)?, from, to))
     });
-    // only what the boss can cast in this phase; in downtime (none) every row, greyed
-    let any_usable = board.rows.iter().any(|r| r.usable);
+    // only what the boss can cast in this phase: the rest shows once it comes back, and a board with
+    // nothing usable (downtime) is empty, so the overlay draws nothing
     let mut rows: Vec<BossBoardRow> = board
         .rows
         .into_iter()
-        .filter(|row| row.usable || !any_usable)
+        .filter(|row| row.usable && row.off_cooldown.is_finite())
         .filter_map(|row| {
             Some(BossBoardRow {
                 ability: ability(row.shown, row.id)?,

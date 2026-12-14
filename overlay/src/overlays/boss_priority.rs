@@ -126,13 +126,13 @@ impl BossPriorityOverlay {
         }
     }
 
-    /// What to draw: live data, the sample in move mode, or nothing (no board, or downtime)
+    /// What to draw: live data, the sample in move mode, or nothing (no boss, boss dead, or nothing it
+    /// can cast right now)
     fn shown(&self) -> Option<BossPriorityData> {
         if self.data.rows.is_empty() {
             return self.frame.is_in_move_mode().then(sample);
         }
-        let downtime = self.data.next_in.is_none();
-        (!(downtime && self.config.hide_in_downtime)).then(|| self.data.clone())
+        Some(self.data.clone())
     }
 
     /// Height of the drawn content, for the dynamic background
@@ -299,7 +299,7 @@ impl BossPriorityOverlay {
                     false,
                 );
                 let right = match row.ready_in {
-                    None => "-".to_string(),
+                    None => String::new(),
                     Some(s) if s <= 0.0 => "Ready".to_string(),
                     Some(s) => format!("{}", s.ceil() as i32),
                 };

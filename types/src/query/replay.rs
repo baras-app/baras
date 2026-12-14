@@ -178,8 +178,8 @@ pub struct BoardRow {
     pub last: Option<f32>,
 }
 
-/// The boss's priority board as it stood from `t`
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// The boss's priority board as it stood from `t` (no rows: gone, the boss is dead)
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ReplayBoard {
     pub t: f32,
     /// The ability the boss is casting: (it, start, end of its hold)

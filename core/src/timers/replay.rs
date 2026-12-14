@@ -185,6 +185,14 @@ impl Recorder {
             }
         }
 
+        // the board going away (boss dead, fight over) is recorded as an empty one, so playback clears it too
+        if (over || timers.boss_board().is_none()) && self.out.board.last().is_some_and(|b| !b.rows.is_empty()) {
+            let t = self.secs(now).max(0.0);
+            self.out.board.push(ReplayBoard {
+                t,
+                ..Default::default()
+            });
+        }
         if !over && let Some(board) = timers.boss_board() {
             let t = self.secs(now).max(0.0);
             // model seconds → seconds since this fight's start
