@@ -94,12 +94,14 @@ pub(super) fn label(
         let shown = board.rows.iter().find(|r| r.id == id).map_or(id, |r| r.shown);
         Some((ability(shown, id)?, from, to))
     });
-    // only what the boss can cast in this phase: the rest shows once it comes back, and a board with
-    // nothing usable (downtime) is empty, so the overlay draws nothing
+    // only what the boss can cast in this phase: the rest shows once it comes back. In downtime (none)
+    // every row, which the overlay hides unless the user turned Hide During Downtime off
+    let usable = |row: &super::reactive::BoardRow| row.usable && row.off_cooldown.is_finite();
+    let downtime = !board.rows.iter().any(usable);
     let mut rows: Vec<BossBoardRow> = board
         .rows
         .into_iter()
-        .filter(|row| row.usable && row.off_cooldown.is_finite())
+        .filter(|row| downtime || usable(row))
         .filter_map(|row| {
             Some(BossBoardRow {
                 ability: ability(row.shown, row.id)?,

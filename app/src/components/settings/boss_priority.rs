@@ -41,6 +41,12 @@ pub fn BossPriorityTab(draft: SettingsDraft, actions: Element) -> Element {
                     checked: cfg.show_list,
                     on_change: move |v| draft.edit(|s| s.boss_priority.show_list = v),
                 }
+                Check {
+                    label: "Hide During Downtime",
+                    tooltip: "Show nothing while the boss can't cast any of its abilities, such as a phase it sits out. Off: his abilities stay listed, dimmed, until he returns.",
+                    checked: cfg.hide_in_downtime,
+                    on_change: move |v| draft.edit(|s| s.boss_priority.hide_in_downtime = v),
+                }
             }
             Section { group: Group::Text,
                 FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.boss_priority.font_scale = v) }
