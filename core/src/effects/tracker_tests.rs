@@ -294,6 +294,100 @@ fn test_on_apply_alert_fires_for_ability_cast_trigger() {
     assert_eq!(alerts[0].text, "Proc activated!");
 }
 
+fn voiced_effect(name: &str, duration_secs: f32, offset: u8, file: Option<&str>) -> EffectDefinition {
+    let mut def = make_effect(
+        "voiced",
+        name,
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(12345)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(duration_secs),
+    );
+    def.audio.enabled = true;
+    def.audio.offset = offset;
+    def.audio.file = file.map(str::to_string);
+    def
+}
+
+#[test]
+fn test_effect_offset_without_file_speaks_the_name() {
+    let def = voiced_effect("Kolto Residue", 10.0, 3, None);
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&effect_applied_signal(12345, ts), None);
+
+    let early = tracker.take_audio_at(ts + chrono::Duration::seconds(6));
+    assert!(early.is_empty(), "remaining 4s is still outside a 3s offset");
+
+    let due = tracker.take_audio_at(ts + chrono::Duration::milliseconds(7500));
+    assert_eq!(
+        due,
+        vec![super::EffectAudio::Sound {
+            name: "Kolto Residue".to_string(),
+            file: None,
+        }]
+    );
+    assert!(
+        tracker
+            .take_audio_at(ts + chrono::Duration::milliseconds(7600))
+            .is_empty(),
+        "the offset cue plays once"
+    );
+}
+
+#[test]
+fn test_effect_expiration_without_file_speaks_the_name() {
+    let def = voiced_effect("Static Barrier", 10.0, 0, None);
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&effect_applied_signal(12345, ts), None);
+    assert!(tracker.take_fired_alerts().is_empty());
+
+    tracker.tick_at(ts + chrono::Duration::seconds(10));
+    let alerts = tracker.take_fired_alerts();
+    assert_eq!(alerts.len(), 1);
+    assert!(!alerts[0].alert_text_enabled);
+    assert!(alerts[0].audio_enabled);
+    assert_eq!(alerts[0].audio_file, None);
+    assert_eq!(alerts[0].text, "Static Barrier");
+
+    tracker.tick_at(ts + chrono::Duration::seconds(11));
+    assert!(tracker.take_fired_alerts().is_empty(), "expiration audio plays once");
+}
+
+#[test]
+fn test_effect_offset_keeps_a_configured_file() {
+    let def = voiced_effect("Beep", 10.0, 2, Some("sounds/Alert.mp3"));
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&effect_applied_signal(12345, ts), None);
+
+    let due = tracker.take_audio_at(ts + chrono::Duration::seconds(8));
+    assert_eq!(
+        due,
+        vec![super::EffectAudio::Sound {
+            name: "Beep".to_string(),
+            file: Some("sounds/Alert.mp3".to_string()),
+        }]
+    );
+}
+
+#[test]
+fn test_disabled_effect_audio_stays_silent() {
+    let mut def = voiced_effect("Silent", 10.0, 3, None);
+    def.audio.enabled = false;
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&effect_applied_signal(12345, ts), None);
+
+    assert!(tracker.take_audio_at(ts + chrono::Duration::seconds(8)).is_empty());
+    tracker.tick_at(ts + chrono::Duration::seconds(10));
+    assert!(tracker.take_fired_alerts().is_empty());
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper: build signals with explicit source/target IDs
 // ─────────────────────────────────────────────────────────────────────────────

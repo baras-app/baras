@@ -49,8 +49,8 @@ impl EffectTracker {
                 continue;
             }
             effect.on_end_alert_fired = true;
-            let play_audio =
-                effect.audio_enabled && !effect.audio_played && effect.audio_offset == 0 && effect.audio_file.is_some();
+            // No file still plays: the audio service speaks the name.
+            let play_audio = effect.audio_enabled && !effect.audio_played && effect.audio_offset == 0;
             effect.audio_played |= play_audio;
             let def = self.definitions.def(key.def);
             let alert = match &def.alert_text {

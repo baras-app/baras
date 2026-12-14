@@ -519,21 +519,18 @@ impl ActiveEffect {
     /// Check if audio should fire at the configured offset (matches timer logic)
     ///
     /// Returns true (and marks as fired) when:
-    /// - audio_file is Some
     /// - audio_offset > 0 (offset of 0 means fire on expiration, handled separately)
     /// - remaining time crossed below the offset threshold
     /// - hasn't already fired
+    ///
+    /// An effect without an audio file still fires. The audio service speaks the
+    /// name when the cue carries no custom sound.
     ///
     /// `remaining_base` is the BASE remaining seconds (excludes ready state time),
     /// computed from interpolated game time.
     pub fn check_audio_offset(&mut self, remaining_base: f32) -> bool {
         // Don't play if effect was manually removed
         if self.is_removed() {
-            return false;
-        }
-
-        // No audio file configured
-        if self.audio_file.is_none() {
             return false;
         }
 
