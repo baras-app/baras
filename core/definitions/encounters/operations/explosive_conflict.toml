@@ -14,6 +14,7 @@ area_type = "operation"
 
 [[boss]]
 id = "zorn_toth"
+unexplained_deaths_are_stuck = true
 parsely_slug = "toth-and-zorn"
 name = "Zorn & Toth"
 difficulties = ["story", "veteran", "master"]
@@ -705,6 +706,7 @@ file = "mechanic-sounds/Enrage.mp3"
 
 [[boss]]
 id = "firebrand_stormcaller"
+unexplained_deaths_are_stuck = true
 parsely_slug = "firebrand-and-stormcaller"
 name = "Firebrand & Stormcaller"
 difficulties = ["story", "veteran", "master"]
@@ -1812,6 +1814,7 @@ ability_ids = [2853022220681216, 2853043695517696, 2787120242491392, 28536707607
 
 [[boss]]
 id = "warlord_kephess"
+unexplained_deaths_are_stuck = true
 parsely_slug = "warlord-kephess"
 name = "Warlord Kephess"
 difficulties = ["story", "veteran", "master"]

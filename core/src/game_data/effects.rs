@@ -22,6 +22,8 @@ pub mod effect_id {
     pub const ENTERCOMBAT: i64 = 836045448945489;
     pub const EXITCOMBAT: i64 = 836045448945490;
     pub const FAILEDEFFECT: i64 = 836045448945499;
+    /// Event: fall damage, logged with the player as source, no target, amount in `(...)`
+    pub const FALLING_DAMAGE: i64 = 836045448945484;
     pub const HEAL: i64 = 836045448945500;
     pub const REVIVED: i64 = 836045448945494;
     pub const RECENTLY_REVIVED: i64 = 4850293682470912;

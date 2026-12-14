@@ -535,6 +535,11 @@ pub struct BossEncounterDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub is_final_boss: bool,
 
+    /// No mechanic on this fight kills without logging damage or naming an NPC,
+    /// so a death nothing explains is a /stuck (mass deaths within 2s excepted)
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
+    pub unexplained_deaths_are_stuck: bool,
+
     /// Secret / bonus boss (Hateful Entity, Dreadful Entity): not part of a
     /// clear, not counted in the operation's boss total.
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
@@ -578,6 +583,7 @@ impl Default for BossEncounterDefinition {
             wipe_revokes_victory: false,
             victory_conditions: Vec::new(),
             is_final_boss: false,
+            unexplained_deaths_are_stuck: false,
             parsely_slug: None,
             is_optional_boss: false,
             all_npc_ids: HashSet::new(),

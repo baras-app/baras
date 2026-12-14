@@ -9,6 +9,7 @@ area_type = "operation"
 
 [[boss]]
 id = "propagator_core_xr53"
+unexplained_deaths_are_stuck = true
 parsely_slug = "propagator-core"
 name = "Propagator Core XR-53"
 difficulties = ["story", "veteran", "master"]

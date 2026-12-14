@@ -10,6 +10,7 @@ mod column_helpers;
 mod combat_log;
 mod compare;
 mod death_recap;
+mod death_verdict;
 mod defensive_windows;
 mod effects;
 mod enemies;
@@ -33,6 +34,7 @@ mod uptime;
 mod usage;
 mod windows;
 
+pub use death_verdict::RecapPull;
 pub use error::QueryError;
 
 use std::path::Path;
@@ -55,7 +57,7 @@ pub use baras_types::{
     DeathRecapHealSource, DeathRecapHpPoint, DeathRecapKillingBlow, EffectChartData, EffectUptimeCell, EffectWindow,
     EncounterTimeline, EntityBreakdown, GcdSlot, GroupMetric, GroupTimeSeries, GroupedEntityNames, HpPoint,
     NpcHealthRow, PhaseSegment, PlayerDeath, RaidDebuffReport, RaidOverviewRow, ReplayData, RotationAnalysis,
-    RotationCycle, RotationEvent, SortDirection, ThreatReport, TimeRange, TimeSeriesPoint,
+    RotationCycle, RotationEvent, SortDirection, StuckVerdict, ThreatReport, TimeRange, TimeSeriesPoint,
 };
 
 /// Escape single quotes for SQL string literals (O'Brien -> O''Brien)

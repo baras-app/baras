@@ -16,6 +16,7 @@ timed_run_title = "From Beyond"
 
 [[boss]]
 id = "writhing_horror"
+unexplained_deaths_are_stuck = true
 parsely_slug = "the-writhing-horror"
 name = "The Writhing Horror"
 difficulties = ["story", "veteran", "master"]
@@ -211,6 +212,7 @@ file = "mechanic-sounds/Adds.mp3"
 
 [[boss]]
 id = "dread_guard"
+unexplained_deaths_are_stuck = true
 parsely_slug = "dread-guards"
 name = "The Dread Guard"
 difficulties = ["story", "veteran", "master"]
@@ -640,6 +642,7 @@ effects = [3014530170880000, 3021629751820288]
 
 [[boss]]
 id = "op_ix"
+unexplained_deaths_are_stuck = true
 parsely_slug = "operator-ix"
 name = "Operator IX"
 difficulties = ["story", "veteran", "master"]
@@ -969,6 +972,7 @@ file = "mechanic-sounds/Deletion.mp3"
 
 [[boss]]
 id = "kephess_the_undying"
+unexplained_deaths_are_stuck = true
 parsely_slug = "kephess-the-undying"
 name = "Kephess"
 difficulties = ["story", "veteran", "master"]
@@ -1343,6 +1347,7 @@ target = "local_player"
 
 [[boss]]
 id = "the_terror_from_beyond"
+unexplained_deaths_are_stuck = true
 parsely_slug = "the-terror-from-beyond"
 name = "The Terror From Beyond"
 difficulties = ["story", "veteran", "master"]
@@ -2111,6 +2116,7 @@ file = "mechanic-sounds/Enrage.mp3"
 #---------- Dreadful Entity
 [[boss]]
 id = "dreadful"
+unexplained_deaths_are_stuck = true
 parsely_slug = "dreadful-entity"
 name = "Dreadful Entity"
 difficulties = ["master"]

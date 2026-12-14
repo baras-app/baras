@@ -16,6 +16,7 @@ area_type = "operation"
 
 [[boss]]
 id = "dashroode"
+unexplained_deaths_are_stuck = true
 parsely_slug = "dashroode"
 name = "Dash'Roode"
 difficulties = ["story", "veteran", "master"]
@@ -265,6 +266,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 [[boss]]
 id = "titan6"
+unexplained_deaths_are_stuck = true
 parsely_slug = "titan-6"
 name = "Titan 6"
 difficulties = ["story", "veteran", "master"]
@@ -449,6 +451,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 [[boss]]
 id = "hateful_entity"
+unexplained_deaths_are_stuck = true
 parsely_slug = "hateful-entity"
 name = "Hateful Entity"
 difficulties = ["master"]
@@ -741,6 +744,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 [[boss]]
 id = "operations_chief"
+unexplained_deaths_are_stuck = true
 parsely_slug = "operations-chief"
 name = "Operations Chief"
 difficulties = ["story", "veteran", "master"]
@@ -847,6 +851,7 @@ audio = { enabled = false, file = "mechanic-sounds/Enrage.mp3" }
 
 [[boss]]
 id = "olok"
+unexplained_deaths_are_stuck = true
 parsely_slug = "olok-the-shadow"
 name = "Olok the Shadow"
 difficulties = ["story", "veteran", "master"]
@@ -1006,6 +1011,7 @@ timer_id = "olok_wave_4"
 
 [[boss]]
 id = "cartel_warlords"
+unexplained_deaths_are_stuck = true
 parsely_slug = "cartel-warlords"
 name = "Cartel Warlords"
 difficulties = ["story", "veteran", "master"]
@@ -1267,6 +1273,7 @@ difficulties = ["veteran", "master"]
 
 [[boss]]
 id = "Styrak_k"
+unexplained_deaths_are_stuck = true
 parsely_slug = "dread-master-styrak"
 name = "Dread Master Styrak"
 difficulties = ["story", "veteran", "master"]

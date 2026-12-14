@@ -139,6 +139,9 @@ pub struct EncounterSummary {
     /// Distinct players seen in combat
     #[serde(default)]
     pub raid_size: u8,
+    /// The boss definition's `unexplained_deaths_are_stuck`, kept with the pull
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
+    pub unexplained_deaths_are_stuck: bool,
     #[serde(default)]
     pub end_reason: PullEnd,
     /// Combat never exited before the log ended (truncated / still writing)
@@ -768,6 +771,9 @@ pub fn create_encounter_summary(
         difficulty,
         boss_name,
         raid_size: player_metrics.len() as u8,
+        unexplained_deaths_are_stuck: encounter
+            .active_boss_definition()
+            .is_some_and(|d| d.unexplained_deaths_are_stuck),
         player_metrics,
         is_phase_start,
         instance_entered: instance_entered.map(str::to_string),

@@ -28,6 +28,7 @@ position = [
 
 [[boss]]
 id = "red"
+unexplained_deaths_are_stuck = true
 parsely_slug = "the-pack-leader"
 name = "Red"
 difficulties = ["story", "veteran", "master"]

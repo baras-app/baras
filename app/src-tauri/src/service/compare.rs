@@ -10,7 +10,7 @@ use baras_core::EncounterSummary;
 use baras_core::encounter::summary::ChallengePlayerSummary;
 use baras_core::history::{DUMMY_GROUP, start_ms_of};
 use baras_core::query::{
-    DataTab, EncounterTimeline, GroupMetric, GroupTimeSeries, QueryContext, QueryContextGuard, TimeRange,
+    DataTab, EncounterTimeline, GroupMetric, GroupTimeSeries, QueryContext, QueryContextGuard, RecapPull, TimeRange,
     TimeSeriesPoint,
 };
 use baras_types::history::{PullFilter, challenge_is_neutral, discipline_mirror};
@@ -604,9 +604,15 @@ async fn side_data(
         .filter(|d| inside(d))
         .map(|d| (d.name.as_str(), d.death_time_secs))
         .collect();
-    let blows = q.query_killing_blows(&asked).await.unwrap_or_default();
-    for (d, kb) in deaths.iter_mut().filter(|d| inside(d)).zip(blows) {
-        d.killed_by = kb.map(|k| k.ability_name);
+    let pull = RecapPull {
+        end: Some(timeline.duration_secs),
+        ..super::handler::recap_pull(summary)
+    };
+    let blows = q.query_killing_blows(&asked, pull).await.unwrap_or_default();
+    for (d, (kb, stuck)) in deaths.iter_mut().filter(|d| inside(d)).zip(blows) {
+        d.killed_by = kb
+            .map(|k| k.ability_name)
+            .or_else(|| stuck.map(|s| s.label().to_string()));
     }
     let secs = Some(w.end - w.start);
     let mut players = q.query_raid_overview(Some(&w), secs, false).await?;
@@ -726,6 +732,7 @@ mod tests {
             is_local: false,
             local_kill: false,
             killed_by: None,
+            stuck: None,
         };
         let kept = in_pull(vec![death(-2.0), death(0.0), death(90.0), death(95.0)], 90.0);
         let times: Vec<f32> = kept.iter().map(|d| d.death_time_secs).collect();

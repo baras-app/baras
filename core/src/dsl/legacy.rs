@@ -38,15 +38,23 @@ pub(super) fn replace_with_legacy(bosses: &mut [BossEncounterDefinition], file_p
     let mut replaced = Vec::new();
     for old in legacy {
         if let Some(boss) = bosses.iter_mut().find(|b| b.id == old.id) {
-            // the legacy file has no [area] header: the area stays the bundled boss's
+            // the legacy file has no [area] header: the area stays the bundled boss's,
+            // as does the death-attribution flag (not timer data; legacy files are frozen)
             let area = (
                 std::mem::take(&mut boss.area_name),
                 boss.area_id,
                 boss.area_type,
                 boss.model_path.take(),
+                boss.unexplained_deaths_are_stuck,
             );
             *boss = old;
-            (boss.area_name, boss.area_id, boss.area_type, boss.model_path) = area;
+            (
+                boss.area_name,
+                boss.area_id,
+                boss.area_type,
+                boss.model_path,
+                boss.unexplained_deaths_are_stuck,
+            ) = area;
             boss.build_indexes();
             replaced.push(boss.id.clone());
         }

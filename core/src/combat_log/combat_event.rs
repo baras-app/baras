@@ -110,7 +110,8 @@ pub struct Details {
     pub heal_effective: i32,
     pub charges: i32,
     pub ability_id: i64,
-    /// Spend or Restore amount
+    /// Spend, Restore or FallingDamage amount. Never in the damage fields: those
+    /// count any `dmg_amount > 0` as damage, and a fall's source is the player
     pub resource_amount: f32,
 }
 

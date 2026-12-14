@@ -13,6 +13,7 @@ id = 3367421863788544
 
 [[boss]]
 id = "sparky"
+unexplained_deaths_are_stuck = true
 parsely_slug = "sparky"
 name = "Sparky"
 difficulties = ["story", "veteran"]
@@ -249,6 +250,7 @@ file = "mechanic-sounds/Enrage.mp3"
 
 [[boss]]
 id = "bulo"
+unexplained_deaths_are_stuck = true
 parsely_slug = "quartermaster-bulo"
 name = "Quartermaster Bulo"
 difficulties = ["story", "veteran"]
@@ -491,6 +493,7 @@ file = "mechanic-sounds/Barrage.mp3"
 
 [[boss]]
 id = "torque"
+unexplained_deaths_are_stuck = true
 parsely_slug = "torque"
 name = "Torque"
 difficulties = ["story", "veteran"]
@@ -744,6 +747,7 @@ file = "mechanic-sounds/Enrage.mp3"
 
 [[boss]]
 id = "master_blaster"
+unexplained_deaths_are_stuck = true
 parsely_slug = "master-and-blaster"
 name = "Master & Blaster"
 difficulties = ["story", "veteran"]
@@ -1732,6 +1736,7 @@ phase_id = "master_blaster_p3_t"
 
 [[boss]]
 id = "coratanni"
+unexplained_deaths_are_stuck = true
 parsely_slug = "coratanni"
 name = "Coratanni"
 difficulties = ["story", "veteran"]

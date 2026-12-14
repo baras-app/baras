@@ -441,8 +441,11 @@ impl LogParser {
                     && memchr(b'(', segment.as_bytes()).is_some()
                 {
                     LogParser::parse_charges(segment)
-                } else if effect_type_id == effect_type_id::SPEND || effect_type_id == effect_type_id::RESTORE {
-                    // Spend and Restore lines carry the amount as "(10.0)"
+                } else if effect_type_id == effect_type_id::SPEND
+                    || effect_type_id == effect_type_id::RESTORE
+                    || effect_id == effect_id::FALLING_DAMAGE
+                {
+                    // Spend, Restore and FallingDamage lines carry the amount as "(10.0)"
                     let bytes = segment.as_bytes();
                     let resource_amount = memchr(b'(', bytes)
                         .zip(memchr(b')', bytes))

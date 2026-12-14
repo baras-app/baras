@@ -16,7 +16,7 @@ use baras_core::query::{
     AbilityBreakdown, BreakdownMode, CombatLogFilters, CombatLogFindMatch, CombatLogRow, CombatLogSortColumn,
     DamageTakenSummary, DataTab, EffectChartData, EffectUptimeCell, EffectWindow, EncounterTimeline, EntityBreakdown,
     GroupMetric, GroupTimeSeries, HpPoint, NpcHealthRow, PlayerDeath, QueryContextGuard, RaidDebuffReport,
-    RaidOverviewRow, ReplayData, SortDirection, ThreatReport, TimeRange, TimeSeriesPoint,
+    RaidOverviewRow, RecapPull, ReplayData, SortDirection, ThreatReport, TimeRange, TimeSeriesPoint,
 };
 use baras_types::ReplayEntityKind;
 use baras_types::history::{
@@ -1414,6 +1414,27 @@ impl ServiceHandle {
         }
     }
 
+    /// What a death verdict needs from a finished encounter's summary; a live
+    /// pull has none yet, so its deaths never read as a /stuck
+    async fn recap_pull(&self, encounter_idx: u32) -> RecapPull {
+        let session_guard = self.shared.session.read().await;
+        let Some(session) = session_guard.as_ref() else {
+            return RecapPull::default();
+        };
+        let session = session.read().await;
+        session
+            .session_cache
+            .as_ref()
+            .and_then(|c| {
+                c.encounter_history
+                    .summaries()
+                    .iter()
+                    .find(|s| s.encounter_id == encounter_idx as u64)
+            })
+            .map(recap_pull)
+            .unwrap_or_default()
+    }
+
     /// Query encounter timeline with phase segments.
     pub async fn query_encounter_timeline(&self, encounter_idx: Option<u32>) -> Result<EncounterTimeline, String> {
         let ctx = self.register_encounter(encounter_idx).await?;
@@ -1657,15 +1678,18 @@ impl ServiceHandle {
 
         // PvP encounters get friend/enemy death classification
         let mut is_pvp = false;
+        // Finished pulls only: a live one never reads a death as a /stuck
+        let mut pull = None;
 
         let ctx = if let Some(idx) = encounter_idx {
-            if let Some(cache) = session.session_cache.as_ref() {
-                is_pvp = cache
-                    .encounter_history
+            if let Some(summary) = session.session_cache.as_ref().and_then(|c| {
+                c.encounter_history
                     .summaries()
                     .iter()
                     .find(|s| s.encounter_id == idx as u64)
-                    .is_some_and(|s| s.encounter_type == baras_core::encounter::PhaseType::PvP);
+            }) {
+                is_pvp = summary.encounter_type == baras_core::encounter::PhaseType::PvP;
+                pull = Some(recap_pull(summary));
             }
             let dir = session.encounters_dir().ok_or("No encounters directory")?;
             let path = dir.join(baras_core::storage::encounter_filename(idx));
@@ -1684,7 +1708,15 @@ impl ServiceHandle {
             self.shared.query_context.register_live(writer).await?
         };
 
-        ctx.query().query_player_deaths(is_pvp).await
+        let mut deaths = ctx.query().query_player_deaths(is_pvp).await?;
+        if !is_pvp && let Some(pull) = pull {
+            let asked: Vec<(&str, f32)> = deaths.iter().map(|d| (d.name.as_str(), d.death_time_secs)).collect();
+            let verdicts = ctx.query().query_killing_blows(&asked, pull).await?;
+            for (d, (_, stuck)) in deaths.iter_mut().zip(verdicts) {
+                d.stuck = stuck;
+            }
+        }
+        Ok(deaths)
     }
 
     /// Query a death recap for one player death in an encounter.
@@ -1694,9 +1726,13 @@ impl ServiceHandle {
         player_name: String,
         death_time_secs: f32,
     ) -> Result<baras_types::DeathRecap, String> {
+        let pull = match encounter_idx {
+            Some(idx) => self.recap_pull(idx).await,
+            None => RecapPull::default(),
+        };
         let ctx = self.register_encounter(encounter_idx).await?;
 
-        ctx.query().query_death_recap(&player_name, death_time_secs).await
+        ctx.query().query_death_recap(&player_name, death_time_secs, pull).await
     }
 
     /// Query final health state of all NPCs in an encounter.
@@ -1914,5 +1950,14 @@ pub(super) fn apply_replay_icons(data: &mut ReplayData, summary: &EncounterSumma
             entity.role_icon = pm.role_icon.clone();
             entity.faction = pm.pvp_faction;
         }
+    }
+}
+
+/// A finished pull, as the death verdicts read it
+pub(super) fn recap_pull(summary: &baras_core::encounter::summary::EncounterSummary) -> RecapPull {
+    RecapPull {
+        end: Some(summary.duration_seconds as f32),
+        raid_size: summary.raid_size,
+        unexplained_deaths_are_stuck: summary.unexplained_deaths_are_stuck,
     }
 }
