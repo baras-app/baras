@@ -204,6 +204,8 @@ pub struct SharedState {
     pub boss_health_overlay_active: AtomicBool,
     /// Whether timer overlay is currently running
     pub timer_overlay_active: AtomicBool,
+    /// Whether the boss priority overlay is currently running
+    pub boss_priority_overlay_active: AtomicBool,
     /// Whether effects A overlay is currently running
     pub effects_a_overlay_active: AtomicBool,
     /// Whether effects B overlay is currently running
@@ -288,6 +290,7 @@ impl SharedState {
             raid_overlay_active: AtomicBool::new(false),
             boss_health_overlay_active: AtomicBool::new(false),
             timer_overlay_active: AtomicBool::new(false),
+            boss_priority_overlay_active: AtomicBool::new(false),
             effects_a_overlay_active: AtomicBool::new(false),
             effects_b_overlay_active: AtomicBool::new(false),
             effects_c_overlay_active: AtomicBool::new(false),

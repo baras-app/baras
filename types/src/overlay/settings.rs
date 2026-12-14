@@ -3,11 +3,11 @@
 use crate::appearance::{MAX_BAR_GAP, default_bar_gap, default_bar_radius, unmigrated_bar_gap};
 use crate::serde_defaults::{default_scaling_factor, default_true};
 use crate::{
-    AbilityCastOverlayConfig, AlertsOverlayConfig, BossHealthConfig, ChallengeOverlayConfig, ClassColorConfig,
-    ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsAConfig, EffectsBConfig,
-    EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides, NotesOverlayConfig,
-    OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig, PersonalOverlayConfig, ProfileMatch,
-    PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
+    AbilityCastOverlayConfig, AlertsOverlayConfig, BossHealthConfig, BossPriorityOverlayConfig, ChallengeOverlayConfig,
+    ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsAConfig,
+    EffectsBConfig, EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides,
+    NotesOverlayConfig, OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig,
+    PersonalOverlayConfig, ProfileMatch, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -144,6 +144,8 @@ pub struct OverlaySettings {
     #[serde(default)]
     pub combat_time: CombatTimeOverlayConfig,
     #[serde(default)]
+    pub boss_priority: BossPriorityOverlayConfig,
+    #[serde(default)]
     pub operation_timer: OperationTimerOverlayConfig,
     #[serde(default)]
     pub enemy_frames: EnemyFramesConfig,
@@ -258,6 +260,7 @@ impl Default for OverlaySettings {
             dot_tracker: DotTrackerConfig::default(),
             notes_overlay: NotesOverlayConfig::default(),
             combat_time: CombatTimeOverlayConfig::default(),
+            boss_priority: BossPriorityOverlayConfig::default(),
             pvp_scorecard: PvpScorecardOverlayConfig::default(),
             operation_timer: OperationTimerOverlayConfig::default(),
             enemy_frames: EnemyFramesConfig::default(),
@@ -321,12 +324,13 @@ fn list_overlay_base_size(key: &str) -> Option<(f32, f32)> {
         "dot_tracker" => (280.0, 200.0),
         "notes" => (400.0, 300.0),
         "ability_cast" => (200.0, 240.0),
+        "boss_priority" => (240.0, 210.0),
         k if METRIC_KEYS.contains(&k) => (280.0, 200.0),
         _ => return None,
     })
 }
 
-const LIST_OVERLAY_KEYS: [&str; 12] = [
+const LIST_OVERLAY_KEYS: [&str; 13] = [
     "timers_a",
     "timers_b",
     "alerts",
@@ -339,6 +343,7 @@ const LIST_OVERLAY_KEYS: [&str; 12] = [
     "dot_tracker",
     "notes",
     "ability_cast",
+    "boss_priority",
 ];
 
 /// Where an overlay first opens when it has no saved position, so a new set of
@@ -372,6 +377,7 @@ fn default_origin(overlay_type: &str) -> (i32, i32) {
         "enemy_frames" => (900, 200),
         "ability_cast" => (50, 800),
         "pvp_scorecard" => (350, 620),
+        "boss_priority" => (950, 160),
         _ => (50, 50),
     }
 }
@@ -388,6 +394,12 @@ impl OverlaySettings {
             match overlay_type {
                 // Tall enough for the default stat rows at the default width
                 "personal" => OverlayPositionConfig { height: 240, ..default },
+                // its base size: a short bar over seven rows
+                "boss_priority" => OverlayPositionConfig {
+                    width: 240,
+                    height: 210,
+                    ..default
+                },
                 _ => default,
             }
         })

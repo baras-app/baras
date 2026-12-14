@@ -141,6 +141,7 @@ pub(super) const OVERLAY_CATEGORIES: [(&str, &[OverlayDef]); 3] = [
         overlay(OverlayType::TimersA, "timers_a", "Timers A", "fa-solid fa-clock", "Boss timers, group A"),
         overlay(OverlayType::TimersB, "timers_b", "Timers B", "fa-solid fa-clock", "Boss timers, group B"),
         overlay(OverlayType::Notes, "notes", "Notes", "fa-solid fa-note-sticky", "Boss notes written in the Encounter Builder"),
+        overlay(OverlayType::BossPriority, "boss_priority", "Boss Priority", "fa-solid fa-forward", "The boss's next major cast and its ability cooldowns"),
     ]),
     ("Effects", &[
         overlay(OverlayType::EffectsA, "effects_a", "Effects A", "fa-solid fa-bolt", "Tracked effects, group A"),

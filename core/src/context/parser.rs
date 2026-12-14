@@ -717,6 +717,16 @@ impl ParsingSession {
         }
     }
 
+    /// The Boss Priority overlay is open; takes effect on the next definitions load
+    pub fn set_boss_board(&self, enabled: bool) {
+        if let Some(timers) = self.timer_manager() {
+            timers
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .set_board_enabled(enabled);
+        }
+    }
+
     /// Set player alacrity for effect duration calculations.
     /// No-op in Historical mode (session has no effect tracker).
     pub fn set_effect_alacrity(&self, alacrity_percent: f32) {

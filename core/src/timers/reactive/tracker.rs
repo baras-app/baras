@@ -5,7 +5,8 @@ use chrono::{Duration, NaiveDateTime};
 use hashbrown::{HashMap, HashSet};
 
 use super::data::AreaModels;
-use super::npc::NpcModel;
+use super::npc::{Board, NpcModel};
+use crate::game_data::Difficulty;
 use crate::signal_processor::GameSignal;
 
 /// What the model says about the next cast of a timer's ability
@@ -36,12 +37,15 @@ pub struct ReactiveTracker {
     /// (a shot aimed off the current target shows as a target switch into its channel)
     targets: HashMap<i64, i64>,
     cast_targets: HashMap<i64, Vec<i64>>,
+    /// Picks each model's tuned cooldowns (`cd_tiers`) as its NPC first shows up
+    difficulty: Option<Difficulty>,
 }
 
 impl ReactiveTracker {
-    /// Keeps the models of NPCs that own a wanted ability. None when there is nothing to track.
-    pub fn new(mut models: AreaModels, wanted: HashSet<i64>) -> Option<Self> {
-        models.retain(|_, npc| npc.abilities.iter().any(|a| wanted.contains(&a.id)));
+    /// Keeps the models of NPCs that own a wanted ability, or sit on the priority board when it is open.
+    /// None when there is nothing to track.
+    pub fn new(mut models: AreaModels, wanted: HashSet<i64>, board: bool) -> Option<Self> {
+        models.retain(|_, npc| (board && npc.board) || npc.abilities.iter().any(|a| wanted.contains(&a.id)));
         (!models.is_empty()).then(|| Self {
             models,
             instances: HashMap::new(),
@@ -51,7 +55,12 @@ impl ReactiveTracker {
             deaths: Vec::new(),
             targets: HashMap::new(),
             cast_targets: HashMap::new(),
+            difficulty: None,
         })
+    }
+
+    pub fn set_difficulty(&mut self, difficulty: Option<Difficulty>) {
+        self.difficulty = difficulty;
     }
 
     /// The model knows this NPC (some difficulty's id can be missing from it)
@@ -72,9 +81,10 @@ impl ReactiveTracker {
     /// The NPC's model, started at `start` (its first line in the combat) when new
     fn instance(&mut self, entity: i64, npc: i64, master: bool, start: f64) -> Option<&mut NpcModel> {
         let data = self.models.get(&npc)?;
+        let difficulty = self.difficulty;
         let deaths = &self.deaths;
         Some(self.instances.entry(entity).or_insert_with(|| {
-            let mut model = NpcModel::new(data.clone(), master);
+            let mut model = NpcModel::new(data.for_difficulty(difficulty), master);
             model.start(start.max(0.0));
             // the NPCs whose deaths start its combat may have died before it showed up
             for &(npc, t) in deaths {
@@ -234,6 +244,20 @@ impl ReactiveTracker {
     #[cfg(test)]
     pub(super) fn instance_count(&self) -> usize {
         self.instances.len()
+    }
+
+    /// The priority board of the first live NPC with one (its times in seconds since combat start)
+    pub fn board(&mut self, now: NaiveDateTime) -> Option<(NaiveDateTime, Board)> {
+        let start = self.combat_start?;
+        let t = now.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
+        let mut entities: Vec<i64> = self.instances.keys().copied().collect();
+        entities.sort_unstable();
+        entities.into_iter().find_map(|entity| {
+            let hp = self.hp.get(&entity).copied().unwrap_or(100.0);
+            let model = self.instances.get_mut(&entity).filter(|m| m.on_board())?;
+            let board = model.board(t, hp);
+            (!board.rows.is_empty()).then_some((start, board))
+        })
     }
 
     /// The earliest uncontested prediction for any of `abilities` over the live NPCs

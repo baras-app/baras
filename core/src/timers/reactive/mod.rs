@@ -13,5 +13,5 @@ mod shown_bar_tests;
 mod tracker_tests;
 
 pub use data::{AreaModels, NpcData, load_area_models, model_path_for};
-pub use npc::{NpcModel, Prediction};
+pub use npc::{Board, BoardRow, NpcModel, Prediction};
 pub use tracker::{Forecast, ReactiveTracker};

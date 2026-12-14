@@ -23,6 +23,9 @@ const ROUTABLE: &[(&str, &str, Option<DisplayTarget>)] = &[
     ("DOT Tracker", "dot_tracker", Some(DisplayTarget::DotTracker)),
 ];
 
+/// Bosses with a priority board: fixed in the boss models, nothing to edit
+const BOSS_PRIORITY_SHOWS: &str = "Propagator Core XR-53 and Kell Dragon (Styrak), veteran and master";
+
 #[derive(Clone, PartialEq, Default)]
 struct Contents {
     effects: Vec<EffectListItem>,
@@ -142,6 +145,10 @@ pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
                             }
                         }
                     }
+                    div { class: "setting-row contents-row",
+                        span { class: "contents-label", "Boss Priority" }
+                        span { class: "contents-summary", "{BOSS_PRIORITY_SHOWS}" }
+                    }
                 },
             }
         }
@@ -152,6 +159,11 @@ pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
 #[component]
 pub(super) fn ContentsLine(tab_key: String, ui_state: Signal<UiSessionState>) -> Element {
     let contents = use_contents(ui_state);
+    if tab_key == "boss_priority" {
+        return rsx! {
+            p { class: "hint contents-line", "Shows: {BOSS_PRIORITY_SHOWS}" }
+        };
+    }
     let Some((text, hidden)) = contents
         .read()
         .as_ref()

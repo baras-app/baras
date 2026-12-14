@@ -12,6 +12,7 @@
 mod ability_cast;
 mod alerts;
 mod boss_health;
+mod boss_priority;
 mod challenges;
 mod combat_time;
 mod cooldowns;
@@ -34,6 +35,7 @@ mod timers;
 pub use ability_cast::{AbilityCastConfig, AbilityCastData, AbilityCastEntry, AbilityCastOverlay};
 pub use alerts::{AlertEntry, AlertsData, AlertsOverlay};
 pub use boss_health::{BossEffectIcon, BossHealthData, BossHealthOverlay};
+pub use boss_priority::{BossPriorityAbility, BossPriorityData, BossPriorityOverlay, BossPriorityRow};
 pub use challenges::{ChallengeData, ChallengeEntry, ChallengeOverlay, PlayerContribution};
 pub use combat_time::{CombatTimeConfig, CombatTimeData, CombatTimeOverlay};
 pub use cooldowns::{CooldownConfig, CooldownData, CooldownEntry, CooldownOverlay};
@@ -146,6 +148,8 @@ pub enum OverlayData {
     PvpScorecard(Option<PvpScorecardData>),
     /// Recently cast abilities (local player)
     AbilityCast(AbilityCastData),
+    /// The boss's next major cast and its ability cooldowns, from its model
+    BossPriority(BossPriorityData),
 }
 
 /// Configuration updates that can be sent to overlays
@@ -211,6 +215,8 @@ pub enum OverlayConfigUpdate {
     EnemyFrames(EnemyFramesConfig, bool),
     /// Config for ability cast overlay
     AbilityCast(AbilityCastConfig),
+    /// Config for the boss priority overlay
+    BossPriority(baras_types::BossPriorityOverlayConfig),
     /// Config for PvP scorecard overlay (+ european)
     PvpScorecard(baras_types::PvpScorecardOverlayConfig, bool),
 }

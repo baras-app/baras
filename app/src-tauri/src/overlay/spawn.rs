@@ -62,11 +62,11 @@ use baras_core::context::{
     PersonalOverlayConfig, TimerOverlayConfig,
 };
 use baras_overlay::{
-    AbilityCastConfig, AbilityCastOverlay, AlertsOverlay, BossHealthOverlay, ChallengeOverlay, CombatTimeConfig,
-    CombatTimeOverlay, CooldownConfig, CooldownOverlay, DotTrackerConfig, DotTrackerOverlay, EffectsABConfig,
-    EffectsABOverlay, MetricOverlay, NotesConfig, NotesOverlay, OperationTimerConfig, OperationTimerOverlay, Overlay,
-    OverlayConfig, PersonalOverlay, PvpScorecardOverlay, RaidGridLayout, RaidOverlay, RaidOverlayConfig,
-    RaidRegistryAction, TimerOverlay,
+    AbilityCastConfig, AbilityCastOverlay, AlertsOverlay, BossHealthOverlay, BossPriorityOverlay, ChallengeOverlay,
+    CombatTimeConfig, CombatTimeOverlay, CooldownConfig, CooldownOverlay, DotTrackerConfig, DotTrackerOverlay,
+    EffectsABConfig, EffectsABOverlay, MetricOverlay, NotesConfig, NotesOverlay, OperationTimerConfig,
+    OperationTimerOverlay, Overlay, OverlayConfig, PersonalOverlay, PvpScorecardOverlay, RaidGridLayout, RaidOverlay,
+    RaidOverlayConfig, RaidRegistryAction, TimerOverlay,
 };
 use baras_types::{
     AbilityCastOverlayConfig as TypesAbilityCastConfig, ClassIconMode,
@@ -1010,5 +1010,18 @@ pub fn create_operation_timer_overlay(
             .map_err(|e| format!("Failed to create operation timer overlay: {}", e))
     };
 
+    spawn_simple(kind, factory)
+}
+
+/// Create and spawn the boss priority overlay
+pub fn create_boss_priority_overlay(
+    position: OverlayPositionConfig,
+    bp_config: baras_types::BossPriorityOverlayConfig,
+) -> Result<OverlayHandle, String> {
+    let kind = OverlayType::BossPriority;
+    let config = window_config(kind, &position);
+    let factory = move || {
+        BossPriorityOverlay::new(config, bp_config).map_err(|e| format!("Failed to create boss priority overlay: {e}"))
+    };
     spawn_simple(kind, factory)
 }

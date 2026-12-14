@@ -2,6 +2,7 @@
 
 mod behavior;
 mod boss_health;
+mod boss_priority;
 mod challenge;
 mod contents;
 mod effects;
@@ -18,6 +19,7 @@ mod timers;
 
 pub use behavior::OverlayBehavior;
 pub use boss_health::*;
+pub use boss_priority::BossPriorityOverlayConfig;
 pub use challenge::*;
 pub use contents::*;
 pub use effects::*;

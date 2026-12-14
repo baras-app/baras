@@ -54,7 +54,7 @@ wait_for_ability = [1]
     .unwrap();
     let mut manager = TimerManager::new().without_game_time_interpolation();
     manager.load_definitions(vec![timer]);
-    manager.reactive = ReactiveTracker::new(models, [A].into_iter().collect());
+    manager.reactive = ReactiveTracker::new(models, [A].into_iter().collect(), false);
     manager
 }
 
@@ -189,7 +189,7 @@ fn events_between_pulls_do_not_feed_the_model() {
 
 #[test]
 fn each_instance_has_its_own_model() {
-    let mut tracker = ReactiveTracker::new(models(json!({}), json!([])), [A].into_iter().collect()).unwrap();
+    let mut tracker = ReactiveTracker::new(models(json!({}), json!([])), [A].into_iter().collect(), false).unwrap();
     tracker.observe(&cast(A, 7, 0.0), Some(t0()), false);
     tracker.observe(&cast(A, 8, 10.0), Some(t0()), false); // a second NPC of the same class
     // entity 7: 30 + H's 3s. One shared model would say 43.
@@ -254,7 +254,7 @@ fn only_effects_the_model_uses_report_a_change() {
     let models: AreaModels = [(NPC, Arc::new(serde_json::from_value(npc).unwrap()))]
         .into_iter()
         .collect();
-    let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect()).unwrap();
+    let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect(), false).unwrap();
     assert!(tracker.observe(&effect_on(7, 4242, 0.5), Some(t0()), false)); // first line: the model is created
     assert!(tracker.observe(&cast(A, 7, 1.0), Some(t0()), false));
     // a player's debuff on the boss: nothing the model follows
@@ -380,7 +380,7 @@ fn an_npc_started_by_deaths_runs_its_clocks_from_the_last_one() {
     let models: AreaModels = [(NPC, Arc::new(serde_json::from_value(npc).unwrap()))]
         .into_iter()
         .collect();
-    let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect()).unwrap();
+    let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect(), false).unwrap();
     let death = |npc_id: i64, secs: f64| GameSignal::EntityDeath {
         entity_id: npc_id * 10,
         entity_type: EntityType::Npc,
@@ -412,7 +412,7 @@ fn an_npc_joining_late_starts_its_clocks_when_first_seen() {
     let models: AreaModels = [(NPC, Arc::new(serde_json::from_value(npc).unwrap()))]
         .into_iter()
         .collect();
-    let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect()).unwrap();
+    let mut tracker = ReactiveTracker::new(models, [A].into_iter().collect(), false).unwrap();
     let seen = GameSignal::NpcFirstSeen {
         entity_id: 7,
         npc_id: NPC,

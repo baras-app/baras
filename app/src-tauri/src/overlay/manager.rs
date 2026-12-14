@@ -13,10 +13,11 @@ use std::time::Duration;
 use super::metrics::create_entries_for_type;
 use super::spawn::{
     ability_cast_config, cooldown_config, create_ability_cast_overlay, create_alerts_overlay,
-    create_boss_health_overlay, create_challenges_overlay, create_combat_time_overlay, create_cooldowns_overlay,
-    create_dot_tracker_overlay, create_effects_overlay, create_enemy_frames_overlay, create_metric_overlay,
-    create_notes_overlay, create_operation_timer_overlay, create_personal_overlay, create_pvp_scorecard_overlay,
-    create_raid_overlay, create_timers_a_overlay, create_timers_b_overlay, effects_ab_config,
+    create_boss_health_overlay, create_boss_priority_overlay, create_challenges_overlay, create_combat_time_overlay,
+    create_cooldowns_overlay, create_dot_tracker_overlay, create_effects_overlay, create_enemy_frames_overlay,
+    create_metric_overlay, create_notes_overlay, create_operation_timer_overlay, create_personal_overlay,
+    create_pvp_scorecard_overlay, create_raid_overlay, create_timers_a_overlay, create_timers_b_overlay,
+    effects_ab_config,
 };
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
 use super::types::{MetricType, OverlayType};
@@ -125,6 +126,7 @@ impl OverlayManager {
             }
             OverlayType::AbilityCast => create_ability_cast_overlay(position, &settings.ability_cast)?,
             OverlayType::PvpScorecard => create_pvp_scorecard_overlay(position, &settings.pvp_scorecard)?,
+            OverlayType::BossPriority => create_boss_priority_overlay(position, settings.boss_priority.clone())?,
             OverlayType::OperationTimer => {
                 let ot_config = settings.operation_timer.clone();
                 create_operation_timer_overlay(position, ot_config)?
@@ -268,7 +270,8 @@ impl OverlayManager {
             | OverlayType::CooldownsB
             | OverlayType::DotTracker
             | OverlayType::Notes
-            | OverlayType::AbilityCast => {
+            | OverlayType::AbilityCast
+            | OverlayType::BossPriority => {
                 // These get data via separate update channels (bridge)
             }
         }
@@ -487,6 +490,7 @@ impl OverlayManager {
             }
             OverlayType::AbilityCast => OverlayConfigUpdate::AbilityCast(ability_cast_config(&settings.ability_cast)),
             OverlayType::PvpScorecard => OverlayConfigUpdate::PvpScorecard(settings.pvp_scorecard.clone(), eu),
+            OverlayType::BossPriority => OverlayConfigUpdate::BossPriority(settings.boss_priority.clone()),
             OverlayType::OperationTimer => {
                 use baras_overlay::OperationTimerConfig;
                 let cfg = &settings.operation_timer;

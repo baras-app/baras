@@ -133,6 +133,7 @@ impl CombatService {
         // Before the initial parse: a fight in progress at open gets the chosen bars (re-applied after
         // the parse for a change made meanwhile)
         session.set_timer_display(self.shared.config.read().await.timer_display.clone());
+        session.set_boss_board(self.shared.boss_priority_overlay_active.load(Ordering::Relaxed));
 
         // Set up sync definition loader for AreaEntered events (fixes race condition)
         let area_index = self.area_index.clone();
@@ -565,6 +566,7 @@ impl CombatService {
             session_guard.set_effect_alacrity(config.alacrity_percent);
             session_guard.set_effect_latency(config.latency_ms);
             session_guard.set_timer_display(config.timer_display.clone());
+            session_guard.set_boss_board(self.shared.boss_priority_overlay_active.load(Ordering::Relaxed));
         }
 
         // Alerts at or before the file's last line at open (e.g. an encounter the
@@ -674,6 +676,7 @@ impl CombatService {
                 let raid_active = shared.raid_overlay_active.load(Ordering::Relaxed);
                 let boss_active = shared.boss_health_overlay_active.load(Ordering::Relaxed);
                 let timer_active = shared.timer_overlay_active.load(Ordering::Relaxed);
+                let board_active = shared.boss_priority_overlay_active.load(Ordering::Relaxed);
                 let effects_a_active = shared.effects_a_overlay_active.load(Ordering::Relaxed);
                 let effects_b_active = shared.effects_b_overlay_active.load(Ordering::Relaxed);
                 let effects_c_active = shared.effects_c_overlay_active.load(Ordering::Relaxed);
@@ -687,6 +690,7 @@ impl CombatService {
                 let any_overlay_active = raid_active
                     || boss_active
                     || timer_active
+                    || board_active
                     || effects_a_active
                     || effects_b_active
                     || effects_c_active
@@ -855,8 +859,14 @@ impl CombatService {
 
                 // Timers + Audio: always poll when in live mode (alerts can fire at combat end)
                 if shared.is_live_tailing.load(Ordering::SeqCst)
-                    && let Some(bundle) = build_timer_data_with_audio(&shared, icon_cache.as_ref()).await
+                    && let Some(bundle) = build_timer_data_with_audio(&shared, icon_cache.as_ref(), board_active).await
                 {
+                    if in_combat
+                        && let Some(board) = bundle.boss_priority
+                        && overlay_tx.try_send(OverlayUpdate::BossPriorityUpdated(board)).is_err()
+                    {
+                        warn!("Overlay channel full, dropped boss priority update");
+                    }
                     // Send timer overlay data (only when in combat)
                     if in_combat && timer_active {
                         if overlay_tx

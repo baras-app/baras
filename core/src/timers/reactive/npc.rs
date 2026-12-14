@@ -13,6 +13,8 @@ use super::data::{AbilityData, NpcData, RuleKind, Step};
 
 #[path = "forward.rs"]
 mod forward;
+
+pub use forward::{Board, BoardRow};
 #[path = "modes.rs"]
 mod modes;
 
@@ -109,6 +111,8 @@ pub struct NpcModel {
     /// Per tagged effect: charges while up (1 unless it stacks)
     levels: Vec<u8>,
     last_cast: Vec<Option<f64>>,
+    /// The ability last cast: a shared cooldown stamps its whole group in `last_cast`
+    cast_by: Option<usize>,
     /// Per ability: a cooldown step set it ready at this time (infinite = locked); cleared by its cast
     ready_at: Vec<Option<f64>>,
     /// Per ability: some cooldown step names it
@@ -170,6 +174,11 @@ fn insert_sorted(queue: &mut Vec<(f64, u64, Pending)>, item: (f64, u64, Pending)
 }
 
 impl NpcModel {
+    /// Shown on the boss priority board
+    pub fn on_board(&self) -> bool {
+        self.data.board
+    }
+
     pub fn new(data: Arc<NpcData>, master: bool) -> Self {
         // rules for the other mode are dropped once here, so every rule index below is this mode's
         let data = if data.rules.iter().any(|r| r.on.master.is_some_and(|m| m != master)) {
@@ -341,6 +350,7 @@ impl NpcModel {
             active: vec![None; tag_fx.len()],
             levels: vec![1; tag_fx.len()],
             last_cast: vec![None; abilities.len()],
+            cast_by: None,
             ready_at: vec![None; abilities.len()],
             resettable,
             group_free: vec![f64::NEG_INFINITY; abilities.len()],
@@ -632,6 +642,7 @@ impl NpcModel {
 
     /// Cooldowns a cast starts: its own, its shared timer's and its cooldown group's
     fn mark_cast(&mut self, i: usize, t: f64) {
+        self.cast_by = Some(i);
         let group = self.abilities[i].shared;
         for (j, b) in self.abilities.iter().enumerate() {
             if j == i || (group.is_some() && b.shared == group) {

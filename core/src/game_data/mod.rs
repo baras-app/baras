@@ -39,7 +39,7 @@ pub use discipline::{Class, Discipline, DisciplineFilter, Role};
 pub use discipline_abilities::{narrow_disciplines, resolved_discipline};
 pub use effects::*;
 pub use flashpoints::{FLASHPOINT_AREAS, get_flashpoint_name, is_flashpoint};
-pub use internal_names::internal_name;
+pub use internal_names::{internal_name, model_ability_name};
 pub use interrupt_abilities::{CLEANSE_ABILITIES, INTERRUPT_ABILITIES};
 pub use long_cooldowns::is_long_cooldown;
 pub use mirror_abilities::{MIRROR_ABILITIES, MirrorAbility};

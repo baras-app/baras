@@ -5,13 +5,15 @@
 //!   --metric [N]  DPS meter with N players (default 4)
 //!   --raid        8 raid frames in move mode
 //!   --timers      Boss timer bars counting down
+//!   --replay ...  One pull through the real timer replay; `--queue` adds the boss priority board
 
 use std::time::{Duration, Instant};
 
 use baras_core::context::{OverlayAppearanceConfig, TimerOverlayConfig};
 use baras_overlay::{
-    InteractionMode, MetricEntry, MetricOverlay, Overlay, OverlayConfig, PlayerRole, RaidEffect, RaidFrame,
-    RaidGridLayout, RaidOverlay, RaidOverlayConfig, TimerData, TimerEntry, TimerOverlay, colors,
+    BossPriorityAbility, BossPriorityData, BossPriorityOverlay, BossPriorityRow, InteractionMode, MetricEntry,
+    MetricOverlay, Overlay, OverlayConfig, PlayerRole, RaidEffect, RaidFrame, RaidGridLayout, RaidOverlay,
+    RaidOverlayConfig, TimerData, TimerEntry, TimerOverlay, colors,
 };
 use baras_types::ClassIconMode;
 
@@ -29,15 +31,28 @@ fn window(namespace: &str, width: u32, height: u32) -> OverlayConfig {
 }
 
 /// Render at `fps` until the window closes; `tick` gets the seconds since start.
-fn run<O: Overlay>(mut overlay: O, fps: u64, mut tick: impl FnMut(&mut O, f32)) {
+fn run<O: Overlay>(overlay: O, fps: u64, mut tick: impl FnMut(&mut O, f32)) {
+    run_pair::<O, O>(overlay, None, fps, |overlay, _, elapsed| tick(overlay, elapsed));
+}
+
+/// `run` with an optional second window rendered on the same clock
+fn run_pair<O: Overlay, P: Overlay>(
+    mut overlay: O,
+    mut second: Option<P>,
+    fps: u64,
+    mut tick: impl FnMut(&mut O, Option<&mut P>, f32),
+) {
     let start = Instant::now();
     let frame = Duration::from_millis(1000 / fps);
     let mut last_frame = start - frame;
     println!("Overlay running. Press Ctrl+C to exit.");
-    while overlay.poll_events() {
+    while overlay.poll_events() && second.as_mut().is_none_or(|p| p.poll_events()) {
         if last_frame.elapsed() >= frame {
-            tick(&mut overlay, start.elapsed().as_secs_f32());
+            tick(&mut overlay, second.as_mut(), start.elapsed().as_secs_f32());
             overlay.render();
+            if let Some(p) = second.as_mut() {
+                p.render();
+            }
             last_frame = Instant::now();
         }
         std::thread::sleep(Duration::from_millis(if overlay.is_interactive() { 4 } else { 16 }));
@@ -225,16 +240,56 @@ fn timers() -> Result<(), baras_overlay::PlatformError> {
     Ok(())
 }
 
+/// The boss's priority board at `t`
+fn board_data(
+    board: &[baras_types::ReplayBoard],
+    t: f32,
+    icons: Option<&baras_overlay::icons::IconCache>,
+) -> BossPriorityData {
+    let Some(b) = board.iter().take_while(|b| b.t <= t).last() else {
+        return BossPriorityData::default();
+    };
+    let ability = |a: &baras_types::BoardAbility| BossPriorityAbility {
+        name: a.name.clone(),
+        icon_ability_id: a.icon_ability_id,
+        color: a.color,
+        icon: icons.and_then(|c| c.get_icon(a.icon_ability_id)),
+    };
+    BossPriorityData {
+        next_in: b.next.map(|p| p - t),
+        since_cast: t - b.canceled_at.or(b.turn.as_ref().map(|turn| turn.1)).unwrap_or(0.0),
+        canceled_ago: b.canceled_at.map(|c| t - c),
+        hold_in: b.turn.as_ref().map_or(0.0, |turn| (turn.2 - t).max(0.0)),
+        rows: b
+            .rows
+            .iter()
+            .map(|r| BossPriorityRow {
+                ability: ability(&r.ability),
+                prio: r.prio,
+                ready_in: r.off_cooldown.map(|at| (at - t).max(0.0)),
+                free_in: r.free.map(|at| (at - t).max(0.0)),
+                cooldown_secs: match (r.off_cooldown, r.last) {
+                    (Some(at), Some(last)) => at - last,
+                    _ => 0.0,
+                },
+            })
+            .collect(),
+    }
+}
+
 /// One pull of a log through the real timer replay, played back on the timers overlay.
-/// args: <log> <definition.toml> <area_entered_line> <start_line> <end_line> <YYYY-MM-DD> [from_secs] [speed]
-fn replay(a: &[String]) -> Result<(), baras_overlay::PlatformError> {
+/// args: <log> <definition.toml> <area_entered_line> <start_line> <end_line> <YYYY-MM-DD> [from_secs] [speed] [--queue]
+fn replay(args: &[String]) -> Result<(), baras_overlay::PlatformError> {
     use baras_core::dsl::load_bosses_from_file;
     use baras_core::timers::{ReplayLines, TimerPreferences, replay_timers};
     use baras_types::{ReplayTimer, ReplayTimerEnd, TimerDisplay};
     use std::path::Path;
 
+    let show_queue = args.iter().any(|arg| arg == "--queue");
+    let a: Vec<&String> = args.iter().filter(|arg| !arg.starts_with("--")).collect();
+
     const X_SECS: f32 = 1.5;
-    let date = chrono::NaiveDate::parse_from_str(&a[5], "%Y-%m-%d")
+    let date = chrono::NaiveDate::parse_from_str(a[5], "%Y-%m-%d")
         .expect("date is YYYY-MM-DD")
         .and_hms_opt(0, 0, 0)
         .unwrap();
@@ -272,14 +327,33 @@ fn replay(a: &[String]) -> Result<(), baras_overlay::PlatformError> {
         config,
         "Timers",
     )?;
+    let queue_overlay = if show_queue {
+        Some(BossPriorityOverlay::new(
+            OverlayConfig {
+                x: 600,
+                click_through: true,
+                ..window("baras-boss-priority", 240, 210)
+            },
+            Default::default(),
+        )?)
+    } else {
+        None
+    };
+    let icons = baras_overlay::icons::IconCache::new(Path::new("icons/icons.csv"), Path::new("icons/icons.zip"), 200)
+        .map_err(|e| println!("no icons: {e}"))
+        .ok();
+    println!("board snapshots: {}", out.board.len());
     // what the bar shows at `t`: seconds left, or None while hidden
     let left = |timer: &ReplayTimer, t: f32| {
         let left = (timer.end_at(t) - t).max(0.0);
         (timer.show_at_secs <= 0.0 || left <= timer.show_at_secs).then_some(left)
     };
     let mut last_second = -1;
-    run(overlay, 20, |overlay, elapsed| {
+    run_pair(overlay, queue_overlay, 20, |overlay, queue_overlay, elapsed| {
         let t = from + (elapsed * speed) % (length - from).max(1.0);
+        if let Some(q) = queue_overlay {
+            q.set_data(board_data(&out.board, t, icons.as_ref()));
+        }
         if t as i32 != last_second {
             last_second = t as i32;
             println!("{}:{:02}", last_second / 60, last_second % 60);
@@ -333,7 +407,7 @@ fn main() {
         "--replay" if args.len() >= 8 => replay(&args[2..]),
         _ => {
             println!(
-                "Usage: cargo run -p baras-overlay --example demo -- [--metric [N] | --raid | --timers | --replay <log> <definition> <area line> <start line> <end line> <date> [from secs] [speed]]"
+                "Usage: cargo run -p baras-overlay --example demo -- [--metric [N] | --raid | --timers | --replay <log> <definition> <area line> <start line> <end line> <date> [from secs] [speed] [--queue]]"
             );
             Ok(())
         }

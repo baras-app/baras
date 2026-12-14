@@ -2,6 +2,7 @@
  "npcs": {
   "4824927605620736": {
    "forward": true,
+   "board": true,
    "ties": true,
    "idle_delay": 0.5,
    "tie_window": 0.4,
@@ -871,6 +872,7 @@
   },
   "4847325860069376": {
    "forward": true,
+   "board": true,
    "ties": true,
    "idle_delay": 0.5,
    "tie_window": 0.4,

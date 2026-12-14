@@ -13,7 +13,10 @@ use hashbrown::HashMap;
 use memchr::memchr_iter;
 use memmap2::Mmap;
 
-use baras_types::{ReplayAlert, ReplayCue, ReplayStateChange, ReplayTimer, ReplayTimerEnd, ReplayTimers, TimerDisplay};
+use baras_types::{
+    BoardRow, ReplayAlert, ReplayBoard, ReplayCue, ReplayStateChange, ReplayTimer, ReplayTimerEnd, ReplayTimers,
+    TimerDisplay,
+};
 
 use super::{TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
 use crate::combat_log::LogParser;
@@ -182,6 +185,44 @@ impl Recorder {
             }
         }
 
+        if !over && let Some(board) = timers.boss_board() {
+            let t = self.secs(now).max(0.0);
+            // model seconds → seconds since this fight's start
+            let shift = self.secs(board.start) as f64;
+            let secs = |x: f64| (x + shift) as f32;
+            let turn = board
+                .turn
+                .as_ref()
+                .map(|(a, from, to)| (a.clone(), secs(*from), secs(*to)));
+            let rows: Vec<BoardRow> = board
+                .rows
+                .iter()
+                .map(|r| BoardRow {
+                    ability: r.ability.clone(),
+                    prio: r.prio,
+                    off_cooldown: r.off_cooldown.is_finite().then(|| secs(r.off_cooldown)),
+                    free: r.free.is_finite().then(|| secs(r.free)),
+                    last: r.last.map(secs),
+                })
+                .collect();
+            let next = board.next.map(secs);
+            let canceled_at = board.canceled_at.map(secs);
+            if self
+                .out
+                .board
+                .last()
+                .is_none_or(|b| b.rows != rows || b.turn != turn || b.next != next || b.canceled_at != canceled_at)
+            {
+                self.out.board.push(ReplayBoard {
+                    t,
+                    turn,
+                    rows,
+                    next,
+                    canceled_at,
+                });
+            }
+        }
+
         let at = self.secs(now);
         let active = if over { Vec::new() } else { timers.active_timers() };
         let mut seen = Vec::with_capacity(active.len());
@@ -319,6 +360,8 @@ pub fn replay_timers(
         .with_model_removals();
     manager.set_preferences(preferences);
     manager.set_display(display);
+    // the replay records the board too
+    manager.set_board_enabled(true);
     // A log resumed after a disconnect has no entry line to learn the player from
     if let Some(id) = local_player_id {
         manager.set_local_player_id(id);

@@ -1756,6 +1756,10 @@ impl ServiceHandle {
             "cooldowns_b" => self.shared.cooldowns_b_overlay_active.store(active, Ordering::SeqCst),
             "dot_tracker" => self.shared.dot_tracker_overlay_active.store(active, Ordering::SeqCst),
             "ability_cast" => self.shared.ability_cast_overlay_active.store(active, Ordering::SeqCst),
+            // opening or closing it loads or drops the board NPCs' models
+            "boss_priority" if self.shared.boss_priority_overlay_active.swap(active, Ordering::SeqCst) != active => {
+                let _ = self.cmd_tx.try_send(ServiceCommand::ReloadTimerDefinitions);
+            }
             _ => {}
         }
     }

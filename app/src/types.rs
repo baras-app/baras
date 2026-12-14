@@ -327,6 +327,7 @@ pub enum OverlayType {
     EnemyFrames,
     AbilityCast,
     PvpScorecard,
+    BossPriority,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
