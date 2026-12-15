@@ -220,6 +220,28 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                         if let Some(link) = run_link {
                                             button {
                                                 class: "section-run-link",
+                                                title: "Copy this run's card as an image, ready to paste into Discord",
+                                                onclick: {
+                                                    let (filename, start_ms) = (link.filename.clone(), link.start_ms);
+                                                    move |e: MouseEvent| {
+                                                        e.stop_propagation();
+                                                        let filename = filename.clone();
+                                                        spawn(async move {
+                                                            match api::copy_run_summary(&filename, start_ms, "image").await {
+                                                                Ok(copied) if !copied.done => {}
+                                                                Ok(copied) => match copied.link {
+                                                                    Some(link) => toast.show_with_copy("Card copied", link),
+                                                                    None => toast.show("Card copied", ToastSeverity::Success),
+                                                                },
+                                                                Err(e) => toast.show(format!("Failed to copy card: {e}"), ToastSeverity::Normal),
+                                                            }
+                                                        });
+                                                    }
+                                                },
+                                                i { class: "fa-solid fa-share-nodes" }
+                                            }
+                                            button {
+                                                class: "section-run-link",
                                                 "data-tip": "run-link",
                                                 title: "Open this run's raid summary",
                                                 onclick: move |e| {
