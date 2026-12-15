@@ -83,7 +83,11 @@ pub(super) fn render_run(card: &RunCard) -> CardImage {
     canvas.text(&name, PAD, 33.0, 20.0, TEXT, true);
     let tag_x = PAD + canvas.text_width(&name, 20.0, true) + 10.0;
     canvas.pill(&tag, tag_x, 31.0, tag_w, if card.cleared { KILL } else { WIPE });
-    let subtitle = canvas.truncate(&card.subtitle, 12.0, false, left_w);
+    let subtitle = match card.avg_item_rating {
+        Some(r) => format!("{} · Avg Item Rating {r}", card.subtitle),
+        None => card.subtitle.clone(),
+    };
+    let subtitle = canvas.truncate(&subtitle, 12.0, false, left_w);
     canvas.text(&subtitle, PAD, 52.0, 12.0, MUTED, false);
     canvas.rule(HEADER_H - 1.0, RULE);
 
@@ -138,8 +142,17 @@ pub(super) fn render_run(card: &RunCard) -> CardImage {
                     }
                     x += ICON + 6.0;
                 }
-                let name = canvas.truncate(&player.name, 13.0, false, left + ROSTER_COL_W - x - 12.0);
-                canvas.text(&name, x + 2.0, y + 17.0, 13.0, TEXT, false);
+                let max_w = left + ROSTER_COL_W - x - 12.0;
+                canvas.name_with_rating(
+                    &player.name,
+                    player.item_rating,
+                    x + 2.0,
+                    y + 17.0,
+                    13.0,
+                    TEXT,
+                    false,
+                    max_w,
+                );
             }
             y += ROSTER_ROW_H;
         }

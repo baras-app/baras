@@ -16,6 +16,8 @@ fn player(name: &str, discipline: &str, icon: &str, role: Role, dps: f64, ehps: 
         name: name.to_string(),
         discipline: discipline.to_string(),
         icon: (!icon.is_empty()).then(|| format!("{icon}.png")),
+        // One player without a rating, as on a pre-8.0 log
+        item_rating: (name != "Jun").then_some(330 + u16::from(pct % 16)),
         role,
         dps,
         boss_dps: dps * 0.82,
@@ -205,6 +207,7 @@ fn challenge() -> ChallengeCard {
         .map(|p| ChallengePlayer {
             name: p.name,
             icon: p.icon,
+            item_rating: p.item_rating,
             value: (p.dps * 47.0) as i64,
             per_second: Some(p.dps as f32),
             percent: (p.dps / 1_831.32) as f32,
@@ -270,9 +273,18 @@ fn run() -> RunCard {
                     specs.push(("icon_dps.png".to_string(), "hatred.png".to_string()));
                     specs.push(("icon_dps.png".to_string(), "deception.png".to_string()));
                 }
-                RunCardPlayer { name: p.name, specs }
+                RunCardPlayer {
+                    name: if i == 0 {
+                        "Veyrathenameless Of The Outer Rim".to_string()
+                    } else {
+                        p.name
+                    },
+                    specs,
+                    item_rating: p.item_rating,
+                }
             })
             .collect(),
+        avg_item_rating: Some(338),
         footer: "13 pulls · 57 deaths · Boss Combat 48:12".to_string(),
         european: false,
         parsely_link: Some("https://parsely.io/parser/view/1234567".to_string()),
@@ -283,6 +295,7 @@ fn dummy() -> DummyCard {
     DummyCard {
         player: "Veyra".to_string(),
         icon: Some("lightning.png".to_string()),
+        item_rating: Some(344),
         subtitle: "Lightning · 6.50M Dummy · Dec 11, 2026".to_string(),
         killed: true,
         duration_secs: 208,
@@ -362,6 +375,7 @@ fn main() {
                 boss("Battlelord Kreshan", 1, 0, BossResult::Kill(Some(842))),
             ],
             players: Vec::new(),
+            avg_item_rating: None,
             footer: "3 pulls · 1 death · Boss Combat 4:31".to_string(),
             european: false,
             parsely_link: None,

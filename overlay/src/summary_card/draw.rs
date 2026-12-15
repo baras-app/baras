@@ -116,6 +116,32 @@ impl Canvas {
         String::new()
     }
 
+    /// The name, truncated to leave room for ` (343)` after it in `MUTED`;
+    /// returns the right edge of what was drawn.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn name_with_rating(
+        &mut self,
+        name: &str,
+        rating: Option<u16>,
+        x: f32,
+        baseline: f32,
+        size: f32,
+        c: [u8; 3],
+        bold: bool,
+        max_w: f32,
+    ) -> f32 {
+        let rating = rating.map(|r| format!(" ({r})"));
+        let rating_w = rating.as_deref().map_or(0.0, |r| self.text_width(r, size, false));
+        let name = self.truncate(name, size, bold, (max_w - rating_w).max(0.0));
+        self.text(&name, x, baseline, size, c, bold);
+        let mut right = x + self.text_width(&name, size, bold);
+        if let Some(rating) = rating {
+            self.text(&rating, right, baseline, size, MUTED, false);
+            right += rating_w;
+        }
+        right
+    }
+
     pub(super) fn rule(&mut self, y: f32, c: [u8; 3]) {
         self.renderer.fill_rect(
             &mut self.buf,

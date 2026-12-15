@@ -71,8 +71,16 @@ pub(super) fn render_challenge(card: &ChallengeCard) -> CardImage {
         if let Some(icon) = player.icon.as_deref().and_then(get_discipline_icon) {
             canvas.icon(icon, PAD, y + (ROW_H - ICON) / 2.0 + 0.5, ICON);
         }
-        let name = canvas.truncate(&player.name, 13.0, false, name_max);
-        canvas.text(&name, name_x, baseline, 13.0, TEXT, false);
+        canvas.name_with_rating(
+            &player.name,
+            player.item_rating,
+            name_x,
+            baseline,
+            13.0,
+            TEXT,
+            false,
+            name_max,
+        );
         for (i, label) in columns.iter().enumerate() {
             let value = match *label {
                 "%" => format_pct_f32(player.percent, eu),

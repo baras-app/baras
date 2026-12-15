@@ -40,8 +40,16 @@ pub(super) fn render_group(card: &SummaryCard) -> CardImage {
         if let Some(icon) = player.icon.as_deref().and_then(get_discipline_icon) {
             canvas.icon(icon, PAD, y + (ROW_H - ICON) / 2.0 + 0.5, ICON);
         }
-        let name = canvas.truncate(&player.name, 13.0, false, NAME_MAX);
-        canvas.text(&name, NAME_X, baseline, 13.0, TEXT, false);
+        canvas.name_with_rating(
+            &player.name,
+            player.item_rating,
+            NAME_X,
+            baseline,
+            13.0,
+            TEXT,
+            false,
+            NAME_MAX,
+        );
 
         let healer = player.role == Role::Healer;
         let shade = |off_role: bool| if off_role { DIM } else { TEXT };
