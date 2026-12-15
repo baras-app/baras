@@ -1,6 +1,8 @@
 //! Fields of the Compare pop-up's two header lines: the line that identifies
 //! a pull, the field each side's pull is picked in, and the player field.
 
+use std::collections::HashMap;
+
 use dioxus::prelude::*;
 
 use baras_types::formatting::format_duration;
@@ -10,6 +12,7 @@ use baras_types::{CompareCandidates, CompareFilter, ComparePull, RaidOverviewRow
 use super::Shared;
 use super::numbers::player_cell;
 use super::pick_list::PickList;
+use crate::components::PlayerName;
 use crate::components::class_icons::get_class_icon;
 use crate::components::history::{day_label, day_of};
 
@@ -52,7 +55,9 @@ pub(super) fn PullLine(pull: ComparePull) -> Element {
                         alt: "",
                     }
                 }
-                span { class: "compare-name", title: "Logged by {row.character}", "{row.character}" }
+                span { class: "compare-name", title: "Logged by {row.character}",
+                    PlayerName { name: row.character.clone(), rating: row.item_rating }
+                }
             }
             span { class: if row.success { "compare-kill" }, "{result(row)}" }
             span { class: "compare-pull-length", "{format_duration(row.duration_seconds)}" }
@@ -107,11 +112,14 @@ pub(super) fn PullPicker(
 pub(super) fn PlayerPicker(
     current: Option<String>,
     players: Vec<RaidOverviewRow>,
+    /// Item ratings logged on the pull
+    ratings: HashMap<String, u16>,
     on_pick: EventHandler<Option<String>>,
 ) -> Element {
     let mut open = use_signal(|| false);
     let players: Vec<RaidOverviewRow> = players.into_iter().filter(|r| r.entity_type == "Player").collect();
     let shown = players.iter().find(|r| Some(&r.name) == current.as_ref()).cloned();
+    let rating_of = |r: Option<&RaidOverviewRow>| ratings.get(&r?.name).copied();
     let whole_raid = rsx! {
         span { class: "compare-named",
             i { class: "fa-solid fa-users" }
@@ -125,7 +133,7 @@ pub(super) fn PlayerPicker(
                 title: "Compare the whole raid or one player",
                 onclick: move |_| open.toggle(),
                 if shown.is_some() {
-                    {player_cell(shown.as_ref())}
+                    {player_cell(shown.as_ref(), (rating_of(shown.as_ref()), None))}
                 } else {
                     {whole_raid.clone()}
                 }
@@ -154,7 +162,7 @@ pub(super) fn PlayerPicker(
                                         on_pick.call(Some(name.clone()));
                                     }
                                 },
-                                {player_cell(Some(&r))}
+                                {player_cell(Some(&r), (rating_of(Some(&r)), None))}
                             }
                         }
                     }

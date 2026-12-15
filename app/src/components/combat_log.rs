@@ -9,6 +9,7 @@ use crate::api::{
     self, CombatLogFilters, CombatLogFindMatch, CombatLogRow, CombatLogSortColumn, GroupedEntityNames, NpcSpawn,
     SortDirection, TimeRange,
 };
+use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::id_menu::CopyIdItem;
 use crate::components::mirror_names::{display_id, display_name};
@@ -1230,7 +1231,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                     if show_ids_val && row.source_class_id != 0 {
                                         span { class: "log-id-prefix", "[{row.source_class_id}] " }
                                     }
-                                    "{row.source_name}"
+                                    PlayerName { name: row.source_name.clone() }
                                 }
                                 div { class: "log-cell log-type {event_type_class(&row)}", style: "width: {col_type}px; min-width: {col_type}px;",
                                     "{readable_event_type(&row)}"
@@ -1240,7 +1241,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                                     if show_ids_val && row.target_class_id != 0 {
                                         span { class: "log-id-prefix", "[{row.target_class_id}] " }
                                     }
-                                    "{row.target_name}"
+                                    PlayerName { name: row.target_name.clone() }
                                 }
                                 div { class: "log-cell log-ability", style: "width: {col_ability}px; min-width: {col_ability}px;",
                                     if row.ability_id != 0 {

@@ -9,6 +9,7 @@ use baras_types::ReplayEntityKind;
 use super::ReplayState;
 use super::floating::{FloatBox, Floating};
 use super::loaded::Role;
+use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::class_icons::get_class_icon;
 
@@ -67,7 +68,9 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
                 if let Some(src) = icon(entity.class_icon.as_deref()) {
                     img { class: "class-icon", src, alt: "" }
                 }
-                span { class: "replay-focus-name", "{entity.name}" }
+                span { class: "replay-focus-name",
+                    PlayerName { name: entity.name.clone() }
+                }
                 span { class: "replay-card-tag", "{tag}" }
             }
             div { class: "replay-focus-health",
@@ -85,7 +88,9 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
                         if let Some(src) = icon(target.class_icon.as_deref()) {
                             img { class: "class-icon", src, alt: "" }
                         }
-                        span { class: "replay-focus-name", "{target.name}" }
+                        span { class: "replay-focus-name",
+                            PlayerName { name: target.name.clone() }
+                        }
                     }
                     if let Some(meters) = view.target_distance {
                         span { class: "replay-focus-value", "{meters:.1} m" }
@@ -121,7 +126,9 @@ pub(super) fn FocusCard(on_left: bool) -> Element {
                     title: "Distance to the other highlighted entity, edge to edge",
                     span { class: "replay-focus-label", "Gap" }
                     span { class: "replay-focus-item",
-                        span { class: "replay-focus-name", "{entities[other].name}" }
+                        span { class: "replay-focus-name",
+                            PlayerName { name: entities[other].name.clone() }
+                        }
                     }
                     span { class: "replay-focus-value", "{meters:.1} m" }
                 }

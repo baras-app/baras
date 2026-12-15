@@ -262,6 +262,9 @@ pub struct RunPlayer {
     pub name: String,
     /// Every discipline played in the run, in order of first appearance
     pub specs: Vec<PlayerSpec>,
+    /// Item rating at their latest boss pull of the run (8.0+)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_rating: Option<u16>,
     pub pulls: u32,
     pub trash_fights: u32,
     pub deaths_boss: u32,
@@ -302,6 +305,9 @@ pub struct RunDetail {
     /// Who died first in each pull, aligned with `pulls`
     #[serde(default)]
     pub first_deaths: Vec<Option<String>>,
+    /// Their item rating on that pull, aligned with `first_deaths` (8.0+)
+    #[serde(default)]
+    pub first_death_ratings: Vec<Option<u16>>,
     /// Trash fights in the run's window, chronological
     #[serde(default)]
     pub trash: Vec<TrashFight>,

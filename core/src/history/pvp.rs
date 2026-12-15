@@ -81,10 +81,14 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
                 if m.discipline_name.is_some() {
                     x.discipline = m.discipline_name.clone();
                 }
+                if m.item_rating.is_some() {
+                    x.item_rating = m.item_rating;
+                }
             }
             None => players.push(PvpPlayer {
                 name: m.name.clone(),
                 discipline: m.discipline_name.clone(),
+                item_rating: m.item_rating,
                 friendly,
                 kills: 0,
                 deaths: 0,

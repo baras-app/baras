@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 
 use baras_types::{RaidDebuff, RaidDebuffTarget, RaidOverviewRow, formatting};
 
+use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::class_icons::get_class_icon;
 
@@ -121,12 +122,12 @@ pub fn RaidDebuffCoverage(
                                         }
                                         td { class: "debuff-players",
                                             for (name, count) in row.suppliers.iter() {
-                                                span { {icon(name)} "{name} " span { class: "analysis-note", "×{count}" } }
+                                                span { {icon(name)} PlayerName { name: name.clone() } " " span { class: "analysis-note", "×{count}" } }
                                             }
                                         }
                                         td { class: "debuff-players",
                                             for name in others.iter().copied() {
-                                                span { {icon(name)} "{name}" }
+                                                span { {icon(name)} PlayerName { name: name.to_string() } }
                                             }
                                         }
                                         td { class: "num",

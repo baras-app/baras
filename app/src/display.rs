@@ -92,6 +92,13 @@ pub fn clock_12h() -> bool {
     in_component && try_consume_context::<Display>().is_some_and(|d| d.settings.read().clock_12h)
 }
 
+/// The item rating after player names; subscribes like `clock_12h`. On by
+/// default outside any component
+pub fn show_item_rating() -> bool {
+    let in_component = dioxus::core::Runtime::try_current().is_some_and(|rt| rt.try_current_scope_id().is_some());
+    !in_component || try_consume_context::<Display>().is_none_or(|d| d.settings.read().show_item_rating)
+}
+
 /// A time of day: "21:05", or "9:05 PM" on the 12-hour clock. `tail` follows
 /// the minutes as is (":09", ":09.123") and lands before the AM/PM
 pub fn clock(h12: bool, hour: u32, minute: u32, tail: &str) -> String {

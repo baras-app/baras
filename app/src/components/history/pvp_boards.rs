@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 
 use baras_types::history::{PvpMatchRow, discipline_mirror};
 
+use crate::components::PlayerName;
 use crate::components::class_icons::get_class_icon;
 
 /// One board line: how often, and (arenas) the record
@@ -16,6 +17,8 @@ pub(super) struct Tally {
     icon: Option<String>,
     /// Hover text when it says more than the name
     tip: Option<String>,
+    /// Item rating at the person's latest match that logged one (people boards)
+    rating: Option<u16>,
     matches: u32,
     wins: u32,
     losses: u32,
@@ -37,6 +40,7 @@ pub(super) fn tally<'a>(
                         name: k.to_string(),
                         icon: icon.map(str::to_string),
                         tip: None,
+                        rating: None,
                         matches: 0,
                         wins: 0,
                         losses: 0,
@@ -65,6 +69,17 @@ pub(super) fn names(r: &PvpMatchRow, friendly: bool) -> Vec<&str> {
         .filter(|p| p.friendly == friendly)
         .map(|p| p.name.as_str())
         .collect()
+}
+
+/// Each person's item rating at their latest match that logged one
+pub(super) fn rate_people(board: &mut [Tally], rows: &[PvpMatchRow]) {
+    for t in board {
+        t.rating = rows
+            .iter()
+            .filter_map(|r| Some((&r.timestamp, r.players.iter().find(|p| p.name == t.name)?.item_rating?)))
+            .max_by(|a, b| a.0.cmp(b.0))
+            .map(|(_, rating)| rating);
+    }
 }
 
 /// Board keys for a list of names (no icons)
@@ -112,6 +127,7 @@ pub(super) fn killing_blows(rows: &[PvpMatchRow]) -> Vec<Tally> {
         (t.wins, t.losses) = duels.fold((0, 0), |(k, d), p| (k + p.kills, d + p.deaths));
     }
     out.retain(|t| t.wins + t.losses > 0);
+    rate_people(&mut out, rows);
     out.sort_by(|a, b| {
         (b.wins + b.losses)
             .cmp(&(a.wins + a.losses))
@@ -165,7 +181,7 @@ pub(super) fn Board(
                                             if let Some(icon) = t.icon.as_deref().and_then(get_class_icon) {
                                                 img { class: "discipline-icon", src: *icon, alt: "" }
                                             }
-                                            "{t.name}"
+                                            PlayerName { name: t.name.clone(), rating: t.rating }
                                         }
                                         td { class: "num", "{t.matches}" }
                                         if record {

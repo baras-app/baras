@@ -10,6 +10,7 @@ use baras_types::{DeathRecapDamageSource, DeathRecapEvent, DeathRecapHealSource,
 use dioxus::prelude::*;
 
 use crate::api::{self, DeathRecap, DeathRecapEventKind, PlayerDeath, RaidOverviewRow};
+use crate::components::PlayerName;
 use crate::components::ability_icon::use_icon_url;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::editor_drawer::{ResizeHandle, window_width};
@@ -109,7 +110,7 @@ pub fn DeathRecapDrawer(props: DeathRecapDrawerProps) -> Element {
                     if let Some(icon) = class_icon {
                         img { class: "class-icon", src: *icon, title: "{discipline}", alt: "" }
                     }
-                    "{props.player_name}"
+                    PlayerName { name: props.player_name.clone() }
                     span { class: "recap-header-time", " @ {time_str}" }
                     if let Some(phase) = phase_chip {
                         span { class: "recap-phase-chip", "{phase}" }
@@ -345,7 +346,9 @@ fn DamageTakenTable(rows: Vec<DeathRecapDamageSource>, european: bool, roster: V
                                         td { class: "col-left", title: "{src.source_name}",
                                             i { class: "recap-caret fa-solid {caret}" }
                                             {source_icon(&roster, &src.source_name, "fa-skull stat-damage")}
-                                            span { class: "recap-ability", "{src.source_name}" }
+                                            span { class: "recap-ability",
+                                                PlayerName { name: src.source_name.clone() }
+                                            }
                                         }
                                         td { "{src.hits}" }
                                         td { class: "stat-damage", "{fmt(src.total)}" }
@@ -412,7 +415,9 @@ fn HealingReceivedTable(rows: Vec<DeathRecapHealSource>, european: bool, roster:
                                         td { class: "col-left", title: "{src.source_name}",
                                             i { class: "recap-caret fa-solid {caret}" }
                                             {source_icon(&roster, &src.source_name, "fa-circle stat-heal")}
-                                            span { class: "recap-ability", "{src.source_name}" }
+                                            span { class: "recap-ability",
+                                                PlayerName { name: src.source_name.clone() }
+                                            }
                                         }
                                         td { "{src.casts}" }
                                         td { class: "stat-heal", "{fmt(src.effective)}" }

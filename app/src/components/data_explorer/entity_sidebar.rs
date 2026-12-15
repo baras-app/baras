@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use super::ctx::{ExplorerCtx, repaint_with};
 use crate::api::EntityBreakdown;
+use crate::components::PlayerName;
 use crate::components::class_icons::get_class_icon;
 use crate::types::{DataTab, ViewMode};
 use baras_types::formatting;
@@ -259,7 +260,9 @@ pub(super) fn entity_sidebar(
                                         } else {
                                             span { class: "entity-initials", {initials(&head.source_name)} }
                                         }
-                                        span { class: "entity-label", "{head.source_name}" }
+                                        span { class: "entity-label",
+                                            PlayerName { name: head.source_name.clone() }
+                                        }
                                         if is_group {
                                             span { class: "entity-group-count", "×{members.len()}" }
                                         }

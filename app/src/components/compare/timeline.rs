@@ -9,7 +9,7 @@ use baras_types::{CastMark, CastRow, CompareSideData, pair_players};
 use super::Shown;
 use super::metric::Metric;
 use super::navigator::tick_style;
-use super::numbers::{logger_mark, player_cell_with};
+use super::numbers::{logger_mark, player_cell_with, rating_of};
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::mirror_names::{display_id, display_name};
 
@@ -120,10 +120,10 @@ pub(super) fn Timeline(
                         },
                         // The second name only when B's player is someone else
                         if x.map(|i| &a.players[i].name) != y.map(|j| &b.players[j].name) {
-                            {player_cell_with(x.map(|i| &a.players[i]), logger_mark(x.map(|i| &a.players[i]), &[&loggers.0]))}
-                            {player_cell_with(y.map(|j| &b.players[j]), logger_mark(y.map(|j| &b.players[j]), &[&loggers.1]))}
+                            {player_cell_with(x.map(|i| &a.players[i]), (rating_of(&a, x.map(|i| &a.players[i])), None), logger_mark(x.map(|i| &a.players[i]), &[&loggers.0]))}
+                            {player_cell_with(y.map(|j| &b.players[j]), (rating_of(&b, y.map(|j| &b.players[j])), None), logger_mark(y.map(|j| &b.players[j]), &[&loggers.1]))}
                         } else {
-                            {player_cell_with(x.map(|i| &a.players[i]), logger_mark(x.map(|i| &a.players[i]), &[&loggers.0, &loggers.1]))}
+                            {player_cell_with(x.map(|i| &a.players[i]), (rating_of(&a, x.map(|i| &a.players[i])), rating_of(&b, y.map(|j| &b.players[j]))), logger_mark(x.map(|i| &a.players[i]), &[&loggers.0, &loggers.1]))}
                         }
                         if x.is_some() && y.is_some() {
                             i { class: "fa-solid fa-chevron-right compare-drill" }

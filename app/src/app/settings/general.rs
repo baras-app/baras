@@ -1,5 +1,5 @@
 //! Settings → General: window behavior, number and clock format, the
-//! operation lockout reset hour, and the tip of the day.
+//! operation lockout reset hour, item ratings after names, and the tip of the day.
 
 use dioxus::prelude::*;
 
@@ -95,6 +95,12 @@ pub(super) fn GeneralSection(
                     },
                 }
                 span { class: "app-settings-unit", "UTC" }
+            }
+            SwitchRow {
+                label: "Show Item Rating",
+                hint: "Shows each player's item rating after their name, as logged at the start of each pull.",
+                checked: d.show_item_rating,
+                on_change: move |on: bool| display.update(move |d| d.show_item_rating = on),
             }
             SwitchRow {
                 label: "Tip of the Day",

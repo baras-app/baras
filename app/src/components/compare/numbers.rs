@@ -11,8 +11,10 @@ use baras_types::{CompareSideData, RaidOverviewRow, pair_players};
 use super::Shared;
 use super::crits::{crit_cells, crit_heads};
 use super::metric::Metric;
+use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::class_icons::get_class_icon;
+use crate::display::show_item_rating;
 
 /// Abilities listed under Damage Taken by Ability
 const TAKEN_ROWS: usize = 8;
@@ -202,15 +204,30 @@ pub(super) fn logger_mark(r: Option<&RaidOverviewRow>, loggers: &[&String]) -> E
     }
 }
 
-/// Discipline icon and name; the discipline's name is the icon's tooltip
-pub(super) fn player_cell(r: Option<&RaidOverviewRow>) -> Element {
-    player_cell_with(r, rsx! {})
+/// `r`'s item rating logged at the start of side `d`'s pull
+pub(super) fn rating_of(d: &CompareSideData, r: Option<&RaidOverviewRow>) -> Option<u16> {
+    d.item_ratings.get(&r?.name).copied()
+}
+
+/// Discipline icon, name and item rating; the discipline's name is the icon's
+/// tooltip. `ratings` are the A and B pulls' when one name stands for both
+/// (shown as "(343 / 350)" when they differ), else the one side's and `None`.
+pub(super) fn player_cell(r: Option<&RaidOverviewRow>, ratings: (Option<u16>, Option<u16>)) -> Element {
+    player_cell_with(r, ratings, rsx! {})
 }
 
 /// `player_cell` with marks after the name
-pub(super) fn player_cell_with(r: Option<&RaidOverviewRow>, marks: Element) -> Element {
+pub(super) fn player_cell_with(
+    r: Option<&RaidOverviewRow>,
+    ratings: (Option<u16>, Option<u16>),
+    marks: Element,
+) -> Element {
     let Some(r) = r else { return rsx! {} };
     let icon = r.class_icon.as_deref().and_then(get_class_icon);
+    let (rating, differ) = match ratings {
+        (Some(a), Some(b)) if a != b => (None, show_item_rating().then_some((a, b))),
+        (a, b) => (a.or(b), None),
+    };
     rsx! {
         span { class: "compare-named",
             if let Some(asset) = icon {
@@ -221,7 +238,12 @@ pub(super) fn player_cell_with(r: Option<&RaidOverviewRow>, marks: Element) -> E
                     alt: "",
                 }
             }
-            span { class: "compare-name", title: "{r.name}", "{r.name}" }
+            span { class: "compare-name", title: "{r.name}",
+                PlayerName { name: r.name.clone(), rating }
+                if let Some((a, b)) = differ {
+                    span { class: "text-muted text-xs", " ({a} / {b})" }
+                }
+            }
             {marks}
         }
     }
@@ -308,7 +330,7 @@ pub(super) fn PlayerTable(
                             },
                             // One name for both pulls carries both skulls
                             td {
-                                {player_cell_with(*x, rsx! {
+                                {player_cell_with(*x, if mixed { (rating_of(&a, *x), None) } else { (rating_of(&a, *x), rating_of(&b, *y)) }, rsx! {
                                     {logger_mark(*x, &if mixed { vec![&loggers.0] } else { vec![&loggers.0, &loggers.1] })}
                                     {death_mark(&a, *x, "A", &labels.0)}
                                     if !mixed {
@@ -321,7 +343,7 @@ pub(super) fn PlayerTable(
                             td { class: "num", {cell(value(*y), european)} }
                             if mixed {
                                 td {
-                                    {player_cell_with(*y, rsx! {
+                                    {player_cell_with(*y, (rating_of(&b, *y), None), rsx! {
                                         {logger_mark(*y, &[&loggers.1])}
                                         {death_mark(&b, *y, "B", &labels.1)}
                                     })}

@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use baras_types::AggroSegment;
 
 use super::{Palette, Roster, mmss};
+use crate::components::PlayerName;
 use crate::components::effect_uptime::{UptimeAxis, UptimeGrid};
 
 #[derive(Clone, PartialEq)]
@@ -66,7 +67,7 @@ pub fn AggroTimeline(
                             }
                         },
                         span { class: "aggro-swatch", style: series_color(series) }
-                        "{label}"
+                        PlayerName { name: label.to_string() }
                     }
                 }
                 span { class: "aggro-key aggro-key-marks", span { class: "aggro-mark" } "Taunt" }
@@ -76,7 +77,7 @@ pub fn AggroTimeline(
                     div { class: "uptime-lane-label", title: "{lane.label}",
                         {roster.role(&lane.label)}
                         {roster.discipline(&lane.label)}
-                        span { "{lane.label}" }
+                        PlayerName { name: lane.label.clone() }
                     }
                     div { class: "uptime-lane-track",
                         UptimeGrid { range_start, range_end }

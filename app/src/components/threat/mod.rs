@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use baras_types::{AggroRow, AggroShare, RaidOverviewRow, ThreatEvent, ThreatEventKind, formatting};
 
 use crate::api::{self, TimeRange};
+use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::enemy_views::{BossesOnlyToggle, LoadFailed, loading};
 use crate::types::EnemyViewsState;
@@ -295,7 +296,7 @@ pub fn ThreatView(
                                 for name in holders.iter().copied() {
                                     th { class: "uptime-target with-icon", title: "{name}",
                                         {roster.role(name)}
-                                        span { "{name}" }
+                                        PlayerName { name: name.to_string() }
                                     }
                                 }
                                 th { class: "uptime-target with-icon", title: "Time on another enemy or a companion",

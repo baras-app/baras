@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use super::ability_table::TableCols;
 use super::grouping::{AbilityGroups, GroupStats};
 use crate::api::AbilityBreakdown;
+use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::mirror_names::display_id;
 use baras_types::formatting;
@@ -146,7 +147,7 @@ pub(super) fn table_body(
                             if !flat {
                                 i { class: "fa-solid fa-caret-down group-icon" }
                             }
-                            "{target}"
+                            PlayerName { name: target.clone() }
                             if let Some(t) = stats.first_hit {
                                 span { class: "target-time",
                                     " @{(t as i32) / 60}:{(t as i32) % 60:02}"

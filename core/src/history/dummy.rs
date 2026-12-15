@@ -36,6 +36,7 @@ pub(super) fn dummy_rows(log: &LogHistory) -> Vec<DummyRow> {
                 role: me.discipline.map(|d| format!("{:?}", d.role())),
                 role_icon: me.discipline.map(|d| d.role().icon_name().to_string()),
                 discipline_icon: me.discipline.map(|d| d.icon_name().to_string()),
+                item_rating: me.item_rating,
                 dps: me.dps,
                 apm: me.apm,
                 crit_pct: me.crit_pct,

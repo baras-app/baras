@@ -9,6 +9,7 @@ use dioxus::prelude::*;
 use baras_types::formatting;
 
 use crate::api::{self, EffectUptimeCell, TimeRange};
+use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::ability_naming::{AbilityNamingPills, DEFENSIVE_ONLY, DefensivePill};
 use crate::components::class_icons::get_class_icon;
@@ -131,7 +132,9 @@ pub fn EffectUptimeView(
                 if let Some(src) = icon {
                     img { class: "uptime-class-icon", src, alt: "" }
                 }
-                strong { "{name}" }
+                strong {
+                    PlayerName { name: name.to_string() }
+                }
             }
         }
     };
@@ -204,7 +207,7 @@ pub fn EffectUptimeView(
                                                 picked_effect.set(None);
                                             }
                                         },
-                                        span { "{target}" }
+                                        PlayerName { name: target.to_string() }
                                     }
                                 }
                             }

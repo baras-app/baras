@@ -1,5 +1,7 @@
 //! Compare: two pulls side by side over a matching window of each
 
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::history::PullRow;
@@ -105,6 +107,9 @@ pub struct CompareSideData {
     /// The pull's boss challenges as stored, never cut to the window
     #[serde(default)]
     pub challenges: Vec<CompareChallenge>,
+    /// Item rating per player name, logged at the pull's start (8.0+)
+    #[serde(default)]
+    pub item_ratings: HashMap<String, u16>,
 }
 
 /// A boss challenge as stored: the pull's total and each occurrence, per player

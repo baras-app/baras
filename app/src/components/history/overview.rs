@@ -13,6 +13,7 @@ use super::scroll::{save_scroll, use_paged, use_restore_scroll};
 use super::stat_tabs::{StatTab, StatTabBar};
 use super::toolbar::{HistoryToolbar, SubsetChips};
 use crate::api;
+use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::use_file_opener;
 use crate::types::UiSessionState;
@@ -425,7 +426,9 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                                         rsx! { span { class: "{tier_class(tier)}", {tier_label(tier, size, &row.difficulty)} } }
                                                     }
                                                 }
-                                                td { "{row.character}" }
+                                                td {
+                                                    PlayerName { name: row.character.clone(), rating: row.item_rating }
+                                                }
                                                 td {
                                                     span { class: "pull-discipline",
                                                         if let Some(icon) = row.role_icon.as_deref().and_then(get_role_icon) {

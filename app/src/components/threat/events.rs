@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use baras_types::{TauntOutcome, ThreatEvent, ThreatEventKind, ThreatEventTarget, formatting};
 
 use super::{Roster, mmss};
+use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
 use crate::types::EnemyViewsState;
 
@@ -83,7 +84,9 @@ pub fn ThreatEvents(
                                         span { class: "name-with-icon",
                                             {roster.role(&e.source)}
                                             {roster.discipline(&e.source)}
-                                            span { class: "name-text", "{e.source}" }
+                                            span { class: "name-text",
+                                                PlayerName { name: e.source.clone() }
+                                            }
                                         }
                                     }
                                     td { title: "{e.ability_name}",

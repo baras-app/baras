@@ -595,6 +595,7 @@ async fn side_data(
             cooldowns: Vec::new(),
             boss_casts: Vec::new(),
             challenges: challenges_of(summary),
+            item_ratings: item_ratings_of(summary),
         });
     };
     // What killed each player inside the window: the recap's killing blow
@@ -640,7 +641,17 @@ async fn side_data(
         cooldowns,
         boss_casts,
         challenges: challenges_of(summary),
+        item_ratings: item_ratings_of(summary),
     })
+}
+
+/// Each player's item rating logged at the pull's start
+fn item_ratings_of(summary: &EncounterSummary) -> HashMap<String, u16> {
+    summary
+        .player_metrics
+        .iter()
+        .filter_map(|p| Some((p.name.clone(), p.item_rating?)))
+        .collect()
 }
 
 /// The summary's challenges with what their definitions show, as the

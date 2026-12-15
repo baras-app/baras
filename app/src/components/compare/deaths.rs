@@ -8,10 +8,11 @@ use baras_types::{PlayerDeath, RaidOverviewRow};
 
 use super::numbers::player_cell;
 use super::{Card, Shown};
+use crate::components::PlayerName;
 
 /// A side's deaths inside its window: seconds into the window, the death and
-/// its player's row
-fn in_window(s: &Shown) -> Vec<(f32, &PlayerDeath, Option<&RaidOverviewRow>)> {
+/// its player's row and item rating
+fn in_window(s: &Shown) -> Vec<(f32, &PlayerDeath, Option<&RaidOverviewRow>, Option<u16>)> {
     let Some(w) = s.data.window else { return Vec::new() };
     s.data
         .deaths
@@ -22,6 +23,7 @@ fn in_window(s: &Shown) -> Vec<(f32, &PlayerDeath, Option<&RaidOverviewRow>)> {
                 d.death_time_secs - w.start,
                 d,
                 s.data.players.iter().find(|r| r.name == d.name),
+                s.data.item_ratings.get(&d.name).copied(),
             )
         })
         .collect()
@@ -35,7 +37,7 @@ pub(super) fn Deaths(a: Shown, b: Shown, labels: (String, String)) -> Element {
         .flat_map(|(s, label)| {
             in_window(s)
                 .into_iter()
-                .map(move |(at, d, row)| (at, s.letter, label, d, row))
+                .map(move |(at, d, row, rating)| (at, s.letter, label, d, row, rating))
         })
         .collect();
     if rows.is_empty() {
@@ -55,7 +57,7 @@ pub(super) fn Deaths(a: Shown, b: Shown, labels: (String, String)) -> Element {
                         }
                     }
                     tbody {
-                        for (i, (at, letter, label, d, row)) in rows.into_iter().enumerate() {
+                        for (i, (at, letter, label, d, row, rating)) in rows.into_iter().enumerate() {
                             tr { key: "{i}",
                                 td { class: "compare-{letter}",
                                     span { class: "compare-named",
@@ -66,9 +68,9 @@ pub(super) fn Deaths(a: Shown, b: Shown, labels: (String, String)) -> Element {
                                 td { class: "num", "{format_duration_f32(at)}" }
                                 td {
                                     if row.is_some() {
-                                        {player_cell(row)}
+                                        {player_cell(row, (rating, None))}
                                     } else {
-                                        "{d.name}"
+                                        PlayerName { name: d.name.clone(), rating }
                                     }
                                 }
                                 td {
