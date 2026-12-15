@@ -27,6 +27,7 @@ pub struct ShieldCredit {
 struct ShieldInstance {
     effect_id: i64,
     source_id: i64,
+    source_rating: Option<u16>,
     applied_at: NaiveDateTime,
     removed_at: Option<NaiveDateTime>,
     /// Estimated absorb left; `i64::MAX` for unlimited shields
@@ -59,7 +60,15 @@ pub struct ShieldTracker {
 
 impl ShieldTracker {
     /// `charges`: the apply line's charge count (0 when it has none)
-    pub fn apply(&mut self, target_id: i64, effect_id: i64, source_id: i64, charges: i32, at: NaiveDateTime) {
+    pub fn apply(
+        &mut self,
+        target_id: i64,
+        effect_id: i64,
+        source_id: i64,
+        charges: i32,
+        caster_rating: Option<u16>,
+        at: NaiveDateTime,
+    ) {
         let Some(info) = get_shield_info(effect_id) else {
             return;
         };
@@ -74,9 +83,10 @@ impl ShieldTracker {
         shields.push(ShieldInstance {
             effect_id,
             source_id,
+            source_rating: caster_rating,
             applied_at: at,
             removed_at: None,
-            remaining: info.capacity().unwrap_or(i64::MAX),
+            remaining: info.capacity(caster_rating).unwrap_or(i64::MAX),
             charges: (charges > 0).then_some(charges as u32),
         });
     }
@@ -109,7 +119,7 @@ impl ShieldTracker {
             && let Some(info) = get_shield_info(shield.effect_id)
         {
             shield.applied_at = cast_at;
-            shield.remaining = info.capacity().unwrap_or(i64::MAX);
+            shield.remaining = info.capacity(shield.source_rating).unwrap_or(i64::MAX);
         }
     }
 
