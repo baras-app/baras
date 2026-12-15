@@ -2,10 +2,11 @@
 
 /// Level 85 standard health
 const STD_HEALTH: f32 = 140160.0;
-/// Fixed caster healing power
-const HEALING_POWER: f32 = 8240.0;
-/// Fixed standard rating
-const STD_RATING: f32 = 3180.0;
+/// Fixed caster healing power (7.x log fit of 8240, scaled like STD_RATING; refit from 8.0 logs)
+const HEALING_POWER: f32 = 12092.0;
+/// Fixed standard rating: the game's standard healing value at item rating 370, near the 8.0 top of 380
+/// (the 7.x fit of 3180 sat at rating ~330)
+const STD_RATING: f32 = 4667.0;
 
 #[derive(Debug, Clone, Copy)]
 pub struct ShieldInfo {
