@@ -2924,22 +2924,22 @@ target = "any"
 [[boss.entities.shields.hp]]
 difficulties = ["veteran"]
 group_size = 8
-total = 1856611
+total = 3523698
 
 [[boss.entities.shields.hp]]
 difficulties = ["master"]
 group_size = 8
-total = 2489887
+total = 4725606
 
 [[boss.entities.shields.hp]]
 difficulties = ["veteran"]
 group_size = 16
-total = 4502733
+total = 8545825
 
 [[boss.entities.shields.hp]]
 difficulties = ["master"]
 group_size = 16
-total = 4605357
+total = 8740597
 
 [[boss.entities]]
 name = "Omega Protocol Droid"
