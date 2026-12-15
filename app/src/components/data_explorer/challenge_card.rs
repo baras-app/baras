@@ -7,6 +7,7 @@ use dioxus::prelude::*;
 
 use super::copy_summary::CopyChallengeButton;
 
+use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::encounter_types::{ChallengePlayerSummary, ChallengeSummary};
 use crate::components::overview_table::pct_tier;
@@ -182,7 +183,7 @@ fn card(
                                                 img { class: "class-icon", src: *asset, title: "{discipline}", alt: "" }
                                             }
                                         }
-                                        "{player.name}"
+                                        PlayerName { name: player.name.clone() }
                                     }
                                     if show_ps && !ps_str.is_empty() {
                                         span { class: "challenge-player-ps", "{ps_str}/s" }

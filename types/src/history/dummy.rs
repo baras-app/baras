@@ -30,6 +30,9 @@ pub struct DummyRow {
     pub role: Option<String>,
     pub role_icon: Option<String>,
     pub discipline_icon: Option<String>,
+    /// Item rating logged at the parse's start (8.0+)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_rating: Option<u16>,
     pub dps: i64,
     pub apm: f32,
     /// Crit rate of damaging hits, 0-100

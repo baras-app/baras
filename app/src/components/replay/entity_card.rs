@@ -6,6 +6,7 @@ use baras_types::{PvpFaction, ReplayEntityKind, formatting};
 
 use super::card_view::IconView;
 use super::{ReplayState, card_id};
+use crate::components::PlayerName;
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 
@@ -152,7 +153,9 @@ pub(super) fn EntityCard(
                 if let Some(src) = class_icon {
                     img { class: "class-icon", src, alt: "" }
                 }
-                span { class: "replay-card-name", title: "{entity.name}", "{entity.name}" }
+                span { class: "replay-card-name", title: "{entity.name}",
+                    PlayerName { name: entity.name.clone() }
+                }
                 if let Some(n) = state.loaded.numbers.get(&id) {
                     span { class: "replay-card-number", "{n}" }
                 }
@@ -192,7 +195,9 @@ pub(super) fn EntityCard(
                     {
                         img { class: "class-icon", src, alt: "" }
                     }
-                    span { class: "replay-card-target-name", "{target.name}" }
+                    span { class: "replay-card-target-name",
+                        PlayerName { name: target.name.clone() }
+                    }
                     if let Some(meters) = view.target_distance {
                         span { class: "replay-card-distance", "{meters:.1} m" }
                     }

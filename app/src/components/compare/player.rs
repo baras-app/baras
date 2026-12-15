@@ -12,7 +12,7 @@ use super::charts::OverTime;
 use super::crits::{CritSums, crit_cells, crit_heads};
 use super::deaths::Deaths;
 use super::metric::{Metric, MetricTitle};
-use super::numbers::{cell, change_cell, change_title, player_cell};
+use super::numbers::{cell, change_cell, change_title, player_cell, rating_of};
 use super::rotation::Rotation;
 use super::{Card, Shown};
 use crate::api;
@@ -73,9 +73,9 @@ pub(super) fn PlayerView(
             if !is_dummy {
                 Card {
                     div { class: "compare-pair",
-                        {pair_side("A", row_a.as_ref())}
+                        {pair_side("A", row_a.as_ref(), rating_of(&a.data, row_a.as_ref()))}
                         span { class: "text-muted", "vs" }
-                        {pair_side("B", row_b.as_ref())}
+                        {pair_side("B", row_b.as_ref(), rating_of(&b.data, row_b.as_ref()))}
                     }
                 }
             }
@@ -114,11 +114,11 @@ pub(super) fn PlayerView(
 }
 
 /// One compared player: their side's color, icon, name and discipline
-fn pair_side(letter: &str, r: Option<&RaidOverviewRow>) -> Element {
+fn pair_side(letter: &str, r: Option<&RaidOverviewRow>, rating: Option<u16>) -> Element {
     rsx! {
         span { class: "compare-pair-side compare-{letter}",
             span { class: "compare-swatch" }
-            {player_cell(r)}
+            {player_cell(r, (rating, None))}
             if let Some(d) = r.and_then(|r| r.discipline_name.as_deref()) {
                 span { class: "text-muted", "{d}" }
             }

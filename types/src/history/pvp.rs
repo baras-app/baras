@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
 pub struct PvpPlayer {
     pub name: String,
     pub discipline: Option<String>,
+    /// Item rating at their latest round of the match (8.0+)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_rating: Option<u16>,
     pub friendly: bool,
     /// Killing blows the logging character landed on them
     #[serde(default)]

@@ -16,6 +16,7 @@ use super::run_table::day_label;
 use super::scroll::use_paged;
 use super::toolbar::PatchSelect;
 use crate::api;
+use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::multi_select::{MultiSelect, discipline_entries, plain_entries, toggle_value};
 use crate::components::overview_table::pct_tier;
@@ -430,7 +431,9 @@ pub fn DummyTab(european: bool, backfill: Backfill, state: Signal<crate::types::
                                                     {short_ts(&r.timestamp)}
                                                 }
                                             }
-                                            td { "{r.character}" }
+                                            td {
+                                                PlayerName { name: r.character.clone(), rating: r.item_rating }
+                                            }
                                             {discipline_cell(r.role_icon.as_deref(), r.discipline_icon.as_deref(), r.discipline.as_deref().unwrap_or("-"))}
                                             td { class: "num", {size_label(r.dummy_hp, eu)} }
                                             td { class: "num", {formatting::format_duration(r.duration_seconds)} }

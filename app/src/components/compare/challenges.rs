@@ -1,6 +1,8 @@
 //! Challenges tab: each boss challenge both pulls share, as stored (never cut
 //! to the window), for the whole pull or one occurrence
 
+use std::collections::HashMap;
+
 use dioxus::prelude::*;
 
 use baras_types::{ChallengeShows, ChallengeValue, CompareChallenge, RaidOverviewRow, pair_players};
@@ -34,6 +36,7 @@ pub(super) fn ChallengesView(
                 b: cb,
                 players_a: a.data.players.clone(),
                 players_b: b.data.players.clone(),
+                ratings: (a.data.item_ratings.clone(), b.data.item_ratings.clone()),
                 labels: labels.clone(),
                 focus: focus.clone(),
                 european,
@@ -72,6 +75,8 @@ fn ChallengeCard(
     b: CompareChallenge,
     players_a: Vec<RaidOverviewRow>,
     players_b: Vec<RaidOverviewRow>,
+    /// Item ratings of the A and B pulls
+    ratings: (HashMap<String, u16>, HashMap<String, u16>),
     labels: (String, String),
     focus: Option<(String, String)>,
     european: bool,
@@ -123,6 +128,7 @@ fn ChallengeCard(
             .as_ref()
             .is_some_and(|(fa, fb)| x.is_some_and(|r| &r.name == fa) || y.is_some_and(|r| &r.name == fb))
     };
+    let rated = |m: &HashMap<String, u16>, r: Option<&RaidOverviewRow>| m.get(&r?.name).copied();
     let title = if rate() {
         format!("{} per Second", a.name)
     } else {
@@ -164,12 +170,18 @@ fn ChallengeCard(
                     tbody {
                         for (i, (x, y)) in rows.iter().enumerate() {
                             tr { key: "{i}", class: if focused(*x, *y) { "compare-focus-row" },
-                                td { {player_cell(if mixed { *x } else { x.or(*y) })} }
+                                td {
+                                    {if mixed {
+                                        player_cell(*x, (rated(&ratings.0, *x), None))
+                                    } else {
+                                        player_cell(x.or(*y), (rated(&ratings.0, *x), rated(&ratings.1, *y)))
+                                    }}
+                                }
                                 td { class: "num", {cell(value(&va, *x), european)} }
                                 {change_cell(value(&va, *x), value(&vb, *y), better, european)}
                                 td { class: "num", {cell(value(&vb, *y), european)} }
                                 if mixed {
-                                    td { {player_cell(*y)} }
+                                    td { {player_cell(*y, (rated(&ratings.1, *y), None))} }
                                 }
                             }
                         }

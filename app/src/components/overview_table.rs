@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use baras_types::{OverviewColumn, RatingPercentiles, UiSessionState, formatting};
 
 use crate::api::{PlayerDeath, RaidOverviewRow};
+use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::overview_columns::{ColumnDef, OverviewColumnMenu, column};
 use baras_types::StuckVerdict;
@@ -182,7 +183,9 @@ pub fn OverviewTable(props: OverviewTableProps) -> Element {
                                             }
                                         }
                                     }
-                                    span { class: "name-text", title: "{row.name}", "{row.name}" }
+                                    span { class: "name-text", title: "{row.name}",
+                                        PlayerName { name: row.name.clone() }
+                                    }
                                 }
                             }
                             {death_cell(row_deaths(row), props.on_death_click)}

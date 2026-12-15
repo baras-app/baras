@@ -30,6 +30,7 @@ use crate::api;
 use crate::components::ability_naming::AbilityNamingPills;
 use crate::components::history::short_ts;
 use crate::components::mirror_names;
+use crate::components::{ItemRatings, provide_item_ratings};
 use crate::theme::ActiveTheme;
 use challenges::ChallengesView;
 use charts::OverTime;
@@ -204,6 +205,8 @@ pub(super) fn Card(#[props(default)] title: Option<String>, children: Element) -
 
 #[component]
 fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> Element {
+    // Every name here passes its own side's rating: none comes from a view behind the pop-up
+    provide_item_ratings(ItemRatings::default);
     let candidates = use_resource(move || {
         let opened = opened.clone();
         async move {
@@ -335,6 +338,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                             PlayerPicker {
                                 current: who.as_ref().map(|w| w.0.clone()),
                                 players: da.players.clone(),
+                                ratings: da.item_ratings.clone(),
                                 // A's player leads: B gets their partner, never the last one's
                                 on_pick: {
                                     let (mine, theirs) = (da.players.clone(), db.players.clone());
@@ -364,6 +368,7 @@ fn CompareModal(opened: Opened, european: bool, on_close: EventHandler<()>) -> E
                             PlayerPicker {
                                 current: who.as_ref().map(|w| w.1.clone()),
                                 players: db.players.clone(),
+                                ratings: db.item_ratings.clone(),
                                 // Picking B's player keeps A's, so two different people can be compared
                                 on_pick: {
                                     let (mine, theirs, who) = (db.players.clone(), da.players.clone(), who.clone());

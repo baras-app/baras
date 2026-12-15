@@ -17,6 +17,8 @@ use crate::game_data::Discipline;
 struct Acc {
     /// Disciplines in order of first appearance
     specs: Vec<(Discipline, String)>,
+    /// Item rating at the latest pull that logged one, with that pull's start
+    item_rating: Option<(i64, u16)>,
     pulls: u32,
     trash_fights: u32,
     deaths_boss: u32,
@@ -75,6 +77,11 @@ pub fn run_detail(
             a.pulls += 1;
             a.boss += line.totals;
             a.combat_secs += p.duration_secs;
+            if let Some(r) = line.item_rating
+                && a.item_rating.is_none_or(|(at, _)| at < p.start_ms)
+            {
+                a.item_rating = Some((p.start_ms, r));
+            }
             if let Some(d) = line.discipline
                 && !a.specs.iter().any(|(x, _)| *x == d)
             {
@@ -116,6 +123,7 @@ pub fn run_detail(
                     role_icon: d.role().icon_name().to_string(),
                 })
                 .collect(),
+            item_rating: a.item_rating.map(|(_, r)| r),
             pulls: a.pulls,
             trash_fights: a.trash_fights,
             deaths_boss: a.deaths_boss,
@@ -132,16 +140,18 @@ pub fn run_detail(
     let damage = |p: &RunPlayer| p.boss.damage + p.trash.damage;
     players.sort_by(|a, b| (role(a), damage(b), &a.name).cmp(&(role(b), damage(a), &b.name)));
 
-    let first_deaths = rows
+    // Who died first in each pull, with their rating on that pull
+    let (first_deaths, first_death_ratings) = rows
         .iter()
         .map(|r| {
-            records
-                .iter()
-                .find(|p| p.start_ms == r.start_ms)
-                .and_then(|p| p.deaths.first())
-                .map(|d| d.name.clone())
+            let pull = records.iter().find(|p| p.start_ms == r.start_ms);
+            let name = pull.and_then(|p| p.deaths.first()).map(|d| d.name.clone());
+            let rating = pull
+                .zip(name.as_ref())
+                .and_then(|(p, n)| p.roster.iter().find(|l| &l.name == n)?.item_rating);
+            (name, rating)
         })
-        .collect();
+        .unzip();
 
     RunDetail {
         entered_ms: window.map(|(start, _)| start),
@@ -158,6 +168,7 @@ pub fn run_detail(
         players,
         pulls: rows,
         first_deaths,
+        first_death_ratings,
     }
 }
 

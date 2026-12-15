@@ -11,6 +11,7 @@ use baras_types::history::PullRow;
 
 use super::challenge_bests::{bests, challenge_names, shown};
 use super::overview::{result_badge, short_ts};
+use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::use_file_opener;
 
@@ -175,7 +176,9 @@ pub(super) fn ChallengeTable(pulls: Resource<Option<Vec<PullRow>>>, european: bo
                                                     },
                                                     td { class: "challenge-pull-date", {short_ts(&r.timestamp)} }
                                                     td { span { class: "{badge_class}", "{badge}" } }
-                                                    td { "{r.character}" }
+                                                    td {
+                                                        PlayerName { name: r.character.clone(), rating: r.item_rating }
+                                                    }
                                                     for (name, single) in columns.iter().copied() {
                                                         {
                                                             let c = r.challenges.iter().find(|c| c.name == name);

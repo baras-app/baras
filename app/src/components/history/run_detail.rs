@@ -13,7 +13,7 @@ use super::overview::{result_badge, short_ts};
 use super::run_players::{DeathsByBoss, RunPlayers};
 use super::run_timeline::RunTimeline;
 use crate::api;
-use crate::components::{ToastSeverity, use_file_opener, use_toast};
+use crate::components::{PlayerName, ToastSeverity, use_file_opener, use_toast};
 
 pub(super) fn fmt_secs(secs: i64) -> String {
     formatting::format_duration(secs.max(0))
@@ -121,13 +121,21 @@ pub fn RunDetailView(
         .and_then(|m| vs_median(run.timer.elapsed_secs, Some(m.secs)));
     let fmt_pct = move |p: f32| formatting::format_decimal(p, 1, eu);
     let date = short_ts(&run.started);
+    let my_rating = d
+        .players
+        .iter()
+        .find(|p| p.name == run.character)
+        .and_then(|p| p.item_rating);
 
     rsx! {
         div { class: "pull-history-header",
             div { class: "pull-history-title",
                 h3 { "{run.operation}" }
                 span { class: "{tier_class(&run.tier)}", {tier_label(&run.tier, run.group_size, &run.difficulty)} }
-                span { class: "pull-history-operation", "{date} · {run.character}" }
+                span { class: "pull-history-operation",
+                    "{date} · "
+                    PlayerName { name: run.character.clone(), rating: my_rating }
+                }
                 if !run.server.is_empty() || !run.game_version.is_empty() {
                     span { class: "pull-history-operation", title: "Server · game patch at the time",
                         {[run.server.as_str(), run.game_version.as_str()].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" · ")}
@@ -412,13 +420,20 @@ pub fn RunDetailView(
                                                                 let path = row.path.clone();
                                                                 let archived = row.archived.then(|| row.filename.clone());
                                                                 let first = d.first_deaths.get(idx).cloned().flatten();
+                                                                let first_rating = d.first_death_ratings.get(idx).copied().flatten();
                                                                 rsx! {
                                                                     tr { key: "{row.encounter_id}",
                                                                         td { {short_ts(&row.timestamp)} }
                                                                         td { span { class: "{class}", "{label}" } }
                                                                         td { {formatting::format_duration(row.duration_seconds)} }
                                                                         td { "{row.deaths}" }
-                                                                        td { class: "run-first-death", {first.unwrap_or_else(|| "-".into())} }
+                                                                        td { class: "run-first-death",
+                                                                            if let Some(name) = first {
+                                                                                PlayerName { name, rating: first_rating }
+                                                                            } else {
+                                                                                "-"
+                                                                            }
+                                                                        }
                                                                         td {
                                                                             if let Some(path) = path {
                                                                                 button {

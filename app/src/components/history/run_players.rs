@@ -8,6 +8,7 @@ use dioxus::prelude::*;
 use baras_types::formatting;
 use baras_types::history::{RunBoss, RunPlayer, Totals};
 
+use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -74,7 +75,7 @@ fn scoped(p: &RunPlayer, scope: Scope) -> Totals {
 }
 
 #[component]
-fn PlayerName(p: RunPlayer) -> Element {
+fn PlayerCell(p: RunPlayer) -> Element {
     rsx! {
         span { class: "pull-discipline",
             // Every discipline played in the run, first played first
@@ -88,7 +89,7 @@ fn PlayerName(p: RunPlayer) -> Element {
                     }
                 }
             }
-            "{p.name}"
+            PlayerName { name: p.name.clone(), rating: p.item_rating }
         }
     }
 }
@@ -246,7 +247,7 @@ pub(super) fn RunPlayers(
                         for p in rows {
                             tr { key: "{p.name}:{generation}",
                                 class: if p.name == me { "run-player-me" } else { "" },
-                                td { PlayerName { p: p.clone() } }
+                                td { PlayerCell { p: p.clone() } }
                                 for (i, (m, label, color, _)) in METRICS.iter().enumerate() {
                                     {
                                         let (v, raw) = pick(&scoped(p, scope), *m);
@@ -317,15 +318,15 @@ pub(super) fn RunPlayers(
 #[component]
 pub(super) fn DeathsByBoss(players: Vec<RunPlayer>, bosses: Vec<RunBoss>, has_trash: bool) -> Element {
     let who = |count: &dyn Fn(&RunPlayer) -> u32| {
-        let mut v: Vec<(String, u32)> = players
+        let mut v: Vec<(String, u32, Option<u16>)> = players
             .iter()
-            .map(|p| (p.name.clone(), count(p)))
-            .filter(|(_, n)| *n > 0)
+            .map(|p| (p.name.clone(), count(p), p.item_rating))
+            .filter(|(_, n, _)| *n > 0)
             .collect();
         v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         v
     };
-    let mut rows: Vec<(String, Vec<(String, u32)>)> = bosses
+    let mut rows: Vec<(String, Vec<(String, u32, Option<u16>)>)> = bosses
         .iter()
         .enumerate()
         .map(|(i, b)| (b.name.clone(), who(&|p| p.deaths_by_boss.get(i).copied().unwrap_or(0))))
@@ -346,11 +347,11 @@ pub(super) fn DeathsByBoss(players: Vec<RunPlayer>, bosses: Vec<RunBoss>, has_tr
                         for (boss, list) in rows {
                             tr { key: "{boss}",
                                 td { class: if boss == "Trash" { "run-deaths-boss trash" } else { "run-deaths-boss" }, "{boss}" }
-                                td { class: "run-num run-narrow run-deaths", "{list.iter().map(|(_, n)| n).sum::<u32>()}" }
+                                td { class: "run-num run-narrow run-deaths", "{list.iter().map(|(_, n, _)| n).sum::<u32>()}" }
                                 td { class: "run-deaths-who",
-                                    for (name, n) in list.iter() {
+                                    for (name, n, rating) in list.iter() {
                                         span { key: "{name}", class: "run-death-chip",
-                                            "{name}"
+                                            PlayerName { name: name.clone(), rating: *rating }
                                             if *n > 1 {
                                                 span { class: "run-death-times", "×{n}" }
                                             }

@@ -14,6 +14,7 @@ use crate::api::{
     NpcHealthRow, PlayerDeath, RaidOverviewRow, TimeRange,
 };
 use crate::components::encounter_types::EncounterSummary;
+use crate::components::{ItemRatings, provide_item_ratings};
 use crate::types::{
     CombatLogSessionState, EnemyViewsState, SortColumn, SortDirection, UiSessionState, UsageSortColumn, ViewMode,
 };
@@ -311,6 +312,21 @@ pub(super) fn use_explorer_ctx(state: Signal<UiSessionState>) -> ExplorerCtx {
         let dir = *sort_direction.read();
         let mode = *breakdown_mode.read();
         group_abilities(&abilities.read(), col, dir, mode, &ability_filter.read())
+    });
+
+    // Item ratings after player names: the shown pull's own snapshot
+    provide_item_ratings(move || {
+        let Some(idx) = shown_encounter() else {
+            return ItemRatings::default();
+        };
+        let encounters = encounters.read();
+        let pull = encounters.iter().find(|e| e.encounter_id == u64::from(idx));
+        ItemRatings(
+            pull.iter()
+                .flat_map(|e| &e.player_metrics)
+                .filter_map(|p| Some((p.name.clone(), p.item_rating?)))
+                .collect(),
+        )
     });
 
     ExplorerCtx {

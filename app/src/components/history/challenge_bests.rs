@@ -7,6 +7,7 @@ use dioxus::prelude::*;
 use baras_types::formatting;
 use baras_types::history::{PullRow, difficulty_parts};
 
+use crate::components::PlayerName;
 use crate::components::class_icons::get_class_icon;
 use crate::components::file_open::FileOpener;
 use crate::components::use_file_opener;
@@ -178,7 +179,9 @@ fn best_card(rows: &[&PullRow], name: &str, opener: FileOpener, european: bool) 
                     if let Some(icon) = icon {
                         img { class: "discipline-icon", src: *icon, title: "{discipline}", alt: "" }
                     }
-                    span { class: "challenge-best-char", "{b.row.character}" }
+                    span { class: "challenge-best-char",
+                        PlayerName { name: b.row.character.clone(), rating: b.row.item_rating }
+                    }
                     span { class: "challenge-best-date", {crate::display::date_short(&b.row.timestamp)} }
                 }
             }

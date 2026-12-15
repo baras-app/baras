@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use baras_types::{AggroRow, AggroSegment, TAUNT_SETTLE_SECS, ThreatEvent, ThreatEventKind};
 
 use super::{Roster, mmss};
+use crate::components::PlayerName;
 
 /// An enemy that turns away for less than this and back again (a cast on
 /// someone else) did not change hands
@@ -106,7 +107,9 @@ pub fn TankSwaps(
             span { class: "name-with-icon",
                 {roster.role(name)}
                 {roster.discipline(name)}
-                span { class: "name-text", "{name}" }
+                span { class: "name-text",
+                    PlayerName { name: name.to_string() }
+                }
             }
         }
     };
