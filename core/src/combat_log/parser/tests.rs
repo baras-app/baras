@@ -341,6 +341,31 @@ fn test_parse_details_default() {
 }
 
 #[test]
+fn test_parse_discipline_item_rating() {
+    let parser = test_parser();
+    let line = "[12:19:57.944] [@Krysa Zava#689498893368775|(-1719.83,195.10,-179.99,-39.48)|(703476/953411)] [] [] [DisciplineChanged {836045448953665}: Assassin {16141163438392504574}/Darkness {2031339142381582}] (343)";
+    let event = parser.parse_line(1, line).expect("discipline line should parse");
+    assert_eq!(event.effect.type_id, effect_type_id::DISCIPLINECHANGED);
+    assert_eq!(event.effect.discipline_id, 2031339142381582);
+    assert_eq!(event.details.resource_amount, 343.0);
+
+    // Pre-8.0 lines carry no item rating
+    let old = "[17:30:51.971] [@Krysa Zava#689498893368775|(286.83,788.82,-0.51,14.17)|(465630/465630)] [] [] [DisciplineChanged {836045448953665}: Assassin {16141163438392504574}/Darkness {2031339142381582}]";
+    let event = parser.parse_line(1, old).expect("old discipline line should parse");
+    assert_eq!(event.effect.discipline_id, 2031339142381582);
+    assert_eq!(event.details.resource_amount, 0.0);
+}
+
+#[test]
+fn test_parse_average_durability() {
+    let parser = test_parser();
+    let line = "[12:19:57.944] [@Krysa Zava#689498893368775|(-1719.83,195.10,-179.99,-39.48)|(703476/953411)] [] [] [Average durability] (0.788888931274)";
+    let event = parser.parse_line(1, line).expect("durability line should parse");
+    assert_eq!(event.effect.type_id, effect_type_id::AVERAGE_DURABILITY);
+    assert!((event.details.resource_amount - 0.788_888_9).abs() < 1e-6);
+}
+
+#[test]
 fn test_parse_spend_amount() {
     let parser = test_parser();
     let line = "[14:46:11.444] [@Wolfilla#690062569980503|(472.82,2438.79,301.46,-4.31)|(442134/442134)] [=] [] [Spend {836045448945473}: Force {836045448938502}] (44.0)";

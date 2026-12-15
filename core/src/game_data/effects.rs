@@ -8,6 +8,8 @@ pub mod effect_type_id {
     pub const REMOVEEFFECT: i64 = 836045448945478;
     pub const RESTORE: i64 = 836045448945476;
     pub const SPEND: i64 = 836045448945473;
+    /// `[Average durability] (0.79)`: logged without an ID, so this one is ours
+    pub const AVERAGE_DURABILITY: i64 = -1;
 }
 
 // common ones only, not exhaustive

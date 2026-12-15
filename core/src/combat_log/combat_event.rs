@@ -111,7 +111,8 @@ pub struct Details {
     pub charges: i32,
     pub ability_id: i64,
     /// Spend, Restore or FallingDamage amount. Never in the damage fields: those
-    /// count any `dmg_amount > 0` as damage, and a fall's source is the player
+    /// count any `dmg_amount > 0` as damage, and a fall's source is the player.
+    /// Also the item rating of an 8.0 DisciplineChanged line and the durability fraction.
     pub resource_amount: f32,
 }
 

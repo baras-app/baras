@@ -376,6 +376,12 @@ impl LogParser {
         }
 
         if brace_count < 2 || end_brace_count < 2 {
+            if brace_count == 0 && segment.trim() == "Average durability" {
+                return Some(Effect {
+                    type_id: effect_type_id::AVERAGE_DURABILITY,
+                    ..Default::default()
+                });
+            }
             return Some(Effect { ..Default::default() });
         }
 
@@ -443,9 +449,12 @@ impl LogParser {
                     LogParser::parse_charges(segment)
                 } else if effect_type_id == effect_type_id::SPEND
                     || effect_type_id == effect_type_id::RESTORE
+                    || effect_type_id == effect_type_id::DISCIPLINECHANGED
+                    || effect_type_id == effect_type_id::AVERAGE_DURABILITY
                     || effect_id == effect_id::FALLING_DAMAGE
                 {
-                    // Spend, Restore and FallingDamage lines carry the amount as "(10.0)"
+                    // Spend, Restore and FallingDamage lines carry the amount as "(10.0)";
+                    // 8.0 DisciplineChanged its item rating "(343)", durability its fraction
                     let bytes = segment.as_bytes();
                     let resource_amount = memchr(b'(', bytes)
                         .zip(memchr(b')', bytes))
