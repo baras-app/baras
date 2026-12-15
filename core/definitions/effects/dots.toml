@@ -172,6 +172,7 @@ color = [173, 3, 171, 255]
 [[effect]]
 id = "incendiary_missile"
 name = "Incendiary Missile"
+enabled = false
 display_target = "dot_tracker"
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
@@ -185,6 +186,7 @@ color = [204, 145, 37, 255]
 [[effect]]
 id = "serrated_bolt"
 name = "Serrated Bolt"
+enabled = false
 display_target = "dot_tracker"
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
@@ -202,7 +204,6 @@ color = [144, 80, 204, 255]
 [[effect]]
 id = "incendiary_missile_continuous_fire"
 name = "Incendiary Missile (Continuous Fire)"
-enabled = false
 display_text = "Incendiary Missile"
 display_target = "dot_tracker"
 track_outside_combat = false
@@ -229,7 +230,6 @@ color = [204, 145, 37, 255]
 [[effect]]
 id = "serrated_bolt_continuous_fire"
 name = "Serrated Bolt (Continuous Fire)"
-enabled = false
 display_text = "Serrated Bolt"
 display_target = "dot_tracker"
 track_outside_combat = false
