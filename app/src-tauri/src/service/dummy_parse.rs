@@ -61,7 +61,7 @@ impl ServiceHandle {
         source_name: String,
         percentiles: bool,
     ) -> Result<baras_overlay::summary_card::DummyCard, String> {
-        let (icon, subtitle, parsely_link) = {
+        let (icon, item_rating, subtitle, parsely_link) = {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref().ok_or("No active session")?.read().await;
             let summary = session
@@ -91,13 +91,20 @@ impl ServiceHandle {
                 .filter(|part| !part.is_empty())
                 .collect::<Vec<_>>()
                 .join(" · ");
-            (player.class_icon.clone(), subtitle, summary.parsely_link.clone())
+            let item_rating = player.item_rating;
+            (
+                player.class_icon.clone(),
+                item_rating,
+                subtitle,
+                summary.parsely_link.clone(),
+            )
         };
-        let (european, rated) = {
+        let (european, rated, show_rating) = {
             let config = self.shared.config.read().await;
             (
                 config.european_number_format,
                 percentiles && config.parsely_percentiles && !config.hide_percentiles,
+                config.display.show_item_rating,
             )
         };
         let parse = self.dummy_parse(encounter_idx, source_name.clone()).await?;
@@ -105,6 +112,7 @@ impl ServiceHandle {
         Ok(baras_overlay::summary_card::DummyCard {
             player: source_name,
             icon,
+            item_rating: item_rating.filter(|_| show_rating),
             subtitle,
             killed: parse.killed,
             duration_secs: parse.duration_secs as i64,

@@ -49,8 +49,7 @@ pub(super) fn render_dummy(card: &DummyCard) -> CardImage {
         name_x += ICON + 12.0;
     }
     let left_w = time_left - name_x - 16.0;
-    let name = canvas.truncate(&card.player, 20.0, true, left_w);
-    canvas.text(&name, name_x, 33.0, 20.0, TEXT, true);
+    canvas.name_with_rating(&card.player, card.item_rating, name_x, 33.0, 20.0, TEXT, true, left_w);
     let subtitle = canvas.truncate(&card.subtitle, 12.0, false, left_w);
     canvas.text(&subtitle, name_x, 52.0, 12.0, MUTED, false);
     canvas.rule(HEADER_H - 1.0, RULE);

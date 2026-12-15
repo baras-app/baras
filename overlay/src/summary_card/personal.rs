@@ -32,8 +32,17 @@ pub(super) fn render_personal(card: &SummaryCard, player: &str) -> CardImage {
         "DPS RANK"
     };
     canvas.text_right(rank_label, WIDTH - PAD, y + 48.0, 11.0, MUTED, false);
-    let name = canvas.truncate(&player.name, 18.0, true, rank_left - name_x - 16.0);
-    canvas.text(&name, name_x, y + 32.0, 18.0, TEXT, true);
+    let max_w = rank_left - name_x - 16.0;
+    canvas.name_with_rating(
+        &player.name,
+        player.item_rating,
+        name_x,
+        y + 32.0,
+        18.0,
+        TEXT,
+        true,
+        max_w,
+    );
     canvas.text(&player.discipline, name_x, y + 48.0, 12.0, MUTED, false);
 
     // Four numbers in equal cells; the off-role ones dimmed as on the group card

@@ -34,6 +34,8 @@ pub struct CardPlayer {
     pub discipline: String,
     /// Discipline icon file name, as on `RaidOverviewRow::class_icon`
     pub icon: Option<String>,
+    /// Logged at the pull's start (8.0+); None when hidden by the setting
+    pub item_rating: Option<u16>,
     pub role: Role,
     pub dps: f64,
     /// Damage per second dealt to boss NPCs
@@ -72,6 +74,7 @@ pub struct ChallengePlayer {
     pub name: String,
     /// Discipline icon file name
     pub icon: Option<String>,
+    pub item_rating: Option<u16>,
     pub value: i64,
     pub per_second: Option<f32>,
     pub percent: f32,
@@ -84,6 +87,7 @@ pub struct DummyCard {
     pub player: String,
     /// Discipline icon file name
     pub icon: Option<String>,
+    pub item_rating: Option<u16>,
     /// Discipline, dummy health, date: already joined
     pub subtitle: String,
     /// The dummy died; only kills are rated
@@ -117,6 +121,8 @@ pub struct RunCard {
     pub bosses: Vec<RunCardBoss>,
     /// Everyone who was in a boss pull
     pub players: Vec<RunCardPlayer>,
+    /// Mean over the members, each at their last pull of the run with a rating
+    pub avg_item_rating: Option<u16>,
     /// Totals line: already joined
     pub footer: String,
     pub european: bool,
@@ -128,6 +134,8 @@ pub struct RunCardPlayer {
     /// Every discipline played in the run, first played first:
     /// (role icon, discipline icon) file names
     pub specs: Vec<(String, String)>,
+    /// Rating in their last pull of the run that logged one
+    pub item_rating: Option<u16>,
 }
 
 pub struct RunCardBoss {
