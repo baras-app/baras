@@ -2020,18 +2020,26 @@ fn item_rating_stays_with_its_pull() {
     let bravo = "[@Test Bravo#1001|(5.00,6.00,7.00,8.00)|(485275/485275)]";
     let npc = "[Training Dummy {2857785339412480}:1000000001|(1.00,1.00,1.00,0.00)|(900000/1000000)]";
     let disc = |t: &str, rating: &str| {
-        format!("[{t}] {alpha} [] [] [DisciplineChanged {{836045448953665}}: Sentinel {{16141154905109553504}}/Watchman {{2031339142381614}}]{rating}")
+        format!(
+            "[{t}] {alpha} [] [] [DisciplineChanged {{836045448953665}}: Sentinel {{16141154905109553504}}/Watchman {{2031339142381614}}]{rating}"
+        )
     };
     let hit = |t: &str, who: &str| {
-        format!("[{t}] {who} {npc} [Slash {{3393479101333504}}] [ApplyEffect {{836045448945477}}: Damage {{836045448945501}}] (1000 kinetic {{836045448940873}})")
+        format!(
+            "[{t}] {who} {npc} [Slash {{3393479101333504}}] [ApplyEffect {{836045448945477}}: Damage {{836045448945501}}] (1000 kinetic {{836045448940873}})"
+        )
     };
     let lines = [
-        format!("[20:00:00.000] {alpha} [] [] [AreaEntered {{836045448953664}}: Imperial Fleet {{137438989504}}] (he3000) <v7.0.0b>"),
+        format!(
+            "[20:00:00.000] {alpha} [] [] [AreaEntered {{836045448953664}}: Imperial Fleet {{137438989504}}] (he3000) <v7.0.0b>"
+        ),
         format!("[20:00:01.000] {alpha} [] [] [Event {{836045448945472}}: EnterCombat {{836045448945489}}]"),
         disc("20:00:01.000", " (343)"),
         format!("[20:00:01.000] {alpha} [] [] [Average durability] (0.79)"),
         // Pre-8.0 style line: no rating
-        format!("[20:00:01.000] {bravo} [] [] [DisciplineChanged {{836045448953665}}: Shadow {{16141082698337403481}}/Kinetic Combat {{2031339142381622}}]"),
+        format!(
+            "[20:00:01.000] {bravo} [] [] [DisciplineChanged {{836045448953665}}: Shadow {{16141082698337403481}}/Kinetic Combat {{2031339142381622}}]"
+        ),
         hit("20:00:02.000", alpha),
         hit("20:00:02.500", bravo),
         format!("[20:00:10.000] {alpha} [] [] [Event {{836045448945472}}: ExitCombat {{836045448945490}}]"),
@@ -2039,7 +2047,9 @@ fn item_rating_stays_with_its_pull() {
         disc("20:01:00.000", " (350)"),
         hit("20:01:01.000", alpha),
         format!("[20:01:10.000] {alpha} [] [] [Event {{836045448945472}}: ExitCombat {{836045448945490}}]"),
-        format!("[20:02:00.000] {alpha} [] [] [AreaEntered {{836045448953664}}: Imperial Fleet {{137438989504}}] (he3000) <v7.0.0b>"),
+        format!(
+            "[20:02:00.000] {alpha} [] [] [AreaEntered {{836045448953664}}: Imperial Fleet {{137438989504}}] (he3000) <v7.0.0b>"
+        ),
     ];
     for (i, line) in lines.iter().enumerate() {
         let event = parser.parse_line(i as u64 + 1, line).expect("line should parse");
