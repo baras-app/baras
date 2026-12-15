@@ -89,6 +89,9 @@ pub struct PullRow {
     pub is_flashpoint: bool,
     // Logging character's own numbers on this pull
     pub discipline: Option<String>,
+    /// Item rating logged at the pull's start (8.0+)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_rating: Option<u16>,
     /// "Tank" | "Healer" | "Dps"
     pub role: Option<String>,
     pub role_icon: Option<String>,

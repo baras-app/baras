@@ -21,6 +21,12 @@ pub struct PlayerMetrics {
     pub class_icon: Option<String>,
     #[serde(default)]
     pub role_icon: Option<String>,
+    /// Item rating logged at the pull's start (8.0+)
+    #[serde(default)]
+    pub item_rating: Option<u16>,
+    /// Average durability (0-1) logged at the pull's start (8.0+)
+    #[serde(default)]
+    pub durability: Option<f32>,
     pub dps: i64,
     pub edps: i64,
     pub bossdps: i64,

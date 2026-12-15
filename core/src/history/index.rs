@@ -756,6 +756,7 @@ fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
         is_operation: p.kind == PhaseType::Raid,
         is_flashpoint: p.kind == PhaseType::Flashpoint,
         discipline: me.and_then(|m| m.discipline_name.clone()),
+        item_rating: me.and_then(|m| m.item_rating),
         role: me.and_then(|m| m.discipline.map(|d| format!("{:?}", d.role()))),
         role_icon: me.and_then(|m| m.discipline.map(|d| d.role().icon_name().to_string())),
         discipline_icon: me.and_then(|m| m.discipline.map(|d| d.icon_name().to_string())),

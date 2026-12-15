@@ -4,6 +4,7 @@
 //! use identical struct definitions for serialization/deserialization.
 
 use crate::context::{intern, resolve};
+use crate::encounter::PlayerGear;
 use crate::encounter::entity_info::PlayerInfo;
 use crate::encounter::summary::EncounterSummary;
 use crate::state::AreaInfo;
@@ -58,6 +59,10 @@ pub struct WorkerPlayerDiscipline {
     pub max_hp: i32,
     #[serde(default)]
     pub discipline_inferred: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_rating: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub durability: Option<f32>,
 }
 
 impl WorkerPlayerDiscipline {
@@ -74,6 +79,8 @@ impl WorkerPlayerDiscipline {
             current_hp: player.current_hp,
             max_hp: player.max_hp,
             discipline_inferred: player.discipline_inferred,
+            item_rating: player.gear.item_rating,
+            durability: player.gear.durability,
         }
     }
 
@@ -97,6 +104,10 @@ impl WorkerPlayerDiscipline {
             last_seen_at: self.last_seen_at,
             current_hp: self.current_hp,
             max_hp: self.max_hp,
+            gear: PlayerGear {
+                item_rating: self.item_rating,
+                durability: self.durability,
+            },
         }
     }
 }
