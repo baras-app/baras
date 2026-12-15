@@ -53,23 +53,17 @@ fn logged_classes(rows: &[&PullRow]) -> Vec<Class> {
     classes
 }
 
-/// Rating of the newest pull per discipline, newest first
-fn item_ratings(rows: &[&PullRow]) -> Vec<DisciplineRating> {
-    let mut sorted: Vec<&&PullRow> = rows.iter().filter(|r| r.item_rating.is_some()).collect();
-    sorted.sort_by_key(|r| std::cmp::Reverse(r.start_ms));
-    let mut out: Vec<DisciplineRating> = Vec::new();
-    for r in sorted {
-        if let (Some(d), Some(item_rating)) = (r.discipline.as_deref(), r.item_rating)
-            && !out.iter().any(|o| o.discipline == d)
-        {
-            out.push(DisciplineRating {
-                discipline: d.to_string(),
-                icon: r.discipline_icon.clone().unwrap_or_default(),
-                item_rating,
-            });
-        }
-    }
-    out
+/// Rating of the newest pull that logged one
+fn item_rating(rows: &[&PullRow]) -> Option<DisciplineRating> {
+    let r = rows
+        .iter()
+        .filter(|r| r.item_rating.is_some())
+        .max_by_key(|r| r.start_ms)?;
+    Some(DisciplineRating {
+        item_rating: r.item_rating?,
+        discipline: r.discipline.clone().unwrap_or_default(),
+        date: r.timestamp.get(..10).unwrap_or(&r.timestamp).to_string(),
+    })
 }
 
 fn disciplines_of(class: Class) -> Vec<IconLabel> {
@@ -229,7 +223,7 @@ pub fn roster(
                 classes_auto,
                 disciplines: classes.iter().map(|c| disciplines_of(*c)).collect(),
                 geared: r.geared.clone(),
-                item_ratings: item_ratings(pulls),
+                item_rating: item_rating(pulls),
                 geared_roles: r
                     .geared
                     .iter()

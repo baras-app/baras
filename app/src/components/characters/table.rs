@@ -202,16 +202,10 @@ pub fn CharacterTable(
                                         }
                                     }
                                     td {
-                                        div { class: "char-icons",
-                                            for r in row.item_ratings.iter() {
-                                                span { class: "char-class", title: "{r.discipline}",
-                                                    span { class: "char-gear active",
-                                                        if let Some(icon) = get_class_icon(&r.icon) { img { src: *icon, alt: "{r.discipline}" } }
-                                                    }
-                                                    "{r.item_rating}"
-                                                }
-                                            }
-                                            if row.item_ratings.is_empty() { span { class: "text-muted", "—" } }
+                                        if let Some(r) = &row.item_rating {
+                                            span { title: "{r.discipline} · {crate::display::date_short(&r.date)}", "{r.item_rating}" }
+                                        } else {
+                                            span { class: "text-muted", "—" }
                                         }
                                     }
                                     td { "{row.guild}" }
