@@ -608,39 +608,36 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
                 .join("icons")
         });
 
-    // Extract all PNGs from zip archives on first call
-    let zip_paths = [icons_dir.join("icons.zip"), icons_dir.join("icons2.zip")];
+    // Extract all PNGs from the zip archive on first call
+    let zip_path = icons_dir.join("icons.zip");
     let cache = ICON_PNG_CACHE.get_or_init(|| {
         let mut map = HashMap::new();
-        for zip_path in &zip_paths {
-            if let Ok(file) = std::fs::File::open(zip_path) {
-                let reader = std::io::BufReader::new(file);
-                if let Ok(mut archive) = ZipArchive::new(reader) {
-                    for i in 0..archive.len() {
-                        if let Ok(mut entry) = archive.by_index(i) {
-                            let Ok(name) = entry.name().map(|n| n.to_string()) else {
-                                continue;
-                            };
-                            if name.ends_with(".png") {
-                                let mut data = Vec::new();
-                                if entry.read_to_end(&mut data).is_ok() {
-                                    map.insert(name.to_lowercase(), data);
-                                }
-                            }
-                        }
-                    }
+        let Ok(file) = std::fs::File::open(&zip_path) else {
+            return map;
+        };
+        let Ok(mut archive) = ZipArchive::new(std::io::BufReader::new(file)) else {
+            return map;
+        };
+        for i in 0..archive.len() {
+            if let Ok(mut entry) = archive.by_index(i)
+                && let Ok(name) = entry.name().map(|n| n.to_string())
+                && name.ends_with(".png")
+            {
+                let mut data = Vec::new();
+                if entry.read_to_end(&mut data).is_ok() {
+                    map.insert(name, data);
                 }
             }
         }
         map
     });
 
-    let lookup_key = format!("{}.png", icon_name.to_lowercase());
+    let lookup_key = format!("{icon_name}.png");
     if let Some(png_data) = cache.get(&lookup_key) {
         use base64::Engine;
         let base64_data = base64::engine::general_purpose::STANDARD.encode(png_data);
         return Ok(format!("data:image/png;base64,{}", base64_data));
     }
 
-    Err(format!("Icon '{}' not found in ZIP archives", icon_name))
+    Err(format!("Icon '{}' not found in icons.zip", icon_name))
 }

@@ -13,32 +13,19 @@ pub struct IconCache {
     ability_to_icon: HashMap<u64, String>,
     /// lowercase icon_name → IconData
     cache: Mutex<HashMap<String, IconData>>,
-    zip_paths: Vec<String>,
+    zip_path: String,
     max_cache_size: usize,
 }
 
 impl IconCache {
     pub fn new(csv_path: &Path, zip_path: &Path, max_cache_size: usize) -> Result<Self, String> {
-        let mut ability_to_icon = load_icon_csv(csv_path)?;
-        // Ensure all stored icon names are lowercase
-        for icon in ability_to_icon.values_mut() {
-            *icon = icon.to_lowercase();
-        }
+        let ability_to_icon = load_icon_csv(csv_path)?;
         tracing::debug!(count = ability_to_icon.len(), "Loaded ability→icon mappings from CSV");
-
-        let mut zip_paths = vec![zip_path.to_string_lossy().to_string()];
-        if let Some(parent) = zip_path.parent() {
-            let zip2_path = parent.join("icons2.zip");
-            if zip2_path.exists() {
-                tracing::debug!(path = ?zip2_path, "Found secondary icon ZIP");
-                zip_paths.push(zip2_path.to_string_lossy().to_string());
-            }
-        }
 
         Ok(Self {
             ability_to_icon,
             cache: Mutex::new(HashMap::new()),
-            zip_paths,
+            zip_path: zip_path.to_string_lossy().to_string(),
             max_cache_size,
         })
     }
@@ -48,7 +35,7 @@ impl IconCache {
         self.get_icon_by_name(icon_name)
     }
 
-    /// `icon_name` must be lowercase, as the names loaded from the CSV are
+    /// `icon_name` is lowercase, like every name in icons.csv and icons.zip
     fn get_icon_by_name(&self, icon_name: &str) -> Option<IconData> {
         // Fast path: check cache
         {
@@ -77,30 +64,10 @@ impl IconCache {
     fn load_from_zip(&self, icon_name_lower: &str) -> Option<IconData> {
         let filename = format!("{}.png", icon_name_lower);
 
-        for zip_path in &self.zip_paths {
-            if let Ok(file) = File::open(zip_path) {
-                let reader = BufReader::new(file);
-                if let Ok(mut archive) = ZipArchive::new(reader) {
-                    // Try exact match first (most common case)
-                    if let Ok(mut zip_file) = archive.by_name(&filename) {
-                        return read_and_decode(&mut zip_file);
-                    }
-
-                    // Fall back to case-insensitive search (slow path)
-                    for i in 0..archive.len() {
-                        let Ok(mut file) = archive.by_index(i) else { continue };
-
-                        if file.name().is_ok_and(|name| name.to_lowercase() == filename) {
-                            // We already have the mutable ZipFile — just read it
-                            let mut png_data = Vec::new();
-                            file.read_to_end(&mut png_data).ok()?;
-                            return decode_png(&png_data);
-                        }
-                    }
-                }
-            }
-        }
-        None
+        let file = File::open(&self.zip_path).ok()?;
+        let mut archive = ZipArchive::new(BufReader::new(file)).ok()?;
+        let mut zip_file = archive.by_name(&filename).ok()?;
+        read_and_decode(&mut zip_file)
     }
 
     pub fn has_icon(&self, ability_id: u64) -> bool {
@@ -127,7 +94,7 @@ fn load_icon_csv(path: &Path) -> Result<HashMap<u64, String>, String> {
         if parts.len() >= 3
             && let Ok(ability_id) = parts[0].parse::<u64>()
         {
-            let icon_name = parts[2].trim().to_lowercase();
+            let icon_name = parts[2].trim().to_string();
             if !icon_name.is_empty() {
                 map.insert(ability_id, icon_name);
             }
