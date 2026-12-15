@@ -1,8 +1,8 @@
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
 use crate::dsl::triggers::EntitySelectorExt;
-use crate::encounter::{EncounterState, PlayerGear};
 use crate::encounter::combat::ActiveBoss;
+use crate::encounter::{EncounterState, PlayerGear};
 use crate::game_data::{
     BATTLE_REZ_ABILITY_IDS, Difficulty, Discipline, SCRIPTED_REVIVE_EFFECT_IDS, correct_apply_charges, defense_type,
     effect_id, effect_type_id, narrow_disciplines, resolved_discipline,

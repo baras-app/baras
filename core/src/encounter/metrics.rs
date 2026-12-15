@@ -1,8 +1,8 @@
+use super::PlayerGear;
 use crate::combat_log::EntityType;
 use crate::context::IStr;
 use crate::context::resolve;
 use crate::game_data::Discipline;
-use super::PlayerGear;
 use baras_types::PvpFaction;
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
