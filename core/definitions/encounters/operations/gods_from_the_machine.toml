@@ -1802,32 +1802,32 @@ target = "any"
 [[boss.entities.shields.hp]]
 difficulties = ["master"]
 group_size = 8
-total = 1961472
+total = 3722716
 
 [[boss.entities.shields.hp]]
 difficulties = ["master"]
 group_size = 16
-total = 4476200
+total = 8495468
 
 [[boss.entities.shields.hp]]
 difficulties = ["veteran"]
 group_size = 8
-total = 1661119
+total = 3152670
 
 [[boss.entities.shields.hp]]
 difficulties = ["veteran"]
 group_size = 16
-total = 3761172
+total = 7138402
 
 [[boss.entities.shields.hp]]
 difficulties = ["story"]
 group_size = 8
-total = 1138240
+total = 2160288
 
 [[boss.entities.shields.hp]]
 difficulties = ["story"]
 group_size = 16
-total = 2262252
+total = 4293572
 
 [[boss.phases]]
 id = "nahut_k_p1_i"
@@ -4107,22 +4107,22 @@ target = "any"
 [[boss.entities.shields.hp]]
 difficulties = ["veteran"]
 group_size = 8
-total = 2289997
+total = 4346230
 
 [[boss.entities.shields.hp]]
 difficulties = ["master"]
 group_size = 8
-total = 2139891
+total = 4061341
 
 [[boss.entities.shields.hp]]
 difficulties = ["veteran"]
 group_size = 16
-total = 5203180
+total = 9875217
 
 [[boss.entities.shields.hp]]
 difficulties = ["master"]
 group_size = 16
-total = 4883050
+total = 9267635
 
 [[boss.entities]]
 name = "Relay Tower"

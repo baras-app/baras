@@ -1520,22 +1520,22 @@ end_trigger = { type = "effect_removed", effects = [
 [[boss.entities.shields.hp]]
 difficulties = ["master"]
 group_size = 8
-total = 1428519
+total = 2711216
 
 [[boss.entities.shields.hp]]
 difficulties = ["master"]
 group_size = 16
-total = 3576202
+total = 6787344
 
 [[boss.entities.shields.hp]]
 difficulties = ["veteran"]
 group_size = 8
-total = 1102670
+total = 2092779
 
 [[boss.entities.shields.hp]]
 difficulties = ["veteran"]
 group_size = 16
-total = 2859828
+total = 5427724
 
 [[boss.entities]]
 name = "Power Transformer"
