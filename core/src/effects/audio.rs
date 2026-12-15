@@ -33,7 +33,7 @@ impl EffectTracker {
             return false;
         };
         self.active_effects().any(|e| {
-            if !e.audio_enabled || e.is_removed() {
+            if !e.audio_enabled || e.is_removed() || e.sound_at_stacks {
                 return false;
             }
             let Some(total) = e.remaining_secs(now) else {

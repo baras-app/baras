@@ -2,6 +2,23 @@
 
 use super::*;
 
+/// Write `charges` onto `effect` and queue a stack-threshold alert.
+/// `old` is the count before this update. A new instance passes 0.
+fn record_stacks(
+    pending: &mut Vec<FiredAlert>,
+    def: &EffectDefinition,
+    effect: &mut ActiveEffect,
+    names: LogNames,
+    timestamp: NaiveDateTime,
+    charges: Option<u8>,
+    old: u8,
+) {
+    if let Some(c) = charges {
+        effect.set_stacks(c);
+    }
+    pending.extend(alerts::at_stacks(def, timestamp, names, old, effect.stacks));
+}
+
 impl EffectTracker {
     /// Handle effect application signal
     pub(super) fn handle_effect_applied(
@@ -99,9 +116,16 @@ impl EffectTracker {
                 && !existing.is_removed()
             {
                 existing.refresh(timestamp, duration);
-                if let Some(c) = charges {
-                    existing.set_stacks(c);
-                }
+                let old_stacks = existing.stacks;
+                record_stacks(
+                    &mut pending_alerts,
+                    def,
+                    existing,
+                    names,
+                    timestamp,
+                    charges,
+                    old_stacks,
+                );
                 // Register the target even when the cast came from another
                 // player — in PvE anyone receiving this buff is a group member;
                 // in PvP only once classified as a teammate.
@@ -130,18 +154,32 @@ impl EffectTracker {
                         // Touch last_refreshed_at so the 1-second stale-removal guard
                         // covers the incoming EffectRemoved for the old DOT instance.
                         existing.last_refreshed_at = timestamp;
-                        if let Some(c) = charges {
-                            existing.set_stacks(c);
-                        }
+                        let old_stacks = existing.stacks;
+                        record_stacks(
+                            &mut pending_alerts,
+                            def,
+                            existing,
+                            names,
+                            timestamp,
+                            charges,
+                            old_stacks,
+                        );
                     }
                     continue;
                 }
 
                 // Skip duplicate log lines (same timestamp) to avoid corrupting timing
                 if existing.last_refreshed_at == timestamp {
-                    if let Some(c) = charges {
-                        existing.set_stacks(c);
-                    }
+                    let old_stacks = existing.stacks;
+                    record_stacks(
+                        &mut pending_alerts,
+                        def,
+                        existing,
+                        names,
+                        timestamp,
+                        charges,
+                        old_stacks,
+                    );
                     continue;
                 }
 
@@ -153,9 +191,16 @@ impl EffectTracker {
                 }
 
                 existing.refresh(timestamp, duration);
-                if let Some(c) = charges {
-                    existing.set_stacks(c);
-                }
+                let old_stacks = existing.stacks;
+                record_stacks(
+                    &mut pending_alerts,
+                    def,
+                    existing,
+                    names,
+                    timestamp,
+                    charges,
+                    old_stacks,
+                );
                 should_register |= def.display_targets.contains(&DisplayTarget::RaidFrames);
 
                 // Collect alert for effect refresh if configured
@@ -176,9 +221,7 @@ impl EffectTracker {
                     duration,
                 );
 
-                if let Some(c) = charges {
-                    effect.set_stacks(c);
-                }
+                record_stacks(&mut pending_alerts, def, &mut effect, names, timestamp, charges, 0);
 
                 self.active_effects.insert(key, effect);
                 should_register |= def.display_targets.contains(&DisplayTarget::RaidFrames);

@@ -76,9 +76,39 @@ version = 1
 # ─── Audio Settings ────────────────────────────────────────────────────────
 # [effect.audio]
 # enabled = false
-# file = "sound.wav"
+# file = "sound.wav"                    # Empty file speaks the effect name
 # offset = 0                            # Seconds before expiration
 # countdown_start = 0                   # 0 = disabled
 # countdown_voice = "Amy"
-# alert_text = "Effect Ready!"          # Text to show on alert overlay
+#
+# ─── Alerts ────────────────────────────────────────────────────────────────
+# alert_text = "Effect Ready!"          # Alerts overlay. Blank shows nothing
+# alert_on = "on_expire"                # on_apply | on_expire | countdown
+# alert_countdown_secs = 3.0            # Used when alert_on = "countdown"
+#
+# # Tracked effects only. The sound and alert text play once when stacks rise
+# # to this count, including a jump such as 8 → 10. They play again after the
+# # count falls below it. Leave unset to keep the sound on the expiration timer.
+# # While set, Audio Offset and the voice countdown are unused. The effect row
+# # shows the count, for example "10 stacks".
+# alert_at_stacks = 10
+#
+# ─── Example: Supercharge (see commando_mercenary.toml) ────────────────────
+# The bundled effect id "supercharge" ships disabled. Enable it in the effect
+# editor. It matches both faction ids of the effect named Supercharge, lasts
+# 60 seconds from the last charge change, and alerts at 10 stacks, which is
+# when the cell ability becomes available. With no sound file it speaks
+# "Supercharge". Set Alert Text to change what is shown and spoken.
+#
+# [[effect]]
+# id = "supercharge"
+# name = "Supercharge"
+# enabled = false
+# trigger = { type = "effect_applied", effects = [3401326335623168, 3408198283296768], source = "local_player", target = "local_player" }
+# duration_secs = 60.0
+# is_refreshed_on_modify = true
+# alert_at_stacks = 10
+# audio = { enabled = true }
+# display_targets = ["effects_a"]
+# disciplines = ["CombatMedic", "Gunnery", "AssaultSpecialist", "InnovativeOrdnance", "Arsenal", "Bodyguard"]
 #

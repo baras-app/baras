@@ -1,0 +1,28 @@
+# Commando / Mercenary buffs (Republic and Imperial effect IDs in one entry).
+# All entries ship disabled; users opt in from the effect editor.
+
+version = 1
+
+# Example of "Alert at Stacks".
+# Enable Supercharge in the effect editor. The sound and alert text play once
+# when stacks reach 10, which is when the cell ability becomes available.
+# The log often jumps (1 → 4 → 6 → 8 → 10); a jump to 10 still alerts. It
+# alerts again after the count falls below 10. The buff lasts 60 seconds from
+# the last charge change and is removed when the cell is cast. Both ids are
+# the effect named Supercharge. With no sound file, enabling this speaks
+# "Supercharge". The effect row shows "10 stacks". Audio Offset and the voice
+# countdown stay unused while Alert at Stacks is set.
+[[effect]]
+id = "supercharge"
+name = "Supercharge"
+enabled = false
+trigger = { type = "effect_applied", effects = [3401326335623168, 3408198283296768], source = "local_player", target = "local_player" }
+duration_secs = 60.0
+is_refreshed_on_modify = true
+is_affected_by_alacrity = false
+alert_at_stacks = 10
+audio = { enabled = true }
+stack_priority = true
+color = [240, 200, 60, 255]
+display_targets = ["effects_a"]
+disciplines = ["CombatMedic", "Gunnery", "AssaultSpecialist", "InnovativeOrdnance", "Arsenal", "Bodyguard"]

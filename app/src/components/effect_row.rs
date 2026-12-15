@@ -184,6 +184,9 @@ pub(crate) fn EffectRow(
                             span { class: "tag", "{o}" }
                         }
                     }
+                    if let Some(n) = effect.alert_at_stacks {
+                        span { class: "tag", title: "Sound and alert text when stacks reach this count", "{n} stacks" }
+                    }
                 }
 
                 OriginBadge { origin: effect_origin(is_draft, effect.is_bundled, effect.is_user_override), kind: "effect" }

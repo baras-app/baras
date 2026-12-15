@@ -73,6 +73,7 @@ impl EffectTracker {
             };
             let icds: Vec<Option<f32>> = def.modifiers.iter().map(|m| self.effective_icd(m, timestamp)).collect();
 
+            let mut stack_alert = None;
             if let Some(effect) = if self.active_effects.contains_key(&key) {
                 self.active_effects.get_mut(&key)
             } else if def.single_instance_per_target {
@@ -82,6 +83,7 @@ impl EffectTracker {
             } {
                 let old_stacks = effect.stacks;
                 effect.set_stacks(charges);
+                stack_alert = alerts::at_stacks(def, timestamp, effect.log_names(), old_stacks, charges);
 
                 // Refresh duration on ModifyCharges if is_refreshed_on_modify is set.
                 if def.is_refreshed_on_modify
@@ -138,7 +140,12 @@ impl EffectTracker {
                     duration,
                 );
                 effect.set_stacks(charges);
+                let names = effect.log_names();
+                stack_alert = alerts::at_stacks(def, timestamp, names, 0, charges);
                 self.active_effects.insert(key, effect);
+            }
+            if let Some(alert) = stack_alert {
+                self.fired_alerts.push(alert);
             }
         }
     }

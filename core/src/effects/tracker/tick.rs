@@ -50,7 +50,9 @@ impl EffectTracker {
             }
             effect.on_end_alert_fired = true;
             // No file still plays: the audio service speaks the name.
-            let play_audio = effect.audio_enabled && !effect.audio_played && effect.audio_offset == 0;
+            // A stack-threshold effect spends that sound on the rising edge.
+            let play_audio =
+                effect.audio_enabled && !effect.audio_played && effect.audio_offset == 0 && !effect.sound_at_stacks;
             effect.audio_played |= play_audio;
             let def = self.definitions.def(key.def);
             let alert = match &def.alert_text {

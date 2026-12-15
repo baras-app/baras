@@ -61,6 +61,7 @@ fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32
         alert_text: None,
         alert_on: AlertTrigger::None,
         alert_countdown_secs: None,
+        alert_at_stacks: None,
         audio: AudioConfig::default(),
         modifiers: vec![],
     }
@@ -386,6 +387,175 @@ fn test_disabled_effect_audio_stays_silent() {
     assert!(tracker.take_audio_at(ts + chrono::Duration::seconds(8)).is_empty());
     tracker.tick_at(ts + chrono::Duration::seconds(10));
     assert!(tracker.take_fired_alerts().is_empty());
+}
+
+fn stack_def(threshold: u8) -> EffectDefinition {
+    let mut def = make_effect(
+        "supercharge",
+        "Supercharge",
+        Trigger::EffectApplied {
+            effects: vec![EffectSelector::Id(42)],
+            source: EntityFilter::Any,
+            target: EntityFilter::Any,
+            position: vec![],
+        },
+        Some(10.0),
+    );
+    def.alert_at_stacks = Some(threshold);
+    def.audio.enabled = true;
+    def.is_refreshed_on_modify = true;
+    def
+}
+
+fn apply_with_charges(effect_id: i64, charges: Option<u8>, timestamp: chrono::NaiveDateTime) -> GameSignal {
+    let mut signal = effect_applied_signal(effect_id, timestamp);
+    if let GameSignal::EffectApplied { charges: slot, .. } = &mut signal {
+        *slot = charges;
+    }
+    signal
+}
+
+#[test]
+fn test_stack_threshold_fires_when_the_count_crosses() {
+    let mut tracker = make_tracker(vec![stack_def(10)]);
+    let ts = now();
+    tracker.handle_signal(&apply_with_charges(42, Some(1), ts), None);
+    assert!(tracker.take_fired_alerts().is_empty(), "1 stack is below 10");
+
+    tracker.handle_signal(
+        &charges_changed_signal(42, 1, 2, 8, ts + chrono::Duration::seconds(1)),
+        None,
+    );
+    assert!(
+        tracker.take_fired_alerts().is_empty(),
+        "a jump that stays below 10 is silent"
+    );
+
+    tracker.handle_signal(
+        &charges_changed_signal(42, 1, 2, 10, ts + chrono::Duration::seconds(2)),
+        None,
+    );
+    let alerts = tracker.take_fired_alerts();
+    assert_eq!(alerts.len(), 1);
+    assert_eq!(alerts[0].text, "Supercharge");
+    assert!(!alerts[0].alert_text_enabled);
+    assert!(alerts[0].audio_enabled);
+    assert_eq!(alerts[0].audio_file, None);
+
+    tracker.handle_signal(
+        &charges_changed_signal(42, 1, 2, 10, ts + chrono::Duration::seconds(3)),
+        None,
+    );
+    assert!(
+        tracker.take_fired_alerts().is_empty(),
+        "sitting at 10 does not fire again"
+    );
+
+    tracker.handle_signal(
+        &charges_changed_signal(42, 1, 2, 6, ts + chrono::Duration::seconds(4)),
+        None,
+    );
+    assert!(tracker.take_fired_alerts().is_empty(), "falling below 10 is silent");
+
+    tracker.handle_signal(
+        &charges_changed_signal(42, 1, 2, 10, ts + chrono::Duration::seconds(5)),
+        None,
+    );
+    assert_eq!(tracker.take_fired_alerts().len(), 1, "climbing through 10 again fires");
+}
+
+#[test]
+fn test_stack_threshold_fires_when_apply_is_already_there() {
+    let mut tracker = make_tracker(vec![stack_def(10)]);
+    let ts = now();
+    tracker.handle_signal(&apply_with_charges(42, Some(10), ts), None);
+    let alerts = tracker.take_fired_alerts();
+    assert_eq!(alerts.len(), 1);
+    assert!(alerts[0].audio_enabled);
+
+    tracker.handle_signal(
+        &charges_changed_signal(42, 1, 2, 10, ts + chrono::Duration::seconds(1)),
+        None,
+    );
+    assert!(tracker.take_fired_alerts().is_empty());
+}
+
+#[test]
+fn test_stack_threshold_of_one_fires_on_apply() {
+    let mut tracker = make_tracker(vec![stack_def(1)]);
+    let ts = now();
+    tracker.handle_signal(&effect_applied_signal(42, ts), None);
+    assert_eq!(tracker.take_fired_alerts().len(), 1);
+
+    tracker.handle_signal(
+        &charges_changed_signal(42, 1, 2, 1, ts + chrono::Duration::seconds(1)),
+        None,
+    );
+    assert!(tracker.take_fired_alerts().is_empty());
+}
+
+#[test]
+fn test_stack_threshold_silent_without_audio_or_text() {
+    let mut def = stack_def(10);
+    def.audio.enabled = false;
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&apply_with_charges(42, Some(1), ts), None);
+    tracker.handle_signal(
+        &charges_changed_signal(42, 1, 2, 10, ts + chrono::Duration::seconds(1)),
+        None,
+    );
+    assert!(tracker.take_fired_alerts().is_empty());
+}
+
+#[test]
+fn test_stack_threshold_keeps_a_configured_file_and_text() {
+    let mut def = stack_def(10);
+    def.audio.file = Some("sounds/Alert.mp3".to_string());
+    def.alert_text = Some("High Velocity".to_string());
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&apply_with_charges(42, Some(1), ts), None);
+    tracker.handle_signal(
+        &charges_changed_signal(42, 1, 2, 10, ts + chrono::Duration::seconds(1)),
+        None,
+    );
+    let alerts = tracker.take_fired_alerts();
+    assert_eq!(alerts.len(), 1);
+    assert!(alerts[0].alert_text_enabled);
+    assert_eq!(alerts[0].text, "High Velocity");
+    assert_eq!(alerts[0].audio_file.as_deref(), Some("sounds/Alert.mp3"));
+}
+
+#[test]
+fn test_stack_threshold_skips_expiration_audio() {
+    let mut def = stack_def(10);
+    def.audio.offset = 3;
+    def.is_refreshed_on_modify = false;
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&apply_with_charges(42, Some(1), ts), None);
+
+    assert!(tracker.take_audio_at(ts + chrono::Duration::seconds(8)).is_empty());
+    tracker.tick_at(ts + chrono::Duration::seconds(10));
+    assert!(tracker.take_fired_alerts().is_empty());
+}
+
+#[test]
+fn test_stack_threshold_keeps_the_end_text() {
+    let mut def = stack_def(10);
+    def.is_refreshed_on_modify = false;
+    def.alert_on = AlertTrigger::OnExpire;
+    def.alert_text = Some("ended".to_string());
+    let mut tracker = make_tracker(vec![def]);
+    let ts = now();
+    tracker.handle_signal(&apply_with_charges(42, Some(1), ts), None);
+    tracker.tick_at(ts + chrono::Duration::seconds(10));
+    let alerts = tracker.take_fired_alerts();
+    assert_eq!(alerts.len(), 1);
+    assert!(alerts[0].alert_text_enabled);
+    assert_eq!(alerts[0].text, "ended");
+    assert!(!alerts[0].audio_enabled);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

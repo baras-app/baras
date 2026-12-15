@@ -107,6 +107,9 @@ pub struct EffectListItem {
     pub alert_on: AlertTrigger,
     #[serde(default)]
     pub alert_countdown_secs: Option<f32>,
+    /// Play the sound and show alert text once when stacks reach this count.
+    #[serde(default)]
+    pub alert_at_stacks: Option<u8>,
 
     // Audio
     pub audio: AudioConfig,
@@ -162,6 +165,7 @@ impl EffectListItem {
             alert_text: def.alert_text.clone(),
             alert_on: def.alert_on,
             alert_countdown_secs: def.alert_countdown_secs,
+            alert_at_stacks: def.alert_at_stacks,
             audio: def.audio.clone(),
             modifiers: def.modifiers.clone(),
         }
@@ -210,6 +214,7 @@ impl EffectListItem {
             alert_text: self.alert_text.clone(),
             alert_on: self.alert_on,
             alert_countdown_secs: self.alert_countdown_secs,
+            alert_at_stacks: self.alert_at_stacks,
             audio: self.audio.clone(),
             display_targets: self.display_targets.clone(),
             icon_ability_id: self.icon_ability_id,

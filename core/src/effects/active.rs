@@ -127,6 +127,10 @@ pub struct ActiveEffect {
     /// Whether audio is enabled for this effect
     pub audio_enabled: bool,
 
+    /// The effect sound plays when stacks reach `alert_at_stacks`. Offset,
+    /// countdown and expiration sounds stay quiet so the cue plays once.
+    pub(super) sound_at_stacks: bool,
+
     /// Whether the "on end" alert has been fired (to prevent duplicates)
     pub on_end_alert_fired: bool,
 
@@ -186,6 +190,7 @@ impl ActiveEffect {
             audio_file: None,
             audio_offset: 0,
             audio_enabled: false,
+            sound_at_stacks: false,
             on_end_alert_fired: false,
             max_expires_at: None,
             modifier_last_proc: Vec::new(),
@@ -212,6 +217,7 @@ impl ActiveEffect {
         self.audio_file = def.audio.file.clone();
         self.audio_offset = def.audio.offset;
         self.audio_enabled = def.audio.enabled;
+        self.sound_at_stacks = def.alert_at_stacks.is_some();
     }
 
     /// Ensure modifier ICD vec is sized to match definition's modifier count.
@@ -491,7 +497,7 @@ impl ActiveEffect {
     /// computed from interpolated game time.
     pub fn check_countdown(&mut self, remaining_base: f32) -> Option<u8> {
         // Don't announce if effect was manually removed
-        if self.is_removed() {
+        if self.is_removed() || self.sound_at_stacks {
             return None;
         }
 
@@ -524,13 +530,14 @@ impl ActiveEffect {
     /// - hasn't already fired
     ///
     /// An effect without an audio file still fires. The audio service speaks the
-    /// name when the cue carries no custom sound.
+    /// name when the cue carries no custom sound. A stack-threshold effect does
+    /// not fire here: that sound plays when the count is reached.
     ///
     /// `remaining_base` is the BASE remaining seconds (excludes ready state time),
     /// computed from interpolated game time.
     pub fn check_audio_offset(&mut self, remaining_base: f32) -> bool {
         // Don't play if effect was manually removed
-        if self.is_removed() {
+        if self.is_removed() || self.sound_at_stacks {
             return false;
         }
 

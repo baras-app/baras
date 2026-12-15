@@ -27,3 +27,20 @@ fn bundled_effect_files_parse() {
         }
     }
 }
+
+#[test]
+fn supercharge_example_alerts_at_ten_stacks() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("definitions/effects/commando_mercenary.toml");
+    let config: DefinitionConfig = toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let def = config
+        .effects
+        .iter()
+        .find(|e| e.id == "supercharge")
+        .expect("supercharge");
+    assert_eq!(def.alert_at_stacks, Some(10));
+    assert!(!def.enabled);
+    assert!(def.audio.enabled);
+    assert!(def.audio.file.is_none());
+    assert!(def.is_refreshed_on_modify);
+    assert_eq!(def.duration_secs, Some(60.0));
+}

@@ -123,7 +123,8 @@ fn preview_request(effect: &EffectListItem) -> OverlayPreviewRequest {
         }));
     }
     // Effects only show alert text when one is set
-    if effect.alert_text.is_some() && (effect.is_alert || effect.alert_on != AlertTrigger::None) {
+    let at_stacks = !effect.is_alert && effect.alert_at_stacks.is_some();
+    if effect.alert_text.is_some() && (effect.is_alert || effect.alert_on != AlertTrigger::None || at_stacks) {
         targets.push(PreviewTarget::Alerts);
     }
     OverlayPreviewRequest {
@@ -144,8 +145,8 @@ fn preview_request(effect: &EffectListItem) -> OverlayPreviewRequest {
         show_single_stack: effect.show_single_stack,
         show_countdown: effect.show_countdown,
         stack_priority: effect.stack_priority,
-        stacks: Some(effect.default_charges.unwrap_or(1)),
+        stacks: Some(effect.alert_at_stacks.or(effect.default_charges).unwrap_or(1)),
         targets,
-        audio: preview_audio(&effect.audio, effect.is_alert),
+        audio: preview_audio(&effect.audio, effect.is_alert || at_stacks),
     }
 }

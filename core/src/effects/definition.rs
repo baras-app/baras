@@ -297,6 +297,12 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alert_countdown_secs: Option<f32>,
 
+    /// Speak and show alert text once when stacks rise to this count.
+    /// Tracked effects only. `None` leaves stack changes silent, and the
+    /// sound stays on the expiration timer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alert_at_stacks: Option<u8>,
+
     // ─── Audio ─────────────────────────────────────────────────────────────────
     /// Audio configuration (alerts, custom sounds)
     #[serde(default, skip_serializing_if = "AudioConfig::is_default")]

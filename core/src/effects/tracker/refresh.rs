@@ -260,16 +260,17 @@ impl EffectTracker {
                     continue;
                 }
                 // Raid frame effect doesn't exist - create it (late registration)
+                let names = LogNames {
+                    source: source_name,
+                    target: target_name,
+                    ability: action_name,
+                    effect: action_name,
+                };
                 let mut effect = ActiveEffect::from_definition(
                     r.def,
                     action_id as u64,
                     (source_id, target_id),
-                    LogNames {
-                        source: source_name,
-                        target: target_name,
-                        ability: action_name,
-                        effect: action_name,
-                    },
+                    names,
                     timestamp,
                     r.duration,
                 );
@@ -277,8 +278,12 @@ impl EffectTracker {
                 if let Some(charges) = r.def.default_charges {
                     effect.set_stacks(charges);
                 }
+                let stack_alert = alerts::at_stacks(r.def, timestamp, names, 0, effect.stacks);
 
                 self.active_effects.insert(key, effect);
+                if let Some(alert) = stack_alert {
+                    self.fired_alerts.push(alert);
+                }
 
                 // Queue target for raid frame registration (only players)
                 if r.def.display_targets.contains(&DisplayTarget::RaidFrames) && can_register {

@@ -72,6 +72,7 @@ fn default_effect(name: String) -> EffectListItem {
         alert_text: None,
         alert_on: AlertTrigger::None,
         alert_countdown_secs: None,
+        alert_at_stacks: None,
         audio: AudioConfig::default(),
         modifiers: vec![],
     }

@@ -1020,6 +1020,9 @@ pub struct EffectListItem {
     /// during which the live-updating alert is shown.
     #[serde(default)]
     pub alert_countdown_secs: Option<f32>,
+    /// Play the sound and show alert text once when stacks reach this count.
+    #[serde(default)]
+    pub alert_at_stacks: Option<u8>,
 
     // Audio
     #[serde(default)]

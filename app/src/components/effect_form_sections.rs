@@ -57,7 +57,14 @@ pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_draft: bool, effe
                     TogglePill {
                         label,
                         active: d.is_alert == alert,
-                        on_click: move |_| draft.write().is_alert = alert,
+                        on_click: move |_| {
+                            let mut d = draft.write();
+                            d.is_alert = alert;
+                            // Instant alerts never see later stack changes.
+                            if alert {
+                                d.alert_at_stacks = None;
+                            }
+                        },
                     }
                 }
             }
@@ -359,13 +366,25 @@ pub(super) fn AlertSoundCard(mut draft: Signal<EffectListItem>) -> Element {
                         },
                     }
                 }
+                NumberField {
+                    label: "Alert at Stacks",
+                    help: "Play the sound and show the alert text once when stacks reach this count. Plays again after they drop below it. Leave blank for a timer sound.",
+                    value: d.alert_at_stacks.map(|n| n.to_string()).unwrap_or_default(),
+                    placeholder: "off",
+                    min: "1",
+                    max: "255",
+                    step: "1",
+                    on_input: move |v: String| {
+                        draft.write().alert_at_stacks = v.parse::<u8>().ok().filter(|n| *n >= 1);
+                    },
+                }
             }
 
             SubSection { title: "Sound",
                 CheckField { label: "Play a Sound", checked: d.audio.enabled, on_change: move |v| draft.write().audio.enabled = v }
                 if d.audio.enabled {
                     SoundPicker { value: d.audio.file.clone(), on_change: move |v| draft.write().audio.file = v }
-                    if !d.is_alert {
+                    if !d.is_alert && d.alert_at_stacks.is_none() {
                         Field { label: "Audio Offset", help: "When to play the sound relative to effect expiration",
                             select {
                                 value: "{d.audio.offset}",
