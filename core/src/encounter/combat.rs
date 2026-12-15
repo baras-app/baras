@@ -20,6 +20,7 @@ use crate::dsl::{BossEncounterDefinition, CounterCondition, CounterDefinition};
 use crate::game_data::{Difficulty, Discipline, PvpAreaKind, defense_type, effect_id, pvp_area_kind};
 use crate::{effect_type_id, is_boss};
 
+use super::PlayerGear;
 use super::challenge::ChallengeTracker;
 use super::entity_info::{NpcInfo, PlayerInfo};
 use super::metrics::MetricAccumulator;
@@ -114,6 +115,8 @@ pub struct CombatEncounter {
     // ─── Entity Tracking ────────────────────────────────────────────────────
     /// Players in this encounter
     pub players: HashMap<i64, PlayerInfo>,
+    /// Item rating and durability logged at this pull's start, by player log id
+    pub gear: HashMap<i64, PlayerGear>,
     /// NPCs in this encounter
     pub npcs: HashMap<i64, NpcInfo>,
     /// Buffered NPC targets from TargetSet events that arrived before InCombat
@@ -265,6 +268,7 @@ impl CombatEncounter {
 
             // Entity tracking
             players: HashMap::new(),
+            gear: HashMap::new(),
             npcs: HashMap::new(),
             pending_npc_targets: HashMap::new(),
             entity_positions: Arc::new(HashMap::new()),
@@ -1820,6 +1824,13 @@ impl CombatEncounter {
                     discipline,
                     discipline_name,
                     class_name,
+                    // This pull's own values; the registry covers a player whose batch came before the pull
+                    gear: self
+                        .gear
+                        .get(id)
+                        .copied()
+                        .or_else(|| player_disciplines.get(id).map(|p| p.gear))
+                        .unwrap_or_default(),
                     total_damage: acc.damage_dealt,
                     total_damage_boss: acc.damge_dealt_boss,
                     total_damage_effective: acc.damage_dealt_effective,

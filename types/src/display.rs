@@ -32,6 +32,8 @@ pub struct DisplaySettings {
     pub reduce_motion: bool,
     /// A tip of the day card when the app starts
     pub show_tips: bool,
+    /// Item rating after player names in the app and on share cards (never on overlays)
+    pub show_item_rating: bool,
 }
 
 impl Default for DisplaySettings {
@@ -46,6 +48,7 @@ impl Default for DisplaySettings {
             clock_12h: false,
             reduce_motion: false,
             show_tips: true,
+            show_item_rating: true,
         }
     }
 }

@@ -2,6 +2,7 @@ use crate::combat_log::EntityType;
 use crate::context::IStr;
 use crate::context::resolve;
 use crate::game_data::Discipline;
+use super::PlayerGear;
 use baras_types::PvpFaction;
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
@@ -129,6 +130,8 @@ pub struct EntityMetrics {
     pub discipline: Option<Discipline>,
     pub discipline_name: Option<String>,
     pub class_name: Option<String>,
+    /// Item rating and durability logged at this pull's start
+    pub gear: PlayerGear,
 
     // Damage dealing
     pub total_damage: i64,
@@ -189,6 +192,8 @@ impl EntityMetrics {
             class_name: self.class_name.clone(),
             class_icon: self.discipline.map(|d| d.icon_name().to_string()),
             role_icon: self.discipline.map(|d| d.role().icon_name().to_string()),
+            item_rating: self.gear.item_rating,
+            durability: self.gear.durability,
 
             // Damage dealing
             dps: self.dps as i64,
@@ -254,6 +259,12 @@ pub struct PlayerMetrics {
     pub class_name: Option<String>,
     pub class_icon: Option<String>,
     pub role_icon: Option<String>,
+    /// Item rating logged at this pull's start (8.0+)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_rating: Option<u16>,
+    /// Average durability (0-1) logged at this pull's start (8.0+)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub durability: Option<f32>,
 
     // Damage dealing
     pub dps: i64,

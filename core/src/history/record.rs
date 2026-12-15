@@ -77,6 +77,9 @@ pub struct RosterLine {
     pub discipline: Option<Discipline>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discipline_name: Option<String>,
+    /// Item rating logged at the pull's start (8.0+)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_rating: Option<u16>,
     pub dps: i64,
     pub edps: i64,
     pub bossdps: i64,
@@ -165,6 +168,7 @@ impl From<&EncounterSummary> for PullRecord {
                     name: m.name.clone(),
                     discipline: m.discipline,
                     discipline_name: m.discipline_name.clone(),
+                    item_rating: m.item_rating,
                     dps: m.dps,
                     edps: m.edps,
                     bossdps: m.bossdps,

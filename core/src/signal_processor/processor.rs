@@ -1,7 +1,7 @@
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
 use crate::dsl::triggers::EntitySelectorExt;
-use crate::encounter::EncounterState;
+use crate::encounter::{EncounterState, PlayerGear};
 use crate::encounter::combat::ActiveBoss;
 use crate::game_data::{
     BATTLE_REZ_ABILITY_IDS, Difficulty, Discipline, SCRIPTED_REVIVE_EFFECT_IDS, correct_apply_charges, defense_type,
@@ -69,6 +69,7 @@ impl EventProcessor {
             cache.evict_inferred_disciplines();
         }
         self.handle_discipline_event(&event, cache, &mut signals);
+        self.record_player_gear(&event, cache);
         self.detect_discipline_from_ability(&event, cache, &mut signals);
         self.update_registered_player_health(&event, cache);
 
@@ -270,6 +271,34 @@ impl EventProcessor {
         if event.source_entity.health.1 > 0 {
             player.current_hp = event.source_entity.health.0;
             player.max_hp = event.source_entity.health.1;
+        }
+    }
+
+    /// 8.0 logs item rating (on DisciplineChanged) and durability for each group member at every pull
+    /// start; the session registry keeps the latest, the current encounter its own copy.
+    fn record_player_gear(&self, event: &CombatEvent, cache: &mut SessionCache) {
+        let amount = event.details.resource_amount;
+        let is_rating = event.effect.type_id == effect_type_id::DISCIPLINECHANGED;
+        if !(is_rating || event.effect.type_id == effect_type_id::AVERAGE_DURABILITY)
+            || amount <= 0.0
+            || event.source_entity.entity_type != EntityType::Player
+        {
+            return;
+        }
+        let id = event.source_entity.log_id;
+        let set = |gear: &mut PlayerGear| {
+            if is_rating {
+                gear.item_rating = Some(amount as u16);
+            } else {
+                gear.durability = Some(amount);
+            }
+        };
+        // DisciplineChanged registered the player just before; never create a registry entry here
+        if let Some(player) = cache.player_disciplines.get_mut(&id) {
+            set(&mut player.gear);
+        }
+        if let Some(enc) = cache.current_encounter_mut() {
+            set(enc.gear.entry(id).or_default());
         }
     }
 

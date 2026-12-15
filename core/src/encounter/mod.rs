@@ -8,6 +8,7 @@ pub mod combat;
 mod combat_deaths_tests;
 pub mod entity_info;
 pub mod metrics;
+pub mod player_gear;
 pub mod pvp_faction;
 pub mod pvp_score;
 pub mod shielding;
@@ -18,6 +19,7 @@ pub use challenge_occurrence::ChallengeOccurrence;
 pub use combat::{ActiveBoss, CombatEncounter, ProcessingMode};
 pub use pvp_faction::{PvpFaction, PvpFactionMap, PvpFactionTracker, PvpOutcome};
 pub use pvp_score::PvpScore;
+pub use player_gear::PlayerGear;
 pub use shielding::{ShieldCredit, ShieldTracker};
 
 use chrono::NaiveDateTime;

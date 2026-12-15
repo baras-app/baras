@@ -2007,3 +2007,58 @@ fn test_battle_rez_with_stale_target_and_two_dead_players_is_unattributed() {
         "combat should end at the revive, not at ExitCombat: {ended:?}"
     );
 }
+
+#[test]
+fn item_rating_stays_with_its_pull() {
+    const ALPHA: i64 = 1002;
+    const BRAVO: i64 = 1001;
+    let parser = LogParser::new(chrono::Local::now().naive_local());
+    let mut processor = EventProcessor::new();
+    let mut cache = SessionCache::default();
+
+    let alpha = "[@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)]";
+    let bravo = "[@Test Bravo#1001|(5.00,6.00,7.00,8.00)|(485275/485275)]";
+    let npc = "[Training Dummy {2857785339412480}:1000000001|(1.00,1.00,1.00,0.00)|(900000/1000000)]";
+    let disc = |t: &str, rating: &str| {
+        format!("[{t}] {alpha} [] [] [DisciplineChanged {{836045448953665}}: Sentinel {{16141154905109553504}}/Watchman {{2031339142381614}}]{rating}")
+    };
+    let hit = |t: &str, who: &str| {
+        format!("[{t}] {who} {npc} [Slash {{3393479101333504}}] [ApplyEffect {{836045448945477}}: Damage {{836045448945501}}] (1000 kinetic {{836045448940873}})")
+    };
+    let lines = [
+        format!("[20:00:00.000] {alpha} [] [] [AreaEntered {{836045448953664}}: Imperial Fleet {{137438989504}}] (he3000) <v7.0.0b>"),
+        format!("[20:00:01.000] {alpha} [] [] [Event {{836045448945472}}: EnterCombat {{836045448945489}}]"),
+        disc("20:00:01.000", " (343)"),
+        format!("[20:00:01.000] {alpha} [] [] [Average durability] (0.79)"),
+        // Pre-8.0 style line: no rating
+        format!("[20:00:01.000] {bravo} [] [] [DisciplineChanged {{836045448953665}}: Shadow {{16141082698337403481}}/Kinetic Combat {{2031339142381622}}]"),
+        hit("20:00:02.000", alpha),
+        hit("20:00:02.500", bravo),
+        format!("[20:00:10.000] {alpha} [] [] [Event {{836045448945472}}: ExitCombat {{836045448945490}}]"),
+        format!("[20:01:00.000] {alpha} [] [] [Event {{836045448945472}}: EnterCombat {{836045448945489}}]"),
+        disc("20:01:00.000", " (350)"),
+        hit("20:01:01.000", alpha),
+        format!("[20:01:10.000] {alpha} [] [] [Event {{836045448945472}}: ExitCombat {{836045448945490}}]"),
+        format!("[20:02:00.000] {alpha} [] [] [AreaEntered {{836045448953664}}: Imperial Fleet {{137438989504}}] (he3000) <v7.0.0b>"),
+    ];
+    for (i, line) in lines.iter().enumerate() {
+        let event = parser.parse_line(i as u64 + 1, line).expect("line should parse");
+        processor.process_event(event, &mut cache);
+    }
+
+    let pulls: Vec<_> = cache
+        .encounter_history
+        .summaries()
+        .iter()
+        .filter(|s| s.player_metrics.iter().any(|p| p.entity_id == ALPHA))
+        .collect();
+    assert_eq!(pulls.len(), 2, "both pulls summarized");
+    let gear = |pull: usize, id: i64| {
+        let p = pulls[pull].player_metrics.iter().find(|p| p.entity_id == id);
+        p.map(|p| (p.item_rating, p.durability))
+    };
+    assert_eq!(gear(0, ALPHA), Some((Some(343), Some(0.79))));
+    assert_eq!(gear(0, BRAVO), Some((None, None)));
+    assert_eq!(gear(1, ALPHA).map(|g| g.0), Some(Some(350)));
+    assert_eq!(cache.player_disciplines[&ALPHA].gear.item_rating, Some(350));
+}

@@ -2,6 +2,8 @@ use crate::combat_log::EntityType;
 use crate::context::{IStr, empty_istr};
 use chrono::NaiveDateTime;
 
+use super::PlayerGear;
+
 #[derive(Debug, Clone)]
 pub struct PlayerInfo {
     pub name: IStr,
@@ -32,6 +34,8 @@ pub struct PlayerInfo {
     pub current_hp: i32,
     /// Most recent max health from the log.
     pub max_hp: i32,
+    /// Latest logged item rating and durability (session-wide; pulls keep their own in `CombatEncounter::gear`)
+    pub gear: PlayerGear,
 }
 
 impl Default for PlayerInfo {
@@ -54,6 +58,7 @@ impl Default for PlayerInfo {
             last_seen_at: None,
             current_hp: 0,
             max_hp: 0,
+            gear: PlayerGear::default(),
         }
     }
 }
