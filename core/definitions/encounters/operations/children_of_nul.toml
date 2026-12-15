@@ -687,7 +687,35 @@ source = "any"
 selector = [4932512241418240]
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Boss 3: Vunsilla Akossa
+# Boss 3: Engine Antechamber
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[boss]]
+id = "engine_antechamber"
+name = "Engine Antechamber"
+difficulties = ["story", "veteran"]
+
+[[boss.entities]]
+name = "Dark Acolyte"
+ids = [4946333446176768]
+is_boss = true
+is_kill_target = true
+triggers_encounter = true
+
+[[boss.entities]]
+name = "Light Acolyte"
+ids = [4946329151209472]
+is_boss = true
+is_kill_target = true
+triggers_encounter = true
+
+[[boss.entities]]
+name = "Last Daughter"
+ids = [4946831662383104]
+triggers_encounter = false
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Boss 4: Vunsilla Akossa
 # ═══════════════════════════════════════════════════════════════════════════════
 
 [[boss]]
