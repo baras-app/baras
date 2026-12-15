@@ -43,6 +43,7 @@ fn main() {
     println!("cargo:rerun-if-changed=data/effect_data.csv");
     println!("cargo:rerun-if-changed=data/npc_radius.csv");
     println!("cargo:rerun-if-changed=data/shield_static.csv");
+    println!("cargo:rerun-if-changed=data/standard_rating.csv");
 }
 
 /// Off-GCD abilities: no `ablGlobalCooldownTime` in the game data, plus the IDs in
@@ -797,6 +798,7 @@ fn generate_taunt_effects_map(out_dir: &str) {
 ///   data misses (current data wins on a shared ID)
 /// - `SHIELD_BASES`: base ability IDs of unnamed absorb effects
 /// - `SHIELD_ABILITY_NAMED_EFFECTS`: other named effects of those abilities, excluded from the base lookup
+/// - `STANDARD_RATING`: data/standard_rating.csv as `(item_rating, value)` sorted by rating
 fn generate_shields(out_dir: &str) {
     let base = |id: i64| id & !0xFFFF_FFFF;
     let csv = fs::read_to_string("data/effect_data.csv").expect("failed to read effect_data.csv");
@@ -893,4 +895,18 @@ fn generate_shields(out_dir: &str) {
         set.build()
     )
     .unwrap();
+
+    // Standard rating per item rating (scripts/extract_standard_rating.py), sorted by rating
+    let csv = fs::read_to_string("data/standard_rating.csv").expect("failed to read standard_rating.csv");
+    let mut ratings: Vec<(u16, f32)> = csv
+        .lines()
+        .skip(1)
+        .filter_map(|line| {
+            let (rating, value) = line.split_once(',')?;
+            Some((rating.trim().parse().ok()?, value.trim().parse().ok()?))
+        })
+        .collect();
+    ratings.sort_by_key(|&(rating, _)| rating);
+    let rows: String = ratings.iter().map(|(r, v)| format!("({r}, {v:?}f32), ")).collect();
+    writeln!(file, "pub static STANDARD_RATING: &[(u16, f32)] = &[{rows}];").unwrap();
 }

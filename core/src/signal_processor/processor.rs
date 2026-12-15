@@ -1906,6 +1906,10 @@ fn track_pvp_medals(event: &CombatEvent, cache: &mut SessionCache) {
 /// Tank shield procs without an effective amount are the tank's own
 /// mitigation, not a cast shield.
 fn track_shields(event: &CombatEvent, cache: &mut SessionCache) {
+    let source_rating = cache
+        .player_disciplines
+        .get(&event.source_entity.log_id)
+        .and_then(|p| p.gear.item_rating);
     let shields = &mut cache.shields;
     shields.clear_credits();
     shields.resolve_recast(event.timestamp);
@@ -1933,6 +1937,7 @@ fn track_shields(event: &CombatEvent, cache: &mut SessionCache) {
                     event.effect.effect_id,
                     source,
                     event.details.charges,
+                    source_rating,
                     event.timestamp,
                 );
             }
