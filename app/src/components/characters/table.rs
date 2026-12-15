@@ -135,6 +135,7 @@ pub fn CharacterTable(
                         th { "Classes" }
                         th { title: "Click to highlight", "Disciplines Geared" }
                         th { title: "From the highlighted disciplines", "Roles Geared" }
+                        th { title: "Latest logged per discipline", "Item Rating" }
                         th { "Guild" }
                         th { "Crew Skills" }
                         th { class: sort_class(SortKey::LastSeen), onclick: move |_| on_sort(SortKey::LastSeen), "Last Seen" }
@@ -144,7 +145,7 @@ pub fn CharacterTable(
                 }
                 tbody {
                     if rows.is_empty() {
-                        tr { td { colspan: "10", class: "library-empty", "No characters match. Characters appear here once a log names them, or add one by hand." } }
+                        tr { td { colspan: "11", class: "library-empty", "No characters match. Characters appear here once a log names them, or add one by hand." } }
                     }
                     for row in rows.iter() {
                         {
@@ -198,6 +199,19 @@ pub fn CharacterTable(
                                                     }
                                                 }
                                             }
+                                        }
+                                    }
+                                    td {
+                                        div { class: "char-icons",
+                                            for r in row.item_ratings.iter() {
+                                                span { class: "char-class", title: "{r.discipline}",
+                                                    span { class: "char-gear active",
+                                                        if let Some(icon) = get_class_icon(&r.icon) { img { src: *icon, alt: "{r.discipline}" } }
+                                                    }
+                                                    "{r.item_rating}"
+                                                }
+                                            }
+                                            if row.item_ratings.is_empty() { span { class: "text-muted", "—" } }
                                         }
                                     }
                                     td { "{row.guild}" }
