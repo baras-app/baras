@@ -715,7 +715,7 @@ total = 892961
 [[boss.entities.shields.hp]]
 difficulties = ["story"]
 group_size = 16
-total = 892961
+total = 892584
 
 [[boss.entities.shields.hp]]
 difficulties = ["veteran"]

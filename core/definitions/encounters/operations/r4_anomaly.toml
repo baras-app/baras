@@ -719,7 +719,7 @@ hp_markers = [
 label = "Surging Growth"
 start_trigger = { type = "effect_applied", effects = [4601859889168384] }
 end_trigger = { type = "effect_removed", effects = [4601859889168384] }
-hp = [{ total = 1316090 }]
+hp = [{ total = 2497833 }]
 
 # -- Phases
 [[boss.phases]]
