@@ -142,6 +142,14 @@ pub struct IconLabel {
     pub icon: String,
 }
 
+/// Latest logged item rating of one discipline (8.0+)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DisciplineRating {
+    pub discipline: String,
+    pub icon: String,
+    pub item_rating: u16,
+}
+
 /// Locked bosses of one operation at one mode. 8 and 16 player share a
 /// lockout, so group size plays no part.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -182,6 +190,9 @@ pub struct CharacterRow {
     pub disciplines: Vec<Vec<IconLabel>>,
     #[serde(default)]
     pub geared: BTreeSet<String>,
+    /// Latest item rating per discipline, newest first
+    #[serde(default)]
+    pub item_ratings: Vec<DisciplineRating>,
     /// Roles the geared disciplines of `classes` fill
     #[serde(default)]
     pub geared_roles: BTreeSet<String>,
