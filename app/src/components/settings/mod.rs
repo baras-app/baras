@@ -295,7 +295,15 @@ pub fn SettingsPanel(
                 profile_guard,
             }
         },
-        SettingsSection::Global => rsx! { GlobalTab { draft } },
+        SettingsSection::Global => rsx! {
+            GlobalTab {
+                draft,
+                on_open_overlay: move |kind: OverlayType| {
+                    selected_tab.set(kind.config_key().to_string());
+                    section.set(SettingsSection::Overlays);
+                },
+            }
+        },
         SettingsSection::Behavior => rsx! { BehaviorTab { draft } },
         SettingsSection::Contents => rsx! { ContentsTab { ui_state } },
         SettingsSection::Overlays => match tab.as_str() {

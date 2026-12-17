@@ -48,20 +48,6 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                 }
             }
             p { class: "hint", "A preset only previews until you save; Discard puts everything back." }
-            if !current_settings.frame_overrides.is_empty() {
-                p { class: "hint",
-                    {
-                        let n = current_settings.frame_overrides.len();
-                        if n == 1 { "1 overlay has its own window style and will not follow a preset. ".to_string() } else { format!("{n} overlays have their own window style and will not follow a preset. ") }
-                    }
-                    button {
-                        class: "link-btn",
-                        title: "Remove every overlay's own window style so all of them follow Global again",
-                        onclick: move |_| draft.edit(|s| s.frame_overrides.clear()),
-                        "Clear Overrides"
-                    }
-                }
-            }
             div { class: "setting-row",
                 label {
                     "Overlay Font"
