@@ -8,6 +8,8 @@ mod entry;
 mod layout;
 mod samples;
 
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use baras_core::OverlayHealthEntry;
 use baras_types::{BossHealthConfig, formatting};
 
@@ -19,7 +21,7 @@ use samples::sample_entries;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::share_of;
+use crate::utils::{share_of, visible_time};
 use crate::widgets::stacked_height;
 
 /// Boss health bar overlay
@@ -28,14 +30,8 @@ pub struct BossHealthOverlay {
     config: BossHealthConfig,
     data: BossHealthData,
     european_number_format: bool,
-    /// (current, max, shield_remaining_per_shield) per entry — used to skip re-renders
-    /// when HP and shields are unchanged and no boss effects are ticking. Tracking
-    /// per-shield `remaining` (not just count) lets the shield bar animate as it absorbs.
-    last_hp_sig: Vec<(i32, i32, Vec<i64>)>,
-    /// Total boss-effect icon count from the last frame. Forces one final re-render
-    /// on the trailing edge when icons disappear, so a stale "0.0" countdown text
-    /// doesn't remain on screen.
-    last_icon_count: usize,
+    /// `visible_state()` of the last data
+    last_state: u64,
 }
 
 impl BossHealthOverlay {
@@ -49,8 +45,7 @@ impl BossHealthOverlay {
             config,
             data: BossHealthData::default(),
             european_number_format: false,
-            last_hp_sig: Vec::new(),
-            last_icon_count: 0,
+            last_state: 0,
         })
     }
 
@@ -88,6 +83,24 @@ impl BossHealthOverlay {
             y_cursor += layout.entry_height() + layout.spacing;
         }
         self.frame.end_frame();
+    }
+
+    /// Changes when the bars would look different
+    fn visible_state(&self) -> u64 {
+        /// About the size icons are drawn at: decides how often their wipe redraws
+        const ICON_PIXELS: f32 = 32.0;
+        let mut state = DefaultHasher::new();
+        for entry in &self.data.entries {
+            (entry.entity_id, entry.current, entry.max, &entry.target_name).hash(&mut state);
+            for shield in &entry.active_shields {
+                shield.remaining.hash(&mut state);
+            }
+            for icon in self.data.boss_icons.get(&entry.entity_id).into_iter().flatten() {
+                let time = visible_time(icon.remaining_secs, icon.total_secs, ICON_PIXELS);
+                (icon.effect_id, time).hash(&mut state);
+            }
+        }
+        state.finish()
     }
 }
 
@@ -148,27 +161,9 @@ impl Overlay for BossHealthOverlay {
                 return false;
             }
 
-            // Active effect icons tick every frame — render every frame while present.
-            // Track total count so the trailing edge (last icon expires) forces one
-            // final render to erase the stale "0.0" countdown text.
-            let new_icon_count: usize = boss_data.boss_icons.values().map(|v| v.len()).sum();
-            let icons_changed = new_icon_count != self.last_icon_count;
-            let has_active_effects = new_icon_count > 0;
-            self.last_icon_count = new_icon_count;
-
-            // Re-render when HP or shield state changed. Per-shield `remaining` is
-            // included so absorbing damage smoothly redraws the shield bar without
-            // requiring a count change.
-            let new_sig: Vec<(i32, i32, Vec<i64>)> = boss_data
-                .entries
-                .iter()
-                .map(|e| (e.current, e.max, e.active_shields.iter().map(|s| s.remaining).collect()))
-                .collect();
-            let hp_changed = new_sig != self.last_hp_sig;
-            self.last_hp_sig = new_sig;
-
             self.set_data(boss_data);
-            has_active_effects || icons_changed || hp_changed
+            let state = self.visible_state();
+            std::mem::replace(&mut self.last_state, state) != state
         } else {
             false
         }
