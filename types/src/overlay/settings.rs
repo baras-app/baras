@@ -222,14 +222,27 @@ pub(crate) fn default_gradient_intensity() -> f32 {
 
 impl Default for OverlaySettings {
     fn default() -> Self {
-        let mut settings = Self {
-            positions: HashMap::new(),
+        Self {
+            // Fits two 8-player cards at 100%, beside the default Alerts window
+            positions: HashMap::from([(
+                "challenges".to_string(),
+                OverlayPositionConfig {
+                    x: 1250,
+                    y: 50,
+                    width: 320,
+                    height: 400,
+                    monitor_id: None,
+                },
+            )]),
             appearances: HashMap::new(),
             enabled: HashMap::new(),
             overlay_font_family: default_overlay_font_family(),
             frame_style: FrameStyle::default(),
             frame_overrides: HashMap::new(),
-            scales: HashMap::new(),
+            scales: OverlayType::all()
+                .filter(|kind| legacy_base_size(*kind).is_some())
+                .map(|kind| (kind.config_key().to_string(), 1.0))
+                .collect(),
             personal_overlay: PersonalOverlayConfig::default(),
             metric_show_empty_bars: true,
             metric_stack_from_bottom: false,
@@ -287,9 +300,7 @@ impl Default for OverlaySettings {
             ability_cast_opacity: None,
             animations: false,
             icon_wipe: true,
-        };
-        settings.freeze_list_scales();
-        settings
+        }
     }
 }
 
@@ -672,7 +683,7 @@ mod default_position_tests {
     #[test]
     fn recommended_defaults_do_not_overlap() {
         let s = OverlaySettings::default();
-        let keys = ["dps", "hps", "timers_a", "alerts", "boss_health", "raid"];
+        let keys = ["dps", "hps", "timers_a", "alerts", "boss_health", "raid", "challenges"];
         let rects: Vec<_> = keys.iter().map(|k| (*k, s.get_position(k))).collect();
         for (k, p) in &rects {
             assert!(p.x >= 0 && p.y >= 0, "{k} off screen");
@@ -689,6 +700,28 @@ mod default_position_tests {
                     || b.y + b.height as i32 <= a.y;
                 assert!(apart, "{ka} overlaps {kb}");
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod scale_tests {
+    use super::*;
+
+    /// New setups start at 100%, but a file from before scales were stored must
+    /// keep the size each overlay was drawn at
+    #[test]
+    fn only_new_setups_start_at_full_scale() {
+        assert!(OverlaySettings::default().scales.values().all(|s| *s == 1.0));
+
+        let mut old: OverlaySettings =
+            toml::from_str("[positions.alerts]\nx = 0\ny = 0\nwidth = 440\nheight = 240\n").unwrap();
+        old.migrate_legacy();
+        assert_eq!(old.list_scale("alerts"), Some(2.0));
+        // Never moved, so never saved: they were drawn in the default window
+        for (key, scale) in [("timers_a", 1.3027), ("challenges", 0.6614)] {
+            let unmoved = old.list_scale(key).unwrap();
+            assert!((unmoved - scale).abs() < 0.001, "{key} {unmoved}");
         }
     }
 }
