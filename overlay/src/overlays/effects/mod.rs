@@ -17,25 +17,31 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::{Header, IconBarRow, ProgressBar, colors, draw_icon_wipe};
+use crate::widgets::{IconBarRow, IconCorner, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height};
 
-const BASE_SPACING: f32 = 4.0;
+const SPACING: f32 = 4.0;
 const BASE_FONT_SIZE: f32 = 10.0;
 /// Icon-layout fonts track the configured icon size so countdown/stack text
 /// stays proportional; at the default 32px icon this equals BASE_FONT_SIZE.
 const ICON_FONT_RATIO: f32 = BASE_FONT_SIZE / 32.0;
 /// Bar mode dimensions (matches timer overlay style)
 const BASE_BAR_FONT_SIZE: f32 = 17.0;
+/// Name and source/target text under the icons, relative to the font size
+const NAME_BELOW_SCALE: f32 = 0.85;
+const LABEL_BELOW_SCALE: f32 = 0.75;
+const BELOW_GAP: f32 = 2.0;
+
+/// Uptime placeholders, while the effect is not active
+const INACTIVE_FILL: [u8; 4] = [90, 90, 90, 200];
+const INACTIVE_BORDER: [u8; 4] = [160, 160, 160, 160];
 
 /// Effects overlay - displays effect icons in horizontal or vertical layout
 pub struct EffectsOverlay {
     frame: OverlayFrame,
     config: EffectsConfig,
     data: EffectsData,
-    /// Last rendered state for dirty checking: (effect_id, time_string, stacks, inactive, stack_priority, remaining_bits)
-    last_rendered: Vec<(u64, String, u8, bool, bool, u32)>,
-    /// Last rendered state for bar mode dirty checking: (effect_id, time_string, stacks, remaining_bits, inactive)
-    last_rendered_bar: Vec<(u64, String, u8, u32, bool)>,
+    /// Last rendered state for dirty checking: (effect_id, stacks, inactive, stack_priority, remaining_bits)
+    last_rendered: Vec<(u64, u8, bool, bool, u32)>,
     /// Header text: "Effects A", "Effects B" or "Effects C"
     title: String,
     european_number_format: bool,
@@ -52,7 +58,6 @@ impl EffectsOverlay {
             config,
             data: EffectsData::default(),
             last_rendered: Vec::new(),
-            last_rendered_bar: Vec::new(),
             title: title.to_string(),
             european_number_format: false,
         })
@@ -63,40 +68,11 @@ impl EffectsOverlay {
         self.config = config;
         // Force re-render — a layout/config change invalidates the dirty-check state
         self.last_rendered.clear();
-        self.last_rendered_bar.clear();
     }
 
     /// Update the data
     pub fn set_data(&mut self, data: EffectsData) {
         self.data = data;
-    }
-
-    /// Entries that fit the window at the current scale, using the live layout's sizes
-    fn sample_count(&self) -> usize {
-        let max_display = self.config.max_display as usize;
-        let padding = self.frame.edge_margin();
-        let spacing = BASE_SPACING;
-        let scale = self.frame.scale_factor();
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        let icon_size = self.frame.scaled(self.config.icon_size as f32);
-        let (w, h) = (self.frame.width() as f32, self.frame.height() as f32);
-        let header_height = |font_size: f32| Header::space(self.config.show_header, font_size * 1.4, spacing, scale);
-        match self.config.layout() {
-            EffectsLayout::Horizontal => rows_that_fit(w - padding * 2.0, icon_size, spacing, max_display),
-            EffectsLayout::Vertical => {
-                let font_size = self
-                    .frame
-                    .scaled(self.config.icon_size as f32 * ICON_FONT_RATIO * font_scale);
-                let available = h - padding * 2.0 - header_height(font_size);
-                rows_that_fit(available, icon_size + spacing, 0.0, max_display)
-            }
-            EffectsLayout::Bar => {
-                let bar_height = icon_size.round() + 4.0 * scale;
-                let font_size = self.frame.scaled(BASE_BAR_FONT_SIZE * font_scale);
-                let available = h - padding * 2.0 - header_height(font_size);
-                rows_that_fit(available, bar_height, spacing, max_display)
-            }
-        }
     }
 
     /// Render the overlay
@@ -106,7 +82,6 @@ impl EffectsOverlay {
         // With nothing live to show, normal rendering runs on sample entries.
         if self.frame.is_in_move_mode() {
             self.last_rendered.clear();
-            self.last_rendered_bar.clear();
             let live = self.data.effects.is_empty().then(|| {
                 let n = self.sample_count();
                 std::mem::replace(&mut self.data.effects, sample_effects(n))
@@ -116,657 +91,301 @@ impl EffectsOverlay {
                 self.data.effects = live;
             }
             self.last_rendered.clear();
-            self.last_rendered_bar.clear();
             return;
         }
 
         self.render_layout();
     }
 
-    fn render_layout(&mut self) {
+    fn font_size(&self) -> f32 {
+        let base = match self.config.layout() {
+            EffectsLayout::Bar => BASE_BAR_FONT_SIZE,
+            EffectsLayout::Horizontal | EffectsLayout::Vertical => self.config.icon_size as f32 * ICON_FONT_RATIO,
+        };
+        self.frame.scaled(base * self.config.font_scale.clamp(0.3, 3.0))
+    }
+
+    fn icon_size(&self) -> f32 {
+        self.frame.scaled(self.config.icon_size as f32)
+    }
+
+    /// Height of one entry; every entry of the horizontal layout shares one row
+    fn row_height(&self) -> f32 {
         match self.config.layout() {
-            EffectsLayout::Horizontal => self.render_horizontal(),
-            EffectsLayout::Vertical => self.render_vertical(),
-            EffectsLayout::Bar => self.render_bar_mode(),
+            EffectsLayout::Horizontal => self.icon_size() + self.below_icon_height(),
+            EffectsLayout::Vertical => self.icon_size(),
+            // The bar wraps the icon
+            EffectsLayout::Bar => self.icon_size().round() + 4.0 * self.frame.scale_factor(),
         }
     }
 
-    /// Render horizontal layout (row of icons)
-    fn render_horizontal(&mut self) {
-        let max_display = self.config.max_display as usize;
+    /// Height of the name and source/target text under the horizontal icons
+    fn below_icon_height(&self) -> f32 {
+        let font_size = self.font_size();
+        let mut visible = self.data.effects.iter().take(self.config.max_display as usize);
+        let mut height = 0.0;
+        if self.config.show_effect_names {
+            height += font_size * NAME_BELOW_SCALE + BELOW_GAP;
+        }
+        if visible.any(|e| e.has_entity_label()) {
+            height += font_size * LABEL_BELOW_SCALE + BELOW_GAP;
+        }
+        height
+    }
 
-        // Build current visible state for dirty check
-        // Exact remaining time keeps the clock wipe moving while the text is
-        // stable (whole seconds when >= 10s)
-        let current_state: Vec<(u64, String, u8, bool, bool, u32)> = self
-            .data
-            .effects
-            .iter()
-            .take(max_display)
+    fn layout<'a>(&self, title: &'a str) -> ListLayout<'a> {
+        ListLayout {
+            title: self.config.show_header.then_some(title),
+            title_font_size: self.font_size() * 1.4,
+            title_spacing: SPACING,
+            stack_from_bottom: self.config.stack_from_bottom,
+            dynamic_background: self.config.dynamic_background,
+        }
+    }
+
+    /// Entries that fit the window at the current scale
+    fn sample_count(&self) -> usize {
+        let (available, size) = match self.config.layout() {
+            EffectsLayout::Horizontal => {
+                let width = self.frame.width() as f32 - self.frame.edge_margin() * 2.0;
+                (width, self.icon_size())
+            }
+            EffectsLayout::Vertical | EffectsLayout::Bar => {
+                let height = self.layout(&self.title).available_height(&self.frame);
+                (height, self.row_height())
+            }
+        };
+        rows_that_fit(available, size, SPACING, self.config.max_display as usize)
+    }
+
+    fn render_layout(&mut self) {
+        // Skip render if nothing changed (but always render at least once).
+        // The exact remaining time keeps the wipe and bars moving while the
+        // text stays the same.
+        let max_display = self.config.max_display as usize;
+        let visible = self.data.effects.iter().take(max_display);
+        let state: Vec<_> = visible
             .map(|e| {
-                (
-                    e.effect_id,
-                    e.format_time(self.european_number_format),
-                    e.stacks,
-                    e.inactive,
-                    e.stack_priority,
-                    e.remaining_secs.to_bits(),
-                )
+                let remaining = e.remaining_secs.to_bits();
+                (e.effect_id, e.stacks, e.inactive, e.stack_priority, remaining)
             })
             .collect();
-
-        // Skip render if nothing changed
-        if current_state == self.last_rendered && !self.last_rendered.is_empty() {
-            return;
-        }
-        self.last_rendered = current_state;
-
-        let padding = self.frame.edge_margin();
-        let spacing = BASE_SPACING;
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        let font_size = self
-            .frame
-            .scaled(self.config.icon_size as f32 * ICON_FONT_RATIO * font_scale);
-        let icon_size = self.frame.scaled(self.config.icon_size as f32);
-        let scale = self.frame.scale_factor();
-        let header_font_size = font_size * 1.4;
-
-        // Calculate header space if enabled
-        let header_space = Header::space(self.config.show_header, header_font_size, spacing, scale);
-
-        // Count visible entries for dynamic background
-        let num_visible = self.data.effects.iter().take(max_display).count();
-
-        // Text rows drawn under the icons: effect name and source/target label
-        let has_labels = self.data.effects.iter().take(max_display).any(|e| e.has_entity_label());
-        let extra_below = below_icon_height(self.config.show_effect_names, has_labels, font_size);
-
-        // Inner content height (without padding) and total content height
-        let inner_height = if num_visible == 0 {
-            if self.config.show_header { header_space } else { 0.0 }
-        } else {
-            header_space + icon_size + extra_below
-        };
-        let content_height = if num_visible == 0 && !self.config.show_header {
-            0.0
-        } else {
-            padding * 2.0 + inner_height
-        };
-
-        // Compute icon row y position based on stack direction
-        let window_height = self.frame.height() as f32;
-        let icon_row_y = if self.config.stack_from_bottom && num_visible > 0 {
-            (window_height - padding - icon_size - extra_below).max(padding + header_space)
-        } else {
-            padding + header_space
-        };
-        let header_y = if self.config.stack_from_bottom && num_visible > 0 {
-            (icon_row_y - header_space).max(padding)
-        } else {
-            padding
-        };
-
-        self.frame
-            .begin_content(self.config.dynamic_background, header_y - padding, content_height);
-
-        // Render header if enabled
-        if self.config.show_header {
-            let content_width = self.frame.width() as f32 - 2.0 * padding;
-            Header::new(&self.title).with_color(self.frame.text_color()).render(
-                &mut self.frame,
-                padding,
-                header_y,
-                content_width,
-                header_font_size,
-                spacing,
-            );
-        }
-
-        if self.data.effects.is_empty() {
-            self.frame.end_frame();
+        if state == self.last_rendered && !state.is_empty() {
             return;
         }
 
-        let mut x = padding;
-        let y = icon_row_y;
-        let icon_size_u32 = icon_size.round() as u32;
+        let layout = self.config.layout();
+        let row_height = self.row_height();
+        let rows = match layout {
+            EffectsLayout::Horizontal => state.len().min(1),
+            EffectsLayout::Vertical | EffectsLayout::Bar => state.len(),
+        };
+        self.last_rendered = state;
 
-        // Clone effects to avoid borrow issues
-        let effects: Vec<_> = self.data.effects.iter().take(max_display).cloned().collect();
-
-        for effect in &effects {
-            // Draw icon
-            let has_icon = self.draw_icon(effect, x, y, icon_size, icon_size_u32);
-
-            if effect.total_secs > 0.0 {
-                draw_icon_wipe(&mut self.frame, x, y, icon_size, 1.0 - effect.progress());
+        let rows_height = stacked_height(rows, row_height, SPACING);
+        let mut y_cursor = self.layout(&self.title).begin(&mut self.frame, rows_height);
+        let mut x_cursor = self.frame.edge_margin();
+        let icon_size = self.icon_size();
+        let effects = std::mem::take(&mut self.data.effects);
+        for effect in effects.iter().take(max_display) {
+            match layout {
+                EffectsLayout::Horizontal => {
+                    self.draw_icon(effect, x_cursor, y_cursor, icon_size);
+                    self.draw_text_below(effect, x_cursor, y_cursor + icon_size, icon_size);
+                    x_cursor += icon_size + SPACING;
+                }
+                EffectsLayout::Vertical => {
+                    self.draw_icon(effect, x_cursor, y_cursor, icon_size);
+                    self.draw_text_beside(effect, x_cursor + icon_size, y_cursor + icon_size / 2.0);
+                    y_cursor += row_height + SPACING;
+                }
+                EffectsLayout::Bar => {
+                    self.draw_bar(effect, y_cursor, row_height);
+                    y_cursor += row_height + SPACING;
+                }
             }
+        }
+        self.data.effects = effects;
+        self.frame.end_frame();
+    }
 
-            // Border (after wipe so it stays bright); colored squares use the
-            // effect's own color so identity survives the wipe
-            let border = if effect.inactive {
-                color_from_rgba([160, 160, 160, 160])
-            } else if has_icon {
-                colors::white()
-            } else {
-                color_from_rgba([effect.color[0], effect.color[1], effect.color[2], 255])
-            };
-            self.frame.stroke_icon_outline(x, y, icon_size, 3.0, 1.0);
+    /// Countdown text, unless the overlay or the effect hides it
+    fn time_text(&self, effect: &EffectEntry) -> Option<String> {
+        (self.config.show_countdown && effect.show_countdown && effect.total_secs > 0.0)
+            .then(|| effect.format_time(self.european_number_format))
+    }
+
+    /// Icon with the countdown in the center and the stacks in a corner, or
+    /// the other way around with stack priority
+    fn draw_icon(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32) {
+        let font_size = self.font_size();
+        let stacks_first = (self.config.stack_priority || effect.stack_priority) && effect.stacks >= 1;
+
+        let time = self.time_text(effect);
+        let time = time.as_deref().map(|text| IconText {
+            text,
+            font_size: if stacks_first { font_size * 0.9 } else { font_size },
+            color: colors::countdown(effect.remaining_secs),
+        });
+        let stacks = effect.stacks.to_string();
+        let stacks = (effect.stacks >= 1).then_some(IconText {
+            text: &stacks,
+            font_size: font_size * if stacks_first { 1.9 } else { 0.9 },
+            color: colors::white(),
+        });
+        let budget = effect.format_budget();
+        let budget = budget.as_deref().map(|text| IconText {
+            text,
+            font_size: font_size * 0.7,
+            color: colors::white(),
+        });
+
+        let (center, badges) = if stacks_first {
+            (stacks, [(IconCorner::TopRight, time), (IconCorner::TopLeft, budget)])
+        } else {
+            (
+                time,
+                [(IconCorner::TopRight, budget), (IconCorner::BottomRight, stacks)],
+            )
+        };
+        let badges: Vec<_> = badges
+            .into_iter()
+            .filter_map(|(corner, text)| Some((corner, text?)))
+            .collect();
+
+        let tile = IconTile {
+            icon: effect
+                .icon
+                .as_ref()
+                .filter(|_| effect.show_icon)
+                .map(|icon| (effect.icon_ability_id, icon)),
+            gray: effect.inactive,
+            color: color_from_rgba(if effect.inactive { INACTIVE_FILL } else { effect.color }),
+            // The time elapsed
+            dimmed: 1.0 - effect.progress(),
+            border: effect.inactive.then(|| color_from_rgba(INACTIVE_BORDER)),
+            center,
+            badges: &badges,
+        };
+        tile.render(&mut self.frame, x, y, icon_size);
+    }
+
+    /// Name and source/target centered under the icon
+    fn draw_text_below(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32) {
+        let font_size = self.font_size();
+        let text_color = self.frame.text_color();
+        let name = self.config.show_effect_names.then(|| effect.name.clone());
+        let lines = [
+            (name, font_size * NAME_BELOW_SCALE),
+            (effect.entity_label(), font_size * LABEL_BELOW_SCALE),
+        ];
+
+        let mut y_cursor = y;
+        for (text, font_size) in lines {
+            let Some(text) = text else { continue };
+            // Text may use the gap to the next icon
+            let text = self
+                .frame
+                .truncate_to_width(&text, icon_size + SPACING, font_size, false);
+            let text_x = x + (icon_size - self.frame.measure_text(&text, font_size).0) / 2.0;
+            y_cursor += font_size + BELOW_GAP;
             self.frame
-                .stroke_rounded_rect(x, y, icon_size, icon_size, 3.0, 1.0, border);
-
-            // Stack priority vs normal mode
-            if (self.config.stack_priority || effect.stack_priority) && effect.stacks >= 1 {
-                self.draw_stack_priority(effect, x, y, icon_size, font_size);
-            } else {
-                self.draw_normal_mode(effect, x, y, icon_size, font_size);
-            }
-
-            // Effect name below icon (labels may use the full icon pitch)
-            let label_max = icon_size + spacing;
-            let mut text_y_offset = 0.0;
-            if self.config.show_effect_names {
-                let name_font_size = font_size * 0.85;
-                let name = self
-                    .frame
-                    .truncate_to_width(&effect.name, label_max, name_font_size, false);
-                let name_width = self.frame.measure_text(&name, name_font_size).0;
-                let name_x = x + (icon_size - name_width) / 2.0;
-                let name_y = y + icon_size + name_font_size + 2.0;
-
-                self.frame
-                    .draw_text_heavy(&name, name_x, name_y, name_font_size, self.frame.text_color(), false);
-                text_y_offset = name_font_size + 2.0;
-            }
-
-            // Source/target label below effect name
-            if let Some(label) = effect.entity_label() {
-                let source_font_size = font_size * 0.75;
-                let source = self.frame.truncate_to_width(&label, label_max, source_font_size, false);
-                let source_width = self.frame.measure_text(&source, source_font_size).0;
-                let source_x = x + (icon_size - source_width) / 2.0;
-                let source_y = y + icon_size + source_font_size + 2.0 + text_y_offset;
-
-                self.frame.draw_text_heavy(
-                    &source,
-                    source_x,
-                    source_y,
-                    source_font_size,
-                    self.frame.text_color(),
-                    false,
-                );
-            }
-
-            x += icon_size + spacing;
+                .draw_text_heavy(&text, text_x, y_cursor, font_size, text_color, false);
         }
-
-        self.frame.end_frame();
     }
 
-    /// Render vertical layout (column with text beside icons)
-    fn render_vertical(&mut self) {
-        let max_display = self.config.max_display as usize;
-
-        // Build current visible state for dirty check
-        // Exact remaining time keeps the clock wipe moving while the text is
-        // stable (whole seconds when >= 10s)
-        let current_state: Vec<(u64, String, u8, bool, bool, u32)> = self
-            .data
-            .effects
-            .iter()
-            .take(max_display)
-            .map(|e| {
-                (
-                    e.effect_id,
-                    e.format_time(self.european_number_format),
-                    e.stacks,
-                    e.inactive,
-                    e.stack_priority,
-                    e.remaining_secs.to_bits(),
-                )
-            })
-            .collect();
-
-        // Skip render if nothing changed
-        if current_state == self.last_rendered && !self.last_rendered.is_empty() {
-            return;
-        }
-        self.last_rendered = current_state;
-
+    /// Name and source/target to the right of the icon, around its `middle`
+    fn draw_text_beside(&mut self, effect: &EffectEntry, icon_right: f32, middle: f32) {
         let padding = self.frame.edge_margin();
-        let row_spacing = BASE_SPACING;
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        let font_size = self
-            .frame
-            .scaled(self.config.icon_size as f32 * ICON_FONT_RATIO * font_scale);
-        let icon_size = self.frame.scaled(self.config.icon_size as f32);
-        let row_height = icon_size + row_spacing;
-        let scale = self.frame.scale_factor();
-        let header_font_size = font_size * 1.4;
+        let font_size = self.font_size();
+        let text_color = self.frame.text_color();
+        let x = icon_right + padding;
+        let max_width = (self.frame.width() as f32 - padding - x).max(0.0);
 
-        // Calculate header space if enabled
-        let header_space = Header::space(self.config.show_header, header_font_size, row_spacing, scale);
-
-        // Count visible entries for dynamic background
-        let num_visible = self.data.effects.iter().take(max_display).count();
-
-        // Compute content height for dynamic background
-        let content_height = if num_visible == 0 {
-            if self.config.show_header {
-                padding * 2.0 + header_space
-            } else {
-                0.0
-            }
-        } else {
-            padding * 2.0 + header_space + num_visible as f32 * row_height
-        };
-
-        // Position rows based on stack direction. Vertical layout uses row_height
-        // (icon_size + row_spacing); the bottom of the last row should sit at
-        // window_height - padding minus the trailing inter-row spacing.
-        let window_height = self.frame.height() as f32;
-        let total_rows_height = num_visible as f32 * row_height;
-        let rows_start_y = if self.config.stack_from_bottom && num_visible > 0 {
-            (window_height - padding - total_rows_height + row_spacing).max(padding + header_space)
-        } else {
-            padding + header_space
-        };
-        let header_y = if self.config.stack_from_bottom && num_visible > 0 {
-            (rows_start_y - header_space).max(padding)
-        } else {
-            padding
-        };
-
-        self.frame
-            .begin_content(self.config.dynamic_background, header_y - padding, content_height);
-
-        // Render header if enabled
-        if self.config.show_header {
-            let content_width = self.frame.width() as f32 - 2.0 * padding;
-            Header::new(&self.title).with_color(self.frame.text_color()).render(
-                &mut self.frame,
-                padding,
-                header_y,
-                content_width,
-                header_font_size,
-                row_spacing,
-            );
-        }
-
-        if self.data.effects.is_empty() {
-            self.frame.end_frame();
-            return;
-        }
-
-        let mut y = rows_start_y;
-        let icon_size_u32 = icon_size.round() as u32;
-
-        // Clone effects to avoid borrow issues
-        let effects: Vec<_> = self.data.effects.iter().take(max_display).cloned().collect();
-
-        for effect in &effects {
-            let x = padding;
-
-            // Draw icon
-            let has_icon = self.draw_icon(effect, x, y, icon_size, icon_size_u32);
-
-            if effect.total_secs > 0.0 {
-                draw_icon_wipe(&mut self.frame, x, y, icon_size, 1.0 - effect.progress());
-            }
-
-            // Border; colored squares use the effect's own color so identity
-            // survives the wipe
-            let border = if effect.inactive {
-                color_from_rgba([160, 160, 160, 160])
-            } else if has_icon {
-                colors::white()
-            } else {
-                color_from_rgba([effect.color[0], effect.color[1], effect.color[2], 255])
-            };
-            self.frame.stroke_icon_outline(x, y, icon_size, 3.0, 1.0);
+        let label_y = if self.config.show_effect_names {
+            let name_y = middle - font_size * 0.3;
+            let name = self.frame.truncate_to_width(&effect.name, max_width, font_size, false);
             self.frame
-                .stroke_rounded_rect(x, y, icon_size, icon_size, 3.0, 1.0, border);
-
-            // Stack priority vs normal mode
-            if (self.config.stack_priority || effect.stack_priority) && effect.stacks >= 1 {
-                self.draw_stack_priority(effect, x, y, icon_size, font_size);
-            } else {
-                self.draw_normal_mode(effect, x, y, icon_size, font_size);
-            }
-
-            // Text to the right of icon
-            let text_x = x + icon_size + padding;
-            let text_y = y + icon_size / 2.0;
-            let text_max = (self.frame.width() as f32 - padding - text_x).max(0.0);
-
-            if self.config.show_effect_names {
-                // Effect name on top
-                let name_y = text_y - font_size * 0.3;
-                let name = self.frame.truncate_to_width(&effect.name, text_max, font_size, false);
-                self.frame
-                    .draw_text_heavy(&name, text_x, name_y, font_size, self.frame.text_color(), false);
-
-                // Source/target label below effect name
-                if let Some(label) = effect.entity_label() {
-                    let source_font_size = font_size * 0.8;
-                    let label = self.frame.truncate_to_width(&label, text_max, source_font_size, false);
-                    self.frame.draw_text_heavy(
-                        &label,
-                        text_x,
-                        name_y + font_size + 2.0,
-                        source_font_size,
-                        self.frame.text_color(),
-                        false,
-                    );
-                }
-            } else {
-                // Source/target label centered to the right of icon
-                if let Some(label) = effect.entity_label() {
-                    let source_font_size = font_size * 0.8;
-                    let label = self.frame.truncate_to_width(&label, text_max, source_font_size, false);
-                    self.frame.draw_text_heavy(
-                        &label,
-                        text_x,
-                        text_y + font_size / 3.0,
-                        source_font_size,
-                        self.frame.text_color(),
-                        false,
-                    );
-                }
-            }
-
-            y += row_height;
+                .draw_text_heavy(&name, x, name_y, font_size, text_color, false);
+            name_y + font_size + 2.0
+        } else {
+            middle + font_size / 3.0
+        };
+        if let Some(label) = effect.entity_label() {
+            let label_font_size = font_size * 0.8;
+            let label = self.frame.truncate_to_width(&label, max_width, label_font_size, false);
+            self.frame
+                .draw_text_heavy(&label, x, label_y, label_font_size, text_color, false);
         }
-
-        self.frame.end_frame();
     }
 
-    /// Render bar mode (vertically stacked progress bars, timer-style)
-    fn render_bar_mode(&mut self) {
-        let max_display = self.config.max_display as usize;
-
-        // Dirty check — include remaining_secs bits so bar fill updates each frame
-        let current_state: Vec<(u64, String, u8, u32, bool)> = self
-            .data
-            .effects
-            .iter()
-            .take(max_display)
-            .map(|e| {
-                (
-                    e.effect_id,
-                    e.format_time(self.european_number_format),
-                    e.stacks,
-                    e.remaining_secs.to_bits(),
-                    e.inactive,
-                )
-            })
-            .collect();
-
-        if current_state == self.last_rendered_bar && !self.last_rendered_bar.is_empty() {
-            return;
-        }
-        self.last_rendered_bar = current_state;
-
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
+    fn draw_bar(&mut self, effect: &EffectEntry, y: f32, bar_height: f32) {
         let scale = self.frame.scale_factor();
-
-        // Bar height wraps the icon (icon_size = geometry); font_scale = text only
-        let bar_height = self.frame.scaled(self.config.icon_size as f32).round() + 4.0 * scale;
-        let font_size = self.frame.scaled(BASE_BAR_FONT_SIZE * font_scale);
-        let entry_spacing = BASE_SPACING;
         let padding = self.frame.edge_margin();
-        let bar_radius = self.frame.element_radius() * scale;
-        let content_width = self.frame.width() as f32 - 2.0 * padding;
-        let font_color = self.frame.text_color();
-        let header_font_size = font_size * 1.4;
+        let width = self.frame.width() as f32 - padding * 2.0;
+        let radius = self.frame.element_radius() * scale;
+        let row = IconBarRow::new(padding, width, bar_height, radius, scale);
+        let has_icon = effect.show_icon && effect.icon.is_some();
 
-        let row = IconBarRow::new(padding, content_width, bar_height, bar_radius, scale);
-        let border = self
-            .config
-            .show_border
-            .then(|| color_from_rgba(self.config.border_color));
-
-        let header_space = Header::space(self.config.show_header, header_font_size, entry_spacing, scale);
-
-        let num_visible = self.data.effects.iter().take(max_display).count();
-        let total_bars_height = if num_visible > 0 {
-            num_visible as f32 * bar_height + (num_visible - 1) as f32 * entry_spacing
-        } else {
-            0.0
-        };
-        let content_height = if num_visible == 0 {
-            if self.config.show_header {
-                padding * 2.0 + header_space
+        // Label: optional name + optional source. With an icon the stack count
+        // is drawn inside the icon, otherwise it's prefixed to the label text.
+        // Name is optional, but always shown when there's no icon to
+        // identify the effect.
+        let mut label = String::new();
+        if effect.stacks > 0 && !has_icon && !effect.stack_in_text {
+            label.push_str(&format!("{}x ", effect.stacks));
+        }
+        if self.config.show_effect_names || !has_icon {
+            label.push_str(if effect.display_text.is_empty() {
+                &effect.name
             } else {
-                0.0
-            }
-        } else {
-            padding * 2.0 + header_space + total_bars_height
-        };
-
-        let window_height = self.frame.height() as f32;
-        let bars_start_y = if self.config.stack_from_bottom && num_visible > 0 {
-            (window_height - padding - total_bars_height).max(padding + header_space)
-        } else {
-            padding + header_space
-        };
-        let header_y = if self.config.stack_from_bottom && num_visible > 0 {
-            (bars_start_y - header_space).max(padding)
-        } else {
-            padding
-        };
-
-        self.frame
-            .begin_content(self.config.dynamic_background, header_y - padding, content_height);
-
-        if self.config.show_header {
-            Header::new(&self.title).with_color(self.frame.text_color()).render(
-                &mut self.frame,
-                padding,
-                header_y,
-                content_width,
-                header_font_size,
-                entry_spacing,
-            );
+                &effect.display_text
+            });
+        }
+        if let Some(entity) = effect.entity_label() {
+            label.push_str(&format!(" ({entity})"));
         }
 
-        if self.data.effects.is_empty() {
-            self.frame.end_frame();
-            return;
+        // Inactive uptime entries render as an empty gray bar
+        let (bar_color, progress) = if effect.inactive {
+            (color_from_rgba(INACTIVE_FILL), 0.0)
+        } else {
+            (color_from_rgba(effect.color), effect.progress())
+        };
+        let mut bar = ProgressBar::new(&label, progress)
+            .with_fill_color(bar_color)
+            .with_text_color(self.frame.text_color())
+            .with_bold_text()
+            .with_gradient(self.config.bar_gradient)
+            .with_text_glow();
+        if let Some(mut right) = self.time_text(effect) {
+            if let Some(budget) = effect.format_budget() {
+                right.push_str(&format!(" ({budget})"));
+            }
+            bar = bar.with_right_text(right);
         }
 
-        let effects: Vec<_> = self.data.effects.iter().take(max_display).cloned().collect();
-        let mut y = bars_start_y;
-
-        for effect in &effects {
-            let has_icon = effect.show_icon && effect.icon.is_some();
-
-            // Build label: optional name + optional source.
-            // When an icon is present the stack count is drawn inside the icon
-            // (like the icon layouts); otherwise it's prefixed to the label text.
-            // Name is optional, but always shown when there's no icon to
-            // identify the effect.
-            let mut label = String::new();
-            if effect.stacks > 0 && !has_icon && !effect.stack_in_text {
-                label.push_str(&format!("{}x ", effect.stacks));
-            }
-            if self.config.show_effect_names || !has_icon {
-                let text = if !effect.display_text.is_empty() {
-                    &effect.display_text
-                } else {
-                    &effect.name
-                };
-                label.push_str(text);
-            }
-            if let Some(entity) = effect.entity_label() {
-                label.push_str(&format!(" ({entity})"));
-            }
-
-            // Inactive uptime entries render as an empty gray bar
-            let bar_color = if effect.inactive {
-                color_from_rgba([90, 90, 90, 200])
-            } else {
-                color_from_rgba(effect.color)
-            };
-            let progress = if effect.inactive { 0.0 } else { effect.progress() };
-
-            let mut bar = ProgressBar::new(&label, progress)
-                .with_fill_color(bar_color)
-                .with_bg_color(colors::dps_bar_bg())
-                .with_text_color(font_color)
-                .with_bold_text()
-                .with_gradient(self.config.bar_gradient)
-                .with_text_glow();
-
-            if self.config.show_countdown && effect.show_countdown && effect.total_secs > 0.0 {
-                let mut right = effect.format_time(self.european_number_format);
-                if let Some(budget) = effect.format_budget() {
-                    right.push_str(&format!(" ({budget})"));
-                }
-                bar = bar.with_right_text(right);
-            }
-            // Inactive entries use the cached grayscale variant
-            let icon = has_icon
-                .then(|| {
-                    scaled_icon(
-                        effect.icon_ability_id,
-                        row.icon_px(),
-                        effect.icon.as_ref(),
-                        effect.inactive,
-                    )
-                })
-                .flatten();
-            let icon_drawn = row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
-
-            if let Some(c) = border {
-                row.outline(&mut self.frame, y, 0.8 * scale, c);
-            }
-            if icon_drawn && effect.stacks >= 1 {
-                row.draw_icon_badge(&mut self.frame, y, &effect.stacks.to_string());
-            }
-
-            y += bar_height + entry_spacing;
-        }
-
-        self.frame.end_frame();
-    }
-
-    /// Draw icon or colored square fallback; returns whether an icon was drawn
-    fn draw_icon(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32, icon_size_u32: u32) -> bool {
-        let icon = effect
-            .show_icon
+        let icon = has_icon
             .then(|| {
                 scaled_icon(
                     effect.icon_ability_id,
-                    icon_size_u32,
+                    row.icon_px(),
                     effect.icon.as_ref(),
                     effect.inactive,
                 )
             })
             .flatten();
-        if let Some(icon) = &icon {
-            self.frame
-                .draw_image(icon, icon_size_u32, icon_size_u32, x, y, icon_size, icon_size);
-        } else {
-            // Fallback: colored square (desaturated gray when inactive)
-            let bg_color = if effect.inactive {
-                color_from_rgba([90, 90, 90, 200])
-            } else {
-                color_from_rgba(effect.color)
-            };
-            self.frame.fill_rounded_rect(x, y, icon_size, icon_size, 3.0, bg_color);
+        let font_size = self.font_size();
+        let icon_drawn = row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
+
+        if self.config.show_border {
+            let border = color_from_rgba(self.config.border_color);
+            row.outline(&mut self.frame, y, 0.8 * scale, border);
         }
-        icon.is_some()
-    }
-
-    /// Draw stack-priority mode (big stacks centered, timer in corner)
-    fn draw_stack_priority(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32, font_size: f32) {
-        let stack_text = format!("{}", effect.stacks);
-        let stack_font_size = font_size * 1.9;
-        let text_width = self.frame.measure_icon_text(&stack_text, stack_font_size);
-        let text_x = x + (icon_size - text_width) / 2.0;
-        let text_y = y + icon_size / 2.0 + stack_font_size / 3.0;
-
-        self.frame
-            .draw_icon_text(&stack_text, text_x, text_y, stack_font_size, colors::white());
-
-        // Timer small in top-right corner
-        if self.config.show_countdown && effect.show_countdown && effect.total_secs > 0.0 {
-            let time_text = effect.format_time(self.european_number_format);
-            let time_font_size = font_size * 0.9;
-            let time_x = x + icon_size - self.frame.measure_icon_text(&time_text, time_font_size) - 2.0;
-            let time_y = y + time_font_size + 2.0;
-
-            self.frame.draw_icon_badge(
-                &time_text,
-                time_x,
-                time_y,
-                time_font_size,
-                colors::countdown(effect.remaining_secs),
-            );
-        }
-
-        // Budget text top-left corner (top-right has timer in stack priority)
-        if let Some(budget) = effect.format_budget() {
-            let budget_size = font_size * 0.7;
-            let bx = x + 2.0;
-            let by = y + budget_size + 2.0;
-            self.frame
-                .draw_icon_badge(&budget, bx, by, budget_size, colors::white());
+        if icon_drawn && effect.stacks >= 1 {
+            row.draw_icon_badge(&mut self.frame, y, &effect.stacks.to_string());
         }
     }
-
-    /// Draw normal mode (timer centered, stacks in corner)
-    fn draw_normal_mode(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32, font_size: f32) {
-        if self.config.show_countdown && effect.show_countdown && effect.total_secs > 0.0 {
-            let time_text = effect.format_time(self.european_number_format);
-            let text_width = self.frame.measure_icon_text(&time_text, font_size);
-            let text_x = x + (icon_size - text_width) / 2.0;
-            let text_y = y + icon_size / 2.0 + font_size * 0.4;
-
-            self.frame.draw_icon_text(
-                &time_text,
-                text_x,
-                text_y,
-                font_size,
-                colors::countdown(effect.remaining_secs),
-            );
-        }
-
-        // Budget text (elapsed/max) top-right corner
-        if let Some(budget) = effect.format_budget() {
-            let budget_size = font_size * 0.7;
-            let bw = self.frame.measure_icon_text(&budget, budget_size);
-            let bx = x + icon_size - bw - 2.0;
-            let by = y + budget_size + 2.0;
-            self.frame
-                .draw_icon_badge(&budget, bx, by, budget_size, colors::white());
-        }
-
-        // Stack count in bottom-right corner
-        if effect.stacks >= 1 {
-            let stack_text = format!("{}", effect.stacks);
-            let stack_font_size = font_size * 0.9;
-            let stack_x = x + icon_size - self.frame.measure_icon_text(&stack_text, stack_font_size) - 2.0;
-            let stack_y = y + icon_size - 3.0;
-
-            self.frame
-                .draw_icon_badge(&stack_text, stack_x, stack_y, stack_font_size, colors::white());
-        }
-    }
-}
-
-/// Height of the text rows drawn under horizontal-mode icons. Must match the
-/// offsets used when drawing the name (0.85×font) and label (0.75×font) rows.
-fn below_icon_height(show_names: bool, has_labels: bool, font_size: f32) -> f32 {
-    let mut h = 0.0;
-    if show_names {
-        h += font_size * 0.85 + 2.0;
-    }
-    if has_labels {
-        h += font_size * 0.75 + 2.0;
-    }
-    h
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -790,7 +409,6 @@ impl Overlay for EffectsOverlay {
 
     fn invalidate(&mut self) {
         self.last_rendered.clear();
-        self.last_rendered_bar.clear();
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
