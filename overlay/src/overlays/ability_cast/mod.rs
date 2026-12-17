@@ -9,7 +9,6 @@ mod samples;
 
 use baras_types::AbilityCastOverlayConfig;
 use std::collections::VecDeque;
-use std::sync::Arc;
 
 pub use data::{AbilityCastData, AbilityCastEntry};
 use samples::sample_casts;
@@ -18,14 +17,14 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{IconRgba, color_from_rgba, scaled_icon};
-use crate::widgets::colors;
+use crate::utils::scaled_icon;
+use crate::widgets::{ListLayout, colors, stacked_height};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-const BASE_ROW_SPACING: f32 = 3.0;
+const ROW_SPACING: f32 = 3.0;
 const BASE_ICON_GAP: f32 = 6.0;
 const BASE_FONT_SIZE: f32 = 12.0;
 
@@ -57,17 +56,27 @@ impl AbilityCastOverlay {
         self.truncate();
     }
 
-    fn icon_px(&self) -> f32 {
+    fn icon_size(&self) -> f32 {
         self.frame.scaled(self.config.icon_size as f32)
     }
 
-    fn font_px(&self) -> f32 {
+    fn font_size(&self) -> f32 {
         self.frame.scaled(BASE_FONT_SIZE) * self.config.font_scale
     }
 
     /// Row height is the taller of the icon and the text line
     fn row_height(&self) -> f32 {
-        self.icon_px().max(self.font_px() * 1.2)
+        self.icon_size().max(self.font_size() * 1.2)
+    }
+
+    fn layout(&self) -> ListLayout<'static> {
+        ListLayout {
+            title: None,
+            title_font_size: 0.0,
+            title_spacing: 0.0,
+            stack_from_bottom: self.config.stack_from_bottom,
+            dynamic_background: self.config.dynamic_background,
+        }
     }
 
     fn truncate(&mut self) {
@@ -94,114 +103,61 @@ impl AbilityCastOverlay {
         }
     }
 
-    /// Y of the first row and of the background rect for `rows` rows,
-    /// honouring the stack direction.
-    fn rows_origin(&self, rows: usize) -> (f32, f32) {
-        let padding = self.frame.edge_margin();
-        if !self.config.stack_from_bottom || rows == 0 {
-            return (padding, 0.0);
-        }
-        let content_h = self.content_height(rows);
-        let bg_y = (self.frame.height() as f32 - content_h).max(0.0);
-        (bg_y + padding, bg_y)
-    }
-
-    fn content_height(&self, rows: usize) -> f32 {
-        if rows == 0 {
-            return 0.0;
-        }
-        let padding = self.frame.edge_margin();
-        let spacing = BASE_ROW_SPACING;
-        padding * 2.0 + rows as f32 * self.row_height() + (rows - 1) as f32 * spacing
-    }
-
-    /// Draw one `[icon] name` row at `y`. `icon` is the ability id and its image
-    fn draw_row(&mut self, y: f32, name: &str, icon: (u64, Option<&Arc<IconRgba>>), color: [u8; 4]) {
-        let padding = self.frame.edge_margin();
-        let icon_size = self.icon_px();
-        let icon_size_u32 = icon_size.round() as u32;
-        let font_size = self.font_px();
-        let row_h = self.row_height();
-        let icon_gap = self.frame.scaled(BASE_ICON_GAP);
-
-        let icon_y = y + (row_h - icon_size) / 2.0;
-        if let Some(scaled) = scaled_icon(icon.0, icon_size_u32, icon.1, false) {
-            self.frame.draw_image(
-                &scaled,
-                icon_size_u32,
-                icon_size_u32,
-                padding,
-                icon_y,
-                icon_size,
-                icon_size,
-            );
-        } else {
-            self.frame
-                .fill_rounded_rect(padding, icon_y, icon_size, icon_size, 2.0, colors::effect_icon_bg());
-        }
-
-        // Text baseline vertically centered on the row
-        let text_x = padding + icon_size + icon_gap;
-        let text_y = y + (row_h + font_size * 0.7) / 2.0;
-        self.frame.draw_text_styled(
-            name,
-            text_x + 1.0,
-            text_y + 1.0,
-            font_size,
-            colors::text_shadow(),
-            true,
-            false,
-        );
-        self.frame
-            .draw_text_styled(name, text_x, text_y, font_size, color_from_rgba(color), true, false);
-    }
-
     pub fn render(&mut self) {
         self.prune_expired();
 
-        let sampling = self.frame.is_in_move_mode() && self.entries.is_empty();
-        let rows = if sampling {
-            let available = self.frame.height() as f32 - self.frame.edge_margin() * 2.0;
-            let (row_h, max) = (self.row_height(), self.config.max_display as usize);
-            rows_that_fit(available, row_h, BASE_ROW_SPACING, max)
+        let live = std::mem::take(&mut self.entries);
+        if live.is_empty() && self.frame.is_in_move_mode() {
+            let available = self.layout().available_height(&self.frame);
+            let max_display = self.config.max_display as usize;
+            let count = rows_that_fit(available, self.row_height(), ROW_SPACING, max_display);
+            self.render_rows(&sample_casts(count));
         } else {
-            self.entries.len()
-        };
-        let (mut y, bg_y) = self.rows_origin(rows);
-        self.frame
-            .begin_content(self.config.dynamic_background, bg_y, self.content_height(rows));
+            self.render_rows(&live);
+        }
+        self.entries = live;
+    }
 
-        if rows == 0 {
-            self.frame.end_frame();
-            return;
+    fn render_rows(&mut self, entries: &VecDeque<AbilityCastEntry>) {
+        // Entries are newest first; from the bottom they are drawn oldest
+        // first, so the newest cast sits on the bottom row
+        let mut entries: Vec<_> = entries.iter().collect();
+        if self.config.stack_from_bottom {
+            entries.reverse();
         }
 
-        let spacing = BASE_ROW_SPACING;
-        let row_h = self.row_height();
-        let color = self.frame.style().text_color;
-
-        // Detach entries so rows can borrow the frame mutably. Entries are
-        // newest-first; bottom-up draws them oldest-first so the newest cast
-        // sits on the bottom row.
-        let entries = if sampling {
-            sample_casts(rows)
-        } else {
-            std::mem::take(&mut self.entries)
-        };
-        let ordered: Box<dyn Iterator<Item = &AbilityCastEntry>> = if self.config.stack_from_bottom {
-            Box::new(entries.iter().rev())
-        } else {
-            Box::new(entries.iter())
-        };
-        for entry in ordered {
-            self.draw_row(y, &entry.name, (entry.ability_id, entry.icon.as_ref()), color);
-            y += row_h + spacing;
+        let row_height = self.row_height();
+        let rows_height = stacked_height(entries.len(), row_height, ROW_SPACING);
+        let mut y_cursor = self.layout().begin(&mut self.frame, rows_height);
+        for entry in entries {
+            self.draw_cast(entry, y_cursor + row_height / 2.0);
+            y_cursor += row_height + ROW_SPACING;
         }
-        if !sampling {
-            self.entries = entries;
-        }
-
         self.frame.end_frame();
+    }
+
+    /// Icon and name, both vertically centered on `middle`
+    fn draw_cast(&mut self, entry: &AbilityCastEntry, middle: f32) {
+        let x = self.frame.edge_margin();
+        let size = self.icon_size();
+        let px = size.round() as u32;
+        let icon_y = middle - size / 2.0;
+        match scaled_icon(entry.ability_id, px, entry.icon.as_ref(), false) {
+            Some(icon) => self.frame.draw_image(&icon, px, px, x, icon_y, size, size),
+            None => {
+                let color = colors::effect_icon_bg();
+                self.frame.fill_rounded_rect(x, icon_y, size, size, 2.0, color);
+            }
+        }
+
+        let font_size = self.font_size();
+        let text_x = x + size + self.frame.scaled(BASE_ICON_GAP);
+        let baseline = middle + font_size * 0.35;
+        for (offset, color) in [(1.0, colors::text_shadow()), (0.0, self.frame.text_color())] {
+            let (x, y) = (text_x + offset, baseline + offset);
+            self.frame
+                .draw_text_styled(&entry.name, x, y, font_size, color, true, false);
+        }
     }
 }
 
