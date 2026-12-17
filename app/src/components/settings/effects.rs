@@ -3,10 +3,10 @@
 use dioxus::prelude::*;
 
 use crate::components::Slider;
-use crate::types::{EffectsConfig, OverlaySettings};
+use crate::types::{EffectsConfig, EffectsLayout, OverlaySettings};
 
 use super::draft::SettingsDraft;
-use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section};
+use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section, SelectRow};
 
 /// Which of the effects overlays this tab edits
 #[derive(Clone, Copy, PartialEq)]
@@ -38,6 +38,7 @@ impl EffectsGroup {
 pub fn EffectsTab(draft: SettingsDraft, group: EffectsGroup, actions: Element) -> Element {
     let current_settings = draft.current();
     let cfg = group.config(&current_settings).clone();
+    let bars = cfg.layout == EffectsLayout::Bar;
     let set = move |f: fn(&mut EffectsConfig, bool)| move |v: bool| draft.edit(|s| f(group.config_mut(s), v));
 
     rsx! {
@@ -48,14 +49,14 @@ pub fn EffectsTab(draft: SettingsDraft, group: EffectsGroup, actions: Element) -
                     label: "Gradient Bars",
                     note: "(bar layout)",
                     checked: cfg.bar_gradient,
-                    disabled: !cfg.layout_bar,
+                    disabled: !bars,
                     on_change: set(|c, v| c.bar_gradient = v),
                 }
                 BorderRows {
                     show: cfg.show_border,
                     color: cfg.border_color,
                     note: "(bar layout)",
-                    disabled: !cfg.layout_bar,
+                    disabled: !bars,
                     on_show: set(|c, v| c.show_border = v),
                     on_color: move |v| draft.edit(|s| group.config_mut(s).border_color = v),
                 }
@@ -76,8 +77,22 @@ pub fn EffectsTab(draft: SettingsDraft, group: EffectsGroup, actions: Element) -
                     max: 16.0,
                     on_change: move |v: f64| draft.edit(|s| group.config_mut(s).max_display = (v as u8).clamp(1, 16)),
                 }
-                Check { label: "Bar Mode", checked: cfg.layout_bar, on_change: set(|c, v| c.layout_bar = v) }
-                Check { label: "Vertical Layout", checked: cfg.layout_vertical, on_change: set(|c, v| c.layout_vertical = v) }
+                SelectRow {
+                    label: "Layout",
+                    value: match cfg.layout {
+                        EffectsLayout::Horizontal => "horizontal",
+                        EffectsLayout::Vertical => "vertical",
+                        EffectsLayout::Bar => "bars",
+                    }.to_string(),
+                    options: vec![("horizontal", "Horizontal"), ("vertical", "Vertical"), ("bars", "Bars")],
+                    on_change: move |v: String| draft.edit(|s| {
+                        group.config_mut(s).layout = match v.as_str() {
+                            "vertical" => EffectsLayout::Vertical,
+                            "bars" => EffectsLayout::Bar,
+                            _ => EffectsLayout::Horizontal,
+                        };
+                    }),
+                }
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
             }
             Section { group: Group::Content,

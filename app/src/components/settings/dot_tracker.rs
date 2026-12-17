@@ -7,7 +7,7 @@ use crate::types::DotTrackerConfig;
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section};
+use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section, SelectRow};
 
 #[component]
 pub fn DotTrackerTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -51,7 +51,12 @@ pub fn DotTrackerTab(draft: SettingsDraft, actions: Element) -> Element {
                     max: 10.0,
                     on_change: move |v: f64| draft.edit(|s| s.dot_tracker.max_targets = (v as u8).clamp(1, 10)),
                 }
-                Check { label: "Bar Mode", checked: cfg.layout_bar, on_change: set(|c, v| c.layout_bar = v) }
+                SelectRow {
+                    label: "Layout",
+                    value: if cfg.layout_bar { "bars" } else { "icons" },
+                    options: vec![("icons", "Icons"), ("bars", "Bars")],
+                    on_change: move |v: String| draft.edit(|s| s.dot_tracker.layout_bar = v == "bars"),
+                }
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
                 Check {
                     label: "Right-Align Icons",

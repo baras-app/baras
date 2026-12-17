@@ -6,7 +6,7 @@ use crate::components::Slider;
 use crate::types::{CooldownTrackerConfig, OverlaySettings};
 
 use super::draft::SettingsDraft;
-use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section};
+use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section, SelectRow};
 
 /// Which of the cooldown overlays this tab edits
 #[derive(Clone, Copy, PartialEq)]
@@ -73,7 +73,12 @@ pub fn CooldownsTab(draft: SettingsDraft, group: CooldownGroup, actions: Element
                     max: 20.0,
                     on_change: move |v: f64| draft.edit(|s| group.config_mut(s).max_display = (v as u8).clamp(1, 20)),
                 }
-                Check { label: "Bar Mode", checked: cfg.layout_bar, on_change: set(|c, v| c.layout_bar = v) }
+                SelectRow {
+                    label: "Layout",
+                    value: if cfg.layout_bar { "bars" } else { "icons" },
+                    options: vec![("icons", "Icons"), ("bars", "Bars")],
+                    on_change: move |v: String| draft.edit(|s| group.config_mut(s).layout_bar = v == "bars"),
+                }
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
             }
             Section { group: Group::Content,

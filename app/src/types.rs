@@ -34,6 +34,7 @@ pub use baras_types::{
     EffectSelector,
     EffectStackConfig,
     EffectsConfig,
+    EffectsLayout,
     EnemyViewsState,
     EntityFilter,
     EntitySelector,

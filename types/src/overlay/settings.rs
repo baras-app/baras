@@ -516,6 +516,9 @@ impl OverlaySettings {
         self.migrate_bar_gaps();
         self.migrate_challenge_style();
         self.migrate_text_color();
+        for effects in [&mut self.effects_a, &mut self.effects_b, &mut self.effects_c] {
+            effects.migrate_layout();
+        }
         for a in self
             .appearances
             .values_mut()
@@ -673,6 +676,44 @@ stack_from_end = true
         again.migrate_legacy();
         assert_eq!(again.appearances["challenges"].bar_color, [180, 50, 50, 255]);
         assert_eq!(again.appearances["challenges"].overrides, a.overrides);
+    }
+}
+
+#[cfg(test)]
+mod effects_layout_tests {
+    use super::*;
+    use crate::EffectsLayout;
+
+    const OLD: &str = r#"
+[effects_a]
+layout_vertical = true
+layout_bar = true
+
+[effects_b]
+layout_vertical = true
+layout_bar = false
+icon_size = 40
+
+[effects_c]
+layout_vertical = false
+layout_bar = false
+"#;
+
+    #[test]
+    fn old_layout_checkboxes_become_one_layout() {
+        let mut s: OverlaySettings = toml::from_str(OLD).unwrap();
+        s.migrate_legacy();
+        let layouts = |s: &OverlaySettings| [s.effects_a.layout, s.effects_b.layout, s.effects_c.layout];
+        let expected = [EffectsLayout::Bar, EffectsLayout::Vertical, EffectsLayout::Horizontal];
+        assert_eq!(layouts(&s), expected);
+        assert_eq!(s.effects_b.icon_size, 40);
+
+        // The checkboxes are never written back, and the layout survives a second load
+        let saved = toml::to_string(&s).unwrap();
+        assert!(!saved.contains("layout_vertical") && !saved.contains("layout_bar = true"));
+        let mut again: OverlaySettings = toml::from_str(&saved).unwrap();
+        again.migrate_legacy();
+        assert_eq!(layouts(&again), expected);
     }
 }
 
