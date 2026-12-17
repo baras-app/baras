@@ -78,26 +78,24 @@ impl EffectsOverlay {
         self.data = data;
     }
 
-    /// Render the overlay
+    /// Render the overlay; in move mode with nothing live to show, samples stand in
     pub fn render(&mut self) {
-        // In move mode, always repaint (bypass dirty check), and clear the
-        // dirty-check state afterwards so the first locked render repaints.
-        // With nothing live to show, normal rendering runs on sample entries.
-        if self.frame.is_in_move_mode() {
+        let in_move_mode = self.frame.is_in_move_mode();
+        if in_move_mode {
+            // Always repaint
             self.last_rendered.clear();
-            let live = self.data.effects.is_empty().then(|| {
-                let n = self.sample_count();
-                std::mem::replace(&mut self.data.effects, sample_effects(n))
-            });
-            self.render_layout();
-            if let Some(live) = live {
-                self.data.effects = live;
-            }
-            self.last_rendered.clear();
-            return;
         }
-
-        self.render_layout();
+        let live = std::mem::take(&mut self.data.effects);
+        if in_move_mode && live.is_empty() {
+            self.render_layout(&sample_effects(self.sample_count()));
+        } else {
+            self.render_layout(&live);
+        }
+        self.data.effects = live;
+        if in_move_mode {
+            // So the first locked render repaints too
+            self.last_rendered.clear();
+        }
     }
 
     fn font_size(&self) -> f32 {
@@ -113,18 +111,18 @@ impl EffectsOverlay {
     }
 
     /// Height of one entry; every entry of the horizontal layout shares one row
-    fn row_height(&self) -> f32 {
+    fn row_height(&self, effects: &[EffectEntry]) -> f32 {
         match self.config.layout() {
-            EffectsLayout::Horizontal => self.icon_size() + self.below_icon_height(),
+            EffectsLayout::Horizontal => self.icon_size() + self.below_icon_height(effects),
             EffectsLayout::Vertical => self.icon_size(),
             EffectsLayout::Bar => IconBarRow::height_around(self.icon_size(), self.frame.scale_factor()),
         }
     }
 
     /// Height of the name and source/target text under the horizontal icons
-    fn below_icon_height(&self) -> f32 {
+    fn below_icon_height(&self, effects: &[EffectEntry]) -> f32 {
         let font_size = self.font_size();
-        let mut visible = self.data.effects.iter().take(self.config.max_display as usize);
+        let mut visible = effects.iter().take(self.config.max_display as usize);
         let mut height = 0.0;
         if self.config.show_effect_names {
             height += font_size * NAME_BELOW_SCALE + BELOW_GAP;
@@ -154,18 +152,18 @@ impl EffectsOverlay {
             }
             EffectsLayout::Vertical | EffectsLayout::Bar => {
                 let height = self.layout(&self.title).available_height(&self.frame);
-                (height, self.row_height())
+                (height, self.row_height(&[]))
             }
         };
         rows_that_fit(available, size, SPACING, self.config.max_display as usize)
     }
 
-    fn render_layout(&mut self) {
+    fn render_layout(&mut self, effects: &[EffectEntry]) {
         // Skip render if nothing changed (but always render at least once).
         // The exact remaining time keeps the wipe and bars moving while the
         // text stays the same.
         let max_display = self.config.max_display as usize;
-        let visible = self.data.effects.iter().take(max_display);
+        let visible = effects.iter().take(max_display);
         let state: Vec<_> = visible
             .map(|e| {
                 let remaining = e.remaining_secs.to_bits();
@@ -177,7 +175,7 @@ impl EffectsOverlay {
         }
 
         let layout = self.config.layout();
-        let row_height = self.row_height();
+        let row_height = self.row_height(effects);
         let rows = match layout {
             EffectsLayout::Horizontal => state.len().min(1),
             EffectsLayout::Vertical | EffectsLayout::Bar => state.len(),
@@ -188,7 +186,6 @@ impl EffectsOverlay {
         let mut y_cursor = self.layout(&self.title).begin(&mut self.frame, rows_height);
         let mut x_cursor = self.frame.edge_margin();
         let icon_size = self.icon_size();
-        let effects = std::mem::take(&mut self.data.effects);
         for effect in effects.iter().take(max_display) {
             match layout {
                 EffectsLayout::Horizontal => {
@@ -207,7 +204,6 @@ impl EffectsOverlay {
                 }
             }
         }
-        self.data.effects = effects;
         self.frame.end_frame();
     }
 

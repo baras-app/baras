@@ -15,6 +15,17 @@ pub struct ListLayout<'a> {
 }
 
 impl ListLayout<'_> {
+    /// A list that never has a title
+    pub fn untitled(stack_from_bottom: bool, dynamic_background: bool) -> Self {
+        Self {
+            title: None,
+            title_font_size: 0.0,
+            title_spacing: 0.0,
+            stack_from_bottom,
+            dynamic_background,
+        }
+    }
+
     fn title_height(&self, frame: &OverlayFrame) -> f32 {
         Header::space(
             self.title.is_some(),
