@@ -7,8 +7,9 @@ mod samples;
 mod values;
 
 use baras_core::context::OverlayAppearanceConfig;
-use baras_types::metric_template::{self, MetricTemplate};
+use baras_types::metric_template::{self, MetricTemplate, Segment};
 use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS};
+use std::borrow::Cow;
 use tiny_skia::Color;
 
 pub use data::{MetricData, MetricEntry};
@@ -18,18 +19,30 @@ use values::{entry_value, footer_value};
 use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
-use crate::name_cover::NameAlias;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
-use crate::widgets::colors;
-use crate::widgets::{Footer, Header, ProgressBar, draw_icon_placeholder};
+use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, colors, stacked_height};
 
 /// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 20.0;
 const BASE_BAR_SPACING: f32 = 4.0;
 const MIN_BAR_HEIGHT_ABSOLUTE: f32 = 16.0; // Absolute minimum bar height (not scaled)
+const DIVIDER_THICKNESS: f32 = 2.0;
 const MIN_BAR_SPACING_ABSOLUTE: f32 = 2.0; // Absolute minimum spacing (not scaled)
 const BASE_FONT_SIZE: f32 = 14.0;
+
+/// Heights and font sizes at one scale, before bars are compressed
+struct Sizes {
+    title_font_size: f32,
+    title_height: f32,
+    font_size: f32,
+    bar_height: f32,
+    /// Around the separators of title, footer and factions, whatever the bar gap
+    spacing: f32,
+    /// Line between friendly and enemy players
+    divider_height: f32,
+    footer_height: f32,
+}
 
 /// A specialized DPS/HPS metric overlay
 pub struct MetricOverlay {
@@ -161,430 +174,253 @@ impl MetricOverlay {
         self.title = title.to_string();
     }
 
-    /// How far the whole layout (header, bars, footer) must shrink to fit the
+    /// The title ignores the font scale and the bar size setting
+    fn sizes(&self, scale: f32) -> Sizes {
+        let spacing = BASE_BAR_SPACING * scale;
+        let title_font_size = BASE_FONT_SIZE * scale;
+        let font_size = BASE_FONT_SIZE * self.font_scale * scale;
+        let footer_height = if self.appearance.show_footer {
+            2.0 + spacing + font_size + 6.0 * scale
+        } else {
+            0.0
+        };
+        Sizes {
+            title_font_size,
+            title_height: Header::space(self.appearance.show_header, title_font_size, spacing, scale),
+            font_size,
+            bar_height: BASE_BAR_HEIGHT * self.scaling_factor * scale,
+            spacing,
+            divider_height: spacing * 2.0 + DIVIDER_THICKNESS,
+            footer_height,
+        }
+    }
+
+    /// Gap between bars in flat pixels: never scaled, so growing the overlay
+    /// spends the window on bars rather than whitespace. 0 = connected
+    fn bar_gap(&self) -> f32 {
+        self.appearance.bar_gap.unwrap_or(4.0).clamp(0.0, MAX_BAR_GAP)
+    }
+
+    /// How far the whole layout (title, bars, footer) must shrink to fit the
     /// window at the user's scale; 1.0 when it already fits. Stops where bars
     /// would drop under their minimum height, leaving the rest to bar compression.
-    fn fit_to_window(&self, height: f32) -> f32 {
+    fn fit_to_window(&self, count: usize, divided: bool) -> f32 {
         let scale = self.frame.scale_factor();
-        let visible = || self.entries.iter().filter(|e| self.show_empty_bars || e.value != 0);
-        let n = visible().count().min(self.appearance.max_entries as usize) as f32;
-        if n == 0.0 || scale <= 0.0 {
+        if count == 0 || scale <= 0.0 {
             return 1.0;
         }
-        let divided = visible().any(|e| e.is_enemy) && visible().any(|e| !e.is_enemy);
-        let bar = BASE_BAR_HEIGHT * self.scaling_factor;
-        let gap = self.appearance.bar_gap.unwrap_or(4.0).clamp(0.0, MAX_BAR_GAP);
-        // Mirrors render's layout; every term is linear in the scale
-        let total = |s: f32| {
-            let spacing = BASE_BAR_SPACING * s;
-            let header = Header::space(self.appearance.show_header, BASE_FONT_SIZE * s, spacing, s);
-            let footer = match self.appearance.show_footer {
-                true => 2.0 + spacing + BASE_FONT_SIZE * self.font_scale * s + 6.0 * s,
-                false => 0.0,
-            };
-            let divider = if divided { spacing * 2.0 + 2.0 } else { 0.0 };
-            self.frame.edge_margin() * 2.0 + header + n * bar * s + (n - 1.0) * gap + divider + footer
+        // Every term is linear in the scale
+        let total = |scale: f32| {
+            let sizes = self.sizes(scale);
+            let divider = if divided { sizes.divider_height } else { 0.0 };
+            let bars = stacked_height(count, sizes.bar_height, self.bar_gap()) + divider;
+            self.frame.edge_margin() * 2.0 + sizes.title_height + bars + sizes.footer_height
         };
+        let height = self.frame.height() as f32;
         if total(scale) <= height {
             return 1.0;
         }
         let flat = total(0.0);
         let per_scale = total(1.0) - flat;
-        let fitted = ((height - flat) / per_scale).max(MIN_BAR_HEIGHT_ABSOLUTE / bar);
+        let min_scale = MIN_BAR_HEIGHT_ABSOLUTE / self.sizes(1.0).bar_height;
+        let fitted = ((height - flat) / per_scale).max(min_scale);
         (fitted / scale).min(1.0)
+    }
+
+    /// Height the window leaves for bars; the footer's place is always kept, so
+    /// bars don't shift when it appears
+    fn available_height(&self, sizes: &Sizes) -> f32 {
+        self.frame.height() as f32 - self.frame.edge_margin() * 2.0 - sizes.title_height - sizes.footer_height
     }
 
     /// Rows that fit the window at the un-shrunk row size, capped by `max_entries`
     fn sample_count(&self) -> usize {
-        let scale = self.frame.scale_factor();
-        let spacing = self.frame.scaled(BASE_BAR_SPACING);
-        let header = Header::space(
-            self.appearance.show_header,
-            self.frame.scaled(BASE_FONT_SIZE),
-            spacing,
-            scale,
-        );
-        let footer = match self.appearance.show_footer {
-            true => 2.0 + spacing + self.frame.scaled(BASE_FONT_SIZE * self.font_scale.clamp(0.3, 3.0)) + 6.0 * scale,
-            false => 0.0,
-        };
-        let available = self.frame.height() as f32 - self.frame.edge_margin() * 2.0 - header - footer;
-        let row = self.frame.scaled(BASE_BAR_HEIGHT * self.scaling_factor);
-        let gap = self.appearance.bar_gap.unwrap_or(4.0).clamp(0.0, MAX_BAR_GAP);
-        rows_that_fit(available, row, gap, self.appearance.max_entries as usize)
+        let sizes = self.sizes(self.frame.scale_factor());
+        let max_entries = self.appearance.max_entries as usize;
+        rows_that_fit(
+            self.available_height(&sizes),
+            sizes.bar_height,
+            self.bar_gap(),
+            max_entries,
+        )
+    }
+
+    fn is_shown(&self, entry: &MetricEntry) -> bool {
+        self.show_empty_bars || entry.value != 0
+    }
+
+    /// The `max_entries` highest values in their original order: entries are
+    /// sorted friendly then enemy, so just taking the first ones would let
+    /// friendlies fill the list before any enemy appears
+    fn visible<'a>(&self, entries: &'a [MetricEntry]) -> Vec<&'a MetricEntry> {
+        let max_entries = self.appearance.max_entries as usize;
+        let mut visible: Vec<usize> = (0..entries.len()).filter(|&i| self.is_shown(&entries[i])).collect();
+        if visible.len() > max_entries {
+            visible.select_nth_unstable_by_key(max_entries - 1, |&i| std::cmp::Reverse(entries[i].value));
+            if self.appearance.always_show_self
+                && let Some(&own) = visible[max_entries..].iter().find(|&&i| entries[i].is_local)
+            {
+                visible[max_entries - 1] = own;
+            }
+            visible.truncate(max_entries);
+            visible.sort_unstable();
+        }
+        visible.into_iter().map(|i| &entries[i]).collect()
     }
 
     /// Render the metric; in move mode with nothing live to show, samples stand in
     pub fn render(&mut self) {
-        let nothing_live = !self.entries.iter().any(|e| self.show_empty_bars || e.value != 0);
-        if self.frame.is_in_move_mode() && nothing_live {
-            self.frame.set_fit(1.0);
-            let samples = sample_metrics(self.sample_count());
-            let live = std::mem::replace(&mut self.entries, samples);
-            self.render_layout();
-            self.entries = live;
+        self.frame.set_fit(1.0);
+        let live = std::mem::take(&mut self.entries);
+        if self.frame.is_in_move_mode() && !live.iter().any(|e| self.is_shown(e)) {
+            self.render_layout(&sample_metrics(self.sample_count()));
         } else {
-            self.render_layout();
+            self.render_layout(&live);
         }
+        self.entries = live;
     }
 
-    fn render_layout(&mut self) {
-        let width = self.frame.width() as f32;
-        let height = self.frame.height() as f32;
-        self.frame.set_fit(1.0);
-        let fit = self.fit_to_window(height);
-        self.frame.set_fit(fit);
+    fn render_layout(&mut self, entries: &[MetricEntry]) {
+        let visible = self.visible(entries);
+        let count = visible.len();
+        // Friendly players come first, so one line separates the factions
+        let divider_before = visible.iter().position(|e| e.is_enemy).filter(|&i| i > 0);
+        self.frame.set_fit(self.fit_to_window(count, divider_before.is_some()));
 
-        // Get scaled layout values
-        let padding = self.frame.edge_margin();
-        // Base font size for the header (NOT affected by font_scale or scaling_factor)
-        let base_font_size = self.frame.scaled(BASE_FONT_SIZE);
-        // Font scale from global metric settings — affects bar text and footer, not header
-        let font_scale = self.font_scale.clamp(0.3, 3.0);
-        let bar_font_size = self.frame.scaled(BASE_FONT_SIZE * font_scale);
-        let scaled_bar_height = BASE_BAR_HEIGHT * self.scaling_factor;
-        let ideal_bar_height = self.frame.scaled(scaled_bar_height);
-        // Inter-bar gap in flat pixels: never scaled, so growing the overlay
-        // spends the window on bars rather than whitespace. 0 = connected
-        let bar_spacing = self.appearance.bar_gap.unwrap_or(4.0).clamp(0.0, MAX_BAR_GAP);
-        // Header/footer separators keep a stable gap regardless of bar density.
-        let header_spacing = self.frame.scaled(BASE_BAR_SPACING);
-        // Use absolute minimum bar height (not scaled) to handle extreme aspect ratios
-        let min_bar_height = MIN_BAR_HEIGHT_ABSOLUTE;
-
-        // Get colors from config
-        let font_color = self.frame.text_color();
-        let bar_color = color_from_rgba(self.appearance.bar_color);
-
-        // Columns showing totals are suppressed during warzones
-        let without_totals;
-        let template = if self.hide_totals {
-            without_totals = self.template.clone().without_totals();
-            &without_totals
-        } else {
-            &self.template
-        };
-
-        // Limit to the max_entries highest values overall, then display in the
-        // original friendly-first order: entries are sorted friendly then enemy,
-        // so a flat take() would let friendlies exhaust the cap before any
-        // enemy row appears
-        let max_entries = self.appearance.max_entries as usize;
-        let mut visible_idx: Vec<usize> = self
-            .entries
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| self.show_empty_bars || e.value != 0)
-            .map(|(i, _)| i)
-            .collect();
-        if visible_idx.len() > max_entries {
-            visible_idx.select_nth_unstable_by_key(max_entries - 1, |&i| std::cmp::Reverse(self.entries[i].value));
-            if self.appearance.always_show_self
-                && let Some(own) = visible_idx[max_entries..]
-                    .iter()
-                    .copied()
-                    .find(|&i| self.entries[i].is_local)
-            {
-                visible_idx[max_entries - 1] = own;
-            }
-            visible_idx.truncate(max_entries);
-            visible_idx.sort_unstable();
-        }
-        let visible_entries: Vec<_> = visible_idx.iter().map(|&i| &self.entries[i]).collect();
-        let num_entries = visible_entries.len();
-
-        // PvP faction divider: entries are sorted friendly-first, so a single
-        // friendly→enemy transition marks where the separator line goes
-        let divider_before = visible_entries.iter().position(|e| e.is_enemy).filter(|&i| i > 0);
-        let divider_space = if divider_before.is_some() {
-            header_spacing * 2.0 + 2.0
-        } else {
-            0.0
-        };
-
-        // Calculate space reserved for header and footer (uses base_font_size, unaffected by font_scale)
-        // Footer: 2.0 (separator offset) + spacing + font_size + buffer
         let scale = self.frame.scale_factor();
-        let header_space = Header::space(self.appearance.show_header, base_font_size, header_spacing, scale);
-        let footer_space = if self.appearance.show_footer {
-            2.0 + header_spacing + bar_font_size + 6.0 * scale // separator + spacing + text + buffer
-        } else {
-            0.0
-        };
+        let sizes = self.sizes(scale);
+        let available = self.available_height(&sizes);
+        let divider_height = divider_before.map_or(0.0, |_| sizes.divider_height);
 
-        // Calculate available space for bars (reserve footer space first)
-        let available_for_bars = height - padding * 2.0 - header_space - footer_space;
-
-        // Calculate effective bar height and spacing - compress proportionally if needed
-        let (bar_height, effective_spacing) = if num_entries > 0 {
-            let n = num_entries as f32;
-            let ideal_total = n * ideal_bar_height + (n - 1.0) * bar_spacing + divider_space;
-
-            if ideal_total > available_for_bars && ideal_total > 0.0 {
-                // Compress both bars and spacing proportionally (divider stays fixed)
-                let compression_ratio = (available_for_bars - divider_space).max(0.0) / (ideal_total - divider_space);
-                let compressed_bar = (ideal_bar_height * compression_ratio).max(min_bar_height);
-                // Never widen a gap under compression (0 stays connected)
-                let min_spacing = bar_spacing.min(MIN_BAR_SPACING_ABSOLUTE);
-                let compressed_spacing = (bar_spacing * compression_ratio).max(min_spacing);
-                (compressed_bar, compressed_spacing)
-            } else {
-                (ideal_bar_height, bar_spacing)
+        // Bars and gaps compress together when they still don't fit
+        let (mut bar_height, mut bar_gap) = (sizes.bar_height, self.bar_gap());
+        let mut font_size = sizes.font_size - 2.0 * scale;
+        let ideal = stacked_height(count, bar_height, bar_gap);
+        if count > 0 && ideal + divider_height > available {
+            let compression = (available - divider_height).max(0.0) / ideal;
+            // An absolute minimum, to handle extreme aspect ratios
+            bar_height = (bar_height * compression).max(MIN_BAR_HEIGHT_ABSOLUTE);
+            // Never widen a gap under compression (0 stays connected)
+            bar_gap = (bar_gap * compression).max(bar_gap.min(MIN_BAR_SPACING_ABSOLUTE));
+            if bar_height < sizes.bar_height {
+                font_size = (font_size * bar_height / sizes.bar_height).max(10.0);
             }
-        } else {
-            (ideal_bar_height, bar_spacing)
+        }
+        let bars_height = stacked_height(count, bar_height, bar_gap) + divider_height;
+
+        // A total of nothing is noise: the footer waits for data
+        let has_data = visible.iter().any(|e| e.value != 0 || e.total_value != 0);
+        let show_footer = self.appearance.show_footer && has_data;
+        let footer_height = if show_footer { sizes.footer_height } else { 0.0 };
+
+        let padding = self.frame.edge_margin();
+        let width = self.frame.width() as f32 - padding * 2.0;
+        let content_height = match sizes.title_height + bars_height + footer_height {
+            0.0 => 0.0,
+            height => height + padding * 2.0,
         };
-
-        // Calculate total height of all bars (for content height and layout)
-        let total_bars_height = if num_entries > 0 {
-            num_entries as f32 * bar_height + (num_entries.saturating_sub(1)) as f32 * effective_spacing + divider_space
-        } else {
-            0.0
-        };
-
-        // A total of nothing is noise: the footer waits for data. Bars keep its
-        // space reserved, so they don't shift when it appears
-        let show_footer =
-            self.appearance.show_footer && visible_entries.iter().any(|e| e.value != 0 || e.total_value != 0);
-        let content_footer_space = if show_footer { footer_space } else { 0.0 };
-
-        // Compute content height for dynamic background
-        let content_height =
-            if num_entries == 0 && !self.appearance.show_header && !show_footer && !self.show_empty_bars {
-                0.0
-            } else if num_entries == 0 && !self.show_empty_bars {
-                padding * 2.0 + header_space + content_footer_space
-            } else {
-                padding * 2.0 + header_space + total_bars_height + content_footer_space
-            };
-
-        // Calculate bar start position based on stack direction
         let content_y = if self.stack_from_bottom {
-            available_for_bars - total_bars_height
+            available - bars_height
         } else {
             0.0
         };
-        let bars_start_y = content_y + padding + header_space;
-
         self.frame
             .begin_content(self.dynamic_background, content_y, content_height);
 
-        let content_width = width - padding * 2.0;
-        let bar_radius =
-            self.appearance.bar_radius.unwrap_or(4.0).clamp(0.0, MAX_BAR_RADIUS) * self.frame.scale_factor();
-
-        // Draw header just above the first bar (uses base_font_size, not bar_font_size)
-        let mut y = if self.appearance.show_header {
-            let header_y = bars_start_y - header_space;
-            Header::new(&self.title).with_color(font_color).render(
+        let text_color = self.frame.text_color();
+        let mut y_cursor = content_y + padding;
+        if self.appearance.show_header {
+            Header::new(&self.title).with_color(text_color).render(
                 &mut self.frame,
                 padding,
-                header_y,
-                content_width,
-                base_font_size,
-                header_spacing,
+                y_cursor,
+                width,
+                sizes.title_font_size,
+                sizes.spacing,
             );
-            bars_start_y
+        }
+        y_cursor += sizes.title_height;
+
+        // Columns showing totals are suppressed during warzones
+        let template = if self.hide_totals {
+            Cow::Owned(self.template.clone().without_totals())
         } else {
-            bars_start_y
+            Cow::Borrowed(&self.template)
         };
-
-        // Find max value for scaling (use actual rate values, not max_value field)
-        let max_val = visible_entries.iter().map(|e| e.value as f64).fold(1.0, f64::max);
-
-        // Draw entries using ProgressBar widget
-        // Scale text font size proportionally if bars are compressed
-        let base_text_size = bar_font_size - 2.0 * self.frame.scale_factor();
-        let compression_ratio = bar_height / ideal_bar_height;
-        let text_font_size = if compression_ratio < 1.0 {
-            // When bars are compressed, scale text proportionally (keep minimum readable)
-            let compressed = base_text_size * compression_ratio;
-            compressed.max(10.0) // Absolute minimum 10px
-        } else {
-            base_text_size
-        };
-
+        let eu = self.european_number_format;
         // Group sums cover every friendly player, shown or cut by `max_entries`
         // (enemy rows would inflate the group total in PvP)
-        let friendly = || self.entries.iter().filter(|e| !e.is_enemy);
+        let friendly = || entries.iter().filter(|e| !e.is_enemy);
         let rate_sum: i64 = friendly().map(|e| e.value).sum();
+        let max_value = visible.iter().map(|e| e.value).fold(1, i64::max);
 
-        // Icon rendering setup
-        // Discipline icons are opaque squares, so they get a dedicated
-        // full-height column left of the bar — overlaying them would hide the
-        // fill's origin and erase small values entirely. Class icons are
-        // transparent silhouettes and keep overlaying the bar's left edge,
-        // slightly inset for breathing room.
-        let is_discipline_icon = self.icon_mode == ClassIconMode::Discipline;
-        let (icon_size, icon_padding) = if is_discipline_icon {
-            (bar_height, 0.0)
-        } else {
-            (
-                bar_height - 4.0 * self.frame.scale_factor(),
-                2.0 * self.frame.scale_factor(),
-            )
+        let mut bars = PlayerBars {
+            x: padding,
+            width,
+            height: bar_height,
+            radius: self.appearance.bar_radius.unwrap_or(4.0).clamp(0.0, MAX_BAR_RADIUS) * scale,
+            font_size,
+            icon_mode: self.icon_mode,
+            show_background: self.show_background_bar,
+            gradient: self.appearance.bar_gradient,
+            gradient_intensity: self.gradient_intensity,
+            role_counts: [0; 4],
         };
-        let icon_overlap = 1.0 * self.frame.scale_factor();
-        let (bar_x, bar_w) = if is_discipline_icon {
-            (
-                padding + icon_size - icon_overlap,
-                content_width - icon_size + icon_overlap,
-            )
-        } else {
-            (padding, content_width)
-        };
-
-        // Running count per role (tank, healer, damage, unknown) for the streaming mirror's aliases
-        let mut role_counts = [0u8; 4];
-        for (i, entry) in visible_entries.iter().enumerate() {
-            // Faction divider between friendly and enemy groups
+        for (i, entry) in visible.iter().enumerate() {
             if divider_before == Some(i) {
-                self.frame.fill_rect(
-                    padding,
-                    y + header_spacing,
-                    content_width,
-                    2.0,
-                    colors::separator_line(),
-                );
-                y += divider_space;
+                let line_y = y_cursor + sizes.spacing;
+                let color = colors::separator_line();
+                self.frame.fill_rect(padding, line_y, width, DIVIDER_THICKNESS, color);
+                y_cursor += divider_height;
             }
 
-            // Determine fill color: class color > custom entry color > configured bar_color
-            let fill_color = if self.use_class_color {
-                entry
-                    .class_name
-                    .as_deref()
-                    .and_then(|n| self.class_colors.for_class_name(n))
-                    .map(color_from_rgba)
-                    .unwrap_or(bar_color)
-            } else if entry.color != colors::dps_bar_fill() {
-                entry.color
-            } else {
-                bar_color
-            };
-
-            // Select icon based on mode
-            let icon_name = match self.icon_mode {
-                ClassIconMode::None => None,
-                ClassIconMode::Class => entry.class_icon.as_ref(),
-                ClassIconMode::Discipline => entry.discipline_icon.as_ref().or(entry.class_icon.as_ref()),
-            };
-            let has_icon = icon_name.is_some();
-
-            let progress = if max_val > 0.0 {
-                (entry.value as f64 / max_val) as f32
-            } else {
-                0.0
-            };
-
-            let bg_color = if self.show_background_bar {
-                colors::dps_bar_bg()
-            } else {
-                Color::from_rgba8(0, 0, 0, 0)
-            };
-
-            let mut bar = ProgressBar::new(entry.name.as_str(), progress)
-                .with_fill_color(fill_color)
-                .with_bg_color(bg_color)
-                .with_text_color(font_color)
-                .with_gradient(self.appearance.bar_gradient)
-                .with_gradient_intensity(self.gradient_intensity)
-                .with_text_glow();
-
-            if entry.is_local {
-                bar = bar.with_bold_text();
-            }
-
-            let role_slot = entry.role.map_or(3, |role| role as usize);
-            role_counts[role_slot] = role_counts[role_slot].saturating_add(1);
-            bar = bar.with_name_alias(NameAlias {
-                role: entry.role,
-                index: role_counts[role_slot],
-                is_self: entry.is_local,
-            });
-
-            // Overlaid class icons push the label right; the discipline
-            // column already starts the bar past the icon.
-            if has_icon && !is_discipline_icon {
-                bar = bar.with_label_offset(icon_size + icon_padding);
-            }
-
-            // Add split visualization if split data is available
-            if let Some(split_val) = entry.split_value
-                && entry.value > 0
-            {
-                let split_fraction = (split_val as f32 / entry.value as f32).clamp(0.0, 1.0);
-                bar = bar.with_split(split_fraction);
-                if let Some(color) = entry.split_color {
-                    bar = bar.with_split_color(color);
-                }
-            }
-
-            let eu = self.european_number_format;
             let value = |var| entry_value(var, entry, rate_sum, eu);
-            if !template.center.is_empty() {
-                bar = bar.with_center_text(metric_template::render(&template.center, value));
-            }
-            if !template.right.is_empty() {
-                bar = bar.with_right_text(metric_template::render(&template.right, value));
-            }
-
-            bar.render(&mut self.frame, bar_x, y, bar_w, bar_height, text_font_size, bar_radius);
-
-            // Draw icon: discipline icons fill their reserved column, class
-            // icons draw on top of the bar (role-tinted/white)
-            let mut icon_drawn = false;
-            if let Some(icon_name) = icon_name {
-                let icon = if is_discipline_icon {
-                    crate::class_icons::get_discipline_icon(icon_name)
-                } else if let Some(role) = entry.role {
-                    crate::class_icons::get_role_colored_class_icon(icon_name, role)
-                } else {
-                    crate::class_icons::get_white_class_icon(icon_name)
-                };
-                if let Some(icon) = icon {
-                    self.frame.draw_image_with_shadow(
-                        icon,
-                        padding + icon_padding,
-                        y + icon_padding,
-                        icon_size,
-                        icon_size,
-                    );
-                    icon_drawn = true;
-                }
-            }
-            // Keep the reserved column from reading as a hole on rows with
-            // no resolvable discipline icon.
-            if is_discipline_icon && !icon_drawn {
-                draw_icon_placeholder(
-                    &mut self.frame,
-                    padding,
-                    y,
-                    icon_size,
-                    icon_size,
-                    bar_radius,
-                    fill_color,
-                );
-            }
-
-            y += bar_height + effective_spacing;
+            let column =
+                |segments: &[Segment]| (!segments.is_empty()).then(|| metric_template::render(segments, value));
+            let player = PlayerBar {
+                name: &entry.name,
+                rank: None,
+                role: entry.role,
+                class_icon: entry.class_icon.as_deref(),
+                discipline_icon: entry.discipline_icon.as_deref(),
+                is_local: entry.is_local,
+                progress: (entry.value as f64 / max_value as f64) as f32,
+                color: self.bar_color(entry),
+                split: entry
+                    .split_value
+                    .filter(|_| entry.value > 0)
+                    .map(|split| (split as f32 / entry.value as f32, entry.split_color)),
+                center_text: column(&template.center),
+                right_text: column(&template.right),
+            };
+            bars.draw(&mut self.frame, y_cursor, &player);
+            y_cursor += bar_height + bar_gap;
         }
 
-        // Draw footer using Footer widget
         if show_footer {
-            let eu = self.european_number_format;
-            let friendly = || self.entries.iter().filter(|e| !e.is_enemy);
             let value = |var| footer_value(var, friendly(), eu);
-            let mut footer = Footer::new(metric_template::render(&template.right, value)).with_color(font_color);
+            let mut footer = Footer::new(metric_template::render(&template.right, value)).with_color(text_color);
             if !template.center.is_empty() {
                 footer = footer.with_secondary(metric_template::render(&template.center, value));
             }
-
-            footer.render(&mut self.frame, padding, y, content_width, text_font_size);
+            footer.render(&mut self.frame, padding, y_cursor, width, font_size);
         }
-
-        // End frame (resize indicator, commit)
         self.frame.end_frame();
+    }
+
+    /// Class color, then the entry's own color, then the configured one
+    fn bar_color(&self, entry: &MetricEntry) -> Color {
+        let configured = color_from_rgba(self.appearance.bar_color);
+        if self.use_class_color {
+            let class_name = entry.class_name.as_deref();
+            class_name
+                .and_then(|name| self.class_colors.for_class_name(name))
+                .map_or(configured, color_from_rgba)
+        } else if entry.color != colors::dps_bar_fill() {
+            entry.color
+        } else {
+            configured
+        }
     }
 }
 

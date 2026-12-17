@@ -14,6 +14,7 @@
 //! - [`Footer`] - Summary footer with separator and value
 //! - [`IconBarRow`] - Bar row with a reserved icon column
 //! - [`IconTile`] - Square ability icon with wipe, border, countdown and corner counts
+//! - [`PlayerBars`] - Bars of players with their class or discipline icon
 //! - [`ListLayout`] - Places a list's title, rows and background
 
 mod clock;
@@ -25,6 +26,7 @@ mod icon_tile;
 mod icon_wipe;
 mod labeled_value;
 mod list_layout;
+mod player_bars;
 mod progress_bar;
 mod ready_pulse;
 mod text_rows;
@@ -38,6 +40,7 @@ pub use icon_tile::{IconCorner, IconText, IconTile};
 pub use icon_wipe::{draw_icon_veil, draw_icon_wipe};
 pub use labeled_value::LabeledValue;
 pub use list_layout::{ListLayout, stacked_height};
+pub use player_bars::{PlayerBar, PlayerBars};
 pub use progress_bar::{ProgressBar, darken_color, draw_icon_placeholder, lighten_color};
 pub use ready_pulse::ReadyPulses;
 pub use text_rows::{TextRow, TextRows, TextRowsStyle};
