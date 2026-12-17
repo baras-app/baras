@@ -29,6 +29,8 @@ pub struct Header {
     pub color: Color,
     pub centered: bool,
     pub underline: Underline,
+    /// Text at the right end and its font size; the title makes room for it
+    pub right_text: Option<(String, f32)>,
 }
 
 impl Header {
@@ -38,6 +40,7 @@ impl Header {
             color: colors::white(),
             centered: false,
             underline: Underline::Full,
+            right_text: None,
         }
     }
 
@@ -53,6 +56,11 @@ impl Header {
 
     pub fn with_underline(mut self, underline: Underline) -> Self {
         self.underline = underline;
+        self
+    }
+
+    pub fn with_right_text(mut self, text: impl Into<String>, font_size: f32) -> Self {
+        self.right_text = Some((text.into(), font_size));
         self
     }
 
@@ -83,17 +91,24 @@ impl Header {
                 colors::header_band(),
             );
         }
-        // Banded titles (StarParse look) are bold
+        let mut title_space = width;
+        if let Some((text, right_font_size)) = &self.right_text {
+            let right_width = TextLine::new(text, *right_font_size, self.color, TextLook::Glow)
+                .with_align(Align::Right)
+                .draw_middle(frame, x + width, title_y - font_size * 0.35);
+            title_space -= right_width + 4.0 * scale;
+        }
         let centered = self.centered || centered;
         let (align, anchor) = if centered {
-            (Align::Center, x + width / 2.0)
+            (Align::Center, x + title_space / 2.0)
         } else {
             (Align::Left, x)
         };
+        // Banded titles (StarParse look) are bold
         let title_width = TextLine::new(&self.title, font_size, self.color, TextLook::Glow)
             .with_bold(band)
             .with_align(align)
-            .with_max_width(width)
+            .with_max_width(title_space)
             .draw(frame, anchor, title_y);
         if !band {
             let (line_x, line_width) = match self.underline {

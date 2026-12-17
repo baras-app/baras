@@ -11,6 +11,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
+use crate::widgets::Header;
 use baras_types::NotesOverlayConfig;
 use tiny_skia::Color;
 
@@ -102,26 +103,26 @@ impl NotesOverlay {
     fn render_layout(&mut self, boss_name: &str, lines: &[NotesLine]) {
         let font_size = self.font_size();
         let title_font_size = font_size * 1.1;
-        let title_height = if boss_name.is_empty() {
-            0.0
-        } else {
-            title_font_size + self.frame.scaled(BASE_HEADER_SPACING) * 2.0
-        };
+        let title_spacing = self.frame.scaled(BASE_HEADER_SPACING);
+        let show_title = !boss_name.is_empty();
+        let title_height = Header::space(show_title, title_font_size, title_spacing, self.frame.scale_factor());
         let lines_height: f32 = lines.iter().map(|line| self.line_height(line)).sum();
         let content_height = title_height + lines_height + PADDING * 2.0;
         self.frame
             .begin_content(self.config.dynamic_background, 0.0, content_height);
 
         let mut y_cursor = PADDING;
-        let title_color = color_from_rgba(TITLE_COLOR);
-        self.frame.draw_text_glowed(
-            boss_name,
-            PADDING,
-            y_cursor + title_font_size,
-            title_font_size,
-            title_color,
-        );
-        y_cursor += title_height;
+        if show_title {
+            let width = self.frame.width() as f32 - PADDING * 2.0;
+            y_cursor = Header::new(boss_name).with_color(color_from_rgba(TITLE_COLOR)).render(
+                &mut self.frame,
+                PADDING,
+                y_cursor,
+                width,
+                title_font_size,
+                title_spacing,
+            );
+        }
 
         let bottom = self.frame.height() as f32 - PADDING;
         let mut column_widths = Vec::new();
