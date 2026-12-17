@@ -5,7 +5,7 @@ use std::sync::Arc;
 use baras_core::PlayerMetrics;
 
 use super::MetricEntry;
-use super::samples::SAMPLE_PLAYERS;
+use crate::overlays::samples::SAMPLE_PLAYERS;
 
 const TOP_RATE: f32 = 1_850_000.0;
 const FIGHT_SECS: i64 = 90;
