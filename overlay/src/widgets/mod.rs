@@ -29,6 +29,7 @@ mod list_layout;
 mod player_bars;
 mod progress_bar;
 mod ready_pulse;
+mod text;
 mod text_rows;
 
 pub use clock::Clock;
@@ -43,4 +44,5 @@ pub use list_layout::{ListLayout, stacked_height};
 pub use player_bars::{PlayerBar, PlayerBars};
 pub use progress_bar::{ProgressBar, darken_color, draw_icon_placeholder, lighten_color};
 pub use ready_pulse::ReadyPulses;
+pub use text::{Align, TextLine, TextLook};
 pub use text_rows::{TextRow, TextRows, TextRowsStyle};

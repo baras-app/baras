@@ -18,7 +18,8 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::{
-    IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height, tile_icon,
+    Align, IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, TextLine, TextLook, colors,
+    stacked_height, tile_icon,
 };
 
 const SPACING: f32 = 4.0;
@@ -284,14 +285,12 @@ impl EffectsOverlay {
         let mut y_cursor = y;
         for (text, font_size) in lines {
             let Some(text) = text else { continue };
-            // Text may use the gap to the next icon
-            let text = self
-                .frame
-                .truncate_to_width(&text, icon_size + SPACING, font_size, false);
-            let text_x = x + (icon_size - self.frame.measure_text(&text, font_size).0) / 2.0;
             y_cursor += font_size + BELOW_GAP;
-            self.frame
-                .draw_text_heavy(&text, text_x, y_cursor, font_size, text_color, false);
+            // Text may use the gap to the next icon
+            TextLine::new(&text, font_size, text_color, TextLook::Heavy)
+                .with_align(Align::Center)
+                .with_max_width(icon_size + SPACING)
+                .draw(&mut self.frame, x + icon_size / 2.0, y_cursor);
         }
     }
 

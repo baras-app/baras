@@ -6,7 +6,7 @@ use tiny_skia::Color;
 use super::TimerEntry;
 use crate::frame::OverlayFrame;
 use crate::utils::color_from_rgba;
-use crate::widgets::IconBarRow;
+use crate::widgets::{Align, IconBarRow, TextLine, TextLook};
 
 /// Gap between the narrowed rows and the tab, before scale
 const TAB_GAP: f32 = 3.0;
@@ -16,8 +16,6 @@ const TAB_PAD: f32 = 5.0;
 const TAB_TEXT: [u8; 4] = [17, 17, 17, 255];
 /// How much of the border setting's outline is left on rows inside a block
 const BLOCK_INNER_OPACITY: f32 = 0.2;
-/// Where a line of text sits below its center, as a share of its size
-const BASELINE_DROP: f32 = 0.35;
 
 /// One entry per possible block id
 const TIE_SLOTS: usize = u8::MAX as usize + 1;
@@ -135,8 +133,7 @@ pub(super) fn split_row(row: &IconBarRow, tab_w: f32) -> (IconBarRow, f32) {
 
 /// Width of a tab showing `time`
 pub(super) fn tab_width(frame: &mut OverlayFrame, time: &str, font_size: f32, scale: f32) -> f32 {
-    let (time_w, _) = frame.measure_text_styled(time, font_size, true, false);
-    time_w + TAB_PAD * scale * 2.0
+    frame.measure_icon_text(time, font_size) + TAB_PAD * scale * 2.0
 }
 
 /// Draw a tab: a solid `fill` box with the countdown centered in dark text
@@ -149,16 +146,10 @@ pub(super) fn draw_tab(
     font_size: f32,
 ) {
     frame.fill_rounded_rect(x, y, w, h, radius, fill);
-    let (time_w, _) = frame.measure_text_styled(time, font_size, true, false);
-    frame.draw_text_styled(
-        time,
-        x + (w - time_w) / 2.0,
-        y + h / 2.0 + font_size * BASELINE_DROP,
-        font_size,
-        color_from_rgba(TAB_TEXT),
-        true,
-        false,
-    );
+    TextLine::new(time, font_size, color_from_rgba(TAB_TEXT), TextLook::Plain)
+        .with_bold(true)
+        .with_align(Align::Center)
+        .draw_middle(frame, x + w / 2.0, y + h / 2.0);
 }
 
 #[cfg(test)]

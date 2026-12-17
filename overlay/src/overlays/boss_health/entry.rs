@@ -2,7 +2,6 @@
 
 use baras_core::game_data::Role;
 use baras_types::BossHealthConfig;
-use tiny_skia::Color;
 
 use super::BossEffectIcon;
 use super::layout::EntryLayout;
@@ -10,7 +9,9 @@ use crate::class_icons::get_role_icon;
 use crate::frame::OverlayFrame;
 use crate::icons::IconData;
 use crate::utils::color_from_rgba;
-use crate::widgets::{IconBorder, IconText, IconTile, ProgressBar, colors, draw_icon_placeholder, tile_icon};
+use crate::widgets::{
+    Align, IconBorder, IconText, IconTile, ProgressBar, TextLine, colors, draw_icon_placeholder, tile_icon,
+};
 
 const SHIELD_COLOR: [u8; 4] = [100, 180, 255, 200];
 const MARKER_LINE_COLOR: [u8; 4] = [255, 255, 255, 180];
@@ -98,23 +99,18 @@ impl BossEntry<'_> {
         let mut max_width = layout.bar_width - padding * 2.0;
         if config.show_percent {
             let percent_font_size = large(font_size);
-            let width = frame.measure_icon_text(&self.percent, percent_font_size);
-            let percent_x = layout.bar_x + layout.bar_width - width - padding * 2.0;
-            draw_centered(
-                frame,
-                &self.percent,
-                percent_x,
-                bar_y + height / 2.0,
-                percent_font_size,
-                color,
-            );
+            let percent_x = layout.bar_x + layout.bar_width - padding * 2.0;
+            let width = TextLine::on_bar(&self.percent, percent_font_size, color)
+                .with_align(Align::Right)
+                .draw_middle(frame, percent_x, bar_y + height / 2.0);
             // Reserved at full width, so the text beside it doesn't move as the number shrinks
             max_width -= width.max(frame.measure_icon_text("100.0%", percent_font_size)) + padding;
         }
 
         let mut draw_line = |text: &str, middle: f32, font_size: f32| {
-            let text = frame.truncate_to_width(text, max_width, font_size, true);
-            draw_centered(frame, &text, x, middle, font_size, color);
+            TextLine::on_bar(text, font_size, color)
+                .with_max_width(max_width)
+                .draw_middle(frame, x, middle);
         };
         let name_font_size = font_size * 0.79;
         if config.show_hp_value {
@@ -164,8 +160,9 @@ impl BossEntry<'_> {
                 width - padding * 2.0
             };
             let text = format!("{}% {}", percent as u32, label);
-            let text = frame.truncate_to_width(&text, max_width, font_size, true);
-            draw_centered(frame, &text, x + padding, middle, font_size, color);
+            TextLine::on_bar(&text, font_size, color)
+                .with_max_width(max_width)
+                .draw_middle(frame, x + padding, middle);
         }
 
         if let Some((name, role)) = target {
@@ -174,10 +171,13 @@ impl BossEntry<'_> {
                 Some(_) => name.to_string(),
                 None => format!("⌖ {name}"),
             };
-            let text = frame.truncate_to_width(&text, width * 0.4, font_size, true);
-            let text_x = x + width - frame.measure_icon_text(&text, font_size) - padding;
+            let text_right = x + width - padding;
+            let text_width = TextLine::on_bar(&text, font_size, color)
+                .with_align(Align::Right)
+                .with_max_width(width * 0.4)
+                .draw_middle(frame, text_right, middle);
             if let Some(icon) = icon {
-                let icon_x = text_x - icon_gap - icon_size;
+                let icon_x = text_right - text_width - icon_gap - icon_size;
                 frame.draw_image(
                     &icon.rgba,
                     icon.width,
@@ -188,7 +188,6 @@ impl BossEntry<'_> {
                     icon_size,
                 );
             }
-            draw_centered(frame, &text, text_x, middle, font_size, color);
         }
 
         if let Some(shield) = shield {
@@ -200,7 +199,7 @@ impl BossEntry<'_> {
                 let (icon_w, icon_h, rgba) = &**icon;
                 frame.draw_image(rgba, *icon_w, *icon_h, group_x, icon_y, icon_size, icon_size);
             }
-            draw_centered(frame, &shield.amount, group_x + icon_width, middle, font_size, color);
+            TextLine::on_bar(&shield.amount, font_size, color).draw_middle(frame, group_x + icon_width, middle);
         }
     }
 
@@ -237,9 +236,4 @@ impl BossEntry<'_> {
             }
         }
     }
-}
-
-/// Bold text vertically centered on `middle`
-fn draw_centered(frame: &mut OverlayFrame, text: &str, x: f32, middle: f32, font_size: f32, color: Color) {
-    frame.draw_text_with_glow(text, x, middle + font_size / 3.0, font_size, color, true, false);
 }

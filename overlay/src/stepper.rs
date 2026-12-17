@@ -1,7 +1,7 @@
 //! `[−] label [+]` controls drawn by `OverlayFrame` in move mode
 
 use crate::frame::OverlayFrame;
-use crate::widgets::colors;
+use crate::widgets::{Align, TextLine, TextLook, colors};
 use tiny_skia::Color;
 
 /// Gap between the panel edge and the buttons
@@ -17,8 +17,6 @@ const PANEL_BORDER: f32 = 2.0;
 /// − and + are drawn as bars, so they center exactly whatever the font
 const GLYPH_LENGTH: f32 = 8.0;
 const GLYPH_THICKNESS: f32 = 2.0;
-/// Baseline offset below center for label digits, half the cap height
-const CAP_OFFSET: f32 = FONT_SIZE * 0.35;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StepperId {
@@ -213,14 +211,9 @@ impl OverlayFrame {
                     );
                 }
             }
-            let (tw, _) = self.measure_text(&stepper.label, FONT_SIZE);
-            self.draw_text_glowed(
-                &stepper.label,
-                row.label_x + (row.label_width - tw) / 2.0,
-                row.minus.y + BUTTON / 2.0 + CAP_OFFSET,
-                FONT_SIZE,
-                text_color,
-            );
+            TextLine::new(&stepper.label, FONT_SIZE, text_color, TextLook::Glow)
+                .with_align(Align::Center)
+                .draw_middle(self, row.label_x + row.label_width / 2.0, row.minus.y + BUTTON / 2.0);
         }
     }
 }

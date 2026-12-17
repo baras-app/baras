@@ -4,7 +4,7 @@ use tiny_skia::Color;
 
 use super::layout::slot_radius;
 use super::{RaidFrame, RaidOverlay, RaidRegistryAction};
-use crate::widgets::colors;
+use crate::widgets::{Align, TextLine, TextLook, colors};
 
 /// One breath of an ambiguous frame's border.
 const AMBIGUOUS_PULSE_SECS: f32 = 1.2;
@@ -75,9 +75,9 @@ impl RaidOverlay {
         let mut y_cursor = y + w * 0.4;
         for letter in letters {
             y_cursor += row;
-            let text_x = x + (w - self.frame.measure_text(letter, font_size).0) / 2.0;
-            self.frame
-                .draw_text_glowed(letter, text_x, y_cursor - row * 0.2, font_size, color);
+            TextLine::new(letter, font_size, color, TextLook::Glow)
+                .with_align(Align::Center)
+                .draw(&mut self.frame, x + w / 2.0, y_cursor - row * 0.2);
         }
     }
 
@@ -140,13 +140,15 @@ impl RaidOverlay {
         let (x, y, size) = self.clear_button_rect(raid_frame.slot);
         self.frame
             .fill_rounded_rect(x, y, size, size, 2.0, colors::raid_clear_button());
-        self.frame
-            .draw_text_glowed("x", x + size * 0.3, y + size * 0.75, size * 0.7, colors::white());
+        TextLine::new("x", size * 0.7, colors::white(), TextLook::Glow)
+            .with_align(Align::Center)
+            .draw(&mut self.frame, x + size / 2.0, y + size * 0.75);
     }
 
     fn draw_right_aligned(&mut self, text: &str, right: f32, baseline: f32, font_size: f32, color: Color) {
-        let x = right - self.frame.measure_text(text, font_size).0;
-        self.frame.draw_text_glowed(text, x, baseline, font_size, color);
+        TextLine::new(text, font_size, color, TextLook::Glow)
+            .with_align(Align::Right)
+            .draw(&mut self.frame, right, baseline);
     }
 
     /// Handle a click in rearrange mode

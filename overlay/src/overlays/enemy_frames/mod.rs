@@ -21,7 +21,7 @@ use crate::class_icons::get_discipline_icon;
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
-use crate::widgets::{ProgressBar, colors};
+use crate::widgets::{Align, ProgressBar, TextLine, TextLook, colors};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout Constants
@@ -184,8 +184,8 @@ impl Cell {
 
         if self.show_target {
             let target_height = height - self.name_height - self.bar_height;
-            let baseline = bar_y + self.bar_height + target_height * 0.78;
-            self.draw_target(frame, enemy, x + inset, baseline);
+            let middle = bar_y + self.bar_height + target_height / 2.0;
+            self.draw_target(frame, enemy, x + inset, middle);
         }
 
         // Gone from the log: dim the whole cell so the live enemies stand out
@@ -197,13 +197,14 @@ impl Cell {
     /// Discipline icon and name, with the seconds since last seen on the right
     fn draw_name(&self, frame: &mut OverlayFrame, enemy: &EnemyFrame, x: f32, y: f32) {
         let font_size = self.name_font_size;
-        let baseline = y + self.name_height * 0.82;
+        let middle = y + self.name_height / 2.0;
         let mut right = x + self.width - self.inset * 2.0;
         if let Some(secs) = enemy.stale_secs {
             let text = format!("{secs}s");
-            let text_x = right - frame.measure_text(&text, font_size).0;
-            frame.draw_text_styled(&text, text_x, baseline, font_size, colors::label_dim(), false, false);
-            right = text_x - self.inset;
+            right -= TextLine::new(&text, font_size, colors::label_dim(), TextLook::Plain)
+                .with_align(Align::Right)
+                .draw_middle(frame, right, middle);
+            right -= self.inset;
         }
 
         let mut x_cursor = x;
@@ -217,11 +218,12 @@ impl Cell {
         } else {
             frame.text_color()
         };
-        let name = frame.truncate_to_width(&enemy.name, (right - x_cursor).max(0.0), font_size, false);
-        frame.draw_text_styled(&name, x_cursor, baseline, font_size, color, false, false);
+        TextLine::new(&enemy.name, font_size, color, TextLook::Plain)
+            .with_max_width(right - x_cursor)
+            .draw_middle(frame, x_cursor, middle);
     }
 
-    fn draw_target(&self, frame: &mut OverlayFrame, enemy: &EnemyFrame, x: f32, baseline: f32) {
+    fn draw_target(&self, frame: &mut OverlayFrame, enemy: &EnemyFrame, x: f32, middle: f32) {
         let (target, color) = match enemy.target_name.as_deref() {
             _ if enemy.is_dead => return,
             _ if enemy.targeting_you => ("YOU", colors::alert_red()),
@@ -229,10 +231,10 @@ impl Cell {
             None => return,
         };
         let font_size = self.name_font_size * 0.85;
-        let bold = enemy.targeting_you;
-        let max_width = self.width - self.inset * 2.0;
-        let text = frame.truncate_to_width(&format!("→ {target}"), max_width, font_size, bold);
-        frame.draw_text_styled(&text, x, baseline, font_size, color, bold, false);
+        TextLine::new(&format!("→ {target}"), font_size, color, TextLook::Plain)
+            .with_bold(enemy.targeting_you)
+            .with_max_width(self.width - self.inset * 2.0)
+            .draw_middle(frame, x, middle);
     }
 }
 

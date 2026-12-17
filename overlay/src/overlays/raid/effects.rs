@@ -4,7 +4,7 @@ use tiny_skia::Color;
 
 use super::{RaidEffect, RaidFrame, RaidOverlay};
 use crate::class_icons::{get_role_icon, get_white_class_icon};
-use crate::widgets::{colors, draw_icon_veil, draw_icon_wipe};
+use crate::widgets::{Align, TextLine, TextLook, colors, draw_icon_veil, draw_icon_wipe};
 
 /// Effect size bounds (in pixels before scaling)
 const EFFECT_SIZE_MIN: f32 = 8.0;
@@ -95,10 +95,11 @@ impl RaidOverlay {
         if effect.charges > 1 || (effect.show_single_stack && effect.charges >= 1) {
             let count = effect.charges.to_string();
             let font_size = (size * 0.7).max(8.0);
-            let text_x = x + (size - self.frame.measure_icon_text(&count, font_size)) / 2.0;
             // Thin outline, no plate: the squares are small and the frames already busy
-            self.frame
-                .draw_icon_text_thin(&count, text_x, y + size * 0.78, font_size, colors::white());
+            TextLine::new(&count, font_size, colors::white(), TextLook::HeavyThin)
+                .with_bold(true)
+                .with_align(Align::Center)
+                .draw_middle(&mut self.frame, x + size / 2.0, y + size / 2.0);
         }
     }
 

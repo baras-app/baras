@@ -4,7 +4,7 @@ use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
 use crate::name_cover::{self, NameAlias, NameCover};
-use crate::widgets::colors;
+use crate::widgets::{Align, TextLine, colors};
 
 /// Opacity of a timer's shaded "could land now" zone
 const WINDOW_ALPHA: f32 = 0.35;
@@ -416,7 +416,7 @@ impl ProgressBar {
         // Use smaller font for 3-column layout to fit everything
         let effective_font_size = if is_three_col { font_size * 0.85 } else { font_size };
 
-        let text_y = y + height / 2.0 + effective_font_size / 3.0;
+        let middle = y + height / 2.0;
 
         // Calculate column widths for proper layout
         // 3-column: name gets ~45%, center gets ~27%, right gets ~28%
@@ -447,10 +447,6 @@ impl ProgressBar {
             (name_w, x + name_w)
         } else {
             (width - text_padding * 2.0, x)
-        };
-
-        let draw_bar_text = |frame: &mut OverlayFrame, text: &str, tx: f32, ty: f32, text_color: Color| {
-            frame.draw_text_with_glow(text, tx, ty, effective_font_size, text_color, bold, false);
         };
 
         // Draw label on the left (truncated to fit, with optional offset for icon)
@@ -485,7 +481,9 @@ impl ProgressBar {
                 height,
             );
             if let Some((rect, bar_pixels)) = frame.window_mut().copy_region(region.0, region.1, region.2, region.3) {
-                draw_bar_text(frame, &alias_label, name_start, text_y, self.text_color);
+                TextLine::on_bar(&alias_label, effective_font_size, self.text_color)
+                    .with_bold(bold)
+                    .draw_middle(frame, name_start, middle);
                 if let Some((_, pixels)) = frame.window_mut().copy_region(region.0, region.1, region.2, region.3) {
                     frame.cover_name(NameCover {
                         rect,
@@ -496,34 +494,26 @@ impl ProgressBar {
                 frame.window_mut().write_region(rect, &bar_pixels);
             }
         }
-        draw_bar_text(frame, &display_label, label_start, text_y, self.text_color);
+        TextLine::on_bar(&display_label, effective_font_size, self.text_color)
+            .with_bold(bold)
+            .draw_middle(frame, label_start, middle);
 
         // Draw right text (rightmost position)
-        if let Some(ref right) = self.right_text {
-            let (text_width, _) = frame.measure_text_styled(right, effective_font_size, bold, false);
-            let right_x = x + width - text_width - 8.0 * frame.scale_factor();
-            draw_bar_text(
-                frame,
-                right,
-                right_x,
-                text_y,
-                self.right_text_color.unwrap_or(self.text_color),
-            );
+        if let Some(right) = &self.right_text {
+            let color = self.right_text_color.unwrap_or(self.text_color);
+            TextLine::on_bar(right, effective_font_size, color)
+                .with_bold(bold)
+                .with_align(Align::Right)
+                .draw_middle(frame, x + width - text_padding * 2.0, middle);
         }
 
-        // Draw center text
-        if let Some(ref center) = self.center_text {
-            if is_three_col {
-                // In 3-column mode, position center text right-aligned within its column
-                let (center_width, _) = frame.measure_text_styled(center, effective_font_size, bold, false);
-                let center_x = right_start - center_width - text_padding;
-                draw_bar_text(frame, center, center_x, text_y, self.text_color);
-            } else {
-                // In 2-column mode (center only), right-align it
-                let (center_width, _) = frame.measure_text_styled(center, effective_font_size, bold, false);
-                let center_pos = x + width - center_width - text_padding;
-                draw_bar_text(frame, center, center_pos, text_y, self.text_color);
-            }
+        // Draw center text, right-aligned within its column, or in the bar without a right text
+        if let Some(center) = &self.center_text {
+            let column_end = if is_three_col { right_start } else { x + width };
+            TextLine::on_bar(center, effective_font_size, self.text_color)
+                .with_bold(bold)
+                .with_align(Align::Right)
+                .draw_middle(frame, column_end - text_padding, middle);
         }
     }
 }
