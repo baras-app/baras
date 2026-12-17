@@ -57,22 +57,17 @@ unsafe impl<T> Send for SendPtr<T> {}
 #[cfg(target_os = "macos")]
 unsafe impl<T> Sync for SendPtr<T> {}
 
-use baras_core::context::{
-    AlertsOverlayConfig, BossHealthConfig, ChallengeOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig,
-    PersonalOverlayConfig, TimerOverlayConfig,
-};
+use baras_core::context::{OverlayPositionConfig, OverlaySettings};
 use baras_overlay::{
     AbilityCastOverlay, AlertsOverlay, BossHealthOverlay, BossPriorityOverlay, ChallengeOverlay, CombatTimeOverlay,
-    CooldownOverlay, DotTrackerOverlay, EffectsOverlay, MetricOverlay, NotesOverlay, OperationTimerOverlay, Overlay,
-    OverlayConfig, PersonalOverlay, PvpScorecardOverlay, RaidOverlay, RaidRegistryAction, TimerOverlay,
-};
-use baras_types::{
-    AbilityCastOverlayConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig,
-    EffectsConfig, NotesOverlayConfig, OperationTimerOverlayConfig, RaidOverlaySettings,
+    CooldownOverlay, DotTrackerOverlay, EffectsOverlay, EnemyFramesOverlay, MetricOverlay, NotesOverlay,
+    OperationTimerOverlay, Overlay, OverlayConfig, PersonalOverlay, PlatformError, PvpScorecardOverlay, RaidOverlay,
+    RaidRegistryAction, TimerOverlay,
 };
 
+use super::get_appearance_for_type;
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
-use baras_types::{MetricType, OverlayType};
+use baras_types::OverlayType;
 
 /// Locked redraw rate of the countdown overlays (`OverlayType::is_animated`),
 /// read by every overlay thread each loop; set from `AppConfig::overlay_fps`
@@ -573,7 +568,7 @@ where
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Factory Functions
+// Overlay Construction
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Window placement for an overlay. The position is relative to its monitor:
@@ -591,315 +586,130 @@ fn window_config(kind: OverlayType, position: &OverlayPositionConfig) -> Overlay
     }
 }
 
-/// Spawn an overlay that sends nothing back to the service
-fn spawn_simple<O: Overlay>(
+/// Start an overlay thread around the given constructor
+fn start<O: Overlay>(
     kind: OverlayType,
-    factory: impl FnOnce() -> Result<O, String> + Send + 'static,
+    registry_action_tx: Option<std::sync::mpsc::Sender<RaidRegistryAction>>,
+    create: impl FnOnce() -> Result<O, PlatformError> + Send + 'static,
 ) -> PendingOverlay {
-    spawn_overlay_with_factory(factory, kind, None)
+    let factory = move || create().map_err(|e| format!("Failed to create {} overlay: {e}", kind.label()));
+    spawn_overlay_with_factory(factory, kind, registry_action_tx)
 }
 
-/// Create and spawn a metric overlay
+/// Start the thread of the given overlay with its saved position and settings,
+/// without waiting for its window.
 ///
-/// Position is stored as relative to the saved monitor. On Wayland with layer-shell,
-/// positions are used directly as margins from the output's top-left corner.
-/// The target_monitor_id binds the surface to the correct output.
-///
-/// The overlay is created inside the spawned thread to ensure Windows HWND
-/// threading requirements are satisfied.
-pub fn create_metric_overlay(
-    overlay_type: MetricType,
-    position: OverlayPositionConfig,
-    appearance: OverlayAppearanceConfig,
-    show_empty_bars: bool,
-    stack_from_bottom: bool,
-    scaling_factor: f32,
-    icon_mode: ClassIconMode,
-    font_scale: f32,
-    dynamic_background: bool,
-    show_background_bar: bool,
-    gradient_intensity: f32,
-) -> PendingOverlay {
-    // Position is already relative to the monitor - pass directly
-    // On Wayland: used as layer-shell margins
-    // On Windows: will be converted to absolute using monitor position
-    let title = overlay_type.label().to_string();
-    let kind = OverlayType::Metric(overlay_type);
+/// The overlay is built inside that thread (see the threading notes above), so each
+/// arm moves the settings its constructor takes into a closure.
+pub fn spawn_overlay(kind: OverlayType, settings: &OverlaySettings) -> PendingOverlay {
+    let window = window_config(kind, &settings.get_position(kind.config_key()));
+    let title = kind.label();
 
-    // Create a factory closure that will be called inside the spawned thread
-    let config = window_config(kind, &position);
-    let factory = move || {
-        MetricOverlay::new(
-            config,
-            &title,
-            appearance,
-            show_empty_bars,
-            stack_from_bottom,
-            scaling_factor,
-            icon_mode,
-            font_scale,
-            dynamic_background,
-            show_background_bar,
-            gradient_intensity,
-        )
-        .map_err(|e| format!("Failed to create {} overlay: {}", title, e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the personal overlay
-///
-/// Position is stored as relative to the saved monitor. On Wayland with layer-shell,
-/// positions are used directly as margins from the output's top-left corner.
-/// The target_monitor_id binds the surface to the correct output.
-///
-/// The overlay is created inside the spawned thread to ensure Windows HWND
-/// threading requirements are satisfied.
-pub fn create_personal_overlay(
-    position: OverlayPositionConfig,
-    personal_config: PersonalOverlayConfig,
-) -> PendingOverlay {
-    // Position is already relative to the monitor - pass directly
-    let kind = OverlayType::Personal;
-
-    // Create a factory closure that will be called inside the spawned thread
-    let config = window_config(kind, &position);
-    let factory = move || {
-        PersonalOverlay::new(config, personal_config).map_err(|e| format!("Failed to create personal overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the raid frames overlay (starts with empty frames)
-///
-/// Returns an OverlayHandle with a registry_action_rx receiver for processing
-/// swap/clear actions from the overlay.
-pub fn create_raid_overlay(position: OverlayPositionConfig, raid_config: RaidOverlaySettings) -> PendingOverlay {
-    let kind = OverlayType::Raid;
-
-    // Create channel for registry actions (overlay → service)
-    let (registry_tx, registry_rx) = std::sync::mpsc::channel::<RaidRegistryAction>();
-
-    let config = OverlayConfig {
-        snap_to_grid: false,
-        ..window_config(kind, &position)
-    };
-    let factory =
-        move || RaidOverlay::new(config, raid_config).map_err(|e| format!("Failed to create raid overlay: {}", e));
-
-    let mut overlay = spawn_overlay_with_factory(factory, kind, Some(registry_tx));
-    overlay.handle.registry_action_rx = Some(registry_rx);
-    overlay
-}
-
-/// Create and spawn the boss health bar overlay
-pub fn create_boss_health_overlay(position: OverlayPositionConfig, boss_config: BossHealthConfig) -> PendingOverlay {
-    let kind = OverlayType::BossHealth;
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        BossHealthOverlay::new(config, boss_config).map_err(|e| format!("Failed to create boss health overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the Timers A countdown overlay
-pub fn create_timers_a_overlay(position: OverlayPositionConfig, timer_config: TimerOverlayConfig) -> PendingOverlay {
-    let kind = OverlayType::TimersA;
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        TimerOverlay::new(config, timer_config, "Timers A")
-            .map_err(|e| format!("Failed to create Timers A overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the Timers B countdown overlay
-pub fn create_timers_b_overlay(position: OverlayPositionConfig, timer_config: TimerOverlayConfig) -> PendingOverlay {
-    let kind = OverlayType::TimersB;
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        TimerOverlay::new(config, timer_config, "Timers B")
-            .map_err(|e| format!("Failed to create Timers B overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the challenges overlay
-pub fn create_challenges_overlay(
-    position: OverlayPositionConfig,
-    challenge_config: ChallengeOverlayConfig,
-) -> PendingOverlay {
-    let kind = OverlayType::Challenges;
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        ChallengeOverlay::new(config, challenge_config)
-            .map_err(|e| format!("Failed to create challenges overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the alerts overlay
-pub fn create_alerts_overlay(position: OverlayPositionConfig, alerts_config: AlertsOverlayConfig) -> PendingOverlay {
-    let kind = OverlayType::Alerts;
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        AlertsOverlay::new(config, alerts_config).map_err(|e| format!("Failed to create alerts overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn an Effects A/B/C overlay
-pub fn create_effects_overlay(
-    kind: OverlayType,
-    title: &'static str,
-    position: OverlayPositionConfig,
-    effects_config: EffectsConfig,
-) -> PendingOverlay {
-    let config = window_config(kind, &position);
-    let factory = move || {
-        EffectsOverlay::new(config, effects_config, title)
-            .map_err(|e| format!("Failed to create {} overlay: {}", title, e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn a cooldowns tracker overlay (A or B)
-pub fn create_cooldowns_overlay(
-    kind: OverlayType,
-    position: OverlayPositionConfig,
-    cooldowns_config: CooldownTrackerConfig,
-) -> PendingOverlay {
-    let config = window_config(kind, &position);
-    let factory = move || {
-        CooldownOverlay::new(config, cooldowns_config).map_err(|e| format!("Failed to create cooldowns overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the DOT tracker overlay
-pub fn create_dot_tracker_overlay(position: OverlayPositionConfig, dot_config: DotTrackerConfig) -> PendingOverlay {
-    let kind = OverlayType::DotTracker;
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        DotTrackerOverlay::new(config, dot_config).map_err(|e| format!("Failed to create DOT tracker overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the enemy HP frames overlay (PvP)
-pub fn create_enemy_frames_overlay(
-    position: OverlayPositionConfig,
-    ef_config: baras_types::EnemyFramesConfig,
-    class_colors: baras_types::ClassColorConfig,
-) -> PendingOverlay {
-    let kind = OverlayType::EnemyFrames;
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        baras_overlay::EnemyFramesOverlay::new(config, ef_config, class_colors)
-            .map_err(|e| format!("Failed to create enemy frames overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the notes overlay
-pub fn create_notes_overlay(position: OverlayPositionConfig, notes_config: NotesOverlayConfig) -> PendingOverlay {
-    let kind = OverlayType::Notes;
-
-    let config = window_config(kind, &position);
-    let factory =
-        move || NotesOverlay::new(config, notes_config).map_err(|e| format!("Failed to create notes overlay: {}", e));
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the ability cast overlay
-pub fn create_ability_cast_overlay(
-    position: OverlayPositionConfig,
-    ac_config: AbilityCastOverlayConfig,
-) -> PendingOverlay {
-    let kind = OverlayType::AbilityCast;
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        AbilityCastOverlay::new(config, ac_config).map_err(|e| format!("Failed to create ability cast overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the combat time overlay
-pub fn create_combat_time_overlay(
-    position: OverlayPositionConfig,
-    ct_config: CombatTimeOverlayConfig,
-) -> PendingOverlay {
-    let kind = OverlayType::CombatTime;
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        CombatTimeOverlay::new(config, ct_config).map_err(|e| format!("Failed to create combat time overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the PvP scorecard overlay
-pub fn create_pvp_scorecard_overlay(
-    position: OverlayPositionConfig,
-    cfg: &baras_types::PvpScorecardOverlayConfig,
-) -> PendingOverlay {
-    let kind = OverlayType::PvpScorecard;
-    let overlay_config = cfg.clone();
-    let config = window_config(kind, &position);
-    let factory = move || {
-        PvpScorecardOverlay::new(config, overlay_config)
-            .map_err(|e| format!("Failed to create PvP scorecard overlay: {}", e))
-    };
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the operation timer overlay
-pub fn create_operation_timer_overlay(
-    position: OverlayPositionConfig,
-    ot_config: OperationTimerOverlayConfig,
-) -> PendingOverlay {
-    let kind = OverlayType::OperationTimer;
-
-    let config = window_config(kind, &position);
-    let factory = move || {
-        OperationTimerOverlay::new(config, ot_config)
-            .map_err(|e| format!("Failed to create operation timer overlay: {}", e))
-    };
-
-    spawn_simple(kind, factory)
-}
-
-/// Create and spawn the boss priority overlay
-pub fn create_boss_priority_overlay(
-    position: OverlayPositionConfig,
-    bp_config: baras_types::BossPriorityOverlayConfig,
-) -> PendingOverlay {
-    let kind = OverlayType::BossPriority;
-    let config = window_config(kind, &position);
-    let factory = move || {
-        BossPriorityOverlay::new(config, bp_config).map_err(|e| format!("Failed to create boss priority overlay: {e}"))
-    };
-    spawn_simple(kind, factory)
+    match kind {
+        OverlayType::Metric(metric_type) => {
+            let appearance = get_appearance_for_type(settings, metric_type);
+            let m = settings.metric_options_for(&appearance.overrides);
+            start(kind, None, move || {
+                MetricOverlay::new(
+                    window,
+                    title,
+                    appearance,
+                    m.show_empty_bars,
+                    m.stack_from_bottom,
+                    m.scaling_factor,
+                    m.class_icon_mode,
+                    m.font_scale,
+                    m.dynamic_background,
+                    m.show_background_bar,
+                    m.gradient_intensity,
+                )
+            })
+        }
+        OverlayType::Personal => {
+            let config = settings.personal_overlay.clone();
+            start(kind, None, move || PersonalOverlay::new(window, config))
+        }
+        OverlayType::Raid => {
+            // Swap and clear actions go from the overlay to the service
+            let (registry_tx, registry_rx) = std::sync::mpsc::channel();
+            let window = OverlayConfig {
+                snap_to_grid: false,
+                ..window
+            };
+            let config = settings.raid_overlay.clone();
+            let mut overlay = start(kind, Some(registry_tx), move || RaidOverlay::new(window, config));
+            overlay.handle.registry_action_rx = Some(registry_rx);
+            overlay
+        }
+        OverlayType::BossHealth => {
+            let config = settings.boss_health.clone();
+            start(kind, None, move || BossHealthOverlay::new(window, config))
+        }
+        OverlayType::TimersA => {
+            let config = settings.timers_a_overlay.clone();
+            start(kind, None, move || TimerOverlay::new(window, config, title))
+        }
+        OverlayType::TimersB => {
+            let config = settings.timers_b_overlay.clone();
+            start(kind, None, move || TimerOverlay::new(window, config, title))
+        }
+        OverlayType::Challenges => {
+            let config = settings.challenge_overlay.clone();
+            start(kind, None, move || ChallengeOverlay::new(window, config))
+        }
+        OverlayType::Alerts => {
+            let config = settings.alerts_overlay.clone();
+            start(kind, None, move || AlertsOverlay::new(window, config))
+        }
+        OverlayType::EffectsA | OverlayType::EffectsB | OverlayType::EffectsC => {
+            let config = match kind {
+                OverlayType::EffectsA => settings.effects_a.clone(),
+                OverlayType::EffectsB => settings.effects_b.clone(),
+                _ => settings.effects_c.clone(),
+            };
+            start(kind, None, move || EffectsOverlay::new(window, config, title))
+        }
+        OverlayType::Cooldowns | OverlayType::CooldownsB => {
+            let config = match kind {
+                OverlayType::Cooldowns => settings.cooldown_tracker.clone(),
+                _ => settings.cooldown_tracker_b.clone(),
+            };
+            start(kind, None, move || CooldownOverlay::new(window, config))
+        }
+        OverlayType::DotTracker => {
+            let config = settings.dot_tracker.clone();
+            start(kind, None, move || DotTrackerOverlay::new(window, config))
+        }
+        OverlayType::Notes => {
+            let config = settings.notes_overlay.clone();
+            start(kind, None, move || NotesOverlay::new(window, config))
+        }
+        OverlayType::CombatTime => {
+            let config = settings.combat_time.clone();
+            start(kind, None, move || CombatTimeOverlay::new(window, config))
+        }
+        OverlayType::AbilityCast => {
+            let config = settings.ability_cast.clone();
+            start(kind, None, move || AbilityCastOverlay::new(window, config))
+        }
+        OverlayType::PvpScorecard => {
+            let config = settings.pvp_scorecard.clone();
+            start(kind, None, move || PvpScorecardOverlay::new(window, config))
+        }
+        OverlayType::BossPriority => {
+            let config = settings.boss_priority.clone();
+            start(kind, None, move || BossPriorityOverlay::new(window, config))
+        }
+        OverlayType::OperationTimer => {
+            let config = settings.operation_timer.clone();
+            start(kind, None, move || OperationTimerOverlay::new(window, config))
+        }
+        OverlayType::EnemyFrames => {
+            let config = settings.enemy_frames.clone();
+            let class_colors = settings.class_colors.clone();
+            start(kind, None, move || {
+                EnemyFramesOverlay::new(window, config, class_colors)
+            })
+        }
+    }
 }
