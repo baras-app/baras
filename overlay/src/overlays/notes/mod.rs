@@ -180,7 +180,7 @@ fn table_column_widths(frame: &mut OverlayFrame, lines: &[NotesLine], font_size:
 /// Draw spans left to right from `x`
 fn draw_spans(frame: &mut OverlayFrame, spans: &[TextSpan], mut x: f32, y: f32, size: f32, color: Color) {
     for span in spans.iter().filter(|s| !s.text.is_empty()) {
-        frame.draw_text_styled(&span.text, x, y, size, color, span.bold, span.italic);
+        frame.draw_text_with_glow(&span.text, x, y, size, color, span.bold, span.italic);
         x += frame.measure_text_styled(&span.text, size, span.bold, span.italic).0;
     }
 }
