@@ -148,10 +148,10 @@ fn draw_alert(frame: &mut OverlayFrame, config: &AlertsOverlayConfig, entry: &Al
 
     if icon.is_some() {
         let tile = IconTile {
-            border: IconBorder::Outline(opacity),
+            border: IconBorder::Outline,
             ..IconTile::plain(icon)
         };
-        tile.render(frame, x, y, icon_size);
+        frame.with_opacity(opacity, |frame| tile.render(frame, x, y, icon_size));
         x += icon_width;
     }
 

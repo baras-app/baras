@@ -142,6 +142,15 @@ impl OverlayFrame {
         color
     }
 
+    /// Draw shapes and images at `opacity` (0-1) on top of the content opacity.
+    /// Text keeps its own color's alpha
+    pub fn with_opacity(&mut self, opacity: f32, draw: impl FnOnce(&mut Self)) {
+        let content_opacity = self.style.content_opacity;
+        self.style.content_opacity = (f32::from(content_opacity) * opacity).round() as u8;
+        draw(self);
+        self.style.content_opacity = content_opacity;
+    }
+
     /// Set the overlay label (shown in move mode)
     pub fn set_label(&mut self, label: impl Into<String>) {
         self.label = Some(label.into());
@@ -570,11 +579,10 @@ impl OverlayFrame {
 
     /// Dark ring just outside an icon so it stands out on bright game scenes,
     /// matching the heavy text outline. Leaves room for the icon's own inner
-    /// border. `radius` is the icon's corner radius; `alpha` fades the ring (0-1)
-    pub fn stroke_icon_outline(&mut self, x: f32, y: f32, size: f32, radius: f32, alpha: f32) {
+    /// border. `radius` is the icon's corner radius
+    pub fn stroke_icon_outline(&mut self, x: f32, y: f32, size: f32, radius: f32) {
         let ring = (size / 16.0).max(1.0);
-        let mut color = colors::text_outline_heavy();
-        color.apply_opacity(alpha);
+        let color = colors::text_outline_heavy();
         let half = ring / 2.0;
         self.stroke_rounded_rect(x - half, y - half, size + ring, size + ring, radius + half, ring, color);
     }

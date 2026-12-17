@@ -27,8 +27,8 @@ pub struct IconTile<'a> {
 pub enum IconBorder {
     /// Nothing around the icon
     None,
-    /// Only the dark outline, at this opacity (0-1)
-    Outline(f32),
+    /// Only the dark outline
+    Outline,
     /// Outline and a border: white around a picture, the square's own color
     /// otherwise, so it stays recognizable under the wipe
     Auto,
@@ -80,19 +80,18 @@ impl<'a> IconTile<'a> {
         }
 
         draw_icon_wipe(frame, x, y, size, self.dimmed);
-        let (outline, border) = match self.border {
-            IconBorder::None => (None, None),
-            IconBorder::Outline(opacity) => (Some(opacity), None),
-            IconBorder::Auto if picture.is_some() => (Some(1.0), Some(colors::white())),
+        let border = match self.border {
+            IconBorder::None | IconBorder::Outline => None,
+            IconBorder::Auto if picture.is_some() => Some(colors::white()),
             IconBorder::Auto => {
                 let mut opaque = self.color;
                 opaque.set_alpha(1.0);
-                (Some(1.0), Some(opaque))
+                Some(opaque)
             }
-            IconBorder::Color(color) => (Some(1.0), Some(color)),
+            IconBorder::Color(color) => Some(color),
         };
-        if let Some(opacity) = outline {
-            frame.stroke_icon_outline(x, y, size, Self::RADIUS, opacity);
+        if !matches!(self.border, IconBorder::None) {
+            frame.stroke_icon_outline(x, y, size, Self::RADIUS);
         }
         if let Some(color) = border {
             frame.stroke_rounded_rect(x, y, size, size, Self::RADIUS, 1.0, color);
