@@ -71,9 +71,6 @@ pub struct DotTrackerData {
     pub targets: Vec<DotTarget>,
 }
 
-/// Base dimensions
-const BASE_WIDTH: f32 = 280.0;
-const BASE_HEIGHT: f32 = 200.0;
 const BASE_ROW_SPACING: f32 = 4.0;
 const BASE_ICON_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 10.0;
@@ -122,7 +119,7 @@ pub struct DotTrackerOverlay {
 impl DotTrackerOverlay {
     /// Create a new DOT tracker overlay
     pub fn new(window_config: OverlayConfig, config: DotTrackerConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("DOT Tracker");
 
         Ok(Self {

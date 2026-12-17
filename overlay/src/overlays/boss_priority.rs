@@ -61,8 +61,6 @@ pub struct BossPriorityData {
 // Layout
 // ─────────────────────────────────────────────────────────────────────────────
 
-const BASE_WIDTH: f32 = 240.0;
-const BASE_HEIGHT: f32 = 210.0;
 const BASE_CAST_HEIGHT: f32 = 22.0;
 const BASE_CAST_GAP: f32 = 6.0;
 const BASE_ROW_HEIGHT: f32 = 18.0;
@@ -89,7 +87,7 @@ pub struct BossPriorityOverlay {
 
 impl BossPriorityOverlay {
     pub fn new(window_config: OverlayConfig, config: BossPriorityOverlayConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Boss Priority");
         let mut overlay = Self {
             frame,

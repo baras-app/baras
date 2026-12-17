@@ -503,7 +503,7 @@ impl RaidOverlay {
     /// Create a new raid overlay
     pub fn new(window_config: OverlayConfig, config: RaidOverlaySettings) -> Result<Self, PlatformError> {
         let layout = RaidGridLayout::from_config(&config);
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::window_scaled(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Raid Frames");
 
         // Initialize empty frames for all slots

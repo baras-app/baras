@@ -146,11 +146,7 @@ impl MetricEntry {
     }
 }
 
-/// Base dimensions for scaling calculations
-const BASE_WIDTH: f32 = 280.0;
-const BASE_HEIGHT: f32 = 200.0;
-
-/// Base layout values (at BASE_WIDTH x BASE_HEIGHT)
+/// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 20.0;
 const BASE_BAR_SPACING: f32 = 4.0;
 const MIN_BAR_HEIGHT_ABSOLUTE: f32 = 16.0; // Absolute minimum bar height (not scaled)
@@ -206,7 +202,7 @@ impl MetricOverlay {
         show_background_bar: bool,
         gradient_intensity: f32,
     ) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(config)?;
         frame.set_label(title);
 
         Ok(Self {

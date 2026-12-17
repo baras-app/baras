@@ -41,8 +41,6 @@ pub struct AbilityCastData {
 // Layout Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-const BASE_WIDTH: f32 = 200.0;
-const BASE_HEIGHT: f32 = 240.0;
 const BASE_ROW_SPACING: f32 = 3.0;
 const BASE_ICON_GAP: f32 = 6.0;
 const BASE_FONT_SIZE: f32 = 12.0;
@@ -71,7 +69,7 @@ pub struct AbilityCastOverlay {
 
 impl AbilityCastOverlay {
     pub fn new(window_config: OverlayConfig, config: AbilityCastOverlayConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Abilities Cast");
 
         Ok(Self {

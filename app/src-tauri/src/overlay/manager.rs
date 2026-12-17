@@ -352,13 +352,13 @@ impl OverlayManager {
     // ─────────────────────────────────────────────────────────────────────────
 
     /// Scale, font and window style for an overlay, with its overrides applied.
-    pub fn frame_commands(kind: OverlayType, settings: &OverlaySettings) -> [OverlayCommand; 3] {
+    pub fn frame_commands(kind: OverlayType, settings: &OverlaySettings) -> impl Iterator<Item = OverlayCommand> {
         let key = kind.config_key();
-        [
-            OverlayCommand::SetScale(settings.list_scale(key)),
+        let scale = settings.list_scale(key).map(OverlayCommand::SetScale);
+        scale.into_iter().chain([
             OverlayCommand::SetFrameStyle(settings.frame_style_for(key)),
             OverlayCommand::SetFontFamily(settings.font_family_for(key).to_string()),
-        ]
+        ])
     }
 
     /// Create a config update for an overlay type.

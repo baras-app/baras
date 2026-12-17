@@ -116,9 +116,8 @@ pub struct PlayerContribution {
 // Layout Constants
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const BASE_WIDTH: f32 = 320.0;
-const BASE_HEIGHT: f32 = 400.0;
-
+/// Card area width at 100% scale that fonts are sized for; narrower cards shrink them
+const NATURAL_WIDTH: f32 = 320.0;
 const BASE_CARD_SPACING: f32 = 8.0;
 const BASE_BAR_HEIGHT: f32 = 18.0;
 const BASE_FONT_SIZE: f32 = 13.0;
@@ -145,7 +144,7 @@ pub struct ChallengeOverlay {
 
 impl ChallengeOverlay {
     pub fn new(overlay_config: OverlayConfig, config: ChallengeOverlayConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(overlay_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(overlay_config)?;
         frame.set_label("Challenges");
 
         Ok(Self {
@@ -273,7 +272,7 @@ impl ChallengeOverlay {
                     (width - padding * 2.0 - card_spacing * slots.saturating_sub(1) as f32) / slots as f32
                 }
             };
-            let natural_width = (self.frame.scaled(BASE_WIDTH) - padding * 2.0).max(1.0);
+            let natural_width = (self.frame.scaled(NATURAL_WIDTH) - padding * 2.0).max(1.0);
             let font_content_scale = content_scale.min((card_width / natural_width * 1.5).max(0.5));
 
             bar_height *= content_scale;
