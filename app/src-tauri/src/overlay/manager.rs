@@ -1142,5 +1142,10 @@ impl OverlayManager {
         service.set_overlay_active("cooldowns_b", false);
         service.set_overlay_active("dot_tracker", false);
         service.set_overlay_active("ability_cast", false);
+        // Not through set_overlay_active: dropping the models reloads the definitions, which resets a running pull
+        service
+            .shared
+            .boss_priority_overlay_active
+            .store(false, std::sync::atomic::Ordering::SeqCst);
     }
 }

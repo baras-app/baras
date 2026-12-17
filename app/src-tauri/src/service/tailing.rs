@@ -133,7 +133,7 @@ impl CombatService {
         // Before the initial parse: a fight in progress at open gets the chosen bars (re-applied after
         // the parse for a change made meanwhile)
         session.set_timer_display(self.shared.config.read().await.timer_display.clone());
-        session.set_boss_board(self.shared.boss_priority_overlay_active.load(Ordering::Relaxed));
+        session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
 
         // Set up sync definition loader for AreaEntered events (fixes race condition)
         let area_index = self.area_index.clone();
@@ -566,7 +566,7 @@ impl CombatService {
             session_guard.set_effect_alacrity(config.alacrity_percent);
             session_guard.set_effect_latency(config.latency_ms);
             session_guard.set_timer_display(config.timer_display.clone());
-            session_guard.set_boss_board(self.shared.boss_priority_overlay_active.load(Ordering::Relaxed));
+            session_guard.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
         }
 
         // Alerts at or before the file's last line at open (e.g. an encounter the
