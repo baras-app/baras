@@ -19,7 +19,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{clamp_font_scale, color_from_rgba};
-use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, draw_separator, lighten_color, stacked_height};
+use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, lighten_color, stacked_height};
 use baras_types::{ClassColorConfig, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricOptions, formatting};
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -320,47 +320,14 @@ impl ChallengeOverlay {
         }
     }
 
-    /// Challenge name with the duration on its right, underlined. The name is
-    /// cut to leave room for the duration
+    /// Challenge name with the duration on its right
     fn draw_title(&mut self, challenge: &ChallengeEntry, x: f32, y: f32, width: f32, sizes: &CardSizes) {
-        let color = self.frame.text_color();
-        let baseline = y + sizes.title_font_size;
-        // Smaller text is raised to look centered beside larger text
-        let raised = |font_size: f32| baseline - (sizes.title_font_size - font_size) * 0.3;
-
-        let mut max_width = width;
+        let mut header = Header::new(&challenge.name).with_color(self.frame.text_color());
         if self.appearance.show_duration {
-            let font_size = sizes.duration_font_size;
             let duration = format!("({})", formatting::format_duration_f32(challenge.duration_secs));
-            let (duration_width, _) = self.frame.measure_text(&duration, font_size);
-            let duration_x = x + width - duration_width;
-            self.frame
-                .draw_text_glowed(&duration, duration_x, raised(font_size), font_size, color);
-            max_width -= duration_width + 4.0 * sizes.scale;
+            header = header.with_right_text(duration, sizes.duration_font_size);
         }
-
-        let (title, font_size) = self.fit_title(&challenge.name, max_width, sizes.title_font_size);
-        self.frame
-            .draw_text_glowed(&title, x, raised(font_size), font_size, color);
-        draw_separator(&mut self.frame, x, baseline + sizes.spacing + 2.0, width, color);
-    }
-
-    /// Cut a title to `max_width`, shrinking the font down to ~70% when the
-    /// cut leaves too little of the name to read (very narrow cards)
-    fn fit_title(&mut self, title: &str, max_width: f32, font_size: f32) -> (String, f32) {
-        const MIN_CHARS: usize = 4;
-        const SHRINK_STEPS: usize = 6;
-        let max_width = max_width.max(0.0);
-        let mut size = font_size;
-        let mut fitted = self.frame.truncate_to_width(title, max_width, size, false);
-        for _ in 0..SHRINK_STEPS {
-            if fitted == title || fitted.chars().count() >= MIN_CHARS {
-                break;
-            }
-            size *= 0.95;
-            fitted = self.frame.truncate_to_width(title, max_width, size, false);
-        }
-        (fitted, size)
+        header.render(&mut self.frame, x, y, width, sizes.title_font_size, sizes.spacing);
     }
 }
 
