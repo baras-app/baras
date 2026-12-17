@@ -17,7 +17,9 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::{IconBarRow, IconCorner, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height};
+use crate::widgets::{
+    IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height,
+};
 
 const SPACING: f32 = 4.0;
 const BASE_FONT_SIZE: f32 = 10.0;
@@ -263,7 +265,11 @@ impl EffectsOverlay {
             color: color_from_rgba(if effect.inactive { INACTIVE_FILL } else { effect.color }),
             // The time elapsed
             dimmed: 1.0 - effect.progress(),
-            border: effect.inactive.then(|| color_from_rgba(INACTIVE_BORDER)),
+            border: if effect.inactive {
+                IconBorder::Color(color_from_rgba(INACTIVE_BORDER))
+            } else {
+                IconBorder::Auto
+            },
             center,
             badges: &badges,
         };

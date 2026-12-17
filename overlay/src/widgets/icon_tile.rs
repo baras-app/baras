@@ -18,12 +18,23 @@ pub struct IconTile<'a> {
     pub color: Color,
     /// Share of the icon the wipe dims, from the top (0 = clear)
     pub dimmed: f32,
-    /// None: white around a picture, the square's own color otherwise, so it
-    /// stays recognizable under the wipe
-    pub border: Option<Color>,
+    pub border: IconBorder,
     /// Centered text (countdown, big stack count)
     pub center: Option<IconText<'a>>,
     pub badges: &'a [(IconCorner, IconText<'a>)],
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum IconBorder {
+    /// Nothing around the icon
+    None,
+    /// Only the dark outline, at this opacity (0-1)
+    Outline(f32),
+    /// Outline and a border: white around a picture, the square's own color
+    /// otherwise, so it stays recognizable under the wipe
+    Auto,
+    /// Outline and a border in this color
+    Color(Color),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -40,8 +51,21 @@ pub enum IconCorner {
     BottomRight,
 }
 
-impl IconTile<'_> {
+impl<'a> IconTile<'a> {
     pub const RADIUS: f32 = 3.0;
+
+    /// Only the picture, or a neutral square without one
+    pub fn plain(icon: Option<(u64, &'a Arc<IconRgba>)>) -> Self {
+        Self {
+            icon,
+            gray: false,
+            color: colors::effect_icon_bg(),
+            dimmed: 0.0,
+            border: IconBorder::None,
+            center: None,
+            badges: &[],
+        }
+    }
 
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, size: f32) {
         let px = size.round() as u32;
@@ -54,16 +78,23 @@ impl IconTile<'_> {
         }
 
         draw_icon_wipe(frame, x, y, size, self.dimmed);
-        let border = self.border.unwrap_or_else(|| match picture {
-            Some(_) => colors::white(),
-            None => {
+        let (outline, border) = match self.border {
+            IconBorder::None => (None, None),
+            IconBorder::Outline(opacity) => (Some(opacity), None),
+            IconBorder::Auto if picture.is_some() => (Some(1.0), Some(colors::white())),
+            IconBorder::Auto => {
                 let mut opaque = self.color;
                 opaque.set_alpha(1.0);
-                opaque
+                (Some(1.0), Some(opaque))
             }
-        });
-        frame.stroke_icon_outline(x, y, size, Self::RADIUS, 1.0);
-        frame.stroke_rounded_rect(x, y, size, size, Self::RADIUS, 1.0, border);
+            IconBorder::Color(color) => (Some(1.0), Some(color)),
+        };
+        if let Some(opacity) = outline {
+            frame.stroke_icon_outline(x, y, size, Self::RADIUS, opacity);
+        }
+        if let Some(color) = border {
+            frame.stroke_rounded_rect(x, y, size, size, Self::RADIUS, 1.0, color);
+        }
 
         if let Some(IconText { text, font_size, color }) = self.center {
             let text_x = x + (size - frame.measure_icon_text(text, font_size)) / 2.0;

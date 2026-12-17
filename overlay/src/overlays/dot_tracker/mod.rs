@@ -17,7 +17,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::{IconBarRow, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height};
+use crate::widgets::{IconBarRow, IconBorder, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height};
 
 const TITLE: &str = "DOT Tracker";
 const SPACING: f32 = 4.0;
@@ -220,7 +220,7 @@ impl DotTrackerOverlay {
                 color: color_from_rgba(dot.color),
                 // The time elapsed
                 dimmed: 1.0 - dot.progress(),
-                border: None,
+                border: IconBorder::Auto,
                 center: self.config.show_countdown.then(|| IconText {
                     text: &time,
                     font_size,
