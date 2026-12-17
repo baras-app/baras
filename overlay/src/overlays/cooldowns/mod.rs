@@ -16,7 +16,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::{Header, IconBarRow, ProgressBar, ReadyPulses, colors, draw_icon_wipe, lighten_color};
+use crate::widgets::{Header, IconBarRow, IconTile, ProgressBar, ReadyPulses, colors, lighten_color};
 
 const BASE_ROW_SPACING: f32 = 2.0;
 /// A cooldown last seen this close to done that then disappears is treated as
@@ -307,53 +307,27 @@ impl CooldownOverlay {
 
         let mut y = rows_start_y;
 
-        let icon_size_u32 = icon_size.round() as u32;
-
         for entry in self.data.entries.iter().take(max_display) {
             let x = padding;
 
-            let icon = entry
-                .show_icon
-                .then(|| scaled_icon(entry.icon_ability_id, icon_size_u32, entry.icon.as_ref(), false))
-                .flatten();
-            if let Some(icon) = icon {
-                self.frame
-                    .draw_image(&icon, icon_size_u32, icon_size_u32, x, y, icon_size, icon_size);
-            } else {
-                let bg_color = color_from_rgba(entry.color);
-                self.frame.fill_rounded_rect(x, y, icon_size, icon_size, 3.0, bg_color);
-            }
-
-            // Dimmed part is the cooldown left (progress: 0 = just used, 1 = ready)
-            draw_icon_wipe(&mut self.frame, x, y, icon_size, 1.0 - entry.progress());
-
-            // Border - use light-blue when in "ready" state
-            let border_color = if entry.is_in_ready_state {
-                colors::cooldown_ready() // Light-blue when in ready state
-            } else {
-                colors::white()
+            // Shown above 1, or at 1 for an ability with several charges
+            let charges =
+                (entry.charges > 1 || (entry.max_charges > 1 && entry.charges > 0)).then(|| entry.charges.to_string());
+            let tile = IconTile {
+                icon: entry
+                    .icon
+                    .as_ref()
+                    .filter(|_| entry.show_icon)
+                    .map(|icon| (entry.icon_ability_id, icon)),
+                color: color_from_rgba(entry.color),
+                // The cooldown left
+                dimmed: 1.0 - entry.progress(),
+                border: entry.time_color(colors::white()),
+                count: charges.as_deref().map(|text| (text, font_size)),
             };
-            self.frame.stroke_icon_outline(x, y, icon_size, 3.0, 1.0);
-            self.frame
-                .stroke_rounded_rect(x, y, icon_size, icon_size, 3.0, 1.0, border_color);
+            tile.render(&mut self.frame, x, y, icon_size);
             self.ready_pulses
-                .draw(&mut self.frame, entry.key(), x, y, icon_size, 3.0);
-
-            // Charge count in corner (if > 1 or showing max charges)
-            if entry.charges > 1 || (entry.max_charges > 1 && entry.charges > 0) {
-                let charge_text = format!("{}", entry.charges);
-                let charge_font_size = font_size * 1.0;
-                let charge_x = x + icon_size - self.frame.measure_icon_text(&charge_text, charge_font_size) - 2.0;
-                let charge_y = y + charge_font_size + 2.0;
-
-                self.frame.draw_icon_badge(
-                    &charge_text,
-                    charge_x,
-                    charge_y,
-                    charge_font_size,
-                    colors::icon_countdown(),
-                );
-            }
+                .draw(&mut self.frame, entry.key(), x, y, icon_size, IconTile::RADIUS);
 
             // Ability name and countdown text
             let text_x = x + icon_size + padding;
