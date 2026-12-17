@@ -6,6 +6,7 @@ use baras_core::OverlayHealthEntry;
 use baras_types::formatting;
 
 use crate::icons::IconData;
+use crate::utils::share_of;
 
 /// A single effect icon to render beneath a boss HP bar.
 #[derive(Debug, Clone)]
@@ -22,11 +23,7 @@ pub struct BossEffectIcon {
 
 impl BossEffectIcon {
     pub fn progress(&self) -> f32 {
-        if self.total_secs > 0.0 {
-            (self.remaining_secs / self.total_secs).clamp(0.0, 1.0)
-        } else {
-            1.0
-        }
+        share_of(self.remaining_secs, self.total_secs).unwrap_or(1.0)
     }
 
     pub fn format_time(&self, european: bool) -> String {

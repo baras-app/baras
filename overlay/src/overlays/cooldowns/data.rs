@@ -2,6 +2,7 @@
 
 use crate::icons::IconData;
 use crate::overlays::entity_label;
+use crate::utils::share_of;
 use crate::widgets::colors;
 
 /// A single cooldown entry for display
@@ -70,11 +71,7 @@ impl CooldownEntry {
 
     /// Progress as 0.0 (just started) to 1.0 (ready)
     pub fn progress(&self) -> f32 {
-        if self.total_secs <= 0.0 {
-            return 1.0;
-        }
-        let elapsed = self.total_secs - self.remaining_secs;
-        (elapsed / self.total_secs).clamp(0.0, 1.0)
+        share_of(self.total_secs - self.remaining_secs, self.total_secs).unwrap_or(1.0)
     }
 
     /// Format remaining time

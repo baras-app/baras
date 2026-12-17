@@ -1,6 +1,7 @@
 //! What the service sends to the timer overlay
 
 use crate::icons::IconData;
+use crate::utils::share_of;
 
 /// A single timer entry for display
 #[derive(Debug, Clone)]
@@ -33,10 +34,7 @@ pub struct TimerEntry {
 impl TimerEntry {
     /// Progress as 0.0 (expired) to 1.0 (full)
     pub fn progress(&self) -> f32 {
-        if self.total_secs <= 0.0 {
-            return 0.0;
-        }
-        (self.remaining_secs / self.total_secs).clamp(0.0, 1.0)
+        self.share(self.remaining_secs)
     }
 
     /// A bar with a window counts to an approximate time: its countdown reads "~"
@@ -55,10 +53,7 @@ impl TimerEntry {
     }
 
     fn share(&self, secs: f32) -> f32 {
-        if self.total_secs <= 0.0 {
-            return 0.0;
-        }
-        (secs / self.total_secs).clamp(0.0, 1.0)
+        share_of(secs, self.total_secs).unwrap_or(0.0)
     }
 
     /// Format remaining time as MM:SS or S.s

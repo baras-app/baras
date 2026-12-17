@@ -2,6 +2,7 @@
 
 use crate::icons::IconData;
 use crate::overlays::entity_label;
+use crate::utils::share_of;
 
 /// A single effect entry for display
 #[derive(Debug, Clone)]
@@ -66,10 +67,7 @@ impl EffectEntry {
 
     /// Progress as 0.0 (expired) to 1.0 (full)
     pub fn progress(&self) -> f32 {
-        if self.total_secs <= 0.0 {
-            return 1.0;
-        }
-        (self.remaining_secs / self.total_secs).clamp(0.0, 1.0)
+        share_of(self.remaining_secs, self.total_secs).unwrap_or(1.0)
     }
 
     /// Format remaining time

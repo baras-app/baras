@@ -18,7 +18,7 @@ use samples::sample;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::color_from_rgba;
+use crate::utils::{color_from_rgba, share_of};
 use crate::widgets::{Align, IconTile, ProgressBar, TextLine, colors, stacked_height, tile_icon};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -280,11 +280,7 @@ fn draw_row(
     let (progress, text_color, status) = match row.ready_in {
         None => (0.0, colors::label_dim(), String::new()),
         Some(secs) => {
-            let progress = if row.cooldown_secs > 0.0 {
-                1.0 - (secs / row.cooldown_secs).clamp(0.0, 1.0)
-            } else {
-                1.0
-            };
+            let progress = share_of(row.cooldown_secs - secs, row.cooldown_secs).unwrap_or(1.0);
             let status = if secs <= 0.0 {
                 "Ready".to_string()
             } else {

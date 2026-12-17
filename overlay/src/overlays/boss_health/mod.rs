@@ -19,6 +19,7 @@ use samples::sample_entries;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
+use crate::utils::share_of;
 use crate::widgets::stacked_height;
 
 /// Boss health bar overlay
@@ -103,11 +104,7 @@ fn live_entries(data: &BossHealthData, european: bool) -> Vec<BossEntry<'_>> {
             percent: formatting::format_pct(entry.percent() as f64, european),
             marker: next_marker(entry),
             shield: entry.active_shields.first().map(|shield| Shield {
-                progress: if shield.total > 0 {
-                    (shield.remaining as f32 / shield.total as f32).clamp(0.0, 1.0)
-                } else {
-                    0.0
-                },
+                progress: share_of(shield.remaining as f32, shield.total as f32).unwrap_or(0.0),
                 amount: formatting::format_compact(shield.remaining, european),
                 icon: shield
                     .icon_ability_id
