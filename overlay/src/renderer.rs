@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use crate::outlined_text::{Outline, OutlinedText};
 use cosmic_text::{
     Attrs, Buffer, Family, FeatureTag, FontFeatures, FontSystem, LayoutGlyph, Metrics, Shaping, Style, SwashCache,
     Weight,
@@ -97,6 +98,8 @@ struct CachedText {
     height: f32,
     /// LRU tracking: incremented on each access
     last_used: u64,
+    /// This text as drawn with an outline, one per outline and subpixel position used
+    outlined: Vec<((Outline, u8), OutlinedText)>,
 }
 
 /// Style half of the text cache key: (font size rounded to tenths, is_bold, is_italic).
@@ -269,6 +272,7 @@ impl Renderer {
             width,
             height,
             last_used: current_access,
+            outlined: Vec::new(),
         };
 
         // Store in cache (only allocate String here on miss)
@@ -613,6 +617,47 @@ impl Renderer {
         }
     }
 
+    /// Draw text over its dark outline, which fades with the text. The finished
+    /// pixels are cached: drawing the outline takes 8 copies of the text per ring
+    pub fn draw_text_outlined(
+        &mut self,
+        buffer: &mut [u8],
+        buf_width: u32,
+        buf_height: u32,
+        text: &str,
+        x: f32,
+        y: f32,
+        font_size: f32,
+        color: Color,
+        bold: bool,
+        italic: bool,
+        outline: Outline,
+    ) {
+        let _ = self.ensure_cached_styled(text, font_size, bold, italic);
+        let Some(cached) = self
+            .text_cache
+            .get_mut(&style_key(font_size, bold, italic))
+            .and_then(|texts| texts.get_mut(text))
+        else {
+            return;
+        };
+
+        // Glyphs are drawn at whole pixels vertically and quarter pixels horizontally
+        let quarters = (x * 4.0).round() as i32;
+        let key = (outline, quarters.rem_euclid(4) as u8);
+        let index = cached.outlined.iter().position(|(k, _)| *k == key).unwrap_or_else(|| {
+            let offset = f32::from(key.1) / 4.0;
+            let (fonts, images) = (&mut self.font_system, &mut self.swash_cache);
+            let drawn = OutlinedText::new(&cached.glyphs, offset, outline, fonts, images);
+            cached.outlined.push((key, drawn));
+            cached.outlined.len() - 1
+        });
+        let position = (quarters.div_euclid(4), y as i32);
+        cached.outlined[index]
+            .1
+            .draw(buffer, (buf_width, buf_height), position, color);
+    }
+
     /// Measure text dimensions (uses shaping cache, no glyph clone)
     pub fn measure_text(&mut self, text: &str, font_size: f32) -> (f32, f32) {
         self.ensure_cached(text, font_size)
@@ -719,12 +764,12 @@ fn create_corner_rounded_rect_path(x: f32, y: f32, w: f32, h: f32, radii: Corner
 }
 
 /// `a * b` where 255 stands for 1
-fn mul_255(a: u8, b: u8) -> u8 {
+pub(crate) fn mul_255(a: u8, b: u8) -> u8 {
     (u16::from(a) * u16::from(b) / 255) as u8
 }
 
 /// Blend a color onto a premultiplied pixel
-fn blend(pixel: &mut [u8; 4], [r, g, b]: [u8; 3], alpha: u8) {
+pub(crate) fn blend(pixel: &mut [u8; 4], [r, g, b]: [u8; 3], alpha: u8) {
     if alpha == 0 {
         return;
     }
@@ -736,7 +781,7 @@ fn blend(pixel: &mut [u8; 4], [r, g, b]: [u8; 3], alpha: u8) {
 
 /// Visit the visible part of a `(x, y, width, height)` box row by row: the window's
 /// pixels, the row and the first column, both counted from the box's corner
-fn for_each_row(
+pub(crate) fn for_each_row(
     buffer: &mut [u8],
     (window_width, window_height): (u32, u32),
     (x, y, width, height): (i32, i32, u32, u32),

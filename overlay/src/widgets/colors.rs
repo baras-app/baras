@@ -256,17 +256,16 @@ pub fn effect_bar_border() -> Color {
     Color::from_rgba8(60, 60, 60, 255)
 }
 
-/// Text shadow for icons
-#[inline]
-pub fn text_shadow() -> Color {
-    Color::from_rgba8(0, 0, 0, 160)
-}
+/// Soft black outline of text on bars and backgrounds
+pub const TEXT_SHADOW_ALPHA: u8 = 160;
 
-/// Heavy outline for text with no solid backing: over icons, or floating over
+/// Heavy black outline for text with no solid backing: over icons, or floating over
 /// the game (alerts, timers, labels beside icons)
+pub const HEAVY_OUTLINE_ALPHA: u8 = 235;
+
 #[inline]
 pub fn text_outline_heavy() -> Color {
-    Color::from_rgba8(0, 0, 0, 235)
+    Color::from_rgba8(0, 0, 0, HEAVY_OUTLINE_ALPHA)
 }
 
 /// Plate behind corner counts on icons (stacks, charges, budgets)

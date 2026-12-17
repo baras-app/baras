@@ -4,6 +4,7 @@
 //! with a high-level rendering API.
 #![allow(clippy::too_many_arguments)]
 
+use crate::outlined_text::Outline;
 use crate::platform::{MonitorInfo, NativeOverlay, OverlayConfig, OverlayPlatform, PlatformError, snap};
 use crate::renderer::{CornerRadii, Renderer};
 use tiny_skia::Color;
@@ -271,6 +272,27 @@ impl OverlayWindow {
         if let Some(buffer) = self.platform.pixel_buffer() {
             self.renderer
                 .draw_text_styled(buffer, width, height, text, x, y, font_size, color, bold, italic);
+        }
+    }
+
+    /// Draw text over its dark outline
+    pub fn draw_text_outlined(
+        &mut self,
+        text: &str,
+        x: f32,
+        y: f32,
+        font_size: f32,
+        color: Color,
+        bold: bool,
+        italic: bool,
+        outline: Outline,
+    ) {
+        let width = self.platform.width();
+        let height = self.platform.height();
+        if let Some(buffer) = self.platform.pixel_buffer() {
+            self.renderer.draw_text_outlined(
+                buffer, width, height, text, x, y, font_size, color, bold, italic, outline,
+            );
         }
     }
 
