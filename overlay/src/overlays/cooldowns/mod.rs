@@ -15,8 +15,8 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{Header, IconBarRow, ProgressBar, ReadyPulses, RowIcon, colors, draw_icon_wipe, lighten_color};
+use crate::utils::{color_from_rgba, scaled_icon};
+use crate::widgets::{Header, IconBarRow, ProgressBar, ReadyPulses, colors, draw_icon_wipe, lighten_color};
 
 const BASE_ROW_SPACING: f32 = 2.0;
 /// A cooldown last seen this close to done that then disappears is treated as
@@ -75,30 +75,8 @@ impl CooldownOverlay {
         self.last_rendered_bar.clear();
     }
 
-    /// Icon pixel size to cache: the drawn size in bar layout, else the configured icon size
-    fn bar_or_icon_size(&self, bar_layout: bool) -> u32 {
-        let icon = self.frame.scaled(self.config.icon_size as f32).round();
-        if bar_layout {
-            // Bar layout: icon fills the full bar height
-            (icon + 4.0 * self.frame.scale_factor()).round() as u32
-        } else {
-            icon as u32
-        }
-    }
-
-    /// Update the data and pre-cache icons
+    /// Update the data
     pub fn set_data(&mut self, mut data: CooldownData) {
-        let icon_size = self.bar_or_icon_size(self.config.layout_bar);
-
-        // Pre-cache icons at display size in the process-wide shared cache
-        let cache = shared_scaled_icons();
-        for entry in &data.entries {
-            if let Some(ref icon_arc) = entry.icon {
-                let (src_w, src_h, ref src_data) = **icon_arc;
-                let _ = cache.get_or_scale(entry.icon_ability_id, icon_size, src_data, src_w, src_h);
-            }
-        }
-
         if crate::animation::is_enabled() {
             self.track_ready(&mut data);
         }
@@ -329,33 +307,19 @@ impl CooldownOverlay {
 
         let mut y = rows_start_y;
 
-        // Must match the rounding in bar_or_icon_size() or the cache misses
         let icon_size_u32 = icon_size.round() as u32;
 
         for entry in self.data.entries.iter().take(max_display) {
             let x = padding;
 
-            // Draw icon from cache or colored square fallback
-            // Only show icon if show_icon is true
-            let has_icon = if entry.show_icon {
-                if let Some(scaled_icon) = shared_scaled_icons().get(entry.icon_ability_id, icon_size_u32) {
-                    self.frame
-                        .draw_image(&scaled_icon, icon_size_u32, icon_size_u32, x, y, icon_size, icon_size);
-                    true
-                } else if let Some(ref icon_arc) = entry.icon {
-                    // Fallback if cache miss
-                    let (img_w, img_h, ref rgba) = **icon_arc;
-                    self.frame.draw_image(rgba, img_w, img_h, x, y, icon_size, icon_size);
-                    true
-                } else {
-                    false
-                }
+            let icon = entry
+                .show_icon
+                .then(|| scaled_icon(entry.icon_ability_id, icon_size_u32, entry.icon.as_ref(), false))
+                .flatten();
+            if let Some(icon) = icon {
+                self.frame
+                    .draw_image(&icon, icon_size_u32, icon_size_u32, x, y, icon_size, icon_size);
             } else {
-                false
-            };
-
-            if !has_icon {
-                // Fallback: colored square
                 let bg_color = color_from_rgba(entry.color);
                 self.frame.fill_rounded_rect(x, y, icon_size, icon_size, 3.0, bg_color);
             }
@@ -592,11 +556,9 @@ impl CooldownOverlay {
                 .with_gradient(self.config.bar_gradient)
                 .with_text_glow();
 
-            let icon = if has_icon {
-                RowIcon::lookup(entry.icon_ability_id, row.icon_px(), entry.icon.as_deref())
-            } else {
-                RowIcon::None
-            };
+            let icon = has_icon
+                .then(|| scaled_icon(entry.icon_ability_id, row.icon_px(), entry.icon.as_ref(), false))
+                .flatten();
             row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
 
             // Outline drawn before the ready-state border so the ready highlight wins

@@ -16,8 +16,8 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{IconBarRow, ProgressBar, ReadyPulses, RowIcon, colors, darken_color, lighten_color};
+use crate::utils::{color_from_rgba, scaled_icon};
+use crate::widgets::{IconBarRow, ProgressBar, ReadyPulses, colors, darken_color, lighten_color};
 
 /// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 18.0;
@@ -155,19 +155,8 @@ impl TimerOverlay {
         self.config = config;
     }
 
-    /// Update the data and pre-cache icons at current display size
+    /// Update the data
     pub fn set_data(&mut self, data: TimerData) {
-        let bar_height = self.frame.scaled(BASE_BAR_HEIGHT);
-        let icon_size = bar_height.round() as u32;
-
-        let cache = shared_scaled_icons();
-        for entry in &data.entries {
-            if let (Some(ability_id), Some(icon_arc)) = (entry.icon_ability_id, &entry.icon) {
-                let (src_w, src_h, ref src_data) = **icon_arc;
-                let _ = cache.get_or_scale(ability_id, icon_size, src_data, src_w, src_h);
-            }
-        }
-
         self.data = data;
     }
 
@@ -307,10 +296,9 @@ impl TimerOverlay {
                 None => (row, entry.format_time(self.european_number_format)),
             };
 
-            let icon = match entry.icon_ability_id {
-                Some(id) => RowIcon::lookup(id, row.icon_px(), entry.icon.as_deref()),
-                None => RowIcon::None,
-            };
+            let icon = entry
+                .icon_ability_id
+                .and_then(|id| scaled_icon(id, row.icon_px(), entry.icon.as_ref(), false));
             let mut bar = ProgressBar::new(&entry.name, entry.progress())
                 .with_fill_color(bar_color)
                 .with_bg_color(colors::dps_bar_bg())

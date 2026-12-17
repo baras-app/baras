@@ -24,81 +24,37 @@ pub fn format_duration_short(secs: f32) -> String {
     formatting::format_duration_f32(secs)
 }
 
-/// Process-wide cache of pre-scaled icon RGBA buffers, keyed by
-/// (ability_id, target_size_px). Every overlay thread reads/writes the same
-/// map, so identical icons at identical sizes are scaled once total instead
-/// of once per overlay.
-#[derive(Default)]
-pub struct SharedScaledIconCache {
-    inner: Mutex<HashMap<(u64, u32), Arc<Vec<u8>>>>,
-}
+/// Source icon as carried on overlay entries: (width, height, rgba)
+pub type IconRgba = (u32, u32, Vec<u8>);
 
-/// High bit flag distinguishing grayscale icon variants in the cache key.
-/// Game ability GUIDs never use the top bit, so the flagged key can't collide.
-const GRAYSCALE_KEY_FLAG: u64 = 1 << 63;
+/// (ability id, size in pixels, grayscale) to scaled RGBA
+type ScaledIcons = HashMap<(u64, u32, bool), Arc<Vec<u8>>>;
 
-impl SharedScaledIconCache {
-    /// Return the cached scaled icon, scaling and inserting on miss.
-    /// The expensive `scale_icon` call happens OUTSIDE the lock so parallel
-    /// overlay threads don't serialize on scaling work.
-    pub fn get_or_scale(&self, ability_id: u64, target_size: u32, src: &[u8], src_w: u32, src_h: u32) -> Arc<Vec<u8>> {
-        self.get_or_scale_variant(ability_id, target_size, src, src_w, src_h, false)
-    }
-
-    /// Like [`get_or_scale`], with an optional desaturated (grayscale) variant
-    /// cached under a separate key.
-    pub fn get_or_scale_variant(
-        &self,
-        ability_id: u64,
-        target_size: u32,
-        src: &[u8],
-        src_w: u32,
-        src_h: u32,
-        grayscale: bool,
-    ) -> Arc<Vec<u8>> {
-        let key = (Self::variant_key(ability_id, grayscale), target_size);
-        if let Ok(map) = self.inner.lock()
-            && let Some(arc) = map.get(&key)
-        {
-            return arc.clone();
-        }
-        let mut scaled = scale_icon(src, src_w, src_h, target_size);
-        if grayscale {
-            desaturate_rgba(&mut scaled);
-        }
-        let scaled = Arc::new(scaled);
-        if let Ok(mut map) = self.inner.lock() {
-            // Another thread may have raced us — entry() keeps its version.
-            return map.entry(key).or_insert_with(|| scaled.clone()).clone();
-        }
-        scaled
-    }
-
-    /// Fetch without scaling (render hot path). Returns None if not yet cached.
-    pub fn get(&self, ability_id: u64, target_size: u32) -> Option<Arc<Vec<u8>>> {
-        self.get_variant(ability_id, target_size, false)
-    }
-
-    /// Fetch a color or grayscale variant without scaling.
-    pub fn get_variant(&self, ability_id: u64, target_size: u32, grayscale: bool) -> Option<Arc<Vec<u8>>> {
-        self.inner
+/// An icon scaled to `px`, in gray if asked. Scaled once and shared by every
+/// overlay, so calling this on each draw is cheap
+pub fn scaled_icon(ability_id: u64, px: u32, source: Option<&Arc<IconRgba>>, gray: bool) -> Option<Arc<Vec<u8>>> {
+    static CACHE: OnceLock<Mutex<ScaledIcons>> = OnceLock::new();
+    let (w, h, ref rgba) = **source?;
+    let cache = || {
+        CACHE
+            .get_or_init(Mutex::default)
             .lock()
-            .ok()?
-            .get(&(Self::variant_key(ability_id, grayscale), target_size))
-            .cloned()
+            .unwrap_or_else(|p| p.into_inner())
+    };
+    let key = (ability_id, px, gray);
+    if let Some(icon) = cache().get(&key) {
+        return Some(icon.clone());
     }
-
-    fn variant_key(ability_id: u64, grayscale: bool) -> u64 {
-        if grayscale {
-            ability_id | GRAYSCALE_KEY_FLAG
-        } else {
-            ability_id
-        }
+    // Scaled outside the lock so overlay threads don't wait on each other
+    let mut scaled = scale_icon(rgba, w, h, px);
+    if gray {
+        desaturate_rgba(&mut scaled);
     }
+    Some(cache().entry(key).or_insert_with(|| Arc::new(scaled)).clone())
 }
 
 /// Desaturate an RGBA buffer in place (luma-weighted, slightly dimmed).
-pub fn desaturate_rgba(rgba: &mut [u8]) {
+fn desaturate_rgba(rgba: &mut [u8]) {
     for px in rgba.as_chunks_mut::<4>().0 {
         let luma = (0.299 * px[0] as f32 + 0.587 * px[1] as f32 + 0.114 * px[2] as f32) * 0.7;
         let v = luma as u8;
@@ -108,22 +64,10 @@ pub fn desaturate_rgba(rgba: &mut [u8]) {
     }
 }
 
-static SHARED_SCALED_ICONS: OnceLock<SharedScaledIconCache> = OnceLock::new();
-
-/// Global scaled-icon cache shared by every overlay thread.
-///
-/// Previously each overlay kept its own `HashMap<(u64, u32), Vec<u8>>` of
-/// pre-scaled icons; with 8+ overlays displaying the same ability at the same
-/// size, the RGBA buffer was scaled and stored N times. This global cache
-/// scales once and hands out `Arc<Vec<u8>>` references to every overlay.
-pub fn shared_scaled_icons() -> &'static SharedScaledIconCache {
-    SHARED_SCALED_ICONS.get_or_init(SharedScaledIconCache::default)
-}
-
-/// Scale icon to target size using nearest-neighbor sampling (shared across overlays).
+/// Scale icon to target size using nearest-neighbor sampling.
 /// Transparent margins baked into the source art (game icons often carry a
 /// 1-2px empty right/bottom edge) are trimmed so the icon fills the target.
-pub fn scale_icon(src: &[u8], src_w: u32, src_h: u32, target_size: u32) -> Vec<u8> {
+fn scale_icon(src: &[u8], src_w: u32, src_h: u32, target_size: u32) -> Vec<u8> {
     let (off_x, off_y, crop_w, crop_h) = opaque_bounds(src, src_w, src_h);
     let mut dest = vec![0u8; (target_size * target_size * 4) as usize];
     let scale_x = crop_w as f32 / target_size as f32;
