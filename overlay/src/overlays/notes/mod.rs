@@ -88,7 +88,8 @@ impl NotesOverlay {
     }
 
     fn line_height(&self, line: &NotesLine) -> f32 {
-        let line_height = self.frame.scaled(BASE_LINE_HEIGHT);
+        // Follow the font so large text doesn't overlap
+        let line_height = self.frame.scaled(BASE_LINE_HEIGHT).max(self.font_size() * 1.25);
         if line.is_divider {
             self.font_size() + line_height * 0.3
         } else if line.is_blank() {
