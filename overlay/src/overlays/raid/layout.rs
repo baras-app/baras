@@ -71,6 +71,20 @@ pub(crate) fn raid_slot_geometry(
     }
 }
 
+impl RaidSlotGeometry {
+    /// (x, y, width, height) of a slot, filling columns top to bottom
+    fn slot(&self, slot: u8, rows: u8) -> (f32, f32, f32, f32) {
+        let x = self.padding + (slot / rows) as f32 * (self.frame_width + self.gap);
+        let y = self.padding + (slot % rows) as f32 * (self.frame_height + self.gap);
+        (x, y, self.frame_width, self.frame_height)
+    }
+}
+
+/// Corner radius of a frame of this height
+pub(super) fn slot_radius(height: f32) -> f32 {
+    (height * 0.1).clamp(2.0, 6.0)
+}
+
 /// The slot rectangles used by both the overlay and OCR harness.
 pub fn raid_slot_rects(
     width: u32,
@@ -84,33 +98,20 @@ pub fn raid_slot_rects(
 
     (0..capacity)
         .map(|slot| {
-            let col = (slot / rows) as f32;
-            let row = (slot % rows) as f32;
-            let x = geometry.padding + col * (geometry.frame_width + geometry.gap);
-            let y = geometry.padding + row * (geometry.frame_height + geometry.gap);
+            let (x, y, w, h) = geometry.slot(slot, rows);
             (
                 slot,
                 x.round() as i32,
                 y.round() as i32,
-                geometry.frame_width.round().max(1.0) as u32,
-                geometry.frame_height.round().max(1.0) as u32,
+                w.round().max(1.0) as u32,
+                h.round().max(1.0) as u32,
             )
         })
         .collect()
 }
 
 impl RaidOverlay {
-    fn padding(&self) -> f32 {
-        self.geometry().padding
-    }
-
-    fn gap(&self) -> f32 {
-        // frame_spacing is a user-configured pixel value — use it directly
-        // without scaling (unlike BASE_PADDING which is a design constant)
-        self.geometry().gap
-    }
-
-    fn geometry(&self) -> RaidSlotGeometry {
+    pub(super) fn geometry(&self) -> RaidSlotGeometry {
         raid_slot_geometry(
             self.frame.width(),
             self.frame.height(),
@@ -119,29 +120,13 @@ impl RaidOverlay {
         )
     }
 
-    /// Calculate frame width based on container size and column count
-    pub(super) fn frame_width(&self) -> f32 {
-        self.geometry().frame_width
-    }
-
-    /// Calculate frame height based on container size and row count
-    pub(super) fn frame_height(&self) -> f32 {
-        self.geometry().frame_height
-    }
-
     /// Calculate the pixel bounds for a given slot (column-first ordering)
     pub(super) fn slot_bounds(&self, slot: u8) -> (f32, f32, f32, f32) {
-        let col = (slot / self.layout.rows) as f32;
-        let row = (slot % self.layout.rows) as f32;
-
-        let x = self.padding() + col * (self.frame_width() + self.gap());
-        let y = self.padding() + row * (self.frame_height() + self.gap());
-
-        (x, y, self.frame_width(), self.frame_height())
+        self.geometry().slot(slot, self.layout.rows)
     }
 
     pub(super) fn detect_button_bounds(&self) -> (f32, f32, f32, f32) {
-        let padding = self.padding();
+        let padding = self.geometry().padding;
         let size = padding.clamp(14.0, 22.0);
         let x = (self.frame.width() as f32 - padding - DETECT_BUTTON_EDGE_OVERLAP)
             .min(self.frame.width() as f32 - size - 2.0)
@@ -172,7 +157,8 @@ impl RaidOverlay {
     /// of frames, clear of the detect button in the corner.
     pub(super) fn clear_all_button_bounds(&self) -> (f32, f32, f32, f32) {
         let (x, _, size, _) = self.detect_button_bounds();
-        let row_mid = self.padding() + self.frame_height() * 0.5;
+        let geometry = self.geometry();
+        let row_mid = geometry.padding + geometry.frame_height * 0.5;
         // Stay below the top-right frame's own "x" button, which shares this edge
         let (_, btn_y, btn_size) = self.clear_button_rect(0);
         let top = btn_y + btn_size + 2.0;

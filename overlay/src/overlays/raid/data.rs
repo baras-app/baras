@@ -13,6 +13,17 @@ pub enum PlayerRole {
     Healer,
 }
 
+impl PlayerRole {
+    /// Role icon file; damage dealers have none
+    pub(super) fn icon_name(self) -> Option<&'static str> {
+        match self {
+            Self::Dps => None,
+            Self::Tank => Some("icon_tank"),
+            Self::Healer => Some("icon_heal"),
+        }
+    }
+}
+
 /// A tracked effect on a player (buff, debuff, HoT, etc.)
 #[derive(Debug, Clone)]
 pub struct RaidEffect {
