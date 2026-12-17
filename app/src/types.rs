@@ -40,11 +40,13 @@ pub use baras_types::{
     LeadIn,
     MAX_PROFILES,
     MainTab,
+    MetricType,
     MirrorAbility,
     MitigationType,
     OverlayAppearanceConfig,
     OverlaySettings,
     OverlayStepPatch,
+    OverlayType,
     PersonalOverlayConfig,
     PersonalStat,
     PositionAxis,
@@ -178,156 +180,6 @@ pub struct ChangelogResponse {
     pub should_show: bool,
     pub html: Option<String>,
     pub version: String,
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Metric Types
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Available metric overlay types
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum MetricType {
-    Dps,
-    EDps,
-    BossDps,
-    Hps,
-    EHps,
-    #[serde(rename = "abs", alias = "htps")]
-    Htps,
-    Dtps,
-    Tps,
-    Apm,
-    Interrupts,
-    /// Serialized form must match `config_key()` — the frontend compares
-    /// status lists against config keys
-    #[serde(rename = "incoming_damage")]
-    IncomingDamage,
-}
-
-impl MetricType {
-    /// Human-readable label for display
-    pub fn label(&self) -> &'static str {
-        match self {
-            MetricType::Dps => "Damage",
-            MetricType::EDps => "Damage (Raw/Boss)",
-            MetricType::BossDps => "Boss Damage",
-            MetricType::Hps => "Healing",
-            MetricType::EHps => "Effective Healing",
-            MetricType::Tps => "Threat",
-            MetricType::Dtps => "Damage Taken",
-            MetricType::Htps => "Healing Taken",
-            MetricType::Apm => "APM",
-            MetricType::Interrupts => "Interrupts",
-            MetricType::IncomingDamage => "Incoming Damage",
-        }
-    }
-
-    /// What the bar measures and, for split bars, what each shade is
-    /// (`extract_values` in the backend's `overlay/metrics.rs`)
-    pub fn tooltip(&self) -> &'static str {
-        match self {
-            MetricType::Dps => "All damage dealt",
-            MetricType::EDps => "All damage dealt. Solid: damage to bosses. Lighter: damage to everything else",
-            MetricType::BossDps => "Damage dealt to bosses only",
-            MetricType::Hps => "All healing done. Solid: effective healing. Lighter: overheal",
-            MetricType::EHps => "Effective healing done. Solid: healing. Blue: shielding",
-            MetricType::Tps => "Threat generated",
-            MetricType::Dtps => "Damage taken after mitigation",
-            MetricType::Htps => "All healing received. Solid: effective healing. Lighter: overheal",
-            MetricType::Apm => "Actions per minute",
-            MetricType::Interrupts => "Interrupt casts",
-            MetricType::IncomingDamage => "Who is hitting you over the past 20 seconds",
-        }
-    }
-
-    /// Font Awesome icon class for overlay button display
-    pub fn icon_class(&self) -> &'static str {
-        match self {
-            MetricType::Dps => "fa-solid fa-khanda",
-            MetricType::EDps => "fa-solid fa-crosshairs",
-            MetricType::BossDps => "fa-solid fa-skull",
-            MetricType::Hps => "fa-solid fa-heart",
-            MetricType::EHps => "fa-solid fa-hand-holding-heart",
-            MetricType::Htps => "fa-solid fa-kit-medical",
-            MetricType::Dtps => "fa-solid fa-shield",
-            MetricType::Tps => "fa-solid fa-triangle-exclamation",
-            MetricType::Apm => "fa-solid fa-gauge-high",
-            MetricType::Interrupts => "fa-solid fa-hand",
-            MetricType::IncomingDamage => "fa-solid fa-burst",
-        }
-    }
-
-    /// Config key used for persistence
-    pub fn config_key(&self) -> &'static str {
-        match self {
-            MetricType::Dps => "dps",
-            MetricType::EDps => "edps",
-            MetricType::BossDps => "bossdps",
-            MetricType::Hps => "hps",
-            MetricType::EHps => "ehps",
-            MetricType::Tps => "tps",
-            MetricType::Dtps => "dtps",
-            MetricType::Htps => "abs",
-            MetricType::Apm => "apm",
-            MetricType::Interrupts => "interrupts",
-            MetricType::IncomingDamage => "incoming_damage",
-        }
-    }
-
-    /// All metric overlay types (for iteration)
-    pub fn all() -> &'static [MetricType] {
-        &[
-            MetricType::Dps,
-            MetricType::EDps,
-            MetricType::BossDps,
-            MetricType::Hps,
-            MetricType::EHps,
-            MetricType::Htps,
-            MetricType::Dtps,
-            MetricType::Tps,
-            MetricType::Apm,
-            MetricType::Interrupts,
-            MetricType::IncomingDamage,
-        ]
-    }
-
-    /// Metric types shown in the "PvP" overlay controls column
-    /// (everything else goes in the "Metrics" column)
-    pub fn pvp() -> &'static [MetricType] {
-        &[MetricType::IncomingDamage]
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Overlay Type Enum
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Unified overlay kind - matches backend OverlayType
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(tag = "type", content = "value")]
-pub enum OverlayType {
-    Metric(MetricType),
-    Personal,
-    Raid,
-    BossHealth,
-    TimersA,
-    TimersB,
-    Challenges,
-    Alerts,
-    EffectsA,
-    EffectsB,
-    EffectsC,
-    Cooldowns,
-    CooldownsB,
-    DotTracker,
-    Notes,
-    CombatTime,
-    OperationTimer,
-    EnemyFrames,
-    AbilityCast,
-    PvpScorecard,
-    BossPriority,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

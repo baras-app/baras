@@ -1,8 +1,8 @@
-//! Overlay type definitions
-//!
-//! Core enums that identify overlay types and their properties.
+//! Which overlays exist: their saved keys, labels and window names
 
 use serde::{Deserialize, Serialize};
+
+use crate::OverlayAppearanceConfig;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Metric Types
@@ -23,15 +23,13 @@ pub enum MetricType {
     Tps,
     Apm,
     Interrupts,
-    /// Serialized form must match `config_key()` — the frontend compares
-    /// status lists against config keys
+    /// Serialized form must match `config_key()`
     #[serde(rename = "incoming_damage")]
     IncomingDamage,
 }
 
 impl MetricType {
-    /// Display title for this overlay
-    pub fn title(&self) -> &'static str {
+    pub fn label(&self) -> &'static str {
         match self {
             MetricType::Dps => "Damage",
             MetricType::EDps => "Damage (Raw/Boss)",
@@ -64,7 +62,6 @@ impl MetricType {
         }
     }
 
-    /// All overlay types
     pub fn all() -> &'static [MetricType] {
         &[
             MetricType::Dps,
@@ -81,7 +78,7 @@ impl MetricType {
         ]
     }
 
-    /// Config key for position/settings storage
+    /// Key in saved settings
     pub fn config_key(&self) -> &'static str {
         match self {
             MetricType::Dps => "dps",
@@ -98,28 +95,22 @@ impl MetricType {
         }
     }
 
-    /// Parse from config key string
     pub fn from_config_key(key: &str) -> Option<Self> {
-        match key {
-            "dps" => Some(MetricType::Dps),
-            "edps" => Some(MetricType::EDps),
-            "bossdps" => Some(MetricType::BossDps),
-            "hps" => Some(MetricType::Hps),
-            "ehps" => Some(MetricType::EHps),
-            "tps" => Some(MetricType::Tps),
-            "dtps" => Some(MetricType::Dtps),
-            "abs" => Some(MetricType::Htps),
-            "apm" => Some(MetricType::Apm),
-            "interrupts" => Some(MetricType::Interrupts),
-            "incoming_damage" => Some(MetricType::IncomingDamage),
-            _ => None,
-        }
+        Self::all().iter().copied().find(|m| m.config_key() == key)
     }
 
-    /// Get default appearance config with the correct bar color for this type.
-    /// Uses baras_core::context::overlay_colors as the single source of truth.
-    pub fn default_appearance(&self) -> baras_core::context::OverlayAppearanceConfig {
-        baras_core::context::OverlayAppearanceConfig::default_for_type(self.config_key())
+    pub fn keys() -> impl Iterator<Item = &'static str> {
+        Self::all().iter().map(Self::config_key)
+    }
+
+    /// Metrics listed under "PvP" instead of "Metrics"
+    pub fn pvp() -> &'static [MetricType] {
+        &[MetricType::IncomingDamage]
+    }
+
+    /// Default appearance with this metric's bar color
+    pub fn default_appearance(&self) -> OverlayAppearanceConfig {
+        OverlayAppearanceConfig::default_for_type(self.config_key())
     }
 }
 
@@ -234,7 +225,7 @@ impl OverlayType {
         )
     }
 
-    /// Get the config key for this overlay kind
+    /// Key in saved settings
     pub fn config_key(&self) -> &'static str {
         match self {
             OverlayType::Metric(ot) => ot.config_key(),
@@ -261,30 +252,56 @@ impl OverlayType {
         }
     }
 
-    /// Get the namespace for window identification
-    pub fn namespace(&self) -> String {
+    pub fn label(&self) -> &'static str {
         match self {
-            OverlayType::Metric(ot) => ot.namespace().to_string(),
-            OverlayType::Personal => "baras-personal".to_string(),
-            OverlayType::Raid => "baras-raid".to_string(),
-            OverlayType::BossHealth => "baras-boss-health".to_string(),
-            OverlayType::TimersA => "baras-timers".to_string(), // Keep "baras-timers" for backward compat
-            OverlayType::TimersB => "baras-timers-b".to_string(),
-            OverlayType::Challenges => "baras-challenges".to_string(),
-            OverlayType::Alerts => "baras-alerts".to_string(),
-            OverlayType::EffectsA => "baras-effects-a".to_string(),
-            OverlayType::EffectsB => "baras-effects-b".to_string(),
-            OverlayType::EffectsC => "baras-effects-c".to_string(),
-            OverlayType::Cooldowns => "baras-cooldowns".to_string(),
-            OverlayType::CooldownsB => "baras-cooldowns-b".to_string(),
-            OverlayType::DotTracker => "baras-dot-tracker".to_string(),
-            OverlayType::Notes => "baras-notes".to_string(),
-            OverlayType::CombatTime => "baras-combat-time".to_string(),
-            OverlayType::OperationTimer => "baras-operation-timer".to_string(),
-            OverlayType::EnemyFrames => "baras-enemy-frames".to_string(),
-            OverlayType::AbilityCast => "baras-ability-cast".to_string(),
-            OverlayType::PvpScorecard => "baras-pvp-scorecard".to_string(),
-            OverlayType::BossPriority => "baras-boss-priority".to_string(),
+            OverlayType::Metric(m) => m.label(),
+            OverlayType::Personal => "Personal Stats",
+            OverlayType::Raid => "Raid Frames",
+            OverlayType::BossHealth => "Boss Health",
+            OverlayType::TimersA => "Timers A",
+            OverlayType::TimersB => "Timers B",
+            OverlayType::Challenges => "Challenges",
+            OverlayType::Alerts => "Alerts",
+            OverlayType::EffectsA => "Effects A",
+            OverlayType::EffectsB => "Effects B",
+            OverlayType::EffectsC => "Effects C",
+            OverlayType::Cooldowns => "Cooldowns A",
+            OverlayType::CooldownsB => "Cooldowns B",
+            OverlayType::DotTracker => "DOT Tracker",
+            OverlayType::Notes => "Notes",
+            OverlayType::CombatTime => "Combat Time",
+            OverlayType::OperationTimer => "Op Timer",
+            OverlayType::EnemyFrames => "Enemy Frames",
+            OverlayType::AbilityCast => "Abilities Cast",
+            OverlayType::PvpScorecard => "PvP Scorecard",
+            OverlayType::BossPriority => "Boss Priority",
+        }
+    }
+
+    /// Window namespace for platform identification
+    pub fn namespace(&self) -> &'static str {
+        match self {
+            OverlayType::Metric(ot) => ot.namespace(),
+            OverlayType::Personal => "baras-personal",
+            OverlayType::Raid => "baras-raid",
+            OverlayType::BossHealth => "baras-boss-health",
+            OverlayType::TimersA => "baras-timers", // Keep "baras-timers" for backward compat
+            OverlayType::TimersB => "baras-timers-b",
+            OverlayType::Challenges => "baras-challenges",
+            OverlayType::Alerts => "baras-alerts",
+            OverlayType::EffectsA => "baras-effects-a",
+            OverlayType::EffectsB => "baras-effects-b",
+            OverlayType::EffectsC => "baras-effects-c",
+            OverlayType::Cooldowns => "baras-cooldowns",
+            OverlayType::CooldownsB => "baras-cooldowns-b",
+            OverlayType::DotTracker => "baras-dot-tracker",
+            OverlayType::Notes => "baras-notes",
+            OverlayType::CombatTime => "baras-combat-time",
+            OverlayType::OperationTimer => "baras-operation-timer",
+            OverlayType::EnemyFrames => "baras-enemy-frames",
+            OverlayType::AbilityCast => "baras-ability-cast",
+            OverlayType::PvpScorecard => "baras-pvp-scorecard",
+            OverlayType::BossPriority => "baras-boss-priority",
         }
     }
 }

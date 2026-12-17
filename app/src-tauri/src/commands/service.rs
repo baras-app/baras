@@ -704,36 +704,8 @@ fn render_changelog_html(entries: &[([u32; 4], &str)]) -> String {
 /// Only call this when overlays are globally visible and not auto-hidden,
 /// otherwise running state doesn't reflect user intent.
 fn sync_enabled_with_running(config: &mut AppConfig, overlay_state: &crate::overlay::OverlayState) {
-    // Sync all fixed overlay types
-    let fixed_types = [
-        OverlayType::Personal,
-        OverlayType::Raid,
-        OverlayType::BossHealth,
-        OverlayType::TimersA,
-        OverlayType::TimersB,
-        OverlayType::Challenges,
-        OverlayType::Alerts,
-        OverlayType::EffectsA,
-        OverlayType::EffectsB,
-        OverlayType::EffectsC,
-        OverlayType::Cooldowns,
-        OverlayType::CooldownsB,
-        OverlayType::DotTracker,
-        OverlayType::Notes,
-        OverlayType::CombatTime,
-        OverlayType::AbilityCast,
-        OverlayType::PvpScorecard,
-        OverlayType::BossPriority,
-    ];
-
-    for overlay_type in &fixed_types {
-        let running = overlay_state.is_running(*overlay_type);
-        config.overlay_settings.set_enabled(overlay_type.config_key(), running);
-    }
-
-    // Sync all metric overlay states
-    for metric_type in MetricType::all() {
-        let running = overlay_state.is_running(OverlayType::Metric(*metric_type));
-        config.overlay_settings.set_enabled(metric_type.config_key(), running);
+    for kind in OverlayType::all() {
+        let running = overlay_state.is_running(kind);
+        config.overlay_settings.set_enabled(kind.config_key(), running);
     }
 }

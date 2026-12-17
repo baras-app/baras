@@ -8,12 +8,12 @@ use crate::api;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::{MetricType, OverlayType};
 
-const RECOMMENDED: [(OverlayType, &str); 5] = [
-    (OverlayType::Metric(MetricType::Dps), "dps"),
-    (OverlayType::Metric(MetricType::Hps), "hps"),
-    (OverlayType::TimersA, "timers_a"),
-    (OverlayType::Alerts, "alerts"),
-    (OverlayType::BossHealth, "boss_health"),
+const RECOMMENDED: [OverlayType; 5] = [
+    OverlayType::Metric(MetricType::Dps),
+    OverlayType::Metric(MetricType::Hps),
+    OverlayType::TimersA,
+    OverlayType::Alerts,
+    OverlayType::BossHealth,
 ];
 
 #[component]
@@ -41,9 +41,9 @@ pub(super) fn RecommendedSetup(overlays_enabled: Signal<HashSet<String>>, move_m
                         // Marked enabled only at the end: the first one would hide this card,
                         // and the task ends with it
                         let mut on = Vec::new();
-                        for (kind, key) in RECOMMENDED {
+                        for kind in RECOMMENDED {
                             if api::toggle_overlay(kind, false).await {
-                                on.push(key);
+                                on.push(kind);
                             }
                         }
                         // Timers, Alerts and Boss Health draw nothing out of combat, so unlock
@@ -55,8 +55,8 @@ pub(super) fn RecommendedSetup(overlays_enabled: Signal<HashSet<String>>, move_m
                                 ToastSeverity::Info,
                             );
                         }
-                        for key in on {
-                            set_overlay_enabled(&mut overlays_enabled, key, true);
+                        for kind in on {
+                            set_overlay_enabled(&mut overlays_enabled, kind.config_key(), true);
                         }
                         busy.set(false);
                     },

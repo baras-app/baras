@@ -8,7 +8,7 @@ use tokio::sync::mpsc::Sender;
 
 use baras_overlay::{OverlayConfigUpdate, OverlayData};
 
-use super::types::{MetricType, OverlayType};
+use baras_types::{MetricType, OverlayType};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Commands and Events
