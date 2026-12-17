@@ -49,80 +49,131 @@ impl Fill {
     }
 }
 
+/// A rectangle with rounded corners
+struct Shape {
+    left: f32,
+    top: f32,
+    right: f32,
+    bottom: f32,
+    radii: CornerRadii,
+}
+
+impl Shape {
+    /// `grow` moves every side outward; negative = inward
+    fn new((x, y, w, h): (f32, f32, f32, f32), radii: CornerRadii, grow: f32) -> Self {
+        let (w, h) = (w + grow * 2.0, h + grow * 2.0);
+        let limit = (w.min(h) / 2.0).max(0.0);
+        Self {
+            left: x - grow,
+            top: y - grow,
+            right: x - grow + w,
+            bottom: y - grow + h,
+            radii: radii.map(|r| if r > 0.0 { (r + grow).clamp(0.0, limit) } else { 0.0 }),
+        }
+    }
+
+    /// How much of the pixel at `(x, y)` is inside
+    fn coverage(&self, x: f32, y: f32) -> f32 {
+        let (cx, cy) = (x + 0.5, y + 0.5);
+        let on_left = cx * 2.0 < self.left + self.right;
+        let on_top = cy * 2.0 < self.top + self.bottom;
+        let [top_left, top_right, bottom_right, bottom_left] = self.radii;
+        let radius = match (on_top, on_left) {
+            (true, true) => top_left,
+            (true, false) => top_right,
+            (false, false) => bottom_right,
+            (false, true) => bottom_left,
+        };
+        // Distance into the corner's square, from the corner's center
+        let dx = (self.left + radius - cx).max(cx - (self.right - radius));
+        let dy = (self.top + radius - cy).max(cy - (self.bottom - radius));
+        if radius > 0.0 && dx > 0.0 && dy > 0.0 {
+            (radius + 0.5 - (dx * dx + dy * dy).sqrt()).clamp(0.0, 1.0)
+        } else {
+            overlap(x, self.left, self.right) * overlap(y, self.top, self.bottom)
+        }
+    }
+}
+
 pub(crate) fn fill_shape(
     buffer: &mut [u8],
     window: (u32, u32),
-    (x, y, w, h): (f32, f32, f32, f32),
+    rect: (f32, f32, f32, f32),
     radii: CornerRadii,
     fill: &Fill,
 ) {
-    if w <= 0.0 || h <= 0.0 {
-        return;
+    if rect.2 > 0.0 && rect.3 > 0.0 {
+        draw(buffer, window, &Shape::new(rect, radii, 0.0), None, fill);
     }
-    let [top_left, top_right, bottom_right, bottom_left] = radii.map(|r| r.min(w / 2.0).min(h / 2.0));
-    let (right, bottom) = (x + w, y + h);
-    let origin = (x.floor(), y.floor());
-    let size = (right.ceil() - origin.0, bottom.ceil() - origin.1);
+}
+
+/// Draw a border of `width` centered on the rectangle's edge
+pub(crate) fn stroke_shape(
+    buffer: &mut [u8],
+    window: (u32, u32),
+    rect: (f32, f32, f32, f32),
+    radii: CornerRadii,
+    width: f32,
+    color: Color,
+) {
+    if rect.2 > 0.0 && rect.3 > 0.0 {
+        let outer = Shape::new(rect, radii, width / 2.0);
+        let hole = Shape::new(rect, radii, -width / 2.0);
+        draw(buffer, window, &outer, Some(&hole), &Fill::Flat(color));
+    }
+}
+
+/// Fill a shape, except for a hole in it
+fn draw(buffer: &mut [u8], window: (u32, u32), shape: &Shape, hole: Option<&Shape>, fill: &Fill) {
+    let origin = (shape.left.floor(), shape.top.floor());
+    let size = (shape.right.ceil() - origin.0, shape.bottom.ceil() - origin.1);
     let area = (origin.0 as i32, origin.1 as i32, size.0 as u32, size.1 as u32);
+    let coverage = |x: f32, y: f32| shape.coverage(x, y) - hole.map_or(0.0, |hole| hole.coverage(x, y));
+
+    // Past the corners and the border, every pixel of a row is covered the same
+    let border = hole.map_or(0.0, |hole| hole.left - shape.left);
+    let corner = shape.radii.into_iter().fold(border, f32::max);
+    let middle = shape.left + (shape.right - shape.left) / 2.0;
 
     // Every row of a fade across is the same; otherwise a row is one color
     let columns: Option<Vec<Rgba>> = fill
         .is_across()
-        .then(|| (0..area.2).map(|col| fill.at(origin.0 + col as f32, y)).collect());
+        .then(|| (0..area.2).map(|col| fill.at(origin.0 + col as f32, 0.0)).collect());
 
     for_each_row(buffer, window, area, |pixels, row, first| {
-        let py = origin.1 + row as f32;
-        let covered_y = overlap(py, y, bottom);
-        let cy = py + 0.5;
-        let (left_radius, right_radius) = if cy < y + h / 2.0 {
-            (top_left, top_right)
-        } else {
-            (bottom_left, bottom_right)
-        };
-        // How far this row is into a corner's square, measured to the corner's center
-        let into = |radius: f32| (y + radius - cy).max(cy - (bottom - radius));
-        let coverage = |px: f32| {
-            let cx = px + 0.5;
-            let (radius, dx) = if cx < x + w / 2.0 {
-                (left_radius, x + left_radius - cx)
-            } else {
-                (right_radius, cx - (right - right_radius))
-            };
-            let dy = into(radius);
-            if radius > 0.0 && dx > 0.0 && dy > 0.0 {
-                (radius + 0.5 - dx.hypot(dy)).clamp(0.0, 1.0)
-            } else {
-                overlap(px, x, right) * covered_y
-            }
-        };
+        let y = origin.1 + row as f32;
+        let row_color = fill.at(0.0, y);
+        let in_corners = y < shape.top + corner || y + 1.0 > shape.bottom - corner;
+        let edge = if in_corners { corner } else { border }.ceil() + 1.0;
+        let column = |col: f32| (col - first as f32).clamp(0.0, pixels.len() as f32) as usize;
+        let inner_start = column(edge);
+        let inner_end = column(size.0 - edge).max(inner_start);
 
-        // Columns where neither the corners nor the sides matter
-        let margin = |radius: f32| if into(radius) > 0.0 { radius } else { 0.0 };
-        let column = |px: f32| (px - origin.0 - first as f32).clamp(0.0, pixels.len() as f32) as usize;
-        let inner_start = column((x + margin(left_radius)).ceil());
-        let inner_end = column((right - margin(right_radius)).floor()).max(inner_start);
-
-        let row_color = fill.at(x, py);
         for col in (0..inner_start).chain(inner_end..pixels.len()) {
             let [r, g, b, a] = columns.as_ref().map_or(row_color, |c| c[first + col]);
-            let covered = coverage(origin.0 + (first + col) as f32);
+            let covered = coverage(origin.0 + (first + col) as f32, y);
             blend(&mut pixels[col], [r, g, b], shade(a, covered));
         }
 
         let inner = &mut pixels[inner_start..inner_end];
+        if inner.is_empty() {
+            return;
+        }
+        let covered = coverage(middle, y);
         if let Some(columns) = &columns {
             let colors = &columns[first + inner_start..][..inner.len()];
-            if covered_y == 1.0 && colors.iter().all(|c| c[3] == 255) {
+            if covered == 1.0 && colors.iter().all(|c| c[3] == 255) {
                 inner.copy_from_slice(colors);
             } else {
                 for (pixel, &[r, g, b, a]) in inner.iter_mut().zip(colors) {
-                    blend(pixel, [r, g, b], shade(a, covered_y));
+                    blend(pixel, [r, g, b], shade(a, covered));
                 }
             }
             return;
         }
         let [r, g, b, a] = row_color;
-        match shade(a, covered_y) {
+        match shade(a, covered) {
+            0 => {}
             255 => inner.fill([r, g, b, 255]),
             alpha => blend_row(inner, [r, g, b], alpha),
         }
