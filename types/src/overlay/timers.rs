@@ -125,7 +125,7 @@ impl Default for TimerOverlayConfig {
 /// Configuration for the alerts text overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AlertsOverlayConfig {
-    /// Font size for alert text (default 12)
+    /// Font size for alert text. 18 on new installs; configs saved without it keep 12
     #[serde(default = "default_alerts_font_size")]
     pub font_size: u8,
     /// Maximum number of alerts to display at once
@@ -165,7 +165,7 @@ fn default_alerts_fade_duration() -> f32 {
 impl Default for AlertsOverlayConfig {
     fn default() -> Self {
         Self {
-            font_size: default_alerts_font_size(),
+            font_size: 18,
             max_display: default_alerts_max_display(),
             default_duration: default_alerts_duration(),
             fade_duration: default_alerts_fade_duration(),
