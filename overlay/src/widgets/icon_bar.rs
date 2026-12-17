@@ -11,31 +11,7 @@ use std::sync::Arc;
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
-use crate::utils::shared_scaled_icons;
 use crate::widgets::{ProgressBar, colors, draw_icon_placeholder};
-
-/// Source RGBA icon as carried on overlay entries: (width, height, rgba)
-pub type IconRgba = (u32, u32, Vec<u8>);
-
-/// Icon to draw in a row's reserved column
-pub enum RowIcon<'a> {
-    /// Pre-scaled RGBA at `IconBarRow::icon_px()` (shared cache hit)
-    Scaled(Arc<Vec<u8>>),
-    /// Full-size source image, scaled on blit (cache miss fallback)
-    Source(&'a IconRgba),
-    /// No icon: draw the tinted placeholder
-    None,
-}
-
-impl<'a> RowIcon<'a> {
-    /// Shared-cache lookup at `size`, falling back to the source image
-    pub fn lookup(ability_id: u64, size: u32, source: Option<&'a IconRgba>) -> Self {
-        match shared_scaled_icons().get(ability_id, size) {
-            Some(scaled) => Self::Scaled(scaled),
-            None => source.map_or(Self::None, Self::Source),
-        }
-    }
-}
 
 /// Geometry for a column of icon + bar rows
 #[derive(Debug, Clone, Copy)]
@@ -62,34 +38,30 @@ impl IconBarRow {
         }
     }
 
-    /// Icon pixel size, used as the shared icon cache key
+    /// Size to request from `scaled_icon`
     pub fn icon_px(&self) -> u32 {
         self.height.round() as u32
     }
 
-    /// Draw the icon (or placeholder tinted from `bar_color`), then the bar.
+    /// Draw the icon scaled to `icon_px` (or a placeholder tinted from `bar_color`), then the bar.
     /// Returns true if a real icon was drawn.
     pub fn render(
         &self,
         frame: &mut OverlayFrame,
         y: f32,
-        icon: RowIcon,
+        icon: Option<Arc<Vec<u8>>>,
         bar_color: Color,
         bar: &ProgressBar,
         font_size: f32,
     ) -> bool {
         let size = self.height;
         let drawn = match icon {
-            RowIcon::Scaled(rgba) => {
+            Some(rgba) => {
                 let px = self.icon_px();
                 frame.draw_image(&rgba, px, px, self.x, y, size, size);
                 true
             }
-            RowIcon::Source((w, h, rgba)) => {
-                frame.draw_image(rgba, *w, *h, self.x, y, size, size);
-                true
-            }
-            RowIcon::None => {
+            None => {
                 draw_icon_placeholder(frame, self.x, y, size, size, self.radius, bar_color);
                 false
             }

@@ -17,7 +17,7 @@ use samples::sample;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, shared_scaled_icons};
+use crate::utils::{color_from_rgba, scaled_icon};
 use crate::widgets::{ProgressBar, colors};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -73,11 +73,7 @@ impl BossPriorityOverlay {
     fn icon(&mut self, ability: &BossPriorityAbility, x: f32, y: f32, row_h: f32) -> f32 {
         let inset = 2.0 * self.frame.scale_factor();
         let size = (row_h - inset * 2.0).round().max(1.0) as u32;
-        let scaled = ability.icon.as_ref().map(|icon| {
-            let (w, h, ref rgba) = **icon;
-            shared_scaled_icons().get_or_scale(ability.icon_ability_id, size, rgba, w, h)
-        });
-        match scaled {
+        match scaled_icon(ability.icon_ability_id, size, ability.icon.as_ref(), false) {
             Some(scaled) => {
                 let s = size as f32;
                 self.frame.draw_image(&scaled, size, size, x + inset, y + inset, s, s);

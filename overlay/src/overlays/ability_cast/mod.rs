@@ -18,7 +18,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, shared_scaled_icons};
+use crate::utils::{IconRgba, color_from_rgba, scaled_icon};
 use crate::widgets::colors;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -74,14 +74,9 @@ impl AbilityCastOverlay {
         self.entries.truncate(self.config.max_display as usize);
     }
 
-    /// Prepend new casts (newest first) and pre-scale their icons
+    /// Prepend new casts (newest first)
     fn add_casts(&mut self, new_entries: Vec<AbilityCastEntry>) {
-        let icon_size = self.icon_px().round() as u32;
         for entry in new_entries {
-            if let Some(icon_arc) = &entry.icon {
-                let (w, h, ref rgba) = **icon_arc;
-                let _ = shared_scaled_icons().get_or_scale(entry.ability_id, icon_size, rgba, w, h);
-            }
             self.entries.push_front(entry);
         }
         self.truncate();
@@ -120,9 +115,8 @@ impl AbilityCastOverlay {
         padding * 2.0 + rows as f32 * self.row_height() + (rows - 1) as f32 * spacing
     }
 
-    /// Draw one `[icon] name` row at `y`. `icon` is the scaled cache key
-    /// (ability id) plus a fallback source image when the cache misses.
-    fn draw_row(&mut self, y: f32, name: &str, icon: (u64, Option<&Arc<(u32, u32, Vec<u8>)>>), color: [u8; 4]) {
+    /// Draw one `[icon] name` row at `y`. `icon` is the ability id and its image
+    fn draw_row(&mut self, y: f32, name: &str, icon: (u64, Option<&Arc<IconRgba>>), color: [u8; 4]) {
         let padding = self.frame.edge_margin();
         let icon_size = self.icon_px();
         let icon_size_u32 = icon_size.round() as u32;
@@ -131,8 +125,7 @@ impl AbilityCastOverlay {
         let icon_gap = self.frame.scaled(BASE_ICON_GAP);
 
         let icon_y = y + (row_h - icon_size) / 2.0;
-        let (ability_id, fallback) = icon;
-        if let Some(scaled) = shared_scaled_icons().get(ability_id, icon_size_u32) {
+        if let Some(scaled) = scaled_icon(icon.0, icon_size_u32, icon.1, false) {
             self.frame.draw_image(
                 &scaled,
                 icon_size_u32,
@@ -142,9 +135,6 @@ impl AbilityCastOverlay {
                 icon_size,
                 icon_size,
             );
-        } else if let Some(icon_arc) = fallback {
-            let (w, h, ref rgba) = **icon_arc;
-            self.frame.draw_image(rgba, w, h, padding, icon_y, icon_size, icon_size);
         } else {
             self.frame
                 .fill_rounded_rect(padding, icon_y, icon_size, icon_size, 2.0, colors::effect_icon_bg());

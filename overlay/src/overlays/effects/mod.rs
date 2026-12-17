@@ -16,8 +16,8 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors, draw_icon_wipe};
+use crate::utils::{color_from_rgba, scaled_icon};
+use crate::widgets::{Header, IconBarRow, ProgressBar, colors, draw_icon_wipe};
 
 const BASE_SPACING: f32 = 4.0;
 const BASE_FONT_SIZE: f32 = 10.0;
@@ -66,37 +66,8 @@ impl EffectsOverlay {
         self.last_rendered_bar.clear();
     }
 
-    /// Icon pixel size to cache: the drawn size in bar layout, else the configured icon size
-    fn bar_or_icon_size(&self, bar_layout: bool) -> u32 {
-        let icon = self.frame.scaled(self.config.icon_size as f32).round();
-        if bar_layout {
-            // Bar layout: icon fills the full bar height
-            (icon + 4.0 * self.frame.scale_factor()).round() as u32
-        } else {
-            icon as u32
-        }
-    }
-
-    /// Update the data and pre-cache any new icons
+    /// Update the data
     pub fn set_data(&mut self, data: EffectsData) {
-        // Pre-cache icons at current display size
-        let icon_size = self.bar_or_icon_size(matches!(self.config.layout(), EffectsLayout::Bar));
-
-        let cache = shared_scaled_icons();
-        for effect in &data.effects {
-            if let Some(ref icon_arc) = effect.icon {
-                let (src_w, src_h, ref src_data) = **icon_arc;
-                let _ = cache.get_or_scale_variant(
-                    effect.icon_ability_id,
-                    icon_size,
-                    src_data,
-                    src_w,
-                    src_h,
-                    effect.inactive,
-                );
-            }
-        }
-
         self.data = data;
     }
 
@@ -679,27 +650,16 @@ impl EffectsOverlay {
                 bar = bar.with_right_text(right);
             }
             // Inactive entries use the cached grayscale variant
-            let icon_px = row.icon_px();
-            let scaled_icon = has_icon
+            let icon = has_icon
                 .then(|| {
-                    shared_scaled_icons()
-                        .get_variant(effect.icon_ability_id, icon_px, effect.inactive)
-                        .or_else(|| {
-                            effect.icon.as_ref().map(|icon_arc| {
-                                let (src_w, src_h, ref src_data) = **icon_arc;
-                                shared_scaled_icons().get_or_scale_variant(
-                                    effect.icon_ability_id,
-                                    icon_px,
-                                    src_data,
-                                    src_w,
-                                    src_h,
-                                    effect.inactive,
-                                )
-                            })
-                        })
+                    scaled_icon(
+                        effect.icon_ability_id,
+                        row.icon_px(),
+                        effect.icon.as_ref(),
+                        effect.inactive,
+                    )
                 })
                 .flatten();
-            let icon = scaled_icon.map_or(RowIcon::None, RowIcon::Scaled);
             let icon_drawn = row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
 
             if let Some(c) = border {
@@ -717,36 +677,21 @@ impl EffectsOverlay {
 
     /// Draw icon or colored square fallback; returns whether an icon was drawn
     fn draw_icon(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32, icon_size_u32: u32) -> bool {
-        let has_icon = if effect.show_icon {
-            // On cache miss, scale (and desaturate if inactive) through the cache
-            // rather than drawing the raw color RGBA — keeps inactive entries gray.
-            let scaled_icon = shared_scaled_icons()
-                .get_variant(effect.icon_ability_id, icon_size_u32, effect.inactive)
-                .or_else(|| {
-                    effect.icon.as_ref().map(|icon_arc| {
-                        let (src_w, src_h, ref src_data) = **icon_arc;
-                        shared_scaled_icons().get_or_scale_variant(
-                            effect.icon_ability_id,
-                            icon_size_u32,
-                            src_data,
-                            src_w,
-                            src_h,
-                            effect.inactive,
-                        )
-                    })
-                });
-            if let Some(scaled_icon) = scaled_icon {
-                self.frame
-                    .draw_image(&scaled_icon, icon_size_u32, icon_size_u32, x, y, icon_size, icon_size);
-                true
-            } else {
-                false
-            }
+        let icon = effect
+            .show_icon
+            .then(|| {
+                scaled_icon(
+                    effect.icon_ability_id,
+                    icon_size_u32,
+                    effect.icon.as_ref(),
+                    effect.inactive,
+                )
+            })
+            .flatten();
+        if let Some(icon) = &icon {
+            self.frame
+                .draw_image(icon, icon_size_u32, icon_size_u32, x, y, icon_size, icon_size);
         } else {
-            false
-        };
-
-        if !has_icon {
             // Fallback: colored square (desaturated gray when inactive)
             let bg_color = if effect.inactive {
                 color_from_rgba([90, 90, 90, 200])
@@ -755,7 +700,7 @@ impl EffectsOverlay {
             };
             self.frame.fill_rounded_rect(x, y, icon_size, icon_size, 3.0, bg_color);
         }
-        has_icon
+        icon.is_some()
     }
 
     /// Draw stack-priority mode (big stacks centered, timer in corner)

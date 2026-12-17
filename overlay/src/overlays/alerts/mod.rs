@@ -15,7 +15,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, shared_scaled_icons};
+use crate::utils::{color_from_rgba, scaled_icon};
 use crate::widgets::colors;
 
 /// Minimum row height at base size; rows grow with the font beyond it
@@ -57,20 +57,10 @@ impl AlertsOverlay {
         self.config = config;
     }
 
-    /// Add new alerts (prepends to show newest first) and pre-cache icons.
+    /// Add new alerts (prepends to show newest first).
     /// Alerts carrying an id replace the existing entry with that id in-place
     /// rather than stacking — used for live-updating countdown timers.
     pub fn add_alerts(&mut self, new_alerts: Vec<AlertEntry>) {
-        // Pre-cache icons at current display size before inserting
-        // Rounded to match the render-path lookup key
-        let icon_size = self.frame.scaled(self.config.font_size as f32).round() as u32;
-        for alert in &new_alerts {
-            if let (Some(ability_id), Some(icon_arc)) = (alert.icon_ability_id, &alert.icon) {
-                let (src_w, src_h, ref src_data) = **icon_arc;
-                let _ = shared_scaled_icons().get_or_scale(ability_id, icon_size, src_data, src_w, src_h);
-            }
-        }
-
         for alert in new_alerts.into_iter().rev() {
             // Dedup by id: if an entry with this id already exists, replace it
             // in place (preserving position) so the countdown text updates
@@ -189,22 +179,19 @@ impl AlertsOverlay {
 
             let text_x = if has_icon {
                 let icon_y = y - icon_size;
-                if let Some(ability_id) = entry.icon_ability_id {
-                    if let Some(scaled_icon) = shared_scaled_icons().get(ability_id, icon_size_u32) {
-                        self.frame.draw_image(
-                            &scaled_icon,
-                            icon_size_u32,
-                            icon_size_u32,
-                            group_x,
-                            icon_y,
-                            icon_size,
-                            icon_size,
-                        );
-                    } else if let Some(ref icon_arc) = entry.icon {
-                        let (img_w, img_h, ref rgba) = **icon_arc;
-                        self.frame
-                            .draw_image(rgba, img_w, img_h, group_x, icon_y, icon_size, icon_size);
-                    }
+                let icon = entry
+                    .icon_ability_id
+                    .and_then(|id| scaled_icon(id, icon_size_u32, entry.icon.as_ref(), false));
+                if let Some(icon) = icon {
+                    self.frame.draw_image(
+                        &icon,
+                        icon_size_u32,
+                        icon_size_u32,
+                        group_x,
+                        icon_y,
+                        icon_size,
+                        icon_size,
+                    );
                 }
                 self.frame.stroke_icon_outline(group_x, icon_y, icon_size, 2.0, opacity);
                 group_x + icon_size + icon_gap

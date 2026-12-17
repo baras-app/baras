@@ -16,8 +16,8 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, shared_scaled_icons};
-use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors, draw_icon_wipe};
+use crate::utils::{color_from_rgba, scaled_icon};
+use crate::widgets::{Header, IconBarRow, ProgressBar, colors, draw_icon_wipe};
 
 const BASE_ROW_SPACING: f32 = 4.0;
 const BASE_ICON_SPACING: f32 = 2.0;
@@ -64,32 +64,8 @@ impl DotTrackerOverlay {
         self.last_rendered_bar.clear();
     }
 
-    /// Icon pixel size to cache: the drawn size in bar layout, else the configured icon size
-    fn bar_or_icon_size(&self, bar_layout: bool) -> u32 {
-        let icon = self.frame.scaled(self.config.icon_size as f32).round();
-        if bar_layout {
-            // Bar layout: icon fills the full bar height
-            (icon + 4.0 * self.frame.scale_factor()).round() as u32
-        } else {
-            icon as u32
-        }
-    }
-
-    /// Update the data and pre-cache icons
+    /// Update the data
     pub fn set_data(&mut self, data: DotTrackerData) {
-        let icon_size = self.bar_or_icon_size(self.config.layout_bar);
-
-        // Pre-cache icons at display size in the shared cache
-        let cache = shared_scaled_icons();
-        for target in &data.targets {
-            for dot in &target.dots {
-                if let Some(ref icon_arc) = dot.icon {
-                    let (src_w, src_h, ref src_data) = **icon_arc;
-                    let _ = cache.get_or_scale(dot.icon_ability_id, icon_size, src_data, src_w, src_h);
-                }
-            }
-        }
-
         self.data = data;
     }
 
@@ -277,7 +253,6 @@ impl DotTrackerOverlay {
         }
 
         let mut y = rows_start_y;
-        // Must match the rounding in bar_or_icon_size() or the cache misses
         let icon_size_u32 = icon_size.round() as u32;
 
         for target in self.data.targets.iter().take(max_targets) {
@@ -324,35 +299,14 @@ impl DotTrackerOverlay {
             let mut icon_x = self.icon_run_start_x(target.dots.len(), icon_size, icon_spacing, x + name_width, padding);
 
             for dot in &target.dots {
-                // Draw icon from cache or colored square fallback
-                // Only show icon if show_icon is true
-                let has_icon = if dot.show_icon {
-                    if let Some(scaled_icon) = shared_scaled_icons().get(dot.icon_ability_id, icon_size_u32) {
-                        self.frame.draw_image(
-                            &scaled_icon,
-                            icon_size_u32,
-                            icon_size_u32,
-                            icon_x,
-                            y,
-                            icon_size,
-                            icon_size,
-                        );
-                        true
-                    } else if let Some(ref icon_arc) = dot.icon {
-                        // Fallback if cache miss
-                        let (img_w, img_h, ref rgba) = **icon_arc;
-                        self.frame
-                            .draw_image(rgba, img_w, img_h, icon_x, y, icon_size, icon_size);
-                        true
-                    } else {
-                        false
-                    }
+                let icon = dot
+                    .show_icon
+                    .then(|| scaled_icon(dot.icon_ability_id, icon_size_u32, dot.icon.as_ref(), false))
+                    .flatten();
+                if let Some(icon) = &icon {
+                    self.frame
+                        .draw_image(icon, icon_size_u32, icon_size_u32, icon_x, y, icon_size, icon_size);
                 } else {
-                    false
-                };
-
-                if !has_icon {
-                    // Fallback: colored square
                     let bg_color = color_from_rgba(dot.color);
                     self.frame
                         .fill_rounded_rect(icon_x, y, icon_size, icon_size, 2.0, bg_color);
@@ -364,7 +318,7 @@ impl DotTrackerOverlay {
 
                 // Border; colored squares use the DOT's own color so identity
                 // survives the wipe
-                let border = if has_icon {
+                let border = if icon.is_some() {
                     colors::white()
                 } else {
                     color_from_rgba([dot.color[0], dot.color[1], dot.color[2], 255])
@@ -563,11 +517,9 @@ impl DotTrackerOverlay {
                     bar = bar.with_right_text(dot.format_time(self.european_number_format));
                 }
 
-                let icon = if has_icon {
-                    RowIcon::lookup(dot.icon_ability_id, row.icon_px(), dot.icon.as_deref())
-                } else {
-                    RowIcon::None
-                };
+                let icon = has_icon
+                    .then(|| scaled_icon(dot.icon_ability_id, row.icon_px(), dot.icon.as_ref(), false))
+                    .flatten();
                 row.render(&mut self.frame, y, icon, color_from_rgba(dot.color), &bar, font_size);
                 if let Some(c) = border {
                     row.outline(&mut self.frame, y, 0.8 * scale, c);
