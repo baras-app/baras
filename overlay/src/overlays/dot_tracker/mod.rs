@@ -16,7 +16,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::color_from_rgba;
+use crate::utils::{color_from_rgba, visible_time};
 use crate::widgets::{
     IconBarRow, IconBorder, IconText, IconTile, ListLayout, ProgressBar, TextLine, TextLook, colors, stacked_height,
     tile_icon, wrap_words,
@@ -156,15 +156,19 @@ impl DotTrackerOverlay {
     }
 
     fn render_layout(&mut self, targets: &[DotTarget]) {
-        // Skip render if nothing changed (but always render at least once).
-        // The exact remaining time keeps the wipe and bars moving while the
-        // text stays the same.
+        // Skip render if nothing visible changed (but always render at least once)
         let max_targets = self.config.max_targets as usize;
         let has_dots = |t: &&DotTarget| !t.dots.is_empty();
         let visible = targets.iter().take(max_targets).filter(has_dots);
+        let moving_pixels = if self.config.layout_bar {
+            self.frame.content_width()
+        } else {
+            self.icon_size()
+        };
         let state: Vec<(i64, Vec<(u64, u32)>)> = visible
             .map(|t| {
-                let dots = t.dots.iter().map(|d| (d.effect_id, d.remaining_secs.to_bits()));
+                let time = |d: &DotEntry| visible_time(d.remaining_secs, d.total_secs, moving_pixels);
+                let dots = t.dots.iter().map(|d| (d.effect_id, time(d)));
                 (t.entity_id, dots.collect())
             })
             .collect();

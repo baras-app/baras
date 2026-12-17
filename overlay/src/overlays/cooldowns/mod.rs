@@ -15,7 +15,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::color_from_rgba;
+use crate::utils::{color_from_rgba, visible_time};
 use crate::widgets::{
     IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, ReadyPulses, TextLine, TextLook,
     colors, draw_beside_icon, lighten_color, stacked_height, tile_icon,
@@ -198,14 +198,18 @@ impl CooldownOverlay {
     }
 
     fn render_layout(&mut self, entries: &[CooldownEntry]) {
-        // Skip render if nothing changed (but always render at least once, and
-        // keep drawing while a ready pulse plays). The exact remaining time
-        // keeps the wipe and bars moving while the text stays the same.
+        // Skip render if nothing visible changed (but always render at least once,
+        // and keep drawing while a ready pulse plays)
         let max_display = self.config.max_display as usize;
         let visible = entries.iter().take(max_display);
+        let moving_pixels = if self.config.layout_bar {
+            self.frame.content_width()
+        } else {
+            self.row_height()
+        };
         let state: Vec<_> = visible
             .map(|e| {
-                let remaining = e.remaining_secs.to_bits();
+                let remaining = visible_time(e.remaining_secs, e.total_secs, moving_pixels);
                 (e.ability_id, e.charges, e.is_in_ready_state, remaining)
             })
             .collect();

@@ -10,6 +10,7 @@ mod layout;
 mod rearrange;
 
 use baras_types::RaidOverlaySettings;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::Instant;
 use tiny_skia::Color;
 
@@ -22,6 +23,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData, RaidRegistryAction};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::stepper::{Stepper, StepperId};
+use crate::utils::visible_time;
 use crate::widgets::colors;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -78,6 +80,8 @@ pub struct RaidOverlay {
     /// Dirty flag - when true, the overlay needs to be re-rendered
     /// In rearrange mode, we skip rendering when this is false to save CPU
     needs_render: bool,
+    /// `visible_state()` of the current frames
+    visible_state: u64,
     /// Clock the ambiguous pulse runs off.
     pulse_since: Instant,
     /// Last render timestamp for frame rate limiting
@@ -110,6 +114,7 @@ impl RaidOverlay {
             swap_state: SwapState::default(),
             config,
             needs_render: true, // Initial render needed
+            visible_state: 0,
             pulse_since: Instant::now(),
             last_render: Instant::now() - RENDER_INTERVAL, // Allow immediate first render
             pending_registry_actions: Vec::new(),
@@ -184,7 +189,38 @@ impl RaidOverlay {
             frame.prune_expired_effects();
         }
 
-        self.needs_render = true;
+        let state = self.visible_state();
+        if state != self.visible_state {
+            self.visible_state = state;
+            self.needs_render = true;
+        }
+    }
+
+    /// Changes when the frames would look different
+    fn visible_state(&self) -> u64 {
+        let size = self.effect_size();
+        let mut state = DefaultHasher::new();
+        for f in &self.frames {
+            (
+                f.player_id,
+                &f.name,
+                f.role as u8,
+                &f.class_icon,
+                f.is_self,
+                f.ambiguous,
+            )
+                .hash(&mut state);
+            f.effects.len().hash(&mut state);
+            for e in &f.effects {
+                let left = e.expires_at.map(|at| at.saturating_duration_since(Instant::now()));
+                let total = e.duration.unwrap_or_default().as_secs_f32();
+                let time = left.map(|left| visible_time(left.as_secs_f32(), total, size));
+                let color = e.color.to_color_u8();
+                let color = [color.red(), color.green(), color.blue(), color.alpha()];
+                (e.effect_id, e.charges, time, color, e.show_icon, e.icon.is_some()).hash(&mut state);
+            }
+        }
+        state.finish()
     }
 
     /// Switch the grid; with `resize`, the window grows or shrinks so frames keep their size
@@ -306,10 +342,7 @@ impl RaidOverlay {
 
     /// Render the overlay
     ///
-    /// Frame rate limiting by mode:
-    /// - Normal mode: 10 FPS (100ms intervals) for effect timer countdowns
-    /// - Move mode: No limit (responsive drag/resize feedback)
-    /// - Rearrange mode: Only on state change (dirty flag)
+    /// Only when something changed, except in move mode (responsive drag and resize)
     pub fn render(&mut self) {
         let now = Instant::now();
 
@@ -324,9 +357,7 @@ impl RaidOverlay {
                 }
             }
             InteractionMode::Normal => {
-                // Render at 10 FPS for smooth effect timer countdowns
-                // Also render immediately if dirty (data update)
-                if !self.needs_render && now.duration_since(self.last_render) < RENDER_INTERVAL {
+                if !self.needs_render {
                     return;
                 }
             }
@@ -404,12 +435,8 @@ impl RaidOverlay {
 impl Overlay for RaidOverlay {
     fn update_data(&mut self, data: OverlayData) -> bool {
         if let OverlayData::Raid(raid_data) = data {
-            // Skip render if both old and new have no players with effects
-            let old_has_effects = self.frames.iter().any(|f| !f.effects.is_empty());
-            let new_has_effects = raid_data.frames.iter().any(|f| !f.effects.is_empty());
-            let skip_render = !old_has_effects && !new_has_effects && self.frames.len() == raid_data.frames.len();
             self.set_frames(raid_data.frames);
-            !skip_render
+            self.needs_render
         } else {
             false
         }
