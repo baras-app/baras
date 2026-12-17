@@ -77,7 +77,7 @@ impl EnemyFramesOverlay {
         config: EnemyFramesConfig,
         class_colors: ClassColorConfig,
     ) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::window_scaled(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Enemy Frames");
 
         Ok(Self {

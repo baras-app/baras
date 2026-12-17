@@ -26,16 +26,21 @@ const EDGE_MARGIN: f32 = 2.0;
 /// Heavy-outline text at or above this size (px) gets a second outline ring
 const HEAVY_TEXT_THICK_OUTLINE_SIZE: f32 = 14.0;
 
+/// What 100% content is multiplied by
+enum FrameScale {
+    /// Set by the user; the window size only sets bounds (list overlays)
+    Fixed(f32),
+    /// Follows the window's size relative to a base size
+    Window { base_width: f32, base_height: f32 },
+}
+
 /// A frame wrapper around an overlay window that handles common rendering
 pub struct OverlayFrame {
     window: OverlayWindow,
     /// Replaces the style's opacity (overlays that draw their own background)
     alpha_override: Option<u8>,
     style: FrameStyle,
-    base_width: f32,
-    base_height: f32,
-    /// Scale that ignores the window size (list overlays)
-    fixed_scale: Option<f32>,
+    scale: FrameScale,
     /// Shrink applied on top of the scale so content fits the window (≤ 1)
     fit: f32,
     /// Optional label shown in move mode to identify the overlay
@@ -61,22 +66,30 @@ const STEP_REPEAT_DELAY: Duration = Duration::from_millis(400);
 const STEP_REPEAT_INTERVAL: Duration = Duration::from_millis(80);
 
 impl OverlayFrame {
-    /// Create a new overlay frame
-    ///
-    /// # Arguments
-    /// * `config` - Window configuration
-    /// * `base_width` - Reference width for scaling calculations
-    /// * `base_height` - Reference height for scaling calculations
-    pub fn new(config: OverlayConfig, base_width: f32, base_height: f32) -> Result<Self, PlatformError> {
+    /// A frame with a fixed scale, 100% until `set_fixed_scale`
+    pub fn new(config: OverlayConfig) -> Result<Self, PlatformError> {
+        Self::with_scale(config, FrameScale::Fixed(1.0))
+    }
+
+    /// A frame whose content scales with the window, 100% at the base size
+    pub fn window_scaled(config: OverlayConfig, base_width: f32, base_height: f32) -> Result<Self, PlatformError> {
+        Self::with_scale(
+            config,
+            FrameScale::Window {
+                base_width,
+                base_height,
+            },
+        )
+    }
+
+    fn with_scale(config: OverlayConfig, scale: FrameScale) -> Result<Self, PlatformError> {
         let window = OverlayWindow::new(config)?;
 
         Ok(Self {
             window,
             alpha_override: None,
             style: FrameStyle::default(),
-            base_width,
-            base_height,
-            fixed_scale: None,
+            scale,
             fit: 1.0,
             label: None,
             steppers: Vec::new(),
@@ -173,15 +186,13 @@ impl OverlayFrame {
         EDGE_MARGIN + self.style.border_width.clamp(0.0, MAX_BORDER_WIDTH)
     }
 
-    /// Pin the scale factor (`None` = follow the window size)
-    pub fn set_fixed_scale(&mut self, scale: Option<f32>) {
-        self.fixed_scale = scale;
-        if let Some(s) = scale {
-            self.set_steppers(vec![Stepper {
-                id: StepperId::Scale,
-                label: format!("{:.0}%", s * 100.0),
-            }]);
-        }
+    /// Set a list overlay's scale
+    pub fn set_fixed_scale(&mut self, scale: f32) {
+        self.scale = FrameScale::Fixed(scale);
+        self.set_steppers(vec![Stepper {
+            id: StepperId::Scale,
+            label: format!("{:.0}%", scale * 100.0),
+        }]);
     }
 
     /// Put the steppers at the bottom center, keeping the corners free
@@ -211,17 +222,20 @@ impl OverlayFrame {
         self.fit = fit;
     }
 
-    /// The fixed scale if one is set, else the geometric mean of the window's
-    /// width and height ratios vs the base dimensions; times the fit shrink
+    /// The fixed scale times the fit shrink, or the geometric mean of the
+    /// window's width and height ratios vs the base size
     pub fn scale_factor(&self) -> f32 {
-        if let Some(scale) = self.fixed_scale {
-            return scale * self.fit;
+        match self.scale {
+            FrameScale::Fixed(scale) => scale * self.fit,
+            FrameScale::Window {
+                base_width,
+                base_height,
+            } => {
+                let width_ratio = self.window.width() as f32 / base_width;
+                let height_ratio = self.window.height() as f32 / base_height;
+                (width_ratio * height_ratio).sqrt()
+            }
         }
-        let width = self.window.width() as f32;
-        let height = self.window.height() as f32;
-        let width_ratio = width / self.base_width;
-        let height_ratio = height / self.base_height;
-        (width_ratio * height_ratio).sqrt()
     }
 
     /// Scale a base value by the current scale factor

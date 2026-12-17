@@ -96,11 +96,7 @@ pub struct TimerData {
     pub entries: Vec<TimerEntry>,
 }
 
-/// Base dimensions for scaling calculations
-const BASE_WIDTH: f32 = 220.0;
-const BASE_HEIGHT: f32 = 150.0;
-
-/// Base layout values (at BASE_WIDTH x BASE_HEIGHT)
+/// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 18.0;
 const BASE_ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
@@ -237,7 +233,7 @@ pub struct TimerOverlay {
 impl TimerOverlay {
     /// Create a new timer overlay
     pub fn new(window_config: OverlayConfig, config: TimerOverlayConfig, label: &str) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label(label);
 
         Ok(Self {

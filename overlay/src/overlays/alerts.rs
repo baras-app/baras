@@ -93,10 +93,6 @@ pub struct AlertsData {
     pub entries: Vec<AlertEntry>,
 }
 
-/// Base dimensions for scaling calculations
-const BASE_WIDTH: f32 = 220.0;
-const BASE_HEIGHT: f32 = 120.0;
-
 /// Minimum row height at base size; rows grow with the font beyond it
 const BASE_LINE_HEIGHT: f32 = 16.0;
 /// Row height and gap between rows, as multiples of the font size
@@ -126,7 +122,7 @@ pub struct AlertsOverlay {
 impl AlertsOverlay {
     /// Create a new alerts overlay
     pub fn new(window_config: OverlayConfig, config: AlertsOverlayConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Alerts");
 
         let mut overlay = Self {

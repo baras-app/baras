@@ -136,7 +136,7 @@ pub struct BossHealthOverlay {
 impl BossHealthOverlay {
     /// Create a new boss health overlay
     pub fn new(window_config: OverlayConfig, config: BossHealthConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::window_scaled(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Boss Health");
 
         Ok(Self {

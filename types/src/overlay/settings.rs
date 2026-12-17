@@ -6,8 +6,8 @@ use crate::{
     AbilityCastOverlayConfig, AlertsOverlayConfig, BossHealthConfig, BossPriorityOverlayConfig, ChallengeOverlayConfig,
     ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsConfig,
     EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides, MetricType, NotesOverlayConfig,
-    OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig, PersonalOverlayConfig, ProfileMatch,
-    PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
+    OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig, OverlayType, PersonalOverlayConfig,
+    ProfileMatch, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -297,39 +297,23 @@ impl Default for OverlaySettings {
 pub const MIN_LIST_SCALE: f32 = 0.25;
 pub const MAX_LIST_SCALE: f32 = 4.0;
 
-/// Base window size of a list overlay (mirrors its `BASE_WIDTH`/`BASE_HEIGHT`
-/// in baras-overlay), `None` for overlays that still scale with their window.
-fn list_overlay_base_size(key: &str) -> Option<(f32, f32)> {
-    Some(match key {
-        "timers_a" | "timers_b" => (220.0, 150.0),
-        "alerts" => (220.0, 120.0),
-        "challenges" => (320.0, 400.0),
-        "effects_a" | "effects_b" | "effects_c" => (300.0, 300.0),
-        "cooldowns" | "cooldowns_b" => (180.0, 300.0),
-        "dot_tracker" => (280.0, 200.0),
-        "notes" => (400.0, 300.0),
-        "ability_cast" => (200.0, 240.0),
-        "boss_priority" => (240.0, 210.0),
-        k if MetricType::from_config_key(k).is_some() => (280.0, 200.0),
+/// Window size at which a list overlay rendered at 100% while it still scaled
+/// with its window, `None` for overlays that still do. Only converts setups
+/// saved before scales were stored, so the values must never change.
+fn legacy_base_size(kind: OverlayType) -> Option<(f32, f32)> {
+    Some(match kind {
+        OverlayType::Metric(_) | OverlayType::DotTracker => (280.0, 200.0),
+        OverlayType::TimersA | OverlayType::TimersB => (220.0, 150.0),
+        OverlayType::Alerts => (220.0, 120.0),
+        OverlayType::Challenges => (320.0, 400.0),
+        OverlayType::EffectsA | OverlayType::EffectsB | OverlayType::EffectsC => (300.0, 300.0),
+        OverlayType::Cooldowns | OverlayType::CooldownsB => (180.0, 300.0),
+        OverlayType::Notes => (400.0, 300.0),
+        OverlayType::AbilityCast => (200.0, 240.0),
+        OverlayType::BossPriority => (240.0, 210.0),
         _ => return None,
     })
 }
-
-const LIST_OVERLAY_KEYS: [&str; 13] = [
-    "timers_a",
-    "timers_b",
-    "alerts",
-    "challenges",
-    "effects_a",
-    "effects_b",
-    "effects_c",
-    "cooldowns",
-    "cooldowns_b",
-    "dot_tracker",
-    "notes",
-    "ability_cast",
-    "boss_priority",
-];
 
 /// Where an overlay first opens when it has no saved position, so a new set of
 /// overlays doesn't open stacked in one corner
@@ -406,7 +390,7 @@ impl OverlaySettings {
     /// their window. An overlay without a stored scale gets the one its saved
     /// window size produced under the old window-driven model.
     pub fn list_scale(&self, overlay_type: &str) -> Option<f32> {
-        let (base_w, base_h) = list_overlay_base_size(overlay_type)?;
+        let (base_w, base_h) = legacy_base_size(OverlayType::from_config_key(overlay_type)?)?;
         Some(self.scales.get(overlay_type).copied().unwrap_or_else(|| {
             let pos = self.get_position(overlay_type);
             ((pos.width as f32 / base_w) * (pos.height as f32 / base_h)).sqrt()
@@ -421,7 +405,7 @@ impl OverlaySettings {
     /// Pin every list overlay's scale to what it currently renders at, so
     /// later window resizes stop changing it. Stored scales are left alone.
     fn freeze_list_scales(&mut self) {
-        for key in MetricType::keys().chain(LIST_OVERLAY_KEYS) {
+        for key in OverlayType::all().map(|kind| kind.config_key()) {
             if !self.scales.contains_key(key)
                 && let Some(scale) = self.list_scale(key)
             {

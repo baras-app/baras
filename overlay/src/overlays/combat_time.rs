@@ -51,7 +51,7 @@ pub struct CombatTimeOverlay {
 impl CombatTimeOverlay {
     /// Create a new combat time overlay
     pub fn new(window_config: OverlayConfig, config: CombatTimeOverlayConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::window_scaled(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Combat Time");
 
         Ok(Self {

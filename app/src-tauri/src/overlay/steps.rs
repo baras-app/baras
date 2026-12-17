@@ -122,7 +122,7 @@ async fn step_scale(
         state.get_tx(kind).cloned()
     };
     if let Some(tx) = tx {
-        let _ = tx.send(OverlayCommand::SetScale(Some(next))).await;
+        let _ = tx.send(OverlayCommand::SetScale(next)).await;
     }
     let _ = service.app_handle.emit("overlay-step", patch.clone());
     Some(patch)

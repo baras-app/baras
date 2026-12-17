@@ -106,7 +106,7 @@ pub struct PersonalOverlay {
 impl PersonalOverlay {
     /// Create a new personal overlay
     pub fn new(window_config: OverlayConfig, config: PersonalOverlayConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::window_scaled(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Personal Stats");
 
         Ok(Self {

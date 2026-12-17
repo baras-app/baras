@@ -104,9 +104,6 @@ pub struct CooldownData {
     pub entries: Vec<CooldownEntry>,
 }
 
-/// Base dimensions
-const BASE_WIDTH: f32 = 180.0;
-const BASE_HEIGHT: f32 = 300.0;
 const BASE_ROW_SPACING: f32 = 2.0;
 /// A cooldown last seen this close to done that then disappears is treated as
 /// having finished (not cleared early), so it gets a ready pulse
@@ -165,7 +162,7 @@ pub struct CooldownOverlay {
 impl CooldownOverlay {
     /// Create a new cooldown overlay
     pub fn new(window_config: OverlayConfig, config: CooldownTrackerConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Cooldowns");
 
         Ok(Self {

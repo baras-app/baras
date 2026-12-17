@@ -21,11 +21,7 @@ pub struct NotesData {
     pub boss_name: String,
 }
 
-/// Base dimensions for scaling calculations
-const BASE_WIDTH: f32 = 400.0;
-const BASE_HEIGHT: f32 = 300.0;
-
-/// Base layout values (at BASE_WIDTH x BASE_HEIGHT)
+/// Base layout values (at 100% scale)
 const BASE_LINE_HEIGHT: f32 = 18.0;
 const BASE_PADDING: f32 = 8.0;
 const BASE_HEADER_SPACING: f32 = 6.0;
@@ -47,7 +43,7 @@ pub struct NotesOverlay {
 impl NotesOverlay {
     /// Create a new notes overlay
     pub fn new(window_config: OverlayConfig, config: NotesOverlayConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Notes");
 
         Ok(Self {

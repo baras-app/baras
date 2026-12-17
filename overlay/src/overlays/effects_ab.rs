@@ -103,9 +103,6 @@ pub struct EffectsABData {
     pub effects: Vec<EffectABEntry>,
 }
 
-/// Base dimensions
-const BASE_WIDTH: f32 = 300.0;
-const BASE_HEIGHT: f32 = 300.0;
 const BASE_SPACING: f32 = 4.0;
 const BASE_FONT_SIZE: f32 = 10.0;
 /// Icon-layout fonts track the configured icon size so countdown/stack text
@@ -160,7 +157,7 @@ pub struct EffectsABOverlay {
 impl EffectsABOverlay {
     /// Create a new effects overlay
     pub fn new(window_config: OverlayConfig, config: EffectsConfig, title: &str) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label(title);
 
         Ok(Self {
