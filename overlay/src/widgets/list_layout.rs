@@ -11,17 +11,22 @@ pub struct ListLayout<'a> {
     pub title_spacing: f32,
     /// Keeps rows, and the title above them, at the bottom of the window
     pub stack_from_bottom: bool,
+    /// Stacked from the bottom, cut off the first row instead of the last when
+    /// the window is too short
+    pub keep_last_row: bool,
     pub dynamic_background: bool,
 }
 
 impl ListLayout<'_> {
-    /// A list that never has a title
+    /// A list that never has a title. Stacked from the bottom, its last row is
+    /// the most important one, so rows that don't fit run off the top
     pub fn untitled(stack_from_bottom: bool, dynamic_background: bool) -> Self {
         Self {
             title: None,
             title_font_size: 0.0,
             title_spacing: 0.0,
             stack_from_bottom,
+            keep_last_row: true,
             dynamic_background,
         }
     }
@@ -53,7 +58,8 @@ impl ListLayout<'_> {
 
         let top = padding + title_height;
         let rows_y = if self.stack_from_bottom && rows_height > 0.0 {
-            (frame.height() as f32 - padding - rows_height).max(top)
+            let rows_y = frame.height() as f32 - padding - rows_height;
+            if self.keep_last_row { rows_y } else { rows_y.max(top) }
         } else {
             top
         };

@@ -133,6 +133,7 @@ impl DotTrackerOverlay {
             title_font_size: self.font_size() * 1.4,
             title_spacing: SPACING,
             stack_from_bottom: self.config.stack_from_bottom,
+            keep_last_row: false,
             dynamic_background: self.config.dynamic_background,
         }
     }
