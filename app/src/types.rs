@@ -3,7 +3,7 @@
 //! Contains types used by the Dioxus frontend, including re-exports from
 //! baras-types and frontend-specific types that mirror backend structures.
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Re-exports from baras-types (shared with backend)
@@ -26,6 +26,7 @@ pub use baras_types::{
     CombatLogSessionState,
     CooldownTrackerConfig,
     DataTab,
+    DisplayTarget,
     DotTrackerConfig,
     EffectFilters,
     EffectModifier,
@@ -61,6 +62,7 @@ pub use baras_types::{
     SortDirection,
     SoundCategory,
     StackAggregation,
+    TimerDisplayTarget,
     TimerOverlayConfig,
     // Trigger type (shared across timers, phases, counters)
     Trigger,
@@ -299,88 +301,6 @@ fn default_enabled() -> bool {
     true
 }
 
-/// Which overlay should display this timer
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TimerDisplayTarget {
-    /// Show on Timers A overlay (default for backward compatibility)
-    #[default]
-    TimersA,
-    /// Show on Timers B overlay
-    TimersB,
-    /// No overlay display (alerts only); also what the removed `ability_queue` target loads as
-    #[serde(alias = "ability_queue")]
-    None,
-}
-
-impl TimerDisplayTarget {
-    pub fn label(&self) -> &'static str {
-        match self {
-            Self::TimersA => "Timers A",
-            Self::TimersB => "Timers B",
-            Self::None => "None",
-        }
-    }
-
-    pub fn all() -> &'static [TimerDisplayTarget] {
-        &[Self::TimersA, Self::TimersB, Self::None]
-    }
-}
-
-/// Default for `display_targets` when the field is missing entirely from
-/// an incoming payload. Returns `[TimersA]` to mirror the pre-rename behavior
-/// (the old singular `display_target` defaulted to `TimersA`).
-fn default_timer_display_targets() -> Vec<TimerDisplayTarget> {
-    vec![TimerDisplayTarget::TimersA]
-}
-
-/// Deserialize `display_targets` accepting either a single bare value
-/// (legacy `display_target = "timers_a"`) or an array
-/// (`display_targets = ["timers_a", "timers_b"]`).
-/// `None` values are filtered out so explicit `"none"` / `[]` = no overlay display.
-fn deserialize_timer_display_targets<'de, D>(deserializer: D) -> Result<Vec<TimerDisplayTarget>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    use serde::de::{self, SeqAccess, Visitor};
-    use std::fmt;
-
-    struct OneOrMany;
-
-    impl<'de> Visitor<'de> for OneOrMany {
-        type Value = Vec<TimerDisplayTarget>;
-
-        fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-            f.write_str("a timer display target string or a list of them")
-        }
-
-        fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-            let t = TimerDisplayTarget::deserialize(de::value::StrDeserializer::<E>::new(v))?;
-            Ok(if matches!(t, TimerDisplayTarget::None) {
-                Vec::new()
-            } else {
-                vec![t]
-            })
-        }
-
-        fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-            self.visit_str(&v)
-        }
-
-        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-            let mut out = Vec::new();
-            while let Some(item) = seq.next_element::<TimerDisplayTarget>()? {
-                if !matches!(item, TimerDisplayTarget::None) && !out.contains(&item) {
-                    out.push(item);
-                }
-            }
-            Ok(out)
-        }
-    }
-
-    deserializer.deserialize_any(OneOrMany)
-}
-
 /// Timer definition (mirrors baras_core::dsl::BossTimerDefinition)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BossTimerDefinition {
@@ -449,9 +369,9 @@ pub struct BossTimerDefinition {
     /// preserves an empty Vec — otherwise the backend's `default` re-fills
     /// it with `[TimersA]` and the user's "no overlay" choice is lost.
     #[serde(
-        default = "default_timer_display_targets",
+        default = "TimerDisplayTarget::default_list",
         alias = "display_target",
-        deserialize_with = "deserialize_timer_display_targets"
+        deserialize_with = "baras_types::deserialize_display_targets"
     )]
     pub display_targets: Vec<TimerDisplayTarget>,
     #[serde(default)]
@@ -675,56 +595,6 @@ pub struct AreaListItem {
 // ─────────────────────────────────────────────────────────────────────────────
 // Effect Editor Types
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Which overlay should display this effect
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DisplayTarget {
-    #[default]
-    None,
-    RaidFrames,
-    #[serde(alias = "personal_buffs")]
-    EffectsA,
-    #[serde(alias = "personal_debuffs")]
-    EffectsB,
-    EffectsC,
-    Cooldowns,
-    CooldownsB,
-    DotTracker,
-    BossHealth,
-    EffectsOverlay,
-}
-
-impl DisplayTarget {
-    pub fn label(&self) -> &'static str {
-        match self {
-            Self::None => "None",
-            Self::RaidFrames => "Raid Frames",
-            Self::EffectsA => "Effects A",
-            Self::EffectsB => "Effects B",
-            Self::EffectsC => "Effects C",
-            Self::Cooldowns => "Cooldowns A",
-            Self::CooldownsB => "Cooldowns B",
-            Self::DotTracker => "DOT Tracker",
-            Self::BossHealth => "Boss HP Bar",
-            Self::EffectsOverlay => "Effects Overlay",
-        }
-    }
-
-    pub fn all() -> &'static [DisplayTarget] {
-        &[
-            Self::None,
-            Self::RaidFrames,
-            Self::EffectsA,
-            Self::EffectsB,
-            Self::EffectsC,
-            Self::Cooldowns,
-            Self::CooldownsB,
-            Self::DotTracker,
-            Self::BossHealth,
-        ]
-    }
-}
 
 // Re-export AlertTrigger from shared types crate
 pub use baras_types::AlertTrigger;

@@ -3,7 +3,7 @@
 //! Definitions are templates loaded from TOML config files that describe
 //! what effects to track and how to display them.
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 
 use crate::dsl::AudioConfig;
 use crate::dsl::Trigger;
@@ -12,7 +12,7 @@ use crate::game_data::{Discipline, DisciplineFilter};
 // Re-export from shared modules
 pub use crate::dsl::EntityFilter;
 pub use crate::dsl::{AbilitySelector, EffectSelector};
-pub use baras_types::{AlertTrigger, RefreshAbility, RefreshScope, RefreshTrigger};
+pub use baras_types::{AlertTrigger, DisplayTarget, RefreshAbility, RefreshScope, RefreshTrigger};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Effect Definitions
@@ -20,38 +20,6 @@ pub use baras_types::{AlertTrigger, RefreshAbility, RefreshScope, RefreshTrigger
 
 /// Default RGBA color for effects without explicit color
 const DEFAULT_EFFECT_COLOR: [u8; 4] = [128, 128, 128, 255];
-
-/// Which overlay should display this effect.
-///
-/// Effects are routed to different overlays based on this setting,
-/// allowing specialized displays for each use case.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DisplayTarget {
-    /// No overlay specified - effect won't display
-    #[default]
-    None,
-    /// Show on raid frames overlay (HOTs on group members)
-    RaidFrames,
-    /// Show on Effects A overlay (personal effects)
-    #[serde(alias = "personal_buffs")]
-    EffectsA,
-    /// Show on Effects B overlay (personal effects)
-    #[serde(alias = "personal_debuffs")]
-    EffectsB,
-    /// Show on Effects C overlay (personal effects)
-    EffectsC,
-    /// Show on cooldown tracker (ability cooldowns)
-    Cooldowns,
-    /// Show on cooldown tracker B (ability cooldowns)
-    CooldownsB,
-    /// Show on multi-target DOT tracker (DOTs on enemies)
-    DotTracker,
-    /// Show on boss HP overlay (icons below the relevant boss bar)
-    BossHealth,
-    /// Show on generic effects countdown overlay (legacy)
-    EffectsOverlay,
-}
 
 /// Definition of an effect to track (loaded from config)
 ///
@@ -164,7 +132,7 @@ pub struct EffectDefinition {
     #[serde(
         default,
         alias = "display_target",
-        deserialize_with = "deserialize_display_targets",
+        deserialize_with = "baras_types::deserialize_display_targets",
         skip_serializing_if = "Vec::is_empty"
     )]
     pub display_targets: Vec<DisplayTarget>,
@@ -307,53 +275,6 @@ pub struct EffectDefinition {
     /// Evaluated against incoming signals while the effect is active.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub modifiers: Vec<baras_types::EffectModifier>,
-}
-
-/// Deserialize `display_targets` accepting either a single bare value
-/// (legacy `display_target = "raid_frames"`) or an array
-/// (`display_targets = ["raid_frames", "effects_a"]`).
-/// `None` values are filtered out so empty/unset = no overlay display.
-fn deserialize_display_targets<'de, D>(deserializer: D) -> Result<Vec<DisplayTarget>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    use serde::de::{self, SeqAccess, Visitor};
-    use std::fmt;
-
-    struct OneOrMany;
-
-    impl<'de> Visitor<'de> for OneOrMany {
-        type Value = Vec<DisplayTarget>;
-
-        fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-            f.write_str("a display target string or a list of display target strings")
-        }
-
-        fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-            let t = DisplayTarget::deserialize(de::value::StrDeserializer::<E>::new(v))?;
-            Ok(if matches!(t, DisplayTarget::None) {
-                Vec::new()
-            } else {
-                vec![t]
-            })
-        }
-
-        fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-            self.visit_str(&v)
-        }
-
-        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-            let mut out = Vec::new();
-            while let Some(item) = seq.next_element::<DisplayTarget>()? {
-                if !matches!(item, DisplayTarget::None) && !out.contains(&item) {
-                    out.push(item);
-                }
-            }
-            Ok(out)
-        }
-    }
-
-    deserializer.deserialize_any(OneOrMany)
 }
 
 impl EffectDefinition {

@@ -3,7 +3,7 @@
 //! Definitions are templates loaded from TOML config files that describe
 //! what timers to track and how to display them.
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 
 use crate::dsl::AudioConfig;
 use crate::dsl::Condition;
@@ -13,27 +13,10 @@ use crate::dsl::Trigger;
 use crate::dsl::TriggerExt;
 use crate::game_data::{Difficulty, Role};
 use baras_types::AlertTrigger;
+pub use baras_types::TimerDisplayTarget;
 
 // Re-export Trigger as TimerTrigger for backward compatibility during migration
 pub use crate::dsl::Trigger as TimerTrigger;
-
-// ═══════════════════════════════════════════════════════════════════════════
-// Timer Display Target
-// ═══════════════════════════════════════════════════════════════════════════
-
-/// Which overlay should display this timer
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TimerDisplayTarget {
-    /// Show on Timers A overlay (default for backward compatibility)
-    #[default]
-    TimersA,
-    /// Show on Timers B overlay
-    TimersB,
-    /// No overlay display (alerts only). `ability_queue` is a removed overlay: its timers show nowhere
-    #[serde(alias = "ability_queue")]
-    None,
-}
 
 /// Definition of a timer (loaded from config)
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -111,9 +94,9 @@ pub struct TimerDefinition {
     /// display" and must round-trip as `[]`, otherwise the missing-field
     /// default would overwrite the user's choice with `[TimersA]`.
     #[serde(
-        default = "default_display_targets",
+        default = "TimerDisplayTarget::default_list",
         alias = "display_target",
-        deserialize_with = "deserialize_display_targets"
+        deserialize_with = "baras_types::deserialize_display_targets"
     )]
     pub display_targets: Vec<TimerDisplayTarget>,
 
@@ -231,62 +214,6 @@ pub struct TimerConfig {
     /// Timer definitions in this file
     #[serde(default, rename = "timer")]
     pub timers: Vec<TimerDefinition>,
-}
-
-/// Default for `display_targets` when the field is missing from a TOML file.
-/// Returns `[TimersA]` to preserve pre-rename behavior — before this field
-/// became a `Vec`, an absent `display_target` defaulted to `TimersA` via
-/// `TimerDisplayTarget::default()`. Many bundled and user definitions rely
-/// on that implicit default.
-pub fn default_display_targets() -> Vec<TimerDisplayTarget> {
-    vec![TimerDisplayTarget::TimersA]
-}
-
-/// Deserialize `display_targets` accepting either a single bare value
-/// (legacy `display_target = "timers_a"`) or an array
-/// (`display_targets = ["timers_a", "timers_b"]`).
-/// `None` values are filtered out so explicit `"none"` / `[]` = no overlay display.
-pub fn deserialize_display_targets<'de, D>(deserializer: D) -> Result<Vec<TimerDisplayTarget>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    use serde::de::{self, SeqAccess, Visitor};
-    use std::fmt;
-
-    struct OneOrMany;
-
-    impl<'de> Visitor<'de> for OneOrMany {
-        type Value = Vec<TimerDisplayTarget>;
-
-        fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-            f.write_str("a timer display target string or a list of them")
-        }
-
-        fn visit_str<E: de::Error>(self, v: &str) -> Result<Self::Value, E> {
-            let t = TimerDisplayTarget::deserialize(de::value::StrDeserializer::<E>::new(v))?;
-            Ok(if matches!(t, TimerDisplayTarget::None) {
-                Vec::new()
-            } else {
-                vec![t]
-            })
-        }
-
-        fn visit_string<E: de::Error>(self, v: String) -> Result<Self::Value, E> {
-            self.visit_str(&v)
-        }
-
-        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-            let mut out = Vec::new();
-            while let Some(item) = seq.next_element::<TimerDisplayTarget>()? {
-                if !matches!(item, TimerDisplayTarget::None) && !out.contains(&item) {
-                    out.push(item);
-                }
-            }
-            Ok(out)
-        }
-    }
-
-    deserializer.deserialize_any(OneOrMany)
 }
 
 impl TimerDefinition {
