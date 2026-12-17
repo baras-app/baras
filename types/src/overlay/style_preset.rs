@@ -200,6 +200,8 @@ impl StylePreset {
             title_centered: l.title_centered,
             title_band: l.title_band,
             text_color: l.text,
+            // Presets restyle; text size stays the user's
+            font_scale: s.frame_style.font_scale,
         };
         s.metric_bar_radius = l.metric_radius;
         s.metric_bar_gap = l.metric_gap;

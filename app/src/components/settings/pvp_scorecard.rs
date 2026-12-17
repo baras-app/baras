@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{Check, ColorRow, DynamicBackground, FontScale, Group, Override, ResetRow, Section};
+use super::widgets::{Check, ColorRow, DynamicBackground, Group, Override, ResetRow, Section};
 
 #[component]
 pub fn PvpScorecardTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -20,7 +20,6 @@ pub fn PvpScorecardTab(draft: SettingsDraft, actions: Element) -> Element {
                 Check { label: "Show Title", checked: cfg.show_title, on_change: move |v| draft.edit(|s| s.pvp_scorecard.show_title = v) }
             }
             Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.pvp_scorecard.font_scale = v) }
                 TextColorRow { draft, overlay: "pvp_scorecard", label: "Value Color" }
                 Override {
                     custom: cfg.label_color.is_some(),

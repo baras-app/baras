@@ -6,7 +6,7 @@ use crate::components::Slider;
 use crate::types::{EffectsConfig, EffectsLayout, OverlaySettings};
 
 use super::draft::SettingsDraft;
-use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section, SelectRow};
+use super::widgets::{BorderRows, Check, DynamicBackground, Group, NumberRow, ResetRow, Section, SelectRow};
 
 /// Which of the effects overlays this tab edits
 #[derive(Clone, Copy, PartialEq)]
@@ -100,9 +100,6 @@ pub fn EffectsTab(draft: SettingsDraft, group: EffectsGroup, actions: Element) -
                 Check { label: "Show Countdown", checked: cfg.show_countdown, on_change: set(|c, v| c.show_countdown = v) }
                 Check { label: "Show Effect Names", checked: cfg.show_effect_names, on_change: set(|c, v| c.show_effect_names = v) }
                 Check { label: "Emphasize Effect Charges", checked: cfg.stack_priority, on_change: set(|c, v| c.stack_priority = v) }
-            }
-            Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| group.config_mut(s).font_scale = v) }
             }
             ResetRow {
                 on_reset: move |_| draft.edit(|s| {

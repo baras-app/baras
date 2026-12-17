@@ -69,7 +69,6 @@ impl CombatTimeOverlay {
             title_ratio: TITLE_RATIO,
             title_spacing: TITLE_SPACING,
             time: &formatting::format_duration(self.data.encounter_time_secs as i64),
-            font_scale: self.config.font_scale,
         };
 
         let height = clock.height(&self.frame);

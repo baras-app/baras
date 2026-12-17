@@ -2,14 +2,14 @@
 //! one overlay's overrides of them.
 
 use baras_types::frame_style::{MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
-use baras_types::{FrameStyleOverride, StylePreset};
+use baras_types::{FrameStyleOverride, OverlayType, StylePreset};
 use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::Slider;
 
 use super::draft::SettingsDraft;
-use super::widgets::{Check, ColorRow, Override, Row};
+use super::widgets::{Check, ColorRow, FontScale, Override, PercentSlider, Row};
 
 /// Starting color when one bar color is switched on
 const DEFAULT_BAR_COLOR: [u8; 4] = [78, 136, 172, 255];
@@ -108,6 +108,15 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
             }
             ColorRow { label: "Background Color", value: style.background_color, on_change: move |v| draft.edit(|s| s.frame_style.background_color = v) }
             ColorRow { label: "Text Color", value: style.text_color, on_change: move |v| draft.edit(|s| s.frame_style.text_color = v) }
+            PercentSlider {
+                label: "Font Scale",
+                value: style.font_scale,
+                min: 30.0,
+                max: 300.0,
+                step: 10.0,
+                tooltip: "Text size of every overlay. Alerts and Notes have their own Font Size; Raid Frames and Enemy Frames size text to their frames.",
+                on_change: move |v| draft.edit(|s| s.frame_style.font_scale = v),
+            }
             details { class: "collapsible",
                 summary { class: "collapsible-summary", "Customize Style" }
                 Slider {
@@ -259,6 +268,13 @@ pub fn FrameOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Eleme
                 min: 0.0,
                 max: 255.0,
                 on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.opacity = Some(v.round() as u8)),
+            }
+        }
+        if OverlayType::from_config_key(&key).is_some_and(|kind| kind.has_font_scale()) {
+            Override {
+                custom: o.font_scale.is_some(),
+                on_reset: move |_| edit_override(draft, &tab_key(), |o| o.font_scale = None),
+                FontScale { value: style.font_scale, on_change: move |v| edit_override(draft, &tab_key(), |o| o.font_scale = Some(v)) }
             }
         }
         Override {

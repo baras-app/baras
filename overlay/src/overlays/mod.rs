@@ -151,14 +151,13 @@ pub enum OverlayData {
 /// shown, `european_number_format` (`bool`).
 #[derive(Debug, Clone)]
 pub enum OverlayConfigUpdate {
-    /// Appearance config for metric overlays (+ show_empty, stack_bottom, scale, icon_mode, font_scale, dynamic_background, european, show_background_bar, class_colors, gradient_intensity)
+    /// Appearance config for metric overlays (+ show_empty, stack_bottom, scale, icon_mode, dynamic_background, european, show_background_bar, class_colors, gradient_intensity)
     Metric(
         OverlayAppearanceConfig,
         bool,
         bool,
         f32,
         ClassIconMode,
-        f32,
         bool,
         bool,
         bool,

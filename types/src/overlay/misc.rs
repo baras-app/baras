@@ -1,7 +1,7 @@
 //! Notes, combat time, ability cast and operation timer overlays
 
 use crate::Color;
-use crate::serde_defaults::{default_scaling_factor, default_true};
+use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -46,9 +46,9 @@ pub struct CombatTimeOverlayConfig {
     /// Whether to show the "Combat Time" title and separator
     #[serde(default = "default_true")]
     pub show_title: bool,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     /// Font color (RGBA)
     /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
@@ -65,7 +65,7 @@ impl Default for CombatTimeOverlayConfig {
     fn default() -> Self {
         Self {
             show_title: true,
-            font_scale: 1.0,
+            legacy_font_scale: None,
             legacy_font_color: None,
             dynamic_background: false,
             clear_after_combat: true,
@@ -89,9 +89,9 @@ pub struct AbilityCastOverlayConfig {
     /// Icon edge size in pixels (16 - 128)
     #[serde(default = "default_ability_cast_icon_size")]
     pub icon_size: u8,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     /// Font color (RGBA)
     /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
@@ -120,7 +120,7 @@ impl Default for AbilityCastOverlayConfig {
             max_display: default_ability_cast_max_display(),
             prune_secs: default_ability_cast_prune_secs(),
             icon_size: default_ability_cast_icon_size(),
-            font_scale: 1.0,
+            legacy_font_scale: None,
             legacy_font_color: None,
             dynamic_background: false,
             stack_from_bottom: false,
@@ -138,9 +138,9 @@ pub struct OperationTimerOverlayConfig {
     /// Whether to show the title (operation name or "Op Timer") and separator
     #[serde(default = "default_true")]
     pub show_title: bool,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     /// Font color (RGBA)
     /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
@@ -154,7 +154,7 @@ impl Default for OperationTimerOverlayConfig {
     fn default() -> Self {
         Self {
             show_title: true,
-            font_scale: 1.0,
+            legacy_font_scale: None,
             legacy_font_color: None,
             dynamic_background: false,
         }

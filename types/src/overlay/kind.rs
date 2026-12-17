@@ -206,6 +206,12 @@ impl OverlayType {
             .or_else(|| MetricType::from_config_key(key).map(Self::Metric))
     }
 
+    /// Overlays whose text follows `FrameStyle::font_scale`. Alerts and Notes have
+    /// a font size of their own; raid and enemy frames size text to their frames.
+    pub fn has_font_scale(&self) -> bool {
+        !matches!(self, Self::Raid | Self::Alerts | Self::Notes | Self::EnemyFrames)
+    }
+
     /// Overlays with live countdowns, redrawn at `AppConfig::overlay_fps`
     /// while locked; the rest poll at a fixed 10 per second
     pub fn is_animated(&self) -> bool {

@@ -51,9 +51,9 @@ pub struct BossHealthConfig {
     /// Which side of the bar the effect-icon strip occupies
     #[serde(default)]
     pub icon_position: IconPosition,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     /// Scale multiplier for the lower (gutter) bar: scales its text and,
     /// more gently, the bar height itself (0.5 - 2.0)
     #[serde(default = "default_scaling_factor", alias = "target_scale")]
@@ -103,7 +103,7 @@ impl Default for BossHealthConfig {
             show_shield: true,
             show_icons: false,
             icon_position: IconPosition::Bottom,
-            font_scale: 1.0,
+            legacy_font_scale: None,
             lower_bar_scale: 1.0,
             icon_scale: 1.0,
             visible_bosses: 4,

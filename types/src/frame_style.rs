@@ -49,6 +49,8 @@ pub struct FrameStyle {
     pub title_band: bool,
     /// Plain overlay text; alerts and raid frames keep their own colors
     pub text_color: Color,
+    /// Text size multiplier (0.3 - 3.0) of the overlays in `OverlayType::has_font_scale`
+    pub font_scale: f32,
 }
 
 impl Default for FrameStyle {
@@ -70,6 +72,7 @@ impl Default for FrameStyle {
             title_centered: false,
             title_band: false,
             text_color: crate::appearance::overlay_colors::WHITE,
+            font_scale: 1.0,
         }
     }
 }
@@ -102,6 +105,8 @@ pub struct FrameStyleOverride {
     pub font_family: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_color: Option<Color>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_scale: Option<f32>,
 }
 
 impl FrameStyleOverride {
@@ -124,6 +129,7 @@ impl FrameStyle {
             border_glow: o.border_glow.unwrap_or(self.border_glow),
             bar_outline: o.bar_outline.unwrap_or(self.bar_outline),
             text_color: o.text_color.unwrap_or(self.text_color),
+            font_scale: o.font_scale.unwrap_or(self.font_scale),
             ..self
         }
     }

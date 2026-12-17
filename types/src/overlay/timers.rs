@@ -1,7 +1,7 @@
 //! Timer and alerts overlays
 
 use crate::Color;
-use crate::serde_defaults::{default_scaling_factor, default_true};
+use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -24,9 +24,9 @@ pub struct TimerOverlayConfig {
     /// Sort by remaining time (vs. activation order)
     #[serde(default = "default_true")]
     pub sort_by_remaining: bool,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     /// When true, background shrinks to fit content instead of filling the window
     #[serde(default)]
     pub dynamic_background: bool,
@@ -106,7 +106,7 @@ impl Default for TimerOverlayConfig {
             legacy_font_color: None,
             max_display: 10,
             sort_by_remaining: true,
-            font_scale: 1.0,
+            legacy_font_scale: None,
             dynamic_background: false,
             stack_from_bottom: false,
             show_border: true,

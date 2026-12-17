@@ -1,7 +1,7 @@
 //! Boss priority overlay: the boss's next major cast and its ability cooldowns
 
 use crate::Color;
-use crate::serde_defaults::{default_scaling_factor, default_true};
+use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -23,8 +23,9 @@ pub struct BossPriorityOverlayConfig {
     pub show_border: bool,
     pub border_color: Color,
     pub bar_gradient: bool,
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     /// Background shrinks to fit the content
     pub dynamic_background: bool,
 }
@@ -40,7 +41,7 @@ impl Default for BossPriorityOverlayConfig {
             show_border: true,
             border_color: [150, 150, 150, 160],
             bar_gradient: false,
-            font_scale: 1.0,
+            legacy_font_scale: None,
             dynamic_background: false,
         }
     }

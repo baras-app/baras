@@ -6,7 +6,7 @@ use crate::components::Slider;
 use crate::types::{BossHealthConfig, IconPosition};
 
 use super::draft::SettingsDraft;
-use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, FontScale, Group, ResetRow, Section, SelectRow};
+use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, Group, ResetRow, Section, SelectRow};
 
 #[component]
 pub fn BossHealthTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -84,9 +84,6 @@ pub fn BossHealthTab(draft: SettingsDraft, actions: Element) -> Element {
                 Check { label: "Show Shields", checked: cfg.show_shield, on_change: set(|c, v| c.show_shield = v) }
                 Check { label: "Show Effect Icons", checked: cfg.show_icons, on_change: set(|c, v| c.show_icons = v) }
                 Check { label: "Clear After Combat", checked: cfg.clear_after_combat, on_change: set(|c, v| c.clear_after_combat = v) }
-            }
-            Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.boss_health.font_scale = v) }
             }
             ResetRow {
                 on_reset: move |_| draft.edit(|s| {

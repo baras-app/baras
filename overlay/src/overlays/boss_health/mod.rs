@@ -69,7 +69,7 @@ impl BossHealthOverlay {
         };
 
         let window = (self.frame.width() as f32, self.frame.height() as f32);
-        let layout = EntryLayout::new(&self.config, window, entries.len());
+        let layout = EntryLayout::new(&self.config, self.frame.font_scale(), window, entries.len());
         let content_height = match stacked_height(entries.len(), layout.entry_height(), layout.spacing) {
             0.0 => 0.0,
             height => height + layout.padding * 2.0,

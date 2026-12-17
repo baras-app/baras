@@ -91,9 +91,9 @@ pub struct OverlaySettings {
     /// override it with `OverlayAppearanceConfig::bar_radius`
     #[serde(default = "default_bar_radius")]
     pub metric_bar_radius: f32,
-    /// Font scale multiplier for metric overlays (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub metric_font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value of the metric overlays; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "metric_font_scale")]
+    pub legacy_metric_font_scale: Option<f32>,
     /// How strongly metric bar fills darken toward their trailing edge when the
     /// single-color gradient is enabled. 0.0 = flat color, ~0.32 = default,
     /// higher = more aggressive dark→light fade.
@@ -250,7 +250,7 @@ impl Default for OverlaySettings {
             metric_bar_gap: default_bar_gap(),
             legacy_metric_bar_spacing: None,
             metric_bar_radius: default_bar_radius(),
-            metric_font_scale: 1.0,
+            legacy_metric_font_scale: None,
             metric_gradient_intensity: 0.32,
             metric_dynamic_background: false,
             metric_show_background_bar: false,
@@ -489,7 +489,7 @@ impl OverlaySettings {
         }
         let differs = |v: Option<bool>, global: bool| v.filter(|&v| v != global);
         let overrides = MetricOverrides {
-            font_scale: legacy.font_scale.filter(|&v| v != self.metric_font_scale),
+            legacy_font_scale: legacy.font_scale,
             dynamic_background: differs(legacy.dynamic_background, self.metric_dynamic_background),
             show_background_bar: differs(legacy.show_background_bar, self.metric_show_background_bar),
             ..Default::default()
@@ -516,6 +516,7 @@ impl OverlaySettings {
         self.migrate_bar_gaps();
         self.migrate_challenge_style();
         self.migrate_text_color();
+        self.migrate_font_scale();
         for effects in [&mut self.effects_a, &mut self.effects_b, &mut self.effects_c] {
             effects.migrate_layout();
         }
@@ -578,7 +579,6 @@ impl OverlaySettings {
             stack_from_bottom: o.stack_from_bottom.unwrap_or(self.metric_stack_from_bottom),
             scaling_factor: o.scaling_factor.unwrap_or(self.metric_scaling_factor),
             class_icon_mode: o.class_icon_mode.unwrap_or(self.class_icon_mode),
-            font_scale: o.font_scale.unwrap_or(self.metric_font_scale),
             dynamic_background: o.dynamic_background.unwrap_or(self.metric_dynamic_background),
             show_background_bar: o.show_background_bar.unwrap_or(self.metric_show_background_bar),
             gradient_intensity: o.gradient_intensity.unwrap_or(self.metric_gradient_intensity),
@@ -657,7 +657,8 @@ stack_from_end = true
         assert_eq!(a.bar_gap, Some(6.0));
         // Only values that differ from the global metric options become overrides
         assert_eq!(a.overrides.show_background_bar, Some(true));
-        assert_eq!((a.overrides.font_scale, a.overrides.dynamic_background), (None, None));
+        assert_eq!(a.overrides.dynamic_background, None);
+        assert_eq!(s.frame_style_for("challenges").font_scale, 1.0);
 
         // Legacy fields are never written back, so a second load changes nothing
         let saved = toml::to_string(&s).unwrap();

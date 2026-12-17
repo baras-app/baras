@@ -2,7 +2,7 @@
 
 use crate::Color;
 use crate::overlay::timers::default_overlay_border_color;
-use crate::serde_defaults::{default_scaling_factor, default_true};
+use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -37,9 +37,9 @@ pub struct EffectsConfig {
     /// Show header title above overlay
     #[serde(default)]
     pub show_header: bool,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     /// When true, background shrinks to fit content instead of filling the window
     #[serde(default)]
     pub dynamic_background: bool,
@@ -102,7 +102,7 @@ impl Default for EffectsConfig {
             show_countdown: true,
             stack_priority: false,
             show_header: false,
-            font_scale: 1.0,
+            legacy_font_scale: None,
             dynamic_background: false,
             stack_from_bottom: false,
             show_border: true,
@@ -134,9 +134,9 @@ pub struct CooldownTrackerConfig {
     /// Show header title above overlay
     #[serde(default)]
     pub show_header: bool,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     /// When true, background shrinks to fit content instead of filling the window
     #[serde(default)]
     pub dynamic_background: bool,
@@ -170,7 +170,7 @@ impl Default for CooldownTrackerConfig {
             show_ability_names: true,
             sort_by_remaining: true,
             show_header: false,
-            font_scale: 1.0,
+            legacy_font_scale: None,
             dynamic_background: false,
             layout_bar: false,
             stack_from_bottom: false,
@@ -210,9 +210,9 @@ pub struct DotTrackerConfig {
     /// Show countdown timers on icons
     #[serde(default = "default_true")]
     pub show_countdown: bool,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     /// When true, background shrinks to fit content instead of filling the window
     #[serde(default)]
     pub dynamic_background: bool,
@@ -255,7 +255,7 @@ impl Default for DotTrackerConfig {
             show_source_name: false,
             show_header: false,
             show_countdown: true,
-            font_scale: 1.0,
+            legacy_font_scale: None,
             dynamic_background: false,
             stack_from_bottom: false,
             right_align_icons: false,

@@ -6,7 +6,7 @@ use crate::components::Slider;
 use crate::types::{CooldownTrackerConfig, OverlaySettings};
 
 use super::draft::SettingsDraft;
-use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section, SelectRow};
+use super::widgets::{BorderRows, Check, DynamicBackground, Group, NumberRow, ResetRow, Section, SelectRow};
 
 /// Which of the cooldown overlays this tab edits
 #[derive(Clone, Copy, PartialEq)]
@@ -85,9 +85,6 @@ pub fn CooldownsTab(draft: SettingsDraft, group: CooldownGroup, actions: Element
                 Check { label: "Show Header", checked: cfg.show_header, on_change: set(|c, v| c.show_header = v) }
                 Check { label: "Show Ability Names", checked: cfg.show_ability_names, on_change: set(|c, v| c.show_ability_names = v) }
                 Check { label: "Sort by Remaining Time", checked: cfg.sort_by_remaining, on_change: set(|c, v| c.sort_by_remaining = v) }
-            }
-            Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| group.config_mut(s).font_scale = v) }
             }
             ResetRow {
                 on_reset: move |_| draft.edit(|s| {

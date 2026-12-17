@@ -18,7 +18,7 @@ use samples::sample_challenges;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{clamp_font_scale, color_from_rgba};
+use crate::utils::color_from_rgba;
 use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, lighten_color, stacked_height};
 use baras_types::{ClassColorConfig, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricOptions, formatting};
 
@@ -145,7 +145,7 @@ impl ChallengeOverlay {
     /// Sizes at the user's scale, before they follow the window
     fn base_sizes(&self) -> CardSizes {
         let scale = self.frame.scale_factor();
-        let font_scale = clamp_font_scale(self.options.font_scale) * scale;
+        let font_scale = self.frame.font_scale() * scale;
         CardSizes {
             scale,
             title_font_size: BASE_HEADER_FONT_SIZE * font_scale,

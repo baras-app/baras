@@ -60,7 +60,7 @@ impl AbilityCastOverlay {
     }
 
     fn font_size(&self) -> f32 {
-        self.frame.font_size(BASE_FONT_SIZE, self.config.font_scale)
+        self.frame.font_size(BASE_FONT_SIZE)
     }
 
     /// Row height is the taller of the icon and the text line

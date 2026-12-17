@@ -296,7 +296,6 @@ impl OverlayManager {
                     m.stack_from_bottom,
                     m.scaling_factor,
                     m.class_icon_mode,
-                    m.font_scale,
                     m.dynamic_background,
                     eu,
                     m.show_background_bar,
