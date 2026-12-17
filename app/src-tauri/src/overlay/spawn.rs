@@ -72,7 +72,7 @@ use baras_types::{
 };
 
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
-use super::types::{MetricType, OverlayType};
+use baras_types::{MetricType, OverlayType};
 
 /// Locked redraw rate of the countdown overlays (`OverlayType::is_animated`),
 /// read by every overlay thread each loop; set from `AppConfig::overlay_fps`
@@ -559,7 +559,7 @@ fn window_config(kind: OverlayType, position: &OverlayPositionConfig) -> Overlay
         y: position.y,
         width: position.width,
         height: position.height,
-        namespace: kind.namespace(),
+        namespace: kind.namespace().to_string(),
         snap_to_grid: true,
         click_through: true,
         target_monitor_id: position.monitor_id.clone(),
@@ -604,7 +604,7 @@ pub fn create_metric_overlay(
     // Position is already relative to the monitor - pass directly
     // On Wayland: used as layer-shell margins
     // On Windows: will be converted to absolute using monitor position
-    let title = overlay_type.title().to_string();
+    let title = overlay_type.label().to_string();
     let kind = OverlayType::Metric(overlay_type);
 
     // Create a factory closure that will be called inside the spawned thread

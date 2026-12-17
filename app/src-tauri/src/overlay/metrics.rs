@@ -9,7 +9,7 @@ use baras_core::PlayerMetrics;
 use baras_core::game_data::Role as GameRole;
 use baras_overlay::{Color, MetricEntry, Role as OverlayRole};
 
-use super::types::MetricType;
+use baras_types::MetricType;
 
 /// Blue color for shielding portion of split bars
 fn shield_blue() -> Color {

@@ -1,6 +1,7 @@
 //! One-time move of the old per-overlay font colors into `FrameStyle::text_color`.
 
-use super::settings::{METRIC_KEYS, OverlaySettings};
+use super::kind::MetricType;
+use super::settings::OverlaySettings;
 use crate::Color;
 use crate::appearance::overlay_colors::WHITE;
 
@@ -10,8 +11,7 @@ impl OverlaySettings {
     /// overrides. Labels that matched their overlay's text follow it from now on.
     /// Idempotent: the legacy fields are consumed and never written back.
     pub(super) fn migrate_text_color(&mut self) {
-        let mut legacy: Vec<(&str, Option<Color>)> = METRIC_KEYS
-            .into_iter()
+        let mut legacy: Vec<(&str, Option<Color>)> = MetricType::keys()
             .chain(["challenges"])
             .map(|k| (k, self.appearances.get_mut(k).and_then(|a| a.legacy_font_color.take())))
             .collect();
@@ -70,7 +70,7 @@ mod tests {
         // What applying Parsec wrote, with one overlay changed afterwards
         let gold = "font_color = [255, 214, 80, 255]\n";
         let mut old = String::new();
-        for key in METRIC_KEYS.into_iter().chain(["challenges"]) {
+        for key in MetricType::keys().chain(["challenges"]) {
             old += &format!("[appearances.{key}]\n{gold}");
         }
         for table in [

@@ -3,7 +3,8 @@
 //! and StarParse set metric bar colors and icons, and StarParse the row text
 //! (which Default puts back).
 
-use super::settings::{METRIC_KEYS, OverlaySettings, default_gradient_intensity};
+use super::kind::MetricType;
+use super::settings::{OverlaySettings, default_gradient_intensity};
 use crate::Color;
 use crate::appearance::overlay_colors::{self, WHITE};
 use crate::appearance::{ClassIconMode, OverlayAppearanceConfig};
@@ -206,7 +207,7 @@ impl StylePreset {
         match self {
             Self::Default => {
                 s.class_icon_mode = ClassIconMode::Discipline;
-                for key in METRIC_KEYS {
+                for key in MetricType::keys() {
                     let a = metric_appearance(s, key);
                     a.use_class_color = true;
                     a.bar_color = overlay_colors::for_key(key);
@@ -218,7 +219,7 @@ impl StylePreset {
             }
             Self::StarParse => {
                 s.class_icon_mode = ClassIconMode::None;
-                for key in METRIC_KEYS {
+                for key in MetricType::keys() {
                     let a = metric_appearance(s, key);
                     a.use_class_color = false;
                     a.bar_color = starparse_color(key);

@@ -17,9 +17,9 @@ use super::spawn::{
     create_timers_a_overlay, create_timers_b_overlay,
 };
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
-use super::types::{MetricType, OverlayType};
 use super::{SharedOverlayState, get_appearance_for_type, resolved_appearance};
 use crate::service::{CombatData, ServiceHandle};
+use baras_types::{MetricType, OverlayType};
 
 /// Result of a spawn operation
 pub struct SpawnResult {

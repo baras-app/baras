@@ -5,7 +5,7 @@ use crate::serde_defaults::{default_scaling_factor, default_true};
 use crate::{
     AbilityCastOverlayConfig, AlertsOverlayConfig, BossHealthConfig, BossPriorityOverlayConfig, ChallengeOverlayConfig,
     ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsConfig,
-    EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides, NotesOverlayConfig,
+    EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides, MetricType, NotesOverlayConfig,
     OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig, PersonalOverlayConfig, ProfileMatch,
     PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
 };
@@ -293,21 +293,6 @@ impl Default for OverlaySettings {
     }
 }
 
-/// Metric overlay config keys
-pub(crate) const METRIC_KEYS: [&str; 11] = [
-    "dps",
-    "edps",
-    "bossdps",
-    "hps",
-    "ehps",
-    "abs",
-    "dtps",
-    "tps",
-    "apm",
-    "interrupts",
-    "incoming_damage",
-];
-
 /// Scale bounds offered for list overlays
 pub const MIN_LIST_SCALE: f32 = 0.25;
 pub const MAX_LIST_SCALE: f32 = 4.0;
@@ -325,7 +310,7 @@ fn list_overlay_base_size(key: &str) -> Option<(f32, f32)> {
         "notes" => (400.0, 300.0),
         "ability_cast" => (200.0, 240.0),
         "boss_priority" => (240.0, 210.0),
-        k if METRIC_KEYS.contains(&k) => (280.0, 200.0),
+        k if MetricType::from_config_key(k).is_some() => (280.0, 200.0),
         _ => return None,
     })
 }
@@ -436,7 +421,7 @@ impl OverlaySettings {
     /// Pin every list overlay's scale to what it currently renders at, so
     /// later window resizes stop changing it. Stored scales are left alone.
     fn freeze_list_scales(&mut self) {
-        for key in METRIC_KEYS.into_iter().chain(LIST_OVERLAY_KEYS) {
+        for key in MetricType::keys().chain(LIST_OVERLAY_KEYS) {
             if !self.scales.contains_key(key)
                 && let Some(scale) = self.list_scale(key)
             {
@@ -474,7 +459,7 @@ impl OverlaySettings {
         if migrate {
             self.metric_bar_gap = gap(ratio, self.metric_scaling_factor, 1.0);
         }
-        for key in METRIC_KEYS {
+        for key in MetricType::keys() {
             let a = self.appearances.get_mut(key);
             let old = a.and_then(|a| a.legacy_bar_spacing.take().or(a.legacy_bar_spacing_ratio.take()));
             if !migrate {
@@ -578,7 +563,7 @@ impl OverlaySettings {
             ("enemy_frames", self.enemy_frames_opacity.take()),
             ("ability_cast", self.ability_cast_opacity.take()),
         ];
-        let legacy = METRIC_KEYS.into_iter().map(|k| (k, metric)).chain(single);
+        let legacy = MetricType::keys().map(|k| (k, metric)).chain(single);
         for (key, opacity) in legacy {
             if let Some(opacity) = opacity
                 && opacity != global
@@ -606,7 +591,7 @@ impl OverlaySettings {
     pub fn frame_style_for(&self, overlay_type: &str) -> FrameStyle {
         let mut style = self.frame_style;
         if let Some(opacity) = self.metric_content_opacity
-            && (METRIC_KEYS.contains(&overlay_type) || overlay_type == "challenges")
+            && (MetricType::from_config_key(overlay_type).is_some() || overlay_type == "challenges")
         {
             style.content_opacity = opacity;
         }

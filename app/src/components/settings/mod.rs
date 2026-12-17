@@ -35,7 +35,7 @@ use dioxus::prelude::*;
 use crate::api;
 use crate::components::slider::Slider;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{MetricType, OverlaySettings, UiSessionState};
+use crate::types::{MetricType, OverlaySettings, OverlayType, UiSessionState};
 use baras_types::{MAX_LIST_SCALE, MIN_LIST_SCALE};
 
 use ability_cast::AbilityCastTab;
@@ -75,69 +75,62 @@ pub enum SettingsSection {
     Behavior,
 }
 
-/// Non-metric overlays as the selector groups them: `(group, [(label, tab key)])`
-const OVERLAY_GROUPS: &[(&str, &[(&str, &str)])] = &[
+/// Non-metric overlays as the selector groups them
+const OVERLAY_GROUPS: &[(&str, &[OverlayType])] = &[
     (
         "General",
         &[
-            ("Personal Stats", "personal"),
-            ("Raid Frames", "raid"),
-            ("Alerts", "alerts"),
-            ("Combat Time", "combat_time"),
-            ("Op Timer", "operation_timer"),
-            ("Abilities Cast", "ability_cast"),
+            OverlayType::Personal,
+            OverlayType::Raid,
+            OverlayType::Alerts,
+            OverlayType::CombatTime,
+            OverlayType::OperationTimer,
+            OverlayType::AbilityCast,
         ],
     ),
     (
         "Encounters",
         &[
-            ("Boss Health", "boss_health"),
-            ("Timers A", "timers_a"),
-            ("Timers B", "timers_b"),
-            ("Challenges", "challenges"),
-            ("Notes", "notes"),
-            ("Boss Priority", "boss_priority"),
+            OverlayType::BossHealth,
+            OverlayType::TimersA,
+            OverlayType::TimersB,
+            OverlayType::Challenges,
+            OverlayType::Notes,
+            OverlayType::BossPriority,
         ],
     ),
     (
         "Effects",
         &[
-            ("Effects A", "effects_a"),
-            ("Effects B", "effects_b"),
-            ("Effects C", "effects_c"),
-            ("Cooldowns A", "cooldowns"),
-            ("Cooldowns B", "cooldowns_b"),
-            ("DOT Tracker", "dot_tracker"),
+            OverlayType::EffectsA,
+            OverlayType::EffectsB,
+            OverlayType::EffectsC,
+            OverlayType::Cooldowns,
+            OverlayType::CooldownsB,
+            OverlayType::DotTracker,
         ],
     ),
-    (
-        "PvP",
-        &[("Enemy Frames", "enemy_frames"), ("PvP Scorecard", "pvp_scorecard")],
-    ),
+    ("PvP", &[OverlayType::EnemyFrames, OverlayType::PvpScorecard]),
 ];
 
 /// Every selectable overlay, with the metric overlays appended to their groups
-fn overlay_groups() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
-    let metric = |m: &MetricType| (m.label(), m.config_key());
+fn overlay_groups() -> Vec<(&'static str, Vec<OverlayType>)> {
     let mut groups: Vec<_> = OVERLAY_GROUPS.iter().map(|(g, items)| (*g, items.to_vec())).collect();
     if let Some((_, pvp)) = groups.iter_mut().find(|(g, _)| *g == "PvP") {
-        pvp.extend(MetricType::pvp().iter().map(metric));
+        pvp.extend(MetricType::pvp().iter().copied().map(OverlayType::Metric));
     }
     let metrics = MetricType::all()
         .iter()
         .filter(|m| !MetricType::pvp().contains(m))
-        .map(metric)
+        .copied()
+        .map(OverlayType::Metric)
         .collect();
     groups.push(("Metrics", metrics));
     groups
 }
 
 fn overlay_label(key: &str) -> &'static str {
-    overlay_groups()
-        .iter()
-        .flat_map(|(_, items)| items.iter())
-        .find(|(_, k)| *k == key)
-        .map_or("Overlay", |(label, _)| *label)
+    OverlayType::from_config_key(key).map_or("Overlay", |kind| kind.label())
 }
 
 #[component]
@@ -358,8 +351,13 @@ pub fn SettingsPanel(
                         onchange: move |e: Event<FormData>| selected_tab.set(e.value()),
                         for (group, items) in overlay_groups.iter() {
                             optgroup { label: "{group}",
-                                for (label, key) in items.iter() {
-                                    option { key: "{key}", value: "{key}", selected: *key == tab, "{label}" }
+                                for kind in items.iter() {
+                                    option {
+                                        key: "{kind.config_key()}",
+                                        value: kind.config_key(),
+                                        selected: kind.config_key() == tab,
+                                        {kind.label()}
+                                    }
                                 }
                             }
                         }

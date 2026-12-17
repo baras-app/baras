@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{AppConfig, OverlayStatus, OverlayType};
+use crate::types::{AppConfig, MetricType, OverlayStatus, OverlayType};
 
 /// Persist one settings change as it is made; a failure is the only feedback.
 /// Call from an event handler.
@@ -96,59 +96,77 @@ pub(super) fn set_overlay_enabled(overlays_enabled: &mut Signal<HashSet<String>>
     }
 }
 
+/// What the bar measures and, for split bars, what each shade is
+/// (`extract_values` in the backend's `overlay/metrics.rs`)
+pub(super) fn metric_tooltip(metric: MetricType) -> &'static str {
+    match metric {
+        MetricType::Dps => "All damage dealt",
+        MetricType::EDps => "All damage dealt. Solid: damage to bosses. Lighter: damage to everything else",
+        MetricType::BossDps => "Damage dealt to bosses only",
+        MetricType::Hps => "All healing done. Solid: effective healing. Lighter: overheal",
+        MetricType::EHps => "Effective healing done. Solid: healing. Blue: shielding",
+        MetricType::Tps => "Threat generated",
+        MetricType::Dtps => "Damage taken after mitigation",
+        MetricType::Htps => "All healing received. Solid: effective healing. Lighter: overheal",
+        MetricType::Apm => "Actions per minute",
+        MetricType::Interrupts => "Interrupt casts",
+        MetricType::IncomingDamage => "Who is hitting you over the past 20 seconds",
+    }
+}
+
+/// Font Awesome icon class for overlay button display
+pub(super) fn metric_icon(metric: MetricType) -> &'static str {
+    match metric {
+        MetricType::Dps => "fa-solid fa-khanda",
+        MetricType::EDps => "fa-solid fa-crosshairs",
+        MetricType::BossDps => "fa-solid fa-skull",
+        MetricType::Hps => "fa-solid fa-heart",
+        MetricType::EHps => "fa-solid fa-hand-holding-heart",
+        MetricType::Htps => "fa-solid fa-kit-medical",
+        MetricType::Dtps => "fa-solid fa-shield",
+        MetricType::Tps => "fa-solid fa-triangle-exclamation",
+        MetricType::Apm => "fa-solid fa-gauge-high",
+        MetricType::Interrupts => "fa-solid fa-hand",
+        MetricType::IncomingDamage => "fa-solid fa-burst",
+    }
+}
+
 /// One toggle on the Overlays page
 pub(super) struct OverlayDef {
     pub kind: OverlayType,
-    /// Config key; also the settings tab unless `has_settings` is false
-    pub key: &'static str,
-    pub label: &'static str,
     pub icon: &'static str,
     pub title: &'static str,
-    pub has_settings: bool,
 }
 
-const fn overlay(
-    kind: OverlayType,
-    key: &'static str,
-    label: &'static str,
-    icon: &'static str,
-    title: &'static str,
-) -> OverlayDef {
-    OverlayDef {
-        kind,
-        key,
-        label,
-        icon,
-        title,
-        has_settings: true,
-    }
+const fn overlay(kind: OverlayType, icon: &'static str, title: &'static str) -> OverlayDef {
+    OverlayDef { kind, icon, title }
 }
 
 /// The hand-arranged overlay categories; Metrics and PvP are built from `MetricType`
 #[rustfmt::skip]
 pub(super) const OVERLAY_CATEGORIES: [(&str, &[OverlayDef]); 3] = [
     ("General", &[
-        overlay(OverlayType::Personal, "personal", "Personal Stats", "fa-solid fa-chart-bar", "Your own stats for the current fight"),
-        overlay(OverlayType::Raid, "raid", "Raid Frames", "fa-solid fa-users", "Group health, HoTs, shields and debuffs"),
-        overlay(OverlayType::Alerts, "alerts", "Alerts", "fa-solid fa-bell", "Alert text from timers and effects"),
-        overlay(OverlayType::CombatTime, "combat_time", "Combat Time", "fa-solid fa-stopwatch", "Time in the current fight"),
-        overlay(OverlayType::OperationTimer, "operation_timer", "Op Timer", "fa-solid fa-hourglass-half", "Clock for the whole operation run"),
-        overlay(OverlayType::AbilityCast, "ability_cast", "Abilities Cast", "fa-solid fa-list-ol", "Your recent casts"),
+        overlay(OverlayType::Personal, "fa-solid fa-chart-bar", "Your own stats for the current fight"),
+        overlay(OverlayType::Raid, "fa-solid fa-users", "Group health, HoTs, shields and debuffs"),
+        overlay(OverlayType::Alerts, "fa-solid fa-bell", "Alert text from timers and effects"),
+        overlay(OverlayType::CombatTime, "fa-solid fa-stopwatch", "Time in the current fight"),
+        overlay(OverlayType::OperationTimer, "fa-solid fa-hourglass-half", "Clock for the whole operation run"),
+        overlay(OverlayType::AbilityCast, "fa-solid fa-list-ol", "Your recent casts"),
     ]),
     ("Encounter", &[
-        overlay(OverlayType::BossHealth, "boss_health", "Boss Health", "fa-solid fa-heart-pulse", "Boss health bars with casts"),
-        overlay(OverlayType::Challenges, "challenges", "Challenges", "fa-solid fa-trophy", "Challenge cards for the current boss"),
-        overlay(OverlayType::TimersA, "timers_a", "Timers A", "fa-solid fa-clock", "Boss timers, group A"),
-        overlay(OverlayType::TimersB, "timers_b", "Timers B", "fa-solid fa-clock", "Boss timers, group B"),
-        overlay(OverlayType::Notes, "notes", "Notes", "fa-solid fa-note-sticky", "Boss notes written in the Encounter Builder"),
-        overlay(OverlayType::BossPriority, "boss_priority", "Boss Priority", "fa-solid fa-forward", "The boss's next major cast and its ability cooldowns"),
+        overlay(OverlayType::BossHealth, "fa-solid fa-heart-pulse", "Boss health bars with casts"),
+        overlay(OverlayType::Challenges, "fa-solid fa-trophy", "Challenge cards for the current boss"),
+        overlay(OverlayType::TimersA, "fa-solid fa-clock", "Boss timers, group A"),
+        overlay(OverlayType::TimersB, "fa-solid fa-clock", "Boss timers, group B"),
+        overlay(OverlayType::Notes, "fa-solid fa-note-sticky", "Boss notes written in the Encounter Builder"),
+        overlay(OverlayType::BossPriority, "fa-solid fa-forward", "The boss's next major cast and its ability cooldowns"),
     ]),
     ("Effects", &[
-        overlay(OverlayType::EffectsA, "effects_a", "Effects A", "fa-solid fa-bolt", "Tracked effects, group A"),
-        overlay(OverlayType::EffectsB, "effects_b", "Effects B", "fa-solid fa-bolt", "Tracked effects, group B"),
-        overlay(OverlayType::EffectsC, "effects_c", "Effects C", "fa-solid fa-bolt", "Tracked effects, group C"),
-        overlay(OverlayType::Cooldowns, "cooldowns", "Cooldowns A", "fa-solid fa-rotate", "Ability cooldowns, group A"),
-        overlay(OverlayType::CooldownsB, "cooldowns_b", "Cooldowns B", "fa-solid fa-rotate", "Ability cooldowns, group B"),
-        overlay(OverlayType::DotTracker, "dot_tracker", "DOT Tracker", "fa-solid fa-fire", "Your DoTs on each target"),
+        overlay(OverlayType::EffectsA, "fa-solid fa-bolt", "Tracked effects, group A"),
+        overlay(OverlayType::EffectsB, "fa-solid fa-bolt", "Tracked effects, group B"),
+        overlay(OverlayType::EffectsC, "fa-solid fa-bolt", "Tracked effects, group C"),
+        overlay(OverlayType::Cooldowns, "fa-solid fa-rotate", "Ability cooldowns, group A"),
+        overlay(OverlayType::CooldownsB, "fa-solid fa-rotate", "Ability cooldowns, group B"),
+        overlay(OverlayType::DotTracker, "fa-solid fa-fire", "Your DoTs on each target"),
     ]),
 ];

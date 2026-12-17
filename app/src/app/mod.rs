@@ -24,7 +24,7 @@ mod helpers;
 mod recommended_setup;
 mod settings;
 
-use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, set_overlay_enabled};
+use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, metric_icon, metric_tooltip, set_overlay_enabled};
 use recommended_setup::RecommendedSetup;
 use settings::SettingsPage;
 
@@ -573,12 +573,7 @@ pub fn App() -> Element {
     let is_on = |key: &str| enabled_set.contains(key);
     let raid_on = is_on("raid");
     let pvp_metrics = MetricType::pvp();
-    let any_enabled = OVERLAY_CATEGORIES
-        .iter()
-        .flat_map(|(_, defs)| defs.iter())
-        .any(|d| is_on(d.key))
-        || MetricType::all().iter().any(|m| is_on(m.config_key()))
-        || is_on("enemy_frames");
+    let any_enabled = OverlayType::all().any(|kind| is_on(kind.config_key()));
     let is_visible = overlays_visible();
     let is_move_mode = move_mode();
     let is_rearrange = rearrange_mode();
@@ -1286,22 +1281,22 @@ pub fn App() -> Element {
                                     div { class: "category-header",
                                         h4 { class: "category-title", "{category}" }
                                         span { class: "category-count",
-                                            "{defs.iter().filter(|d| is_on(d.key)).count()} of {defs.len()}"
+                                            "{defs.iter().filter(|d| is_on(d.kind.config_key())).count()} of {defs.len()}"
                                         }
                                     }
                                     div { class: "category-buttons",
                                         for def in defs {
                                             {
-                                                let (kind, key) = (def.kind, def.key);
+                                                let (kind, key) = (def.kind, def.kind.config_key());
                                                 let on = is_on(key);
                                                 rsx! {
                                                     OverlayToggle {
                                                         key: "{key}",
-                                                        label: def.label,
+                                                        label: kind.label(),
                                                         icon: def.icon,
                                                         title: def.title,
                                                         active: on,
-                                                        tab_key: def.has_settings.then_some(key),
+                                                        tab_key: key,
                                                         on_toggle: move |_| { spawn(async move {
                                                             if api::toggle_overlay(kind, on).await {
                                                                 set_overlay_enabled(&mut overlays_enabled, key, !on);
@@ -1331,8 +1326,8 @@ pub fn App() -> Element {
                                                 OverlayToggle {
                                                     key: "{ot.config_key()}",
                                                     label: ot.label(),
-                                                    icon: ot.icon_class(),
-                                                    title: ot.tooltip(),
+                                                    icon: metric_icon(ot),
+                                                    title: metric_tooltip(ot),
                                                     active: on,
                                                     tab_key: ot.config_key(),
                                                     on_toggle: move |_| { spawn(async move {
@@ -1355,7 +1350,7 @@ pub fn App() -> Element {
                                 }
                                 div { class: "category-buttons",
                                     OverlayToggle {
-                                        label: "Enemy Frames",
+                                        label: OverlayType::EnemyFrames.label(),
                                         icon: "fa-solid fa-heart-pulse",
                                         title: "Enemy team HP frames with disciplines and targets",
                                         active: enemy_frames_on,
@@ -1369,7 +1364,7 @@ pub fn App() -> Element {
                                         drawer_overlay: drawer_overlay.clone(),
                                     }
                                     OverlayToggle {
-                                        label: "PvP Scorecard",
+                                        label: OverlayType::PvpScorecard.label(),
                                         icon: "fa-solid fa-medal",
                                         title: "Your own scoreboard stats for the current or last match",
                                         active: pvp_scorecard_on,
@@ -1390,7 +1385,7 @@ pub fn App() -> Element {
                                                 OverlayToggle {
                                                     key: "{ot.config_key()}",
                                                     label: ot.label(),
-                                                    icon: ot.icon_class(),
+                                                    icon: metric_icon(ot),
                                                     title: "DTPS by source over the past 20 seconds, with an optional total for the whole fight",
                                                     active: on,
                                                     tab_key: ot.config_key(),

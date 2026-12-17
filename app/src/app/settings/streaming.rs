@@ -6,7 +6,7 @@ use super::super::helpers::OVERLAY_CATEGORIES;
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{AppConfig, MetricType, WEB_OVERLAY_URL};
+use crate::types::{AppConfig, MetricType, OverlayType, WEB_OVERLAY_URL};
 
 /// Query options the browser source page reads (`stream_overlay.rs`)
 const URL_OPTIONS: [(&str, &str); 4] = [
@@ -19,17 +19,18 @@ const URL_OPTIONS: [(&str, &str); 4] = [
     ("?hide=raid", "Show every overlay except the listed ones"),
 ];
 
-/// (name for ?only / ?hide, label) of every overlay, in the Overlays tab's order
-fn overlay_names() -> impl Iterator<Item = (&'static str, &'static str)> {
+/// Every overlay, in the Overlays tab's order
+fn overlays() -> impl Iterator<Item = OverlayType> {
     MetricType::all()
         .iter()
-        .map(|m| (m.config_key(), m.label()))
+        .copied()
+        .map(OverlayType::Metric)
         .chain(
             OVERLAY_CATEGORIES
                 .iter()
-                .flat_map(|(_, defs)| defs.iter().map(|d| (d.key, d.label))),
+                .flat_map(|(_, defs)| defs.iter().map(|d| d.kind)),
         )
-        .chain([("enemy_frames", "Enemy Frames"), ("pvp_scorecard", "PvP Scorecard")])
+        .chain([OverlayType::EnemyFrames, OverlayType::PvpScorecard])
 }
 
 #[component]
@@ -69,8 +70,8 @@ pub(super) fn StreamingSection(config: Signal<AppConfig>) -> Element {
                     details { class: "app-settings-shortcuts",
                         summary { "Overlay Names" }
                         ul { class: "app-settings-ref",
-                            for (key, label) in overlay_names() {
-                                li { key: "{key}", code { "{key}" } span { "{label}" } }
+                            for kind in overlays() {
+                                li { key: "{kind.config_key()}", code { {kind.config_key()} } span { {kind.label()} } }
                             }
                         }
                     }

@@ -4,23 +4,23 @@
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::types::{DisplayTarget, EffectListItem, MainTab, UiSessionState};
+use crate::types::{DisplayTarget, EffectListItem, MainTab, OverlayType, UiSessionState};
 use baras_types::{TimerOverlayCounts, TimerTargetCount};
 
 /// Effect names listed before the rest collapse into "+N"
 const NAMES_SHOWN: usize = 3;
 
-/// Routable overlays in page order: (label, settings key, effect target or None for timers)
-const ROUTABLE: &[(&str, &str, Option<DisplayTarget>)] = &[
-    ("Raid Frames", "raid", Some(DisplayTarget::RaidFrames)),
-    ("Timers A", "timers_a", None),
-    ("Timers B", "timers_b", None),
-    ("Effects A", "effects_a", Some(DisplayTarget::EffectsA)),
-    ("Effects B", "effects_b", Some(DisplayTarget::EffectsB)),
-    ("Effects C", "effects_c", Some(DisplayTarget::EffectsC)),
-    ("Cooldowns A", "cooldowns", Some(DisplayTarget::Cooldowns)),
-    ("Cooldowns B", "cooldowns_b", Some(DisplayTarget::CooldownsB)),
-    ("DOT Tracker", "dot_tracker", Some(DisplayTarget::DotTracker)),
+/// Routable overlays in page order, with their effect target (None for timers)
+const ROUTABLE: &[(OverlayType, Option<DisplayTarget>)] = &[
+    (OverlayType::Raid, Some(DisplayTarget::RaidFrames)),
+    (OverlayType::TimersA, None),
+    (OverlayType::TimersB, None),
+    (OverlayType::EffectsA, Some(DisplayTarget::EffectsA)),
+    (OverlayType::EffectsB, Some(DisplayTarget::EffectsB)),
+    (OverlayType::EffectsC, Some(DisplayTarget::EffectsC)),
+    (OverlayType::Cooldowns, Some(DisplayTarget::Cooldowns)),
+    (OverlayType::CooldownsB, Some(DisplayTarget::CooldownsB)),
+    (OverlayType::DotTracker, Some(DisplayTarget::DotTracker)),
 ];
 
 /// Bosses with a priority board: fixed in the boss models, nothing to edit
@@ -55,7 +55,7 @@ fn is_timer_key(key: &str) -> bool {
 /// What shows on `key`, effect names cut to the first few unless `all`; with how many were cut.
 /// None for overlays nothing is routed to
 fn summary(key: &str, c: &Contents, all: bool) -> Option<(String, usize)> {
-    let (_, _, target) = ROUTABLE.iter().find(|(_, k, _)| *k == key)?;
+    let (_, target) = ROUTABLE.iter().find(|(kind, _)| kind.config_key() == key)?;
     let Some(target) = target else {
         let TimerTargetCount { timers, bosses } = if key == "timers_b" {
             &c.timers.timers_b
@@ -121,8 +121,9 @@ pub(super) fn ContentsTab(ui_state: Signal<UiSessionState>) -> Element {
             match loaded {
                 None => rsx! { p { class: "hint-subtle", "Loading..." } },
                 Some(c) => rsx! {
-                    for (label, key, _) in ROUTABLE {
+                    for (kind, _) in ROUTABLE {
                         {
+                            let (label, key) = (kind.label(), kind.config_key());
                             let open = expanded.read().contains(key);
                             let (text, hidden) = summary(key, &c, open).unwrap_or_default();
                             // Rows with a cut list open to the full list, and close again

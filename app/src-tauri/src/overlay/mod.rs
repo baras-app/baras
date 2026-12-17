@@ -4,7 +4,6 @@
 //!
 //! # Module Structure
 //!
-//! - `types` - Core type definitions (`MetricType`, `OverlayType`)
 //! - `state` - Runtime state management (`OverlayState`, `OverlayCommand`, `OverlayHandle`)
 //! - `spawn` - Overlay creation and spawning functions
 //! - `manager` - High-level overlay lifecycle operations
@@ -17,7 +16,6 @@ mod offscreen;
 mod spawn;
 mod state;
 pub mod steps;
-mod types;
 
 use std::sync::{Arc, Mutex};
 
@@ -32,8 +30,7 @@ pub type SharedOverlayState = Arc<Mutex<state::OverlayState>>;
 // Re-exports
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Types
-pub use types::{MetricType, OverlayType};
+pub use baras_types::{MetricType, OverlayType};
 
 // State management
 pub use state::{OverlayCommand, OverlayHandle, OverlayState, PositionEvent};
