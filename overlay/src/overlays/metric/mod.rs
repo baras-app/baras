@@ -21,7 +21,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{clamp_font_scale, color_from_rgba};
-use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, colors, stacked_height};
+use crate::widgets::{Footer, Header, ListLayout, PlayerBar, PlayerBars, colors, stacked_height};
 
 /// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 20.0;
@@ -311,35 +311,24 @@ impl MetricOverlay {
         // A total of nothing is noise: the footer waits for data
         let has_data = visible.iter().any(|e| e.value != 0 || e.total_value != 0);
         let show_footer = self.appearance.show_footer && has_data;
-        let footer_height = if show_footer { sizes.footer_height } else { 0.0 };
-
-        let padding = self.frame.edge_margin();
-        let width = self.frame.content_width();
-        let content_height = match sizes.title_height + bars_height + footer_height {
-            0.0 => 0.0,
-            height => height + padding * 2.0,
+        let layout = ListLayout {
+            title: self.appearance.show_header.then_some(self.title.as_str()),
+            title_font_size: sizes.title_font_size,
+            title_spacing: sizes.spacing,
+            stack_from_bottom: self.stack_from_bottom,
+            dynamic_background: self.dynamic_background,
         };
-        let content_y = if self.stack_from_bottom {
-            available - bars_height
+        // From the bottom the footer's place is kept, so bars don't shift when it appears
+        let below_bars = if show_footer || (self.stack_from_bottom && count > 0) {
+            sizes.footer_height
         } else {
             0.0
         };
-        self.frame
-            .begin_content(self.dynamic_background, content_y, content_height);
+        let mut y_cursor = layout.begin(&mut self.frame, bars_height + below_bars);
 
+        let padding = self.frame.edge_margin();
+        let width = self.frame.content_width();
         let text_color = self.frame.text_color();
-        let mut y_cursor = content_y + padding;
-        if self.appearance.show_header {
-            Header::new(&self.title).with_color(text_color).render(
-                &mut self.frame,
-                padding,
-                y_cursor,
-                width,
-                sizes.title_font_size,
-                sizes.spacing,
-            );
-        }
-        y_cursor += sizes.title_height;
 
         // Columns showing totals are suppressed during warzones
         let template = if self.hide_totals {
