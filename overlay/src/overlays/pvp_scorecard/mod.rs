@@ -26,7 +26,6 @@ const BASE_FONT_SIZE: f32 = 14.0;
 const BASE_PADDING: f32 = 6.0;
 const BASE_HEADER_SPACING: f32 = 3.0;
 const LINE_RATIO: f32 = 1.35;
-const ROW_COUNT: usize = 7;
 /// Labels are secondary: smaller and regular weight
 const LABEL_SCALE: f32 = 0.8;
 
@@ -60,7 +59,7 @@ impl PvpScorecardOverlay {
     }
 
     /// Label, value and value color, colored like the personal overlay's categories
-    fn rows(&self, d: &PvpScorecardData, plain: Color) -> [(&'static str, String, Color); ROW_COUNT] {
+    fn rows(&self, d: &PvpScorecardData, plain: Color) -> [(&'static str, String, Color); 7] {
         [
             ("Medals", d.medals.to_string(), colors::yellow()),
             ("Damage", self.number(d.damage), colors::stat_damage()),
@@ -77,55 +76,49 @@ impl PvpScorecardOverlay {
     }
 
     pub fn render(&mut self) {
-        let padding = self.frame.scaled(BASE_PADDING);
-        let font_size = self.frame.scaled(BASE_FONT_SIZE) * self.config.font_scale.clamp(0.3, 3.0);
-        let header_font_size = font_size * 0.9;
-        let header_spacing = self.frame.scaled(BASE_HEADER_SPACING);
-        let line_height = font_size * LINE_RATIO;
-
         // Nothing to show: no background either (move mode still shows the bounds)
-        let Some(data) = self.data.clone() else {
+        let Some(data) = &self.data else {
             self.frame.begin_content(true, 0.0, 0.0);
             self.frame.end_frame();
             return;
         };
 
-        let header_height = if self.config.show_title {
-            Header::height(header_font_size, header_spacing, self.frame.scale_factor())
-        } else {
-            0.0
-        };
-        let content_height = padding * 2.0 + header_height + line_height * ROW_COUNT as f32;
+        let padding = self.frame.scaled(BASE_PADDING);
+        let width = self.frame.width() as f32 - padding * 2.0;
+        let font_size = self.frame.scaled(BASE_FONT_SIZE) * self.config.font_scale.clamp(0.3, 3.0);
+        let line_height = font_size * LINE_RATIO;
+        let title_font_size = font_size * 0.9;
+        let title_spacing = self.frame.scaled(BASE_HEADER_SPACING);
+        let scale = self.frame.scale_factor();
+        let title_height = Header::space(self.config.show_title, title_font_size, title_spacing, scale);
+
+        let text_color = self.frame.text_color();
+        let label_color = self.config.label_color.map_or(text_color, color_from_rgba);
+        let rows = self.rows(data, text_color);
+        let content_height = padding * 2.0 + title_height + line_height * rows.len() as f32;
         self.frame
             .begin_content(self.config.dynamic_background, 0.0, content_height);
 
-        let width = self.frame.width() as f32 - padding * 2.0;
-        let value_color = self.frame.text_color();
-        let label_color = self.config.label_color.map_or(value_color, color_from_rgba);
-
-        let mut y = padding;
+        let mut y_cursor = padding;
         if self.config.show_title {
-            y = Header::new(&data.title).with_color(value_color).render(
+            y_cursor = Header::new(&data.title).with_color(text_color).render(
                 &mut self.frame,
                 padding,
-                y,
+                y_cursor,
                 width,
-                header_font_size,
-                header_spacing,
+                title_font_size,
+                title_spacing,
             );
         }
-
-        for (label, value, color) in self.rows(&data, value_color) {
-            // y is the row's top edge; text draws at its baseline
+        for (label, value, color) in rows {
             LabeledValue::new(label, value)
                 .with_label_color(label_color)
                 .with_label_bold(false)
                 .with_label_scale(LABEL_SCALE)
                 .with_value_color(color)
-                .render(&mut self.frame, padding, y + font_size, width, font_size);
-            y += line_height;
+                .render(&mut self.frame, padding, y_cursor + font_size, width, font_size);
+            y_cursor += line_height;
         }
-
         self.frame.end_frame();
     }
 }
