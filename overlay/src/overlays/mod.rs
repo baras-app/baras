@@ -20,8 +20,6 @@ mod dot_tracker;
 mod effects;
 mod enemy_frames;
 mod metric;
-mod metric_samples;
-mod metric_values;
 mod notes;
 mod operation_timer;
 mod personal;
