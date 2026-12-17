@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use crate::fill::{Fill, fill_shape};
+use crate::fill::{Fill, fill_shape, stroke_shape};
 use crate::outlined_text::{Outline, OutlinedText};
 use cosmic_text::{
     Attrs, Buffer, Family, FeatureTag, FontFeatures, FontSystem, LayoutGlyph, Metrics, Shaping, Style, SwashCache,
@@ -428,30 +428,7 @@ impl Renderer {
         stroke_width: f32,
         color: Color,
     ) {
-        if w <= 0.0 || h <= 0.0 {
-            return;
-        }
-
-        let Some(mut pixmap) = PixmapMut::from_bytes(buffer, width, height) else {
-            return;
-        };
-
-        let Some(path) = create_corner_rounded_rect_path(x, y, w, h, radii) else {
-            return;
-        };
-
-        let mut paint = Paint::default();
-        paint.set_color(color);
-        paint.anti_alias = true;
-
-        let stroke = Stroke {
-            width: stroke_width,
-            line_cap: LineCap::Round,
-            line_join: LineJoin::Round,
-            ..Default::default()
-        };
-
-        pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+        stroke_shape(buffer, (width, height), (x, y, w, h), radii, stroke_width, color);
     }
 
     /// Draw a dashed rounded rectangle outline (useful for alignment guides)
