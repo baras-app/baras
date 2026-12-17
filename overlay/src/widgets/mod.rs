@@ -9,6 +9,7 @@
 //! - [`LabeledValue`] - Key-value row with right-aligned value
 //! - [`CompoundRow`] - Category label with multiple distributed values
 //! - [`Clock`] - One big centered time with an optional title
+//! - [`TextRows`] - Column of headings, labeled values and separators that fits the width
 //! - [`Header`] - Section title with separator line
 //! - [`Footer`] - Summary footer with separator and value
 //! - [`IconBarRow`] - Bar row with a reserved icon column
@@ -24,6 +25,7 @@ mod icon_wipe;
 mod labeled_value;
 mod progress_bar;
 mod ready_pulse;
+mod text_rows;
 
 pub use clock::Clock;
 pub use colors::*;
@@ -35,3 +37,4 @@ pub use icon_wipe::{draw_icon_veil, draw_icon_wipe};
 pub use labeled_value::LabeledValue;
 pub use progress_bar::{ProgressBar, darken_color, draw_icon_placeholder, lighten_color};
 pub use ready_pulse::ReadyPulses;
+pub use text_rows::{TextRow, TextRows, TextRowsStyle};

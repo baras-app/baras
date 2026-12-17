@@ -215,23 +215,6 @@ impl PersonalStat {
         )
     }
 
-    /// Whether this stat renders as a compound multi-value row
-    pub fn is_compound(&self) -> bool {
-        matches!(
-            self,
-            Self::DamageGroup
-                | Self::BossDamageGroup
-                | Self::HealingGroup
-                | Self::HealingAdvanced
-                | Self::HealPctGroup
-                | Self::HealingTakenGroup
-                | Self::ThreatGroup
-                | Self::MitigationGroup
-                | Self::DefensiveGroup
-                | Self::PhaseGroup
-        )
-    }
-
     /// Get all stats in display order
     pub fn all() -> &'static [PersonalStat] {
         &[

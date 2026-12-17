@@ -61,6 +61,7 @@ impl CompoundValue {
 pub struct CompoundLayout {
     /// Column widths measured at the unscaled font size
     col_widths: Vec<f32>,
+    font_size: f32,
     scale: f32,
 }
 
@@ -93,12 +94,16 @@ impl CompoundLayout {
         } else {
             (width / needed).clamp(MIN_VALUE_SCALE, 1.0)
         };
-        Self { col_widths, scale }
+        Self {
+            col_widths,
+            font_size,
+            scale,
+        }
     }
 
-    /// Font scale applied to rows using this layout
-    pub fn scale(&self) -> f32 {
-        self.scale
+    /// Font size of the rows using this layout, shrunk to fit
+    pub fn fitted_font_size(&self) -> f32 {
+        self.font_size * self.scale
     }
 
     fn grid_width(col_widths: &[f32], scale: f32, font_size: f32) -> f32 {
@@ -142,19 +147,11 @@ impl CompoundRow {
     /// right-aligned in its column. Rows with fewer values than the layout
     /// leave their trailing columns empty. Label and values render at the
     /// layout's scale.
-    pub fn render(
-        &self,
-        frame: &mut OverlayFrame,
-        x: f32,
-        y: f32,
-        width: f32,
-        font_size: f32,
-        layout: &CompoundLayout,
-    ) {
+    pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, layout: &CompoundLayout) {
         let s = layout.scale;
-        let vfs = font_size * s;
+        let vfs = layout.fitted_font_size();
         let gap = vfs * COLUMN_GAP;
-        let grid_left = x + width - CompoundLayout::grid_width(&layout.col_widths, s, font_size);
+        let grid_left = x + width - CompoundLayout::grid_width(&layout.col_widths, s, layout.font_size);
 
         // Truncation only kicks in once the layout hit MIN_VALUE_SCALE
         let label_max = grid_left - x - vfs * LABEL_GAP;
