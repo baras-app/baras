@@ -6,16 +6,13 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use crate::fill::fill_shape;
+use crate::fill::{Fill, fill_shape};
 use crate::outlined_text::{Outline, OutlinedText};
 use cosmic_text::{
     Attrs, Buffer, Family, FeatureTag, FontFeatures, FontSystem, LayoutGlyph, Metrics, Shaping, Style, SwashCache,
     Weight,
 };
-use tiny_skia::{
-    Color, FillRule, GradientStop, LineCap, LineJoin, LinearGradient, Paint, PathBuilder, PixmapMut, Point, SpreadMode,
-    Stroke, StrokeDash, Transform,
-};
+use tiny_skia::{Color, FillRule, LineCap, LineJoin, Paint, PathBuilder, PixmapMut, Stroke, StrokeDash, Transform};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared Font Database
@@ -371,16 +368,11 @@ impl Renderer {
         radii: CornerRadii,
         color: Color,
     ) {
-        fill_shape(buffer, (width, height), (x, y, w, h), radii, color);
+        fill_shape(buffer, (width, height), (x, y, w, h), radii, &Fill::Flat(color));
     }
 
-    /// Draw a rounded rectangle filled with a horizontal linear gradient.
-    /// The gradient runs left-to-right fading `start_color` (at `grad_x0`) to
-    /// `end_color` (at `grad_x1`). The gradient span is given independently of
-    /// the rect so a segment can show its own fade even when it is overdrawn
-    /// by another segment (e.g. split healing/shield bars). Regions outside
-    /// `[grad_x0, grad_x1]` are padded with the nearest stop color. Falls back
-    /// to a solid `start_color` fill if the gradient shader cannot be built.
+    /// Fill a rounded rectangle fading between two points, straight across or
+    /// straight down. They are independent of the rectangle, so a segment can show its own fade under another one
     pub fn fill_rounded_rect_gradient(
         &self,
         buffer: &mut [u8],
@@ -396,34 +388,13 @@ impl Renderer {
         start_color: Color,
         end_color: Color,
     ) {
-        if w <= 0.0 || h <= 0.0 {
-            return;
-        }
-
-        let Some(mut pixmap) = PixmapMut::from_bytes(buffer, width, height) else {
-            return;
+        let fill = Fill::Gradient {
+            from: grad_from,
+            to: grad_to,
+            start: start_color,
+            end: end_color,
         };
-
-        let Some(path) = create_rounded_rect_path(x, y, w, h, radius) else {
-            return;
-        };
-
-        let mut paint = Paint {
-            anti_alias: true,
-            ..Default::default()
-        };
-        match LinearGradient::new(
-            Point::from_xy(grad_from.0, grad_from.1),
-            Point::from_xy(grad_to.0, grad_to.1),
-            vec![GradientStop::new(0.0, start_color), GradientStop::new(1.0, end_color)],
-            SpreadMode::Pad,
-            Transform::identity(),
-        ) {
-            Some(shader) => paint.shader = shader,
-            None => paint.set_color(start_color),
-        }
-
-        pixmap.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
+        fill_shape(buffer, (width, height), (x, y, w, h), [radius; 4], &fill);
     }
 
     /// Draw a rounded rectangle outline
