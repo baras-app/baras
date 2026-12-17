@@ -410,13 +410,24 @@ impl ProgressBar {
                 color,
             );
         }
+        self.draw_texts(frame, (x, y, width, height), font_size);
+    }
+
+    /// The label and columns of a bar covering `(x, y, width, height)`
+    pub(super) fn draw_texts(
+        &self,
+        frame: &mut OverlayFrame,
+        (x, y, width, height): (f32, f32, f32, f32),
+        font_size: f32,
+    ) {
+        let middle = y + height / 2.0;
+        let scale = frame.scale_factor();
+        let text_padding = 4.0 * scale;
         let is_three_col = self.is_three_column();
         let bold = self.bold_text;
 
         // Use smaller font for 3-column layout to fit everything
         let effective_font_size = if is_three_col { font_size * 0.85 } else { font_size };
-
-        let middle = y + height / 2.0;
 
         // Calculate column widths for proper layout
         // 3-column: name gets ~45%, center gets ~27%, right gets ~28%

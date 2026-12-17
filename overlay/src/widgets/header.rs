@@ -5,8 +5,8 @@
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
-use crate::widgets::text::BASELINE_DROP;
 use crate::widgets::{Align, TextLine, TextLook, colors};
+use crate::widgets::{ProgressBar, text::BASELINE_DROP};
 
 /// How far the line under a title reaches
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,6 +21,14 @@ pub enum Underline {
 pub fn draw_separator(frame: &mut OverlayFrame, x: f32, y: f32, width: f32, color: Color) {
     let thickness = 0.2 * frame.scale_factor();
     frame.fill_rect(x, y, width, thickness, color);
+}
+
+/// Thickness of [`draw_divider`], not scaled
+pub const DIVIDER_THICKNESS: f32 = 2.0;
+
+/// A line between groups of rows
+pub fn draw_divider(frame: &mut OverlayFrame, x: f32, y: f32, width: f32) {
+    frame.fill_rect(x, y, width, DIVIDER_THICKNESS, colors::separator_line());
 }
 
 /// A section header with title and separator
@@ -172,40 +180,15 @@ impl Footer {
         self
     }
 
-    /// Check if this is a two-column layout
-    fn is_two_column(&self) -> bool {
-        self.secondary_value.is_some()
-    }
-
-    /// Render the footer
-    ///
-    /// # Arguments
-    /// * `frame` - The overlay frame to render to
-    /// * `x` - Left edge x position
-    /// * `y` - Top y position (where separator starts)
-    /// * `width` - Total width available
-    /// * `font_size` - Font size for value
-    /// * `spacing` - Spacing between separator and value
+    /// Render the footer with the top of its text at `y`, in the columns of the
+    /// progress bars above it
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, font_size: f32) {
-        let text_padding = 4.0 * frame.scale_factor();
-        let text_y = y + font_size;
-        let is_two_col = self.is_two_column();
-
-        // Use smaller font for two-column layout
-        let effective_font_size = if is_two_col { font_size * 0.85 } else { font_size };
-
-        // Draw primary value right-aligned
-        let (text_width, _) = frame.measure_text(&self.value, effective_font_size);
-        let primary_x = x + width - text_width - text_padding;
-        frame.draw_text_glowed(&self.value, primary_x, text_y, effective_font_size, self.color);
-
-        // Draw secondary value in center area (if present)
-        if let Some(ref secondary) = self.secondary_value {
-            // Position secondary value in the center-right area (similar to progress bar layout)
-            let right_start = x + width * 0.71; // Match progress bar column layout
-            let (secondary_width, _) = frame.measure_text(secondary, effective_font_size);
-            let secondary_x = right_start - secondary_width - text_padding;
-            frame.draw_text_glowed(secondary, secondary_x, text_y, effective_font_size, self.color);
-        }
+        let mut columns = ProgressBar::new("", 0.0)
+            .with_text_color(self.color)
+            .with_right_text(&self.value);
+        columns.center_text = self.secondary_value.clone();
+        // The text's baseline sits one font size below the top
+        let height = font_size * 2.0 * (1.0 - BASELINE_DROP);
+        columns.draw_texts(frame, (x, y, width, height), font_size);
     }
 }

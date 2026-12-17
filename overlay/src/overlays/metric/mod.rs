@@ -21,13 +21,14 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{clamp_font_scale, color_from_rgba};
-use crate::widgets::{Footer, Header, ListLayout, PlayerBar, PlayerBars, colors, stacked_height};
+use crate::widgets::{
+    DIVIDER_THICKNESS, Footer, Header, ListLayout, PlayerBar, PlayerBars, colors, draw_divider, stacked_height,
+};
 
 /// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 20.0;
 const BASE_BAR_SPACING: f32 = 4.0;
 const MIN_BAR_HEIGHT_ABSOLUTE: f32 = 16.0; // Absolute minimum bar height (not scaled)
-const DIVIDER_THICKNESS: f32 = 2.0;
 const MIN_BAR_SPACING_ABSOLUTE: f32 = 2.0; // Absolute minimum spacing (not scaled)
 const BASE_FONT_SIZE: f32 = 14.0;
 
@@ -357,9 +358,7 @@ impl MetricOverlay {
         };
         for (i, entry) in visible.iter().enumerate() {
             if divider_before == Some(i) {
-                let line_y = y_cursor + sizes.spacing;
-                let color = colors::separator_line();
-                self.frame.fill_rect(padding, line_y, width, DIVIDER_THICKNESS, color);
+                draw_divider(&mut self.frame, padding, y_cursor + sizes.spacing, width);
                 y_cursor += divider_height;
             }
 

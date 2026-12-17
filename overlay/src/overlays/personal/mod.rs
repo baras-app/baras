@@ -26,7 +26,6 @@ const BASE_HEIGHT: f32 = 180.0;
 const BASE_FONT_SIZE: f32 = 13.0;
 const BASE_LINE_HEIGHT: f32 = 18.0;
 const BASE_PADDING: f32 = 8.0;
-const BASE_SEPARATOR_THICKNESS: f32 = 2.0;
 /// Row font relative to the base font size
 const ROW_FONT_RATIO: f32 = 0.85;
 
@@ -109,7 +108,6 @@ impl PersonalOverlay {
             padding: BASE_PADDING * scale,
             font_size: BASE_FONT_SIZE * clamp_font_scale(self.config.font_scale) * scale * ROW_FONT_RATIO,
             line_height: BASE_LINE_HEIGHT * scale * self.config.line_spacing.clamp(0.7, 1.5),
-            separator_thickness: (BASE_SEPARATOR_THICKNESS * scale).max(1.0),
         };
 
         let rows = self.build_rows();
