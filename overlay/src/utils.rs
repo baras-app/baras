@@ -19,6 +19,11 @@ pub fn color_from_rgba(rgba: [u8; 4]) -> Color {
     Color::from_rgba8(rgba[0], rgba[1], rgba[2], rgba[3])
 }
 
+/// `part` of `total` as 0.0 to 1.0, None without a total
+pub fn share_of(part: f32, total: f32) -> Option<f32> {
+    (total > 0.0).then(|| (part / total).clamp(0.0, 1.0))
+}
+
 /// The range of every font scale setting
 pub fn clamp_font_scale(font_scale: f32) -> f32 {
     font_scale.clamp(0.3, 3.0)
