@@ -45,6 +45,14 @@ impl MetricType {
         }
     }
 
+    /// Header drawn on the overlay itself: the label without the detail the app's lists need
+    pub fn title(&self) -> &'static str {
+        match self {
+            MetricType::EDps => "Raw Damage",
+            _ => self.label(),
+        }
+    }
+
     /// Window namespace for platform identification
     pub fn namespace(&self) -> &'static str {
         match self {
