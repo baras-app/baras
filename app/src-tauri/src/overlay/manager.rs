@@ -9,14 +9,7 @@ use std::borrow::Cow;
 use std::time::Duration;
 
 use super::metrics::create_entries_for_type;
-use super::spawn::PendingOverlay;
-use super::spawn::{
-    create_ability_cast_overlay, create_alerts_overlay, create_boss_health_overlay, create_boss_priority_overlay,
-    create_challenges_overlay, create_combat_time_overlay, create_cooldowns_overlay, create_dot_tracker_overlay,
-    create_effects_overlay, create_enemy_frames_overlay, create_metric_overlay, create_notes_overlay,
-    create_operation_timer_overlay, create_personal_overlay, create_pvp_scorecard_overlay, create_raid_overlay,
-    create_timers_a_overlay, create_timers_b_overlay,
-};
+use super::spawn::{PendingOverlay, spawn_overlay};
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
 use super::{SharedOverlayState, get_appearance_for_type, resolved_appearance};
 use crate::service::{CombatData, ServiceHandle};
@@ -33,100 +26,9 @@ impl OverlayManager {
     // Spawn Operations
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Start the thread of a single overlay of the given type, without waiting for its window.
+    /// Start the thread of a single overlay, without waiting for its window.
     fn spawn(kind: OverlayType, settings: &OverlaySettings) -> PendingOverlay {
-        let position = settings.get_position(kind.config_key());
-
-        let overlay = match kind {
-            OverlayType::Metric(metric_type) => {
-                let appearance = get_appearance_for_type(settings, metric_type);
-                let m = settings.metric_options_for(&appearance.overrides);
-                create_metric_overlay(
-                    metric_type,
-                    position,
-                    appearance,
-                    m.show_empty_bars,
-                    m.stack_from_bottom,
-                    m.scaling_factor,
-                    m.class_icon_mode,
-                    m.font_scale,
-                    m.dynamic_background,
-                    m.show_background_bar,
-                    m.gradient_intensity,
-                )
-            }
-            OverlayType::Personal => {
-                let personal_config = settings.personal_overlay.clone();
-                create_personal_overlay(position, personal_config)
-            }
-            OverlayType::Raid => {
-                let raid_config = settings.raid_overlay.clone();
-                create_raid_overlay(position, raid_config)
-            }
-            OverlayType::BossHealth => {
-                let boss_config = settings.boss_health.clone();
-                create_boss_health_overlay(position, boss_config)
-            }
-            OverlayType::TimersA => {
-                let timer_config = settings.timers_a_overlay.clone();
-                create_timers_a_overlay(position, timer_config)
-            }
-            OverlayType::TimersB => {
-                let timer_config = settings.timers_b_overlay.clone();
-                create_timers_b_overlay(position, timer_config)
-            }
-            OverlayType::Challenges => {
-                let challenge_config = settings.challenge_overlay.clone();
-                create_challenges_overlay(position, challenge_config)
-            }
-            OverlayType::Alerts => {
-                let alerts_config = settings.alerts_overlay.clone();
-                create_alerts_overlay(position, alerts_config)
-            }
-            OverlayType::EffectsA => {
-                let buffs_config = settings.effects_a.clone();
-                create_effects_overlay(kind, "Effects A", position, buffs_config)
-            }
-            OverlayType::EffectsB => {
-                let debuffs_config = settings.effects_b.clone();
-                create_effects_overlay(kind, "Effects B", position, debuffs_config)
-            }
-            OverlayType::EffectsC => {
-                let effects_config = settings.effects_c.clone();
-                create_effects_overlay(kind, "Effects C", position, effects_config)
-            }
-            OverlayType::Cooldowns => {
-                let cooldowns_config = settings.cooldown_tracker.clone();
-                create_cooldowns_overlay(kind, position, cooldowns_config)
-            }
-            OverlayType::CooldownsB => {
-                let cooldowns_config = settings.cooldown_tracker_b.clone();
-                create_cooldowns_overlay(kind, position, cooldowns_config)
-            }
-            OverlayType::DotTracker => {
-                let dot_config = settings.dot_tracker.clone();
-                create_dot_tracker_overlay(position, dot_config)
-            }
-            OverlayType::Notes => {
-                let notes_config = settings.notes_overlay.clone();
-                create_notes_overlay(position, notes_config)
-            }
-            OverlayType::CombatTime => {
-                let ct_config = settings.combat_time.clone();
-                create_combat_time_overlay(position, ct_config)
-            }
-            OverlayType::AbilityCast => create_ability_cast_overlay(position, settings.ability_cast.clone()),
-            OverlayType::PvpScorecard => create_pvp_scorecard_overlay(position, &settings.pvp_scorecard),
-            OverlayType::BossPriority => create_boss_priority_overlay(position, settings.boss_priority.clone()),
-            OverlayType::OperationTimer => {
-                let ot_config = settings.operation_timer.clone();
-                create_operation_timer_overlay(position, ot_config)
-            }
-            OverlayType::EnemyFrames => {
-                let ef_config = settings.enemy_frames.clone();
-                create_enemy_frames_overlay(position, ef_config, settings.class_colors.clone())
-            }
-        };
+        let overlay = spawn_overlay(kind, settings);
 
         // Apply the font and window style to the freshly-spawned overlay.
         // Buffered into the command channel; processed once the loop starts.
