@@ -16,18 +16,24 @@ pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType
     let overridden: Vec<OverlayType> = OverlayType::all()
         .filter(|kind| s.frame_overrides.get(kind.config_key()).is_some_and(|o| !o.is_empty()))
         .collect();
+    let one = overridden.len() == 1;
 
     rsx! {
         h4 { class: "overlay-options-title", "Overlay Defaults" }
         p { class: "hint", "Applies to all overlays. Override any of it on an overlay's own tab." }
         if !overridden.is_empty() {
             p { class: "hint",
-                "Overridden on: "
                 for (i, kind) in overridden.into_iter().enumerate() {
-                    if i > 0 { ", " }
+                    if i > 0 {
+                        ", "
+                    }
                     button { class: "link-btn", onclick: move |_| on_open_overlay.call(kind), "{kind.label()}" }
                 }
-                ". "
+                if one {
+                    " has individual style settings applied. "
+                } else {
+                    " have individual style settings applied. "
+                }
                 button {
                     class: "link-btn",
                     title: "Remove every overlay's own style so all of them follow Global again",
