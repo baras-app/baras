@@ -371,16 +371,23 @@ pub fn SettingsPanel(
                         }
                     }
                 }
+                // Why edits may not be visible on the overlay right now
+                if !overlays_enabled.read().contains(&tab) {
+                    p { class: "hint hint-warning",
+                        i { class: "fa-solid fa-circle-info" }
+                        "This overlay is off. Turn it on to preview changes."
+                    }
+                } else if !move_mode() {
+                    p { class: "hint hint-warning",
+                        i { class: "fa-solid fa-circle-info" }
+                        "Out of combat, unlock overlays to preview changes."
+                    }
+                }
             }
 
             div { class: "settings-content",
                 if showing_overlays {
                     h4 { class: "overlay-options-title", "{overlay_label(&tab)} Options" }
-                    if !overlays_enabled.read().contains(&tab) {
-                        p { class: "hint", "This overlay is off. Turn it on to see your changes as you make them." }
-                    } else if !move_mode() {
-                        p { class: "hint", "Out of combat, unlock overlays to preview changes with sample data." }
-                    }
                     ContentsLine { tab_key: tab.clone(), ui_state }
                     div { class: "settings-section",
                         if let Some(scale) = draft.current().list_scale(&tab) {
