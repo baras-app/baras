@@ -96,13 +96,7 @@ impl AlertsOverlay {
         let line_height = self.frame.scaled(BASE_LINE_HEIGHT).max(font_size * LINE_HEIGHT_FACTOR);
         let spacing = (font_size * ENTRY_SPACING_FACTOR).max(2.0);
         let max_display = self.config.max_display as usize;
-        let layout = ListLayout {
-            title: None,
-            title_font_size: 0.0,
-            title_spacing: 0.0,
-            stack_from_bottom: false,
-            dynamic_background: self.config.dynamic_background,
-        };
+        let layout = ListLayout::untitled(false, self.config.dynamic_background);
 
         let samples = (self.entries.is_empty() && self.frame.is_in_move_mode()).then(|| {
             let available = layout.available_height(&self.frame);

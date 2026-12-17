@@ -154,13 +154,7 @@ impl TimerOverlay {
     }
 
     fn layout(&self) -> ListLayout<'static> {
-        ListLayout {
-            title: None,
-            title_font_size: 0.0,
-            title_spacing: 0.0,
-            stack_from_bottom: self.config.stack_from_bottom,
-            dynamic_background: self.config.dynamic_background,
-        }
+        ListLayout::untitled(self.config.stack_from_bottom, self.config.dynamic_background)
     }
 
     fn render_rows(&mut self, entries: &[TimerEntry]) {

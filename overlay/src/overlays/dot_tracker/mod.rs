@@ -67,26 +67,24 @@ impl DotTrackerOverlay {
         self.data = data;
     }
 
-    /// Render the overlay
+    /// Render the overlay; in move mode with nothing live to show, samples stand in
     pub fn render(&mut self) {
-        // In move mode, always repaint (bypass dirty check), and clear the
-        // dirty-check state afterwards so the first locked render repaints.
-        // With nothing live to show, normal rendering runs on sample targets.
-        if self.frame.is_in_move_mode() {
+        let in_move_mode = self.frame.is_in_move_mode();
+        if in_move_mode {
+            // Always repaint
             self.last_rendered.clear();
-            let live = self.data.targets.is_empty().then(|| {
-                let targets = self.sample_targets();
-                std::mem::replace(&mut self.data.targets, targets)
-            });
-            self.render_layout();
-            if let Some(live) = live {
-                self.data.targets = live;
-            }
-            self.last_rendered.clear();
-            return;
         }
-
-        self.render_layout();
+        let live = std::mem::take(&mut self.data.targets);
+        if in_move_mode && live.is_empty() {
+            self.render_layout(&self.sample_targets());
+        } else {
+            self.render_layout(&live);
+        }
+        self.data.targets = live;
+        if in_move_mode {
+            // So the first locked render repaints too
+            self.last_rendered.clear();
+        }
     }
 
     fn font_size(&self) -> f32 {
@@ -157,13 +155,13 @@ impl DotTrackerOverlay {
         sample_targets(targets, dots)
     }
 
-    fn render_layout(&mut self) {
+    fn render_layout(&mut self, targets: &[DotTarget]) {
         // Skip render if nothing changed (but always render at least once).
         // The exact remaining time keeps the wipe and bars moving while the
         // text stays the same.
         let max_targets = self.config.max_targets as usize;
         let has_dots = |t: &&DotTarget| !t.dots.is_empty();
-        let visible = self.data.targets.iter().take(max_targets).filter(has_dots);
+        let visible = targets.iter().take(max_targets).filter(has_dots);
         let state: Vec<(i64, Vec<(u64, u32)>)> = visible
             .map(|t| {
                 let dots = t.dots.iter().map(|d| (d.effect_id, d.remaining_secs.to_bits()));
@@ -180,7 +178,6 @@ impl DotTrackerOverlay {
         self.last_rendered = state;
 
         let mut y_cursor = self.layout().begin(&mut self.frame, rows_height);
-        let targets = std::mem::take(&mut self.data.targets);
         for target in targets.iter().take(max_targets).filter(has_dots) {
             if self.config.layout_bar {
                 self.draw_bars(target, y_cursor);
@@ -189,7 +186,6 @@ impl DotTrackerOverlay {
             }
             y_cursor += self.target_height(target.dots.len()) + spacing;
         }
-        self.data.targets = targets;
         self.frame.end_frame();
     }
 

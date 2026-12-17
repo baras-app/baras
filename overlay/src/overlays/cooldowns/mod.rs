@@ -141,26 +141,30 @@ impl CooldownOverlay {
             .retain(|e| !(e.is_in_ready_state && e.remaining_secs <= 0.0 && done.contains(&e.key())));
     }
 
-    /// Render the overlay
+    /// Render the overlay; in move mode with nothing live to show, samples stand in
     pub fn render(&mut self) {
-        // In move mode, always repaint (bypass dirty check), and clear the
-        // dirty-check state afterwards so the first locked render repaints.
-        // With nothing live to show, normal rendering runs on sample entries.
-        if self.frame.is_in_move_mode() {
+        // A pulse that just ended left its last frame on screen: repaint it away
+        if self.ready_pulses.prune() {
             self.last_rendered.clear();
-            let live = self.data.entries.is_empty().then(|| {
-                let n = self.sample_count();
-                std::mem::replace(&mut self.data.entries, sample_cooldowns(n))
-            });
-            self.render_layout();
-            if let Some(live) = live {
-                self.data.entries = live;
-            }
-            self.last_rendered.clear();
-            return;
         }
+        self.release_finished_ready();
 
-        self.render_layout();
+        let in_move_mode = self.frame.is_in_move_mode();
+        if in_move_mode {
+            // Always repaint
+            self.last_rendered.clear();
+        }
+        let live = std::mem::take(&mut self.data.entries);
+        if in_move_mode && live.is_empty() {
+            self.render_layout(&sample_cooldowns(self.sample_count()));
+        } else {
+            self.render_layout(&live);
+        }
+        self.data.entries = live;
+        if in_move_mode {
+            // So the first locked render repaints too
+            self.last_rendered.clear();
+        }
     }
 
     fn font_size(&self) -> f32 {
@@ -193,18 +197,12 @@ impl CooldownOverlay {
         rows_that_fit(available, self.row_height(), BASE_ROW_SPACING, max_display)
     }
 
-    fn render_layout(&mut self) {
-        // A pulse that just ended left its last frame on screen: repaint it away
-        if self.ready_pulses.prune() {
-            self.last_rendered.clear();
-        }
-        self.release_finished_ready();
-
+    fn render_layout(&mut self, entries: &[CooldownEntry]) {
         // Skip render if nothing changed (but always render at least once, and
         // keep drawing while a ready pulse plays). The exact remaining time
         // keeps the wipe and bars moving while the text stays the same.
         let max_display = self.config.max_display as usize;
-        let visible = self.data.entries.iter().take(max_display);
+        let visible = entries.iter().take(max_display);
         let state: Vec<_> = visible
             .map(|e| {
                 let remaining = e.remaining_secs.to_bits();
@@ -220,7 +218,6 @@ impl CooldownOverlay {
         self.last_rendered = state;
 
         let mut y_cursor = self.layout().begin(&mut self.frame, rows_height);
-        let entries = std::mem::take(&mut self.data.entries);
         for entry in entries.iter().take(max_display) {
             if self.config.layout_bar {
                 self.draw_bar(entry, y_cursor, row_height);
@@ -229,7 +226,6 @@ impl CooldownOverlay {
             }
             y_cursor += row_height + BASE_ROW_SPACING;
         }
-        self.data.entries = entries;
         self.frame.end_frame();
     }
 
