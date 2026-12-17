@@ -6,7 +6,7 @@
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
-use crate::widgets::{CompoundLayout, CompoundRow, LabeledValue, colors};
+use crate::widgets::{CompoundLayout, CompoundRow, DIVIDER_THICKNESS, LabeledValue, draw_divider};
 
 /// Heading text relative to the other rows
 const HEADING_RATIO: f32 = 1.1;
@@ -38,7 +38,6 @@ pub struct TextRowsStyle {
     pub font_size: f32,
     /// Grows when the text would overlap the next row
     pub line_height: f32,
-    pub separator_thickness: f32,
 }
 
 pub struct TextRows {
@@ -81,8 +80,8 @@ impl TextRows {
                 // Halfway between the baselines around it, raised to look centered
                 let (above, below) = (y_cursor - line_height, y_cursor + separator_height);
                 let center = (above + below) * 0.5 - row_font * 0.25;
-                let top = center - style.separator_thickness * 0.5;
-                bottom = top + style.separator_thickness;
+                let top = center - DIVIDER_THICKNESS * 0.5;
+                bottom = top + DIVIDER_THICKNESS;
                 y_cursor = below;
                 top
             } else {
@@ -111,7 +110,7 @@ impl TextRows {
         for (row, y) in &self.rows {
             match row {
                 TextRow::Separator => {
-                    frame.fill_rect(x, *y, width, self.style.separator_thickness, colors::separator_line());
+                    draw_divider(frame, x, *y, width);
                 }
                 TextRow::Heading { text, color, tail_len } => {
                     let text = frame.truncate_keeping_tail(text, *tail_len, width, self.heading_font, true);

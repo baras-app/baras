@@ -11,7 +11,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
-use crate::widgets::Header;
+use crate::widgets::{Header, draw_divider};
 use baras_types::NotesOverlayConfig;
 use tiny_skia::Color;
 
@@ -27,8 +27,6 @@ const PADDING: f32 = 8.0;
 
 const TITLE_COLOR: [u8; 4] = [255, 220, 100, 255];
 const SECTION_COLOR: [u8; 4] = [200, 200, 255, 255];
-const DIVIDER_COLOR: [u8; 4] = [100, 100, 100, 200];
-const DIVIDER: &str = "────────────────────────────";
 
 /// Notes text overlay
 pub struct NotesOverlay {
@@ -147,8 +145,8 @@ impl NotesOverlay {
 
 fn draw_line(frame: &mut OverlayFrame, line: &NotesLine, baseline: f32, font_size: f32, column_widths: &[f32]) {
     if line.is_divider {
-        let color = color_from_rgba(DIVIDER_COLOR);
-        frame.draw_text_glowed(DIVIDER, PADDING, baseline, font_size * 0.8, color);
+        let width = frame.width() as f32 - PADDING * 2.0;
+        draw_divider(frame, PADDING, baseline - font_size * 0.3, width);
     } else if line.is_table_row() {
         let color = frame.text_color();
         let mut x_cursor = PADDING;

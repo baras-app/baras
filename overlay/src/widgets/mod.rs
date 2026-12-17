@@ -35,7 +35,7 @@ mod text_rows;
 pub use clock::Clock;
 pub use colors::*;
 pub use compound_row::{CompoundLayout, CompoundRow, CompoundValue};
-pub use header::{Footer, Header, Underline, draw_separator};
+pub use header::{DIVIDER_THICKNESS, Footer, Header, Underline, draw_divider};
 pub use icon_bar::IconBarRow;
 pub use icon_tile::{IconBorder, IconCorner, IconText, IconTile, tile_icon};
 pub use icon_wipe::{draw_icon_veil, draw_icon_wipe};

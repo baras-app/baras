@@ -620,11 +620,6 @@ impl OverlayFrame {
         self.draw_text_styled(text, x, y, font_size, color, bold, italic);
     }
 
-    /// Draw text with a full surrounding dark glow (non-styled convenience method).
-    pub fn draw_text_glowed(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
-        self.draw_text_with_glow(text, x, y, font_size, color, false, false);
-    }
-
     /// Measure text dimensions
     pub fn measure_text(&mut self, text: &str, font_size: f32) -> (f32, f32) {
         self.window.measure_text(text, font_size)
