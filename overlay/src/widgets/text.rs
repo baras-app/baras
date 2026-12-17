@@ -5,7 +5,7 @@ use tiny_skia::Color;
 use crate::frame::OverlayFrame;
 
 /// Where a line of text sits below its middle, as a share of its size
-const BASELINE_DROP: f32 = 0.35;
+pub(super) const BASELINE_DROP: f32 = 0.35;
 
 /// What keeps text readable over what is behind it
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

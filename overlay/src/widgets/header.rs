@@ -5,6 +5,7 @@
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
+use crate::widgets::text::BASELINE_DROP;
 use crate::widgets::{Align, TextLine, TextLook, colors};
 
 /// How far the line under a title reaches
@@ -95,7 +96,7 @@ impl Header {
         if let Some((text, right_font_size)) = &self.right_text {
             let right_width = TextLine::new(text, *right_font_size, self.color, TextLook::Glow)
                 .with_align(Align::Right)
-                .draw_middle(frame, x + width, title_y - font_size * 0.35);
+                .draw_middle(frame, x + width, title_y - font_size * BASELINE_DROP);
             title_space -= right_width + 4.0 * scale;
         }
         let centered = self.centered || centered;
