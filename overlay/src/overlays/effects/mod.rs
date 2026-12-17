@@ -19,7 +19,7 @@ use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::{
     Align, IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, TextLine, TextLook, colors,
-    stacked_height, tile_icon,
+    draw_beside_icon, stacked_height, tile_icon,
 };
 
 const SPACING: f32 = 4.0;
@@ -296,27 +296,17 @@ impl EffectsOverlay {
 
     /// Name and source/target to the right of the icon, around its `middle`
     fn draw_text_beside(&mut self, effect: &EffectEntry, icon_right: f32, middle: f32) {
-        let padding = self.frame.edge_margin();
         let font_size = self.font_size();
-        let text_color = self.frame.text_color();
-        let x = icon_right + padding;
-        let max_width = (self.frame.width() as f32 - padding - x).max(0.0);
-
-        let label_y = if self.config.show_effect_names {
-            let name_y = middle - font_size * 0.3;
-            let name = self.frame.truncate_to_width(&effect.name, max_width, font_size, false);
-            self.frame
-                .draw_text_heavy(&name, x, name_y, font_size, text_color, false);
-            name_y + font_size + 2.0
-        } else {
-            middle + font_size / 3.0
-        };
-        if let Some(label) = effect.entity_label() {
-            let label_font_size = font_size * 0.8;
-            let label = self.frame.truncate_to_width(&label, max_width, label_font_size, false);
-            self.frame
-                .draw_text_heavy(&label, x, label_y, label_font_size, text_color, false);
-        }
+        let line = |text, font_size| TextLine::new(text, font_size, self.frame.text_color(), TextLook::Heavy);
+        let label = effect.entity_label();
+        let name = self
+            .config
+            .show_effect_names
+            .then(|| line(effect.name.as_str(), font_size));
+        let label = label.as_deref().map(|label| line(label, font_size * 0.8));
+        let lines: Vec<_> = name.into_iter().chain(label).collect();
+        let x = icon_right + self.frame.edge_margin();
+        draw_beside_icon(&mut self.frame, x, middle, &lines);
     }
 
     fn draw_bar(&mut self, effect: &EffectEntry, y: f32, bar_height: f32) {
