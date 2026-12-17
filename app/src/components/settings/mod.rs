@@ -52,6 +52,7 @@ pub use draft::use_profile_switch_guard;
 use draft::use_settings_draft;
 use effects::{EffectsGroup, EffectsTab};
 use enemy_frames::EnemyFramesTab;
+use frame_style::CommonOverrideRows;
 use global::{BehaviorTab, GlobalTab};
 use metric::MetricTab;
 use notes::NotesTab;
@@ -373,8 +374,8 @@ pub fn SettingsPanel(
                         p { class: "hint", "Out of combat, unlock overlays to preview changes with sample data." }
                     }
                     ContentsLine { tab_key: tab.clone(), ui_state }
-                    if let Some(scale) = draft.current().list_scale(&tab) {
-                        div { class: "settings-section",
+                    div { class: "settings-section",
+                        if let Some(scale) = draft.current().list_scale(&tab) {
                             Slider {
                                 label: "Scale",
                                 value: (scale * 100.0).round() as f64,
@@ -385,6 +386,7 @@ pub fn SettingsPanel(
                                 on_change: move |v: f64| draft.edit(|s| s.set_list_scale(&selected_tab(), v as f32 / 100.0)),
                             }
                         }
+                        CommonOverrideRows { draft, tab_key: selected_tab }
                     }
                 }
                 {tab_content}
