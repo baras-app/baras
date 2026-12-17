@@ -3,7 +3,11 @@
 //! The local player's own scoreboard line for the current/last warzone match
 //! or arena round, as raw totals in the in-game scoreboard's order.
 
+mod data;
+
 use baras_types::{PvpScorecardOverlayConfig, formatting};
+
+pub use data::PvpScorecardData;
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
@@ -11,24 +15,6 @@ use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::{Header, LabeledValue, colors};
 use tiny_skia::Color;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Data & Config
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct PvpScorecardData {
-    /// Header text, e.g. "Arena · Orbital Station"
-    pub title: String,
-    pub medals: u32,
-    pub damage: i64,
-    pub healing: i64,
-    pub protection: i64,
-    pub damage_taken: i64,
-    pub killing_blows: u32,
-    pub participation_kills: u32,
-    pub deaths: u32,
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Overlay

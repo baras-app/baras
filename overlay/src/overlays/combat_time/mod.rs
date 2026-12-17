@@ -4,24 +4,17 @@
 //! Supports an optional title with separator, glow-rendered text for
 //! transparent background readability, and clears immediately on combat end.
 
+mod data;
+
 use baras_types::CombatTimeOverlayConfig;
 use baras_types::formatting;
+
+pub use data::CombatTimeData;
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::widgets::Header;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Configuration & Data
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Data sent from the service layer to the combat time overlay
-#[derive(Debug, Clone, Default)]
-pub struct CombatTimeData {
-    /// Duration of the current encounter in seconds (0 = cleared / no combat)
-    pub encounter_time_secs: u64,
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout Constants

@@ -3,7 +3,7 @@
 
 use tiny_skia::Color;
 
-use super::timers::TimerEntry;
+use super::TimerEntry;
 use crate::frame::OverlayFrame;
 use crate::utils::color_from_rgba;
 use crate::widgets::IconBarRow;

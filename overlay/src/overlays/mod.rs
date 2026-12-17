@@ -26,7 +26,6 @@ mod personal;
 mod pvp_scorecard;
 mod raid;
 mod samples;
-mod timer_blocks;
 mod timers;
 
 pub use ability_cast::{AbilityCastData, AbilityCastEntry, AbilityCastOverlay};

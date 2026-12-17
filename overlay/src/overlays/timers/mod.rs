@@ -2,99 +2,22 @@
 //!
 //! Displays countdown timers for boss mechanics, ability cooldowns, etc.
 
-use std::sync::Arc;
+mod blocks;
+mod data;
+mod samples;
 
 use baras_core::context::TimerOverlayConfig;
 
-use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
-use super::timer_blocks::{block_of, draw_tab, find_blocks, split_row, tab_width};
+use blocks::{block_of, draw_tab, find_blocks, split_row, tab_width};
+pub use data::{TimerData, TimerEntry};
+use samples::sample_timers;
+
+use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
 use crate::widgets::{IconBarRow, ProgressBar, ReadyPulses, RowIcon, colors, darken_color, lighten_color};
-
-/// A single timer entry for display
-#[derive(Debug, Clone)]
-pub struct TimerEntry {
-    /// Stable per running bar (definition and target), across data updates
-    pub key: u64,
-    /// Timer display name
-    pub name: String,
-    /// Remaining time in seconds
-    pub remaining_secs: f32,
-    /// Total duration in seconds (for progress calculation)
-    pub total_secs: f32,
-    /// Bar color (RGBA)
-    pub color: [u8; 4],
-    /// Optional ability ID for icon display
-    pub icon_ability_id: Option<u64>,
-    /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
-    /// A model-driven bar that ran out while the boss has yet to cast: held at zero as "~0"
-    pub upcoming: bool,
-    /// Shaded "could land now" zone before the zero, in seconds (0 = none)
-    pub window_secs: f32,
-    /// Canceled: the slot shows an X for one GCD
-    pub dropped: bool,
-    /// Bars with the same nonzero id are equal-priority abilities ready for the same boss turn (a
-    /// random pick decides): they stay together inside one outline, on one countdown
-    pub tie: u8,
-}
-
-impl TimerEntry {
-    /// Progress as 0.0 (expired) to 1.0 (full)
-    pub fn progress(&self) -> f32 {
-        if self.total_secs <= 0.0 {
-            return 0.0;
-        }
-        (self.remaining_secs / self.total_secs).clamp(0.0, 1.0)
-    }
-
-    /// A bar with a window counts to an approximate time: its countdown reads "~"
-    pub fn is_approximate(&self) -> bool {
-        self.window_secs > 0.0
-    }
-
-    /// The shaded zone as a share of the bar
-    pub fn window_fraction(&self) -> f32 {
-        self.share(self.window_secs)
-    }
-
-    /// One boss GCD as a share of the bar (a window cell)
-    pub fn gcd_fraction(&self) -> f32 {
-        self.share(baras_types::BOSS_GCD_SECS)
-    }
-
-    fn share(&self, secs: f32) -> f32 {
-        if self.total_secs <= 0.0 {
-            return 0.0;
-        }
-        (secs / self.total_secs).clamp(0.0, 1.0)
-    }
-
-    /// Format remaining time as MM:SS or S.s
-    pub fn format_time(&self, european: bool) -> String {
-        if self.dropped {
-            return String::new();
-        }
-        if self.upcoming {
-            return "~0".to_string();
-        }
-        let time = baras_types::formatting::format_countdown(self.remaining_secs, "", "0:00", european);
-        match self.is_approximate() {
-            true => format!("~{time}"),
-            false => time,
-        }
-    }
-}
-
-/// Data sent from service to timer overlay
-#[derive(Debug, Clone, Default)]
-pub struct TimerData {
-    /// Current active timers
-    pub entries: Vec<TimerEntry>,
-}
 
 /// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 18.0;
@@ -145,25 +68,6 @@ const DROPPED_TEXT_ALPHA: f32 = 0.55;
 fn dim(mut color: tiny_skia::Color) -> tiny_skia::Color {
     color.set_alpha(color.alpha() * DROPPED_TEXT_ALPHA);
     color
-}
-
-fn sample_timers(n: usize) -> Vec<TimerEntry> {
-    const REMAINING: [f32; 3] = [45.0, 24.0, 6.0];
-    (0..n)
-        .map(|i| TimerEntry {
-            key: i as u64,
-            name: format!("Timer {}", i + 1),
-            remaining_secs: REMAINING[i % REMAINING.len()],
-            total_secs: 60.0,
-            color: [90, 140, 200, 255],
-            icon_ability_id: Some(SAMPLE_ICON_ID),
-            icon: Some(sample_icon()),
-            upcoming: false,
-            window_secs: 0.0,
-            dropped: false,
-            tie: 0,
-        })
-        .collect()
 }
 
 /// Soonest first; bars sharing a slot stay together at the soonest one's place, in a fixed order
