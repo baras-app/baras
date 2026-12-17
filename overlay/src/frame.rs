@@ -12,6 +12,7 @@
 use crate::class_icons::{ClassIcon, shadow_of};
 use crate::manager::OverlayWindow;
 use crate::name_cover::NameCover;
+use crate::outlined_text::{Outline, SURROUNDING};
 use crate::platform::{OverlayConfig, PlatformError, RESIZE_EDGE_SIZE};
 use crate::renderer::CornerRadii;
 use crate::stepper::{StepRequest, Stepper, StepperId, StepperLayout};
@@ -24,18 +25,6 @@ use tiny_skia::Color;
 
 /// Flat margin list overlays keep inside the window border
 const EDGE_MARGIN: f32 = 2.0;
-
-/// Offsets to the 8 pixels around one, for shadows and outlines
-const SURROUNDING: [(f32, f32); 8] = [
-    (-1.0, -1.0),
-    (0.0, -1.0),
-    (1.0, -1.0),
-    (-1.0, 0.0),
-    (1.0, 0.0),
-    (-1.0, 1.0),
-    (0.0, 1.0),
-    (1.0, 1.0),
-];
 
 /// Heavy-outline text at or above this size (px) gets a second outline ring
 const HEAVY_TEXT_THICK_OUTLINE_SIZE: f32 = 14.0;
@@ -519,8 +508,7 @@ impl OverlayFrame {
         self.window.draw_text_styled(text, x, y, font_size, color, bold, italic);
     }
 
-    /// Draw styled text with a full surrounding dark glow for readability.
-    /// Renders text at all 8 cardinal/diagonal offsets in shadow color, then the real text on top.
+    /// Text with a soft dark outline, for text on bars and backgrounds
     pub fn draw_text_with_glow(
         &mut self,
         text: &str,
@@ -531,7 +519,12 @@ impl OverlayFrame {
         bold: bool,
         italic: bool,
     ) {
-        self.draw_text_outlined(text, x, y, font_size, color, bold, italic, colors::text_shadow(), 1);
+        let outline = Outline {
+            rings: 1,
+            alpha: colors::TEXT_SHADOW_ALPHA,
+        };
+        self.window
+            .draw_text_outlined(text, x, y, font_size, color, bold, italic, outline);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -561,9 +554,12 @@ impl OverlayFrame {
         bold: bool,
         rings: u8,
     ) {
-        let mut shadow = colors::text_outline_heavy();
-        shadow.apply_opacity(color.alpha());
-        self.draw_text_outlined(text, x, y, font_size, color, bold, false, shadow, rings);
+        let outline = Outline {
+            rings,
+            alpha: colors::HEAVY_OUTLINE_ALPHA,
+        };
+        self.window
+            .draw_text_outlined(text, x, y, font_size, color, bold, false, outline);
     }
 
     /// Width of icon text, which is drawn bold
@@ -603,29 +599,6 @@ impl OverlayFrame {
             colors::icon_badge_bg(),
         );
         self.draw_text_heavy(text, x, y, font_size, color, true);
-    }
-
-    /// Text drawn over copies of itself in `shadow_color`, offset in all 8
-    /// directions at 1..=`rings` pixels
-    fn draw_text_outlined(
-        &mut self,
-        text: &str,
-        x: f32,
-        y: f32,
-        font_size: f32,
-        color: Color,
-        bold: bool,
-        italic: bool,
-        shadow_color: Color,
-        rings: u8,
-    ) {
-        for ring in 1..=rings {
-            let d = f32::from(ring);
-            for (dx, dy) in SURROUNDING {
-                self.draw_text_styled(text, x + dx * d, y + dy * d, font_size, shadow_color, bold, italic);
-            }
-        }
-        self.draw_text_styled(text, x, y, font_size, color, bold, italic);
     }
 
     /// Measure text dimensions
@@ -719,7 +692,7 @@ impl OverlayFrame {
         };
         let shadow = shadow_of(icon);
         for (dx, dy) in SURROUNDING {
-            draw(shadow, dx, dy);
+            draw(shadow, dx as f32, dy as f32);
         }
         draw(icon, 0.0, 0.0);
     }
