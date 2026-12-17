@@ -425,16 +425,7 @@ impl WindowsOverlay {
                 ..Default::default()
             };
 
-            // Convert RGBA to BGRA using pre-allocated buffer (no allocation!)
-            for (i, chunk) in self.pixel_data.chunks(4).enumerate() {
-                let offset = i * 4;
-                if chunk.len() == 4 && offset + 3 < self.bgra_buffer.len() {
-                    self.bgra_buffer[offset] = chunk[2]; // B
-                    self.bgra_buffer[offset + 1] = chunk[1]; // G
-                    self.bgra_buffer[offset + 2] = chunk[0]; // R
-                    self.bgra_buffer[offset + 3] = chunk[3]; // A
-                }
-            }
+            super::copy_rgba_as_bgra(&self.pixel_data, &mut self.bgra_buffer);
 
             // Get the bitmap handle from the DC
             let hgdiobj = GetCurrentObject(self.hdc_mem, OBJ_BITMAP);
