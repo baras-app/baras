@@ -23,7 +23,7 @@ impl Clock<'_> {
     }
 
     fn time_font_size(&self, frame: &OverlayFrame) -> f32 {
-        frame.scaled(BASE_FONT_SIZE) * self.font_scale
+        frame.font_size(BASE_FONT_SIZE, self.font_scale)
     }
 
     /// Total height with the padding above and below

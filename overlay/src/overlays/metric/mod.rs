@@ -20,7 +20,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::color_from_rgba;
+use crate::utils::{clamp_font_scale, color_from_rgba};
 use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, colors, stacked_height};
 
 /// Base layout values (at 100% scale)
@@ -106,7 +106,7 @@ impl MetricOverlay {
             stack_from_bottom,
             scaling_factor: scaling_factor.clamp(0.3, 2.0),
             icon_mode,
-            font_scale: font_scale.clamp(0.3, 3.0),
+            font_scale: clamp_font_scale(font_scale),
             gradient_intensity: gradient_intensity.clamp(0.0, 1.0),
             dynamic_background,
             show_background_bar,
@@ -146,7 +146,7 @@ impl MetricOverlay {
 
     /// Update font scale (clamped to 0.3-3.0, same as construction)
     pub fn set_font_scale(&mut self, scale: f32) {
-        self.font_scale = scale.clamp(0.3, 3.0);
+        self.font_scale = clamp_font_scale(scale);
     }
 
     /// Update gradient darkening intensity (clamped to 0.0-1.0)
@@ -314,7 +314,7 @@ impl MetricOverlay {
         let footer_height = if show_footer { sizes.footer_height } else { 0.0 };
 
         let padding = self.frame.edge_margin();
-        let width = self.frame.width() as f32 - padding * 2.0;
+        let width = self.frame.content_width();
         let content_height = match sizes.title_height + bars_height + footer_height {
             0.0 => 0.0,
             height => height + padding * 2.0,

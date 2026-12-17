@@ -18,8 +18,8 @@ use samples::sample_challenges;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::color_from_rgba;
-use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, draw_separator, stacked_height};
+use crate::utils::{clamp_font_scale, color_from_rgba};
+use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, draw_separator, lighten_color, stacked_height};
 use baras_types::{ClassColorConfig, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricOptions, formatting};
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -145,7 +145,7 @@ impl ChallengeOverlay {
     /// Sizes at the user's scale, before they follow the window
     fn base_sizes(&self) -> CardSizes {
         let scale = self.frame.scale_factor();
-        let font_scale = self.options.font_scale.clamp(0.3, 3.0) * scale;
+        let font_scale = clamp_font_scale(self.options.font_scale) * scale;
         CardSizes {
             scale,
             title_font_size: BASE_HEADER_FONT_SIZE * font_scale,
@@ -162,7 +162,7 @@ impl ChallengeOverlay {
     /// Width of every card: the whole window, or one slot of it side by side,
     /// so a lone card keeps its share instead of stretching
     fn card_width(&self, slots: usize) -> f32 {
-        let area = self.frame.width() as f32 - self.frame.edge_margin() * 2.0;
+        let area = self.frame.content_width();
         match self.config.layout {
             ChallengeLayout::Vertical => area,
             ChallengeLayout::Horizontal => (area - CARD_SPACING * (slots - 1) as f32) / slots as f32,
@@ -405,8 +405,7 @@ fn challenge_color(challenge: &ChallengeEntry, default: Color) -> Color {
     if !challenge.is_occurrence {
         return c;
     }
-    let lift = |v: f32| v + (1.0 - v) * 0.45;
-    Color::from_rgba(lift(c.red()), lift(c.green()), lift(c.blue()), c.alpha()).unwrap_or(c)
+    lighten_color(c, 0.45)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

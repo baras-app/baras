@@ -1,7 +1,7 @@
 //! Example effects drawn in move mode
 
 use super::EffectEntry;
-use crate::overlays::samples::{SAMPLE_ICON_ID, sample_icon};
+use crate::overlays::samples::{SAMPLE_COLOR, SAMPLE_ICON_ID, sample_icon};
 
 pub(super) fn sample_effects(n: usize) -> Vec<EffectEntry> {
     const STACKS: [u8; 3] = [3, 1, 2];
@@ -14,7 +14,7 @@ pub(super) fn sample_effects(n: usize) -> Vec<EffectEntry> {
             display_text: String::new(),
             remaining_secs: REMAINING[i % REMAINING.len()],
             total_secs: 60.0,
-            color: [90, 140, 200, 255],
+            color: SAMPLE_COLOR,
             stacks: STACKS[i % STACKS.len()],
             stack_in_text: false,
             source_name: "Source".into(),

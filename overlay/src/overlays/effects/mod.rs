@@ -18,7 +18,7 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
 use crate::widgets::{
-    IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height,
+    IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height, tile_icon,
 };
 
 const SPACING: f32 = 4.0;
@@ -104,7 +104,7 @@ impl EffectsOverlay {
             EffectsLayout::Bar => BASE_BAR_FONT_SIZE,
             EffectsLayout::Horizontal | EffectsLayout::Vertical => self.config.icon_size as f32 * ICON_FONT_RATIO,
         };
-        self.frame.scaled(base * self.config.font_scale.clamp(0.3, 3.0))
+        self.frame.font_size(base, self.config.font_scale)
     }
 
     fn icon_size(&self) -> f32 {
@@ -149,7 +149,7 @@ impl EffectsOverlay {
     fn sample_count(&self) -> usize {
         let (available, size) = match self.config.layout() {
             EffectsLayout::Horizontal => {
-                let width = self.frame.width() as f32 - self.frame.edge_margin() * 2.0;
+                let width = self.frame.content_width();
                 (width, self.icon_size())
             }
             EffectsLayout::Vertical | EffectsLayout::Bar => {
@@ -256,11 +256,7 @@ impl EffectsOverlay {
             .collect();
 
         let tile = IconTile {
-            icon: effect
-                .icon
-                .as_ref()
-                .filter(|_| effect.show_icon)
-                .map(|icon| (effect.icon_ability_id, icon)),
+            icon: tile_icon(effect.icon_ability_id, &effect.icon, effect.show_icon),
             gray: effect.inactive,
             color: color_from_rgba(if effect.inactive { INACTIVE_FILL } else { effect.color }),
             // The time elapsed
@@ -328,8 +324,8 @@ impl EffectsOverlay {
     fn draw_bar(&mut self, effect: &EffectEntry, y: f32, bar_height: f32) {
         let scale = self.frame.scale_factor();
         let padding = self.frame.edge_margin();
-        let width = self.frame.width() as f32 - padding * 2.0;
-        let radius = self.frame.element_radius() * scale;
+        let width = self.frame.content_width();
+        let radius = self.frame.bar_radius();
         let row = IconBarRow::new(padding, width, bar_height, radius, scale);
         let has_icon = effect.show_icon && effect.icon.is_some();
 

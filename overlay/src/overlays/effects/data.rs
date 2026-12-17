@@ -1,7 +1,6 @@
 //! What the service sends to the effects overlays
 
-use std::sync::Arc;
-
+use crate::icons::IconData;
 use crate::overlays::entity_label;
 
 /// A single effect entry for display
@@ -30,7 +29,7 @@ pub struct EffectEntry {
     /// Target entity name
     pub target_name: String,
     /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
+    pub icon: Option<IconData>,
     /// Whether to show the icon (true) or use colored square (false)
     pub show_icon: bool,
     /// Whether to display the source entity name

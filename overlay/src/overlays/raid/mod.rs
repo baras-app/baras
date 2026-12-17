@@ -151,17 +151,6 @@ impl RaidOverlay {
         }
     }
 
-    /// Clear a specific frame
-    pub fn clear_frame(&mut self, slot: u8) {
-        if let Some(frame) = self.frames.get_mut(slot as usize) {
-            // Don't allow clearing self
-            if !frame.is_self {
-                frame.clear();
-                self.needs_render = true;
-            }
-        }
-    }
-
     /// Clear all frames (except self)
     pub fn clear_all_frames(&mut self) {
         for frame in &mut self.frames {

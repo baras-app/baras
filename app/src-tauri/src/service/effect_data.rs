@@ -56,7 +56,7 @@ pub(super) fn base_total_secs(effect: &ActiveEffect) -> Option<f32> {
 fn load_ab_icon(
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
     ability_id: u64,
-) -> Option<Arc<(u32, u32, Vec<u8>)>> {
+) -> Option<baras_overlay::icons::IconData> {
     icon_cache.and_then(|cache| cache.get_icon(ability_id))
 }
 

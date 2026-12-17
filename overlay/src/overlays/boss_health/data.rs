@@ -1,10 +1,11 @@
 //! What the service sends to the boss health overlay
 
 use std::collections::HashMap;
-use std::sync::Arc;
 
 use baras_core::OverlayHealthEntry;
 use baras_types::formatting;
+
+use crate::icons::IconData;
 
 /// A single effect icon to render beneath a boss HP bar.
 #[derive(Debug, Clone)]
@@ -16,7 +17,7 @@ pub struct BossEffectIcon {
     pub total_secs: f32,
     pub color: [u8; 4],
     pub show_icon: bool,
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
+    pub icon: Option<IconData>,
 }
 
 impl BossEffectIcon {
@@ -43,7 +44,7 @@ pub struct BossHealthData {
     /// only the effects actually applied to each one.
     pub boss_icons: HashMap<i64, Vec<BossEffectIcon>>,
     /// Decoded game icons for active shields, keyed by `ActiveShield::icon_ability_id`.
-    pub shield_icons: HashMap<u64, Arc<(u32, u32, Vec<u8>)>>,
+    pub shield_icons: HashMap<u64, IconData>,
     /// Force the bar to clear even when `clear_after_combat` is disabled. Sent at
     /// the start of a new encounter so a stale boss HP bar doesn't linger into the
     /// next fight (e.g. pulling trash after a boss).

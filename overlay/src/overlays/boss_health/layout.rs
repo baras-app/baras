@@ -7,6 +7,7 @@
 
 use baras_types::{BossHealthConfig, IconPosition};
 
+use crate::utils::clamp_font_scale;
 use crate::widgets::stacked_height;
 
 pub(super) const BASE_WIDTH: f32 = 250.0;
@@ -98,7 +99,7 @@ impl EntryLayout {
         };
 
         // Text scaled up by the user fills the empty space in the rows instead of growing them
-        let font_size = rows.font_size * config.font_scale.clamp(0.3, 3.0);
+        let font_size = rows.font_size * clamp_font_scale(config.font_scale);
         Self {
             scale,
             padding,

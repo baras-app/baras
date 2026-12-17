@@ -46,21 +46,6 @@ pub fn white() -> Color {
 }
 
 #[inline]
-pub fn red() -> Color {
-    Color::from_rgba8(255, 0, 0, 255)
-}
-
-#[inline]
-pub fn green() -> Color {
-    Color::from_rgba8(0, 255, 0, 255)
-}
-
-#[inline]
-pub fn blue() -> Color {
-    Color::from_rgba8(0, 0, 255, 255)
-}
-
-#[inline]
 pub fn yellow() -> Color {
     Color::from_rgba8(255, 255, 0, 255)
 }
@@ -107,9 +92,9 @@ pub fn guard_blue() -> Color {
     Color::from_rgba8(80, 150, 230, 255)
 }
 
-/// "Targeting you" alert text (enemy frames target line)
+/// Text that warns: an enemy targeting you, a canceled cast
 #[inline]
-pub fn targeting_you_red() -> Color {
+pub fn alert_red() -> Color {
     by_vision([235, 80, 80], [239, 138, 60], [242, 112, 110])
 }
 
@@ -156,12 +141,6 @@ pub fn separator_line() -> Color {
 // ─────────────────────────────────────────────────────────────────────────
 // Effect Type Colors
 // ─────────────────────────────────────────────────────────────────────────
-
-/// Debuff effect color - red
-#[inline]
-pub fn effect_debuff() -> Color {
-    by_vision([200, 60, 60], [239, 138, 60], [242, 112, 110])
-}
 
 /// Cooldown ready state - bright light-blue
 #[inline]
@@ -225,22 +204,29 @@ pub fn raid_clear_button() -> Color {
     Color::from_rgba8(180, 60, 60, 220)
 }
 
+/// Buttons beside the raid frames
+#[inline]
+pub fn raid_button_bg() -> Color {
+    Color::from_rgba8(20, 24, 32, 150)
+}
+
+/// Lettering and symbols on those buttons and their messages
+#[inline]
+pub fn raid_button_ink() -> Color {
+    Color::from_rgba8(226, 232, 240, 230)
+}
+
+/// Panel behind detection messages
+#[inline]
+pub fn raid_message_bg() -> Color {
+    Color::from_rgba8(20, 24, 32, 225)
+}
+
 /// OCR name not yet tied to a log player
 #[inline]
 pub fn raid_name_provisional() -> Color {
     Color::from_rgba8(255, 180, 100, 255)
 }
-
-/// Name backed by a log player. Plain white — the default state carries no
-/// color signal; only provisional names are tinted.
-#[inline]
-pub fn raid_name_confirmed() -> Color {
-    Color::from_rgba8(255, 255, 255, 255)
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Health Bar Colors (contextual)
-// ─────────────────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────────────────
 // Effect Icon Colors
@@ -337,7 +323,3 @@ pub fn countdown(remaining_secs: f32) -> Color {
 pub fn text_muted() -> Color {
     Color::from_rgba8(150, 150, 150, 200)
 }
-
-// ─────────────────────────────────────────────────────────────────────────
-// Role Icon Colors
-// ─────────────────────────────────────────────────────────────────────────

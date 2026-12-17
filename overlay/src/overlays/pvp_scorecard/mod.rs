@@ -78,14 +78,13 @@ impl PvpScorecardOverlay {
     pub fn render(&mut self) {
         // Nothing to show: no background either (move mode still shows the bounds)
         let Some(data) = &self.data else {
-            self.frame.begin_content(true, 0.0, 0.0);
-            self.frame.end_frame();
+            self.frame.draw_empty(true);
             return;
         };
 
         let padding = self.frame.scaled(BASE_PADDING);
         let width = self.frame.width() as f32 - padding * 2.0;
-        let font_size = self.frame.scaled(BASE_FONT_SIZE) * self.config.font_scale.clamp(0.3, 3.0);
+        let font_size = self.frame.font_size(BASE_FONT_SIZE, self.config.font_scale);
         let line_height = font_size * LINE_RATIO;
         let title_font_size = font_size * 0.9;
         let title_spacing = self.frame.scaled(BASE_HEADER_SPACING);

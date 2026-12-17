@@ -1,7 +1,7 @@
 //! Example cooldowns drawn in move mode
 
 use super::CooldownEntry;
-use crate::overlays::samples::{SAMPLE_ICON_ID, sample_icon};
+use crate::overlays::samples::{SAMPLE_COLOR, SAMPLE_ICON_ID, sample_icon};
 
 pub(super) fn sample_cooldowns(n: usize) -> Vec<CooldownEntry> {
     const CHARGES: [u8; 3] = [2, 1, 0];
@@ -15,7 +15,7 @@ pub(super) fn sample_cooldowns(n: usize) -> Vec<CooldownEntry> {
             icon_ability_id: SAMPLE_ICON_ID,
             charges: CHARGES[i % CHARGES.len()],
             max_charges: 2,
-            color: [90, 140, 200, 255],
+            color: SAMPLE_COLOR,
             source_name: "Source".into(),
             target_name: "Target".into(),
             icon: Some(sample_icon()),

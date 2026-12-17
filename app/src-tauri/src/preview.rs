@@ -34,7 +34,7 @@ const PREVIEW_ENTITY_ID: i64 = -1;
 const SOURCE_NAME: &str = "Source";
 const TARGET_NAME: &str = "Target";
 
-type Icon = Arc<(u32, u32, Vec<u8>)>;
+type Icon = baras_overlay::icons::IconData;
 
 #[derive(Clone)]
 pub struct ActivePreview {

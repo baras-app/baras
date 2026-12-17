@@ -8,6 +8,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use tiny_skia::Color;
 
+use crate::icons::IconData;
+
 // Re-export formatting functions from baras-types for convenience
 pub use baras_types::formatting;
 
@@ -17,15 +19,17 @@ pub fn color_from_rgba(rgba: [u8; 4]) -> Color {
     Color::from_rgba8(rgba[0], rgba[1], rgba[2], rgba[3])
 }
 
-/// Source icon as carried on overlay entries: (width, height, rgba)
-pub type IconRgba = (u32, u32, Vec<u8>);
+/// The range of every font scale setting
+pub fn clamp_font_scale(font_scale: f32) -> f32 {
+    font_scale.clamp(0.3, 3.0)
+}
 
 /// (ability id, size in pixels, grayscale) to scaled RGBA
 type ScaledIcons = HashMap<(u64, u32, bool), Arc<Vec<u8>>>;
 
 /// An icon scaled to `px`, in gray if asked. Scaled once and shared by every
 /// overlay, so calling this on each draw is cheap
-pub fn scaled_icon(ability_id: u64, px: u32, source: Option<&Arc<IconRgba>>, gray: bool) -> Option<Arc<Vec<u8>>> {
+pub fn scaled_icon(ability_id: u64, px: u32, source: Option<&IconData>, gray: bool) -> Option<Arc<Vec<u8>>> {
     static CACHE: OnceLock<Mutex<ScaledIcons>> = OnceLock::new();
     let (w, h, ref rgba) = **source?;
     let cache = || {

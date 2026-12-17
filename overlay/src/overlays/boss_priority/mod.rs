@@ -20,7 +20,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
-use crate::widgets::{IconTile, ProgressBar, colors, stacked_height};
+use crate::widgets::{IconTile, ProgressBar, colors, stacked_height, tile_icon};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout
@@ -37,7 +37,6 @@ const ROW_FILL: [u8; 4] = [90, 180, 140, 255];
 const COOLING_DOWN_ALPHA: u8 = 110;
 /// A canceled cast is marked on the countdown bar this long
 const CANCEL_SHOW_SECS: f32 = 3.0;
-const CANCEL_COLOR: [u8; 4] = [235, 80, 80, 255];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Overlay
@@ -64,15 +63,15 @@ impl Layout {
         Self {
             scale: frame.scale_factor(),
             padding,
-            width: frame.width() as f32 - padding * 2.0,
+            width: frame.content_width(),
             cast_height: frame.scaled(BASE_CAST_HEIGHT),
             cast_gap: frame.scaled(BASE_CAST_GAP),
             row_height: frame.scaled(BASE_ROW_HEIGHT),
             row_gap: frame.scaled(BASE_ROW_GAP),
             group_inset: frame.scaled(BASE_GROUP_INSET),
             group_padding: frame.scaled(BASE_GROUP_PAD),
-            font_size: frame.scaled(BASE_FONT_SIZE * config.font_scale.clamp(0.3, 3.0)),
-            radius: frame.element_radius() * frame.scale_factor(),
+            font_size: frame.font_size(BASE_FONT_SIZE, config.font_scale),
+            radius: frame.bar_radius(),
         }
     }
 
@@ -121,8 +120,7 @@ impl BossPriorityOverlay {
         // No boss, boss dead, or hidden during downtime
         let downtime = data.next_in.is_none();
         if data.rows.is_empty() || (downtime && config.hide_in_downtime) {
-            frame.begin_frame();
-            frame.end_frame();
+            frame.draw_empty(config.dynamic_background);
             return;
         }
 
@@ -177,7 +175,7 @@ fn draw_countdown(
         ..
     } = layout;
     let text_color = frame.text_color();
-    let cancel_color = color_from_rgba(CANCEL_COLOR);
+    let cancel_color = colors::alert_red();
     let canceled = data.canceled_ago.is_some_and(|ago| ago < CANCEL_SHOW_SECS);
 
     let progress = data.progress();
@@ -312,11 +310,12 @@ fn draw_row(
 /// Draws the ability's icon inside a row at (x, y), returning the x after it
 fn draw_icon(frame: &mut OverlayFrame, ability: &BossPriorityAbility, x: f32, y: f32, layout: &Layout) -> f32 {
     let inset = 2.0 * layout.scale;
-    let Some(icon) = &ability.icon else {
+    let icon = tile_icon(ability.icon_ability_id, &ability.icon, true);
+    if icon.is_none() {
         return x + inset;
-    };
+    }
     let size = (layout.row_height - inset * 2.0).round().max(1.0);
-    IconTile::plain(Some((ability.icon_ability_id, icon))).render(frame, x + inset, y + inset, size);
+    IconTile::plain(icon).render(frame, x + inset, y + inset, size);
     x + size + inset * 2.0
 }
 

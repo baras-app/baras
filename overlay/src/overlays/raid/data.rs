@@ -4,6 +4,9 @@ use std::time::Instant;
 
 use tiny_skia::Color;
 
+use crate::icons::IconData;
+use crate::utils::color_from_rgba;
+
 /// Player role for icon display
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PlayerRole {
@@ -42,7 +45,7 @@ pub struct RaidEffect {
     /// Color for the effect indicator
     pub color: Color,
     /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
-    pub icon: Option<std::sync::Arc<(u32, u32, Vec<u8>)>>,
+    pub icon: Option<IconData>,
     /// Per-effect icon toggle from the effect definition; combined with the
     /// overlay-level `show_effect_icons` config (both must be true to render an icon)
     pub show_icon: bool,
@@ -91,12 +94,12 @@ impl RaidEffect {
 
     /// Set color from RGBA u8 array (convenience for external code)
     pub fn with_color_rgba(mut self, rgba: [u8; 4]) -> Self {
-        self.color = Color::from_rgba8(rgba[0], rgba[1], rgba[2], rgba[3]);
+        self.color = color_from_rgba(rgba);
         self
     }
 
     /// Set the icon data (RGBA pixels)
-    pub fn with_icon(mut self, icon: std::sync::Arc<(u32, u32, Vec<u8>)>) -> Self {
+    pub fn with_icon(mut self, icon: IconData) -> Self {
         self.icon = Some(icon);
         self
     }

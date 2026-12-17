@@ -1,6 +1,6 @@
 //! What the service sends to the boss priority overlay
 
-use std::sync::Arc;
+use crate::icons::IconData;
 
 /// Rows the cast bar ends within this of count as ready for the pick
 pub(super) const PICK_EPS: f32 = 0.05;
@@ -11,7 +11,7 @@ pub struct BossPriorityAbility {
     pub icon_ability_id: u64,
     /// The boss timer's color for it; the default fill without one
     pub color: Option<[u8; 4]>,
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
+    pub icon: Option<IconData>,
 }
 
 #[derive(Debug, Clone)]
