@@ -23,6 +23,16 @@ pub struct EnemyFrame {
     pub stale_secs: Option<u32>,
 }
 
+impl EnemyFrame {
+    /// Health left, 0 to 1; 0 when dead or unknown
+    pub(super) fn hp_fraction(&self) -> f32 {
+        if self.is_dead || self.max_hp <= 0 {
+            return 0.0;
+        }
+        (self.current_hp as f32 / self.max_hp as f32).clamp(0.0, 1.0)
+    }
+}
+
 /// Data update for the enemy frames overlay
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct EnemyFramesData {
