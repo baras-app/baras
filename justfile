@@ -34,7 +34,7 @@ dev-seed:
   set -euo pipefail
   src="{{config_directory()}}/baras"
   mkdir -p "{{dev_config}}"
-  for item in config.toml characters.json library.json timer_preferences.toml definitions sounds models; do
+  for item in config.toml profiles characters.json library.json timer_preferences.toml definitions sounds models; do
     [[ -e "$src/$item" ]] && cp -r "$src/$item" "{{dev_config}}/"
   done
   # Dev builds share the game's log folder: auto-archive there would move logs into the dev archive
