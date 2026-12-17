@@ -122,3 +122,19 @@ pub fn draw_beside_icon(frame: &mut OverlayFrame, x: f32, middle: f32, lines: &[
     }
     end
 }
+
+/// Break `text` on spaces into lines that fit `max_width`; a longer word overflows
+pub fn wrap_words(frame: &mut OverlayFrame, text: &str, font_size: f32, max_width: f32) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for word in text.split_whitespace() {
+        if let Some(line) = lines.last_mut() {
+            let candidate = format!("{line} {word}");
+            if frame.measure_text(&candidate, font_size).0 <= max_width {
+                *line = candidate;
+                continue;
+            }
+        }
+        lines.push(word.to_string());
+    }
+    lines
+}
