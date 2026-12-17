@@ -164,8 +164,7 @@ impl Cell {
         let hp = enemy.hp_fraction();
         let mut bar = ProgressBar::new("", hp)
             .with_fill_color(bar_color)
-            .with_text_color(frame.text_color())
-            .with_text_glow();
+            .with_text_color(frame.text_color());
         if enemy.is_dead {
             bar.label = "DEAD".to_string();
         } else if enemy.max_hp > 0 {

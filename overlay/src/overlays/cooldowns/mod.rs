@@ -15,7 +15,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, scaled_icon};
+use crate::utils::color_from_rgba;
 use crate::widgets::{
     IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, ReadyPulses, colors,
     lighten_color, stacked_height, tile_icon,
@@ -170,8 +170,7 @@ impl CooldownOverlay {
     fn row_height(&self) -> f32 {
         let icon_size = self.frame.scaled(self.config.icon_size as f32);
         if self.config.layout_bar {
-            // The bar wraps the icon
-            icon_size.round() + 4.0 * self.frame.scale_factor()
+            IconBarRow::height_around(icon_size, self.frame.scale_factor())
         } else {
             icon_size
         }
@@ -289,13 +288,12 @@ impl CooldownOverlay {
     }
 
     fn draw_bar(&mut self, entry: &CooldownEntry, y: f32, bar_height: f32) {
-        let scale = self.frame.scale_factor();
-        let padding = self.frame.edge_margin();
-        let width = self.frame.content_width();
-        let radius = self.frame.bar_radius();
-        let row = IconBarRow::new(padding, width, bar_height, radius, scale);
-        let text_color = self.frame.text_color();
-        let has_icon = entry.show_icon && entry.icon.is_some();
+        let border = self
+            .config
+            .show_border
+            .then(|| color_from_rgba(self.config.border_color));
+        let row = IconBarRow::new(&self.frame, bar_height, self.font_size(), border);
+        let icon = tile_icon(entry.icon_ability_id, &entry.icon, entry.show_icon);
 
         // Label: optional charges prefix + name + optional source.
         // Name is optional, but always shown when there's no icon to
@@ -304,7 +302,7 @@ impl CooldownOverlay {
         if entry.charges > 1 {
             label.push_str(&format!("{}x ", entry.charges));
         }
-        if self.config.show_ability_names || !has_icon {
+        if self.config.show_ability_names || icon.is_none() {
             label.push_str(&entry.name);
         }
         if let Some(entity) = entry.entity_label() {
@@ -314,28 +312,21 @@ impl CooldownOverlay {
         // Flashes bright as it comes off cooldown, then fades back
         let flash = self.ready_pulses.flash(entry.key());
         let bar_color = lighten_color(color_from_rgba(entry.color), READY_FLASH_LIGHTEN * flash);
-        let bar = ProgressBar::new(&label, entry.progress())
-            .with_fill_color(bar_color)
-            .with_text_color(text_color)
-            .with_right_text(entry.format_time(self.european_number_format))
-            .with_right_text_color(entry.time_color(text_color))
-            .with_bold_text()
-            .with_gradient(self.config.bar_gradient)
-            .with_text_glow();
+        let text_color = self.frame.text_color();
+        let bar = ProgressBar::for_list(
+            &self.frame,
+            label,
+            entry.progress(),
+            bar_color,
+            self.config.bar_gradient,
+        )
+        .with_right_text(entry.format_time(self.european_number_format))
+        .with_right_text_color(entry.time_color(text_color));
+        row.render(&mut self.frame, y, icon, false, &bar);
 
-        let icon = has_icon
-            .then(|| scaled_icon(entry.icon_ability_id, row.icon_px(), entry.icon.as_ref(), false))
-            .flatten();
-        let font_size = self.font_size();
-        row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
-
-        // Outline drawn before the ready-state border so the ready highlight wins
-        if self.config.show_border {
-            let border = color_from_rgba(self.config.border_color);
-            row.outline(&mut self.frame, y, 0.8 * scale, border);
-        }
+        // Over the border, so the ready highlight wins
         if entry.is_in_ready_state {
-            row.outline(&mut self.frame, y, 1.5 * scale, colors::cooldown_ready());
+            row.outline(&mut self.frame, y, 1.5, colors::cooldown_ready());
         }
     }
 }

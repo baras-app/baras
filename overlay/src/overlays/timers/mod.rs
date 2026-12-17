@@ -16,8 +16,10 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::{IconBarRow, ListLayout, ProgressBar, ReadyPulses, darken_color, lighten_color, stacked_height};
+use crate::utils::color_from_rgba;
+use crate::widgets::{
+    IconBarRow, ListLayout, ProgressBar, ReadyPulses, darken_color, lighten_color, stacked_height, tile_icon,
+};
 
 /// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 18.0;
@@ -31,7 +33,6 @@ const BLOCK_BORDER_WIDTH: f32 = 1.0;
 const BLOCK_OUTLINE_OPACITY: f32 = 0.4;
 /// The countdown tab: the text color darkened to a muted gray, so a block never outshines other bars
 const BLOCK_TAB_DARKEN: f32 = 0.4;
-const BLOCK_INNER_OPACITY: f32 = 0.2;
 /// The outline flashed as a timer enters its last seconds
 const FLASH_WIDTH: f32 = 2.0;
 /// A forecast has to move this far back out of the last seconds to flash again
@@ -177,10 +178,11 @@ impl TimerOverlay {
 
         let scale = self.frame.scale_factor();
         let font_size = self.font_size();
-        let padding = self.frame.edge_margin();
-        let width = self.frame.content_width();
-        let radius = self.frame.bar_radius();
-        let row = IconBarRow::new(padding, width, bar_height, radius, scale);
+        let border = self
+            .config
+            .show_border
+            .then(|| color_from_rgba(self.config.border_color));
+        let row = IconBarRow::new(&self.frame, bar_height, font_size, border);
 
         // tie blocks: one outline, one countdown in a tab the rows stop short of
         let blocks = find_blocks(&visible);
@@ -195,7 +197,7 @@ impl TimerOverlay {
 
         for (i, entry) in visible.iter().enumerate() {
             if let Some(k) = block_of(&blocks, i) {
-                let (narrowed, _) = split_row(&row, tabs[k].1, scale);
+                let (narrowed, _) = split_row(&row, tabs[k].1);
                 self.draw_bar(entry, &narrowed, row_y(i), true);
                 continue;
             }
@@ -211,17 +213,15 @@ impl TimerOverlay {
             let y = row_y(block.start);
             let height = stacked_height(block.end - block.start + 1, bar_height, ENTRY_SPACING);
             self.draw_block_outline(&row, y, height);
-            let (_, tab_x) = split_row(&row, *tab_w, scale);
+            let (_, tab_x) = split_row(&row, *tab_w);
             let tab = (tab_x, y, *tab_w, height);
-            draw_tab(&mut self.frame, tab, radius, tab_color, time, font_size);
+            draw_tab(&mut self.frame, tab, row.radius, tab_color, time, font_size);
         }
         self.frame.end_frame();
     }
 
-    /// One timer. `in_block`: its block's tab shows the time, and its border steps back
+    /// One timer. `in_block`: its block's tab shows the time
     fn draw_bar(&mut self, entry: &TimerEntry, row: &IconBarRow, y: f32, in_block: bool) {
-        let scale = self.frame.scale_factor();
-        let font_size = self.font_size();
         let text_color = self.frame.text_color();
         let bar_color = color_from_rgba(entry.color);
         let time = if in_block {
@@ -230,13 +230,9 @@ impl TimerOverlay {
             entry.format_time(self.european_number_format)
         };
 
-        let mut bar = ProgressBar::new(&entry.name, entry.progress())
-            .with_fill_color(bar_color)
-            .with_text_color(text_color)
-            .with_right_text(time)
-            .with_bold_text()
-            .with_gradient(self.config.bar_gradient)
-            .with_text_glow();
+        let gradient = self.config.bar_gradient;
+        let mut bar = ProgressBar::for_list(&self.frame, &entry.name, entry.progress(), bar_color, gradient)
+            .with_right_text(time);
         if entry.dropped {
             // held still and dimmed, the X where its time was
             let mut dimmed = text_color;
@@ -252,24 +248,14 @@ impl TimerOverlay {
                 window_outline(bar_color, text_color),
             );
         }
-        let icon = entry
-            .icon_ability_id
-            .and_then(|id| scaled_icon(id, row.icon_px(), entry.icon.as_ref(), false));
-        row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
+        let icon = entry.icon_ability_id.and_then(|id| tile_icon(id, &entry.icon, true));
+        row.render(&mut self.frame, y, icon, false, &bar);
 
-        let border = color_from_rgba(self.config.border_color);
-        if self.config.show_border {
-            let mut color = border;
-            if in_block {
-                color.apply_opacity(BLOCK_INNER_OPACITY);
-            }
-            row.outline(&mut self.frame, y, 0.8 * scale, color);
-        }
         let flash = self.flashes.flash(entry.key);
         if flash > 0.0 && !entry.dropped && crate::animation::is_enabled() {
-            let mut color = lighten_color(border, FLASH_LIGHTEN);
+            let mut color = lighten_color(color_from_rgba(self.config.border_color), FLASH_LIGHTEN);
             color.apply_opacity(flash);
-            row.outline(&mut self.frame, y, FLASH_WIDTH * scale, color);
+            row.outline(&mut self.frame, y, FLASH_WIDTH, color);
         }
     }
 

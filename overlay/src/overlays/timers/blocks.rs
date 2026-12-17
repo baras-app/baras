@@ -14,6 +14,8 @@ const TAB_GAP: f32 = 3.0;
 const TAB_PAD: f32 = 5.0;
 /// Text on a tab: dark on the gray (darkened text-color) fill
 const TAB_TEXT: [u8; 4] = [17, 17, 17, 255];
+/// How much of the border setting's outline is left on rows inside a block
+const BLOCK_INNER_OPACITY: f32 = 0.2;
 /// Where a line of text sits below its center, as a share of its size
 const BASELINE_DROP: f32 = 0.35;
 
@@ -118,17 +120,17 @@ pub(super) fn block_of(blocks: &[Block], i: usize) -> Option<usize> {
     blocks.iter().position(|b| (b.start..=b.end).contains(&i))
 }
 
-/// A block row narrowed to leave room for a tab `tab_w` wide, and the tab's left edge
-pub(super) fn split_row(row: &IconBarRow, tab_w: f32, scale: f32) -> (IconBarRow, f32) {
-    let tab_x = row.x + row.width - tab_w;
-    let bars = IconBarRow::new(
-        row.x,
-        row.width - tab_w - TAB_GAP * scale,
-        row.height,
-        row.radius,
-        scale,
-    );
-    (bars, tab_x)
+/// A block row with a fainter border, narrowed to leave room for a tab `tab_w` wide, and the tab's left edge
+pub(super) fn split_row(row: &IconBarRow, tab_w: f32) -> (IconBarRow, f32) {
+    let bars = IconBarRow {
+        width: row.width - tab_w - TAB_GAP * row.scale,
+        border: row.border.map(|mut color| {
+            color.apply_opacity(BLOCK_INNER_OPACITY);
+            color
+        }),
+        ..*row
+    };
+    (bars, row.x + row.width - tab_w)
 }
 
 /// Width of a tab showing `time`
@@ -200,9 +202,17 @@ mod tests {
     #[test]
     fn tab_never_overlaps_names() {
         for scale in [1.0, 2.0] {
-            let row = IconBarRow::new(4.0 * scale, 212.0 * scale, 18.0 * scale, 3.0 * scale, scale);
+            let row = IconBarRow {
+                x: 4.0 * scale,
+                width: 212.0 * scale,
+                height: 18.0 * scale,
+                radius: 3.0 * scale,
+                scale,
+                font_size: 11.0 * scale,
+                border: None,
+            };
             let tab_w = 40.0 * scale;
-            let (bars, tab_x) = split_row(&row, tab_w, scale);
+            let (bars, tab_x) = split_row(&row, tab_w);
             assert!(
                 bars.x + bars.width <= tab_x,
                 "scale {scale}: the names end before the tab"
