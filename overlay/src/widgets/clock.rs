@@ -1,7 +1,7 @@
 //! One big centered time with an optional title above it
 
 use crate::frame::OverlayFrame;
-use crate::widgets::{Header, Underline};
+use crate::widgets::{Align, Header, TextLine, TextLook, Underline};
 
 const BASE_FONT_SIZE: f32 = 16.0;
 const BASE_PADDING: f32 = 6.0;
@@ -54,8 +54,9 @@ impl Clock<'_> {
 
         // Bold with a heavy outline, to stay readable on a transparent background
         let font_size = self.time_font_size(frame);
-        let (time_width, _) = frame.measure_text_styled(self.time, font_size, true, false);
-        let time_x = (width - time_width) / 2.0;
-        frame.draw_text_heavy(self.time, time_x, y_cursor + font_size, font_size, color, true);
+        TextLine::new(self.time, font_size, color, TextLook::Heavy)
+            .with_bold(true)
+            .with_align(Align::Center)
+            .draw(frame, width / 2.0, y_cursor + font_size);
     }
 }

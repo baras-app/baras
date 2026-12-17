@@ -8,7 +8,7 @@
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
-use crate::widgets::colors;
+use crate::widgets::{TextLine, TextLook, colors};
 
 /// Smallest row font scale before labels start truncating
 const MIN_VALUE_SCALE: f32 = 0.55;
@@ -156,8 +156,9 @@ impl CompoundRow {
         // Truncation only kicks in once the layout hit MIN_VALUE_SCALE
         let label_max = grid_left - x - vfs * LABEL_GAP;
         if label_max > 0.0 {
-            let label = frame.truncate_to_width(&self.label, label_max, vfs, false);
-            frame.draw_text_with_glow(&label, x, y, vfs, self.label_color, false, false);
+            TextLine::new(&self.label, vfs, self.label_color, TextLook::Glow)
+                .with_max_width(label_max)
+                .draw(frame, x, y);
         }
 
         let prefix_color = colors::label_dim();

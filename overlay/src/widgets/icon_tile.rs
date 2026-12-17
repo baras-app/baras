@@ -5,7 +5,7 @@ use tiny_skia::Color;
 use crate::frame::OverlayFrame;
 use crate::icons::IconData;
 use crate::utils::scaled_icon;
-use crate::widgets::{colors, draw_icon_wipe};
+use crate::widgets::{Align, TextLine, TextLook, colors, draw_icon_wipe};
 
 /// One square ability icon. The picture is scaled once and cached; the rest is
 /// drawn over it each time
@@ -99,9 +99,10 @@ impl<'a> IconTile<'a> {
         }
 
         if let Some(IconText { text, font_size, color }) = self.center {
-            let text_x = x + (size - frame.measure_icon_text(text, font_size)) / 2.0;
-            let text_y = y + size / 2.0 + font_size * 0.4;
-            frame.draw_icon_text(text, text_x, text_y, font_size, color);
+            TextLine::new(text, font_size, color, TextLook::Heavy)
+                .with_bold(true)
+                .with_align(Align::Center)
+                .draw_middle(frame, x + size / 2.0, y + size / 2.0);
         }
         for (corner, IconText { text, font_size, color }) in self.badges {
             let text_x = match corner {

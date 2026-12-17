@@ -18,7 +18,8 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::{
-    IconBarRow, IconBorder, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height, tile_icon,
+    IconBarRow, IconBorder, IconText, IconTile, ListLayout, ProgressBar, TextLine, TextLook, colors, stacked_height,
+    tile_icon,
 };
 
 const TITLE: &str = "DOT Tracker";
@@ -242,8 +243,7 @@ impl DotTrackerOverlay {
 
         let mut y_cursor = middle - lines.len() as f32 * line_height / 2.0 + font_size;
         for line in &lines {
-            self.frame
-                .draw_text_heavy(line, x, y_cursor, font_size, text_color, false);
+            TextLine::new(line, font_size, text_color, TextLook::Heavy).draw(&mut self.frame, x, y_cursor);
             y_cursor += line_height;
         }
     }
@@ -261,8 +261,9 @@ impl DotTrackerOverlay {
         let text_color = self.frame.text_color();
 
         let name_y = y + name_font_size;
-        self.frame
-            .draw_text_glowed(&target.name, padding, name_y, name_font_size, text_color);
+        TextLine::new(&target.name, name_font_size, text_color, TextLook::Glow)
+            .with_max_width(self.frame.content_width())
+            .draw(&mut self.frame, padding, name_y);
 
         let mut y_cursor = name_y + SPACING;
         for dot in &target.dots {

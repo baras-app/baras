@@ -16,7 +16,7 @@ use crate::renderer::CornerRadii;
 use crate::stepper::{StepRequest, Stepper, StepperId, StepperLayout};
 use crate::utils::{clamp_font_scale, color_from_rgba};
 use crate::widgets::colors;
-use crate::widgets::{darken_color, lighten_color};
+use crate::widgets::{Align, TextLine, TextLook, darken_color, lighten_color};
 use baras_types::frame_style::{FrameStyle, MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
 use std::time::{Duration, Instant};
 use tiny_skia::Color;
@@ -393,10 +393,9 @@ impl OverlayFrame {
             if let Some(label) = self.label.clone() {
                 let font_size = self.scaled(12.0).max(10.0);
                 let label_color = Color::from_rgba8(180, 180, 180, 200);
-                let (text_width, text_height) = self.window.measure_text(&label, font_size);
-                let x = (width - text_width) / 2.0;
-                let y = (height + text_height) / 2.0; // baseline-centered
-                self.draw_text_glowed(&label, x, y, font_size, label_color);
+                TextLine::new(&label, font_size, label_color, TextLook::Glow)
+                    .with_align(Align::Center)
+                    .draw_middle(self, width / 2.0, height / 2.0);
             }
         }
     }
@@ -550,15 +549,10 @@ impl OverlayFrame {
         self.measure_text_styled(text, font_size, true, false).0
     }
 
-    /// Text over an icon (countdowns, stacks, charges): bold with the heavy outline
-    pub fn draw_icon_text(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
-        self.draw_text_heavy(text, x, y, font_size, color, true);
-    }
-
-    /// `draw_icon_text` with a single outline ring at any size, for dense
+    /// `draw_text_heavy` with a single outline ring at any size, for dense
     /// layouts of small squares (raid frames) where a thick halo adds clutter
-    pub fn draw_icon_text_thin(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
-        self.draw_text_heavy_rings(text, x, y, font_size, color, true, 1);
+    pub fn draw_text_heavy_thin(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color, bold: bool) {
+        self.draw_text_heavy_rings(text, x, y, font_size, color, bold, 1);
     }
 
     /// Dark ring just outside an icon so it stands out on bright game scenes,
@@ -573,7 +567,7 @@ impl OverlayFrame {
     }
 
     /// Icon text on a dark rounded plate, for corner counts (stacks, charges,
-    /// budgets) that must read on any icon. Same position arguments as `draw_icon_text`
+    /// budgets) that must read on any icon. `x`/`y` are the text's left and baseline
     pub fn draw_icon_badge(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
         let width = self.measure_icon_text(text, font_size);
         // Digits sit on the baseline with no descenders: the plate covers cap height
@@ -587,7 +581,7 @@ impl OverlayFrame {
             pad,
             colors::icon_badge_bg(),
         );
-        self.draw_icon_text(text, x, y, font_size, color);
+        self.draw_text_heavy(text, x, y, font_size, color, true);
     }
 
     /// Text drawn over copies of itself in `shadow_color`, offset in all 8

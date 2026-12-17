@@ -5,7 +5,7 @@
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
-use crate::widgets::colors;
+use crate::widgets::{Align, TextLine, TextLook, colors};
 
 /// A row displaying a label and right-aligned value
 #[derive(Debug, Clone)]
@@ -56,24 +56,23 @@ impl LabeledValue {
     /// Render the row with `y` as the text baseline and `width` as the total row width.
     /// The value keeps priority; the label is truncated to the space left beside it.
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, width: f32, font_size: f32) {
-        let value = frame.truncate_to_width(&self.value, width, font_size, self.value_bold);
-        let (value_width, _) = frame.measure_text_styled(&value, font_size, self.value_bold, false);
+        let value_width = TextLine::new(&self.value, font_size, self.value_color, TextLook::Glow)
+            .with_bold(self.value_bold)
+            .with_align(Align::Right)
+            .with_max_width(width)
+            .draw(frame, x + width, y);
 
         let label_max = width - value_width - font_size * 0.4;
         if label_max > 0.0 {
-            let label_fs = font_size * self.label_scale;
-            let label = frame.truncate_to_width(&self.label, label_max, label_fs, self.label_bold);
-            frame.draw_text_with_glow(&label, x, y, label_fs, self.label_color, self.label_bold, false);
+            TextLine::new(
+                &self.label,
+                font_size * self.label_scale,
+                self.label_color,
+                TextLook::Glow,
+            )
+            .with_bold(self.label_bold)
+            .with_max_width(label_max)
+            .draw(frame, x, y);
         }
-
-        frame.draw_text_with_glow(
-            &value,
-            x + width - value_width,
-            y,
-            font_size,
-            self.value_color,
-            self.value_bold,
-            false,
-        );
     }
 }

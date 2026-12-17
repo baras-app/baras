@@ -10,7 +10,6 @@ mod data;
 mod samples;
 
 use baras_types::BossPriorityOverlayConfig;
-use tiny_skia::Color;
 
 use data::PICK_EPS;
 pub use data::{BossPriorityAbility, BossPriorityData, BossPriorityRow};
@@ -20,7 +19,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
-use crate::widgets::{IconTile, ProgressBar, colors, stacked_height, tile_icon};
+use crate::widgets::{Align, IconTile, ProgressBar, TextLine, colors, stacked_height, tile_icon};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout
@@ -195,7 +194,7 @@ fn draw_countdown(
     let mut x_cursor = padding + 4.0 * scale;
     for (i, row) in next.iter().enumerate() {
         if i > 0 {
-            draw_text(frame, "/", x_cursor, middle, font_size, text_color);
+            TextLine::on_bar("/", font_size, text_color).draw_middle(frame, x_cursor, middle);
             x_cursor += frame.measure_icon_text("/ ", font_size);
         }
         x_cursor = draw_icon(frame, &row.ability, x_cursor, icon_y, layout);
@@ -204,8 +203,7 @@ fn draw_countdown(
         } else {
             row.ability.name.clone()
         };
-        draw_text(frame, &name, x_cursor, middle, font_size, text_color);
-        x_cursor += frame.measure_icon_text(&name, font_size) + 4.0 * scale;
+        x_cursor += TextLine::on_bar(&name, font_size, text_color).draw_middle(frame, x_cursor, middle) + 4.0 * scale;
     }
 
     let time = match data.next_in {
@@ -213,12 +211,15 @@ fn draw_countdown(
         Some(_) => "Due".to_string(),
         None => String::new(),
     };
-    let time_x = padding + width - frame.measure_icon_text(&time, font_size) - 4.0 * scale;
-    draw_text(frame, &time, time_x, middle, font_size, text_color);
+    let time_right = padding + width - 4.0 * scale;
+    let time_width = TextLine::on_bar(&time, font_size, text_color)
+        .with_align(Align::Right)
+        .draw_middle(frame, time_right, middle);
     // The countdown restarted because the boss's cast was canceled: say so beside it
     if canceled {
-        let canceled_x = time_x - frame.measure_icon_text("Canceled ", font_size);
-        draw_text(frame, "Canceled", canceled_x, middle, font_size, cancel_color);
+        TextLine::on_bar("Canceled", font_size, cancel_color)
+            .with_align(Align::Right)
+            .draw_middle(frame, time_right - time_width - 4.0 * scale, middle);
     }
 }
 
@@ -302,9 +303,10 @@ fn draw_row(
 
     let middle = y + row_height / 2.0;
     let name_x = draw_icon(frame, &row.ability, x, y, layout) + 2.0 * scale;
-    draw_text(frame, &row.ability.name, name_x, middle, font_size, text_color);
-    let status_x = x + width - frame.measure_icon_text(&status, font_size) - 4.0 * scale;
-    draw_text(frame, &status, status_x, middle, font_size, text_color);
+    TextLine::on_bar(&row.ability.name, font_size, text_color).draw_middle(frame, name_x, middle);
+    TextLine::on_bar(&status, font_size, text_color)
+        .with_align(Align::Right)
+        .draw_middle(frame, x + width - 4.0 * scale, middle);
 }
 
 /// Draws the ability's icon inside a row at (x, y), returning the x after it
@@ -317,11 +319,6 @@ fn draw_icon(frame: &mut OverlayFrame, ability: &BossPriorityAbility, x: f32, y:
     let size = (layout.row_height - inset * 2.0).round().max(1.0);
     IconTile::plain(icon).render(frame, x + inset, y + inset, size);
     x + size + inset * 2.0
-}
-
-/// Bold text vertically centered on `middle`
-fn draw_text(frame: &mut OverlayFrame, text: &str, x: f32, middle: f32, font_size: f32, color: Color) {
-    frame.draw_text_with_glow(text, x, middle + font_size / 3.0, font_size, color, true, false);
 }
 
 /// "Acidic Rocketry" → "AR"

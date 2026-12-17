@@ -5,7 +5,7 @@
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
-use crate::widgets::colors;
+use crate::widgets::{Align, TextLine, TextLook, colors};
 
 /// How far the line under a title reaches
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,18 +84,22 @@ impl Header {
             );
         }
         // Banded titles (StarParse look) are bold
-        let title = frame.truncate_to_width(&self.title, width, font_size, band);
-        let (title_width, _) = frame.measure_text_styled(&title, font_size, band, false);
-        let title_x = if self.centered || centered {
-            x + (width - title_width) / 2.0
+        let centered = self.centered || centered;
+        let (align, anchor) = if centered {
+            (Align::Center, x + width / 2.0)
         } else {
-            x
+            (Align::Left, x)
         };
-        frame.draw_text_with_glow(&title, title_x, title_y, font_size, self.color, band, false);
+        let title_width = TextLine::new(&self.title, font_size, self.color, TextLook::Glow)
+            .with_bold(band)
+            .with_align(align)
+            .with_max_width(width)
+            .draw(frame, anchor, title_y);
         if !band {
             let (line_x, line_width) = match self.underline {
                 Underline::Full => (x, width),
-                Underline::Title => (title_x, title_width),
+                Underline::Title if centered => (anchor - title_width / 2.0, title_width),
+                Underline::Title => (x, title_width),
             };
             draw_separator(frame, line_x, sep_y, line_width, self.color);
         }
