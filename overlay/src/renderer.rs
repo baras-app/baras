@@ -6,14 +6,15 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use crate::fill::fill_shape;
 use crate::outlined_text::{Outline, OutlinedText};
 use cosmic_text::{
     Attrs, Buffer, Family, FeatureTag, FontFeatures, FontSystem, LayoutGlyph, Metrics, Shaping, Style, SwashCache,
     Weight,
 };
 use tiny_skia::{
-    Color, FillRule, GradientStop, LineCap, LineJoin, LinearGradient, Paint, PathBuilder, PixmapMut, Point, Rect,
-    SpreadMode, Stroke, StrokeDash, Transform,
+    Color, FillRule, GradientStop, LineCap, LineJoin, LinearGradient, Paint, PathBuilder, PixmapMut, Point, SpreadMode,
+    Stroke, StrokeDash, Transform,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -300,25 +301,7 @@ impl Renderer {
 
     /// Draw a filled rectangle
     pub fn fill_rect(&self, buffer: &mut [u8], width: u32, height: u32, x: f32, y: f32, w: f32, h: f32, color: Color) {
-        // Validate dimensions to avoid tiny-skia panics
-        if w <= 0.0 || h <= 0.0 || x < 0.0 || y < 0.0 {
-            return;
-        }
-
-        let Some(mut pixmap) = PixmapMut::from_bytes(buffer, width, height) else {
-            return;
-        };
-
-        let rect = match Rect::from_xywh(x, y, w, h) {
-            Some(r) => r,
-            None => return,
-        };
-
-        let mut paint = Paint::default();
-        paint.set_color(color);
-        paint.anti_alias = true;
-
-        pixmap.fill_rect(rect, &paint, Transform::identity(), None);
+        self.fill_corner_rounded_rect(buffer, width, height, x, y, w, h, [0.0; 4], color);
     }
 
     /// Draw a filled diamond (square rotated 45°) centered at (cx, cy) with
@@ -369,23 +352,7 @@ impl Renderer {
         radius: f32,
         color: Color,
     ) {
-        // Guard against degenerate dimensions that produce empty paths
-        if w <= 0.0 || h <= 0.0 {
-            return;
-        }
-
-        let Some(mut pixmap) = PixmapMut::from_bytes(buffer, width, height) else {
-            return;
-        };
-
-        let path = create_rounded_rect_path(x, y, w, h, radius);
-        let Some(path) = path else { return };
-
-        let mut paint = Paint::default();
-        paint.set_color(color);
-        paint.anti_alias = true;
-
-        pixmap.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
+        self.fill_corner_rounded_rect(buffer, width, height, x, y, w, h, [radius; 4], color);
     }
 
     /// Draw a filled rectangle with per-corner radii (see [`CornerRadii`]).
@@ -404,23 +371,7 @@ impl Renderer {
         radii: CornerRadii,
         color: Color,
     ) {
-        if w <= 0.0 || h <= 0.0 {
-            return;
-        }
-
-        let Some(mut pixmap) = PixmapMut::from_bytes(buffer, width, height) else {
-            return;
-        };
-
-        let Some(path) = create_corner_rounded_rect_path(x, y, w, h, radii) else {
-            return;
-        };
-
-        let mut paint = Paint::default();
-        paint.set_color(color);
-        paint.anti_alias = true;
-
-        pixmap.fill_path(&path, &paint, FillRule::Winding, Transform::identity(), None);
+        fill_shape(buffer, (width, height), (x, y, w, h), radii, color);
     }
 
     /// Draw a rounded rectangle filled with a horizontal linear gradient.

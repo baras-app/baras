@@ -31,6 +31,7 @@
 pub mod animation;
 pub mod capture;
 pub mod class_icons;
+mod fill;
 pub mod frame;
 pub mod icons;
 pub mod manager;
