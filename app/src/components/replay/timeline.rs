@@ -5,7 +5,7 @@
 
 use dioxus::prelude::*;
 
-use baras_types::{PhaseSegment, ReplayEntityKind};
+use baras_types::{PhaseSegment, ReplayEntityKind, formatting};
 
 use super::{DEATH_LEAD_SECS, ReplayState};
 
@@ -19,7 +19,7 @@ const LETTER_PX: f32 = 6.0;
 const LABEL_PAD_PX: f32 = 12.0;
 
 fn mmss(secs: f32) -> String {
-    format!("{}:{:02}", (secs / 60.0) as u32, (secs % 60.0) as u32)
+    formatting::format_duration(secs.max(0.0) as i64)
 }
 
 /// Playback time under a pointer position, from where it is over the bar

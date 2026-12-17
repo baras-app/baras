@@ -141,10 +141,6 @@ fn filter_base_name(filter: &Option<String>, spawns: &[NpcSpawn]) -> Option<Stri
     }
 }
 
-fn format_mmss(secs: f32) -> String {
-    format!("@{}:{:02}", (secs as i32) / 60, (secs as i32) % 60)
-}
-
 /// Second-level dropdown that appears only when the filter names an NPC with several
 /// spawns: "All spawns" (the name) or one instance (`id:N`).
 #[component]
@@ -165,7 +161,7 @@ fn SpawnPicker(filter: Signal<Option<String>>, spawns: Vec<NpcSpawn>) -> Element
             onchange: move |e| filter.set(Some(e.value())),
             option { value: "{name}", "All Spawns ({mine.len()})" }
             for sp in mine.iter() {
-                option { value: "id:{sp.id}", "{format_mmss(sp.first_hit_secs)}" }
+                option { value: "id:{sp.id}", "@{formatting::format_duration(sp.first_hit_secs as i64)}" }
             }
         }
     }

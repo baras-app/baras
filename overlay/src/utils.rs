@@ -17,13 +17,6 @@ pub fn color_from_rgba(rgba: [u8; 4]) -> Color {
     Color::from_rgba8(rgba[0], rgba[1], rgba[2], rgba[3])
 }
 
-/// Format a duration in seconds as compact M:SS string
-///
-/// Delegates to [`baras_types::formatting::format_duration_f32`].
-pub fn format_duration_short(secs: f32) -> String {
-    formatting::format_duration_f32(secs)
-}
-
 /// Source icon as carried on overlay entries: (width, height, rgba)
 pub type IconRgba = (u32, u32, Vec<u8>);
 

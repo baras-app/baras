@@ -1,6 +1,6 @@
 //! Dummy parse card: one player's training dummy numbers, as Parsely ranks them.
 
-use baras_types::formatting::{format_decimal, format_duration_u64};
+use baras_types::formatting::{format_decimal, format_duration};
 
 use super::draw::{BADGE_W, Canvas, FOOTER_H, MUTED, PAD, RULE, TEXT};
 use super::{CardImage, DummyCard, number};
@@ -24,7 +24,7 @@ impl DummyCard {
     }
 
     pub(super) fn time(&self) -> String {
-        format_duration_u64(self.duration_secs.max(0) as u64)
+        format_duration(self.duration_secs.max(0))
     }
 }
 

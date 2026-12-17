@@ -279,7 +279,7 @@ pub(super) fn entity_sidebar(
                                             let m_selected = name_selected && sel_id == Some(mid);
                                             let (ps, vc, rl) = row_values(m, true);
                                             let tag = m.first_hit_secs
-                                                .map(|t| format!("@{}:{:02}", (t as i32) / 60, (t as i32) % 60))
+                                                .map(|t| format!("@{}", formatting::format_duration(t as i64)))
                                                 .unwrap_or_else(|| "spawn".to_string());
                                             rsx! {
                                                 div {

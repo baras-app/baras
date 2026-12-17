@@ -238,7 +238,7 @@ impl Canvas {
     pub(super) fn header(&mut self, card: &SummaryCard) -> f32 {
         let right = self.width - PAD;
         let kill = matches!(card.outcome, Outcome::Kill);
-        let time = baras_types::formatting::format_duration_u64(card.duration_secs.max(0) as u64);
+        let time = baras_types::formatting::format_duration(card.duration_secs.max(0));
         let mut time_right = right;
         if card.ttk_pct > 0 && kill {
             self.badge(card.ttk_pct, right - BADGE_W, 33.0);

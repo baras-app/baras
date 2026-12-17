@@ -105,9 +105,9 @@ impl PersonalOverlay {
             PersonalStat::Difficulty => ("", self.stats.difficulty.clone().unwrap_or_default()),
             PersonalStat::EncounterTime => (
                 "Combat Time",
-                formatting::format_duration_u64(self.stats.encounter_time_secs),
+                formatting::format_duration(self.stats.encounter_time_secs as i64),
             ),
-            PersonalStat::OperationTime => ("Op Time", formatting::format_duration_u64(self.operation_time_secs)),
+            PersonalStat::OperationTime => ("Op Time", formatting::format_duration(self.operation_time_secs as i64)),
             PersonalStat::EncounterCount => ("Encounters", format!("{}", self.stats.encounter_count)),
             PersonalStat::ClassDiscipline => {
                 let value = self
@@ -213,7 +213,7 @@ impl PersonalOverlay {
             PersonalStat::PhaseGroup => {
                 let phase = self.stats.current_phase.as_deref().unwrap_or("").to_string();
                 let time = if self.stats.current_phase.is_some() {
-                    formatting::format_duration_u64(self.stats.phase_time_secs as u64)
+                    formatting::format_duration(self.stats.phase_time_secs as i64)
                 } else {
                     String::new()
                 };
