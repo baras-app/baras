@@ -1,6 +1,6 @@
 //! The trigger type shared by timers, phases, counters and effect modifiers
 
-use crate::serde_defaults::is_zero_f32_ref;
+use crate::serde_defaults::is_zero_f32;
 use crate::{
     AbilitySelector, ChargeDirection, EffectSelector, EntityFilter, EntitySelector, MitigationType, PositionConstraint,
 };
@@ -149,7 +149,7 @@ pub enum Trigger {
     ResourceSpent {
         /// If > 0, the modifier's duration adjustment is scaled by
         /// `amount_spent / per_amount` (e.g. +1s per 10 energy). 0 = flat per event.
-        #[serde(default, skip_serializing_if = "is_zero_f32_ref")]
+        #[serde(default, skip_serializing_if = "is_zero_f32")]
         per_amount: f32,
     },
 

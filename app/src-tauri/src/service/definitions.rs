@@ -2,9 +2,10 @@
 
 use super::{CombatService, OverlayUpdate};
 use crate::state::{MutexExt, SharedState};
+use baras_core::DefinitionSet;
+use baras_core::boss::LoadedBoss;
 use baras_core::context::{AppConfigExt, ParsingSession, resolve};
 use baras_core::effects::UserEffects;
-use baras_core::{BossEncounterDefinition, DefinitionSet};
 use baras_overlay::NotesData;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -120,7 +121,7 @@ impl CombatService {
     }
 
     /// Load boss definitions for a specific area, merging with custom overlays
-    pub(super) fn load_area_definitions(&self, area_id: i64) -> Option<Vec<BossEncounterDefinition>> {
+    pub(super) fn load_area_definitions(&self, area_id: i64) -> Option<Vec<LoadedBoss>> {
         let user_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
         let legacy = !self.shared.dynamic_timers.load(Ordering::Relaxed);
         baras_core::boss::load_area_bosses(&self.area_index, area_id, user_dir.as_deref(), legacy)
@@ -320,7 +321,7 @@ impl CombatService {
     }
 
     /// Send notes from boss definitions to the notes overlay (only in live mode)
-    pub(super) fn send_notes_from_bosses(&self, bosses: &[BossEncounterDefinition]) {
+    pub(super) fn send_notes_from_bosses(&self, bosses: &[LoadedBoss]) {
         // Only send notes in live tailing mode (not for historical files)
         if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
             return;

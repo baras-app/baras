@@ -14,7 +14,7 @@ use tauri::{AppHandle, Manager, State};
 
 use baras_core::boss::{
     AreaType, BossEncounterDefinition, BossTimerDefinition, BossWithPath, ChallengeDefinition, CounterDefinition,
-    EntityDefinition, PhaseDefinition, find_custom_file, is_bare_boss_entry, load_area_config, load_bosses_for_edit,
+    EncounterItem, PhaseDefinition, find_custom_file, is_bare_boss_entry, load_area_config, load_bosses_for_edit,
     load_bosses_from_file, load_bosses_with_custom, load_bosses_with_custom_legacy, load_bosses_with_paths,
     merge_boss_definition, opted_out_edit_target, save_bosses_to_file, save_bosses_to_file_with_area,
 };
@@ -84,43 +84,6 @@ impl From<BossWithPath> for BossWithPathResponse {
             modified_counter_ids: Vec::new(),
             builtin_challenge_ids: Vec::new(),
             modified_challenge_ids: Vec::new(),
-        }
-    }
-}
-
-/// Unified wrapper for all encounter definition item types.
-/// Uses serde tag for frontend serialization.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "item_type", rename_all = "snake_case")]
-pub enum EncounterItem {
-    Timer(BossTimerDefinition),
-    Phase(PhaseDefinition),
-    Counter(CounterDefinition),
-    Challenge(ChallengeDefinition),
-    Entity(EntityDefinition),
-}
-
-impl EncounterItem {
-    /// Get the unique identifier for this item.
-    /// Most types use `id` field, Entity uses `name`.
-    pub fn id(&self) -> &str {
-        match self {
-            Self::Timer(t) => &t.id,
-            Self::Phase(p) => &p.id,
-            Self::Counter(c) => &c.id,
-            Self::Challenge(c) => &c.id,
-            Self::Entity(e) => &e.name,
-        }
-    }
-
-    /// The `item_type` tag, also the snippet's table name
-    pub fn kind(&self) -> &'static str {
-        match self {
-            Self::Timer(_) => "timer",
-            Self::Phase(_) => "phase",
-            Self::Counter(_) => "counter",
-            Self::Challenge(_) => "challenge",
-            Self::Entity(_) => "entity",
         }
     }
 }
@@ -326,7 +289,7 @@ fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithP
     let user_dir = get_user_encounters_dir();
     debug!(file_path = ?file_path, user_dir = ?user_dir, "load_file_with_custom");
 
-    let mut bosses = load_bosses_with_custom_legacy(file_path, user_dir.as_deref(), legacy)?;
+    let bosses = load_bosses_with_custom_legacy(file_path, user_dir.as_deref(), legacy)?;
     debug!(count = bosses.len(), "Loaded boss definitions");
     for boss in &bosses {
         debug!(
@@ -335,11 +298,6 @@ fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithP
             timer_count = boss.timers.len(),
             "Boss loaded"
         );
-    }
-
-    // Rebuild indexes after merge
-    for boss in &mut bosses {
-        boss.build_indexes();
     }
 
     // Get category from area config (same as old timers.rs logic)

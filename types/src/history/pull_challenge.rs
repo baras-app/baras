@@ -10,7 +10,7 @@ pub struct PullChallenge {
     #[serde(default)]
     pub best_single: Option<BestOccurrence>,
     /// Neither more nor less is better (see `challenge_is_neutral`): no best
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub neutral: bool,
 }
 

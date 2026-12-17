@@ -13,8 +13,7 @@ use std::path::{Path, PathBuf};
 use tracing;
 
 use super::legacy::{LEGACY_CUSTOM_SUFFIX, replace_with_legacy};
-use super::{AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError};
-use crate::timers::reactive::model_path_for;
+use super::{AreaConfig, AreaType, BossConfig, BossEncounterDefinition, DslError, LoadedBoss};
 
 /// Boss definition with its source file path for saving back
 #[derive(Debug, Clone)]
@@ -46,9 +45,10 @@ pub fn load_area_bosses(
     area_id: i64,
     user_dir: Option<&Path>,
     legacy: bool,
-) -> Option<Vec<BossEncounterDefinition>> {
+) -> Option<Vec<LoadedBoss>> {
     let entry = index.get(&area_id).or_else(|| index.get(&ANY_AREA_ID))?;
     load_bosses_with_custom_legacy(&entry.file_path, user_dir, legacy)
+        .map(|bosses| LoadedBoss::for_file(bosses, &entry.file_path))
         .map_err(|e| tracing::warn!(area_id, path = %entry.file_path.display(), error = %e, "Failed to load boss definitions"))
         .ok()
 }
@@ -87,13 +87,6 @@ pub(super) fn parse_bosses_file(path: &Path) -> Result<Vec<BossEncounterDefiniti
             // Always inherit area_type from header (source of truth for consolidated files)
             boss.area_type = area.area_type;
         }
-    }
-
-    // Build lookup indexes for O(1) NPC matching
-    let model_path = Some(model_path_for(path)).filter(|p| p.exists());
-    for boss in &mut bosses {
-        boss.build_indexes();
-        boss.model_path = model_path.clone();
     }
 
     Ok(bosses)
@@ -377,10 +370,6 @@ pub fn load_bosses_with_custom_legacy(
             .collect();
         if !edits.is_empty() {
             bosses = merge_boss_lists(bosses, edits);
-            // Rebuild indexes after merge (custom may have added entities)
-            for boss in &mut bosses {
-                boss.build_indexes();
-            }
         }
     }
 
@@ -564,7 +553,6 @@ display_target = "ability_queue"
     fn dynamic_timer_alone_loads() {
         let bosses = load_dynamic_boss("dyn_alone", "").unwrap();
         assert_eq!(bosses[0].timers[0].wait_for_ability, vec![1]);
-        assert!(bosses[0].model_path.is_none());
     }
 
     #[test]

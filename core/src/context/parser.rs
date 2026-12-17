@@ -7,7 +7,7 @@ use tracing;
 
 use crate::combat_log::{CombatEvent, Reader};
 use crate::context::{AppConfig, parse_log_filename};
-use crate::dsl::{BossEncounterDefinition, OperationTimerStart, TrashCombatEnd};
+use crate::dsl::{LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::effects::{DefinitionSet, EffectTracker};
 use crate::game_data::effect_type_id;
 use crate::signal_processor::{EventProcessor, GameSignal, SignalHandler};
@@ -17,7 +17,7 @@ use crate::timers::{TimerDefinition, TimerManager};
 
 /// Callback type for loading boss definitions when entering a new area.
 /// Takes area_id, returns definitions if found.
-pub type DefinitionLoader = Box<dyn Fn(i64) -> Option<Vec<BossEncounterDefinition>> + Send + Sync>;
+pub type DefinitionLoader = Box<dyn Fn(i64) -> Option<Vec<LoadedBoss>> + Send + Sync>;
 
 /// A parsing session that processes combat events and tracks game state.
 ///
@@ -229,7 +229,7 @@ impl ParsingSession {
 
     /// An area's boss definitions as `AreaEntered` loads them, for an encounter
     /// of an area other than the current one
-    pub fn load_area_definitions(&self, area_id: i64) -> Option<Vec<BossEncounterDefinition>> {
+    pub fn load_area_definitions(&self, area_id: i64) -> Option<Vec<LoadedBoss>> {
         self.definition_loader.as_ref().and_then(|loader| loader(area_id))
     }
 
@@ -758,7 +758,7 @@ impl ParsingSession {
 
     /// Update boss definitions (for boss detection and phase tracking).
     /// NOTE: This only updates TimerManager. For full support, use `load_boss_definitions`.
-    pub fn set_boss_definitions(&self, bosses: Vec<BossEncounterDefinition>) {
+    pub fn set_boss_definitions(&self, bosses: Vec<LoadedBoss>) {
         if let Some(timer_mgr) = &self.timer_manager
             && let Ok(mut timer_mgr) = timer_mgr.lock()
         {
@@ -772,7 +772,7 @@ impl ParsingSession {
     /// When `force` is true, the current encounter's definitions are always replaced
     /// (used during hot-reload). When false, only updates if the encounter has no
     /// definitions yet (normal area-entry path).
-    pub fn load_boss_definitions(&mut self, bosses: Vec<BossEncounterDefinition>, force: bool) {
+    pub fn load_boss_definitions(&mut self, bosses: Vec<LoadedBoss>, force: bool) {
         // Update SessionCache (for boss encounter detection and state tracking)
         if let Some(cache) = &mut self.session_cache {
             cache.load_boss_definitions(bosses.clone(), force);

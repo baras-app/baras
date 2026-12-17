@@ -229,13 +229,13 @@ pub struct ReplayTimer {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub moves: Vec<(f32, f32)>,
     /// A model-driven bar that held at zero as "~0" until the cast (`stop` past `end`)
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub upcoming: bool,
     /// Width of the shaded "could land now" zone before the zero (0 = none)
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_f32_ref")]
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_f32")]
     pub window_secs: f32,
     /// Follows the boss model
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub model: bool,
     /// The block the bar was shown in: (from when, block id; 0 = none). Bars with the same id at one
     /// time are equal-priority abilities ready together, a random pick decides

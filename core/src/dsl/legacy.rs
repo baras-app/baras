@@ -44,7 +44,6 @@ pub(super) fn replace_with_legacy(bosses: &mut [BossEncounterDefinition], file_p
                 std::mem::take(&mut boss.area_name),
                 boss.area_id,
                 boss.area_type,
-                boss.model_path.take(),
                 boss.unexplained_deaths_are_stuck,
             );
             *boss = old;
@@ -52,10 +51,8 @@ pub(super) fn replace_with_legacy(bosses: &mut [BossEncounterDefinition], file_p
                 boss.area_name,
                 boss.area_id,
                 boss.area_type,
-                boss.model_path,
                 boss.unexplained_deaths_are_stuck,
             ) = area;
-            boss.build_indexes();
             replaced.push(boss.id.clone());
         }
     }

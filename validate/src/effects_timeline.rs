@@ -17,7 +17,7 @@ use std::sync::Arc;
 use chrono::NaiveDateTime;
 use encoding_rs::WINDOWS_1252;
 
-use baras_core::boss::{build_area_index, load_bosses_from_file};
+use baras_core::boss::{LoadedBoss, build_area_index, load_bosses_from_file};
 use baras_core::combat_log::LogParser;
 use baras_core::context::{DefinitionLoader, ParsingSession, parse_log_filename, resolve};
 use baras_core::effects::{DefinitionSet, EffectAudio, EffectDefinition};
@@ -70,9 +70,11 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<()
     let mut session = ParsingSession::new(log.to_path_buf(), defs.clone());
     let area_index = build_area_index(&root.join("encounters"))?;
     let loader: DefinitionLoader = Box::new(move |area_id| {
-        area_index
-            .get(&area_id)
-            .and_then(|entry| load_bosses_from_file(&entry.file_path).ok())
+        area_index.get(&area_id).and_then(|entry| {
+            load_bosses_from_file(&entry.file_path)
+                .ok()
+                .map(|b| LoadedBoss::for_file(b, &entry.file_path))
+        })
     });
     session.set_definition_loader(Arc::new(loader));
     let tracker = session.effect_tracker().ok_or("live session has no effect tracker")?;

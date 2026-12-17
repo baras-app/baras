@@ -62,7 +62,7 @@ pub struct DeathRecapKillingBlow {
     pub damage_type: String,
     /// No hit or fall explains the death: the NPC the death line names is
     /// given as `ability_name`, with nothing else known
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub no_damage: bool,
 }
 

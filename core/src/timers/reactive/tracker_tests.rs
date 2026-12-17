@@ -8,7 +8,7 @@ use serde_json::json;
 use super::{AreaModels, Forecast, ReactiveTracker};
 use crate::combat_log::EntityType;
 use crate::context::empty_istr;
-use crate::dsl::{BossEncounterDefinition, BossTimerDefinition};
+use crate::dsl::{BossEncounterDefinition, BossTimerDefinition, LoadedBoss};
 use crate::encounter::{CombatEncounter, EncounterState, ProcessingMode};
 use crate::signal_processor::{GameSignal, SignalHandler};
 use crate::timers::{TimerDefinition, TimerManager};
@@ -202,8 +202,10 @@ fn no_dynamic_timers_means_no_tracker() {
     let mut boss = BossEncounterDefinition {
         id: "b".into(),
         name: "B".into(),
-        model_path: Some(dir.join("eternity_vault.model.json")),
         ..Default::default()
+    };
+    let loaded = |boss: &BossEncounterDefinition, model: &str| {
+        vec![LoadedBoss::new(boss.clone()).with_model_path(Some(dir.join(model)))]
     };
     let timer = |extra: &str| -> BossTimerDefinition {
         toml::from_str(&format!(
@@ -213,17 +215,16 @@ fn no_dynamic_timers_means_no_tracker() {
     };
     boss.timers = vec![timer("")];
     let mut m = TimerManager::new();
-    m.load_boss_definitions(vec![boss.clone()]);
+    m.load_boss_definitions(loaded(&boss, "eternity_vault.model.json"));
     assert!(m.reactive.is_none());
 
     boss.timers = vec![timer("wait_for_ability = [2508436994523136]")];
     boss.name = "B1".into(); // new fingerprint
-    m.load_boss_definitions(vec![boss.clone()]);
+    m.load_boss_definitions(loaded(&boss, "eternity_vault.model.json"));
     assert!(m.reactive.is_some());
 
-    boss.model_path = Some(dir.join("no_such.model.json"));
     boss.name = "B2".into(); // new fingerprint
-    m.load_boss_definitions(vec![boss]);
+    m.load_boss_definitions(loaded(&boss, "no_such.model.json"));
     assert!(m.reactive.is_none());
 }
 

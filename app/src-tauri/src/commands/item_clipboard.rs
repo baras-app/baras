@@ -8,8 +8,9 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
 use super::clipboard::copy_text;
-use super::encounters::{EncounterItem, create_encounter_item, load_all_bosses};
+use super::encounters::{create_encounter_item, load_all_bosses};
 use crate::service::ServiceHandle;
+use baras_core::boss::EncounterItem;
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
