@@ -24,6 +24,24 @@ pub fn share_of(part: f32, total: f32) -> Option<f32> {
     (total > 0.0).then(|| (part / total).clamp(0.0, 1.0))
 }
 
+/// Time left for "did anything change" checks: equal values look the same when
+/// drawn as a countdown next to a bar or wipe of `pixels` covering `total` seconds.
+///
+/// The steps move it by half a pixel at most, and fit the moments the text changes.
+/// Half a second at most, so whatever a check leaves out is soon redrawn too
+pub fn visible_time(remaining: f32, total: f32, pixels: f32) -> u32 {
+    let half_pixel = if total > 0.0 { total / (pixels * 2.0) } else { f32::MAX };
+    let limit = if remaining < 10.0 {
+        half_pixel.min(0.05)
+    } else {
+        half_pixel
+    };
+    match [0.5, 0.25, 0.1, 0.05].into_iter().find(|&step| step <= limit) {
+        Some(step) => (remaining / step) as u32,
+        None => remaining.to_bits(),
+    }
+}
+
 /// The range of every font scale setting
 pub fn clamp_font_scale(font_scale: f32) -> f32 {
     font_scale.clamp(0.3, 3.0)

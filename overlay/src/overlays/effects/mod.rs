@@ -16,7 +16,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::color_from_rgba;
+use crate::utils::{color_from_rgba, visible_time};
 use crate::widgets::{
     Align, IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, TextLine, TextLook, colors,
     draw_beside_icon, stacked_height, tile_icon,
@@ -159,14 +159,16 @@ impl EffectsOverlay {
     }
 
     fn render_layout(&mut self, effects: &[EffectEntry]) {
-        // Skip render if nothing changed (but always render at least once).
-        // The exact remaining time keeps the wipe and bars moving while the
-        // text stays the same.
+        // Skip render if nothing visible changed (but always render at least once)
         let max_display = self.config.max_display as usize;
         let visible = effects.iter().take(max_display);
+        let moving_pixels = match self.config.layout() {
+            EffectsLayout::Bar => self.frame.content_width(),
+            _ => self.icon_size(),
+        };
         let state: Vec<_> = visible
             .map(|e| {
-                let remaining = e.remaining_secs.to_bits();
+                let remaining = visible_time(e.remaining_secs, e.total_secs, moving_pixels);
                 (e.effect_id, e.stacks, e.inactive, e.stack_priority, remaining)
             })
             .collect();

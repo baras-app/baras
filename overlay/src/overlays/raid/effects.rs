@@ -22,7 +22,7 @@ const ICON_MARGIN_Y: f32 = 2.0;
 const ICON_GAP: f32 = 2.0;
 
 impl RaidOverlay {
-    fn effect_size(&self) -> f32 {
+    pub(super) fn effect_size(&self) -> f32 {
         self.config.effect_size.clamp(EFFECT_SIZE_MIN, EFFECT_SIZE_MAX)
     }
 
