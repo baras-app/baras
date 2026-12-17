@@ -1,15 +1,83 @@
 //! Embedded class icons with role-based tinting
 //!
-//! Icons are embedded at compile time and decoded on first access.
+//! Icons are embedded as PNGs and only kept decoded at the sizes they are drawn at.
 
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, LazyLock, Mutex};
 
-/// Decoded RGBA icon with dimensions
+use crate::outlined_text::SURROUNDING;
+use crate::renderer::draw_scaled;
+
+/// One of the embedded icons
+#[derive(Clone, Copy)]
 pub struct ClassIcon {
+    png: &'static [u8],
+    /// Draws the icon as a silhouette in this color
+    tint: Option<[u8; 3]>,
+}
+
+/// RGBA pixels of an icon
+pub struct DecodedIcon {
     pub rgba: Vec<u8>,
     pub width: u32,
     pub height: u32,
+}
+
+/// An icon's PNG address, tint and size in pixels
+type SpriteKey = (usize, Option<[u8; 3]>, u32);
+
+impl ClassIcon {
+    pub fn decode(&self) -> Option<DecodedIcon> {
+        let mut icon = decode_png(self.png)?;
+        if let Some(tint) = self.tint {
+            recolor(&mut icon.rgba, tint);
+        }
+        Some(icon)
+    }
+
+    /// The icon at `size` pixels with a dark 1px shadow around it: premultiplied RGBA,
+    /// `size + 2` pixels wide. Made once and shared by every overlay
+    pub(crate) fn sprite(&self, size: u32) -> Option<Arc<Vec<u8>>> {
+        static SPRITES: LazyLock<Mutex<HashMap<SpriteKey, Arc<Vec<u8>>>>> = LazyLock::new(Mutex::default);
+        let mut sprites = SPRITES.lock().unwrap_or_else(|p| p.into_inner());
+        let key = (self.png.as_ptr() as usize, self.tint, size);
+        if let Some(sprite) = sprites.get(&key) {
+            return Some(sprite.clone());
+        }
+
+        let icon = self.decode()?;
+        let mut shadow = icon.rgba.clone();
+        recolor(&mut shadow, [0; 3]);
+        let width = size + 2;
+        let mut sprite = vec![0; (width * width * 4) as usize];
+        let mut draw = |rgba: &[u8], (dx, dy): (i32, i32), opacity: u8| {
+            let place = ((1 + dx) as f32, (1 + dy) as f32, size as f32, size as f32);
+            draw_scaled(
+                &mut sprite,
+                (width, width),
+                rgba,
+                (icon.width, icon.height),
+                place,
+                opacity,
+            );
+        };
+        for offset in SURROUNDING {
+            draw(&shadow, offset, SHADOW_ALPHA);
+        }
+        draw(&icon.rgba, (0, 0), 255);
+        let sprite = Arc::new(sprite);
+        sprites.insert(key, sprite.clone());
+        Some(sprite)
+    }
+}
+
+const SHADOW_ALPHA: u8 = 180;
+
+/// Set every pixel to one color, alpha preserved
+fn recolor(rgba: &mut [u8], color: [u8; 3]) {
+    for px in rgba.as_chunks_mut::<4>().0 {
+        px[..3].copy_from_slice(&color);
+    }
 }
 
 /// Role for determining icon tint color
@@ -21,12 +89,11 @@ pub enum Role {
 }
 
 impl Role {
-    /// Get the tint color for this role as (r, g, b)
-    pub fn tint_color(&self) -> (u8, u8, u8) {
+    pub fn tint_color(&self) -> [u8; 3] {
         match self {
-            Role::Tank => (100, 149, 237), // Cornflower blue
-            Role::Healer => (50, 205, 50), // Lime green
-            Role::Damage => (220, 80, 80), // Soft red
+            Role::Tank => [100, 149, 237], // Cornflower blue
+            Role::Healer => [50, 205, 50], // Lime green
+            Role::Damage => [220, 80, 80], // Soft red
         }
     }
 }
@@ -58,8 +125,6 @@ static ICON_DATA: &[(&str, &[u8])] = &[
     ("trooper", include_bytes!("../assets/class/trooper.png")),
     ("vanguard", include_bytes!("../assets/class/vanguard.png")),
 ];
-
-static DECODED_ICONS: OnceLock<HashMap<String, ClassIcon>> = OnceLock::new();
 
 // Embed discipline icons at compile time
 static DISCIPLINE_ICON_DATA: &[(&str, &[u8])] = &[
@@ -134,8 +199,6 @@ static DISCIPLINE_ICON_DATA: &[(&str, &[u8])] = &[
     ("watchman", include_bytes!("../assets/discipline/watchman.png")),
 ];
 
-static DECODED_DISCIPLINE_ICONS: OnceLock<HashMap<String, ClassIcon>> = OnceLock::new();
-
 // Embed role icons at compile time
 static ROLE_ICON_DATA: &[(&str, &[u8])] = &[
     ("icon_tank", include_bytes!("../assets/role/icon_tank.png")),
@@ -143,18 +206,9 @@ static ROLE_ICON_DATA: &[(&str, &[u8])] = &[
     ("icon_dps", include_bytes!("../assets/role/icon_dps.png")),
 ];
 
-static DECODED_ROLE_ICONS: OnceLock<HashMap<String, ClassIcon>> = OnceLock::new();
-
-fn decode_all(icons: &[(&str, &[u8])]) -> HashMap<String, ClassIcon> {
-    icons
-        .iter()
-        .filter_map(|(name, data)| Some((name.to_string(), decode_png(data)?)))
-        .collect()
-}
-
-/// Get decoded class icons (lazily initialized)
-fn get_icons() -> &'static HashMap<String, ClassIcon> {
-    DECODED_ICONS.get_or_init(|| decode_all(ICON_DATA))
+fn find(icons: &[(&str, &'static [u8])], name: &str) -> Option<ClassIcon> {
+    let &(_, png) = icons.iter().find(|(n, _)| *n == name)?;
+    Some(ClassIcon { png, tint: None })
 }
 
 /// Map discipline icon names to their parent class icon names.
@@ -201,93 +255,45 @@ fn discipline_to_class(name: &str) -> Option<&'static str> {
 /// Get a class icon by name. Accepts class names (e.g., "assassin", "assassin.png")
 /// or discipline names (e.g., "lightning", "lightning.png") which are resolved to
 /// their parent class icon.
-pub fn get_class_icon(name: &str) -> Option<&'static ClassIcon> {
-    // Strip .png extension if present
+pub fn get_class_icon(name: &str) -> Option<ClassIcon> {
     let key = name.strip_suffix(".png").unwrap_or(name);
-    let icons = get_icons();
-    // Try direct class name lookup first, then fall back to discipline-to-class mapping
-    icons
-        .get(key)
-        .or_else(|| discipline_to_class(key).and_then(|class_key| icons.get(class_key)))
-}
-
-/// Get decoded role icons (lazily initialized)
-fn get_role_icons() -> &'static HashMap<String, ClassIcon> {
-    DECODED_ROLE_ICONS.get_or_init(|| decode_all(ROLE_ICON_DATA))
+    find(ICON_DATA, key).or_else(|| find(ICON_DATA, discipline_to_class(key)?))
 }
 
 /// Get a role icon by name (e.g., "icon_tank", "icon_heal", or "icon_tank.png")
-pub fn get_role_icon(name: &str) -> Option<&'static ClassIcon> {
+pub fn get_role_icon(name: &str) -> Option<ClassIcon> {
     let key = name.strip_suffix(".png").unwrap_or(name);
-    get_role_icons().get(key)
+    find(ROLE_ICON_DATA, key)
 }
 
-/// Get decoded discipline icons (lazily initialized)
-fn get_discipline_icons() -> &'static HashMap<String, ClassIcon> {
-    DECODED_DISCIPLINE_ICONS.get_or_init(|| decode_all(DISCIPLINE_ICON_DATA))
-}
-
-/// Get a discipline icon by name as raw RGBA (e.g., "lightning", "lightning.png").
+/// Get a discipline icon by name (e.g., "lightning", "lightning.png").
 /// Returns `None` if the discipline is unknown.
-pub fn get_discipline_icon(name: &str) -> Option<&'static ClassIcon> {
+pub fn get_discipline_icon(name: &str) -> Option<ClassIcon> {
     let key = name.strip_suffix(".png").unwrap_or(name);
-    get_discipline_icons().get(key)
-}
-
-/// Recolored copies of the decoded icons, built once each and kept for the
-/// process: keyed by the source icon's address plus the variant.
-static DERIVED_ICONS: OnceLock<Mutex<HashMap<(usize, [u8; 4]), &'static ClassIcon>>> = OnceLock::new();
-
-fn derived(base: &'static ClassIcon, variant: [u8; 4], recolor: impl Fn(&mut [u8])) -> &'static ClassIcon {
-    let mut icons = DERIVED_ICONS
-        .get_or_init(Default::default)
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
-    icons
-        .entry((std::ptr::from_ref(base) as usize, variant))
-        .or_insert_with(|| {
-            let mut rgba = base.rgba.clone();
-            for px in rgba.as_chunks_mut::<4>().0 {
-                recolor(px);
-            }
-            Box::leak(Box::new(ClassIcon {
-                rgba,
-                width: base.width,
-                height: base.height,
-            }))
-        })
-}
-
-/// Visible pixels set to one color, alpha preserved
-fn silhouette(base: &'static ClassIcon, (r, g, b): (u8, u8, u8)) -> &'static ClassIcon {
-    derived(base, [1, r, g, b], |px| {
-        if px[3] > 0 {
-            px[..3].copy_from_slice(&[r, g, b]);
-        }
-    })
-}
-
-/// Black copy at reduced alpha, drawn around an icon as its outline
-pub fn shadow_of(icon: &'static ClassIcon) -> &'static ClassIcon {
-    derived(icon, [0; 4], |px| {
-        px[3] = (px[3] as u16 * 180 / 255) as u8;
-        px[..3].fill(0);
-    })
+    find(DISCIPLINE_ICON_DATA, key)
 }
 
 /// Get a class icon as a role-colored silhouette (preserves alpha, all visible pixels
 /// set to the role's light tint color). Useful for overlays where icons sit on colored bars.
-pub fn get_role_colored_class_icon(name: &str, role: Role) -> Option<&'static ClassIcon> {
-    Some(silhouette(get_class_icon(name)?, role.tint_color()))
+pub fn get_role_colored_class_icon(name: &str, role: Role) -> Option<ClassIcon> {
+    let tint = Some(role.tint_color());
+    Some(ClassIcon {
+        tint,
+        ..get_class_icon(name)?
+    })
 }
 
 /// Get a class icon as a white silhouette (preserves alpha, all visible pixels white)
-pub fn get_white_class_icon(name: &str) -> Option<&'static ClassIcon> {
-    Some(silhouette(get_class_icon(name)?, (255, 255, 255)))
+pub fn get_white_class_icon(name: &str) -> Option<ClassIcon> {
+    let tint = Some([255; 3]);
+    Some(ClassIcon {
+        tint,
+        ..get_class_icon(name)?
+    })
 }
 
 /// Decode PNG data to RGBA
-fn decode_png(data: &[u8]) -> Option<ClassIcon> {
+fn decode_png(data: &[u8]) -> Option<DecodedIcon> {
     let decoder = png::Decoder::new(std::io::Cursor::new(data));
     let mut reader = decoder.read_info().ok()?;
 
@@ -329,5 +335,5 @@ fn decode_png(data: &[u8]) -> Option<ClassIcon> {
         png::ColorType::Indexed => return None,
     };
 
-    Some(ClassIcon { rgba, width, height })
+    Some(DecodedIcon { rgba, width, height })
 }

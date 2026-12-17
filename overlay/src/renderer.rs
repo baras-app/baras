@@ -607,29 +607,24 @@ impl Renderer {
         dest_height: f32,
         opacity: u8,
     ) {
-        if image_data.len() != (image_width * image_height * 4) as usize {
-            return;
-        }
-        let image = image_data.as_chunks::<4>().0;
-        let (w, h) = (dest_width as u32, dest_height as u32);
-        let (scale_x, scale_y) = (image_width as f32 / dest_width, image_height as f32 / dest_height);
-        // Nearest neighbor
-        let source = |pos: usize, scale: f32, size: u32| ((pos as f32 * scale) as u32).min(size - 1) as usize;
+        let size = (image_width, image_height);
+        let place = (dest_x, dest_y, dest_width, dest_height);
+        draw_scaled(buffer, (buf_width, buf_height), image_data, size, place, opacity);
+    }
 
-        let window = (buf_width, buf_height);
-        for_each_row(
-            buffer,
-            window,
-            (dest_x as i32, dest_y as i32, w, h),
-            |pixels, row, first| {
-                let start = source(row, scale_y, image_height) * image_width as usize;
-                let image_row = &image[start..start + image_width as usize];
-                for (col, pixel) in (first..).zip(pixels) {
-                    let [r, g, b, a] = image_row[source(col, scale_x, image_width)];
-                    blend(pixel, [r, g, b], mul_255(a, opacity));
+    /// Draw premultiplied square pixels as they are, faded by `opacity`
+    pub fn draw_sprite(&self, buffer: &mut [u8], window: (u32, u32), sprite: &[u8], x: i32, y: i32, opacity: u8) {
+        let sprite = sprite.as_chunks::<4>().0;
+        let width = sprite.len().isqrt();
+        let area = (x, y, width as u32, width as u32);
+        for_each_row(buffer, window, area, |pixels, row, first| {
+            for (pixel, color) in pixels.iter_mut().zip(&sprite[row * width + first..]) {
+                let rest = 255 - mul_255(color[3], opacity);
+                for (out, &c) in pixel.iter_mut().zip(color) {
+                    *out = mul_255(c, opacity) + mul_255(*out, rest);
                 }
-            },
-        );
+            }
+        });
     }
 }
 
@@ -699,6 +694,33 @@ pub(crate) fn blend(pixel: &mut [u8; 4], [r, g, b]: [u8; 3], alpha: u8) {
     for (out, color) in pixel.iter_mut().zip([r, g, b, 255]) {
         *out = ((u16::from(color) * a + u16::from(*out) * rest) / 255) as u8;
     }
+}
+
+/// Blend an RGBA image into the `(x, y, width, height)` box, scaled to the nearest
+/// pixel, its alpha scaled by `opacity`
+pub(crate) fn draw_scaled(
+    buffer: &mut [u8],
+    window: (u32, u32),
+    image: &[u8],
+    (image_width, image_height): (u32, u32),
+    (x, y, width, height): (f32, f32, f32, f32),
+    opacity: u8,
+) {
+    if image.len() != (image_width * image_height * 4) as usize {
+        return;
+    }
+    let image = image.as_chunks::<4>().0;
+    let (scale_x, scale_y) = (image_width as f32 / width, image_height as f32 / height);
+    let source = |pos: usize, scale: f32, size: u32| ((pos as f32 * scale) as u32).min(size - 1) as usize;
+    let area = (x as i32, y as i32, width as u32, height as u32);
+    for_each_row(buffer, window, area, |pixels, row, first| {
+        let start = source(row, scale_y, image_height) * image_width as usize;
+        let image_row = &image[start..start + image_width as usize];
+        for (col, pixel) in (first..).zip(pixels) {
+            let [r, g, b, a] = image_row[source(col, scale_x, image_width)];
+            blend(pixel, [r, g, b], mul_255(a, opacity));
+        }
+    });
 }
 
 /// Visit the visible part of a `(x, y, width, height)` box row by row: the window's

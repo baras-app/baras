@@ -9,10 +9,10 @@
 //! This allows overlay implementations to focus solely on their content rendering.
 
 #![allow(clippy::too_many_arguments)]
-use crate::class_icons::{ClassIcon, shadow_of};
+use crate::class_icons::ClassIcon;
 use crate::manager::OverlayWindow;
 use crate::name_cover::NameCover;
-use crate::outlined_text::{Outline, SURROUNDING};
+use crate::outlined_text::Outline;
 use crate::platform::{OverlayConfig, PlatformError, RESIZE_EDGE_SIZE};
 use crate::renderer::CornerRadii;
 use crate::stepper::{StepRequest, Stepper, StepperId, StepperLayout};
@@ -686,15 +686,11 @@ impl OverlayFrame {
 
     /// Draw a class, role or discipline icon with a 1px shadow all around,
     /// similar to SWTOR's icon shadow style
-    pub fn draw_class_icon(&mut self, icon: &'static ClassIcon, x: f32, y: f32, size: f32) {
-        let mut draw = |image: &ClassIcon, dx: f32, dy: f32| {
-            self.draw_image(&image.rgba, image.width, image.height, x + dx, y + dy, size, size);
-        };
-        let shadow = shadow_of(icon);
-        for (dx, dy) in SURROUNDING {
-            draw(shadow, dx as f32, dy as f32);
+    pub fn draw_class_icon(&mut self, icon: ClassIcon, x: f32, y: f32, size: f32) {
+        if let Some(sprite) = icon.sprite(size as u32) {
+            let opacity = self.style.content_opacity;
+            self.window.draw_sprite(&sprite, x as i32 - 1, y as i32 - 1, opacity);
         }
-        draw(icon, 0.0, 0.0);
     }
 
     /// Draw a filled rectangle
