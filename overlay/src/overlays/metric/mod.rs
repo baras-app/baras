@@ -317,6 +317,7 @@ impl MetricOverlay {
             title_font_size: sizes.title_font_size,
             title_spacing: sizes.spacing,
             stack_from_bottom: self.stack_from_bottom,
+            keep_last_row: false,
             dynamic_background: self.dynamic_background,
         };
         // From the bottom the footer's place is kept, so bars don't shift when it appears
