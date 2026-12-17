@@ -7,6 +7,9 @@ use crate::frame::OverlayFrame;
 /// Where a line of text sits below its middle, as a share of its size
 pub(super) const BASELINE_DROP: f32 = 0.35;
 
+/// Between the lines beside an icon
+const LINE_GAP: f32 = 2.0;
+
 /// What keeps text readable over what is behind it
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextLook {
@@ -101,4 +104,21 @@ impl<'a> TextLine<'a> {
     pub fn draw_middle(&self, frame: &mut OverlayFrame, x: f32, middle: f32) -> f32 {
         self.draw(frame, x, middle + self.font_size * BASELINE_DROP)
     }
+}
+
+/// Draw one or two lines at `x`, vertically centered together on an icon's
+/// `middle` and cut at the content's right edge. Returns the last line's right
+/// end and baseline
+pub fn draw_beside_icon(frame: &mut OverlayFrame, x: f32, middle: f32, lines: &[TextLine]) -> (f32, f32) {
+    let max_width = frame.width() as f32 - frame.edge_margin() - x;
+    let height: f32 = lines.iter().map(|line| line.font_size).sum();
+    let gaps = lines.len().saturating_sub(1) as f32 * LINE_GAP;
+    let mut top = middle - (height + gaps) / 2.0;
+    let mut end = (x, middle);
+    for line in lines {
+        let baseline = top + line.font_size * (0.5 + BASELINE_DROP);
+        end = (x + line.with_max_width(max_width).draw(frame, x, baseline), baseline);
+        top += line.font_size + LINE_GAP;
+    }
+    end
 }

@@ -17,8 +17,8 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::{
-    IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, ReadyPulses, colors,
-    lighten_color, stacked_height, tile_icon,
+    IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, ReadyPulses, TextLine, TextLook,
+    colors, draw_beside_icon, lighten_color, stacked_height, tile_icon,
 };
 
 const BASE_ROW_SPACING: f32 = 2.0;
@@ -265,25 +265,23 @@ impl CooldownOverlay {
             .draw(&mut self.frame, entry.key(), padding, y, icon_size, IconTile::RADIUS);
 
         // Countdown beside the icon, or below the name
-        let text_x = padding * 2.0 + icon_size;
-        let middle = y + icon_size / 2.0;
-        let (time_y, time_font_size) = if self.config.show_ability_names {
-            let name_y = middle - font_size * 0.3;
-            self.frame
-                .draw_text_heavy(&entry.name, text_x, name_y, font_size, text_color, false);
-            (name_y + font_size + 2.0, font_size * 0.9)
-        } else {
-            (middle + font_size / 3.0, font_size)
-        };
         let time = entry.format_time(self.european_number_format);
         let time_color = entry.time_color(text_color);
-        self.frame
-            .draw_text_heavy(&time, text_x, time_y, time_font_size, time_color, false);
+        let mut lines = vec![TextLine::new(&time, font_size, time_color, TextLook::Heavy)];
+        if self.config.show_ability_names {
+            lines = vec![
+                TextLine::new(&entry.name, font_size, text_color, TextLook::Heavy),
+                TextLine::new(&time, font_size * 0.9, time_color, TextLook::Heavy),
+            ];
+        }
+        let text_x = padding * 2.0 + icon_size;
+        let (time_end, baseline) = draw_beside_icon(&mut self.frame, text_x, y + icon_size / 2.0, &lines);
 
         if let Some(label) = entry.entity_label() {
-            let label_x = text_x + self.frame.measure_text(&time, time_font_size).0 + padding;
-            self.frame
-                .draw_text_heavy(&label, label_x, time_y, font_size * 0.8, colors::white(), false);
+            let label_x = time_end + padding;
+            TextLine::new(&label, font_size * 0.8, text_color, TextLook::Heavy)
+                .with_max_width(self.frame.width() as f32 - padding - label_x)
+                .draw(&mut self.frame, label_x, baseline);
         }
     }
 
