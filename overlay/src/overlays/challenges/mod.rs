@@ -16,13 +16,11 @@ pub use data::{ChallengeData, ChallengeEntry, PlayerContribution};
 use samples::sample_challenges;
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
-use crate::class_icons::{get_discipline_icon, get_role_colored_class_icon, get_white_class_icon};
 use crate::frame::OverlayFrame;
-use crate::name_cover::NameAlias;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
-use crate::widgets::{Footer, Header, ProgressBar, colors, draw_icon_placeholder, draw_separator};
-use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricOptions, formatting};
+use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, draw_separator, stacked_height};
+use baras_types::{ClassColorConfig, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricOptions, formatting};
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Layout Constants
@@ -30,13 +28,67 @@ use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS, 
 
 /// Card area width at 100% scale that fonts are sized for; narrower cards shrink them
 const NATURAL_WIDTH: f32 = 320.0;
-const BASE_CARD_SPACING: f32 = 8.0;
+const CARD_SPACING: f32 = 8.0;
 const BASE_BAR_HEIGHT: f32 = 18.0;
 const BASE_FONT_SIZE: f32 = 13.0;
 const BASE_HEADER_FONT_SIZE: f32 = 12.0;
 const BASE_DURATION_FONT_SIZE: f32 = 10.0; // Smaller than header
 
 const MAX_PLAYERS: usize = 8;
+/// Most cards the window can be divided for
+const MAX_SLOTS: usize = 8;
+
+/// Sizes inside a card
+#[derive(Debug, Clone, Copy)]
+struct CardSizes {
+    scale: f32,
+    title_font_size: f32,
+    duration_font_size: f32,
+    font_size: f32,
+    bar_height: f32,
+    /// Gap after every bar, also used around the title's line and the footer
+    spacing: f32,
+    radius: f32,
+    show_footer: bool,
+}
+
+impl CardSizes {
+    /// Bars and footer are slightly smaller than the configured font
+    fn bar_font_size(&self) -> f32 {
+        self.font_size - 2.0
+    }
+
+    fn title_height(&self) -> f32 {
+        Header::height(self.title_font_size, self.spacing, self.scale)
+    }
+
+    fn card_height(&self, challenge: &ChallengeEntry) -> f32 {
+        let players = challenge.by_player.len().min(MAX_PLAYERS);
+        let footer = if self.show_footer {
+            self.bar_font_size() + self.spacing
+        } else {
+            0.0
+        };
+        self.title_height() + players as f32 * (self.bar_height + self.spacing) + footer
+    }
+
+    fn tallest_card(&self, challenges: &[&ChallengeEntry]) -> f32 {
+        challenges.iter().map(|c| self.card_height(c)).fold(0.0, f32::max)
+    }
+
+    /// Bars grow with the window height; fonts are also limited by the card width
+    fn grown(self, bars: f32, fonts: f32) -> Self {
+        Self {
+            title_font_size: self.title_font_size * fonts,
+            duration_font_size: self.duration_font_size * fonts,
+            font_size: self.font_size * fonts,
+            bar_height: self.bar_height * bars,
+            spacing: self.spacing * bars,
+            radius: self.radius * bars,
+            ..self
+        }
+    }
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Challenge Overlay
@@ -78,703 +130,283 @@ impl ChallengeOverlay {
         self.config = config;
     }
 
+    /// Card slots reserved by the config, 0 = auto
+    fn reserved_slots(&self) -> usize {
+        (self.config.visible_challenges as usize).min(MAX_SLOTS)
+    }
+
     /// Number of card slots the window is divided into: the reserved count
-    /// when configured (0 = auto), growing only when more challenges than
-    /// that are visible (which compresses cards, like the boss HP overlay).
+    /// when configured, growing only when more challenges than that are
+    /// visible (which compresses cards, like the boss HP overlay).
     fn slot_count(&self, num_visible: usize) -> usize {
-        let reserved = (self.config.visible_challenges as usize).min(8);
-        if reserved == 0 {
-            num_visible.max(1)
-        } else {
-            reserved.max(num_visible)
+        self.reserved_slots().max(num_visible).max(1)
+    }
+
+    /// Sizes at the user's scale, before they follow the window
+    fn base_sizes(&self) -> CardSizes {
+        let scale = self.frame.scale_factor();
+        let font_scale = self.options.font_scale.clamp(0.3, 3.0) * scale;
+        CardSizes {
+            scale,
+            title_font_size: BASE_HEADER_FONT_SIZE * font_scale,
+            duration_font_size: BASE_DURATION_FONT_SIZE * font_scale,
+            font_size: BASE_FONT_SIZE * font_scale,
+            bar_height: BASE_BAR_HEIGHT * self.options.scaling_factor.clamp(0.3, 2.0) * scale,
+            // Flat pixels, not scaled. 0 = connected
+            spacing: self.appearance.bar_gap.unwrap_or(2.0).clamp(0.0, MAX_BAR_GAP),
+            radius: self.appearance.bar_radius.unwrap_or(2.0).clamp(0.0, MAX_BAR_RADIUS) * scale,
+            show_footer: self.appearance.show_footer,
         }
+    }
+
+    /// Width of every card: the whole window, or one slot of it side by side,
+    /// so a lone card keeps its share instead of stretching
+    fn card_width(&self, slots: usize) -> f32 {
+        let area = self.frame.width() as f32 - self.frame.edge_margin() * 2.0;
+        match self.config.layout {
+            ChallengeLayout::Vertical => area,
+            ChallengeLayout::Horizontal => (area - CARD_SPACING * (slots - 1) as f32) / slots as f32,
+        }
+    }
+
+    /// Sizes that make the tallest card fill its slot of the window
+    fn sizes(&self, challenges: &[&ChallengeEntry], slots: usize, card_width: f32) -> CardSizes {
+        let sizes = self.base_sizes();
+        if challenges.is_empty() {
+            return sizes;
+        }
+        let padding = self.frame.edge_margin();
+        let rows = match self.config.layout {
+            ChallengeLayout::Vertical => slots,
+            ChallengeLayout::Horizontal => 1,
+        };
+        let natural_height = stacked_height(rows, sizes.tallest_card(challenges), CARD_SPACING) + padding * 2.0;
+
+        // With reserved slots, allow more up-scaling than auto mode so a
+        // card genuinely fills its 1/N share of the window instead of
+        // stopping short and leaving whitespace.
+        let max_growth = if self.reserved_slots() > 0 { 2.5 } else { 1.8 };
+        let growth = (self.frame.height() as f32 / natural_height).clamp(0.8, max_growth);
+
+        // Horizontal slots are narrow, and height-driven scaling alone makes
+        // the bar text (name / value / percent) collide and truncate. The 1.5
+        // slack keeps full-width vertical cards at their familiar sizing.
+        let natural_width = (self.frame.scaled(NATURAL_WIDTH) - padding * 2.0).max(1.0);
+        let font_growth = growth.min((card_width / natural_width * 1.5).max(0.5));
+        sizes.grown(growth, font_growth)
     }
 
     pub fn render_overlay(&mut self) {
-        let width = self.frame.width() as f32;
-        let height = self.frame.height() as f32;
-        let scale = self.frame.scale_factor();
+        let max_display = self.config.max_display as usize;
+        // Move mode shows one sample per reserved slot, so the user sees the
+        // true card size and where the slots sit
+        let samples = self.frame.is_in_move_mode().then(|| {
+            sample_challenges(match self.reserved_slots() {
+                0 => max_display.clamp(1, 2),
+                reserved => reserved,
+            })
+        });
+        let live = std::mem::take(&mut self.data.entries);
+        let challenges: Vec<&ChallengeEntry> = match &samples {
+            Some(samples) => samples.iter().collect(),
+            None => live.iter().filter(|c| c.enabled).take(max_display).collect(),
+        };
+        self.render_cards(&challenges);
+        self.data.entries = live;
+    }
+
+    fn render_cards(&mut self, challenges: &[&ChallengeEntry]) {
+        let count = challenges.len();
+        let slots = self.slot_count(count);
+        let card_width = self.card_width(slots);
+        let sizes = self.sizes(challenges, slots, card_width);
 
         let padding = self.frame.edge_margin();
-        let card_spacing = BASE_CARD_SPACING;
-        let mut bar_height = self
-            .frame
-            .scaled(BASE_BAR_HEIGHT * self.options.scaling_factor.clamp(0.3, 2.0));
-        // Gap between player bars in flat pixels, never scaled. 0 = connected
-        let mut bar_spacing = self.appearance.bar_gap.unwrap_or(2.0).clamp(0.0, MAX_BAR_GAP);
-        let font_scale = self.options.font_scale.clamp(0.3, 3.0);
-        let mut font_size = self.frame.scaled(BASE_FONT_SIZE * font_scale);
-        let mut header_font_size = self.frame.scaled(BASE_HEADER_FONT_SIZE * font_scale);
-        let mut duration_font_size = self.frame.scaled(BASE_DURATION_FONT_SIZE * font_scale);
-        let mut bar_radius = self.appearance.bar_radius.unwrap_or(2.0).clamp(0.0, MAX_BAR_RADIUS) * scale;
-
-        let font_color = self.frame.text_color();
-        let default_bar_color = color_from_rgba(self.appearance.bar_color);
-
-        let show_duration = self.appearance.show_duration;
-        let show_footer = self.appearance.show_footer;
-        let max_display = self.config.max_display as usize;
-        let layout = self.config.layout;
-
-        // Filter to enabled challenges only - clone to avoid borrow issues
-        // (must happen before begin_frame so we can compute content height for
-        // dynamic background). In move mode, render sample cards instead — one
-        // per reserved slot — so the user sees the true card size and where
-        // reserved slots sit while positioning the window.
-        let enabled_challenges: Vec<ChallengeEntry> = if self.frame.is_in_move_mode() {
-            let reserved = (self.config.visible_challenges as usize).min(8);
-            let n = if reserved > 0 {
-                reserved
-            } else {
-                2.min(max_display.max(1))
-            };
-            sample_challenges(n)
-        } else {
-            self.data
-                .entries
-                .iter()
-                .filter(|c| c.enabled)
-                .take(max_display)
-                .cloned()
-                .collect()
+        let cards_height = match self.config.layout {
+            ChallengeLayout::Vertical => {
+                let cards: f32 = challenges.iter().map(|c| sizes.card_height(c)).sum();
+                cards + count.saturating_sub(1) as f32 * CARD_SPACING
+            }
+            ChallengeLayout::Horizontal => sizes.tallest_card(challenges),
+        };
+        let content_height = match cards_height {
+            0.0 => 0.0,
+            height => height + padding * 2.0,
         };
 
-        let num_visible = enabled_challenges.len();
-        let slots = self.slot_count(num_visible);
-        if num_visible > 0 {
-            // Scale content up to fill available space when fewer challenges are shown.
-            // Estimate per-card height from the tallest card at unscaled sizes
-            let max_players_in_cards = enabled_challenges
-                .iter()
-                .map(|c| c.by_player.len().min(MAX_PLAYERS))
-                .max()
-                .unwrap_or(MAX_PLAYERS);
-            let card_height_est = card_height(
-                max_players_in_cards,
-                header_font_size,
-                bar_height,
-                bar_spacing,
-                show_footer.then(|| footer_font_size(font_size)),
-                scale,
-            );
-
-            // Size against the slot count, not the visible count: with
-            // reserved slots a lone card keeps its 1/N share instead of
-            // scaling up to fill the window.
-            let content_height_est = match layout {
+        // Stacking from the end: the bottom, or the right side by side.
+        // Content that overflows the window starts at the top
+        let (mut x_cursor, mut content_y) = (padding, 0.0);
+        if self.config.stack_from_end && count > 0 {
+            match self.config.layout {
                 ChallengeLayout::Vertical => {
-                    slots as f32 * card_height_est + (slots.saturating_sub(1)) as f32 * card_spacing + padding * 2.0
+                    content_y = (self.frame.height() as f32 - content_height).max(0.0);
                 }
-                ChallengeLayout::Horizontal => card_height_est + padding * 2.0,
-            };
-
-            // With reserved slots, allow more up-scaling than auto mode so a
-            // card genuinely fills its 1/N share of the window instead of
-            // stopping short and leaving whitespace.
-            let max_upscale = if self.config.visible_challenges > 0 { 2.5 } else { 1.8 };
-            let content_scale = (height / content_height_est).clamp(0.8, max_upscale);
-
-            // Fonts are additionally capped by card width: horizontal slots
-            // are narrow, and height-driven scaling alone makes the bar text
-            // (name / value / percent) collide and truncate. The 1.5 slack
-            // keeps full-width vertical cards at their familiar sizing.
-            let card_width = match layout {
-                ChallengeLayout::Vertical => width - padding * 2.0,
                 ChallengeLayout::Horizontal => {
-                    (width - padding * 2.0 - card_spacing * slots.saturating_sub(1) as f32) / slots as f32
-                }
-            };
-            let natural_width = (self.frame.scaled(NATURAL_WIDTH) - padding * 2.0).max(1.0);
-            let font_content_scale = content_scale.min((card_width / natural_width * 1.5).max(0.5));
-
-            bar_height *= content_scale;
-            bar_spacing *= content_scale;
-            bar_radius *= content_scale;
-            font_size *= font_content_scale;
-            header_font_size *= font_content_scale;
-            duration_font_size *= font_content_scale;
-        }
-
-        // Compute actual content height from final (scaled) dimensions for dynamic background
-        let footer_font = show_footer.then(|| footer_font_size(font_size));
-        let card_h = |c: &ChallengeEntry| {
-            let players = c.by_player.len().min(MAX_PLAYERS);
-            card_height(players, header_font_size, bar_height, bar_spacing, footer_font, scale)
-        };
-        let content_height = if num_visible == 0 {
-            0.0
-        } else {
-            match layout {
-                ChallengeLayout::Vertical => {
-                    let cards: f32 = enabled_challenges.iter().map(card_h).sum();
-                    padding * 2.0 + cards + (num_visible - 1) as f32 * card_spacing
-                }
-                // All cards are same height (tallest card), side by side
-                ChallengeLayout::Horizontal => {
-                    let tallest = enabled_challenges.iter().map(card_h).fold(0.0, f32::max);
-                    padding * 2.0 + tallest
+                    let cards_width = stacked_height(count, card_width, CARD_SPACING);
+                    x_cursor = self.frame.width() as f32 - padding - cards_width;
                 }
             }
-        };
-
-        // Bottom-anchor the card group in vertical layout when stacking from
-        // the end; clamp to the top when content overflows the window.
-        let content_y = if layout == ChallengeLayout::Vertical && self.config.stack_from_end && num_visible > 0 {
-            (height - content_height).max(0.0)
-        } else {
-            0.0
-        };
+        }
 
         self.frame
             .begin_content(self.options.dynamic_background, content_y, content_height);
-
-        match layout {
-            ChallengeLayout::Vertical => {
-                self.render_vertical(
-                    &enabled_challenges,
-                    padding,
-                    card_spacing,
-                    bar_height,
-                    bar_spacing,
-                    font_size,
-                    header_font_size,
-                    duration_font_size,
-                    bar_radius,
-                    font_color,
-                    default_bar_color,
-                    show_duration,
-                    show_footer,
-                    width,
-                    content_y + padding,
-                );
-            }
-            ChallengeLayout::Horizontal => {
-                self.render_horizontal(
-                    &enabled_challenges,
-                    padding,
-                    card_spacing,
-                    bar_height,
-                    bar_spacing,
-                    font_size,
-                    header_font_size,
-                    duration_font_size,
-                    bar_radius,
-                    font_color,
-                    default_bar_color,
-                    show_duration,
-                    show_footer,
-                    width,
-                );
+        let mut y_cursor = content_y + padding;
+        for challenge in challenges {
+            self.draw_card(challenge, x_cursor, y_cursor, card_width, &sizes);
+            match self.config.layout {
+                ChallengeLayout::Vertical => y_cursor += sizes.card_height(challenge) + CARD_SPACING,
+                ChallengeLayout::Horizontal => x_cursor += card_width + CARD_SPACING,
             }
         }
-
         self.frame.end_frame();
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn render_vertical(
-        &mut self,
-        challenges: &[ChallengeEntry],
-        padding: f32,
-        card_spacing: f32,
-        bar_height: f32,
-        bar_spacing: f32,
-        font_size: f32,
-        header_font_size: f32,
-        duration_font_size: f32,
-        bar_radius: f32,
-        font_color: Color,
-        default_bar_color: Color,
-        show_duration: bool,
-        show_footer: bool,
-        width: f32,
-        start_y: f32,
-    ) {
-        let content_width = width - padding * 2.0;
-        let mut y = start_y;
+    /// Title, a bar per player and the group's total
+    fn draw_card(&mut self, challenge: &ChallengeEntry, x: f32, y: f32, width: f32, sizes: &CardSizes) {
+        let eu = self.european_number_format;
+        self.draw_title(challenge, x, y, width, sizes);
 
-        for (idx, challenge) in challenges.iter().enumerate() {
-            if idx > 0 {
-                y += card_spacing;
-            }
-
-            let bar_color = shade(challenge, default_bar_color);
-
-            // Render challenge card header
-            y = self.render_challenge_header(
-                challenge,
-                padding,
-                y,
-                content_width,
-                header_font_size,
-                duration_font_size,
-                bar_spacing,
-                font_color,
-                show_duration,
-            );
-
-            // Render player bars (uses per-challenge columns setting)
-            y = self.render_player_bars(
-                challenge,
-                padding,
-                y,
-                content_width,
-                bar_height,
-                bar_spacing,
-                font_size,
-                bar_radius,
-                font_color,
-                bar_color,
-            );
-
-            // Render footer for this challenge
-            if show_footer {
-                y = self.render_challenge_footer(
-                    challenge,
-                    padding,
-                    y,
-                    content_width,
-                    footer_font_size(font_size),
-                    bar_spacing,
-                    font_color,
-                );
-            }
-        }
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn render_horizontal(
-        &mut self,
-        challenges: &[ChallengeEntry],
-        padding: f32,
-        card_spacing: f32,
-        bar_height: f32,
-        bar_spacing: f32,
-        font_size: f32,
-        header_font_size: f32,
-        duration_font_size: f32,
-        bar_radius: f32,
-        font_color: Color,
-        default_bar_color: Color,
-        show_duration: bool,
-        show_footer: bool,
-        width: f32,
-    ) {
-        let num_challenges = challenges.len();
-        if num_challenges == 0 {
-            return;
-        }
-
-        // Card width is the window divided into slots (reserved count when
-        // configured), so a lone card keeps its 1/N share instead of
-        // stretching across the whole window.
-        let slots = self.slot_count(num_challenges);
-        let total_spacing = card_spacing * (slots - 1) as f32;
-        let available_width = width - padding * 2.0 - total_spacing;
-        let card_width = available_width / slots as f32;
-
-        // Anchor the card group to the right edge when stacking from the end.
-        let x_start = if self.config.stack_from_end {
-            let group_w = card_width * num_challenges as f32 + card_spacing * (num_challenges - 1) as f32;
-            width - padding - group_w
-        } else {
-            padding
+        let players = shown_players(&challenge.by_player);
+        let max_value = players.iter().map(|(_, p)| p.value).fold(1, i64::max);
+        let default_color = challenge_color(challenge, color_from_rgba(self.appearance.bar_color));
+        let mut bars = PlayerBars {
+            x,
+            width,
+            height: sizes.bar_height,
+            radius: sizes.radius,
+            font_size: sizes.bar_font_size(),
+            icon_mode: self.options.class_icon_mode,
+            show_background: self.options.show_background_bar,
+            gradient: self.appearance.bar_gradient,
+            gradient_intensity: self.options.gradient_intensity,
+            role_counts: [0; 4],
         };
-
-        for (idx, challenge) in challenges.iter().enumerate() {
-            let card_x = x_start + (card_width + card_spacing) * idx as f32;
-            let mut y = padding;
-
-            let bar_color = shade(challenge, default_bar_color);
-
-            // Render challenge card header
-            y = self.render_challenge_header(
-                challenge,
-                card_x,
-                y,
-                card_width,
-                header_font_size,
-                duration_font_size,
-                bar_spacing,
-                font_color,
-                show_duration,
-            );
-
-            // Render player bars (uses per-challenge columns setting)
-            y = self.render_player_bars(
-                challenge,
-                card_x,
-                y,
-                card_width,
-                bar_height,
-                bar_spacing,
-                font_size,
-                bar_radius,
-                font_color,
-                bar_color,
-            );
-
-            // Render footer for this challenge
-            if show_footer {
-                self.render_challenge_footer(
-                    challenge,
-                    card_x,
-                    y,
-                    card_width,
-                    footer_font_size(font_size),
-                    bar_spacing,
-                    font_color,
-                );
-            }
-        }
-    }
-
-    /// Render the challenge card header with name and optional duration
-    #[allow(clippy::too_many_arguments)]
-    fn render_challenge_header(
-        &mut self,
-        challenge: &ChallengeEntry,
-        x: f32,
-        y: f32,
-        width: f32,
-        header_font_size: f32,
-        duration_font_size: f32,
-        spacing: f32,
-        font_color: Color,
-        show_duration: bool,
-    ) -> f32 {
-        let title_y = y + header_font_size;
-        let scale = self.frame.scale_factor();
-        let gap = 4.0 * scale;
-
-        // Reserve space for the duration text on the right so the title can
-        // either truncate (with ellipsis) or shrink to fit instead of bleeding
-        // underneath the duration on a narrow card.
-        let (duration_str, duration_width, duration_x, duration_y) = if show_duration {
-            let s = format!("({})", formatting::format_duration_f32(challenge.duration_secs));
-            let (w, _) = self.frame.measure_text(&s, duration_font_size);
-            let dx = x + width - w;
-            let dy = title_y - (header_font_size - duration_font_size) * 0.3;
-            (Some(s), w + gap, dx, dy)
-        } else {
-            (None, 0.0, 0.0, 0.0)
-        };
-
-        let title_max = (width - duration_width).max(0.0);
-
-        // Truncate first; if the ellipsis variant is still too wide for the
-        // available room (very narrow card), step the font size down until it
-        // fits — this keeps long challenge names like "Extraneous Expulsion"
-        // readable instead of clipping into the duration text.
-        let (display_title, display_font_size) = self.fit_header_title(&challenge.name, title_max, header_font_size);
-
-        let baseline_shift = (header_font_size - display_font_size) * 0.3;
-        let display_y = title_y - baseline_shift;
-        self.frame
-            .draw_text_glowed(&display_title, x, display_y, display_font_size, font_color);
-
-        if let Some(s) = duration_str {
-            self.frame
-                .draw_text_glowed(&s, duration_x, duration_y, duration_font_size, font_color);
-        }
-
-        // Draw separator line
-        let sep_y = title_y + spacing + 2.0;
-        draw_separator(&mut self.frame, x, sep_y, width, font_color);
-
-        y + Header::height(header_font_size, spacing, scale)
-    }
-
-    /// Fit a header title into `max_width` by truncation first, then by
-    /// shrinking the font when truncation alone can't fit a meaningful prefix.
-    fn fit_header_title(&mut self, title: &str, max_width: f32, font_size: f32) -> (String, f32) {
-        if max_width <= 0.0 {
-            return (String::new(), font_size);
-        }
-
-        let (full_w, _) = self.frame.measure_text(title, font_size);
-        if full_w <= max_width {
-            return (title.to_string(), font_size);
-        }
-
-        // Try truncation at the requested font size first.
-        let truncated = self.frame.truncate_to_width(title, max_width, font_size, false);
-        if truncated.chars().count() > 3 {
-            return (truncated, font_size);
-        }
-
-        // Truncation can't preserve enough of the name (card is very narrow).
-        // Shrink font in 5% steps down to ~70% of original, retrying truncation.
-        let mut size = font_size;
-        for _ in 0..6 {
-            size *= 0.95;
-            let candidate = self.frame.truncate_to_width(title, max_width, size, false);
-            if candidate.chars().count() > 3 {
-                return (candidate, size);
-            }
-        }
-        (self.frame.truncate_to_width(title, max_width, size, false), size)
-    }
-
-    /// Render player contribution bars for a challenge
-    #[allow(clippy::too_many_arguments)]
-    fn render_player_bars(
-        &mut self,
-        challenge: &ChallengeEntry,
-        x: f32,
-        mut y: f32,
-        width: f32,
-        bar_height: f32,
-        bar_spacing: f32,
-        font_size: f32,
-        bar_radius: f32,
-        font_color: Color,
-        bar_color: Color,
-    ) -> f32 {
-        // `by_player` is sorted by value, so position is rank. The local player
-        // always shows: pinned in the last row with their real rank when outside
-        let mut players: Vec<_> = challenge.by_player.iter().enumerate().take(MAX_PLAYERS).collect();
-        if let Some(own) = challenge
-            .by_player
-            .iter()
-            .enumerate()
-            .skip(MAX_PLAYERS)
-            .find(|(_, p)| p.is_local)
-            && let Some(last) = players.last_mut()
-        {
-            *last = own;
-        }
-        let max_value = players.iter().map(|(_, p)| p.value).fold(1_i64, |a, b| a.max(b));
-
-        // Icon sizing matches metric.rs: discipline icons fill bar height flush
-        // to the edge, class icons inset slightly so the silhouette has padding.
-        let scale = self.frame.scale_factor();
-        let icon_mode = self.options.class_icon_mode;
-        let is_discipline_icon = icon_mode == ClassIconMode::Discipline;
-        let (icon_size, icon_padding) = if is_discipline_icon {
-            (bar_height, 0.0)
-        } else {
-            (bar_height - 4.0 * scale, 2.0 * scale)
-        };
-        // Discipline icons are opaque, so they get their own column left of the bar
-        let icon_overlap = 1.0 * scale;
-        let (bar_x, bar_w) = if is_discipline_icon {
-            (x + icon_size - icon_overlap, width - icon_size + icon_overlap)
-        } else {
-            (x, width)
-        };
-
-        // Running count per role (tank, healer, damage, unknown) for the streaming mirror's aliases
-        let mut role_counts = [0u8; 4];
-        for &(rank, player) in &players {
-            let progress = if max_value > 0 {
-                player.value as f32 / max_value as f32
-            } else {
-                0.0
-            };
-
-            let bg_color = if self.options.show_background_bar {
-                colors::dps_bar_bg()
-            } else {
-                Color::from_rgba8(0, 0, 0, 0)
-            };
-
-            // Match metric overlays: icon name picked from the configured mode
-            // (discipline falls back to class if no discipline icon is set).
-            let icon_name = match icon_mode {
-                ClassIconMode::None => None,
-                ClassIconMode::Class => player.class_icon.as_ref(),
-                ClassIconMode::Discipline => player.discipline_icon.as_ref().or(player.class_icon.as_ref()),
-            };
-            let has_icon = icon_name.is_some();
-
-            let fill_color = player
+        let mut y_cursor = y + sizes.title_height();
+        for (rank, player) in players {
+            let per_second = player.per_second.unwrap_or(0.0);
+            let percent = formatting::format_pct(player.percent as f64, eu);
+            let (center_text, right_text) = column_texts(challenge.columns, player.value, per_second, percent, eu);
+            let class_color = player
                 .class_name
                 .as_deref()
                 .filter(|_| self.appearance.use_class_color)
-                .and_then(|n| self.class_colors.for_class_name(n))
-                .map_or(bar_color, color_from_rgba);
-
-            let label = format!("{}. {}", rank + 1, player.name);
-            let role_slot = player.role.map_or(3, |role| role as usize);
-            role_counts[role_slot] = role_counts[role_slot].saturating_add(1);
-            let mut bar = ProgressBar::new(label.as_str(), progress)
-                .with_name_alias(NameAlias {
-                    role: player.role,
-                    index: role_counts[role_slot],
-                    is_self: player.is_local,
-                })
-                .with_name_prefix_len(label.len() - player.name.len())
-                .with_fill_color(fill_color)
-                .with_bg_color(bg_color)
-                .with_text_color(font_color)
-                .with_gradient(self.appearance.bar_gradient)
-                .with_gradient_intensity(self.options.gradient_intensity)
-                .with_text_glow();
-
-            if player.is_local {
-                bar = bar.with_bold_text();
-            }
-
-            if has_icon && !is_discipline_icon {
-                bar = bar.with_label_offset(icon_size + icon_padding);
-            }
-
-            // Use per-challenge columns setting
-            let eu = self.european_number_format;
-            match challenge.columns {
-                ChallengeColumns::TotalPercent => {
-                    // 2-column: total | percent
-                    bar = bar
-                        .with_center_text(formatting::format_compact(player.value, eu))
-                        .with_right_text(formatting::format_pct(player.percent as f64, eu));
-                }
-                ChallengeColumns::TotalPerSecond => {
-                    // 2-column: total | per_second
-                    let per_sec_val = player.per_second.map(|ps| ps as i64).unwrap_or(0);
-                    bar = bar
-                        .with_center_text(formatting::format_compact(player.value, eu))
-                        .with_right_text(formatting::format_compact(per_sec_val, eu));
-                }
-                ChallengeColumns::PerSecondPercent => {
-                    // 2-column: per_second | percent
-                    let per_sec_val = player.per_second.map(|ps| ps as i64).unwrap_or(0);
-                    bar = bar
-                        .with_center_text(formatting::format_compact(per_sec_val, eu))
-                        .with_right_text(formatting::format_pct(player.percent as f64, eu));
-                }
-                ChallengeColumns::TotalOnly => {
-                    // Single column: just total
-                    bar = bar.with_right_text(formatting::format_compact(player.value, eu));
-                }
-                ChallengeColumns::PerSecondOnly => {
-                    // Single column: just per_second
-                    let per_sec_val = player.per_second.map(|ps| ps as i64).unwrap_or(0);
-                    bar = bar.with_right_text(formatting::format_compact(per_sec_val, eu));
-                }
-                ChallengeColumns::PercentOnly => {
-                    // Single column: just percent
-                    bar = bar.with_right_text(formatting::format_pct(player.percent as f64, eu));
-                }
-            }
-
-            bar.render(
-                &mut self.frame,
-                bar_x,
-                y,
-                bar_w,
-                bar_height,
-                font_size - 2.0,
-                bar_radius,
-            );
-
-            // Same lookup as metric.rs: discipline icons fill their column,
-            // class icons draw on the bar, role-tinted (or white with no role)
-            let icon = icon_name.and_then(|name| match (is_discipline_icon, player.role) {
-                (true, _) => get_discipline_icon(name),
-                (false, Some(role)) => get_role_colored_class_icon(name, role),
-                (false, None) => get_white_class_icon(name),
-            });
-            if let Some(icon) = icon {
-                self.frame
-                    .draw_image_with_shadow(icon, x + icon_padding, y + icon_padding, icon_size, icon_size);
-            } else if is_discipline_icon {
-                // Keeps the column from reading as a hole
-                draw_icon_placeholder(&mut self.frame, x, y, icon_size, icon_size, bar_radius, fill_color);
-            }
-
-            y += bar_height + bar_spacing;
+                .and_then(|name| self.class_colors.for_class_name(name));
+            let bar = PlayerBar {
+                name: &player.name,
+                rank: Some(rank),
+                role: player.role,
+                class_icon: player.class_icon.as_deref(),
+                discipline_icon: player.discipline_icon.as_deref(),
+                is_local: player.is_local,
+                progress: player.value as f32 / max_value as f32,
+                color: class_color.map_or(default_color, color_from_rgba),
+                split: None,
+                center_text,
+                right_text: Some(right_text),
+            };
+            bars.draw(&mut self.frame, y_cursor, &bar);
+            y_cursor += sizes.bar_height + sizes.spacing;
         }
 
-        y
+        if sizes.show_footer {
+            let total: i64 = challenge.by_player.iter().map(|p| p.value).sum();
+            let per_second: f32 = challenge.by_player.iter().filter_map(|p| p.per_second).sum();
+            let percent = "100%".to_string();
+            let (center_text, right_text) = column_texts(challenge.columns, total, per_second, percent, eu);
+            let mut footer = Footer::new(right_text).with_color(self.frame.text_color());
+            footer.secondary_value = center_text;
+            footer.render(&mut self.frame, x, y_cursor, width, sizes.bar_font_size());
+        }
     }
 
-    /// Render footer with totals aligned to match bar columns
-    #[allow(clippy::too_many_arguments)]
-    fn render_challenge_footer(
-        &mut self,
-        challenge: &ChallengeEntry,
-        x: f32,
-        y: f32,
-        width: f32,
-        font_size: f32,
-        spacing: f32,
-        font_color: Color,
-    ) -> f32 {
-        let total_sum: i64 = challenge.by_player.iter().map(|p| p.value).sum();
-        let total_per_sec: f32 = challenge.by_player.iter().filter_map(|p| p.per_second).sum();
+    /// Challenge name with the duration on its right, underlined. The name is
+    /// cut to leave room for the duration
+    fn draw_title(&mut self, challenge: &ChallengeEntry, x: f32, y: f32, width: f32, sizes: &CardSizes) {
+        let color = self.frame.text_color();
+        let baseline = y + sizes.title_font_size;
+        // Smaller text is raised to look centered beside larger text
+        let raised = |font_size: f32| baseline - (sizes.title_font_size - font_size) * 0.3;
 
-        // Use Footer widget for consistent alignment with metric overlays
-        let eu = self.european_number_format;
-        let footer = match challenge.columns {
-            ChallengeColumns::TotalPercent => {
-                // 2-column: total | 100%
-                Footer::new("100%".to_string())
-                    .with_secondary(formatting::format_compact(total_sum, eu))
-                    .with_color(font_color)
-            }
-            ChallengeColumns::TotalPerSecond => {
-                // 2-column: total | per_second
-                Footer::new(formatting::format_compact(total_per_sec as i64, eu))
-                    .with_secondary(formatting::format_compact(total_sum, eu))
-                    .with_color(font_color)
-            }
-            ChallengeColumns::PerSecondPercent => {
-                // 2-column: per_second | 100%
-                Footer::new("100%".to_string())
-                    .with_secondary(formatting::format_compact(total_per_sec as i64, eu))
-                    .with_color(font_color)
-            }
-            ChallengeColumns::TotalOnly => {
-                // Single column: just total
-                Footer::new(formatting::format_compact(total_sum, eu)).with_color(font_color)
-            }
-            ChallengeColumns::PerSecondOnly => {
-                // Single column: just per_second
-                Footer::new(formatting::format_compact(total_per_sec as i64, eu)).with_color(font_color)
-            }
-            ChallengeColumns::PercentOnly => {
-                // Single column: 100%
-                Footer::new("100%".to_string()).with_color(font_color)
-            }
-        };
+        let mut max_width = width;
+        if self.appearance.show_duration {
+            let font_size = sizes.duration_font_size;
+            let duration = format!("({})", formatting::format_duration_f32(challenge.duration_secs));
+            let (duration_width, _) = self.frame.measure_text(&duration, font_size);
+            let duration_x = x + width - duration_width;
+            self.frame
+                .draw_text_glowed(&duration, duration_x, raised(font_size), font_size, color);
+            max_width -= duration_width + 4.0 * sizes.scale;
+        }
 
-        footer.render(&mut self.frame, x, y, width, font_size);
+        let (title, font_size) = self.fit_title(&challenge.name, max_width, sizes.title_font_size);
+        self.frame
+            .draw_text_glowed(&title, x, raised(font_size), font_size, color);
+        draw_separator(&mut self.frame, x, baseline + sizes.spacing + 2.0, width, color);
+    }
 
-        y + font_size + spacing
+    /// Cut a title to `max_width`, shrinking the font down to ~70% when the
+    /// cut leaves too little of the name to read (very narrow cards)
+    fn fit_title(&mut self, title: &str, max_width: f32, font_size: f32) -> (String, f32) {
+        const MIN_CHARS: usize = 4;
+        const SHRINK_STEPS: usize = 6;
+        let max_width = max_width.max(0.0);
+        let mut size = font_size;
+        let mut fitted = self.frame.truncate_to_width(title, max_width, size, false);
+        for _ in 0..SHRINK_STEPS {
+            if fitted == title || fitted.chars().count() >= MIN_CHARS {
+                break;
+            }
+            size *= 0.95;
+            fitted = self.frame.truncate_to_width(title, max_width, size, false);
+        }
+        (fitted, size)
+    }
+}
+
+/// The best players with their rank. The local player always shows: pinned in
+/// the last row with their real rank when outside
+fn shown_players(by_player: &[PlayerContribution]) -> Vec<(usize, &PlayerContribution)> {
+    // Sorted by value, so position is rank
+    let mut ranked = (1..).zip(by_player);
+    let mut players: Vec<_> = ranked.by_ref().take(MAX_PLAYERS).collect();
+    if let Some(own) = ranked.find(|(_, p)| p.is_local)
+        && let Some(last) = players.last_mut()
+    {
+        *last = own;
+    }
+    players
+}
+
+/// Center and right column of a player's bar or the footer
+fn column_texts(
+    columns: ChallengeColumns,
+    total: i64,
+    per_second: f32,
+    percent: String,
+    eu: bool,
+) -> (Option<String>, String) {
+    let total = || formatting::format_compact(total, eu);
+    let per_second = || formatting::format_compact(per_second as i64, eu);
+    match columns {
+        ChallengeColumns::TotalPercent => (Some(total()), percent),
+        ChallengeColumns::TotalPerSecond => (Some(total()), per_second()),
+        ChallengeColumns::PerSecondPercent => (Some(per_second()), percent),
+        ChallengeColumns::TotalOnly => (None, total()),
+        ChallengeColumns::PerSecondOnly => (None, per_second()),
+        ChallengeColumns::PercentOnly => (None, percent),
     }
 }
 
 /// The challenge's bar color; a window's card is lighter so it reads apart
 /// from its total at a glance
-fn shade(challenge: &ChallengeEntry, default: Color) -> Color {
+fn challenge_color(challenge: &ChallengeEntry, default: Color) -> Color {
     let c = challenge.color.unwrap_or(default);
     if !challenge.is_occurrence {
         return c;
     }
     let lift = |v: f32| v + (1.0 - v) * 0.45;
     Color::from_rgba(lift(c.red()), lift(c.green()), lift(c.blue()), c.alpha()).unwrap_or(c)
-}
-
-/// Footer values render slightly smaller than bar text
-fn footer_font_size(font_size: f32) -> f32 {
-    font_size - 2.0
-}
-
-/// Height of one challenge card. Mirrors the render path: header (title +
-/// separator, same metrics as `Header`), one row per player, then the footer
-/// (`footer_font + spacing`, see `render_challenge_footer`).
-fn card_height(
-    players: usize,
-    header_font: f32,
-    bar_height: f32,
-    bar_spacing: f32,
-    footer_font: Option<f32>,
-    scale: f32,
-) -> f32 {
-    Header::height(header_font, bar_spacing, scale)
-        + players as f32 * (bar_height + bar_spacing)
-        + footer_font.map_or(0.0, |f| f + bar_spacing)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
