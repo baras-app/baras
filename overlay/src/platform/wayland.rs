@@ -686,6 +686,8 @@ impl WaylandState {
             qh,
             (),
         ));
+        // The buffer keeps the memory alive; an undestroyed pool leaks it in the compositor on every resize
+        pool.destroy();
     }
 
     fn copy_pixels_to_shm(&mut self) {
