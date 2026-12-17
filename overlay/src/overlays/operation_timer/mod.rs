@@ -12,7 +12,7 @@ pub use data::OperationTimerData;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::widgets::Header;
+use crate::widgets::Clock;
 use baras_types::{OperationTimerOverlayConfig, formatting};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -23,13 +23,9 @@ use baras_types::{OperationTimerOverlayConfig, formatting};
 const BASE_WIDTH: f32 = 160.0;
 const BASE_HEIGHT: f32 = 60.0;
 
-/// Base layout values (at BASE_WIDTH x BASE_HEIGHT)
-const BASE_FONT_SIZE: f32 = 16.0;
-const BASE_PADDING: f32 = 6.0;
-/// Header uses a smaller fraction of the base font so the instance name
-/// reads as a compact label above the large timer digits, not a title.
-const HEADER_FONT_RATIO: f32 = 0.60;
-const BASE_HEADER_SPACING: f32 = 2.0;
+/// Small title: the operation name is a label above the time, not a headline
+const TITLE_RATIO: f32 = 0.60;
+const TITLE_SPACING: f32 = 2.0;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Overlay Implementation
@@ -62,72 +58,20 @@ impl OperationTimerOverlay {
 
     /// Render the overlay
     pub fn render(&mut self) {
-        let padding = self.frame.scaled(BASE_PADDING);
-        let base_font_size = self.frame.scaled(BASE_FONT_SIZE);
-        let time_font_size = base_font_size * self.config.font_scale;
-        // Title is intentionally small — it's a compact label, not a headline.
-        let header_font_size = base_font_size * HEADER_FONT_RATIO;
-        let header_spacing = self.frame.scaled(BASE_HEADER_SPACING);
-        let color = self.frame.text_color();
+        let title = self.data.operation_name.as_deref().unwrap_or("Op Timer");
+        let clock = Clock {
+            title: self.config.show_title.then_some(title),
+            title_ratio: TITLE_RATIO,
+            title_spacing: TITLE_SPACING,
+            // Shown even at 0:00: the overlay is ready
+            time: &formatting::format_duration(self.data.elapsed_secs as i64),
+            font_scale: self.config.font_scale,
+        };
 
-        // Calculate content height for dynamic background
-        let content_height = self.content_height(padding, time_font_size, header_font_size, header_spacing);
-        if self.config.dynamic_background {
-            self.frame.begin_frame_with_content_height(content_height);
-        } else {
-            self.frame.begin_frame();
-        }
-
-        let mut y = padding;
-
-        // Title: operation/flashpoint name if available, otherwise "Op Timer".
-        // Truncated with "…" if too wide to fit in the overlay.
-        if self.config.show_title {
-            let raw_title = self.data.operation_name.as_deref().unwrap_or("Op Timer");
-            let content_width = self.content_width(padding);
-            let title = self
-                .frame
-                .truncate_to_width(raw_title, content_width, header_font_size, false);
-            y = Header::new(title).with_color(color).with_centered(true).render(
-                &mut self.frame,
-                padding,
-                y,
-                content_width,
-                header_font_size,
-                header_spacing,
-            );
-        }
-
-        // Formatted time value (bold, glowed for transparent bg readability)
-        // Always show the timer value, even at 0:00 (indicates overlay is ready)
-        let time_str = formatting::format_duration(self.data.elapsed_secs as i64);
-        let (text_width, _) = self.frame.measure_text_styled(&time_str, time_font_size, true, false);
-        let time_x = (self.frame.width() as f32 - text_width) / 2.0;
-        let time_y = y + time_font_size;
-        self.frame
-            .draw_text_heavy(&time_str, time_x, time_y, time_font_size, color, true);
-
+        let height = clock.height(&self.frame);
+        self.frame.begin_content(self.config.dynamic_background, 0.0, height);
+        clock.render(&mut self.frame);
         self.frame.end_frame();
-    }
-
-    /// Calculate the available content width
-    fn content_width(&self, padding: f32) -> f32 {
-        self.frame.width() as f32 - padding * 2.0
-    }
-
-    /// Calculate the total content height for dynamic background sizing
-    fn content_height(&self, padding: f32, time_font_size: f32, header_font_size: f32, header_spacing: f32) -> f32 {
-        let mut h = padding;
-
-        if self.config.show_title {
-            let scale = self.frame.scale_factor();
-            h += Header::height(header_font_size, header_spacing, scale);
-        }
-
-        // Time value row (always shown)
-        h += time_font_size;
-        h += padding;
-        h
     }
 }
 

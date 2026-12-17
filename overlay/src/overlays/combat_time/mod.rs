@@ -14,7 +14,7 @@ pub use data::CombatTimeData;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::widgets::Header;
+use crate::widgets::Clock;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout Constants
@@ -24,10 +24,8 @@ use crate::widgets::Header;
 const BASE_WIDTH: f32 = 160.0;
 const BASE_HEIGHT: f32 = 60.0;
 
-/// Base layout values (at BASE_WIDTH x BASE_HEIGHT)
-const BASE_FONT_SIZE: f32 = 16.0;
-const BASE_PADDING: f32 = 6.0;
-const BASE_HEADER_SPACING: f32 = 3.0;
+const TITLE_RATIO: f32 = 0.85;
+const TITLE_SPACING: f32 = 3.0;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Overlay Implementation
@@ -60,75 +58,25 @@ impl CombatTimeOverlay {
 
     /// Render the overlay
     pub fn render(&mut self) {
-        let padding = self.frame.scaled(BASE_PADDING);
-        let base_font_size = self.frame.scaled(BASE_FONT_SIZE);
-        let time_font_size = base_font_size * self.config.font_scale;
-        let header_font_size = base_font_size * 0.85;
-        let header_spacing = self.frame.scaled(BASE_HEADER_SPACING);
-        let color = self.frame.text_color();
-
-        // Calculate content height for dynamic background
-        let content_height = self.content_height(padding, time_font_size, header_font_size, header_spacing);
-        if self.config.dynamic_background {
-            self.frame.begin_frame_with_content_height(content_height);
-        } else {
-            self.frame.begin_frame();
-        }
-
-        // Nothing to render when cleared (combat ended)
+        // Cleared when combat ends
         if self.data.encounter_time_secs == 0 {
+            self.frame.begin_content(self.config.dynamic_background, 0.0, 0.0);
             self.frame.end_frame();
             return;
         }
 
-        let mut y = padding;
+        let clock = Clock {
+            title: self.config.show_title.then_some("Combat Time"),
+            title_ratio: TITLE_RATIO,
+            title_spacing: TITLE_SPACING,
+            time: &formatting::format_duration(self.data.encounter_time_secs as i64),
+            font_scale: self.config.font_scale,
+        };
 
-        // Optional title header with separator
-        if self.config.show_title {
-            let content_width = self.content_width(padding);
-            y = Header::new("Combat Time").with_color(color).with_centered(true).render(
-                &mut self.frame,
-                padding,
-                y,
-                content_width,
-                header_font_size,
-                header_spacing,
-            );
-        }
-
-        // Formatted time value (bold, heavy outline for transparent bg readability)
-        let time_str = formatting::format_duration(self.data.encounter_time_secs as i64);
-        let (text_width, _) = self.frame.measure_text_styled(&time_str, time_font_size, true, false);
-        let time_x = (self.frame.width() as f32 - text_width) / 2.0;
-        let time_y = y + time_font_size;
-        self.frame
-            .draw_text_heavy(&time_str, time_x, time_y, time_font_size, color, true);
-
+        let height = clock.height(&self.frame);
+        self.frame.begin_content(self.config.dynamic_background, 0.0, height);
+        clock.render(&mut self.frame);
         self.frame.end_frame();
-    }
-
-    /// Calculate the available content width
-    fn content_width(&self, padding: f32) -> f32 {
-        self.frame.width() as f32 - padding * 2.0
-    }
-
-    /// Calculate the total content height for dynamic background sizing
-    fn content_height(&self, padding: f32, time_font_size: f32, header_font_size: f32, header_spacing: f32) -> f32 {
-        if self.data.encounter_time_secs == 0 {
-            return 0.0;
-        }
-
-        let mut h = padding;
-
-        if self.config.show_title {
-            let scale = self.frame.scale_factor();
-            h += Header::height(header_font_size, header_spacing, scale);
-        }
-
-        // Time value row
-        h += time_font_size;
-        h += padding;
-        h
     }
 }
 
