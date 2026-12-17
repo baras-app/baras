@@ -201,7 +201,7 @@ impl Cell {
         let mut right = x + self.width - self.inset * 2.0;
         if let Some(secs) = enemy.stale_secs {
             let text = format!("{secs}s");
-            right -= TextLine::new(&text, font_size, colors::label_dim(), TextLook::Plain)
+            right -= TextLine::new(&text, font_size, colors::label_dim(), TextLook::Glow)
                 .with_align(Align::Right)
                 .draw_middle(frame, right, middle);
             right -= self.inset;
@@ -218,7 +218,7 @@ impl Cell {
         } else {
             frame.text_color()
         };
-        TextLine::new(&enemy.name, font_size, color, TextLook::Plain)
+        TextLine::new(&enemy.name, font_size, color, TextLook::Glow)
             .with_max_width(right - x_cursor)
             .draw_middle(frame, x_cursor, middle);
     }
@@ -231,7 +231,7 @@ impl Cell {
             None => return,
         };
         let font_size = self.name_font_size * 0.85;
-        TextLine::new(&format!("→ {target}"), font_size, color, TextLook::Plain)
+        TextLine::new(&format!("→ {target}"), font_size, color, TextLook::Glow)
             .with_bold(enemy.targeting_you)
             .with_max_width(self.width - self.inset * 2.0)
             .draw_middle(frame, x, middle);

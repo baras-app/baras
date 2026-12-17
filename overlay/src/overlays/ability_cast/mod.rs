@@ -17,7 +17,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::widgets::{IconTile, ListLayout, colors, stacked_height, tile_icon};
+use crate::widgets::{IconTile, ListLayout, TextLine, TextLook, stacked_height, tile_icon};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout Constants
@@ -144,12 +144,9 @@ impl AbilityCastOverlay {
 
         let font_size = self.font_size();
         let text_x = x + size + self.frame.scaled(BASE_ICON_GAP);
-        let baseline = middle + font_size * 0.35;
-        for (offset, color) in [(1.0, colors::text_shadow()), (0.0, self.frame.text_color())] {
-            let (x, y) = (text_x + offset, baseline + offset);
-            self.frame
-                .draw_text_styled(&entry.name, x, y, font_size, color, true, false);
-        }
+        TextLine::new(&entry.name, font_size, self.frame.text_color(), TextLook::Heavy)
+            .with_bold(true)
+            .draw_middle(&mut self.frame, text_x, middle);
     }
 }
 
