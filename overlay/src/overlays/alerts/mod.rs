@@ -175,8 +175,7 @@ impl Overlay for AlertsOverlay {
     fn update_data(&mut self, data: OverlayData) -> bool {
         if let OverlayData::Alerts(alerts_data) = data {
             if alerts_data.entries.is_empty() {
-                // No new alerts, but may need to render for fade updates
-                !self.entries.is_empty()
+                false
             } else {
                 self.add_alerts(alerts_data.entries);
                 true
@@ -204,8 +203,11 @@ impl Overlay for AlertsOverlay {
         &mut self.frame
     }
 
-    /// Alerts need continuous render while fading
+    /// While fading or counting down; an alert at full opacity stays as it is
     fn needs_render(&self) -> bool {
-        !self.entries.is_empty()
+        let fade = self.config.fade_duration;
+        self.entries
+            .iter()
+            .any(|e| e.remaining_secs.is_some() || e.opacity(fade) < 1.0)
     }
 }

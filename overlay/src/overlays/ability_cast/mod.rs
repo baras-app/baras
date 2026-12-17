@@ -84,14 +84,14 @@ impl AbilityCastOverlay {
         self.truncate();
     }
 
+    /// Entries are newest first, so the last one expires first
+    fn has_expired(&self) -> bool {
+        let oldest = self.entries.back();
+        oldest.is_some_and(|e| e.cast_at.elapsed().as_secs_f32() >= self.config.prune_secs)
+    }
+
     fn prune_expired(&mut self) {
-        let prune = self.config.prune_secs;
-        // Newest first, so expired entries are always at the back
-        while self
-            .entries
-            .back()
-            .is_some_and(|e| e.cast_at.elapsed().as_secs_f32() >= prune)
-        {
+        while self.has_expired() {
             self.entries.pop_back();
         }
     }
@@ -180,8 +180,7 @@ impl Overlay for AbilityCastOverlay {
         &mut self.frame
     }
 
-    /// Keep ticking while entries exist so pruning happens on time
     fn needs_render(&self) -> bool {
-        !self.entries.is_empty()
+        self.has_expired()
     }
 }
