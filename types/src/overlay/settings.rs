@@ -4,10 +4,10 @@ use crate::appearance::{MAX_BAR_GAP, default_bar_gap, default_bar_radius, unmigr
 use crate::serde_defaults::{default_scaling_factor, default_true};
 use crate::{
     AbilityCastOverlayConfig, AlertsOverlayConfig, BossHealthConfig, BossPriorityOverlayConfig, ChallengeOverlayConfig,
-    ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsAConfig,
-    EffectsBConfig, EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides,
-    NotesOverlayConfig, OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig,
-    PersonalOverlayConfig, ProfileMatch, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
+    ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsConfig,
+    EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides, NotesOverlayConfig,
+    OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig, PersonalOverlayConfig, ProfileMatch,
+    PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -128,11 +128,11 @@ pub struct OverlaySettings {
     #[serde(default)]
     pub alerts_overlay: AlertsOverlayConfig,
     #[serde(default, alias = "personal_buffs")]
-    pub effects_a: EffectsAConfig,
+    pub effects_a: EffectsConfig,
     #[serde(default, alias = "personal_debuffs")]
-    pub effects_b: EffectsBConfig,
+    pub effects_b: EffectsConfig,
     #[serde(default)]
-    pub effects_c: EffectsAConfig,
+    pub effects_c: EffectsConfig,
     #[serde(default)]
     pub cooldown_tracker: CooldownTrackerConfig,
     #[serde(default)]
@@ -252,9 +252,9 @@ impl Default for OverlaySettings {
             effects_overlay: TimerOverlayConfig::default(),
             challenge_overlay: ChallengeOverlayConfig::default(),
             alerts_overlay: AlertsOverlayConfig::default(),
-            effects_a: EffectsAConfig::default(),
-            effects_b: EffectsBConfig::default(),
-            effects_c: EffectsAConfig::default(),
+            effects_a: EffectsConfig::default(),
+            effects_b: EffectsConfig::default(),
+            effects_c: EffectsConfig::default(),
             cooldown_tracker: CooldownTrackerConfig::default(),
             cooldown_tracker_b: CooldownTrackerConfig::default(),
             dot_tracker: DotTrackerConfig::default(),

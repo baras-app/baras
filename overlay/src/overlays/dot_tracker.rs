@@ -4,6 +4,7 @@
 //! Each row shows the target name followed by DOT icons with countdowns.
 //! Supports tracking multiple targets (6-8).
 
+use baras_types::DotTrackerConfig;
 use std::sync::Arc;
 
 use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
@@ -68,56 +69,6 @@ pub struct DotTarget {
 #[derive(Debug, Clone, Default)]
 pub struct DotTrackerData {
     pub targets: Vec<DotTarget>,
-}
-
-/// Configuration for DOT tracker overlay
-#[derive(Debug, Clone)]
-pub struct DotTrackerConfig {
-    pub max_targets: u8,
-    pub icon_size: u8,
-    pub show_effect_names: bool,
-    pub show_source_name: bool,
-    /// Show header title above overlay
-    pub show_header: bool,
-    /// Show countdown timers on icons
-    pub show_countdown: bool,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    pub font_scale: f32,
-    /// When true, background shrinks to fit content instead of filling the window
-    pub dynamic_background: bool,
-    /// When true, target rows stack from the bottom of the overlay window
-    pub stack_from_bottom: bool,
-    /// Flush DOT icons against the right edge of the window (icon layout only)
-    pub right_align_icons: bool,
-    /// Render DOTs as stacked progress bars grouped under target names
-    pub layout_bar: bool,
-    /// When true (and in bar layout), draw an outline around each entry
-    pub show_border: bool,
-    /// Color of the per-entry border outline (bar layout only)
-    pub border_color: [u8; 4],
-    /// Fade each bar's fill from its color (left) to a darkened version (right).
-    pub bar_gradient: bool,
-}
-
-impl Default for DotTrackerConfig {
-    fn default() -> Self {
-        Self {
-            max_targets: 6,
-            icon_size: 20,
-            show_effect_names: false,
-            show_source_name: false,
-            show_header: false,
-            show_countdown: true,
-            font_scale: 1.0,
-            dynamic_background: true,
-            stack_from_bottom: false,
-            right_align_icons: false,
-            layout_bar: false,
-            show_border: true,
-            border_color: [128, 128, 128, 255],
-            bar_gradient: false,
-        }
-    }
 }
 
 /// Base dimensions

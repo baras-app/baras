@@ -12,10 +12,10 @@ use std::time::{Duration, Instant};
 use baras_core::context::{OverlayAppearanceConfig, TimerOverlayConfig};
 use baras_overlay::{
     BossPriorityAbility, BossPriorityData, BossPriorityOverlay, BossPriorityRow, InteractionMode, MetricEntry,
-    MetricOverlay, Overlay, OverlayConfig, PlayerRole, RaidEffect, RaidFrame, RaidGridLayout, RaidOverlay,
-    RaidOverlayConfig, TimerData, TimerEntry, TimerOverlay, colors,
+    MetricOverlay, Overlay, OverlayConfig, PlayerRole, RaidEffect, RaidFrame, RaidOverlay, TimerData, TimerEntry,
+    TimerOverlay, colors,
 };
-use baras_types::ClassIconMode;
+use baras_types::{ClassIconMode, RaidOverlaySettings};
 
 fn window(namespace: &str, width: u32, height: u32) -> OverlayConfig {
     OverlayConfig {
@@ -167,8 +167,7 @@ fn raid() -> Result<(), baras_overlay::PlatformError> {
         .collect();
     frames.push(RaidFrame::empty(7));
 
-    let layout = RaidGridLayout { columns: 2, rows: 4 };
-    let mut overlay = RaidOverlay::new(window("baras-raid", 220, 200), layout, RaidOverlayConfig::default())?;
+    let mut overlay = RaidOverlay::new(window("baras-raid", 220, 200), RaidOverlaySettings::default())?;
     overlay.set_frames(frames);
     overlay.set_interaction_mode(InteractionMode::Move);
     run(overlay, 60, |_, _| {});

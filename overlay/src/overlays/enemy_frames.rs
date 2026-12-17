@@ -7,7 +7,7 @@
 //! Extensibility: `EnemyFrame` carries a `guarded` flag (blue accent) and is
 //! the intended home for future per-frame highlights (debuff tracking, etc.).
 
-use baras_types::{ClassColorConfig, formatting};
+use baras_types::{ClassColorConfig, EnemyFramesConfig, formatting};
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
@@ -17,29 +17,8 @@ use crate::widgets::ProgressBar;
 use crate::widgets::colors;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Configuration & Data
+// Data
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Runtime configuration for the enemy frames overlay
-#[derive(Debug, Clone)]
-pub struct EnemyFramesConfig {
-    /// Show each enemy's current target inside the frame
-    pub show_target: bool,
-    /// Font/element scale multiplier (0.5 - 2.0)
-    pub scale: f32,
-    /// Per-archetype bar colors (shared with metric overlays)
-    pub class_colors: ClassColorConfig,
-}
-
-impl Default for EnemyFramesConfig {
-    fn default() -> Self {
-        Self {
-            show_target: true,
-            scale: 1.0,
-            class_colors: ClassColorConfig::default(),
-        }
-    }
-}
 
 /// One enemy player's frame state
 #[derive(Debug, Clone, PartialEq)]
@@ -87,25 +66,27 @@ const BASE_GAP: f32 = 3.0;
 pub struct EnemyFramesOverlay {
     frame: OverlayFrame,
     config: EnemyFramesConfig,
+    class_colors: ClassColorConfig,
     data: EnemyFramesData,
     european_number_format: bool,
 }
 
 impl EnemyFramesOverlay {
-    pub fn new(window_config: OverlayConfig, config: EnemyFramesConfig) -> Result<Self, PlatformError> {
+    pub fn new(
+        window_config: OverlayConfig,
+        config: EnemyFramesConfig,
+        class_colors: ClassColorConfig,
+    ) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Enemy Frames");
 
         Ok(Self {
             frame,
             config,
+            class_colors,
             data: EnemyFramesData::default(),
             european_number_format: false,
         })
-    }
-
-    pub fn set_config(&mut self, config: EnemyFramesConfig) {
-        self.config = config;
     }
 
     pub fn render(&mut self) {
@@ -142,14 +123,19 @@ impl EnemyFramesOverlay {
         let cell_h = ((height - padding * 2.0 - (GRID_ROWS - 1) as f32 * gap) / GRID_ROWS as f32).max(20.0);
 
         // Split borrows: frames may borrow self.data, cells draw via self.frame
-        let (frame, config, eu) = (&mut self.frame, &self.config, self.european_number_format);
+        let (frame, config, class_colors, eu) = (
+            &mut self.frame,
+            &self.config,
+            &self.class_colors,
+            self.european_number_format,
+        );
         for (i, ef) in frames.iter().enumerate() {
             // Column-major fill: slots 0-3 down the first column, 4-7 the second
             let col = i / GRID_ROWS;
             let row = i % GRID_ROWS;
             let x = padding + col as f32 * (cell_w + gap);
             let y = padding + row as f32 * (cell_h + gap);
-            render_cell(frame, config, eu, ef, x, y, cell_w, cell_h);
+            render_cell(frame, config, class_colors, eu, ef, x, y, cell_w, cell_h);
         }
 
         self.frame.end_frame();
@@ -160,6 +146,7 @@ impl EnemyFramesOverlay {
 fn render_cell(
     frame: &mut OverlayFrame,
     config: &EnemyFramesConfig,
+    class_colors: &ClassColorConfig,
     european_number_format: bool,
     ef: &EnemyFrame,
     x: f32,
@@ -251,7 +238,7 @@ fn render_cell(
     let fill_color = ef
         .class_name
         .as_deref()
-        .and_then(|n| config.class_colors.for_class_name(n))
+        .and_then(|n| class_colors.for_class_name(n))
         .map(color_from_rgba)
         .unwrap_or_else(colors::enemy_unknown_class);
 
@@ -335,8 +322,9 @@ impl Overlay for EnemyFramesOverlay {
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
-        if let OverlayConfigUpdate::EnemyFrames(cfg, european) = config {
-            self.set_config(cfg);
+        if let OverlayConfigUpdate::EnemyFrames(cfg, class_colors, european) = config {
+            self.config = cfg;
+            self.class_colors = class_colors;
             self.european_number_format = european;
         }
     }

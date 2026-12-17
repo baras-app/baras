@@ -32,29 +32,23 @@ mod samples;
 mod timer_blocks;
 mod timers;
 
-pub use ability_cast::{AbilityCastConfig, AbilityCastData, AbilityCastEntry, AbilityCastOverlay};
+pub use ability_cast::{AbilityCastData, AbilityCastEntry, AbilityCastOverlay};
 pub use alerts::{AlertEntry, AlertsData, AlertsOverlay};
 pub use boss_health::{BossEffectIcon, BossHealthData, BossHealthOverlay};
 pub use boss_priority::{BossPriorityAbility, BossPriorityData, BossPriorityOverlay, BossPriorityRow};
 pub use challenges::{ChallengeData, ChallengeEntry, ChallengeOverlay, PlayerContribution};
-pub use combat_time::{CombatTimeConfig, CombatTimeData, CombatTimeOverlay};
-pub use cooldowns::{CooldownConfig, CooldownData, CooldownEntry, CooldownOverlay};
-pub use dot_tracker::{DotEntry, DotTarget, DotTrackerConfig, DotTrackerData, DotTrackerOverlay};
-pub use effects_ab::{EffectABEntry, EffectsABConfig, EffectsABData, EffectsABOverlay, EffectsLayout};
-pub use enemy_frames::{EnemyFrame, EnemyFramesConfig, EnemyFramesData, EnemyFramesOverlay};
+pub use combat_time::{CombatTimeData, CombatTimeOverlay};
+pub use cooldowns::{CooldownData, CooldownEntry, CooldownOverlay};
+pub use dot_tracker::{DotEntry, DotTarget, DotTrackerData, DotTrackerOverlay};
+pub use effects_ab::{EffectABEntry, EffectsABData, EffectsABOverlay};
+pub use enemy_frames::{EnemyFrame, EnemyFramesData, EnemyFramesOverlay};
 pub use metric::{MetricData, MetricEntry, MetricOverlay};
-pub use notes::{NotesConfig, NotesData, NotesOverlay};
-pub use operation_timer::{OperationTimerConfig, OperationTimerData, OperationTimerOverlay};
+pub use notes::{NotesData, NotesOverlay};
+pub use operation_timer::{OperationTimerData, OperationTimerOverlay};
 pub use personal::{PersonalOverlay, PersonalStats};
 pub use pvp_scorecard::{PvpScorecardData, PvpScorecardOverlay};
 pub use raid::{
     // Effect config bounds (for UI sliders, validation, etc.)
-    EFFECT_OFFSET_DEFAULT,
-    EFFECT_OFFSET_MAX,
-    EFFECT_OFFSET_MIN,
-    EFFECT_SIZE_DEFAULT,
-    EFFECT_SIZE_MAX,
-    EFFECT_SIZE_MIN,
     InteractionMode,
     PlayerRole,
     RaidEffect,
@@ -62,7 +56,6 @@ pub use raid::{
     RaidFrameData,
     RaidGridLayout,
     RaidOverlay,
-    RaidOverlayConfig,
     SwapState,
     raid_slot_rects,
 };
@@ -99,7 +92,11 @@ use baras_core::context::{
     AlertsOverlayConfig, BossHealthConfig, ChallengeOverlayConfig, OverlayAppearanceConfig, PersonalOverlayConfig,
     TimerOverlayConfig,
 };
-use baras_types::{ClassColorConfig, ClassIconMode, MetricOptions};
+use baras_types::{
+    AbilityCastOverlayConfig, ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig,
+    DotTrackerConfig, EffectsConfig, EnemyFramesConfig, MetricOptions, NotesOverlayConfig, OperationTimerOverlayConfig,
+    RaidOverlaySettings,
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data Types
@@ -174,8 +171,8 @@ pub enum OverlayConfigUpdate {
     ),
     /// Config for personal overlay (+ european)
     Personal(PersonalOverlayConfig, bool),
-    /// Config for raid overlay (+ grid, european, resize the window for a grid change)
-    Raid(RaidOverlayConfig, RaidGridLayout, bool, bool),
+    /// Config for raid overlay (+ european, resize the window for a grid change)
+    Raid(RaidOverlaySettings, bool, bool),
     /// Config for boss health overlay (+ european)
     BossHealth(BossHealthConfig, bool),
     /// Config for timer A overlay (+ european)
@@ -194,27 +191,27 @@ pub enum OverlayConfigUpdate {
     /// Config for alerts overlay (+ european)
     Alerts(AlertsOverlayConfig, bool),
     /// Config for Effects A overlay (+ european)
-    EffectsA(EffectsABConfig, bool),
+    EffectsA(EffectsConfig, bool),
     /// Config for Effects B overlay (+ european)
-    EffectsB(EffectsABConfig, bool),
+    EffectsB(EffectsConfig, bool),
     /// Config for Effects C overlay (+ european)
-    EffectsC(EffectsABConfig, bool),
+    EffectsC(EffectsConfig, bool),
     /// Config for cooldown overlay (+ european)
-    Cooldowns(CooldownConfig, bool),
+    Cooldowns(CooldownTrackerConfig, bool),
     /// Config for cooldown B overlay (+ european)
-    CooldownsB(CooldownConfig, bool),
+    CooldownsB(CooldownTrackerConfig, bool),
     /// Config for DOT tracker overlay (+ european)
     DotTracker(DotTrackerConfig, bool),
     /// Config for notes overlay (+ european)
-    Notes(NotesConfig, bool),
+    Notes(NotesOverlayConfig, bool),
     /// Config for combat time overlay (+ european)
-    CombatTime(CombatTimeConfig, bool),
+    CombatTime(CombatTimeOverlayConfig, bool),
     /// Config for operation timer overlay
-    OperationTimer(OperationTimerConfig),
-    /// Config for enemy frames overlay (+ european)
-    EnemyFrames(EnemyFramesConfig, bool),
+    OperationTimer(OperationTimerOverlayConfig),
+    /// Config for enemy frames overlay (+ class colors, european)
+    EnemyFrames(EnemyFramesConfig, ClassColorConfig, bool),
     /// Config for ability cast overlay
-    AbilityCast(AbilityCastConfig),
+    AbilityCast(AbilityCastOverlayConfig),
     /// Config for the boss priority overlay
     BossPriority(baras_types::BossPriorityOverlayConfig),
     /// Config for PvP scorecard overlay (+ european)

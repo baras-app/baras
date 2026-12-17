@@ -9,31 +9,11 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::widgets::Header;
+use baras_types::OperationTimerOverlayConfig;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Configuration & Data
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Runtime configuration for the operation timer overlay
-#[derive(Debug, Clone)]
-pub struct OperationTimerConfig {
-    /// Whether to show the title (operation name or "Op Timer") and separator
-    pub show_title: bool,
-    /// Font scale multiplier (0.3 - 3.0) — applies to the time digits only
-    pub font_scale: f32,
-    /// When true, background shrinks to fit content
-    pub dynamic_background: bool,
-}
-
-impl Default for OperationTimerConfig {
-    fn default() -> Self {
-        Self {
-            show_title: true,
-            font_scale: 1.0,
-            dynamic_background: false,
-        }
-    }
-}
 
 /// Data sent from the service layer to the operation timer overlay
 #[derive(Debug, Clone, Default)]
@@ -91,13 +71,13 @@ const BASE_HEADER_SPACING: f32 = 2.0;
 /// Persistent operation timer overlay
 pub struct OperationTimerOverlay {
     frame: OverlayFrame,
-    config: OperationTimerConfig,
+    config: OperationTimerOverlayConfig,
     data: OperationTimerData,
 }
 
 impl OperationTimerOverlay {
     /// Create a new operation timer overlay
-    pub fn new(window_config: OverlayConfig, config: OperationTimerConfig) -> Result<Self, PlatformError> {
+    pub fn new(window_config: OverlayConfig, config: OperationTimerOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Op Timer");
 
@@ -109,7 +89,7 @@ impl OperationTimerOverlay {
     }
 
     /// Update the overlay configuration
-    pub fn set_config(&mut self, config: OperationTimerConfig) {
+    pub fn set_config(&mut self, config: OperationTimerOverlayConfig) {
         self.config = config;
     }
 

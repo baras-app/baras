@@ -4,6 +4,7 @@
 //! Supports an optional title with separator, glow-rendered text for
 //! transparent background readability, and clears immediately on combat end.
 
+use baras_types::CombatTimeOverlayConfig;
 use baras_types::formatting;
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
@@ -14,30 +15,6 @@ use crate::widgets::Header;
 // ─────────────────────────────────────────────────────────────────────────────
 // Configuration & Data
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Runtime configuration for the combat time overlay
-#[derive(Debug, Clone)]
-pub struct CombatTimeConfig {
-    /// Whether to show the "Combat Time" title and separator
-    pub show_title: bool,
-    /// Font scale multiplier (0.3 - 3.0) — applies to the time digits only
-    pub font_scale: f32,
-    /// When true, background shrinks to fit content
-    pub dynamic_background: bool,
-    /// When true, overlay clears when combat ends; otherwise keeps last time
-    pub clear_after_combat: bool,
-}
-
-impl Default for CombatTimeConfig {
-    fn default() -> Self {
-        Self {
-            show_title: true,
-            font_scale: 1.0,
-            dynamic_background: false,
-            clear_after_combat: true,
-        }
-    }
-}
 
 /// Data sent from the service layer to the combat time overlay
 #[derive(Debug, Clone, Default)]
@@ -66,14 +43,14 @@ const BASE_HEADER_SPACING: f32 = 3.0;
 /// Standalone combat time overlay
 pub struct CombatTimeOverlay {
     frame: OverlayFrame,
-    config: CombatTimeConfig,
+    config: CombatTimeOverlayConfig,
     data: CombatTimeData,
     european_number_format: bool,
 }
 
 impl CombatTimeOverlay {
     /// Create a new combat time overlay
-    pub fn new(window_config: OverlayConfig, config: CombatTimeConfig) -> Result<Self, PlatformError> {
+    pub fn new(window_config: OverlayConfig, config: CombatTimeOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Combat Time");
 
@@ -86,7 +63,7 @@ impl CombatTimeOverlay {
     }
 
     /// Update the overlay configuration
-    pub fn set_config(&mut self, config: CombatTimeConfig) {
+    pub fn set_config(&mut self, config: CombatTimeOverlayConfig) {
         self.config = config;
     }
 

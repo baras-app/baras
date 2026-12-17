@@ -51,7 +51,6 @@ pub use frame::OverlayFrame;
 pub use manager::OverlayWindow;
 pub use overlays::{
     // Ability cast overlay
-    AbilityCastConfig,
     AbilityCastData,
     AbilityCastEntry,
     AbilityCastOverlay,
@@ -69,35 +68,22 @@ pub use overlays::{
     ChallengeEntry,
     ChallengeOverlay,
     // Combat time overlay
-    CombatTimeConfig,
     CombatTimeData,
     CombatTimeOverlay,
     // Cooldowns overlay
-    CooldownConfig,
     CooldownData,
     CooldownEntry,
     CooldownOverlay,
     // DOT tracker overlay
     DotEntry,
     DotTarget,
-    DotTrackerConfig,
     DotTrackerData,
     DotTrackerOverlay,
-    // Effect config bounds
-    EFFECT_OFFSET_DEFAULT,
-    EFFECT_OFFSET_MAX,
-    EFFECT_OFFSET_MIN,
-    EFFECT_SIZE_DEFAULT,
-    EFFECT_SIZE_MAX,
-    EFFECT_SIZE_MIN,
     // Effects A/B overlay (consolidated personal effects)
     EffectABEntry,
-    EffectsABConfig,
     EffectsABData,
     EffectsABOverlay,
-    EffectsLayout,
     EnemyFrame,
-    EnemyFramesConfig,
     EnemyFramesData,
     EnemyFramesOverlay,
     InteractionMode,
@@ -105,11 +91,9 @@ pub use overlays::{
     MetricEntry,
     MetricOverlay,
     // Notes overlay
-    NotesConfig,
     NotesData,
     NotesOverlay,
     // Operation timer overlay
-    OperationTimerConfig,
     OperationTimerData,
     OperationTimerOverlay,
     Overlay,
@@ -128,7 +112,6 @@ pub use overlays::{
     RaidFrameData,
     RaidGridLayout,
     RaidOverlay,
-    RaidOverlayConfig,
     RaidRegistryAction,
     SwapState,
     TimerData,

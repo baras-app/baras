@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 
 use crate::components::Slider;
-use crate::types::{EffectsAConfig, OverlaySettings};
+use crate::types::{EffectsConfig, OverlaySettings};
 
 use super::draft::SettingsDraft;
 use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section};
@@ -17,7 +17,7 @@ pub enum EffectsGroup {
 }
 
 impl EffectsGroup {
-    fn config(self, s: &OverlaySettings) -> &EffectsAConfig {
+    fn config(self, s: &OverlaySettings) -> &EffectsConfig {
         match self {
             Self::A => &s.effects_a,
             Self::B => &s.effects_b,
@@ -25,7 +25,7 @@ impl EffectsGroup {
         }
     }
 
-    fn config_mut(self, s: &mut OverlaySettings) -> &mut EffectsAConfig {
+    fn config_mut(self, s: &mut OverlaySettings) -> &mut EffectsConfig {
         match self {
             Self::A => &mut s.effects_a,
             Self::B => &mut s.effects_b,
@@ -38,7 +38,7 @@ impl EffectsGroup {
 pub fn EffectsTab(draft: SettingsDraft, group: EffectsGroup, actions: Element) -> Element {
     let current_settings = draft.current();
     let cfg = group.config(&current_settings).clone();
-    let set = move |f: fn(&mut EffectsAConfig, bool)| move |v: bool| draft.edit(|s| f(group.config_mut(s), v));
+    let set = move |f: fn(&mut EffectsConfig, bool)| move |v: bool| draft.edit(|s| f(group.config_mut(s), v));
 
     rsx! {
         div { class: "settings-section",
@@ -91,7 +91,7 @@ pub fn EffectsTab(draft: SettingsDraft, group: EffectsGroup, actions: Element) -
             }
             ResetRow {
                 on_reset: move |_| draft.edit(|s| {
-                    *group.config_mut(s) = EffectsAConfig::default();
+                    *group.config_mut(s) = EffectsConfig::default();
                 }),
                 actions,
             }

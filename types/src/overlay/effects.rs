@@ -9,9 +9,9 @@ use serde::{Deserialize, Serialize};
 // Effects A/B Overlay Config (consolidated personal effects)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Configuration for Effects A overlay
+/// Configuration for the Effects A, B and C overlays
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct EffectsAConfig {
+pub struct EffectsConfig {
     /// Icon size in pixels
     #[serde(default = "default_icon_size")]
     pub icon_size: u8,
@@ -57,6 +57,29 @@ pub struct EffectsAConfig {
     pub bar_gradient: bool,
 }
 
+/// Layout direction for effects display
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EffectsLayout {
+    /// Horizontal row of icons
+    Horizontal,
+    /// Vertical column of icons with text
+    Vertical,
+    /// Vertically stacked progress bars (timer-style)
+    Bar,
+}
+
+impl EffectsConfig {
+    pub fn layout(&self) -> EffectsLayout {
+        if self.layout_bar {
+            EffectsLayout::Bar
+        } else if self.layout_vertical {
+            EffectsLayout::Vertical
+        } else {
+            EffectsLayout::Horizontal
+        }
+    }
+}
+
 fn default_icon_size() -> u8 {
     32
 }
@@ -64,7 +87,7 @@ fn default_max_buffs() -> u8 {
     8
 }
 
-impl Default for EffectsAConfig {
+impl Default for EffectsConfig {
     fn default() -> Self {
         Self {
             icon_size: 32,
@@ -84,13 +107,6 @@ impl Default for EffectsAConfig {
         }
     }
 }
-
-/// Effects B/C overlays share the Effects A config shape
-pub type EffectsBConfig = EffectsAConfig;
-
-// Legacy aliases for backwards compatibility
-pub type PersonalBuffsConfig = EffectsAConfig;
-pub type PersonalDebuffsConfig = EffectsBConfig;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Cooldown Tracker Overlay Config

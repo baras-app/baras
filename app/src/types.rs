@@ -32,7 +32,7 @@ pub use baras_types::{
     EffectScope,
     EffectSelector,
     EffectStackConfig,
-    EffectsAConfig,
+    EffectsConfig,
     EnemyViewsState,
     EntityFilter,
     EntitySelector,

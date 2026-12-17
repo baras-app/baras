@@ -3,6 +3,7 @@
 //! Displays a grid of player frames showing health, effects, and role icons.
 //! Supports click-to-swap rearrangement of frames.
 
+use baras_types::RaidOverlaySettings;
 use std::time::Instant;
 use tiny_skia::Color;
 
@@ -340,7 +341,7 @@ pub struct RaidGridLayout {
 
 impl RaidGridLayout {
     /// Create a layout from config-defined columns/rows
-    pub fn from_config(settings: &baras_core::context::RaidOverlaySettings) -> Self {
+    pub fn from_config(settings: &RaidOverlaySettings) -> Self {
         Self {
             columns: settings.grid_columns.clamp(1, 6),
             rows: settings.grid_rows.clamp(1, 24),
@@ -360,113 +361,18 @@ impl Default for RaidGridLayout {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Raid Overlay Config
+// Setting Limits
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Effect size bounds (in pixels before scaling)
-pub const EFFECT_SIZE_MIN: f32 = 8.0;
-pub const EFFECT_SIZE_MAX: f32 = 36.0;
-pub const EFFECT_SIZE_DEFAULT: f32 = 24.0;
+const EFFECT_SIZE_MIN: f32 = 8.0;
+const EFFECT_SIZE_MAX: f32 = 36.0;
 
-/// Effect vertical offset bounds (relative to frame top)
-/// Negative = above frame, Positive = further into frame
-pub const EFFECT_OFFSET_MIN: f32 = -20.0;
-pub const EFFECT_OFFSET_MAX: f32 = 30.0;
-pub const EFFECT_OFFSET_DEFAULT: f32 = 3.0;
+/// Effect offset bounds, from the frame's top left corner: negative = outside the frame
+const EFFECT_OFFSET_MIN: f32 = -20.0;
+const EFFECT_OFFSET_MAX: f32 = 30.0;
 
-/// Configuration for the raid overlay appearance
-#[derive(Debug, Clone)]
-pub struct RaidOverlayConfig {
-    /// Show role icons (tank shield, healer cross)
-    pub show_role_icons: bool,
-    /// Show class icons (white silhouette of the player's class)
-    pub show_class_icons: bool,
-    /// Maximum effects to display per frame
-    pub max_effects_per_frame: u8,
-    /// Frame background color (only visible in move mode)
-    pub frame_bg_color: [u8; 4],
-    /// Selected frame highlight color (rearrange mode)
-    pub selection_color: [u8; 4],
-
-    // ─── Effect Display Settings ───────────────────────────────────────────
-    /// Size of effect squares in pixels (before scaling)
-    /// Clamped to [EFFECT_SIZE_MIN, EFFECT_SIZE_MAX]
-    pub effect_size: f32,
-    /// Vertical offset of effects from frame top
-    /// Negative = above frame, Positive = into frame
-    /// Clamped to [EFFECT_OFFSET_MIN, EFFECT_OFFSET_MAX]
-    pub effect_vertical_offset: f32,
-    /// Horizontal offset of effects from frame left edge
-    /// Negative = left of frame, Positive = into frame
-    /// Clamped to [EFFECT_OFFSET_MIN, EFFECT_OFFSET_MAX]
-    pub effect_horizontal_offset: f32,
-    /// Opacity of the effect fill (0-255)
-    /// Lower values useful when icons are displayed as background
-    pub effect_fill_opacity: u8,
-    /// Whether to render effect icons (true) or colored squares (false)
-    pub show_effect_icons: bool,
-    /// Outline colored effect squares with the effect's own color
-    pub effect_colored_borders: bool,
-    /// Spacing between raid frames in the grid (before scaling)
-    /// Clamped to [0.0, 20.0]
-    pub frame_spacing: f32,
-}
-
-impl Default for RaidOverlayConfig {
-    fn default() -> Self {
-        Self {
-            show_role_icons: true,
-            show_class_icons: false,
-            max_effects_per_frame: 4,
-            frame_bg_color: [40, 40, 40, 200],
-            selection_color: [80, 120, 180, 220],
-            effect_size: EFFECT_SIZE_DEFAULT,
-            effect_vertical_offset: EFFECT_OFFSET_DEFAULT,
-            effect_horizontal_offset: EFFECT_OFFSET_DEFAULT,
-            effect_fill_opacity: 255, // Fully opaque when no icons
-            show_effect_icons: false,
-            effect_colored_borders: false,
-            frame_spacing: BASE_GAP,
-        }
-    }
-}
-
-impl RaidOverlayConfig {
-    /// Get the clamped effect size
-    pub fn effect_size(&self) -> f32 {
-        self.effect_size.clamp(EFFECT_SIZE_MIN, EFFECT_SIZE_MAX)
-    }
-
-    /// Get the clamped effect vertical offset
-    pub fn effect_vertical_offset(&self) -> f32 {
-        self.effect_vertical_offset.clamp(EFFECT_OFFSET_MIN, EFFECT_OFFSET_MAX)
-    }
-
-    /// Get the clamped effect horizontal offset
-    pub fn effect_horizontal_offset(&self) -> f32 {
-        self.effect_horizontal_offset
-            .clamp(EFFECT_OFFSET_MIN, EFFECT_OFFSET_MAX)
-    }
-}
-
-impl From<baras_core::context::RaidOverlaySettings> for RaidOverlayConfig {
-    fn from(settings: baras_core::context::RaidOverlaySettings) -> Self {
-        Self {
-            show_role_icons: settings.show_role_icons,
-            show_class_icons: settings.show_class_icons,
-            max_effects_per_frame: settings.max_effects_per_frame,
-            frame_bg_color: settings.frame_bg_color,
-            selection_color: [80, 120, 180, 220], // Keep hardcoded for now
-            effect_size: settings.effect_size,
-            effect_vertical_offset: settings.effect_vertical_offset,
-            effect_horizontal_offset: settings.effect_horizontal_offset,
-            effect_fill_opacity: settings.effect_fill_opacity,
-            show_effect_icons: settings.show_effect_icons,
-            effect_colored_borders: settings.effect_colored_borders,
-            frame_spacing: settings.frame_spacing.clamp(0.0, 75.0),
-        }
-    }
-}
+const FRAME_SPACING_MAX: f32 = 75.0;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Raid Frame Data (for OverlayData enum)
@@ -485,7 +391,6 @@ pub struct RaidFrameData {
 /// Base dimensions for scaling calculations
 const BASE_WIDTH: f32 = 220.0;
 const BASE_HEIGHT: f32 = 180.0;
-const BASE_GAP: f32 = 4.0;
 const BASE_PADDING: f32 = 8.0;
 const DETECT_BUTTON_EDGE_OVERLAP: f32 = 2.0;
 const DETECT_BUTTON_HIT_PADDING: f32 = 5.0;
@@ -574,7 +479,7 @@ pub struct RaidOverlay {
     /// Current swap selection state
     swap_state: SwapState,
     /// Appearance configuration
-    config: RaidOverlayConfig,
+    config: RaidOverlaySettings,
     /// Number of players not tracked due to full slots
     overflow_count: u8,
     /// Dirty flag - when true, the overlay needs to be re-rendered
@@ -596,11 +501,8 @@ pub struct RaidOverlay {
 
 impl RaidOverlay {
     /// Create a new raid overlay
-    pub fn new(
-        window_config: OverlayConfig,
-        layout: RaidGridLayout,
-        config: RaidOverlayConfig,
-    ) -> Result<Self, PlatformError> {
+    pub fn new(window_config: OverlayConfig, config: RaidOverlaySettings) -> Result<Self, PlatformError> {
+        let layout = RaidGridLayout::from_config(&config);
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Raid Frames");
 
@@ -647,12 +549,32 @@ impl RaidOverlay {
         self.geometry().gap
     }
 
+    fn frame_spacing(&self) -> f32 {
+        self.config.frame_spacing.clamp(0.0, FRAME_SPACING_MAX)
+    }
+
+    fn effect_size(&self) -> f32 {
+        self.config.effect_size.clamp(EFFECT_SIZE_MIN, EFFECT_SIZE_MAX)
+    }
+
+    fn effect_vertical_offset(&self) -> f32 {
+        self.config
+            .effect_vertical_offset
+            .clamp(EFFECT_OFFSET_MIN, EFFECT_OFFSET_MAX)
+    }
+
+    fn effect_horizontal_offset(&self) -> f32 {
+        self.config
+            .effect_horizontal_offset
+            .clamp(EFFECT_OFFSET_MIN, EFFECT_OFFSET_MAX)
+    }
+
     fn geometry(&self) -> RaidSlotGeometry {
         raid_slot_geometry(
             self.frame.width(),
             self.frame.height(),
             self.layout,
-            self.config.frame_spacing,
+            self.frame_spacing(),
         )
     }
 
@@ -839,7 +761,7 @@ impl RaidOverlay {
                 self.frame.height(),
                 self.layout,
                 layout,
-                self.config.frame_spacing,
+                self.frame_spacing(),
             );
             let monitor = self.frame.window().current_monitor();
             let (x, y, w, h) = match &monitor {
@@ -1436,9 +1358,9 @@ impl RaidOverlay {
     /// Render a single placeholder effect indicator in move mode
     /// Shows the user where effects will be positioned
     fn render_placeholder_effect(&mut self, x: f32, y: f32) {
-        let effect_size = self.config.effect_size();
-        let vertical_offset = self.config.effect_vertical_offset();
-        let horizontal_offset = self.config.effect_horizontal_offset();
+        let effect_size = self.effect_size();
+        let vertical_offset = self.effect_vertical_offset();
+        let horizontal_offset = self.effect_horizontal_offset();
         let corner_radius = 2.0;
 
         // Position: same as first effect in render_effects
@@ -1475,9 +1397,9 @@ impl RaidOverlay {
     /// Returns the effect row height for layout calculations
     fn render_effects(&mut self, raid_frame: &RaidFrame, x: f32, y: f32) -> f32 {
         let max_effects = self.config.max_effects_per_frame as usize;
-        let effect_size = self.config.effect_size();
-        let vertical_offset = self.config.effect_vertical_offset();
-        let horizontal_offset = self.config.effect_horizontal_offset();
+        let effect_size = self.effect_size();
+        let vertical_offset = self.effect_vertical_offset();
+        let horizontal_offset = self.effect_horizontal_offset();
         let fill_opacity = self.config.effect_fill_opacity;
         let spacing = effect_size * 0.2;
         let corner_radius = 2.0;
@@ -1611,12 +1533,7 @@ impl RaidOverlay {
 
         // Semi-transparent clickable overlay
         let overlay_color = if is_selected {
-            Color::from_rgba8(
-                self.config.selection_color[0],
-                self.config.selection_color[1],
-                self.config.selection_color[2],
-                (self.config.selection_color[3] as f32 * 0.7) as u8,
-            )
+            colors::raid_selected_slot()
         } else {
             colors::raid_empty_slot()
         };
@@ -1774,7 +1691,8 @@ impl Overlay for RaidOverlay {
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
-        if let OverlayConfigUpdate::Raid(raid_config, layout, european, resize) = config {
+        if let OverlayConfigUpdate::Raid(raid_config, european, resize) = config {
+            let layout = RaidGridLayout::from_config(&raid_config);
             // Before the layout: a resize pads the new grid with the new spacing
             self.config = raid_config;
             self.set_layout(layout, resize);
