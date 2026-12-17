@@ -16,7 +16,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::colors;
+use crate::widgets::{ListLayout, colors, stacked_height};
 
 /// Minimum row height at base size; rows grow with the font beyond it
 const BASE_LINE_HEIGHT: f32 = 16.0;
@@ -89,137 +89,87 @@ impl AlertsOverlay {
 
     /// Render the overlay
     pub fn render(&mut self) {
-        // Remove expired alerts first
         self.prune_expired();
 
-        let padding = self.frame.edge_margin();
         let font_size = self.frame.scaled(self.config.font_size as f32);
         // Follow the font so large alerts don't run into each other
         let line_height = self.frame.scaled(BASE_LINE_HEIGHT).max(font_size * LINE_HEIGHT_FACTOR);
-        let entry_spacing = (font_size * ENTRY_SPACING_FACTOR).max(2.0);
-
+        let spacing = (font_size * ENTRY_SPACING_FACTOR).max(2.0);
         let max_display = self.config.max_display as usize;
-
-        // Compute content height for dynamic background
-        let samples;
-        let entries: &[AlertEntry] = if self.frame.is_in_move_mode() && self.entries.is_empty() {
-            let available = self.frame.height() as f32 - padding * 2.0;
-            samples = sample_alerts(rows_that_fit(available, line_height, entry_spacing, max_display));
-            &samples
-        } else {
-            &self.entries
-        };
-        let num_entries = entries.len().min(max_display);
-        let content_height = if num_entries > 0 {
-            padding * 2.0 + num_entries as f32 * line_height + (num_entries - 1) as f32 * entry_spacing
-        } else {
-            0.0
+        let layout = ListLayout {
+            title: None,
+            title_font_size: 0.0,
+            title_spacing: 0.0,
+            stack_from_bottom: false,
+            dynamic_background: self.config.dynamic_background,
         };
 
-        self.frame
-            .begin_content(self.config.dynamic_background, 0.0, content_height);
+        let samples = (self.entries.is_empty() && self.frame.is_in_move_mode()).then(|| {
+            let available = layout.available_height(&self.frame);
+            sample_alerts(rows_that_fit(available, line_height, spacing, max_display))
+        });
+        let entries = samples.as_ref().unwrap_or(&self.entries);
+        let count = entries.len().min(max_display);
 
-        // Nothing to render if no alerts
-        if entries.is_empty() {
-            self.frame.end_frame();
-            return;
-        }
-
-        let fade_duration = self.config.fade_duration;
-        let show_icons = self.config.show_icons;
-        let icon_size = font_size;
-        let icon_gap = self.frame.scaled(4.0);
-        let icon_size_u32 = icon_size.round() as u32;
-        let frame_width = self.frame.width() as f32;
-
-        // Start below top padding + font height (text draws from baseline)
-        let mut y = padding + font_size;
-
+        let mut y_cursor = layout.begin(&mut self.frame, stacked_height(count, line_height, spacing));
         for entry in entries.iter().take(max_display) {
-            let opacity = entry.opacity(fade_duration);
-
-            // Apply opacity to the alert's color
-            let mut color = entry.color;
-            color[3] = (color[3] as f32 * opacity) as u8;
-
-            let has_icon = show_icons && entry.icon_ability_id.is_some() && entry.icon.is_some();
-
-            // Center the icon+text group horizontally within the overlay.
-            // For live-updating countdown entries, measure against a
-            // digit-normalized form so the row's anchor doesn't shift as
-            // digits change width frame-to-frame.
-            let measure_text: std::borrow::Cow<'_, str> = if entry.remaining_secs.is_some() {
-                std::borrow::Cow::Owned(
-                    entry
-                        .text
-                        .chars()
-                        .map(|c| if c.is_ascii_digit() { '8' } else { c })
-                        .collect(),
-                )
-            } else {
-                std::borrow::Cow::Borrowed(entry.text.as_str())
-            };
-            let (text_width, _) = self.frame.measure_text_styled(&measure_text, font_size, true, false);
-            let group_width = if has_icon {
-                icon_size + icon_gap + text_width
-            } else {
-                text_width
-            };
-            // Pixel-snap the group anchor for live-countdown entries so
-            // sub-pixel measurement variance can't translate into 1px row
-            // jitter when the text re-rasterizes each tick.
-            let mut group_x = ((frame_width - group_width) / 2.0).max(padding);
-            if entry.remaining_secs.is_some() {
-                group_x = group_x.floor();
-            }
-
-            let text_x = if has_icon {
-                let icon_y = y - icon_size;
-                let icon = entry
-                    .icon_ability_id
-                    .and_then(|id| scaled_icon(id, icon_size_u32, entry.icon.as_ref(), false));
-                if let Some(icon) = icon {
-                    self.frame.draw_image(
-                        &icon,
-                        icon_size_u32,
-                        icon_size_u32,
-                        group_x,
-                        icon_y,
-                        icon_size,
-                        icon_size,
-                    );
-                }
-                self.frame.stroke_icon_outline(group_x, icon_y, icon_size, 2.0, opacity);
-                group_x + icon_size + icon_gap
-            } else {
-                group_x
-            };
-
-            // Heavy outline (fades with the alert): alerts float over the game world.
-            // A countdown's trailing " (secs)" takes the shared countdown colors
-            let color = color_from_rgba(color);
-            if let Some(remaining) = entry.remaining_secs
-                && let Some(split) = entry.text.rfind(" (")
-            {
-                let (label, countdown) = entry.text.split_at(split);
-                self.frame.draw_text_heavy(label, text_x, y, font_size, color, true);
-                let (label_width, _) = self.frame.measure_text_styled(label, font_size, true, false);
-                let left = remaining - entry.created_at.elapsed().as_secs_f32();
-                let mut countdown_color = colors::countdown(left);
-                countdown_color.apply_opacity(opacity);
-                self.frame
-                    .draw_text_heavy(countdown, text_x + label_width, y, font_size, countdown_color, true);
-            } else {
-                self.frame
-                    .draw_text_heavy(&entry.text, text_x, y, font_size, color, true);
-            }
-
-            y += line_height + entry_spacing;
+            draw_alert(&mut self.frame, &self.config, entry, y_cursor, font_size);
+            y_cursor += line_height + spacing;
         }
-
-        // End frame (resize indicator, commit)
         self.frame.end_frame();
     }
+}
+
+/// Optional icon and text, centered together and fading with the alert
+fn draw_alert(frame: &mut OverlayFrame, config: &AlertsOverlayConfig, entry: &AlertEntry, y: f32, font_size: f32) {
+    let opacity = entry.opacity(config.fade_duration);
+    let baseline = y + font_size;
+    let icon_size = font_size;
+    let icon_id = entry
+        .icon_ability_id
+        .filter(|_| config.show_icons && entry.icon.is_some());
+    let icon_width = icon_id.map_or(0.0, |_| icon_size + frame.scaled(4.0));
+
+    // A countdown is measured with all digits alike and placed on a whole
+    // pixel, so the row doesn't shift as its digits change
+    let is_countdown = entry.remaining_secs.is_some();
+    let text_width = if is_countdown {
+        let same_digits = entry.text.replace(|c: char| c.is_ascii_digit(), "8");
+        frame.measure_icon_text(&same_digits, font_size)
+    } else {
+        frame.measure_icon_text(&entry.text, font_size)
+    };
+    let centered = (frame.width() as f32 - icon_width - text_width) / 2.0;
+    let mut x = centered.max(frame.edge_margin());
+    if is_countdown {
+        x = x.floor();
+    }
+
+    if let Some(id) = icon_id {
+        let px = icon_size.round() as u32;
+        if let Some(icon) = scaled_icon(id, px, entry.icon.as_ref(), false) {
+            frame.draw_image(&icon, px, px, x, y, icon_size, icon_size);
+        }
+        frame.stroke_icon_outline(x, y, icon_size, 2.0, opacity);
+        x += icon_width;
+    }
+
+    // Heavy outline: alerts float over the game world
+    let mut color = entry.color;
+    color[3] = (color[3] as f32 * opacity) as u8;
+    let color = color_from_rgba(color);
+    // A countdown's trailing " (secs)" takes the shared countdown colors
+    let split = entry.remaining_secs.zip(entry.text.rfind(" ("));
+    let Some((remaining, split)) = split else {
+        frame.draw_text_heavy(&entry.text, x, baseline, font_size, color, true);
+        return;
+    };
+    let (label, countdown) = entry.text.split_at(split);
+    frame.draw_text_heavy(label, x, baseline, font_size, color, true);
+    x += frame.measure_icon_text(label, font_size);
+    let mut color = colors::countdown(remaining - entry.created_at.elapsed().as_secs_f32());
+    color.apply_opacity(opacity);
+    frame.draw_text_heavy(countdown, x, baseline, font_size, color, true);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
