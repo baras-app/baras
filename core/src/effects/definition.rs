@@ -172,13 +172,13 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub track_uptime_after_first: bool,
 
-    /// Emphasize stacks for this effect on Effects A/B: stack count drawn
+    /// Emphasize stacks for this effect on Effects A/B/C: stack count drawn
     /// large and centered, countdown in the corner. ORed with the overlay's
     /// own stack_priority setting.
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub stack_priority: bool,
 
-    /// Show the countdown text for this effect on Effects A/B. Only applies
+    /// Show the countdown text for this effect on Effects A/B/C. Only applies
     /// while the overlay's own show_countdown setting is also on.
     #[serde(
         default = "crate::serde_defaults::default_true",
@@ -188,7 +188,7 @@ pub struct EffectDefinition {
 
     /// Always display a stack count for this effect, floored at 1: an active
     /// non-stacking (or single-stack) instance shows "1", real counts show
-    /// through as they climb. Applies to Effects A/B and raid frames (which
+    /// through as they climb. Applies to Effects A/B/C and raid frames (which
     /// otherwise hide counts below 2).
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub show_single_stack: bool,

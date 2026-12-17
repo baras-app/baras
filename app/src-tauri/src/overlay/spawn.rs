@@ -63,7 +63,7 @@ use baras_core::context::{
 };
 use baras_overlay::{
     AbilityCastOverlay, AlertsOverlay, BossHealthOverlay, BossPriorityOverlay, ChallengeOverlay, CombatTimeOverlay,
-    CooldownOverlay, DotTrackerOverlay, EffectsABOverlay, MetricOverlay, NotesOverlay, OperationTimerOverlay, Overlay,
+    CooldownOverlay, DotTrackerOverlay, EffectsOverlay, MetricOverlay, NotesOverlay, OperationTimerOverlay, Overlay,
     OverlayConfig, PersonalOverlay, PvpScorecardOverlay, RaidOverlay, RaidRegistryAction, TimerOverlay,
 };
 use baras_types::{
@@ -770,7 +770,7 @@ pub fn create_effects_overlay(
 ) -> Result<OverlayHandle, String> {
     let config = window_config(kind, &position);
     let factory = move || {
-        EffectsABOverlay::new(config, effects_config, title)
+        EffectsOverlay::new(config, effects_config, title)
             .map_err(|e| format!("Failed to create {} overlay: {}", title, e))
     };
 

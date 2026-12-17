@@ -250,7 +250,7 @@ pub fn format_countdown(secs: f32, suffix: &str, zero_label: &str, european: boo
 
 /// Format a countdown for compact display (minutes as `Xm`).
 ///
-/// Used by effects_ab and dot_tracker overlays.
+/// Used by effects and dot_tracker overlays.
 ///
 /// - Values >= 60s: `Xm`
 /// - Values >= 10s: whole seconds

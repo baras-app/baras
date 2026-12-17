@@ -53,7 +53,7 @@ use baras_core::DefinitionSet;
 pub use baras_core::IncomingDamageRow;
 use baras_core::context::{AppConfig, AppConfigExt, DirectoryIndex};
 use baras_core::timers::FiredAlert;
-use baras_overlay::{BossHealthData, CooldownData, DotTrackerData, EffectsABData, NotesData, RaidFrameData, TimerData};
+use baras_overlay::{BossHealthData, CooldownData, DotTrackerData, EffectsData, NotesData, RaidFrameData, TimerData};
 
 use crate::audio::{AudioEvent, AudioSender, AudioService};
 use crate::state::MutexExt;
@@ -131,11 +131,11 @@ pub enum OverlayUpdate {
     /// Alert text for alerts overlay
     AlertsFired(Vec<FiredAlert>),
     /// Effects A overlay data
-    EffectsAUpdated(EffectsABData),
+    EffectsAUpdated(EffectsData),
     /// Effects B overlay data
-    EffectsBUpdated(EffectsABData),
+    EffectsBUpdated(EffectsData),
     /// Effects C overlay data
-    EffectsCUpdated(EffectsABData),
+    EffectsCUpdated(EffectsData),
     /// Ability cooldowns
     CooldownsUpdated(CooldownData),
     /// Ability cooldowns (second tracker)

@@ -1,13 +1,13 @@
 //! Example effects drawn in move mode
 
-use super::EffectABEntry;
+use super::EffectEntry;
 use crate::overlays::samples::{SAMPLE_ICON_ID, sample_icon};
 
-pub(super) fn sample_effects(n: usize) -> Vec<EffectABEntry> {
+pub(super) fn sample_effects(n: usize) -> Vec<EffectEntry> {
     const STACKS: [u8; 3] = [3, 1, 2];
     const REMAINING: [f32; 3] = [12.3, 45.0, 8.5];
     (0..n)
-        .map(|i| EffectABEntry {
+        .map(|i| EffectEntry {
             effect_id: SAMPLE_ICON_ID - i as u64,
             icon_ability_id: SAMPLE_ICON_ID,
             name: format!("Effect {}", i + 1),

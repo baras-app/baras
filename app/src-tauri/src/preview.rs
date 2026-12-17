@@ -11,8 +11,7 @@ use baras_core::dsl::Placeholders;
 use baras_overlay::icons::IconCache;
 use baras_overlay::{
     AlertEntry, AlertsData, BossEffectIcon, BossHealthData, CooldownData, CooldownEntry, DotEntry, DotTarget,
-    DotTrackerData, EffectABEntry, EffectsABData, OverlayData, RaidEffect, RaidFrame, RaidFrameData, TimerData,
-    TimerEntry,
+    DotTrackerData, EffectEntry, EffectsData, OverlayData, RaidEffect, RaidFrame, RaidFrameData, TimerData, TimerEntry,
 };
 use baras_types::preview::{OverlayPreviewRequest, PreviewAlertTiming, PreviewAudio, PreviewTarget};
 
@@ -91,7 +90,7 @@ impl ActivePreview {
                 tie: 0,
             }),
             OverlayData::EffectsA(d) | OverlayData::EffectsB(d) | OverlayData::EffectsC(d) => {
-                d.effects.push(EffectABEntry {
+                d.effects.push(EffectEntry {
                     effect_id: self.icon_ability_id,
                     icon_ability_id: self.icon_ability_id,
                     name: self.text.clone(),
@@ -275,9 +274,9 @@ async fn base_data(
     match target {
         PreviewTarget::TimersA => OverlayData::TimersA(TimerData::default()),
         PreviewTarget::TimersB => OverlayData::TimersB(TimerData::default()),
-        PreviewTarget::EffectsA => OverlayData::EffectsA(EffectsABData { effects: vec![] }),
-        PreviewTarget::EffectsB => OverlayData::EffectsB(EffectsABData { effects: vec![] }),
-        PreviewTarget::EffectsC => OverlayData::EffectsC(EffectsABData { effects: vec![] }),
+        PreviewTarget::EffectsA => OverlayData::EffectsA(EffectsData { effects: vec![] }),
+        PreviewTarget::EffectsB => OverlayData::EffectsB(EffectsData { effects: vec![] }),
+        PreviewTarget::EffectsC => OverlayData::EffectsC(EffectsData { effects: vec![] }),
         PreviewTarget::Cooldowns => OverlayData::Cooldowns(CooldownData::default()),
         PreviewTarget::CooldownsB => OverlayData::CooldownsB(CooldownData::default()),
         PreviewTarget::DotTracker => OverlayData::DotTracker(DotTrackerData::default()),

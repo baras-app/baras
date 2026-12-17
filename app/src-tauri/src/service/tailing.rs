@@ -2,7 +2,7 @@
 
 use super::boss_health::build_boss_health_data;
 use super::combat_data::calculate_combat_data;
-use super::effect_data::{build_cooldowns_data, build_dot_tracker_data, build_effects_ab_data, process_effect_audio};
+use super::effect_data::{build_cooldowns_data, build_dot_tracker_data, build_effects_data, process_effect_audio};
 use super::operation_timer::{AreaKind, secs_since};
 use super::raid_frames::{build_raid_frame_data, promote_provisional_slots};
 use super::signal_handler::CombatSignalHandler;
@@ -754,7 +754,7 @@ impl CombatService {
                     }
                 }
                 if effects_a_active {
-                    let data = build_effects_ab_data(&shared, icon_cache.as_ref(), DisplayTarget::EffectsA).await;
+                    let data = build_effects_data(&shared, icon_cache.as_ref(), DisplayTarget::EffectsA).await;
                     send_if_shown(
                         &overlay_tx,
                         &mut last_effects_a_count,
@@ -766,7 +766,7 @@ impl CombatService {
                 }
 
                 if effects_b_active {
-                    let data = build_effects_ab_data(&shared, icon_cache.as_ref(), DisplayTarget::EffectsB).await;
+                    let data = build_effects_data(&shared, icon_cache.as_ref(), DisplayTarget::EffectsB).await;
                     send_if_shown(
                         &overlay_tx,
                         &mut last_effects_b_count,
@@ -778,7 +778,7 @@ impl CombatService {
                 }
 
                 if effects_c_active {
-                    let data = build_effects_ab_data(&shared, icon_cache.as_ref(), DisplayTarget::EffectsC).await;
+                    let data = build_effects_data(&shared, icon_cache.as_ref(), DisplayTarget::EffectsC).await;
                     send_if_shown(
                         &overlay_tx,
                         &mut last_effects_c_count,
