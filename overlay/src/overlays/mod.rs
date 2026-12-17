@@ -25,7 +25,6 @@ mod operation_timer;
 mod personal;
 mod pvp_scorecard;
 mod raid;
-mod raid_grid;
 mod samples;
 mod timer_blocks;
 mod timers;

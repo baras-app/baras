@@ -3,204 +3,23 @@
 //! Displays a grid of player frames showing health, effects, and role icons.
 //! Supports click-to-swap rearrangement of frames.
 
+mod data;
+mod detect;
+mod layout;
+
 use baras_types::RaidOverlaySettings;
 use std::time::Instant;
 use tiny_skia::Color;
+
+pub use data::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
+use layout::{BASE_HEIGHT, BASE_WIDTH, fit_to_monitor, grown_size};
+pub use layout::{RaidGridLayout, raid_slot_rects};
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData, RaidRegistryAction};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::stepper::{Stepper, StepperId};
 use crate::widgets::{colors, draw_icon_veil, draw_icon_wipe};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Player Role
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Player role for icon display
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum PlayerRole {
-    #[default]
-    Dps,
-    Tank,
-    Healer,
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Raid Effect
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// A tracked effect on a player (buff, debuff, HoT, etc.)
-#[derive(Debug, Clone)]
-pub struct RaidEffect {
-    /// Unique ID for this effect instance
-    pub effect_id: u64,
-    /// Display name of the effect
-    pub name: String,
-    /// Number of stacks/charges (0 = no stacking display)
-    pub charges: u8,
-    /// Show the charge count even at 1 (default hides counts below 2)
-    pub show_single_stack: bool,
-    /// When this effect expires (None = permanent until removed)
-    pub expires_at: Option<Instant>,
-    /// Total duration of the effect (for fill percentage calculation)
-    pub duration: Option<std::time::Duration>,
-    /// Color for the effect indicator
-    pub color: Color,
-    /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
-    pub icon: Option<std::sync::Arc<(u32, u32, Vec<u8>)>>,
-    /// Per-effect icon toggle from the effect definition; combined with the
-    /// overlay-level `show_effect_icons` config (both must be true to render an icon)
-    pub show_icon: bool,
-}
-
-impl RaidEffect {
-    pub fn new(effect_id: u64, name: impl Into<String>) -> Self {
-        Self {
-            effect_id,
-            name: name.into(),
-            charges: 0,
-            show_single_stack: false,
-            expires_at: None,
-            duration: None,
-            color: Color::from_rgba8(100, 180, 255, 255),
-            icon: None,
-            show_icon: true,
-        }
-    }
-
-    pub fn with_show_single_stack(mut self, show: bool) -> Self {
-        self.show_single_stack = show;
-        self
-    }
-
-    pub fn with_charges(mut self, charges: u8) -> Self {
-        self.charges = charges;
-        self
-    }
-
-    pub fn with_expiry(mut self, expires_at: Instant) -> Self {
-        self.expires_at = Some(expires_at);
-        self
-    }
-
-    /// Set the effect duration (used for fill percentage calculation)
-    pub fn with_duration(mut self, duration: std::time::Duration) -> Self {
-        self.duration = Some(duration);
-        self
-    }
-
-    pub fn with_color(mut self, color: Color) -> Self {
-        self.color = color;
-        self
-    }
-
-    /// Set color from RGBA u8 array (convenience for external code)
-    pub fn with_color_rgba(mut self, rgba: [u8; 4]) -> Self {
-        self.color = Color::from_rgba8(rgba[0], rgba[1], rgba[2], rgba[3]);
-        self
-    }
-
-    /// Set the icon data (RGBA pixels)
-    pub fn with_icon(mut self, icon: std::sync::Arc<(u32, u32, Vec<u8>)>) -> Self {
-        self.icon = Some(icon);
-        self
-    }
-
-    /// Set the per-effect icon toggle
-    pub fn with_show_icon(mut self, show_icon: bool) -> Self {
-        self.show_icon = show_icon;
-        self
-    }
-
-    /// Check if the effect has expired
-    pub fn is_expired(&self) -> bool {
-        self.expires_at.is_some_and(|exp| exp <= Instant::now())
-    }
-
-    /// Calculate the fill percentage (0.0 = expired, 1.0 = full duration remaining)
-    /// Returns 1.0 if no duration/expiry is set (permanent effect)
-    pub fn fill_percent(&self) -> f32 {
-        match (self.expires_at, self.duration) {
-            (Some(expires), Some(duration)) => {
-                let now = Instant::now();
-                if now >= expires {
-                    0.0
-                } else {
-                    let remaining = expires.duration_since(now);
-                    (remaining.as_secs_f32() / duration.as_secs_f32()).clamp(0.0, 1.0)
-                }
-            }
-            _ => 1.0, // Permanent effect or no duration info
-        }
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Raid Frame
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// A single player frame in the raid display
-#[derive(Debug, Clone)]
-pub struct RaidFrame {
-    /// Visual slot position (0-15 for a 16-player raid)
-    pub slot: u8,
-    /// Player entity ID (None if slot is empty)
-    pub player_id: Option<i64>,
-    /// Player display name
-    pub name: String,
-    /// Current HP percentage (0.0 - 1.0)
-    pub hp_percent: f32,
-    /// Player's role
-    pub role: PlayerRole,
-    /// Class icon filename (e.g., "assassin.png") for class icon display
-    pub class_icon: Option<String>,
-    /// Active effects on this player
-    pub effects: Vec<RaidEffect>,
-    /// Is this the local player?
-    pub is_self: bool,
-    /// The reading fitted two or more players equally well. Pulses in
-    /// rearrange mode so the user can see which frames to sort out.
-    pub ambiguous: bool,
-}
-
-impl RaidFrame {
-    /// Create an empty frame at the given slot
-    pub fn empty(slot: u8) -> Self {
-        Self {
-            slot,
-            player_id: None,
-            name: String::new(),
-            hp_percent: 0.0,
-            role: PlayerRole::Dps,
-            class_icon: None,
-            effects: Vec::new(),
-            is_self: false,
-            ambiguous: false,
-        }
-    }
-
-    /// A provisional OCR label still counts as an occupied frame.
-    pub fn is_empty(&self) -> bool {
-        self.name.is_empty()
-    }
-
-    /// Clear the frame (remove player)
-    pub fn clear(&mut self) {
-        self.player_id = None;
-        self.name.clear();
-        self.hp_percent = 0.0;
-        self.role = PlayerRole::Dps;
-        self.class_icon = None;
-        self.effects.clear();
-        self.is_self = false;
-    }
-
-    /// Remove all expired effects
-    pub fn prune_expired_effects(&mut self) {
-        self.effects.retain(|e| !e.is_expired());
-    }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Swap State
@@ -264,40 +83,6 @@ impl InteractionMode {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Grid Layout
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Layout configuration for the raid grid
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RaidGridLayout {
-    /// Number of columns
-    pub columns: u8,
-    /// Number of rows
-    pub rows: u8,
-}
-
-impl RaidGridLayout {
-    /// Create a layout from config-defined columns/rows
-    pub fn from_config(settings: &RaidOverlaySettings) -> Self {
-        Self {
-            columns: settings.grid_columns.clamp(1, 6),
-            rows: settings.grid_rows.clamp(1, 24),
-        }
-    }
-
-    /// Total number of slots
-    pub fn capacity(&self) -> u8 {
-        self.columns * self.rows
-    }
-}
-
-impl Default for RaidGridLayout {
-    fn default() -> Self {
-        Self { columns: 2, rows: 4 }
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Setting Limits
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -312,90 +97,8 @@ const EFFECT_OFFSET_MAX: f32 = 30.0;
 const FRAME_SPACING_MAX: f32 = 75.0;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Raid Frame Data (for OverlayData enum)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Data update for the raid overlay
-#[derive(Debug, Clone)]
-pub struct RaidFrameData {
-    pub frames: Vec<RaidFrame>,
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Raid Overlay
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Base dimensions for scaling calculations
-const BASE_WIDTH: f32 = 220.0;
-const BASE_HEIGHT: f32 = 180.0;
-const BASE_PADDING: f32 = 8.0;
-const DETECT_BUTTON_EDGE_OVERLAP: f32 = 2.0;
-const DETECT_BUTTON_HIT_PADDING: f32 = 5.0;
-/// Make sure the overlay is fully blanked.
-/// 60ms should be save, accounting for compositor and frame delay.
-/// We can optimize this and actually ask the compositor, but, a lot of extra work...
-const BLANK_SETTLE_MS: u64 = 60;
-/// How long the information messages stay on screen
-/// I think 8 is sweetspot.
-/// Update if needed.
-const DETECTION_MESSAGE_SECS: u64 = 8;
-
-pub(crate) struct RaidSlotGeometry {
-    pub(crate) padding: f32,
-    pub(crate) gap: f32,
-    pub(crate) frame_width: f32,
-    pub(crate) frame_height: f32,
-}
-
-pub(crate) fn raid_slot_geometry(
-    width: u32,
-    height: u32,
-    layout: RaidGridLayout,
-    frame_spacing: f32,
-) -> RaidSlotGeometry {
-    let width = width as f32;
-    let height = height as f32;
-    let columns = layout.columns.max(1) as f32;
-    let rows = layout.rows.max(1) as f32;
-    let scale = ((width / BASE_WIDTH) * (height / BASE_HEIGHT)).sqrt();
-    let padding = BASE_PADDING * scale;
-    let gap = frame_spacing;
-
-    RaidSlotGeometry {
-        padding,
-        gap,
-        frame_width: ((width - 2.0 * padding - (columns - 1.0) * gap) / columns).max(20.0),
-        frame_height: ((height - 2.0 * padding - (rows - 1.0) * gap) / rows).max(20.0),
-    }
-}
-
-/// The slot rectangles used by both the overlay and OCR harness.
-pub fn raid_slot_rects(
-    width: u32,
-    height: u32,
-    layout: RaidGridLayout,
-    frame_spacing: f32,
-) -> Vec<(u8, i32, i32, u32, u32)> {
-    let geometry = raid_slot_geometry(width, height, layout, frame_spacing);
-    let rows = layout.rows.max(1);
-    let capacity = layout.columns.max(1).saturating_mul(rows);
-
-    (0..capacity)
-        .map(|slot| {
-            let col = (slot / rows) as f32;
-            let row = (slot % rows) as f32;
-            let x = geometry.padding + col * (geometry.frame_width + geometry.gap);
-            let y = geometry.padding + row * (geometry.frame_height + geometry.gap);
-            (
-                slot,
-                x.round() as i32,
-                y.round() as i32,
-                geometry.frame_width.round().max(1.0) as u32,
-                geometry.frame_height.round().max(1.0) as u32,
-            )
-        })
-        .collect()
-}
 
 /// Minimum interval between renders in Normal mode (10 FPS = 100ms)
 /// This reduces CPU usage significantly while still providing smooth timer countdowns
@@ -471,16 +174,6 @@ impl RaidOverlay {
     // Scaling helpers
     // ─────────────────────────────────────────────────────────────────────────
 
-    fn padding(&self) -> f32 {
-        self.geometry().padding
-    }
-
-    fn gap(&self) -> f32 {
-        // frame_spacing is a user-configured pixel value — use it directly
-        // without scaling (unlike BASE_PADDING which is a design constant)
-        self.geometry().gap
-    }
-
     fn frame_spacing(&self) -> f32 {
         self.config.frame_spacing.clamp(0.0, FRAME_SPACING_MAX)
     }
@@ -501,119 +194,9 @@ impl RaidOverlay {
             .clamp(EFFECT_OFFSET_MIN, EFFECT_OFFSET_MAX)
     }
 
-    fn geometry(&self) -> RaidSlotGeometry {
-        raid_slot_geometry(
-            self.frame.width(),
-            self.frame.height(),
-            self.layout,
-            self.frame_spacing(),
-        )
-    }
-
-    /// Calculate frame width based on container size and column count
-    fn frame_width(&self) -> f32 {
-        self.geometry().frame_width
-    }
-
-    /// Calculate frame height based on container size and row count
-    fn frame_height(&self) -> f32 {
-        self.geometry().frame_height
-    }
-
     fn font_size(&self) -> f32 {
         // Scale font relative to frame height for readability
         (self.frame_height() * 0.28).clamp(8.0, 16.0)
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Layout & Hit Testing
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /// Calculate the pixel bounds for a given slot (column-first ordering)
-    fn slot_bounds(&self, slot: u8) -> (f32, f32, f32, f32) {
-        let col = (slot / self.layout.rows) as f32;
-        let row = (slot % self.layout.rows) as f32;
-
-        let x = self.padding() + col * (self.frame_width() + self.gap());
-        let y = self.padding() + row * (self.frame_height() + self.gap());
-
-        (x, y, self.frame_width(), self.frame_height())
-    }
-
-    fn detect_button_bounds(&self) -> (f32, f32, f32, f32) {
-        let padding = self.padding();
-        let size = padding.clamp(14.0, 22.0);
-        let x = (self.frame.width() as f32 - padding - DETECT_BUTTON_EDGE_OVERLAP)
-            .min(self.frame.width() as f32 - size - 2.0)
-            .max(2.0);
-        let y = (padding - size + DETECT_BUTTON_EDGE_OVERLAP).max(2.0);
-        (x, y, size, size)
-    }
-
-    fn detect_button_hit_bounds(&self) -> (f32, f32, f32, f32) {
-        let (x, y, w, h) = self.detect_button_bounds();
-        let padding = self.frame.scaled(DETECT_BUTTON_HIT_PADDING).clamp(4.0, 8.0);
-        let left = (x - padding).max(0.0);
-        let top = (y - padding).max(0.0);
-        let right = (x + w + padding).min(self.frame.width() as f32);
-        let bottom = (y + h + padding).min(self.frame.height() as f32);
-        (left, top, right - left, bottom - top)
-    }
-
-    fn hit_test_detect_button(&self, px: f32, py: f32) -> bool {
-        let (x, y, w, h) = self.detect_button_hit_bounds();
-        px >= x && px < x + w && py >= y && py < y + h
-    }
-
-    /// Top-left corner: the far side of the overlay from the detect button,
-    /// so a miss on one cannot land on the other.
-    /// A labeled vertical pill rather than an "×": it must not be mistaken
-    /// for the per-frame clear button. Vertically centered on the top row
-    /// of frames, clear of the detect button in the corner.
-    fn clear_all_button_bounds(&self) -> (f32, f32, f32, f32) {
-        let (x, _, size, _) = self.detect_button_bounds();
-        let row_mid = self.padding() + self.frame_height() * 0.5;
-        // Stay below the top-right frame's own "x" button, which shares this edge
-        let (_, btn_y, btn_size) = self.clear_button_rect(0);
-        let top = btn_y + btn_size + 2.0;
-        let y = (row_mid - size * 1.7).max(top);
-        let h = (size * 3.4).min(self.frame.height() as f32 - y - 2.0).max(0.0);
-        (x, y, size, h)
-    }
-
-    fn hit_test_clear_all_button(&self, px: f32, py: f32) -> bool {
-        let (x, y, w, h) = self.clear_all_button_bounds();
-        h >= w * 2.0 && px >= x && px < x + w && py >= y && py < y + h
-    }
-
-    /// Find which slot (if any) contains the given point
-    fn hit_test(&self, px: f32, py: f32) -> Option<u8> {
-        for slot in 0..self.layout.capacity() {
-            let (x, y, w, h) = self.slot_bounds(slot);
-            if px >= x && px < x + w && py >= y && py < y + h {
-                return Some(slot);
-            }
-        }
-        None
-    }
-
-    /// Per-frame clear ("x") button: (x, y, size), top-right of the slot
-    fn clear_button_rect(&self, slot: u8) -> (f32, f32, f32) {
-        let (x, y, w, h) = self.slot_bounds(slot);
-        let size = (h * 0.35).clamp(12.0, 18.0);
-        (x + w - size - 3.0, y + 3.0, size)
-    }
-
-    /// Slot whose clear button contains the point (occupied frames only)
-    fn clear_button_slot_at(&self, px: f32, py: f32) -> Option<u8> {
-        self.frames
-            .iter()
-            .filter(|f| !f.is_empty())
-            .map(|f| f.slot)
-            .find(|&slot| {
-                let (bx, by, size) = self.clear_button_rect(slot);
-                px >= bx && px < bx + size && py >= by && py < by + size
-            })
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -687,7 +270,7 @@ impl RaidOverlay {
             return;
         }
         if resize {
-            let (w, h) = super::raid_grid::grown_size(
+            let (w, h) = grown_size(
                 self.frame.width(),
                 self.frame.height(),
                 self.layout,
@@ -696,7 +279,7 @@ impl RaidOverlay {
             );
             let monitor = self.frame.window().current_monitor();
             let (x, y, w, h) = match &monitor {
-                Some(m) => super::raid_grid::fit_to_monitor(
+                Some(m) => fit_to_monitor(
                     (self.frame.x(), self.frame.y()),
                     (self.frame.width(), self.frame.height()),
                     (w, h),
@@ -759,85 +342,6 @@ impl RaidOverlay {
             None
         };
         self.frame.set_interactive_region(region);
-    }
-
-    fn capture_blanked(&mut self) -> Option<crate::capture::CapturedImage> {
-        self.frame.begin_frame();
-        self.frame.end_frame();
-        std::thread::sleep(std::time::Duration::from_millis(BLANK_SETTLE_MS));
-
-        let result =
-            crate::capture::capture_region(self.frame.x(), self.frame.y(), self.frame.width(), self.frame.height());
-
-        self.needs_render = true;
-
-        match result {
-            Ok(image) => Some(image),
-            Err(e) => {
-                tracing::warn!("Raid frame capture failed: {e}");
-                let message = match e {
-                    crate::capture::CaptureError::PermissionRequired(_) => {
-                        self.pending_registry_actions
-                            .push(RaidRegistryAction::CapturePermissionRequired);
-                        "Screen capture permission required"
-                    }
-                    crate::capture::CaptureError::Unsupported(_) => {
-                        "Capture not supported by this compositor: assign names manually"
-                    }
-                    _ => "Screen capture failed: assign names manually",
-                };
-                self.set_detection_message(message.into());
-                None
-            }
-        }
-    }
-
-    fn set_detection_message(&mut self, message: String) {
-        self.detection_message = Some((message, Instant::now()));
-        self.needs_render = true;
-    }
-
-    fn emit_detect_action(&mut self) {
-        // No capture backend (macOS): the button is hidden, and the hotkey
-        // lands here too, so it dead-ends in one place.
-        if !crate::capture::SUPPORTED {
-            return;
-        }
-        if self.detection_result_rx.is_some() {
-            self.set_detection_message("Detection is already running".into());
-            return;
-        }
-        let started_at = Instant::now();
-        let Some(image) = self.capture_blanked() else {
-            return;
-        };
-
-        // Slot bounds are logical; a scaled capture returns more pixels than were
-        // asked for, so they follow the same factor. Exactly 1.0 on Windows.
-        let scale = image.width as f32 / self.frame.width().max(1) as f32;
-        let slots = (0..self.layout.capacity())
-            .map(|slot| {
-                let (x, y, w, h) = self.slot_bounds(slot);
-                (
-                    slot,
-                    (x * scale).round() as i32,
-                    (y * scale).round() as i32,
-                    (w * scale).round().max(1.0) as u32,
-                    (h * scale).round().max(1.0) as u32,
-                )
-            })
-            .collect();
-
-        let (result_tx, result_rx) = std::sync::mpsc::channel();
-        self.detection_result_rx = Some(result_rx);
-        self.detection_result_seen = false;
-        self.set_detection_message("Reading raid frames...".into());
-        self.pending_registry_actions.push(RaidRegistryAction::DetectNames {
-            started_at,
-            image,
-            slots,
-            result_tx,
-        });
     }
 
     /// Set the interaction mode
@@ -942,35 +446,6 @@ impl RaidOverlay {
         self.frame.end_frame();
     }
 
-    fn render_detect_button(&mut self) {
-        let (x, y, w, h) = self.detect_button_bounds();
-
-        self.frame
-            .fill_rounded_rect(x, y, w, h, (w * 0.25).max(2.0), Color::from_rgba8(20, 24, 32, 150));
-
-        let inset = w * 0.22;
-        let lens_size = (w - inset * 2.0) * 0.78;
-        self.frame.stroke_rounded_rect(
-            x + inset,
-            y + inset,
-            lens_size,
-            lens_size,
-            lens_size / 2.0,
-            (w * 0.09).max(1.2),
-            Color::from_rgba8(226, 232, 240, 230),
-        );
-
-        let handle = (w * 0.22).max(2.0);
-        self.frame.fill_rounded_rect(
-            x + inset + lens_size * 0.82,
-            y + inset + lens_size * 0.82,
-            handle,
-            handle,
-            handle * 0.4,
-            Color::from_rgba8(226, 232, 240, 230),
-        );
-    }
-
     fn render_clear_all_button(&mut self) {
         let (x, y, w, h) = self.clear_all_button_bounds();
         // Too short to hold the lettering (tiny window): hide it
@@ -1002,122 +477,6 @@ impl RaidOverlay {
             let baseline = y + w * 0.4 + row * (i as f32 + 1.0) - row * 0.2;
             self.frame
                 .draw_text_glowed(letter, x + (w - text_w) / 2.0, baseline, font, color);
-        }
-    }
-
-    fn fits(&mut self, text: &str, font_size: f32, max_width: f32) -> bool {
-        self.frame.measure_text(text, font_size).0 <= max_width
-    }
-
-    /// Break a message into lines that fit `max_width`.
-    ///
-    /// Breaks at commas if possible, otherwise spaces.
-    fn wrap_lines(&mut self, text: &str, font_size: f32, max_width: f32) -> Vec<String> {
-        let text = text.trim();
-        if text.is_empty() {
-            return Vec::new();
-        }
-        if self.fits(text, font_size, max_width) {
-            return vec![text.to_string()];
-        }
-
-        let mut lines = Vec::new();
-        let mut current = String::new();
-
-        for clause in comma_clauses(text) {
-            let candidate = if current.is_empty() {
-                clause.clone()
-            } else {
-                format!("{current} {clause}")
-            };
-            if current.is_empty() || self.fits(&candidate, font_size, max_width) {
-                current = candidate;
-            } else {
-                lines.push(std::mem::replace(&mut current, clause));
-            }
-        }
-        if !current.is_empty() {
-            lines.push(current);
-        }
-
-        // A clause that still overflows gets broken on spaces instead.
-        let mut wrapped = Vec::with_capacity(lines.len());
-        for line in lines {
-            if self.fits(&line, font_size, max_width) {
-                wrapped.push(line);
-            } else {
-                wrapped.extend(self.wrap_words(&line, font_size, max_width));
-            }
-        }
-        wrapped
-    }
-
-    /// Break on spaces.
-    // A too-long word will overflow.
-    fn wrap_words(&mut self, text: &str, font_size: f32, max_width: f32) -> Vec<String> {
-        let mut lines = Vec::new();
-        let mut current = String::new();
-
-        for word in text.split_whitespace() {
-            let candidate = if current.is_empty() {
-                word.to_string()
-            } else {
-                format!("{current} {word}")
-            };
-            if current.is_empty() || self.fits(&candidate, font_size, max_width) {
-                current = candidate;
-            } else {
-                lines.push(std::mem::replace(&mut current, word.to_string()));
-            }
-        }
-
-        if !current.is_empty() {
-            lines.push(current);
-        }
-        lines
-    }
-
-    fn render_detection_message(&mut self) {
-        let Some((message, _)) = &self.detection_message else {
-            return;
-        };
-        // Wrapping needs the frame mutably, so the message cannot stay borrowed.
-        let message = message.clone();
-        let font_size = self.frame.scaled(9.0).clamp(8.0, 12.0);
-
-        // Panel is inset 3px from the overlay edge and pads its text by 6px.
-        let panel_max = self.frame.width() as f32 - 6.0;
-        let lines = self.wrap_lines(&message, font_size, panel_max - 12.0);
-        if lines.is_empty() {
-            return;
-        }
-
-        let mut text_width: f32 = 0.0;
-        let mut line_height: f32 = font_size;
-        for line in &lines {
-            let (w, h) = self.frame.measure_text(line, font_size);
-            text_width = text_width.max(w);
-            line_height = line_height.max(h);
-        }
-
-        let width = (text_width + 12.0).min(panel_max);
-        let height = line_height * lines.len() as f32 + 8.0;
-        let (_, button_y, _, button_height) = self.detect_button_bounds();
-        let x = self.frame.width() as f32 - width - 3.0;
-        let y = button_y + button_height + 3.0;
-
-        self.frame
-            .fill_rounded_rect(x, y, width, height, 4.0, Color::from_rgba8(20, 24, 32, 225));
-        for (i, line) in lines.iter().enumerate() {
-            self.frame.draw_text_styled(
-                line,
-                x + 6.0,
-                y + 4.0 + font_size + i as f32 * line_height,
-                font_size,
-                Color::from_rgba8(240, 244, 250, 255),
-                false,
-                false,
-            );
         }
     }
 
@@ -1604,31 +963,7 @@ impl Overlay for RaidOverlay {
             return false;
         }
 
-        // Progress messages arrive mid-run ("Downloading OCR models..."), so
-        // a message does not end the run — the sender dropping does.
-        while let Some(rx) = self.detection_result_rx.as_ref() {
-            match rx.try_recv() {
-                Ok(message) => {
-                    self.detection_result_seen = true;
-                    self.set_detection_message(message);
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => break,
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    if !self.detection_result_seen {
-                        self.set_detection_message("Detection stopped: assign names manually".into());
-                    }
-                    self.detection_result_rx = None;
-                }
-            }
-        }
-        if self.detection_result_rx.is_none()
-            && self.detection_message.as_ref().is_some_and(|(_, shown_at)| {
-                shown_at.elapsed() >= std::time::Duration::from_secs(DETECTION_MESSAGE_SECS)
-            })
-        {
-            self.detection_message = None;
-            self.needs_render = true;
-        }
+        self.poll_detection();
 
         // Mark dirty if window was resized/moved (affects layout calculations)
         if self.frame.take_position_dirty() {
@@ -1689,31 +1024,6 @@ impl Overlay for RaidOverlay {
     fn invalidate(&mut self) {
         self.needs_render = true;
     }
-}
-
-/// Split a message after each comma, keeping the comma.
-///
-/// Whitespace is dropped.
-fn comma_clauses(text: &str) -> Vec<String> {
-    let mut clauses = Vec::new();
-    let mut start = 0;
-
-    for (index, c) in text.char_indices() {
-        if c == ',' {
-            let end = index + c.len_utf8();
-            let clause = text[start..end].trim();
-            if !clause.is_empty() {
-                clauses.push(clause.to_string());
-            }
-            start = end;
-        }
-    }
-
-    let tail = text[start..].trim();
-    if !tail.is_empty() {
-        clauses.push(tail.to_string());
-    }
-    clauses
 }
 
 #[cfg(test)]
