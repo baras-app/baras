@@ -14,6 +14,7 @@ use crate::name_cover::NameCover;
 use crate::platform::{OverlayConfig, PlatformError, RESIZE_EDGE_SIZE};
 use crate::renderer::CornerRadii;
 use crate::stepper::{StepRequest, Stepper, StepperId, StepperLayout};
+use crate::utils::{clamp_font_scale, color_from_rgba};
 use crate::widgets::colors;
 use crate::widgets::{darken_color, lighten_color};
 use baras_types::frame_style::{FrameStyle, MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
@@ -160,20 +161,18 @@ impl OverlayFrame {
 
     /// Color of plain overlay text
     pub fn text_color(&self) -> Color {
-        let [r, g, b, a] = self.style.text_color;
-        Color::from_rgba8(r, g, b, a)
+        color_from_rgba(self.style.text_color)
     }
 
     /// Fill color that replaces every bar's own, if set
     pub fn bar_color(&self) -> Option<Color> {
-        self.style.bar_color.map(|[r, g, b, a]| Color::from_rgba8(r, g, b, a))
+        self.style.bar_color.map(color_from_rgba)
     }
 
     /// Width and color of the outline drawn around bars, if any
     pub fn bar_outline(&self) -> Option<(f32, Color)> {
         let width = self.style.bar_outline.clamp(0.0, MAX_BORDER_WIDTH);
-        let [r, g, b, a] = self.style.border_color;
-        (width > 0.0).then(|| (width, Color::from_rgba8(r, g, b, a)))
+        (width > 0.0).then(|| (width, color_from_rgba(self.style.border_color)))
     }
 
     /// Corner radius of bars inside the overlay, at base size (unscaled)
@@ -181,9 +180,19 @@ impl OverlayFrame {
         self.style.element_radius.clamp(0.0, MAX_CORNER_RADIUS)
     }
 
+    /// Corner radius of bars in lists, scaled
+    pub fn bar_radius(&self) -> f32 {
+        self.element_radius() * self.scale_factor()
+    }
+
     /// Unscaled gap between the window edge and list content, clear of the border
     pub fn edge_margin(&self) -> f32 {
         EDGE_MARGIN + self.style.border_width.clamp(0.0, MAX_BORDER_WIDTH)
+    }
+
+    /// Width between the edge margins
+    pub fn content_width(&self) -> f32 {
+        self.width() as f32 - self.edge_margin() * 2.0
     }
 
     /// Set a list overlay's scale
@@ -244,6 +253,11 @@ impl OverlayFrame {
         base_value * self.scale_factor()
     }
 
+    /// Scaled font size with the user's font scale setting applied
+    pub fn font_size(&self, base: f32, font_scale: f32) -> f32 {
+        self.scaled(base * clamp_font_scale(font_scale))
+    }
+
     pub fn cover_name(&mut self, cover: NameCover) {
         self.name_covers.push(cover);
     }
@@ -263,6 +277,12 @@ impl OverlayFrame {
     /// content, then call `end_frame()`.
     pub fn begin_frame(&mut self) {
         self.begin_content(false, 0.0, 0.0);
+    }
+
+    /// A whole frame with nothing to show: no background when `dynamic`
+    pub fn draw_empty(&mut self, dynamic: bool) {
+        self.begin_content(dynamic, 0.0, 0.0);
+        self.end_frame();
     }
 
     /// Begin a new frame with the background only behind the content when
@@ -321,7 +341,6 @@ impl OverlayFrame {
         // User border follows the background rect; move mode draws its own below
         let border = style.border_width.clamp(0.0, MAX_BORDER_WIDTH);
         if edged && border > 0.0 && bg_height > border * 2.0 {
-            let [r, g, b, a] = style.border_color;
             let inset = border / 2.0;
             self.window.stroke_rounded_rect(
                 inset,
@@ -330,7 +349,7 @@ impl OverlayFrame {
                 bg_height - border,
                 (corner_radius - inset).max(0.0),
                 border,
-                Color::from_rgba8(r, g, b, a),
+                color_from_rgba(style.border_color),
             );
         }
 
@@ -809,12 +828,6 @@ impl OverlayFrame {
     ) {
         self.window
             .stroke_corner_rounded_rect(x, y, w, h, radii, stroke_width, self.fade(color));
-    }
-
-    /// Stroke an open folder-tab outline (rounded top + sides, open bottom)
-    pub fn stroke_tab_outline(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, stroke_width: f32, color: Color) {
-        self.window
-            .stroke_tab_outline(x, y, w, h, radius, stroke_width, self.fade(color));
     }
 
     /// Draw a dashed rounded rectangle outline (useful for alignment guides)

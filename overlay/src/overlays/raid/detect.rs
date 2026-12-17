@@ -2,9 +2,8 @@
 
 use std::time::Instant;
 
-use tiny_skia::Color;
-
 use super::{RaidOverlay, RaidRegistryAction};
+use crate::widgets::colors;
 
 /// Make sure the overlay is fully blanked.
 /// 60ms should be save, accounting for compositor and frame delay.
@@ -128,7 +127,7 @@ impl RaidOverlay {
         let (x, y, w, h) = self.detect_button_bounds();
 
         self.frame
-            .fill_rounded_rect(x, y, w, h, (w * 0.25).max(2.0), Color::from_rgba8(20, 24, 32, 150));
+            .fill_rounded_rect(x, y, w, h, (w * 0.25).max(2.0), colors::raid_button_bg());
 
         let inset = w * 0.22;
         let lens_size = (w - inset * 2.0) * 0.78;
@@ -139,7 +138,7 @@ impl RaidOverlay {
             lens_size,
             lens_size / 2.0,
             (w * 0.09).max(1.2),
-            Color::from_rgba8(226, 232, 240, 230),
+            colors::raid_button_ink(),
         );
 
         let handle = (w * 0.22).max(2.0);
@@ -149,7 +148,7 @@ impl RaidOverlay {
             handle,
             handle,
             handle * 0.4,
-            Color::from_rgba8(226, 232, 240, 230),
+            colors::raid_button_ink(),
         );
     }
 
@@ -183,14 +182,14 @@ impl RaidOverlay {
         let y = button_y + button_height + 3.0;
 
         self.frame
-            .fill_rounded_rect(x, y, width, height, 4.0, Color::from_rgba8(20, 24, 32, 225));
+            .fill_rounded_rect(x, y, width, height, 4.0, colors::raid_message_bg());
         for (i, line) in lines.iter().enumerate() {
             self.frame.draw_text_styled(
                 line,
                 x + 6.0,
                 y + 4.0 + font_size + i as f32 * line_height,
                 font_size,
-                Color::from_rgba8(240, 244, 250, 255),
+                colors::raid_button_ink(),
                 false,
                 false,
             );

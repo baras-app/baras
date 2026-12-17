@@ -1,7 +1,5 @@
 //! One boss: bar, gutter and effect icons
 
-use std::sync::Arc;
-
 use baras_core::game_data::Role;
 use baras_types::BossHealthConfig;
 use tiny_skia::Color;
@@ -10,8 +8,9 @@ use super::BossEffectIcon;
 use super::layout::EntryLayout;
 use crate::class_icons::get_role_icon;
 use crate::frame::OverlayFrame;
-use crate::utils::{IconRgba, color_from_rgba};
-use crate::widgets::{IconBorder, IconText, IconTile, ProgressBar, colors, draw_icon_placeholder};
+use crate::icons::IconData;
+use crate::utils::color_from_rgba;
+use crate::widgets::{IconBorder, IconText, IconTile, ProgressBar, colors, draw_icon_placeholder, tile_icon};
 
 const SHIELD_COLOR: [u8; 4] = [100, 180, 255, 200];
 const MARKER_LINE_COLOR: [u8; 4] = [255, 255, 255, 180];
@@ -36,7 +35,7 @@ pub(super) struct Shield<'a> {
     /// Share of the shield left
     pub progress: f32,
     pub amount: String,
-    pub icon: Option<&'a Arc<IconRgba>>,
+    pub icon: Option<&'a IconData>,
 }
 
 pub(super) enum EntryIcons<'a> {
@@ -53,8 +52,7 @@ impl BossEntry<'_> {
         let radius = frame.element_radius() * layout.radius_scale;
 
         // One background and one outline around bar and gutter, so they read as one shape
-        let background = Color::from_rgba(0.10, 0.10, 0.10, 0.88).unwrap_or(Color::BLACK);
-        frame.fill_rounded_rect(x, bar_y, width, layout.unit_height(), radius, background);
+        frame.fill_rounded_rect(x, bar_y, width, layout.unit_height(), radius, colors::effect_bar_bg());
         ProgressBar::new("", self.progress)
             .with_fill_color(color_from_rgba(config.bar_color))
             .with_gradient(config.bar_gradient)
@@ -213,11 +211,7 @@ impl BossEntry<'_> {
             EntryIcons::Effects(icons) => {
                 for (effect, time) in icons.iter().take(strip.slots.unwrap_or(usize::MAX)) {
                     let tile = IconTile {
-                        icon: effect
-                            .icon
-                            .as_ref()
-                            .filter(|_| effect.show_icon)
-                            .map(|icon| (effect.icon_ability_id, icon)),
+                        icon: tile_icon(effect.icon_ability_id, &effect.icon, effect.show_icon),
                         gray: false,
                         color: color_from_rgba(effect.color),
                         // The time elapsed

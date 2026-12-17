@@ -74,8 +74,7 @@ impl EnemyFramesOverlay {
         let samples = sampling.then(placeholder_frames);
         let enemies = samples.as_ref().unwrap_or(&self.data.frames);
         if enemies.is_empty() {
-            self.frame.begin_content(true, 0.0, 0.0);
-            self.frame.end_frame();
+            self.frame.draw_empty(true);
             return;
         }
 
@@ -226,7 +225,7 @@ impl Cell {
     fn draw_target(&self, frame: &mut OverlayFrame, enemy: &EnemyFrame, x: f32, baseline: f32) {
         let (target, color) = match enemy.target_name.as_deref() {
             _ if enemy.is_dead => return,
-            _ if enemy.targeting_you => ("YOU", colors::targeting_you_red()),
+            _ if enemy.targeting_you => ("YOU", colors::alert_red()),
             Some(name) => (name, colors::label_dim()),
             None => return,
         };

@@ -50,7 +50,7 @@ impl ListLayout<'_> {
 
         frame.begin_content(self.dynamic_background, title_y - padding, content_height);
         if let Some(title) = self.title {
-            let width = frame.width() as f32 - padding * 2.0;
+            let width = frame.content_width();
             Header::new(title).with_color(frame.text_color()).render(
                 frame,
                 padding,

@@ -199,11 +199,6 @@ impl ProgressBar {
         self
     }
 
-    pub fn with_bg_color(mut self, color: Color) -> Self {
-        self.bg_color = color;
-        self
-    }
-
     pub fn with_text_color(mut self, color: Color) -> Self {
         self.text_color = color;
         self
@@ -218,12 +213,6 @@ impl ProgressBar {
     /// Draw an X where the right text goes (a timer whose ability is no longer coming)
     pub fn with_cross(mut self, color: Color) -> Self {
         self.cross = Some(color);
-        self
-    }
-
-    /// Set center text (e.g., cumulative total)
-    pub fn with_center_text(mut self, text: impl Into<String>) -> Self {
-        self.center_text = Some(text.into());
         self
     }
 
@@ -243,12 +232,6 @@ impl ProgressBar {
     /// The value represents the primary portion as a fraction of total progress (0.0-1.0)
     pub fn with_split(mut self, primary_fraction: f32) -> Self {
         self.split_progress = Some(primary_fraction.clamp(0.0, 1.0));
-        self
-    }
-
-    /// Set custom color for the secondary (right) portion of split bars
-    pub fn with_split_color(mut self, color: Color) -> Self {
-        self.split_color = Some(color);
         self
     }
 
@@ -433,7 +416,7 @@ impl ProgressBar {
         // 3-column: name gets ~45%, center gets ~27%, right gets ~28%
         // 2-column with right text: name gets remaining space after right text
         // 2-column with center only: name gets ~55%
-        let (name_width, _center_start, right_start) = if is_three_col {
+        let (name_width, right_start) = if is_three_col {
             let name_w = width * 0.42;
             let center_w = width * 0.29;
             // Text wider than its column pushes the columns to its left over
@@ -446,18 +429,18 @@ impl ProgressBar {
             let name_w = name_w
                 .min(right_start - x - measure(&self.center_text) - text_padding)
                 .max(0.0);
-            (name_w, x + name_w, right_start)
+            (name_w, right_start)
         } else if let Some(ref right) = self.right_text {
             // Measure actual right text width and give the rest to name
             let (right_width, _) = frame.measure_text_styled(right, effective_font_size, bold, false);
             let right_reserved = right_width + text_padding * 3.0; // padding on both sides + gap
             let name_w = width - right_reserved;
-            (name_w, x + name_w, x + name_w)
+            (name_w, x + name_w)
         } else if self.center_text.is_some() {
             let name_w = width * 0.55;
-            (name_w, x + name_w, x + name_w)
+            (name_w, x + name_w)
         } else {
-            (width - text_padding * 2.0, x, x)
+            (width - text_padding * 2.0, x)
         };
 
         // Helper: draw text with either full glow or simple drop shadow

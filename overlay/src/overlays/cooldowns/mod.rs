@@ -18,7 +18,7 @@ use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
 use crate::widgets::{
     IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, ReadyPulses, colors,
-    lighten_color, stacked_height,
+    lighten_color, stacked_height, tile_icon,
 };
 
 const BASE_ROW_SPACING: f32 = 2.0;
@@ -28,9 +28,6 @@ const FINISH_WINDOW_SECS: f32 = 1.0;
 /// Peak lightening of a bar's fill as its ready flash starts (bar layout)
 const READY_FLASH_LIGHTEN: f32 = 0.85;
 const BASE_FONT_SIZE: f32 = 11.0;
-
-/// Light-blue border for ready-state bars
-const READY_BORDER: [u8; 4] = [100, 180, 255, 200];
 
 /// Cooldown overlay - vertical list of ability cooldowns
 pub struct CooldownOverlay {
@@ -167,8 +164,7 @@ impl CooldownOverlay {
     }
 
     fn font_size(&self) -> f32 {
-        self.frame
-            .scaled(BASE_FONT_SIZE * self.config.font_scale.clamp(0.3, 3.0))
+        self.frame.font_size(BASE_FONT_SIZE, self.config.font_scale)
     }
 
     fn row_height(&self) -> f32 {
@@ -256,11 +252,7 @@ impl CooldownOverlay {
             },
         );
         let tile = IconTile {
-            icon: entry
-                .icon
-                .as_ref()
-                .filter(|_| entry.show_icon)
-                .map(|icon| (entry.icon_ability_id, icon)),
+            icon: tile_icon(entry.icon_ability_id, &entry.icon, entry.show_icon),
             gray: false,
             color: color_from_rgba(entry.color),
             // The cooldown left
@@ -299,8 +291,8 @@ impl CooldownOverlay {
     fn draw_bar(&mut self, entry: &CooldownEntry, y: f32, bar_height: f32) {
         let scale = self.frame.scale_factor();
         let padding = self.frame.edge_margin();
-        let width = self.frame.width() as f32 - padding * 2.0;
-        let radius = self.frame.element_radius() * scale;
+        let width = self.frame.content_width();
+        let radius = self.frame.bar_radius();
         let row = IconBarRow::new(padding, width, bar_height, radius, scale);
         let text_color = self.frame.text_color();
         let has_icon = entry.show_icon && entry.icon.is_some();
@@ -343,7 +335,7 @@ impl CooldownOverlay {
             row.outline(&mut self.frame, y, 0.8 * scale, border);
         }
         if entry.is_in_ready_state {
-            row.outline(&mut self.frame, y, 1.5 * scale, color_from_rgba(READY_BORDER));
+            row.outline(&mut self.frame, y, 1.5 * scale, colors::cooldown_ready());
         }
     }
 }

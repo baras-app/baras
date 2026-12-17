@@ -17,7 +17,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::widgets::{IconTile, ListLayout, colors, stacked_height};
+use crate::widgets::{IconTile, ListLayout, colors, stacked_height, tile_icon};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout Constants
@@ -60,7 +60,7 @@ impl AbilityCastOverlay {
     }
 
     fn font_size(&self) -> f32 {
-        self.frame.scaled(BASE_FONT_SIZE) * self.config.font_scale
+        self.frame.font_size(BASE_FONT_SIZE, self.config.font_scale)
     }
 
     /// Row height is the taller of the icon and the text line
@@ -139,7 +139,7 @@ impl AbilityCastOverlay {
     fn draw_cast(&mut self, entry: &AbilityCastEntry, middle: f32) {
         let x = self.frame.edge_margin();
         let size = self.icon_size();
-        let icon = entry.icon.as_ref().map(|icon| (entry.ability_id, icon));
+        let icon = tile_icon(entry.ability_id, &entry.icon, true);
         IconTile::plain(icon).render(&mut self.frame, x, middle - size / 2.0, size);
 
         let font_size = self.font_size();

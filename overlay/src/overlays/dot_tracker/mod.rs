@@ -17,7 +17,9 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::{IconBarRow, IconBorder, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height};
+use crate::widgets::{
+    IconBarRow, IconBorder, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height, tile_icon,
+};
 
 const TITLE: &str = "DOT Tracker";
 const SPACING: f32 = 4.0;
@@ -94,7 +96,7 @@ impl DotTrackerOverlay {
         } else {
             BASE_FONT_SIZE
         };
-        self.frame.scaled(base * self.config.font_scale.clamp(0.3, 3.0))
+        self.frame.font_size(base, self.config.font_scale)
     }
 
     /// Target name above its bars
@@ -104,8 +106,7 @@ impl DotTrackerOverlay {
 
     /// Width of the target names left of the icons
     fn name_width(&self) -> f32 {
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        self.frame.scaled(BASE_NAME_WIDTH * font_scale)
+        self.frame.font_size(BASE_NAME_WIDTH, self.config.font_scale)
     }
 
     fn icon_size(&self) -> f32 {
@@ -146,7 +147,7 @@ impl DotTrackerOverlay {
         let dots = if self.config.layout_bar {
             BAR_DOTS
         } else {
-            let icons_width = self.frame.width() as f32 - self.frame.edge_margin() * 2.0 - self.name_width();
+            let icons_width = self.frame.content_width() - self.name_width();
             rows_that_fit(icons_width, self.icon_size(), ICON_SPACING, usize::MAX)
         };
         let targets = rows_that_fit(
@@ -211,11 +212,7 @@ impl DotTrackerOverlay {
         for dot in &target.dots {
             let time = dot.format_time(self.european_number_format);
             let tile = IconTile {
-                icon: dot
-                    .icon
-                    .as_ref()
-                    .filter(|_| dot.show_icon)
-                    .map(|icon| (dot.icon_ability_id, icon)),
+                icon: tile_icon(dot.icon_ability_id, &dot.icon, dot.show_icon),
                 gray: false,
                 color: color_from_rgba(dot.color),
                 // The time elapsed
@@ -256,8 +253,8 @@ impl DotTrackerOverlay {
     fn draw_bars(&mut self, target: &DotTarget, y: f32) {
         let scale = self.frame.scale_factor();
         let padding = self.frame.edge_margin();
-        let width = self.frame.width() as f32 - padding * 2.0;
-        let radius = self.frame.element_radius() * scale;
+        let width = self.frame.content_width();
+        let radius = self.frame.bar_radius();
         let bar_height = self.bar_height();
         let row = IconBarRow::new(padding, width, bar_height, radius, scale);
         let font_size = self.font_size();

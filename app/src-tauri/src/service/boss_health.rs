@@ -13,7 +13,6 @@ pub(super) async fn build_boss_health_data(
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
 ) -> Option<BossHealthData> {
     use std::collections::HashMap;
-    use std::sync::Arc as StdArc;
 
     let session_guard = shared.session.read().await;
     let session = session_guard.as_ref()?;
@@ -71,7 +70,7 @@ pub(super) async fn build_boss_health_data(
     };
 
     // Resolve game icons for active shields (deduped by ability id).
-    let mut shield_icons: HashMap<u64, StdArc<(u32, u32, Vec<u8>)>> = HashMap::new();
+    let mut shield_icons: HashMap<u64, baras_overlay::icons::IconData> = HashMap::new();
     if let Some(cache) = icon_cache {
         for id in entries
             .iter()

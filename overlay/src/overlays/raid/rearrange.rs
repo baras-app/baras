@@ -53,7 +53,7 @@ impl RaidOverlay {
             return;
         }
         self.frame
-            .fill_rounded_rect(x, y, w, h, w / 2.0, Color::from_rgba8(20, 24, 32, 150));
+            .fill_rounded_rect(x, y, w, h, w / 2.0, colors::raid_button_bg());
         self.frame.stroke_rounded_rect(
             x + 0.5,
             y + 0.5,
@@ -71,7 +71,7 @@ impl RaidOverlay {
         while font_size > 6.0 && !self.fits("R", font_size, w - 3.0) {
             font_size -= 0.5;
         }
-        let color = Color::from_rgba8(226, 232, 240, 230);
+        let color = colors::raid_button_ink();
         let mut y_cursor = y + w * 0.4;
         for letter in letters {
             y_cursor += row;
@@ -130,7 +130,7 @@ impl RaidOverlay {
             .frame
             .truncate_to_width(&raid_frame.name, max_width, font_size, false);
         if raid_frame.player_id.is_some() {
-            self.draw_right_aligned(&name, right, baseline, font_size, colors::raid_name_confirmed());
+            self.draw_right_aligned(&name, right, baseline, font_size, colors::white());
         } else {
             let color = colors::raid_name_provisional();
             self.draw_right_aligned(&name, right, baseline, font_size, color);

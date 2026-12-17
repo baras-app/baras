@@ -1,7 +1,8 @@
 //! What the service sends to the ability cast overlay
 
-use std::sync::Arc;
 use std::time::Instant;
+
+use crate::icons::IconData;
 
 /// A single cast pushed from the service
 #[derive(Debug, Clone)]
@@ -10,7 +11,7 @@ pub struct AbilityCastEntry {
     pub name: String,
     pub cast_at: Instant,
     /// Pre-loaded icon RGBA data (width, height, rgba_bytes)
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
+    pub icon: Option<IconData>,
 }
 
 /// Data sent from the service to the ability cast overlay.

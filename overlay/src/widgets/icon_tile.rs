@@ -1,18 +1,17 @@
 //! Ability icon with everything drawn on it
 
-use std::sync::Arc;
-
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
-use crate::utils::{IconRgba, scaled_icon};
+use crate::icons::IconData;
+use crate::utils::scaled_icon;
 use crate::widgets::{colors, draw_icon_wipe};
 
 /// One square ability icon. The picture is scaled once and cached; the rest is
 /// drawn over it each time
 pub struct IconTile<'a> {
     /// Ability id and its picture; without one the tile is a `color` square
-    pub icon: Option<(u64, &'a Arc<IconRgba>)>,
+    pub icon: Option<(u64, &'a IconData)>,
     /// Draw the picture in gray
     pub gray: bool,
     pub color: Color,
@@ -51,11 +50,16 @@ pub enum IconCorner {
     BottomRight,
 }
 
+/// An entry's icon for [`IconTile`], unless its icon is missing or turned off
+pub fn tile_icon(ability_id: u64, icon: &Option<IconData>, show: bool) -> Option<(u64, &IconData)> {
+    icon.as_ref().filter(|_| show).map(|icon| (ability_id, icon))
+}
+
 impl<'a> IconTile<'a> {
     pub const RADIUS: f32 = 3.0;
 
     /// Only the picture, or a neutral square without one
-    pub fn plain(icon: Option<(u64, &'a Arc<IconRgba>)>) -> Self {
+    pub fn plain(icon: Option<(u64, &'a IconData)>) -> Self {
         Self {
             icon,
             gray: false,

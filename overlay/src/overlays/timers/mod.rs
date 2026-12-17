@@ -56,11 +56,6 @@ fn window_outline(bar: tiny_skia::Color, text: tiny_skia::Color) -> tiny_skia::C
 const DROPPED_DARKEN: f32 = 0.55;
 const DROPPED_TEXT_ALPHA: f32 = 0.55;
 
-fn dim(mut color: tiny_skia::Color) -> tiny_skia::Color {
-    color.set_alpha(color.alpha() * DROPPED_TEXT_ALPHA);
-    color
-}
-
 /// Timer bar overlay
 pub struct TimerOverlay {
     frame: OverlayFrame,
@@ -150,8 +145,7 @@ impl TimerOverlay {
     }
 
     fn font_size(&self) -> f32 {
-        self.frame
-            .scaled(BASE_FONT_SIZE * self.config.font_scale.clamp(0.3, 3.0))
+        self.frame.font_size(BASE_FONT_SIZE, self.config.font_scale)
     }
 
     fn bar_height(&self) -> f32 {
@@ -184,8 +178,8 @@ impl TimerOverlay {
         let scale = self.frame.scale_factor();
         let font_size = self.font_size();
         let padding = self.frame.edge_margin();
-        let width = self.frame.width() as f32 - padding * 2.0;
-        let radius = self.frame.element_radius() * scale;
+        let width = self.frame.content_width();
+        let radius = self.frame.bar_radius();
         let row = IconBarRow::new(padding, width, bar_height, radius, scale);
 
         // tie blocks: one outline, one countdown in a tab the rows stop short of
@@ -245,9 +239,11 @@ impl TimerOverlay {
             .with_text_glow();
         if entry.dropped {
             // held still and dimmed, the X where its time was
+            let mut dimmed = text_color;
+            dimmed.apply_opacity(DROPPED_TEXT_ALPHA);
             bar = bar
                 .with_fill_color(darken_color(bar_color, DROPPED_DARKEN))
-                .with_text_color(dim(text_color))
+                .with_text_color(dimmed)
                 .with_cross(text_color);
         } else if entry.window_secs > 0.0 {
             bar = bar.with_window(

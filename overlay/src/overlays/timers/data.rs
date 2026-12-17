@@ -1,6 +1,6 @@
 //! What the service sends to the timer overlay
 
-use std::sync::Arc;
+use crate::icons::IconData;
 
 /// A single timer entry for display
 #[derive(Debug, Clone)]
@@ -18,7 +18,7 @@ pub struct TimerEntry {
     /// Optional ability ID for icon display
     pub icon_ability_id: Option<u64>,
     /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
+    pub icon: Option<IconData>,
     /// A model-driven bar that ran out while the boss has yet to cast: held at zero as "~0"
     pub upcoming: bool,
     /// Shaded "could land now" zone before the zero, in seconds (0 = none)

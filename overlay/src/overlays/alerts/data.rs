@@ -1,7 +1,8 @@
 //! What the service sends to the alerts overlay
 
-use std::sync::Arc;
 use std::time::Instant;
+
+use crate::icons::IconData;
 
 /// A single alert entry for display
 #[derive(Debug, Clone)]
@@ -26,7 +27,7 @@ pub struct AlertEntry {
     /// Optional ability ID for icon lookup
     pub icon_ability_id: Option<u64>,
     /// Pre-loaded icon RGBA data (width, height, rgba_bytes)
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
+    pub icon: Option<IconData>,
 }
 
 impl AlertEntry {

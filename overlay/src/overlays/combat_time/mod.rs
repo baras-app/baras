@@ -60,8 +60,7 @@ impl CombatTimeOverlay {
     pub fn render(&mut self) {
         // Cleared when combat ends
         if self.data.encounter_time_secs == 0 {
-            self.frame.begin_content(self.config.dynamic_background, 0.0, 0.0);
-            self.frame.end_frame();
+            self.frame.draw_empty(self.config.dynamic_background);
             return;
         }
 
