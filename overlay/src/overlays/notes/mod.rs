@@ -12,6 +12,7 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use baras_types::NotesOverlayConfig;
+use tiny_skia::Color;
 
 pub use data::NotesData;
 use parse::{NotesLine, TextSpan, parse_lines};
@@ -19,8 +20,14 @@ use samples::{SAMPLE_BOSS, SAMPLE_TEXT};
 
 /// Base layout values (at 100% scale)
 const BASE_LINE_HEIGHT: f32 = 18.0;
-const BASE_PADDING: f32 = 8.0;
 const BASE_HEADER_SPACING: f32 = 6.0;
+/// Around the text, not scaled
+const PADDING: f32 = 8.0;
+
+const TITLE_COLOR: [u8; 4] = [255, 220, 100, 255];
+const SECTION_COLOR: [u8; 4] = [200, 200, 255, 255];
+const DIVIDER_COLOR: [u8; 4] = [100, 100, 100, 200];
+const DIVIDER: &str = "────────────────────────────";
 
 /// Notes text overlay
 pub struct NotesOverlay {
@@ -65,158 +72,116 @@ impl NotesOverlay {
 
     /// Render the overlay; in move mode with no note set, a sample stands in
     pub fn render(&mut self) {
-        if self.frame.is_in_move_mode() && self.data.text.is_empty() && self.data.boss_name.is_empty() {
-            let sample = NotesData {
-                text: SAMPLE_TEXT.to_string(),
-                boss_name: SAMPLE_BOSS.to_string(),
-            };
-            let live = std::mem::replace(&mut self.data, sample);
-            let live_lines = std::mem::take(&mut self.lines);
-            self.lines = parse_lines(&self.data.text);
-            self.render_layout();
-            self.data = live;
-            self.lines = live_lines;
+        let is_empty = self.data.text.is_empty() && self.data.boss_name.is_empty();
+        if is_empty && self.frame.is_in_move_mode() {
+            self.render_layout(SAMPLE_BOSS, &parse_lines(SAMPLE_TEXT));
+            return;
+        }
+        let boss_name = std::mem::take(&mut self.data.boss_name);
+        let lines = std::mem::take(&mut self.lines);
+        self.render_layout(&boss_name, &lines);
+        self.data.boss_name = boss_name;
+        self.lines = lines;
+    }
+
+    fn font_size(&self) -> f32 {
+        self.frame.scaled(self.config.font_size as f32)
+    }
+
+    fn line_height(&self, line: &NotesLine) -> f32 {
+        let line_height = self.frame.scaled(BASE_LINE_HEIGHT);
+        if line.is_divider {
+            self.font_size() + line_height * 0.3
+        } else if line.is_blank() {
+            line_height * 0.5
         } else {
-            self.render_layout();
+            line_height
         }
     }
 
-    fn render_layout(&mut self) {
-        let padding = BASE_PADDING;
-        let line_height = self.frame.scaled(BASE_LINE_HEIGHT);
-        let header_spacing = self.frame.scaled(BASE_HEADER_SPACING);
-        let font_size = self.frame.scaled(self.config.font_size as f32);
-        let header_font_size = font_size * 1.1;
+    fn render_layout(&mut self, boss_name: &str, lines: &[NotesLine]) {
+        let font_size = self.font_size();
+        let title_font_size = font_size * 1.1;
+        let title_height = if boss_name.is_empty() {
+            0.0
+        } else {
+            title_font_size + self.frame.scaled(BASE_HEADER_SPACING) * 2.0
+        };
+        let lines_height: f32 = lines.iter().map(|line| self.line_height(line)).sum();
+        let content_height = title_height + lines_height + PADDING * 2.0;
+        self.frame
+            .begin_content(self.config.dynamic_background, 0.0, content_height);
 
-        let mut content_h = padding;
-        if !self.data.boss_name.is_empty() {
-            content_h += header_font_size + header_spacing * 2.0;
-        }
-        for line in &self.lines {
-            if line.is_divider {
-                content_h += font_size + line_height * 0.3;
-            } else if line.is_blank() {
-                content_h += line_height * 0.5;
-            } else {
-                content_h += line_height;
-            }
-        }
-        content_h += padding;
-        self.frame.begin_content(self.config.dynamic_background, 0.0, content_h);
+        let mut y_cursor = PADDING;
+        let title_color = color_from_rgba(TITLE_COLOR);
+        self.frame.draw_text_glowed(
+            boss_name,
+            PADDING,
+            y_cursor + title_font_size,
+            title_font_size,
+            title_color,
+        );
+        y_cursor += title_height;
 
-        if self.data.text.is_empty() && self.data.boss_name.is_empty() {
-            self.frame.end_frame();
-            return;
-        }
-
-        let mut y = padding;
-
-        // Draw boss name header if present
-        if !self.data.boss_name.is_empty() {
-            y += header_font_size;
-            self.frame.draw_text_glowed(
-                &self.data.boss_name,
-                padding,
-                y,
-                header_font_size,
-                color_from_rgba([255, 220, 100, 255]), // Yellow/gold for header
-            );
-            y += header_spacing * 2.0;
-        }
-
-        // Draw notes lines
-        let divider_color = color_from_rgba([100, 100, 100, 200]);
-
-        let col_gap = font_size;
-        let mut col_widths: Vec<f32> = Vec::new();
-
-        for (i, line) in self.lines.iter().enumerate() {
-            // Handle dividers - draw as a line of dashes
-            if line.is_divider {
-                y += font_size;
-                // Check bounds
-                if y > self.frame.height() as f32 - padding {
-                    break;
-                }
-                // Draw divider as repeated dash characters
-                self.frame.draw_text_glowed(
-                    "────────────────────────────",
-                    padding,
-                    y,
-                    font_size * 0.8,
-                    divider_color,
-                );
-                y += line_height * 0.3;
+        let bottom = self.frame.height() as f32 - PADDING;
+        let mut column_widths = Vec::new();
+        for (i, line) in lines.iter().enumerate() {
+            let baseline = y_cursor + font_size;
+            y_cursor += self.line_height(line);
+            if line.is_blank() && !line.is_divider {
                 continue;
             }
-
-            // Handle empty lines (spacing)
-            if line.is_blank() {
-                y += line_height * 0.5;
-                continue;
-            }
-
-            y += font_size;
-
-            // Check if we've exceeded the visible area
-            if y > self.frame.height() as f32 - padding {
+            if baseline > bottom {
                 break;
             }
-
-            let color = if line.is_header {
-                // Section headers in a slightly different color (light blue)
-                [200, 200, 255, 255]
-            } else {
-                self.frame.style().text_color
-            };
-
-            let size = if line.is_header { font_size * 1.05 } else { font_size };
-
-            if line.is_table_row() {
-                // First row of a table: size every column to its widest cell
-                if i == 0 || !self.lines[i - 1].is_table_row() {
-                    col_widths.clear();
-                    for row in self.lines[i..].iter().take_while(|l| l.is_table_row()) {
-                        for (c, cell) in row.cells.iter().enumerate() {
-                            let w = spans_width(&mut self.frame, cell, size);
-                            match col_widths.get_mut(c) {
-                                Some(max) => *max = max.max(w),
-                                None => col_widths.push(w),
-                            }
-                        }
-                    }
-                }
-                let mut x = padding;
-                for (cell, w) in line.cells.iter().zip(&col_widths) {
-                    draw_spans(&mut self.frame, cell, x, y, size, color, false);
-                    x += w + col_gap;
-                }
-            } else {
-                draw_spans(&mut self.frame, &line.spans, padding, y, size, color, line.is_header);
+            // First row of a table: size every column to its widest cell
+            if line.is_table_row() && !i.checked_sub(1).is_some_and(|above| lines[above].is_table_row()) {
+                column_widths = table_column_widths(&mut self.frame, &lines[i..], font_size);
             }
-
-            y += line_height - font_size;
+            draw_line(&mut self.frame, line, baseline, font_size, &column_widths);
         }
-
-        // End frame (resize indicator, commit)
         self.frame.end_frame();
     }
 }
 
-/// Draw spans left to right from `x`; headers are always bold
-fn draw_spans(
-    frame: &mut OverlayFrame,
-    spans: &[TextSpan],
-    mut x: f32,
-    y: f32,
-    size: f32,
-    color: [u8; 4],
-    header: bool,
-) {
+fn draw_line(frame: &mut OverlayFrame, line: &NotesLine, baseline: f32, font_size: f32, column_widths: &[f32]) {
+    if line.is_divider {
+        let color = color_from_rgba(DIVIDER_COLOR);
+        frame.draw_text_glowed(DIVIDER, PADDING, baseline, font_size * 0.8, color);
+    } else if line.is_table_row() {
+        let color = frame.text_color();
+        let mut x_cursor = PADDING;
+        for (cell, width) in line.cells.iter().zip(column_widths) {
+            draw_spans(frame, cell, x_cursor, baseline, font_size, color);
+            // Columns are one character height apart
+            x_cursor += width + font_size;
+        }
+    } else if line.is_header {
+        let color = color_from_rgba(SECTION_COLOR);
+        draw_spans(frame, &line.spans, PADDING, baseline, font_size * 1.05, color);
+    } else {
+        let color = frame.text_color();
+        draw_spans(frame, &line.spans, PADDING, baseline, font_size, color);
+    }
+}
+
+/// Widest cell of every column in the table that `lines` starts with
+fn table_column_widths(frame: &mut OverlayFrame, lines: &[NotesLine], font_size: f32) -> Vec<f32> {
+    let mut widths: Vec<f32> = Vec::new();
+    for row in lines.iter().take_while(|line| line.is_table_row()) {
+        widths.resize(widths.len().max(row.cells.len()), 0.0);
+        for (width, cell) in widths.iter_mut().zip(&row.cells) {
+            *width = width.max(spans_width(frame, cell, font_size));
+        }
+    }
+    widths
+}
+
+/// Draw spans left to right from `x`
+fn draw_spans(frame: &mut OverlayFrame, spans: &[TextSpan], mut x: f32, y: f32, size: f32, color: Color) {
     for span in spans.iter().filter(|s| !s.text.is_empty()) {
-        let bold = span.bold || header;
-        frame.draw_text_styled(&span.text, x, y, size, color_from_rgba(color), bold, span.italic);
-        x += frame.measure_text_styled(&span.text, size, bold, span.italic).0;
+        frame.draw_text_styled(&span.text, x, y, size, color, span.bold, span.italic);
+        x += frame.measure_text_styled(&span.text, size, span.bold, span.italic).0;
     }
 }
 
