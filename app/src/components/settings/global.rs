@@ -13,7 +13,7 @@ use super::metrics_global::MetricsGlobalSection;
 pub fn GlobalTab(draft: SettingsDraft) -> Element {
     rsx! {
         h4 { class: "overlay-options-title", "Overlay Defaults" }
-        p { class: "hint", "Starting values for every overlay. One overlay can differ: Overlay tab, Style for This Overlay Only." }
+        p { class: "hint", "Every overlay uses these unless changed on its own tab." }
         FrameStyleSection { draft }
         MetricsGlobalSection { draft }
     }

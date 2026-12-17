@@ -25,15 +25,14 @@ pub fn OverridesSection(
         div { class: "settings-section",
             details { class: "collapsible",
                 summary { class: "collapsible-summary",
-                    "Style for This Overlay Only"
+                    "Global Style Overrides"
                     span { class: "settings-check-note", if customized { "customized" } else { "following Global" } }
                 }
                 p { class: "hint",
-                    "Changing an option here sets it for this overlay only; "
-                    i { class: "fa-solid fa-rotate-left" }
-                    " puts it back. Muted options follow the "
+                    i { class: "fa-solid fa-globe" }
+                    " follows the "
                     button { class: "link-btn", onclick: move |_| on_open_global.call(()), "Global Tab" }
-                    "."
+                    " until changed."
                 }
                 h5 { class: "override-group", "Window Style" }
                 FrameOverrideRows { draft, tab_key }

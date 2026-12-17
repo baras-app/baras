@@ -245,18 +245,23 @@ pub(super) fn FontScale(value: f32, #[props(default = false)] disabled: bool, on
 // ─────────────────────────────────────────────────────────────────────────
 
 /// One overridable option. Editing the control sets this overlay's own value;
-/// the reset button (shown once customized) goes back to the global value.
+/// a globe marks a row that follows Global, a reset button one that was changed.
 #[component]
 pub(super) fn Override(custom: bool, on_reset: EventHandler<()>, children: Element) -> Element {
     rsx! {
         div { class: if custom { "override-row custom" } else { "override-row" },
             {children}
-            button {
-                class: "override-reset",
-                title: "Follow the Global value again",
-                disabled: !custom,
-                onclick: move |_| on_reset.call(()),
-                i { class: "fa-solid fa-rotate-left" }
+            if custom {
+                button {
+                    class: "override-reset",
+                    title: "Follow the Global value again",
+                    onclick: move |_| on_reset.call(()),
+                    i { class: "fa-solid fa-rotate-left" }
+                }
+            } else {
+                span { class: "override-reset override-global", title: "Follows the Global tab",
+                    i { class: "fa-solid fa-globe" }
+                }
             }
         }
     }

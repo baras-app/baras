@@ -2239,9 +2239,13 @@ details[open] .collapsible-summary::before {
   color: var(--swtor-blue-bright);
 }
 
-/* Keeps its slot so rows stay aligned */
-.override-reset:disabled {
-  visibility: hidden;
+/* In the reset button's slot while the row follows Global */
+.override-global {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: default;
 }
 
 .placeholder-group,
