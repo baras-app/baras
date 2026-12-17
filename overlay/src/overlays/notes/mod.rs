@@ -3,31 +3,24 @@
 //! Displays encounter notes in a text overlay.
 //! Notes are written in Markdown format and displayed with basic formatting.
 
+mod data;
+mod parse;
+mod samples;
+
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use baras_types::NotesOverlayConfig;
 
-mod parse;
+pub use data::NotesData;
 use parse::{NotesLine, TextSpan, parse_lines};
-
-/// Data sent from service to notes overlay
-#[derive(Debug, Clone, Default)]
-pub struct NotesData {
-    /// The notes text (Markdown format)
-    pub text: String,
-    /// Boss/encounter name for the header
-    pub boss_name: String,
-}
+use samples::{SAMPLE_BOSS, SAMPLE_TEXT};
 
 /// Base layout values (at 100% scale)
 const BASE_LINE_HEIGHT: f32 = 18.0;
 const BASE_PADDING: f32 = 8.0;
 const BASE_HEADER_SPACING: f32 = 6.0;
-
-const SAMPLE_BOSS: &str = "Boss Name";
-const SAMPLE_TEXT: &str = "Stack on the tank before the cast\n1. Interrupt **Lightning Burst**\n2. Spread for *Static Field*\n- Healers save a cooldown for enrage";
 
 /// Notes text overlay
 pub struct NotesOverlay {
