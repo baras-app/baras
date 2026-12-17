@@ -37,13 +37,13 @@ pub fn BossPriorityTab(draft: SettingsDraft, actions: Element) -> Element {
             Section { group: Group::Content,
                 Check {
                     label: "Show Ability List",
-                    tooltip: "The boss's abilities under the countdown bar, in the order its AI picks them, each with its cooldown. Off: only the countdown bar.",
+                    tooltip: "Lists the boss's abilities and cooldowns under the countdown bar.",
                     checked: cfg.show_list,
                     on_change: move |v| draft.edit(|s| s.boss_priority.show_list = v),
                 }
                 Check {
                     label: "Hide During Downtime",
-                    tooltip: "Show nothing while the boss can't cast any of its abilities, such as a phase it sits out. Off: his abilities stay listed, dimmed, until he returns.",
+                    tooltip: "Hide the overlay while the boss can't cast.",
                     checked: cfg.hide_in_downtime,
                     on_change: move |v| draft.edit(|s| s.boss_priority.hide_in_downtime = v),
                 }

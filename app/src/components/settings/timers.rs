@@ -67,7 +67,7 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
             Section { group: Group::Content,
                 SelectRow {
                     label: "Bar Lead-in",
-                    tooltip: "When bars appear. As designed: each timer's own lead-in. A lead-in you set on a timer in the Encounter Builder always wins.",
+                    tooltip: "How early bars appear. A lead-in set in the Encounter Builder wins.",
                     value: match cfg.lead_in {
                         LeadIn::AsDesigned => "designed",
                         LeadIn::ShowAll => "all",
@@ -85,7 +85,7 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
                 if let LeadIn::Within(secs) = cfg.lead_in {
                     Slider {
                         label: "Show Within",
-                        tooltip: "No bar appears earlier than this before zero. Bars that normally show from the start appear here.",
+                        tooltip: "Bars appear this long before zero.",
                         value: secs as f64,
                         min: 5.0,
                         max: 60.0,
@@ -99,7 +99,7 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
                 Section { group: Group::Content,
                     Slider {
                         label: "Flash at",
-                        tooltip: "A timer's outline flashes once when it has this many seconds left, one timer at a time. 0 turns it off. Needs Animations (Behavior tab).",
+                        tooltip: "Flash a timer at this many seconds left. 0 is off. Needs Animations.",
                         value: cfg.emphasize_under_secs as f64,
                         min: 0.0,
                         max: MAX_TIMER_EMPHASIS_SECS as f64,
