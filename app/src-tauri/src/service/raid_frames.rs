@@ -256,7 +256,6 @@ fn convert_to_raid_effect(
     } else {
         effect.stacks
     };
-    // Effects on raid frames are typically HoTs/shields (is_buff defaults to true in RaidEffect::new())
     let mut raid_effect = RaidEffect::new(effect.game_effect_id, effect.name.clone())
         .with_charges(charges)
         .with_show_single_stack(show_single_stack)

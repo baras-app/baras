@@ -41,11 +41,6 @@ pub fn transparent() -> Color {
 }
 
 #[inline]
-pub fn black() -> Color {
-    Color::from_rgba8(0, 0, 0, 255)
-}
-
-#[inline]
 pub fn white() -> Color {
     Color::from_rgba8(255, 255, 255, 255)
 }
@@ -86,18 +81,6 @@ pub fn dps_bar_bg() -> Color {
 #[inline]
 pub fn dps_bar_fill() -> Color {
     Color::from_rgba8(180, 50, 50, 255)
-}
-
-/// HPS bar fill color
-#[inline]
-pub fn hps_bar_fill() -> Color {
-    Color::from_rgba8(50, 180, 50, 255)
-}
-
-/// Tank bar fill color
-#[inline]
-pub fn tank_bar_fill() -> Color {
-    Color::from_rgba8(50, 100, 180, 255)
 }
 
 /// Enemy frame cell background (subtle dark panel)
@@ -242,13 +225,7 @@ pub fn raid_clear_button() -> Color {
     Color::from_rgba8(180, 60, 60, 220)
 }
 
-/// Overflow indicator text
-#[inline]
-pub fn raid_overflow() -> Color {
-    Color::from_rgba8(255, 180, 100, 200)
-}
-
-/// OCR name not yet tied to a log player. Shares [`raid_overflow`]'s orange.
+/// OCR name not yet tied to a log player
 #[inline]
 pub fn raid_name_provisional() -> Color {
     Color::from_rgba8(255, 180, 100, 255)

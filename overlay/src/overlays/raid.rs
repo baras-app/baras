@@ -26,34 +26,6 @@ pub enum PlayerRole {
     Healer,
 }
 
-impl PlayerRole {
-    /// Determine role from SWTOR discipline name
-    pub fn from_discipline(discipline: &str) -> Self {
-        let lower = discipline.to_lowercase();
-
-        // Tank disciplines
-        if lower.contains("tank")
-            || matches!(
-                lower.as_str(),
-                "immortal" | "darkness" | "shield specialist" | "shield tech" | "defense" | "kinetic combat"
-            )
-        {
-            PlayerRole::Tank
-        }
-        // Healer disciplines
-        else if lower.contains("heal")
-            || matches!(
-                lower.as_str(),
-                "corruption" | "medicine" | "bodyguard" | "combat medic" | "seer" | "sawbones"
-            )
-        {
-            PlayerRole::Healer
-        } else {
-            PlayerRole::Dps
-        }
-    }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Raid Effect
 // ─────────────────────────────────────────────────────────────────────────────
@@ -75,8 +47,6 @@ pub struct RaidEffect {
     pub duration: Option<std::time::Duration>,
     /// Color for the effect indicator
     pub color: Color,
-    /// Is this a beneficial effect?
-    pub is_buff: bool,
     /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
     pub icon: Option<std::sync::Arc<(u32, u32, Vec<u8>)>>,
     /// Per-effect icon toggle from the effect definition; combined with the
@@ -94,7 +64,6 @@ impl RaidEffect {
             expires_at: None,
             duration: None,
             color: Color::from_rgba8(100, 180, 255, 255),
-            is_buff: true,
             icon: None,
             show_icon: true,
         }
@@ -121,13 +90,6 @@ impl RaidEffect {
         self
     }
 
-    /// Convenience: set both expiry and duration from a duration value
-    pub fn with_duration_from_now(mut self, duration: std::time::Duration) -> Self {
-        self.duration = Some(duration);
-        self.expires_at = Some(Instant::now() + duration);
-        self
-    }
-
     pub fn with_color(mut self, color: Color) -> Self {
         self.color = color;
         self
@@ -136,11 +98,6 @@ impl RaidEffect {
     /// Set color from RGBA u8 array (convenience for external code)
     pub fn with_color_rgba(mut self, rgba: [u8; 4]) -> Self {
         self.color = Color::from_rgba8(rgba[0], rgba[1], rgba[2], rgba[3]);
-        self
-    }
-
-    pub fn with_is_buff(mut self, is_buff: bool) -> Self {
-        self.is_buff = is_buff;
         self
     }
 
@@ -237,26 +194,6 @@ impl RaidFrame {
         self.class_icon = None;
         self.effects.clear();
         self.is_self = false;
-    }
-
-    /// Apply or refresh an effect
-    pub fn apply_effect(&mut self, effect: RaidEffect, max_effects: usize) {
-        // Check if effect already exists
-        if let Some(existing) = self.effects.iter_mut().find(|e| e.effect_id == effect.effect_id) {
-            // Refresh: update expiry, duration, and take higher stack count
-            existing.expires_at = effect.expires_at;
-            existing.duration = effect.duration;
-            existing.charges = existing.charges.max(effect.charges);
-        } else if self.effects.len() < max_effects {
-            // New effect, have room
-            self.effects.push(effect);
-        }
-        // At max effects: ignore new effect (oldest stay)
-    }
-
-    /// Remove an effect by ID
-    pub fn remove_effect(&mut self, effect_id: u64) {
-        self.effects.retain(|e| e.effect_id != effect_id);
     }
 
     /// Remove all expired effects
@@ -480,8 +417,6 @@ pub struct RaidOverlay {
     swap_state: SwapState,
     /// Appearance configuration
     config: RaidOverlaySettings,
-    /// Number of players not tracked due to full slots
-    overflow_count: u8,
     /// Dirty flag - when true, the overlay needs to be re-rendered
     /// In rearrange mode, we skip rendering when this is false to save CPU
     needs_render: bool,
@@ -496,7 +431,6 @@ pub struct RaidOverlay {
     /// dies silently can be told apart from one that finished.
     detection_result_seen: bool,
     detection_message: Option<(String, Instant)>,
-    european_number_format: bool,
 }
 
 impl RaidOverlay {
@@ -517,7 +451,6 @@ impl RaidOverlay {
             interaction_mode: InteractionMode::Normal,
             swap_state: SwapState::default(),
             config,
-            overflow_count: 0,
             needs_render: true, // Initial render needed
             pulse_since: Instant::now(),
             last_render: Instant::now() - RENDER_INTERVAL, // Allow immediate first render
@@ -525,7 +458,6 @@ impl RaidOverlay {
             detection_result_rx: None,
             detection_result_seen: false,
             detection_message: None,
-            european_number_format: false,
         };
 
         // Establish correct initial state for Normal mode (background_alpha = 0)
@@ -720,7 +652,6 @@ impl RaidOverlay {
                 frame.clear();
             }
         }
-        self.overflow_count = 0;
         self.needs_render = true;
     }
 
@@ -942,16 +873,6 @@ impl RaidOverlay {
         self.refresh_interactive_region();
     }
 
-    /// Toggle rearrange mode
-    pub fn toggle_rearrange(&mut self) {
-        let new_mode = if self.interaction_mode == InteractionMode::Rearrange {
-            InteractionMode::Normal
-        } else {
-            InteractionMode::Rearrange
-        };
-        self.set_interaction_mode(new_mode);
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Rendering
     // ─────────────────────────────────────────────────────────────────────────
@@ -1009,9 +930,6 @@ impl RaidOverlay {
         }
 
         self.frames = frames;
-
-        // Overflow indicator
-        self.render_overflow_indicator();
 
         if self.interaction_mode == InteractionMode::Rearrange {
             self.render_clear_all_button();
@@ -1315,7 +1233,7 @@ impl RaidOverlay {
         let mut cursor_x = icon_x;
 
         // Render role icon glyph (tank/healer only)
-        let role_rendered = if show_role && role != PlayerRole::Dps {
+        if show_role && role != PlayerRole::Dps {
             let role_icon_name = match role {
                 PlayerRole::Tank => "icon_tank",
                 PlayerRole::Healer => "icon_heal",
@@ -1332,13 +1250,8 @@ impl RaidOverlay {
                     icon_size,
                 );
                 cursor_x += icon_size + 2.0; // Advance past role icon + gap
-                true
-            } else {
-                false
             }
-        } else {
-            false
-        };
+        }
 
         // Render class icon (white silhouette with drop shadow) if enabled
         if show_class && let Some(name) = class_icon_name {
@@ -1350,9 +1263,6 @@ impl RaidOverlay {
                     .draw_image_with_shadow(icon, cursor_x, icon_y, icon_size, icon_size);
             }
         }
-
-        // Suppress unused variable warning when only class icons shown with no role icon
-        let _ = role_rendered;
     }
 
     /// Render a single placeholder effect indicator in move mode
@@ -1394,8 +1304,7 @@ impl RaidOverlay {
     /// Render effect indicators on the LEFT side of the frame (matches SWTOR debuff placement)
     /// Effects with duration show a fill that depletes from bottom to top as time expires.
     /// When show_effect_icons is enabled, renders icons with wipedown effect instead of colored squares.
-    /// Returns the effect row height for layout calculations
-    fn render_effects(&mut self, raid_frame: &RaidFrame, x: f32, y: f32) -> f32 {
+    fn render_effects(&mut self, raid_frame: &RaidFrame, x: f32, y: f32) {
         let max_effects = self.config.max_effects_per_frame as usize;
         let effect_size = self.effect_size();
         let vertical_offset = self.effect_vertical_offset();
@@ -1509,9 +1418,6 @@ impl RaidOverlay {
                     .draw_icon_text_thin(&count, text_x, text_y, stack_font, colors::white());
             }
         }
-
-        // Return effect row height (used by placeholder rendering in move mode)
-        effect_size + vertical_offset.max(3.0)
     }
 
     /// Provisional orange, breathing between dim and full over `AMBIGUOUS_PULSE`.
@@ -1617,19 +1523,6 @@ impl RaidOverlay {
         }
     }
 
-    /// Render overflow indicator
-    fn render_overflow_indicator(&mut self) {
-        if self.overflow_count == 0 {
-            return;
-        }
-
-        let text = format!("+{}", self.overflow_count);
-        let x = self.frame.width() as f32 - 24.0;
-        let y = self.frame.height() as f32 - 16.0;
-
-        self.frame.draw_text_glowed(&text, x, y, 10.0, colors::raid_overflow());
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // Event Handling
     // ─────────────────────────────────────────────────────────────────────────
@@ -1691,14 +1584,13 @@ impl Overlay for RaidOverlay {
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
-        if let OverlayConfigUpdate::Raid(raid_config, european, resize) = config {
+        if let OverlayConfigUpdate::Raid(raid_config, _, resize) = config {
             let layout = RaidGridLayout::from_config(&raid_config);
             // Before the layout: a resize pads the new grid with the new spacing
             self.config = raid_config;
             self.set_layout(layout, resize);
             // background_alpha is owned by the interaction mode (set_interaction_mode),
             // not by config — Normal/Rearrange = 0, Move = 120 (hardcoded).
-            self.european_number_format = european;
             self.needs_render = true;
         }
     }

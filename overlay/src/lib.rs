@@ -11,7 +11,7 @@
 //! │          (complete overlay implementations)          │
 //! ├─────────────────────────────────────────────────────┤
 //! │                    widgets/                          │
-//! │        ProgressBar, TimerBar, HealthBar              │
+//! │        ProgressBar, Header, IconBarRow               │
 //! │            (reusable UI components)                  │
 //! ├─────────────────────────────────────────────────────┤
 //! │                    manager                           │
@@ -125,7 +125,7 @@ pub use platform::{
 };
 pub use renderer::{DEFAULT_FONT_FAMILY, Renderer, available_font_families};
 pub use stepper::{StepRequest, Stepper, StepperId};
-pub use utils::{color_from_rgba, format_number, format_time};
+pub use utils::color_from_rgba;
 pub use widgets::{Footer, Header, LabeledValue, ProgressBar, colors};
 
 // Re-export tiny_skia Color for external use

@@ -30,7 +30,6 @@ pub struct NotesOverlay {
     data: NotesData,
     /// Cached parsed lines for rendering
     lines: Vec<NotesLine>,
-    european_number_format: bool,
 }
 
 impl NotesOverlay {
@@ -44,7 +43,6 @@ impl NotesOverlay {
             config,
             data: NotesData::default(),
             lines: Vec::new(),
-            european_number_format: false,
         })
     }
 
@@ -258,9 +256,8 @@ impl Overlay for NotesOverlay {
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
-        if let OverlayConfigUpdate::Notes(notes_config, european) = config {
+        if let OverlayConfigUpdate::Notes(notes_config, _) = config {
             self.set_config(notes_config);
-            self.european_number_format = european;
         }
     }
 

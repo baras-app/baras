@@ -45,7 +45,6 @@ pub struct CombatTimeOverlay {
     frame: OverlayFrame,
     config: CombatTimeOverlayConfig,
     data: CombatTimeData,
-    european_number_format: bool,
 }
 
 impl CombatTimeOverlay {
@@ -58,7 +57,6 @@ impl CombatTimeOverlay {
             frame,
             config,
             data: CombatTimeData::default(),
-            european_number_format: false,
         })
     }
 
@@ -162,9 +160,8 @@ impl Overlay for CombatTimeOverlay {
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
-        if let OverlayConfigUpdate::CombatTime(ct_config, european) = config {
+        if let OverlayConfigUpdate::CombatTime(ct_config, _) = config {
             self.set_config(ct_config);
-            self.european_number_format = european;
         }
     }
 

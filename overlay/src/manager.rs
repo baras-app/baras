@@ -265,16 +265,6 @@ impl OverlayWindow {
         }
     }
 
-    /// Draw text at the specified position
-    pub fn draw_text(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer
-                .draw_text(buffer, width, height, text, x, y, font_size, color);
-        }
-    }
-
     /// Draw text at the specified position with bold/italic styling
     pub fn draw_text_styled(
         &mut self,
@@ -417,16 +407,6 @@ impl OverlayWindow {
     /// Get the monitor that contains the overlay's current position
     pub fn current_monitor(&self) -> Option<MonitorInfo> {
         self.platform.current_monitor()
-    }
-
-    /// Run the window event loop with a render callback
-    pub fn run<F>(&mut self, mut render_callback: F)
-    where
-        F: FnMut(&mut Self),
-    {
-        while self.poll_events() {
-            render_callback(self);
-        }
     }
 }
 

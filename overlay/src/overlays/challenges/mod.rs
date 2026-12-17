@@ -267,7 +267,6 @@ impl ChallengeOverlay {
                     show_duration,
                     show_footer,
                     width,
-                    height,
                 );
             }
         }
@@ -363,7 +362,6 @@ impl ChallengeOverlay {
         show_duration: bool,
         show_footer: bool,
         width: f32,
-        _height: f32,
     ) {
         let num_challenges = challenges.len();
         if num_challenges == 0 {
@@ -482,7 +480,6 @@ impl ChallengeOverlay {
             self.frame
                 .draw_text_glowed(&s, duration_x, duration_y, duration_font_size, font_color);
         }
-        let _ = duration_width; // silence unused-binding warning when show_duration=false
 
         // Draw separator line
         let sep_y = title_y + spacing + 2.0;

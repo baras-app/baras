@@ -17,13 +17,6 @@ pub fn color_from_rgba(rgba: [u8; 4]) -> Color {
     Color::from_rgba8(rgba[0], rgba[1], rgba[2], rgba[3])
 }
 
-/// Format a duration in seconds as MM:SS
-///
-/// Delegates to [`baras_types::formatting::format_duration_u64`].
-pub fn format_time(secs: u64) -> String {
-    formatting::format_duration_u64(secs)
-}
-
 /// Format a duration in seconds as compact M:SS string
 ///
 /// Delegates to [`baras_types::formatting::format_duration_f32`].
@@ -173,15 +166,6 @@ fn opaque_bounds(src: &[u8], w: u32, h: u32) -> (u32, u32, u32, u32) {
     (min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)
 }
 
-/// Format a large number with K/M suffix for compact display.
-///
-/// This is a convenience wrapper that passes `european = false`.
-/// Overlays should use [`formatting::format_compact`] directly with their
-/// `european_number_format` field for locale-aware formatting.
-pub fn format_number(n: i64) -> String {
-    formatting::format_compact(n, false)
-}
-
 /// tiny-skia stores premultiplied RGBA; PNG/browser input expects straight RGBA.
 pub fn encode_png(width: u32, height: u32, mut rgba: Vec<u8>) -> Result<Vec<u8>, String> {
     for pixel in rgba.as_chunks_mut::<4>().0 {
@@ -202,29 +186,4 @@ pub fn encode_png(width: u32, height: u32, mut rgba: Vec<u8>) -> Result<Vec<u8>,
         writer.write_image_data(&rgba).map_err(|error| error.to_string())?;
     }
     Ok(output)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_format_time() {
-        assert_eq!(format_time(0), "0:00");
-        assert_eq!(format_time(59), "0:59");
-        assert_eq!(format_time(60), "1:00");
-        assert_eq!(format_time(125), "2:05");
-    }
-
-    #[test]
-    fn test_format_number() {
-        // Now standardized to K at 1,000+ threshold
-        assert_eq!(format_number(500), "500");
-        assert_eq!(format_number(999), "999");
-        assert_eq!(format_number(1000), "1.00K");
-        // The shared formatter rounds rather than truncates.
-        assert_eq!(format_number(9999), "10.00K");
-        assert_eq!(format_number(10000), "10.00K");
-        assert_eq!(format_number(1500000), "1.50M");
-    }
 }

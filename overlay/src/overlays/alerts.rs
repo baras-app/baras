@@ -116,7 +116,6 @@ pub struct AlertsOverlay {
     config: AlertsOverlayConfig,
     /// Active alerts (managed internally, newest first)
     entries: Vec<AlertEntry>,
-    european_number_format: bool,
 }
 
 impl AlertsOverlay {
@@ -129,7 +128,6 @@ impl AlertsOverlay {
             frame,
             config: config.clone(),
             entries: Vec::new(),
-            european_number_format: false,
         };
         overlay.set_config(config);
         Ok(overlay)
@@ -347,9 +345,8 @@ impl Overlay for AlertsOverlay {
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
-        if let OverlayConfigUpdate::Alerts(alerts_config, european) = config {
+        if let OverlayConfigUpdate::Alerts(alerts_config, _) = config {
             self.set_config(alerts_config);
-            self.european_number_format = european;
         }
     }
 
