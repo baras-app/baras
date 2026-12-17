@@ -190,6 +190,7 @@ impl RaidFrame {
         self.class_icon = None;
         self.effects.clear();
         self.is_self = false;
+        self.ambiguous = false;
     }
 
     /// Remove all expired effects
