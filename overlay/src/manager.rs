@@ -337,6 +337,14 @@ impl OverlayWindow {
         }
     }
 
+    /// Draw premultiplied square pixels as they are, faded by `opacity`
+    pub fn draw_sprite(&mut self, sprite: &[u8], x: i32, y: i32, opacity: u8) {
+        let size = (self.platform.width(), self.platform.height());
+        if let Some(buffer) = self.platform.pixel_buffer() {
+            self.renderer.draw_sprite(buffer, size, sprite, x, y, opacity);
+        }
+    }
+
     /// Commit the current frame to the screen
     pub fn commit(&mut self) {
         self.platform.commit();

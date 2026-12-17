@@ -193,7 +193,10 @@ impl Canvas {
 
     /// Area-averaged downscale (`Renderer::draw_image` is nearest-neighbor and
     /// aliases at this ratio), blended over the opaque card.
-    pub(super) fn icon(&mut self, icon: &ClassIcon, x: f32, y: f32, size: f32) {
+    pub(super) fn icon(&mut self, icon: ClassIcon, x: f32, y: f32, size: f32) {
+        let Some(icon) = icon.decode() else {
+            return;
+        };
         let (dest_x, dest_y, dest) = ((x * SCALE) as u32, (y * SCALE) as u32, (size * SCALE) as u32);
         if dest == 0 || icon.rgba.len() != (icon.width * icon.height * 4) as usize {
             return;
