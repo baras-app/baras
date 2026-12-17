@@ -4,6 +4,7 @@
 //! Supports both horizontal (row) and vertical (column) layouts.
 //! Used for Effects A and Effects B overlays.
 
+use baras_types::{EffectsConfig, EffectsLayout};
 use std::sync::Arc;
 
 use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
@@ -12,18 +13,6 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
 use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors, draw_icon_wipe};
-
-/// Layout direction for effects display
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum EffectsLayout {
-    /// Horizontal row of icons
-    #[default]
-    Horizontal,
-    /// Vertical column of icons with text
-    Vertical,
-    /// Vertically stacked progress bars (timer-style)
-    Bar,
-}
 
 /// A single effect entry for display
 #[derive(Debug, Clone)]
@@ -114,55 +103,6 @@ pub struct EffectsABData {
     pub effects: Vec<EffectABEntry>,
 }
 
-/// Configuration for effects overlay
-#[derive(Debug, Clone)]
-pub struct EffectsABConfig {
-    pub icon_size: u8,
-    pub max_display: u8,
-    pub layout: EffectsLayout,
-    pub show_effect_names: bool,
-    pub show_countdown: bool,
-    /// When true, stacks are shown large and centered; timer is secondary
-    pub stack_priority: bool,
-    /// Show header title above overlay
-    pub show_header: bool,
-    /// Title to display in header
-    pub header_title: String,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    pub font_scale: f32,
-    /// When true, background shrinks to fit content instead of filling the window
-    pub dynamic_background: bool,
-    /// When true, entries stack from the bottom of the overlay window
-    pub stack_from_bottom: bool,
-    /// When true (and in bar layout), draw an outline around each entry
-    pub show_border: bool,
-    /// Color of the per-entry border outline (bar layout only)
-    pub border_color: [u8; 4],
-    /// Fade each bar's fill from its color (left) to a darkened version (right).
-    pub bar_gradient: bool,
-}
-
-impl Default for EffectsABConfig {
-    fn default() -> Self {
-        Self {
-            icon_size: 32,
-            max_display: 8,
-            layout: EffectsLayout::Horizontal,
-            show_effect_names: false,
-            show_countdown: true,
-            stack_priority: false,
-            show_header: false,
-            header_title: String::new(),
-            font_scale: 1.0,
-            dynamic_background: true,
-            stack_from_bottom: false,
-            show_border: true,
-            border_color: [128, 128, 128, 255],
-            bar_gradient: false,
-        }
-    }
-}
-
 /// Base dimensions
 const BASE_WIDTH: f32 = 300.0;
 const BASE_HEIGHT: f32 = 300.0;
@@ -206,22 +146,22 @@ fn sample_effects(n: usize) -> Vec<EffectABEntry> {
 /// Effects overlay - displays effect icons in horizontal or vertical layout
 pub struct EffectsABOverlay {
     frame: OverlayFrame,
-    config: EffectsABConfig,
+    config: EffectsConfig,
     data: EffectsABData,
     /// Last rendered state for dirty checking: (effect_id, time_string, stacks, inactive, stack_priority, remaining_bits)
     last_rendered: Vec<(u64, String, u8, bool, bool, u32)>,
     /// Last rendered state for bar mode dirty checking: (effect_id, time_string, stacks, remaining_bits, inactive)
     last_rendered_bar: Vec<(u64, String, u8, u32, bool)>,
-    /// Label for this overlay instance
-    _label: String,
+    /// Header text: "Effects A", "Effects B" or "Effects C"
+    title: String,
     european_number_format: bool,
 }
 
 impl EffectsABOverlay {
     /// Create a new effects overlay
-    pub fn new(window_config: OverlayConfig, config: EffectsABConfig, label: &str) -> Result<Self, PlatformError> {
+    pub fn new(window_config: OverlayConfig, config: EffectsConfig, title: &str) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
-        frame.set_label(label);
+        frame.set_label(title);
 
         Ok(Self {
             frame,
@@ -229,13 +169,13 @@ impl EffectsABOverlay {
             data: EffectsABData::default(),
             last_rendered: Vec::new(),
             last_rendered_bar: Vec::new(),
-            _label: label.to_string(),
+            title: title.to_string(),
             european_number_format: false,
         })
     }
 
     /// Update the config
-    pub fn set_config(&mut self, config: EffectsABConfig) {
+    pub fn set_config(&mut self, config: EffectsConfig) {
         self.config = config;
         // Force re-render — a layout/config change invalidates the dirty-check state
         self.last_rendered.clear();
@@ -256,7 +196,7 @@ impl EffectsABOverlay {
     /// Update the data and pre-cache any new icons
     pub fn set_data(&mut self, data: EffectsABData) {
         // Pre-cache icons at current display size
-        let icon_size = self.bar_or_icon_size(matches!(self.config.layout, EffectsLayout::Bar));
+        let icon_size = self.bar_or_icon_size(matches!(self.config.layout(), EffectsLayout::Bar));
 
         let cache = shared_scaled_icons();
         for effect in &data.effects {
@@ -286,7 +226,7 @@ impl EffectsABOverlay {
         let icon_size = self.frame.scaled(self.config.icon_size as f32);
         let (w, h) = (self.frame.width() as f32, self.frame.height() as f32);
         let header_height = |font_size: f32| Header::space(self.config.show_header, font_size * 1.4, spacing, scale);
-        match self.config.layout {
+        match self.config.layout() {
             EffectsLayout::Horizontal => rows_that_fit(w - padding * 2.0, icon_size, spacing, max_display),
             EffectsLayout::Vertical => {
                 let font_size = self
@@ -329,7 +269,7 @@ impl EffectsABOverlay {
     }
 
     fn render_layout(&mut self) {
-        match self.config.layout {
+        match self.config.layout() {
             EffectsLayout::Horizontal => self.render_horizontal(),
             EffectsLayout::Vertical => self.render_vertical(),
             EffectsLayout::Bar => self.render_bar_mode(),
@@ -423,18 +363,16 @@ impl EffectsABOverlay {
         }
 
         // Render header if enabled
-        if self.config.show_header && !self.config.header_title.is_empty() {
+        if self.config.show_header {
             let content_width = self.frame.width() as f32 - 2.0 * padding;
-            Header::new(&self.config.header_title)
-                .with_color(self.frame.text_color())
-                .render(
-                    &mut self.frame,
-                    padding,
-                    header_y,
-                    content_width,
-                    header_font_size,
-                    spacing,
-                );
+            Header::new(&self.title).with_color(self.frame.text_color()).render(
+                &mut self.frame,
+                padding,
+                header_y,
+                content_width,
+                header_font_size,
+                spacing,
+            );
         }
 
         if self.data.effects.is_empty() {
@@ -604,18 +542,16 @@ impl EffectsABOverlay {
         }
 
         // Render header if enabled
-        if self.config.show_header && !self.config.header_title.is_empty() {
+        if self.config.show_header {
             let content_width = self.frame.width() as f32 - 2.0 * padding;
-            Header::new(&self.config.header_title)
-                .with_color(self.frame.text_color())
-                .render(
-                    &mut self.frame,
-                    padding,
-                    header_y,
-                    content_width,
-                    header_font_size,
-                    row_spacing,
-                );
+            Header::new(&self.title).with_color(self.frame.text_color()).render(
+                &mut self.frame,
+                padding,
+                header_y,
+                content_width,
+                header_font_size,
+                row_spacing,
+            );
         }
 
         if self.data.effects.is_empty() {
@@ -792,17 +728,15 @@ impl EffectsABOverlay {
             self.frame.begin_frame();
         }
 
-        if self.config.show_header && !self.config.header_title.is_empty() {
-            Header::new(&self.config.header_title)
-                .with_color(self.frame.text_color())
-                .render(
-                    &mut self.frame,
-                    padding,
-                    header_y,
-                    content_width,
-                    header_font_size,
-                    entry_spacing,
-                );
+        if self.config.show_header {
+            Header::new(&self.title).with_color(self.frame.text_color()).render(
+                &mut self.frame,
+                padding,
+                header_y,
+                content_width,
+                header_font_size,
+                entry_spacing,
+            );
         }
 
         if self.data.effects.is_empty() {

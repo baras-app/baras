@@ -62,17 +62,13 @@ use baras_core::context::{
     PersonalOverlayConfig, TimerOverlayConfig,
 };
 use baras_overlay::{
-    AbilityCastConfig, AbilityCastOverlay, AlertsOverlay, BossHealthOverlay, BossPriorityOverlay, ChallengeOverlay,
-    CombatTimeConfig, CombatTimeOverlay, CooldownConfig, CooldownOverlay, DotTrackerConfig, DotTrackerOverlay,
-    EffectsABConfig, EffectsABOverlay, MetricOverlay, NotesConfig, NotesOverlay, OperationTimerConfig,
-    OperationTimerOverlay, Overlay, OverlayConfig, PersonalOverlay, PvpScorecardOverlay, RaidGridLayout, RaidOverlay,
-    RaidOverlayConfig, RaidRegistryAction, TimerOverlay,
+    AbilityCastOverlay, AlertsOverlay, BossHealthOverlay, BossPriorityOverlay, ChallengeOverlay, CombatTimeOverlay,
+    CooldownOverlay, DotTrackerOverlay, EffectsABOverlay, MetricOverlay, NotesOverlay, OperationTimerOverlay, Overlay,
+    OverlayConfig, PersonalOverlay, PvpScorecardOverlay, RaidOverlay, RaidRegistryAction, TimerOverlay,
 };
 use baras_types::{
-    AbilityCastOverlayConfig as TypesAbilityCastConfig, ClassIconMode,
-    CombatTimeOverlayConfig as TypesCombatTimeConfig, CooldownTrackerConfig, DotTrackerConfig as TypesDotTrackerConfig,
-    EffectsAConfig as TypesEffectsAConfig, NotesOverlayConfig as TypesNotesOverlayConfig,
-    OperationTimerOverlayConfig as TypesOperationTimerConfig,
+    AbilityCastOverlayConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig,
+    EffectsConfig, NotesOverlayConfig, OperationTimerOverlayConfig, RaidOverlaySettings,
 };
 
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
@@ -663,8 +659,7 @@ pub fn create_personal_overlay(
 /// swap/clear actions from the overlay.
 pub fn create_raid_overlay(
     position: OverlayPositionConfig,
-    layout: RaidGridLayout,
-    raid_config: RaidOverlayConfig,
+    raid_config: RaidOverlaySettings,
 ) -> Result<OverlayHandle, String> {
     let kind = OverlayType::Raid;
 
@@ -675,9 +670,8 @@ pub fn create_raid_overlay(
         snap_to_grid: false,
         ..window_config(kind, &position)
     };
-    let factory = move || {
-        RaidOverlay::new(config, layout, raid_config).map_err(|e| format!("Failed to create raid overlay: {}", e))
-    };
+    let factory =
+        move || RaidOverlay::new(config, raid_config).map_err(|e| format!("Failed to create raid overlay: {}", e));
 
     let (tx, handle) = spawn_overlay_with_factory(factory, kind, Some(registry_tx))?;
 
@@ -767,64 +761,16 @@ pub fn create_alerts_overlay(
     spawn_simple(kind, factory)
 }
 
-/// Convert the shared types effects config to the overlay-crate config
-pub fn effects_ab_config(cfg: &TypesEffectsAConfig, title: &str) -> EffectsABConfig {
-    use baras_overlay::EffectsLayout;
-
-    EffectsABConfig {
-        icon_size: cfg.icon_size,
-        max_display: cfg.max_display,
-        layout: if cfg.layout_bar {
-            EffectsLayout::Bar
-        } else if cfg.layout_vertical {
-            EffectsLayout::Vertical
-        } else {
-            EffectsLayout::Horizontal
-        },
-        show_effect_names: cfg.show_effect_names,
-        show_countdown: cfg.show_countdown,
-        stack_priority: cfg.stack_priority,
-        show_header: cfg.show_header,
-        header_title: title.to_string(),
-        font_scale: cfg.font_scale,
-        dynamic_background: cfg.dynamic_background,
-        stack_from_bottom: cfg.stack_from_bottom,
-        show_border: cfg.show_border,
-        border_color: cfg.border_color,
-        bar_gradient: cfg.bar_gradient,
-    }
-}
-
-/// Convert the shared types cooldown config to the overlay-crate config
-pub fn cooldown_config(cfg: &CooldownTrackerConfig) -> CooldownConfig {
-    CooldownConfig {
-        icon_size: cfg.icon_size,
-        max_display: cfg.max_display,
-        show_ability_names: cfg.show_ability_names,
-        sort_by_remaining: cfg.sort_by_remaining,
-        show_header: cfg.show_header,
-        font_scale: cfg.font_scale,
-        dynamic_background: cfg.dynamic_background,
-        layout_bar: cfg.layout_bar,
-        stack_from_bottom: cfg.stack_from_bottom,
-        show_border: cfg.show_border,
-        border_color: cfg.border_color,
-        bar_gradient: cfg.bar_gradient,
-    }
-}
-
 /// Create and spawn an Effects A/B/C overlay
 pub fn create_effects_overlay(
     kind: OverlayType,
     title: &'static str,
     position: OverlayPositionConfig,
-    effects_config: TypesEffectsAConfig,
+    effects_config: EffectsConfig,
 ) -> Result<OverlayHandle, String> {
-    let overlay_config = effects_ab_config(&effects_config, title);
-
     let config = window_config(kind, &position);
     let factory = move || {
-        EffectsABOverlay::new(config, overlay_config, title)
+        EffectsABOverlay::new(config, effects_config, title)
             .map_err(|e| format!("Failed to create {} overlay: {}", title, e))
     };
 
@@ -837,11 +783,9 @@ pub fn create_cooldowns_overlay(
     position: OverlayPositionConfig,
     cooldowns_config: CooldownTrackerConfig,
 ) -> Result<OverlayHandle, String> {
-    let overlay_config = cooldown_config(&cooldowns_config);
-
     let config = window_config(kind, &position);
     let factory = move || {
-        CooldownOverlay::new(config, overlay_config).map_err(|e| format!("Failed to create cooldowns overlay: {}", e))
+        CooldownOverlay::new(config, cooldowns_config).map_err(|e| format!("Failed to create cooldowns overlay: {}", e))
     };
 
     spawn_simple(kind, factory)
@@ -850,32 +794,13 @@ pub fn create_cooldowns_overlay(
 /// Create and spawn the DOT tracker overlay
 pub fn create_dot_tracker_overlay(
     position: OverlayPositionConfig,
-    dot_config: TypesDotTrackerConfig,
+    dot_config: DotTrackerConfig,
 ) -> Result<OverlayHandle, String> {
     let kind = OverlayType::DotTracker;
 
-    // Convert types config to overlay config
-    let overlay_config = DotTrackerConfig {
-        max_targets: dot_config.max_targets,
-        icon_size: dot_config.icon_size,
-        show_effect_names: dot_config.show_effect_names,
-        show_source_name: dot_config.show_source_name,
-        show_header: dot_config.show_header,
-        show_countdown: dot_config.show_countdown,
-        font_scale: dot_config.font_scale,
-        dynamic_background: dot_config.dynamic_background,
-        stack_from_bottom: dot_config.stack_from_bottom,
-        right_align_icons: dot_config.right_align_icons,
-        layout_bar: dot_config.layout_bar,
-        show_border: dot_config.show_border,
-        border_color: dot_config.border_color,
-        bar_gradient: dot_config.bar_gradient,
-    };
-
     let config = window_config(kind, &position);
     let factory = move || {
-        DotTrackerOverlay::new(config, overlay_config)
-            .map_err(|e| format!("Failed to create DOT tracker overlay: {}", e))
+        DotTrackerOverlay::new(config, dot_config).map_err(|e| format!("Failed to create DOT tracker overlay: {}", e))
     };
 
     spawn_simple(kind, factory)
@@ -889,15 +814,9 @@ pub fn create_enemy_frames_overlay(
 ) -> Result<OverlayHandle, String> {
     let kind = OverlayType::EnemyFrames;
 
-    let overlay_config = baras_overlay::EnemyFramesConfig {
-        show_target: ef_config.show_target,
-        scale: ef_config.scale,
-        class_colors,
-    };
-
     let config = window_config(kind, &position);
     let factory = move || {
-        baras_overlay::EnemyFramesOverlay::new(config, overlay_config)
+        baras_overlay::EnemyFramesOverlay::new(config, ef_config, class_colors)
             .map_err(|e| format!("Failed to create enemy frames overlay: {}", e))
     };
 
@@ -907,47 +826,27 @@ pub fn create_enemy_frames_overlay(
 /// Create and spawn the notes overlay
 pub fn create_notes_overlay(
     position: OverlayPositionConfig,
-    notes_config: TypesNotesOverlayConfig,
+    notes_config: NotesOverlayConfig,
 ) -> Result<OverlayHandle, String> {
     let kind = OverlayType::Notes;
 
-    // Convert types config to overlay config
-    let overlay_config = NotesConfig {
-        font_size: notes_config.font_size,
-        dynamic_background: notes_config.dynamic_background,
-    };
-
     let config = window_config(kind, &position);
     let factory =
-        move || NotesOverlay::new(config, overlay_config).map_err(|e| format!("Failed to create notes overlay: {}", e));
+        move || NotesOverlay::new(config, notes_config).map_err(|e| format!("Failed to create notes overlay: {}", e));
 
     spawn_simple(kind, factory)
-}
-
-/// Map the persisted ability cast config onto the overlay's runtime config
-pub fn ability_cast_config(cfg: &TypesAbilityCastConfig) -> AbilityCastConfig {
-    AbilityCastConfig {
-        max_display: cfg.max_display,
-        prune_secs: cfg.prune_secs,
-        icon_size: cfg.icon_size,
-        font_scale: cfg.font_scale,
-        dynamic_background: cfg.dynamic_background,
-        stack_from_bottom: cfg.stack_from_bottom,
-    }
 }
 
 /// Create and spawn the ability cast overlay
 pub fn create_ability_cast_overlay(
     position: OverlayPositionConfig,
-    ac_config: &TypesAbilityCastConfig,
+    ac_config: AbilityCastOverlayConfig,
 ) -> Result<OverlayHandle, String> {
     let kind = OverlayType::AbilityCast;
-    let overlay_config = ability_cast_config(ac_config);
 
     let config = window_config(kind, &position);
     let factory = move || {
-        AbilityCastOverlay::new(config, overlay_config)
-            .map_err(|e| format!("Failed to create ability cast overlay: {}", e))
+        AbilityCastOverlay::new(config, ac_config).map_err(|e| format!("Failed to create ability cast overlay: {}", e))
     };
 
     spawn_simple(kind, factory)
@@ -956,21 +855,13 @@ pub fn create_ability_cast_overlay(
 /// Create and spawn the combat time overlay
 pub fn create_combat_time_overlay(
     position: OverlayPositionConfig,
-    ct_config: TypesCombatTimeConfig,
+    ct_config: CombatTimeOverlayConfig,
 ) -> Result<OverlayHandle, String> {
     let kind = OverlayType::CombatTime;
 
-    let overlay_config = CombatTimeConfig {
-        show_title: ct_config.show_title,
-        font_scale: ct_config.font_scale,
-        dynamic_background: ct_config.dynamic_background,
-        clear_after_combat: ct_config.clear_after_combat,
-    };
-
     let config = window_config(kind, &position);
     let factory = move || {
-        CombatTimeOverlay::new(config, overlay_config)
-            .map_err(|e| format!("Failed to create combat time overlay: {}", e))
+        CombatTimeOverlay::new(config, ct_config).map_err(|e| format!("Failed to create combat time overlay: {}", e))
     };
 
     spawn_simple(kind, factory)
@@ -994,19 +885,13 @@ pub fn create_pvp_scorecard_overlay(
 /// Create and spawn the operation timer overlay
 pub fn create_operation_timer_overlay(
     position: OverlayPositionConfig,
-    ot_config: TypesOperationTimerConfig,
+    ot_config: OperationTimerOverlayConfig,
 ) -> Result<OverlayHandle, String> {
     let kind = OverlayType::OperationTimer;
 
-    let overlay_config = OperationTimerConfig {
-        show_title: ot_config.show_title,
-        font_scale: ot_config.font_scale,
-        dynamic_background: ot_config.dynamic_background,
-    };
-
     let config = window_config(kind, &position);
     let factory = move || {
-        OperationTimerOverlay::new(config, overlay_config)
+        OperationTimerOverlay::new(config, ot_config)
             .map_err(|e| format!("Failed to create operation timer overlay: {}", e))
     };
 

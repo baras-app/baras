@@ -4,6 +4,7 @@
 //! newest-first list of `[icon] Ability Name` rows. Entries are pushed by the
 //! service per cast and expire on the overlay thread after `prune_secs`.
 
+use baras_types::AbilityCastOverlayConfig;
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::Instant;
@@ -18,36 +19,6 @@ use crate::widgets::colors;
 // ─────────────────────────────────────────────────────────────────────────────
 // Configuration & Data
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Runtime configuration for the ability cast overlay
-#[derive(Debug, Clone)]
-pub struct AbilityCastConfig {
-    /// Maximum number of rows to keep and display
-    pub max_display: u8,
-    /// Seconds after which a cast is removed from the list
-    pub prune_secs: f32,
-    /// Icon edge size in pixels (row height follows the icon)
-    pub icon_size: u8,
-    /// Font scale multiplier (0.3 - 3.0)
-    pub font_scale: f32,
-    /// When true, background shrinks to fit content
-    pub dynamic_background: bool,
-    /// When true, rows anchor to the bottom edge with the newest cast lowest
-    pub stack_from_bottom: bool,
-}
-
-impl Default for AbilityCastConfig {
-    fn default() -> Self {
-        Self {
-            max_display: 8,
-            prune_secs: 10.0,
-            icon_size: 24,
-            font_scale: 1.0,
-            dynamic_background: true,
-            stack_from_bottom: false,
-        }
-    }
-}
 
 /// A single cast pushed from the service
 #[derive(Debug, Clone)]
@@ -93,13 +64,13 @@ fn sample_casts(n: usize) -> VecDeque<AbilityCastEntry> {
 
 pub struct AbilityCastOverlay {
     frame: OverlayFrame,
-    config: AbilityCastConfig,
+    config: AbilityCastOverlayConfig,
     /// Newest first
     entries: VecDeque<AbilityCastEntry>,
 }
 
 impl AbilityCastOverlay {
-    pub fn new(window_config: OverlayConfig, config: AbilityCastConfig) -> Result<Self, PlatformError> {
+    pub fn new(window_config: OverlayConfig, config: AbilityCastOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Abilities Cast");
 
@@ -110,7 +81,7 @@ impl AbilityCastOverlay {
         })
     }
 
-    pub fn set_config(&mut self, config: AbilityCastConfig) {
+    pub fn set_config(&mut self, config: AbilityCastOverlayConfig) {
         self.config = config;
         self.truncate();
     }

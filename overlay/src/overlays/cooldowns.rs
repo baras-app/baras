@@ -5,6 +5,8 @@
 
 use std::sync::Arc;
 
+use baras_types::CooldownTrackerConfig;
+
 use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
@@ -102,50 +104,6 @@ pub struct CooldownData {
     pub entries: Vec<CooldownEntry>,
 }
 
-/// Configuration for cooldown overlay
-#[derive(Debug, Clone)]
-pub struct CooldownConfig {
-    pub icon_size: u8,
-    pub max_display: u8,
-    pub show_ability_names: bool,
-    pub sort_by_remaining: bool,
-    /// Show header title above overlay
-    pub show_header: bool,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    pub font_scale: f32,
-    /// When true, background shrinks to fit content instead of filling the window
-    pub dynamic_background: bool,
-    /// Render cooldowns as stacked progress bars instead of icons
-    pub layout_bar: bool,
-    /// When true, entries stack from the bottom of the overlay window
-    pub stack_from_bottom: bool,
-    /// When true (and in bar layout), draw an outline around each entry
-    pub show_border: bool,
-    /// Color of the per-entry border outline (bar layout only)
-    pub border_color: [u8; 4],
-    /// Fade each bar's fill from its color (left) to a darkened version (right).
-    pub bar_gradient: bool,
-}
-
-impl Default for CooldownConfig {
-    fn default() -> Self {
-        Self {
-            icon_size: 32,
-            max_display: 10,
-            show_ability_names: true,
-            sort_by_remaining: true,
-            show_header: false,
-            font_scale: 1.0,
-            dynamic_background: true,
-            layout_bar: false,
-            stack_from_bottom: false,
-            show_border: true,
-            border_color: [128, 128, 128, 255],
-            bar_gradient: false,
-        }
-    }
-}
-
 /// Base dimensions
 const BASE_WIDTH: f32 = 180.0;
 const BASE_HEIGHT: f32 = 300.0;
@@ -190,7 +148,7 @@ fn sample_cooldowns(n: usize) -> Vec<CooldownEntry> {
 /// Cooldown overlay - vertical list of ability cooldowns
 pub struct CooldownOverlay {
     frame: OverlayFrame,
-    config: CooldownConfig,
+    config: CooldownTrackerConfig,
     data: CooldownData,
     /// Last rendered state for dirty checking (icon mode): (ability_id, time_string, charges, remaining_bits)
     last_rendered: Vec<(u64, String, u8, u32)>,
@@ -206,7 +164,7 @@ pub struct CooldownOverlay {
 
 impl CooldownOverlay {
     /// Create a new cooldown overlay
-    pub fn new(window_config: OverlayConfig, config: CooldownConfig) -> Result<Self, PlatformError> {
+    pub fn new(window_config: OverlayConfig, config: CooldownTrackerConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Cooldowns");
 
@@ -223,7 +181,7 @@ impl CooldownOverlay {
     }
 
     /// Update the config
-    pub fn set_config(&mut self, config: CooldownConfig) {
+    pub fn set_config(&mut self, config: CooldownTrackerConfig) {
         self.config = config;
         // Force re-render — a layout/config change invalidates the dirty-check state
         self.last_rendered.clear();

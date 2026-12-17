@@ -97,7 +97,7 @@ pub struct AbilityCastOverlayConfig {
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
     /// When true, background shrinks to fit content
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub dynamic_background: bool,
     /// When true, rows anchor to the bottom edge with the newest cast lowest
     #[serde(default)]
@@ -122,7 +122,7 @@ impl Default for AbilityCastOverlayConfig {
             icon_size: default_ability_cast_icon_size(),
             font_scale: 1.0,
             legacy_font_color: None,
-            dynamic_background: true,
+            dynamic_background: false,
             stack_from_bottom: false,
         }
     }

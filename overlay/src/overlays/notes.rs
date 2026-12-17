@@ -7,26 +7,10 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
+use baras_types::NotesOverlayConfig;
 
 mod parse;
 use parse::{NotesLine, TextSpan, parse_lines};
-
-/// Configuration for the notes overlay (matches baras_types::NotesOverlayConfig)
-#[derive(Debug, Clone)]
-pub struct NotesConfig {
-    /// Font size for notes text
-    pub font_size: u8,
-    pub dynamic_background: bool,
-}
-
-impl Default for NotesConfig {
-    fn default() -> Self {
-        Self {
-            font_size: 14,
-            dynamic_background: false,
-        }
-    }
-}
 
 /// Data sent from service to notes overlay
 #[derive(Debug, Clone, Default)]
@@ -52,7 +36,7 @@ const SAMPLE_TEXT: &str = "Stack on the tank before the cast\n1. Interrupt **Lig
 /// Notes text overlay
 pub struct NotesOverlay {
     frame: OverlayFrame,
-    config: NotesConfig,
+    config: NotesOverlayConfig,
     /// Current notes data
     data: NotesData,
     /// Cached parsed lines for rendering
@@ -62,7 +46,7 @@ pub struct NotesOverlay {
 
 impl NotesOverlay {
     /// Create a new notes overlay
-    pub fn new(window_config: OverlayConfig, config: NotesConfig) -> Result<Self, PlatformError> {
+    pub fn new(window_config: OverlayConfig, config: NotesOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config, BASE_WIDTH, BASE_HEIGHT)?;
         frame.set_label("Notes");
 
@@ -76,7 +60,7 @@ impl NotesOverlay {
     }
 
     /// Update the config
-    pub fn set_config(&mut self, config: NotesConfig) {
+    pub fn set_config(&mut self, config: NotesOverlayConfig) {
         self.config = config;
     }
 

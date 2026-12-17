@@ -4,20 +4,17 @@
 //! This consolidates the duplicated logic that was scattered across commands.
 
 use baras_core::context::{OverlayAppearanceConfig, OverlayPositionConfig, OverlaySettings};
-use baras_overlay::{
-    DotTrackerConfig, NotesConfig, OverlayConfigUpdate, OverlayData, RaidGridLayout, RaidOverlayConfig, platform,
-};
+use baras_overlay::{OverlayConfigUpdate, OverlayData, RaidGridLayout, platform};
 use std::borrow::Cow;
 use std::time::Duration;
 
 use super::metrics::create_entries_for_type;
 use super::spawn::{
-    ability_cast_config, cooldown_config, create_ability_cast_overlay, create_alerts_overlay,
-    create_boss_health_overlay, create_boss_priority_overlay, create_challenges_overlay, create_combat_time_overlay,
-    create_cooldowns_overlay, create_dot_tracker_overlay, create_effects_overlay, create_enemy_frames_overlay,
-    create_metric_overlay, create_notes_overlay, create_operation_timer_overlay, create_personal_overlay,
-    create_pvp_scorecard_overlay, create_raid_overlay, create_timers_a_overlay, create_timers_b_overlay,
-    effects_ab_config,
+    create_ability_cast_overlay, create_alerts_overlay, create_boss_health_overlay, create_boss_priority_overlay,
+    create_challenges_overlay, create_combat_time_overlay, create_cooldowns_overlay, create_dot_tracker_overlay,
+    create_effects_overlay, create_enemy_frames_overlay, create_metric_overlay, create_notes_overlay,
+    create_operation_timer_overlay, create_personal_overlay, create_pvp_scorecard_overlay, create_raid_overlay,
+    create_timers_a_overlay, create_timers_b_overlay,
 };
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
 use super::types::{MetricType, OverlayType};
@@ -67,10 +64,8 @@ impl OverlayManager {
                 create_personal_overlay(position, personal_config)?
             }
             OverlayType::Raid => {
-                let raid_settings = &settings.raid_overlay;
-                let layout = RaidGridLayout::from_config(raid_settings);
-                let raid_config: RaidOverlayConfig = raid_settings.clone().into();
-                create_raid_overlay(position, layout, raid_config)?
+                let raid_config = settings.raid_overlay.clone();
+                create_raid_overlay(position, raid_config)?
             }
             OverlayType::BossHealth => {
                 let boss_config = settings.boss_health.clone();
@@ -124,7 +119,7 @@ impl OverlayManager {
                 let ct_config = settings.combat_time.clone();
                 create_combat_time_overlay(position, ct_config)?
             }
-            OverlayType::AbilityCast => create_ability_cast_overlay(position, &settings.ability_cast)?,
+            OverlayType::AbilityCast => create_ability_cast_overlay(position, settings.ability_cast.clone())?,
             OverlayType::PvpScorecard => create_pvp_scorecard_overlay(position, &settings.pvp_scorecard)?,
             OverlayType::BossPriority => create_boss_priority_overlay(position, settings.boss_priority.clone())?,
             OverlayType::OperationTimer => {
@@ -395,11 +390,7 @@ impl OverlayManager {
                 let personal_config = settings.personal_overlay.clone();
                 OverlayConfigUpdate::Personal(personal_config, eu)
             }
-            OverlayType::Raid => {
-                let raid_config: RaidOverlayConfig = settings.raid_overlay.clone().into();
-                let layout = RaidGridLayout::from_config(&settings.raid_overlay);
-                OverlayConfigUpdate::Raid(raid_config, layout, eu, true)
-            }
+            OverlayType::Raid => OverlayConfigUpdate::Raid(settings.raid_overlay.clone(), eu, true),
             OverlayType::BossHealth => {
                 let boss_config = settings.boss_health.clone();
                 OverlayConfigUpdate::BossHealth(boss_config, eu)
@@ -429,86 +420,20 @@ impl OverlayManager {
                 let alerts_config = settings.alerts_overlay.clone();
                 OverlayConfigUpdate::Alerts(alerts_config, eu)
             }
-            OverlayType::EffectsA => {
-                let cfg = effects_ab_config(&settings.effects_a, "Effects A");
-                OverlayConfigUpdate::EffectsA(cfg, eu)
-            }
-            OverlayType::EffectsB => {
-                let cfg = effects_ab_config(&settings.effects_b, "Effects B");
-                OverlayConfigUpdate::EffectsB(cfg, eu)
-            }
-            OverlayType::EffectsC => {
-                let cfg = effects_ab_config(&settings.effects_c, "Effects C");
-                OverlayConfigUpdate::EffectsC(cfg, eu)
-            }
-            OverlayType::Cooldowns => {
-                let cfg = cooldown_config(&settings.cooldown_tracker);
-                OverlayConfigUpdate::Cooldowns(cfg, eu)
-            }
-            OverlayType::CooldownsB => {
-                let cfg = cooldown_config(&settings.cooldown_tracker_b);
-                OverlayConfigUpdate::CooldownsB(cfg, eu)
-            }
-            OverlayType::DotTracker => {
-                let cfg = &settings.dot_tracker;
-                let dot_config = DotTrackerConfig {
-                    max_targets: cfg.max_targets,
-                    icon_size: cfg.icon_size,
-                    show_effect_names: cfg.show_effect_names,
-                    show_source_name: cfg.show_source_name,
-                    show_header: cfg.show_header,
-                    show_countdown: cfg.show_countdown,
-                    font_scale: cfg.font_scale,
-                    dynamic_background: cfg.dynamic_background,
-                    stack_from_bottom: cfg.stack_from_bottom,
-                    right_align_icons: cfg.right_align_icons,
-                    layout_bar: cfg.layout_bar,
-                    show_border: cfg.show_border,
-                    border_color: cfg.border_color,
-                    bar_gradient: cfg.bar_gradient,
-                };
-                OverlayConfigUpdate::DotTracker(dot_config, eu)
-            }
-            OverlayType::Notes => {
-                let cfg = &settings.notes_overlay;
-                let notes_config = NotesConfig {
-                    font_size: cfg.font_size,
-                    dynamic_background: cfg.dynamic_background,
-                };
-                OverlayConfigUpdate::Notes(notes_config, eu)
-            }
-            OverlayType::CombatTime => {
-                use baras_overlay::CombatTimeConfig;
-                let cfg = &settings.combat_time;
-                let ct_config = CombatTimeConfig {
-                    show_title: cfg.show_title,
-                    font_scale: cfg.font_scale,
-                    dynamic_background: cfg.dynamic_background,
-                    clear_after_combat: cfg.clear_after_combat,
-                };
-                OverlayConfigUpdate::CombatTime(ct_config, eu)
-            }
-            OverlayType::AbilityCast => OverlayConfigUpdate::AbilityCast(ability_cast_config(&settings.ability_cast)),
+            OverlayType::EffectsA => OverlayConfigUpdate::EffectsA(settings.effects_a.clone(), eu),
+            OverlayType::EffectsB => OverlayConfigUpdate::EffectsB(settings.effects_b.clone(), eu),
+            OverlayType::EffectsC => OverlayConfigUpdate::EffectsC(settings.effects_c.clone(), eu),
+            OverlayType::Cooldowns => OverlayConfigUpdate::Cooldowns(settings.cooldown_tracker.clone(), eu),
+            OverlayType::CooldownsB => OverlayConfigUpdate::CooldownsB(settings.cooldown_tracker_b.clone(), eu),
+            OverlayType::DotTracker => OverlayConfigUpdate::DotTracker(settings.dot_tracker.clone(), eu),
+            OverlayType::Notes => OverlayConfigUpdate::Notes(settings.notes_overlay.clone(), eu),
+            OverlayType::CombatTime => OverlayConfigUpdate::CombatTime(settings.combat_time.clone(), eu),
+            OverlayType::AbilityCast => OverlayConfigUpdate::AbilityCast(settings.ability_cast.clone()),
             OverlayType::PvpScorecard => OverlayConfigUpdate::PvpScorecard(settings.pvp_scorecard.clone(), eu),
             OverlayType::BossPriority => OverlayConfigUpdate::BossPriority(settings.boss_priority.clone()),
-            OverlayType::OperationTimer => {
-                use baras_overlay::OperationTimerConfig;
-                let cfg = &settings.operation_timer;
-                let ot_config = OperationTimerConfig {
-                    show_title: cfg.show_title,
-                    font_scale: cfg.font_scale,
-                    dynamic_background: cfg.dynamic_background,
-                };
-                OverlayConfigUpdate::OperationTimer(ot_config)
-            }
+            OverlayType::OperationTimer => OverlayConfigUpdate::OperationTimer(settings.operation_timer.clone()),
             OverlayType::EnemyFrames => {
-                let cfg = &settings.enemy_frames;
-                let ef_config = baras_overlay::EnemyFramesConfig {
-                    show_target: cfg.show_target,
-                    scale: cfg.scale,
-                    class_colors: settings.class_colors.clone(),
-                };
-                OverlayConfigUpdate::EnemyFrames(ef_config, eu)
+                OverlayConfigUpdate::EnemyFrames(settings.enemy_frames.clone(), settings.class_colors.clone(), eu)
             }
         }
     }
@@ -1096,7 +1021,7 @@ impl OverlayManager {
 
             // Send config update. The saved size above already fits the saved grid.
             let mut config_update = Self::create_config_update(kind, settings, config.european_number_format);
-            if let OverlayConfigUpdate::Raid(_, _, _, resize) = &mut config_update {
+            if let OverlayConfigUpdate::Raid(_, _, resize) = &mut config_update {
                 *resize = false;
                 raid_running = true;
             }

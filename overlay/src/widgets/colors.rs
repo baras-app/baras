@@ -212,6 +212,12 @@ pub fn raid_guide() -> Color {
     Color::from_rgba8(180, 180, 180, 200)
 }
 
+/// Slot picked for a swap (rearrange mode)
+#[inline]
+pub fn raid_selected_slot() -> Color {
+    Color::from_rgba8(80, 120, 180, 154)
+}
+
 /// Empty slot background
 #[inline]
 pub fn raid_empty_slot() -> Color {
