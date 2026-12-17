@@ -244,6 +244,48 @@ pub fn TextColorRow(
     }
 }
 
+/// The style options most often set per overlay, shown at the top of every overlay
+/// tab. Each follows the Global tab until changed here.
+#[component]
+pub fn CommonOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
+    let s = draft.current();
+    let key = tab_key();
+    let o = s.frame_overrides.get(&key).cloned().unwrap_or_default();
+    let style = s.frame_style_for(&key);
+
+    rsx! {
+        if OverlayType::from_config_key(&key).is_some_and(|kind| kind.has_font_scale()) {
+            Override {
+                custom: o.font_scale.is_some(),
+                on_reset: move |_| edit_override(draft, &tab_key(), |o| o.font_scale = None),
+                FontScale { value: style.font_scale, on_change: move |v| edit_override(draft, &tab_key(), |o| o.font_scale = Some(v)) }
+            }
+        }
+        Override {
+            custom: o.opacity.is_some(),
+            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.opacity = None),
+            Slider {
+                label: "Background Opacity",
+                value: style.opacity as f64,
+                min: 0.0,
+                max: 255.0,
+                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.opacity = Some(v.round() as u8)),
+            }
+        }
+        Override {
+            custom: o.content_opacity.is_some(),
+            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.content_opacity = None),
+            Slider {
+                label: "Content Opacity",
+                value: style.content_opacity as f64,
+                min: 0.0,
+                max: 255.0,
+                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.content_opacity = Some(v.round() as u8)),
+            }
+        }
+    }
+}
+
 /// One overlay's window style overrides, as rows of the overrides section
 #[component]
 pub fn FrameOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
@@ -259,35 +301,6 @@ pub fn FrameOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Eleme
     });
 
     rsx! {
-        Override {
-            custom: o.opacity.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.opacity = None),
-            Slider {
-                label: "Background Opacity",
-                value: style.opacity as f64,
-                min: 0.0,
-                max: 255.0,
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.opacity = Some(v.round() as u8)),
-            }
-        }
-        if OverlayType::from_config_key(&key).is_some_and(|kind| kind.has_font_scale()) {
-            Override {
-                custom: o.font_scale.is_some(),
-                on_reset: move |_| edit_override(draft, &tab_key(), |o| o.font_scale = None),
-                FontScale { value: style.font_scale, on_change: move |v| edit_override(draft, &tab_key(), |o| o.font_scale = Some(v)) }
-            }
-        }
-        Override {
-            custom: o.content_opacity.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.content_opacity = None),
-            Slider {
-                label: "Content Opacity",
-                value: style.content_opacity as f64,
-                min: 0.0,
-                max: 255.0,
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.content_opacity = Some(v.round() as u8)),
-            }
-        }
         Override {
             custom: o.background_color.is_some(),
             on_reset: move |_| edit_override(draft, &tab_key(), |o| o.background_color = None),
