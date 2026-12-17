@@ -4,72 +4,20 @@
 //! Each row shows the target name followed by DOT icons with countdowns.
 //! Supports tracking multiple targets (6-8).
 
-use baras_types::DotTrackerConfig;
-use std::sync::Arc;
+mod data;
+mod samples;
 
-use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
+use baras_types::DotTrackerConfig;
+
+pub use data::{DotEntry, DotTarget, DotTrackerData};
+use samples::sample_targets;
+
+use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
 use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors, draw_icon_wipe};
-
-/// A single DOT entry on a target
-#[derive(Debug, Clone)]
-pub struct DotEntry {
-    /// Effect ID for identification
-    pub effect_id: u64,
-    /// Ability ID for icon lookup
-    pub icon_ability_id: u64,
-    /// Display name of the DOT
-    pub name: String,
-    /// Remaining time in seconds
-    pub remaining_secs: f32,
-    /// Total duration in seconds
-    pub total_secs: f32,
-    /// Color (RGBA) - used as fallback if no icon
-    pub color: [u8; 4],
-    /// Source entity name (who applied)
-    pub source_name: String,
-    /// Target entity name
-    pub target_name: String,
-    /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
-    /// Whether to show the icon (true) or use colored square (false)
-    pub show_icon: bool,
-}
-
-impl DotEntry {
-    /// Progress as 0.0 (expired) to 1.0 (full)
-    pub fn progress(&self) -> f32 {
-        if self.total_secs <= 0.0 {
-            return 1.0;
-        }
-        (self.remaining_secs / self.total_secs).clamp(0.0, 1.0)
-    }
-
-    /// Format remaining time
-    pub fn format_time(&self, european: bool) -> String {
-        baras_types::formatting::format_countdown_compact(self.remaining_secs, "0", european)
-    }
-}
-
-/// A target with its active DOTs
-#[derive(Debug, Clone)]
-pub struct DotTarget {
-    /// Entity ID of the target
-    pub entity_id: i64,
-    /// Display name of the target
-    pub name: String,
-    /// Active DOTs on this target
-    pub dots: Vec<DotEntry>,
-}
-
-/// Data sent from service to DOT tracker overlay
-#[derive(Debug, Clone, Default)]
-pub struct DotTrackerData {
-    pub targets: Vec<DotTarget>,
-}
 
 const BASE_ROW_SPACING: f32 = 4.0;
 const BASE_ICON_SPACING: f32 = 2.0;
@@ -79,30 +27,6 @@ const BASE_NAME_WIDTH: f32 = 100.0;
 const NAME_WRAP_CHARS: usize = 16;
 /// Bar mode font size (sized for the 20px default icon / 24px bar)
 const BASE_BAR_FONT_SIZE: f32 = 17.0;
-
-fn sample_targets(targets: usize, dots: usize) -> Vec<DotTarget> {
-    const REMAINING: [f32; 4] = [12.3, 8.5, 45.0, 2.4];
-    (0..targets)
-        .map(|t| DotTarget {
-            entity_id: -(t as i64) - 1,
-            name: format!("Target {}", t + 1),
-            dots: (0..dots)
-                .map(|d| DotEntry {
-                    effect_id: SAMPLE_ICON_ID - (t * dots + d) as u64,
-                    icon_ability_id: SAMPLE_ICON_ID,
-                    name: format!("DOT {}", d + 1),
-                    remaining_secs: REMAINING[(t + d) % REMAINING.len()],
-                    total_secs: 60.0,
-                    color: [90, 140, 200, 255],
-                    source_name: "Source".into(),
-                    target_name: format!("Target {}", t + 1),
-                    icon: Some(sample_icon()),
-                    show_icon: true,
-                })
-                .collect(),
-        })
-        .collect()
-}
 
 /// DOT tracker overlay - rows of targets with DOT icons
 pub struct DotTrackerOverlay {
