@@ -238,7 +238,7 @@ impl SummaryCard {
     }
 
     fn time(&self) -> String {
-        baras_types::formatting::format_duration_u64(self.duration_secs.max(0) as u64)
+        baras_types::formatting::format_duration(self.duration_secs.max(0))
     }
 }
 

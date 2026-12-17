@@ -6,20 +6,12 @@
 //! - `BossNotesMenu`: which boss the Notes overlay shows (only rendered while
 //!   that overlay is on)
 
-use baras_types::AlacrityPreset;
+use baras_types::{AlacrityPreset, formatting};
 use dioxus::prelude::*;
 
 use crate::api::{self, BossNotesInfo};
 use crate::components::discipline_selector::ALL_DISCIPLINES;
 use crate::components::{ToastSeverity, use_toast};
-
-fn fmt_timer(secs: u64) -> String {
-    if secs >= 3600 {
-        format!("{}:{:02}:{:02}", secs / 3600, (secs % 3600) / 60, secs % 60)
-    } else {
-        format!("{}:{:02}", secs / 60, secs % 60)
-    }
-}
 
 // ─────────────────────────────────────────────────────────────────────────
 // Alacrity + bias
@@ -284,7 +276,7 @@ pub fn OpTimerControl(
             title: if live { "Operation timer" } else { "Operation timer: only runs while live" },
             i { class: "fa-solid fa-hourglass-half" }
             if started {
-                span { class: "op-timer-time", "{fmt_timer(secs)}" }
+                span { class: "op-timer-time", "{formatting::format_duration(secs as i64)}" }
             }
             button {
                 class: "op-timer-btn",

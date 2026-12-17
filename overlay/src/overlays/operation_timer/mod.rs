@@ -13,25 +13,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::widgets::Header;
-use baras_types::OperationTimerOverlayConfig;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Time Formatting
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Format elapsed seconds as adaptive duration string.
-/// Under 1 hour: `M:SS` (e.g., "23:45")
-/// 1 hour or more: `H:MM:SS` (e.g., "1:23:45")
-fn format_duration_hms(total_secs: u64) -> String {
-    let hours = total_secs / 3600;
-    let minutes = (total_secs % 3600) / 60;
-    let seconds = total_secs % 60;
-    if hours > 0 {
-        format!("{}:{:02}:{:02}", hours, minutes, seconds)
-    } else {
-        format!("{}:{:02}", minutes, seconds)
-    }
-}
+use baras_types::{OperationTimerOverlayConfig, formatting};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout Constants
@@ -118,7 +100,7 @@ impl OperationTimerOverlay {
 
         // Formatted time value (bold, glowed for transparent bg readability)
         // Always show the timer value, even at 0:00 (indicates overlay is ready)
-        let time_str = format_duration_hms(self.data.elapsed_secs);
+        let time_str = formatting::format_duration(self.data.elapsed_secs as i64);
         let (text_width, _) = self.frame.measure_text_styled(&time_str, time_font_size, true, false);
         let time_x = (self.frame.width() as f32 - text_width) / 2.0;
         let time_y = y + time_font_size;

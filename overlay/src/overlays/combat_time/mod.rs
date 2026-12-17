@@ -97,7 +97,7 @@ impl CombatTimeOverlay {
         }
 
         // Formatted time value (bold, heavy outline for transparent bg readability)
-        let time_str = formatting::format_duration_u64(self.data.encounter_time_secs);
+        let time_str = formatting::format_duration(self.data.encounter_time_secs as i64);
         let (text_width, _) = self.frame.measure_text_styled(&time_str, time_font_size, true, false);
         let time_x = (self.frame.width() as f32 - text_width) / 2.0;
         let time_y = y + time_font_size;

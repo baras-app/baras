@@ -20,7 +20,7 @@ use crate::class_icons::{get_discipline_icon, get_role_colored_class_icon, get_w
 use crate::frame::OverlayFrame;
 use crate::name_cover::NameAlias;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, format_duration_short};
+use crate::utils::color_from_rgba;
 use crate::widgets::{Footer, Header, ProgressBar, colors, draw_icon_placeholder};
 use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricOptions, formatting};
 
@@ -454,7 +454,7 @@ impl ChallengeOverlay {
         // either truncate (with ellipsis) or shrink to fit instead of bleeding
         // underneath the duration on a narrow card.
         let (duration_str, duration_width, duration_x, duration_y) = if show_duration {
-            let s = format!("({})", format_duration_short(challenge.duration_secs));
+            let s = format!("({})", formatting::format_duration_f32(challenge.duration_secs));
             let (w, _) = self.frame.measure_text(&s, duration_font_size);
             let dx = x + width - w;
             let dy = title_y - (header_font_size - duration_font_size) * 0.3;

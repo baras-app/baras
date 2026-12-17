@@ -3,27 +3,21 @@
 //! A timeline bar showing encounter duration with phase segments.
 //! Allows selecting a phase or dragging an arbitrary time range.
 
+use baras_types::formatting;
 use dioxus::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
 
 use crate::api::{EncounterTimeline, PhaseSegment, TimeRange};
 
 fn format_time(secs: f32) -> String {
-    let mins = (secs / 60.0) as i32;
-    let secs = (secs % 60.0) as i32;
-    format!("{}:{:02}", mins, secs)
+    formatting::format_duration(secs as i64)
 }
 
 /// Parse a time string in M:SS, M:SS.d, or bare seconds format.
 fn parse_time(s: &str) -> Option<f32> {
-    let s = s.trim();
-    if let Some((min_str, sec_str)) = s.split_once(':') {
-        let mins: f32 = min_str.parse().ok()?;
-        let secs: f32 = sec_str.parse().ok()?;
-        Some(mins * 60.0 + secs)
-    } else {
-        s.parse().ok()
-    }
+    s.trim()
+        .split(':')
+        .try_fold(0.0, |total, part| Some(total * 60.0 + part.parse::<f32>().ok()?))
 }
 
 /// Generate a consistent HSL color based on phase_id string.

@@ -279,7 +279,7 @@ pub fn format_countdown_compact(secs: f32, zero_label: &str, european: bool) -> 
     }
 }
 
-/// Format a duration as `M:SS`.
+/// Format a duration as `M:SS`, or `H:MM:SS` from one hour up.
 ///
 /// # Examples
 /// ```
@@ -287,14 +287,18 @@ pub fn format_countdown_compact(secs: f32, zero_label: &str, european: bool) -> 
 /// assert_eq!(format_duration(125), "2:05");
 /// assert_eq!(format_duration(59), "0:59");
 /// assert_eq!(format_duration(0), "0:00");
+/// assert_eq!(format_duration(5025), "1:23:45");
 /// ```
 pub fn format_duration(secs: i64) -> String {
-    let mins = secs / 60;
-    let secs = secs % 60;
-    format!("{}:{:02}", mins, secs)
+    let (hours, mins, secs) = (secs / 3600, secs % 3600 / 60, secs % 60);
+    if hours > 0 {
+        format!("{hours}:{mins:02}:{secs:02}")
+    } else {
+        format!("{mins}:{secs:02}")
+    }
 }
 
-/// Format a duration from f32 seconds as `M:SS` (rounded).
+/// [`format_duration`] from f32 seconds, rounded.
 ///
 /// # Examples
 /// ```
@@ -305,18 +309,6 @@ pub fn format_duration(secs: i64) -> String {
 pub fn format_duration_f32(secs: f32) -> String {
     let total_secs = secs.round() as i64;
     format_duration(total_secs)
-}
-
-/// Format a duration as `M:SS` from u64 seconds.
-///
-/// # Examples
-/// ```
-/// use baras_types::formatting::format_duration_u64;
-/// assert_eq!(format_duration_u64(125), "2:05");
-/// assert_eq!(format_duration_u64(0), "0:00");
-/// ```
-pub fn format_duration_u64(secs: u64) -> String {
-    format!("{}:{:02}", secs / 60, secs % 60)
 }
 
 /// Format a duration from f32 seconds as `M:SS.mmm` with millisecond precision.
