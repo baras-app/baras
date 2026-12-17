@@ -145,17 +145,16 @@ static ROLE_ICON_DATA: &[(&str, &[u8])] = &[
 
 static DECODED_ROLE_ICONS: OnceLock<HashMap<String, ClassIcon>> = OnceLock::new();
 
+fn decode_all(icons: &[(&str, &[u8])]) -> HashMap<String, ClassIcon> {
+    icons
+        .iter()
+        .filter_map(|(name, data)| Some((name.to_string(), decode_png(data)?)))
+        .collect()
+}
+
 /// Get decoded class icons (lazily initialized)
 fn get_icons() -> &'static HashMap<String, ClassIcon> {
-    DECODED_ICONS.get_or_init(|| {
-        let mut map = HashMap::new();
-        for (name, data) in ICON_DATA {
-            if let Some(icon) = decode_png(data) {
-                map.insert((*name).to_string(), icon);
-            }
-        }
-        map
-    })
+    DECODED_ICONS.get_or_init(|| decode_all(ICON_DATA))
 }
 
 /// Map discipline icon names to their parent class icon names.
@@ -214,15 +213,7 @@ pub fn get_class_icon(name: &str) -> Option<&'static ClassIcon> {
 
 /// Get decoded role icons (lazily initialized)
 fn get_role_icons() -> &'static HashMap<String, ClassIcon> {
-    DECODED_ROLE_ICONS.get_or_init(|| {
-        let mut map = HashMap::new();
-        for (name, data) in ROLE_ICON_DATA {
-            if let Some(icon) = decode_png(data) {
-                map.insert((*name).to_string(), icon);
-            }
-        }
-        map
-    })
+    DECODED_ROLE_ICONS.get_or_init(|| decode_all(ROLE_ICON_DATA))
 }
 
 /// Get a role icon by name (e.g., "icon_tank", "icon_heal", or "icon_tank.png")
@@ -233,15 +224,7 @@ pub fn get_role_icon(name: &str) -> Option<&'static ClassIcon> {
 
 /// Get decoded discipline icons (lazily initialized)
 fn get_discipline_icons() -> &'static HashMap<String, ClassIcon> {
-    DECODED_DISCIPLINE_ICONS.get_or_init(|| {
-        let mut map = HashMap::new();
-        for (name, data) in DISCIPLINE_ICON_DATA {
-            if let Some(icon) = decode_png(data) {
-                map.insert((*name).to_string(), icon);
-            }
-        }
-        map
-    })
+    DECODED_DISCIPLINE_ICONS.get_or_init(|| decode_all(DISCIPLINE_ICON_DATA))
 }
 
 /// Get a discipline icon by name as raw RGBA (e.g., "lightning", "lightning.png").

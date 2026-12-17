@@ -36,7 +36,8 @@ pub(super) struct Shield<'a> {
     /// Share of the shield left
     pub progress: f32,
     pub amount: String,
-    pub icon: Option<&'a IconData>,
+    /// Ability id and its picture
+    pub icon: Option<(u64, &'a IconData)>,
 }
 
 pub(super) enum EntryIcons<'a> {
@@ -178,15 +179,7 @@ impl BossEntry<'_> {
                 .draw_middle(frame, text_right, middle);
             if let Some(icon) = icon {
                 let icon_x = text_right - text_width - icon_gap - icon_size;
-                frame.draw_image(
-                    &icon.rgba,
-                    icon.width,
-                    icon.height,
-                    icon_x,
-                    icon_y,
-                    icon_size,
-                    icon_size,
-                );
+                frame.draw_class_icon(icon, icon_x, icon_y, icon_size);
             }
         }
 
@@ -195,9 +188,8 @@ impl BossEntry<'_> {
             let icon_width = shield.icon.map_or(0.0, |_| icon_size + icon_gap);
             let text_width = frame.measure_icon_text(&shield.amount, font_size);
             let group_x = x + (width - icon_width - text_width) / 2.0;
-            if let Some(icon) = shield.icon {
-                let (icon_w, icon_h, rgba) = &**icon;
-                frame.draw_image(rgba, *icon_w, *icon_h, group_x, icon_y, icon_size, icon_size);
+            if shield.icon.is_some() {
+                IconTile::plain(shield.icon).render(frame, group_x, icon_y, icon_size);
             }
             TextLine::on_bar(&shield.amount, font_size, color).draw_middle(frame, group_x + icon_width, middle);
         }

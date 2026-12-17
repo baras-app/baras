@@ -9,6 +9,7 @@
 //! This allows overlay implementations to focus solely on their content rendering.
 
 #![allow(clippy::too_many_arguments)]
+use crate::class_icons::{ClassIcon, shadow_of};
 use crate::manager::OverlayWindow;
 use crate::name_cover::NameCover;
 use crate::platform::{OverlayConfig, PlatformError, RESIZE_EDGE_SIZE};
@@ -23,6 +24,18 @@ use tiny_skia::Color;
 
 /// Flat margin list overlays keep inside the window border
 const EDGE_MARGIN: f32 = 2.0;
+
+/// Offsets to the 8 pixels around one, for shadows and outlines
+const SURROUNDING: [(f32, f32); 8] = [
+    (-1.0, -1.0),
+    (0.0, -1.0),
+    (1.0, -1.0),
+    (-1.0, 0.0),
+    (1.0, 0.0),
+    (-1.0, 1.0),
+    (0.0, 1.0),
+    (1.0, 1.0),
+];
 
 /// Heavy-outline text at or above this size (px) gets a second outline ring
 const HEAVY_TEXT_THICK_OUTLINE_SIZE: f32 = 14.0;
@@ -600,17 +613,8 @@ impl OverlayFrame {
     ) {
         for ring in 1..=rings {
             let d = f32::from(ring);
-            for (dx, dy) in [
-                (-d, -d),
-                (0.0, -d),
-                (d, -d),
-                (-d, 0.0),
-                (d, 0.0),
-                (-d, d),
-                (0.0, d),
-                (d, d),
-            ] {
-                self.draw_text_styled(text, x + dx, y + dy, font_size, shadow_color, bold, italic);
+            for (dx, dy) in SURROUNDING {
+                self.draw_text_styled(text, x + dx * d, y + dy * d, font_size, shadow_color, bold, italic);
             }
         }
         self.draw_text_styled(text, x, y, font_size, color, bold, italic);
@@ -704,53 +708,17 @@ impl OverlayFrame {
         );
     }
 
-    /// Draw an RGBA image with a full surrounding shadow outline for visibility.
-    /// Renders dark semi-transparent copies at all 8 cardinal/diagonal offsets,
-    /// then the original image on top — similar to SWTOR's icon shadow style.
-    pub fn draw_image_with_shadow(
-        &mut self,
-        icon: &'static crate::class_icons::ClassIcon,
-        dest_x: f32,
-        dest_y: f32,
-        dest_width: f32,
-        dest_height: f32,
-    ) {
-        let (image_data, image_width, image_height) = (&icon.rgba, icon.width, icon.height);
-        let shadow = &crate::class_icons::shadow_of(icon).rgba;
-
-        // Draw shadow at all 8 surrounding offsets for a full 1px outline
-        let d = 1.0_f32;
-        for &(dx, dy) in &[
-            (-d, -d),
-            (0.0, -d),
-            (d, -d),
-            (-d, 0.0),
-            (d, 0.0),
-            (-d, d),
-            (0.0, d),
-            (d, d),
-        ] {
-            self.draw_image(
-                shadow,
-                image_width,
-                image_height,
-                dest_x + dx,
-                dest_y + dy,
-                dest_width,
-                dest_height,
-            );
+    /// Draw a class, role or discipline icon with a 1px shadow all around,
+    /// similar to SWTOR's icon shadow style
+    pub fn draw_class_icon(&mut self, icon: &'static ClassIcon, x: f32, y: f32, size: f32) {
+        let mut draw = |image: &ClassIcon, dx: f32, dy: f32| {
+            self.draw_image(&image.rgba, image.width, image.height, x + dx, y + dy, size, size);
+        };
+        let shadow = shadow_of(icon);
+        for (dx, dy) in SURROUNDING {
+            draw(shadow, dx, dy);
         }
-
-        // Draw the actual image on top
-        self.draw_image(
-            image_data,
-            image_width,
-            image_height,
-            dest_x,
-            dest_y,
-            dest_width,
-            dest_height,
-        );
+        draw(icon, 0.0, 0.0);
     }
 
     /// Draw a filled rectangle

@@ -4,7 +4,7 @@ use tiny_skia::Color;
 
 use super::{RaidEffect, RaidFrame, RaidOverlay};
 use crate::class_icons::{get_role_icon, get_white_class_icon};
-use crate::widgets::{Align, TextLine, TextLook, colors, draw_icon_veil, draw_icon_wipe};
+use crate::widgets::{Align, IconTile, TextLine, TextLook, colors, draw_icon_veil, tile_icon};
 
 /// Effect size bounds (in pixels before scaling)
 const EFFECT_SIZE_MIN: f32 = 8.0;
@@ -69,12 +69,15 @@ impl RaidOverlay {
     fn draw_effect(&mut self, effect: &RaidEffect, x: f32, y: f32, size: f32) {
         // Overlay toggle AND per-effect flag
         let show_icon = self.config.show_effect_icons && effect.show_icon;
-        let icon = effect.icon.as_deref().filter(|_| show_icon);
+        let icon = tile_icon(effect.icon_ability_id, &effect.icon, show_icon);
         let remaining = effect.fill_percent();
         match icon {
-            Some((width, height, rgba)) => {
-                self.frame.draw_image(rgba, *width, *height, x, y, size, size);
-                draw_icon_wipe(&mut self.frame, x, y, size, 1.0 - remaining);
+            Some(_) => {
+                let tile = IconTile {
+                    dimmed: 1.0 - remaining,
+                    ..IconTile::plain(icon)
+                };
+                tile.render(&mut self.frame, x, y, size);
             }
             None => {
                 self.draw_effect_fill(effect.color, remaining, x, y, size);
@@ -160,14 +163,13 @@ impl RaidOverlay {
         let icon_y = y + h - size - ICON_MARGIN_Y;
         let mut x_cursor = x + ICON_MARGIN_X;
         if let Some(icon) = role.and_then(get_role_icon) {
-            self.frame
-                .draw_image(&icon.rgba, icon.width, icon.height, x_cursor, icon_y, size, size);
+            self.frame.draw_class_icon(icon, x_cursor, icon_y, size);
             x_cursor += size + ICON_GAP;
         }
         if let Some(icon) = class.and_then(get_white_class_icon)
             && x_cursor + size <= x + w - ICON_GAP
         {
-            self.frame.draw_image_with_shadow(icon, x_cursor, icon_y, size, size);
+            self.frame.draw_class_icon(icon, x_cursor, icon_y, size);
         }
     }
 }

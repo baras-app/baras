@@ -44,6 +44,7 @@ pub struct RaidEffect {
     pub duration: Option<std::time::Duration>,
     /// Color for the effect indicator
     pub color: Color,
+    pub icon_ability_id: u64,
     /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
     pub icon: Option<IconData>,
     /// Per-effect icon toggle from the effect definition; combined with the
@@ -61,6 +62,7 @@ impl RaidEffect {
             expires_at: None,
             duration: None,
             color: Color::from_rgba8(100, 180, 255, 255),
+            icon_ability_id: 0,
             icon: None,
             show_icon: true,
         }
@@ -98,8 +100,9 @@ impl RaidEffect {
         self
     }
 
-    /// Set the icon data (RGBA pixels)
-    pub fn with_icon(mut self, icon: IconData) -> Self {
+    /// Set the ability whose icon to show, and its picture
+    pub fn with_icon(mut self, ability_id: u64, icon: IconData) -> Self {
+        self.icon_ability_id = ability_id;
         self.icon = Some(icon);
         self
     }

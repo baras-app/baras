@@ -109,7 +109,9 @@ fn live_entries(data: &BossHealthData, european: bool) -> Vec<BossEntry<'_>> {
                     0.0
                 },
                 amount: formatting::format_compact(shield.remaining, european),
-                icon: shield.icon_ability_id.and_then(|id| data.shield_icons.get(&id)),
+                icon: shield
+                    .icon_ability_id
+                    .and_then(|id| Some((id, data.shield_icons.get(&id)?))),
             }),
             target: entry.target_name.as_deref().map(|name| (name, entry.target_role)),
             icons: EntryIcons::Effects(
