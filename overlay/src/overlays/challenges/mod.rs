@@ -4,113 +4,25 @@
 //! as its own "card" showing the challenge title, duration, and per-player bars
 //! with contribution percentages.
 
-use std::collections::HashMap;
+mod data;
+mod samples;
 
 use baras_core::context::{
     ChallengeColumns, ChallengeLayout, ChallengeOverlayConfig, OverlayAppearanceConfig, OverlaySettings,
 };
 use tiny_skia::Color;
 
-use super::samples::SAMPLE_PLAYERS;
+pub use data::{ChallengeData, ChallengeEntry, PlayerContribution};
+use samples::sample_challenges;
+
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
-use crate::class_icons::{Role, get_discipline_icon, get_role_colored_class_icon, get_white_class_icon};
+use crate::class_icons::{get_discipline_icon, get_role_colored_class_icon, get_white_class_icon};
 use crate::frame::OverlayFrame;
 use crate::name_cover::NameAlias;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, format_duration_short};
 use crate::widgets::{Footer, Header, ProgressBar, colors, draw_icon_placeholder};
 use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricOptions, formatting};
-
-/// Data for the challenges overlay
-#[derive(Debug, Clone, Default)]
-pub struct ChallengeData {
-    /// Challenge entries to display
-    pub entries: Vec<ChallengeEntry>,
-    /// Boss encounter name (for header)
-    pub boss_name: Option<String>,
-    /// Total encounter duration in seconds
-    pub duration_secs: f32,
-    /// Phase durations (phase_id → seconds)
-    pub phase_durations: HashMap<String, f32>,
-}
-
-/// Single challenge entry for display
-#[derive(Debug, Clone)]
-pub struct ChallengeEntry {
-    /// Challenge display name
-    pub name: String,
-    /// Current total value
-    pub value: i64,
-    /// Number of events contributing
-    pub event_count: u32,
-    /// Value per second (if time-based)
-    pub per_second: Option<f32>,
-    /// Per-player breakdown (sorted by value descending)
-    pub by_player: Vec<PlayerContribution>,
-    /// Challenge duration in seconds (may differ from encounter duration for phase-specific)
-    pub duration_secs: f32,
-    /// Whether this challenge is enabled for display
-    pub enabled: bool,
-    /// Bar color for this challenge (optional, uses default if None)
-    pub color: Option<Color>,
-    /// Which columns to display for this challenge
-    pub columns: ChallengeColumns,
-    /// One window of a per-occurrence challenge; drawn in a lighter shade
-    pub is_occurrence: bool,
-}
-
-impl Default for ChallengeEntry {
-    fn default() -> Self {
-        Self {
-            name: String::new(),
-            value: 0,
-            event_count: 0,
-            per_second: None,
-            by_player: Vec::new(),
-            duration_secs: 0.0,
-            enabled: true,
-            color: None,
-            columns: ChallengeColumns::default(),
-            is_occurrence: false,
-        }
-    }
-}
-
-/// The challenge's bar color; a window's card is lighter so it reads apart
-/// from its total at a glance
-fn shade(challenge: &ChallengeEntry, default: Color) -> Color {
-    let c = challenge.color.unwrap_or(default);
-    if !challenge.is_occurrence {
-        return c;
-    }
-    let lift = |v: f32| v + (1.0 - v) * 0.45;
-    Color::from_rgba(lift(c.red()), lift(c.green()), lift(c.blue()), c.alpha()).unwrap_or(c)
-}
-
-/// A player's contribution to a challenge
-#[derive(Debug, Clone)]
-pub struct PlayerContribution {
-    /// Player entity ID (for linking to encounter data)
-    pub entity_id: i64,
-    /// Player name (resolved from encounter)
-    pub name: String,
-    /// Player's value contribution
-    pub value: i64,
-    /// Percentage of total (0.0-100.0)
-    pub percent: f32,
-    /// Value per second (if applicable)
-    pub per_second: Option<f32>,
-    /// True for the local player — bolded in display, like metric overlays
-    pub is_local: bool,
-    /// Optional class icon name (e.g. "assassin"); rendered when icon_mode is Class
-    pub class_icon: Option<String>,
-    /// Optional discipline icon name (e.g. "lightning"); rendered when icon_mode is Discipline
-    pub discipline_icon: Option<String>,
-    /// Optional role for class-icon tinting (Tank/Healer/Damage)
-    pub role: Option<Role>,
-    /// Class name (e.g. "Sorcerer"), for class-colored bars
-    pub class_name: Option<String>,
-}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Layout Constants
@@ -839,6 +751,17 @@ impl ChallengeOverlay {
     }
 }
 
+/// The challenge's bar color; a window's card is lighter so it reads apart
+/// from its total at a glance
+fn shade(challenge: &ChallengeEntry, default: Color) -> Color {
+    let c = challenge.color.unwrap_or(default);
+    if !challenge.is_occurrence {
+        return c;
+    }
+    let lift = |v: f32| v + (1.0 - v) * 0.45;
+    Color::from_rgba(lift(c.red()), lift(c.green()), lift(c.blue()), c.alpha()).unwrap_or(c)
+}
+
 /// Footer values render slightly smaller than bar text
 fn footer_font_size(font_size: f32) -> f32 {
     font_size - 2.0
@@ -858,63 +781,6 @@ fn card_height(
     Header::height(header_font, bar_spacing, scale)
         + players as f32 * (bar_height + bar_spacing)
         + footer_font.map_or(0.0, |f| f + bar_spacing)
-}
-
-/// Build `n` sample challenge cards for the move-mode preview so the user
-/// sees real card sizing — including reserved slots — while positioning the
-/// window. Values are static; the normal render path draws them.
-fn sample_challenges(n: usize) -> Vec<ChallengeEntry> {
-    const CARDS: [(&str, f32); 8] = [
-        ("Add Damage", 154.0),
-        ("Orb Healing", 154.0),
-        ("Burn DPS", 62.0),
-        ("Tank Damage Taken", 154.0),
-        ("Kephess Burn", 45.0),
-        ("Tentacle Damage", 90.0),
-        ("Bulwark Damage", 120.0),
-        ("Firebrand Damage", 120.0),
-    ];
-
-    CARDS
-        .iter()
-        .take(n.clamp(1, CARDS.len()))
-        .enumerate()
-        .map(|(card_idx, &(name, duration))| {
-            let base = 1_850_000.0 * (1.0 - card_idx as f32 * 0.07);
-            let total: f32 = SAMPLE_PLAYERS.iter().map(|p| p.1 * base).sum();
-            let by_player = SAMPLE_PLAYERS
-                .iter()
-                .enumerate()
-                .map(|(i, &(pname, frac, class, disc, role))| {
-                    let value = (base * frac) as i64;
-                    PlayerContribution {
-                        entity_id: 0,
-                        name: pname.to_string(),
-                        value,
-                        percent: value as f32 / total * 100.0,
-                        per_second: Some(value as f32 / duration),
-                        is_local: i == 1,
-                        class_icon: Some(class.to_string()),
-                        discipline_icon: Some(disc.to_string()),
-                        role: Some(role),
-                        class_name: None,
-                    }
-                })
-                .collect::<Vec<_>>();
-            ChallengeEntry {
-                name: name.to_string(),
-                value: total as i64,
-                event_count: 128,
-                per_second: Some(total / duration),
-                by_player,
-                duration_secs: duration,
-                enabled: true,
-                color: None,
-                columns: ChallengeColumns::default(),
-                is_occurrence: false,
-            }
-        })
-        .collect()
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
