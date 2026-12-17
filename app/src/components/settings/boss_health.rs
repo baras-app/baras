@@ -30,7 +30,7 @@ pub fn BossHealthTab(draft: SettingsDraft, actions: Element) -> Element {
             Section { group: Group::Layout,
                 Slider {
                     label: "Bosses Sized to Fit",
-                    tooltip: "The number of entries to reserve space for in the overlay window. If this number is exceeded, the entries will be compressed.",
+                    tooltip: "Bars are sized to fit this many. More than this and they shrink.",
                     value: cfg.visible_bosses as f64,
                     min: 1.0,
                     max: 7.0,

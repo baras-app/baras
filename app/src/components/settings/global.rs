@@ -46,7 +46,7 @@ pub fn BehaviorTab(draft: SettingsDraft) -> Element {
     rsx! {
         div { class: "settings-section",
             h4 { "Overlay Behavior" }
-            p { class: "hint", "Always apply to every overlay, and take effect as soon as you change them. These cannot be overridden per overlay." }
+            p { class: "hint", "Apply to every overlay at once. No per-overlay override." }
             Slider {
                 label: "Countdown Frame Rate",
                 value: overlay_fps() as f64,
@@ -165,7 +165,7 @@ pub fn BehaviorTab(draft: SettingsDraft) -> Element {
                 }
                 "Canceled Timer X"
             }
-            p { class: "hint", "A canceled timer bar stays in place, dimmed with an X, for a moment before it leaves. Off removes it at once." }
+            p { class: "hint", "Canceled timers stay briefly, dimmed with an X." }
         }
     }
 }

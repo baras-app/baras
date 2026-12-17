@@ -384,7 +384,7 @@ pub fn SettingsPanel(
                                     min: (MIN_LIST_SCALE * 100.0) as f64,
                                     max: (MAX_LIST_SCALE * 100.0) as f64,
                                     suffix: "%",
-                                    tooltip: "Size of this overlay's rows, icons and text. Resizing the window only changes how much fits.",
+                                    tooltip: "Size of rows, icons and text. The window size only sets how much fits.",
                                     on_change: move |v: f64| draft.edit(|s| s.set_list_scale(&selected_tab(), v as f32 / 100.0)),
                                 }
                                 span { class: "override-reset override-global" }

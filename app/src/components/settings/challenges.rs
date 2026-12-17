@@ -56,7 +56,7 @@ pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
                 }
                 Row {
                     label: "Sized to Fit",
-                    tooltip: "The number of challenge cards to reserve space for. Cards keep this fixed size (1/N of the window) instead of stretching to fill it, and only compress when more challenges than this appear.",
+                    tooltip: "Cards are sized to fit this many. More than this and they shrink.",
                     select {
                         onchange: move |e: Event<FormData>| {
                             if let Ok(val) = e.value().parse::<u8>() {
