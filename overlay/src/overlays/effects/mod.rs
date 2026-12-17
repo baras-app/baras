@@ -99,7 +99,7 @@ impl EffectsOverlay {
     }
 
     fn font_size(&self) -> f32 {
-        let base = match self.config.layout() {
+        let base = match self.config.layout {
             EffectsLayout::Bar => BASE_BAR_FONT_SIZE,
             EffectsLayout::Horizontal | EffectsLayout::Vertical => self.config.icon_size as f32 * ICON_FONT_RATIO,
         };
@@ -112,7 +112,7 @@ impl EffectsOverlay {
 
     /// Height of one entry; every entry of the horizontal layout shares one row
     fn row_height(&self, effects: &[EffectEntry]) -> f32 {
-        match self.config.layout() {
+        match self.config.layout {
             EffectsLayout::Horizontal => self.icon_size() + self.below_icon_height(effects),
             EffectsLayout::Vertical => self.icon_size(),
             EffectsLayout::Bar => IconBarRow::height_around(self.icon_size(), self.frame.scale_factor()),
@@ -146,7 +146,7 @@ impl EffectsOverlay {
 
     /// Entries that fit the window at the current scale
     fn sample_count(&self) -> usize {
-        let (available, size) = match self.config.layout() {
+        let (available, size) = match self.config.layout {
             EffectsLayout::Horizontal => {
                 let width = self.frame.content_width();
                 (width, self.icon_size())
@@ -163,7 +163,7 @@ impl EffectsOverlay {
         // Skip render if nothing visible changed (but always render at least once)
         let max_display = self.config.max_display as usize;
         let visible = effects.iter().take(max_display);
-        let moving_pixels = match self.config.layout() {
+        let moving_pixels = match self.config.layout {
             EffectsLayout::Bar => self.frame.content_width(),
             _ => self.icon_size(),
         };
@@ -177,7 +177,7 @@ impl EffectsOverlay {
             return;
         }
 
-        let layout = self.config.layout();
+        let layout = self.config.layout;
         let row_height = self.row_height(effects);
         let rows = match layout {
             EffectsLayout::Horizontal => state.len().min(1),

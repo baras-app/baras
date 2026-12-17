@@ -18,12 +18,13 @@ pub struct EffectsConfig {
     /// Maximum effects to display
     #[serde(default = "default_max_buffs")]
     pub max_display: u8,
-    /// Use vertical layout (true) or horizontal (false)
     #[serde(default)]
-    pub layout_vertical: bool,
-    /// Render as stacked progress bars — overrides layout_vertical
-    #[serde(default)]
-    pub layout_bar: bool,
+    pub layout: EffectsLayout,
+    /// Pre-`layout` checkboxes; read once by `migrate_layout`
+    #[serde(default, skip_serializing, rename = "layout_vertical")]
+    pub legacy_layout_vertical: Option<bool>,
+    #[serde(default, skip_serializing, rename = "layout_bar")]
+    pub legacy_layout_bar: Option<bool>,
     /// Show effect names below/beside icons
     #[serde(default)]
     pub show_effect_names: bool,
@@ -58,9 +59,11 @@ pub struct EffectsConfig {
 }
 
 /// Layout direction for effects display
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum EffectsLayout {
     /// Horizontal row of icons
+    #[default]
     Horizontal,
     /// Vertical column of icons with text
     Vertical,
@@ -69,13 +72,13 @@ pub enum EffectsLayout {
 }
 
 impl EffectsConfig {
-    pub fn layout(&self) -> EffectsLayout {
-        if self.layout_bar {
-            EffectsLayout::Bar
-        } else if self.layout_vertical {
-            EffectsLayout::Vertical
-        } else {
-            EffectsLayout::Horizontal
+    /// Convert the two layout checkboxes of older setups: Bar Mode won over Vertical Layout
+    pub fn migrate_layout(&mut self) {
+        let (vertical, bar) = (self.legacy_layout_vertical.take(), self.legacy_layout_bar.take());
+        if bar == Some(true) {
+            self.layout = EffectsLayout::Bar;
+        } else if vertical == Some(true) {
+            self.layout = EffectsLayout::Vertical;
         }
     }
 }
@@ -92,8 +95,9 @@ impl Default for EffectsConfig {
         Self {
             icon_size: 32,
             max_display: 8,
-            layout_vertical: false,
-            layout_bar: false,
+            layout: EffectsLayout::Horizontal,
+            legacy_layout_vertical: None,
+            legacy_layout_bar: None,
             show_effect_names: false,
             show_countdown: true,
             stack_priority: false,
