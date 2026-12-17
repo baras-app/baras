@@ -6,56 +6,19 @@
 //! to the moment its cooldown ends; equal priorities share an outline, the next pick has a gold border.
 //! Everything comes from casts already made, so it changes only when the boss casts.
 
-use std::sync::Arc;
+mod data;
+mod samples;
 
 use baras_types::BossPriorityOverlayConfig;
 
-use super::samples::{SAMPLE_ICON_ID, sample_icon};
+pub use data::{BossPriorityAbility, BossPriorityData, BossPriorityRow};
+use samples::sample;
+
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
 use crate::widgets::{ProgressBar, colors};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Data
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[derive(Debug, Clone)]
-pub struct BossPriorityAbility {
-    pub name: String,
-    pub icon_ability_id: u64,
-    /// The boss timer's color for it; the default fill without one
-    pub color: Option<[u8; 4]>,
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
-}
-
-#[derive(Debug, Clone)]
-pub struct BossPriorityRow {
-    pub ability: BossPriorityAbility,
-    pub prio: i32,
-    /// Seconds until off cooldown (0 = ready), fixed at its cast; None = not usable in this phase
-    pub ready_in: Option<f32>,
-    /// Seconds until the boss could pick it: also after a lockout window
-    pub free_in: Option<f32>,
-    /// Length of the cooldown in progress, for the fill
-    pub cooldown_secs: f32,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct BossPriorityData {
-    /// Seconds since the boss's last major cast started (or since the pull, before its first)
-    pub since_cast: f32,
-    /// Seconds until that cast's hold ends (0 = over)
-    pub hold_in: f32,
-    /// The countdown to the next major cast, its zero fixed when the boss started its cast: a late cast
-    /// holds it at "Due", it never jumps. None = nothing coming in this phase
-    pub next_in: Option<f32>,
-    /// Seconds since the boss's current cast was canceled (the countdown restarted then)
-    pub canceled_ago: Option<f32>,
-    /// Highest priority first
-    pub rows: Vec<BossPriorityRow>,
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout
@@ -349,36 +312,6 @@ fn groups(rows: &[BossPriorityRow]) -> impl Iterator<Item = (usize, usize)> + '_
 /// "Acidic Rocketry" → "AR"
 fn initials(name: &str) -> String {
     name.split_whitespace().filter_map(|w| w.chars().next()).collect()
-}
-
-/// The move-mode preview: a coin flip coming up between two ready abilities
-fn sample() -> BossPriorityData {
-    let row = |name: &str, prio: i32, ready_in: f32, cooldown_secs: f32| BossPriorityRow {
-        ability: BossPriorityAbility {
-            name: name.to_string(),
-            icon_ability_id: SAMPLE_ICON_ID,
-            color: None,
-            icon: Some(sample_icon()),
-        },
-        prio,
-        ready_in: Some(ready_in),
-        free_in: Some(ready_in),
-        cooldown_secs,
-    };
-    BossPriorityData {
-        since_cast: 1.5,
-        hold_in: 2.0,
-        next_in: Some(2.0),
-        canceled_ago: None,
-        rows: vec![
-            row("Lethal Strike", 50, 14.0, 30.0),
-            row("Prepare for Harvest", 30, 6.0, 17.5),
-            row("Acidic Rocketry", 20, 0.0, 20.0),
-            row("Extraneous Expulsion", 20, 9.0, 25.0),
-            row("Hungering Bite", 20, 0.0, 22.5),
-            row("Prey Seeker", 20, 31.0, 45.0),
-        ],
-    }
 }
 
 impl Overlay for BossPriorityOverlay {

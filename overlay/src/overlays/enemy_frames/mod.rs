@@ -7,7 +7,13 @@
 //! Extensibility: `EnemyFrame` carries a `guarded` flag (blue accent) and is
 //! the intended home for future per-frame highlights (debuff tracking, etc.).
 
+mod data;
+mod samples;
+
 use baras_types::{ClassColorConfig, EnemyFramesConfig, formatting};
+
+pub use data::{EnemyFrame, EnemyFramesData};
+use samples::placeholder_frames;
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
@@ -15,39 +21,6 @@ use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::ProgressBar;
 use crate::widgets::colors;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Data
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// One enemy player's frame state
-#[derive(Debug, Clone, PartialEq)]
-pub struct EnemyFrame {
-    pub entity_id: i64,
-    pub name: String,
-    /// Class name for HP bar color (e.g., "Sorcerer"); None until detected
-    pub class_name: Option<String>,
-    /// Discipline icon name (e.g., "lightning.png"); None until detected
-    pub discipline_icon: Option<String>,
-    pub current_hp: i64,
-    pub max_hp: i64,
-    /// Resolved name of this enemy's current target
-    pub target_name: Option<String>,
-    /// True when this enemy is targeting the local player
-    pub targeting_you: bool,
-    pub is_dead: bool,
-    /// Blue accent border (guard highlight — data wiring lands later)
-    pub guarded: bool,
-    /// Seconds since this enemy last appeared in the log, once that is long
-    /// enough to suggest they left; the frame dims and shows the count.
-    pub stale_secs: Option<u32>,
-}
-
-/// Data update for the enemy frames overlay
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct EnemyFramesData {
-    pub frames: Vec<EnemyFrame>,
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout Constants
@@ -285,25 +258,6 @@ fn render_cell(
     if ef.stale_secs.is_some() {
         frame.fill_rounded_rect(x, y, w, h, radius, colors::enemy_stale_dim());
     }
-}
-
-/// Dummy frames rendered in move mode so the overlay can be positioned
-fn placeholder_frames() -> Vec<EnemyFrame> {
-    (1..=8)
-        .map(|i| EnemyFrame {
-            entity_id: i,
-            name: format!("Enemy {i}"),
-            class_name: None,
-            discipline_icon: None,
-            current_hp: 50_000 * i,
-            max_hp: 400_000,
-            target_name: Some("Teammate".to_string()),
-            targeting_you: i == 2,
-            is_dead: false,
-            guarded: false,
-            stale_secs: None,
-        })
-        .collect()
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

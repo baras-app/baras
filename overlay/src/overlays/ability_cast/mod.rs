@@ -4,38 +4,22 @@
 //! newest-first list of `[icon] Ability Name` rows. Entries are pushed by the
 //! service per cast and expire on the overlay thread after `prune_secs`.
 
+mod data;
+mod samples;
+
 use baras_types::AbilityCastOverlayConfig;
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::time::Instant;
 
-use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
+pub use data::{AbilityCastData, AbilityCastEntry};
+use samples::sample_casts;
+
+use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
 use crate::widgets::colors;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Configuration & Data
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// A single cast pushed from the service
-#[derive(Debug, Clone)]
-pub struct AbilityCastEntry {
-    pub ability_id: u64,
-    pub name: String,
-    pub cast_at: Instant,
-    /// Pre-loaded icon RGBA data (width, height, rgba_bytes)
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
-}
-
-/// Data sent from the service to the ability cast overlay.
-/// Non-empty appends new casts; empty clears the list.
-#[derive(Debug, Clone, Default)]
-pub struct AbilityCastData {
-    pub entries: Vec<AbilityCastEntry>,
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout Constants
@@ -44,17 +28,6 @@ pub struct AbilityCastData {
 const BASE_ROW_SPACING: f32 = 3.0;
 const BASE_ICON_GAP: f32 = 6.0;
 const BASE_FONT_SIZE: f32 = 12.0;
-
-fn sample_casts(n: usize) -> VecDeque<AbilityCastEntry> {
-    (0..n)
-        .map(|i| AbilityCastEntry {
-            ability_id: SAMPLE_ICON_ID,
-            name: format!("Ability {}", i + 1),
-            cast_at: Instant::now(),
-            icon: Some(sample_icon()),
-        })
-        .collect()
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Overlay Implementation
