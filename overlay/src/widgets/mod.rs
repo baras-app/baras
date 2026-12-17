@@ -36,7 +36,7 @@ pub use colors::*;
 pub use compound_row::{CompoundLayout, CompoundRow, CompoundValue};
 pub use header::{Footer, Header, Underline, draw_separator};
 pub use icon_bar::IconBarRow;
-pub use icon_tile::{IconCorner, IconText, IconTile};
+pub use icon_tile::{IconBorder, IconCorner, IconText, IconTile};
 pub use icon_wipe::{draw_icon_veil, draw_icon_wipe};
 pub use labeled_value::LabeledValue;
 pub use list_layout::{ListLayout, stacked_height};

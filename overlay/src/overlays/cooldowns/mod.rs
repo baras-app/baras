@@ -17,8 +17,8 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
 use crate::widgets::{
-    IconBarRow, IconCorner, IconText, IconTile, ListLayout, ProgressBar, ReadyPulses, colors, lighten_color,
-    stacked_height,
+    IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, ReadyPulses, colors,
+    lighten_color, stacked_height,
 };
 
 const BASE_ROW_SPACING: f32 = 2.0;
@@ -265,7 +265,7 @@ impl CooldownOverlay {
             color: color_from_rgba(entry.color),
             // The cooldown left
             dimmed: 1.0 - entry.progress(),
-            border: Some(entry.time_color(colors::white())),
+            border: IconBorder::Color(entry.time_color(colors::white())),
             center: None,
             badges: if show_charges { &[badge] } else { &[] },
         };

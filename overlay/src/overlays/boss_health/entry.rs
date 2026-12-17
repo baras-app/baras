@@ -11,7 +11,7 @@ use super::layout::EntryLayout;
 use crate::class_icons::get_role_icon;
 use crate::frame::OverlayFrame;
 use crate::utils::{IconRgba, color_from_rgba};
-use crate::widgets::{IconText, IconTile, ProgressBar, colors, draw_icon_placeholder};
+use crate::widgets::{IconBorder, IconText, IconTile, ProgressBar, colors, draw_icon_placeholder};
 
 const SHIELD_COLOR: [u8; 4] = [100, 180, 255, 200];
 const MARKER_LINE_COLOR: [u8; 4] = [255, 255, 255, 180];
@@ -222,7 +222,7 @@ impl BossEntry<'_> {
                         color: color_from_rgba(effect.color),
                         // The time elapsed
                         dimmed: 1.0 - effect.progress(),
-                        border: None,
+                        border: IconBorder::Auto,
                         center: Some(IconText {
                             text: time,
                             font_size: strip.size * 0.38,

@@ -15,8 +15,8 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::{ListLayout, colors, stacked_height};
+use crate::utils::color_from_rgba;
+use crate::widgets::{IconBorder, IconTile, ListLayout, colors, stacked_height};
 
 /// Minimum row height at base size; rows grow with the font beyond it
 const BASE_LINE_HEIGHT: f32 = 16.0;
@@ -125,10 +125,11 @@ fn draw_alert(frame: &mut OverlayFrame, config: &AlertsOverlayConfig, entry: &Al
     let opacity = entry.opacity(config.fade_duration);
     let baseline = y + font_size;
     let icon_size = font_size;
-    let icon_id = entry
+    let icon = entry
         .icon_ability_id
-        .filter(|_| config.show_icons && entry.icon.is_some());
-    let icon_width = icon_id.map_or(0.0, |_| icon_size + frame.scaled(4.0));
+        .zip(entry.icon.as_ref())
+        .filter(|_| config.show_icons);
+    let icon_width = icon.map_or(0.0, |_| icon_size + frame.scaled(4.0));
 
     // A countdown is measured with all digits alike and placed on a whole
     // pixel, so the row doesn't shift as its digits change
@@ -145,12 +146,12 @@ fn draw_alert(frame: &mut OverlayFrame, config: &AlertsOverlayConfig, entry: &Al
         x = x.floor();
     }
 
-    if let Some(id) = icon_id {
-        let px = icon_size.round() as u32;
-        if let Some(icon) = scaled_icon(id, px, entry.icon.as_ref(), false) {
-            frame.draw_image(&icon, px, px, x, y, icon_size, icon_size);
-        }
-        frame.stroke_icon_outline(x, y, icon_size, 2.0, opacity);
+    if icon.is_some() {
+        let tile = IconTile {
+            border: IconBorder::Outline(opacity),
+            ..IconTile::plain(icon)
+        };
+        tile.render(frame, x, y, icon_size);
         x += icon_width;
     }
 

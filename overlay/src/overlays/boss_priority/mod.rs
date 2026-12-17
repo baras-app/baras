@@ -19,8 +19,8 @@ use samples::sample;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::{ProgressBar, colors, stacked_height};
+use crate::utils::color_from_rgba;
+use crate::widgets::{IconTile, ProgressBar, colors, stacked_height};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout
@@ -312,12 +312,11 @@ fn draw_row(
 /// Draws the ability's icon inside a row at (x, y), returning the x after it
 fn draw_icon(frame: &mut OverlayFrame, ability: &BossPriorityAbility, x: f32, y: f32, layout: &Layout) -> f32 {
     let inset = 2.0 * layout.scale;
-    let px = (layout.row_height - inset * 2.0).round().max(1.0) as u32;
-    let Some(icon) = scaled_icon(ability.icon_ability_id, px, ability.icon.as_ref(), false) else {
+    let Some(icon) = &ability.icon else {
         return x + inset;
     };
-    let size = px as f32;
-    frame.draw_image(&icon, px, px, x + inset, y + inset, size, size);
+    let size = (layout.row_height - inset * 2.0).round().max(1.0);
+    IconTile::plain(Some((ability.icon_ability_id, icon))).render(frame, x + inset, y + inset, size);
     x + size + inset * 2.0
 }
 

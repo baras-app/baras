@@ -17,8 +17,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::scaled_icon;
-use crate::widgets::{ListLayout, colors, stacked_height};
+use crate::widgets::{IconTile, ListLayout, colors, stacked_height};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout Constants
@@ -140,15 +139,8 @@ impl AbilityCastOverlay {
     fn draw_cast(&mut self, entry: &AbilityCastEntry, middle: f32) {
         let x = self.frame.edge_margin();
         let size = self.icon_size();
-        let px = size.round() as u32;
-        let icon_y = middle - size / 2.0;
-        match scaled_icon(entry.ability_id, px, entry.icon.as_ref(), false) {
-            Some(icon) => self.frame.draw_image(&icon, px, px, x, icon_y, size, size),
-            None => {
-                let color = colors::effect_icon_bg();
-                self.frame.fill_rounded_rect(x, icon_y, size, size, 2.0, color);
-            }
-        }
+        let icon = entry.icon.as_ref().map(|icon| (entry.ability_id, icon));
+        IconTile::plain(icon).render(&mut self.frame, x, middle - size / 2.0, size);
 
         let font_size = self.font_size();
         let text_x = x + size + self.frame.scaled(BASE_ICON_GAP);
