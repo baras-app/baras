@@ -308,7 +308,7 @@ impl CombatService {
         };
 
         let mut session = session.write().await;
-        session.set_boss_board(self.shared.boss_priority_overlay_active.load(Ordering::Relaxed));
+        session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
         // Invalidate timer cache to ensure definitions actually reload
         // (bypasses fingerprint optimization for user-triggered reloads)
         if let Some(timer_mgr) = session.timer_manager()
