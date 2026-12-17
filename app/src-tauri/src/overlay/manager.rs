@@ -145,34 +145,21 @@ impl OverlayManager {
         })
     }
 
-    /// Shutdown an overlay and return its final position for saving.
-    pub async fn shutdown(handle: OverlayHandle) -> Option<PositionEvent> {
-        // Request position before shutdown
-        let (pos_tx, pos_rx) = tokio::sync::oneshot::channel();
-        let _ = handle.tx.send(OverlayCommand::GetPosition(pos_tx)).await;
-        let position = pos_rx.await.ok();
-
-        // Send shutdown command and join on blocking thread pool (same as shutdown_no_position)
-        let _ = handle.tx.send(OverlayCommand::Shutdown).await;
+    /// Shut down overlays at the same time.
+    ///
+    /// A locked overlay only reads its commands once per poll interval (`locked_sleep_ms`), so
+    /// every thread is told to stop before any is joined. The joins run on the blocking pool to
+    /// keep the async workers free.
+    async fn shutdown_all(handles: Vec<OverlayHandle>) {
+        let mut threads = Vec::with_capacity(handles.len());
+        for overlay in handles {
+            let _ = overlay.tx.send(OverlayCommand::Shutdown).await;
+            threads.push(overlay.handle);
+        }
         tokio::task::spawn_blocking(move || {
-            let _ = handle.handle.join();
-        })
-        .await
-        .ok();
-
-        position
-    }
-
-    /// Shutdown an overlay without getting position (for bulk operations).
-    pub async fn shutdown_no_position(handle: OverlayHandle) {
-        let _ = handle.tx.send(OverlayCommand::Shutdown).await;
-        // Join on a blocking thread pool so we don't stall the Tokio async executor.
-        // The overlay OS thread exits within one poll interval (≤100ms), but calling
-        // std::thread::JoinHandle::join() directly from an async context would block
-        // the worker thread for that duration — starving the router task and delaying
-        // other Tauri commands, timer ticks, and overlay updates.
-        tokio::task::spawn_blocking(move || {
-            let _ = handle.handle.join();
+            for thread in threads {
+                let _ = thread.join();
+            }
         })
         .await
         .ok();
@@ -553,7 +540,7 @@ impl OverlayManager {
             s.remove(kind)
         };
         let Some(handle) = handle else { return Ok(()) };
-        Self::shutdown_no_position(handle).await;
+        Self::shutdown_all(vec![handle]).await;
         Self::spawn_and_prime(kind, state, service, &config).await
     }
 
@@ -583,7 +570,7 @@ impl OverlayManager {
         };
 
         if let Some(h) = handle {
-            Self::shutdown_no_position(h).await;
+            Self::shutdown_all(vec![h]).await;
         }
 
         // Update overlay status flag for effects loop optimization
@@ -703,9 +690,7 @@ impl OverlayManager {
             s.drain()
         };
 
-        for handle in handles {
-            Self::shutdown_no_position(handle).await;
-        }
+        Self::shutdown_all(handles).await;
 
         Self::clear_all_overlay_active_flags(service);
 
@@ -728,9 +713,7 @@ impl OverlayManager {
             s.drain()
         };
 
-        for handle in handles {
-            Self::shutdown_no_position(handle).await;
-        }
+        Self::shutdown_all(handles).await;
 
         Self::clear_all_overlay_active_flags(service);
 
@@ -955,7 +938,8 @@ impl OverlayManager {
         let settings = &config.overlay_settings;
         let globally_visible = config.overlay_behavior.overlays_visible;
 
-        // Handle each overlay type, collecting newly spawned overlays for initial data
+        // Handle each overlay type, collecting the ones to close and the newly spawned for initial data
+        let mut disabled = Vec::new();
         let mut newly_spawned: Vec<(OverlayType, tokio::sync::mpsc::Sender<OverlayCommand>)> = Vec::new();
 
         for overlay_type in OverlayType::all() {
@@ -963,14 +947,13 @@ impl OverlayManager {
             let enabled = settings.enabled.get(key).copied().unwrap_or(false);
 
             if !enabled {
-                // Shutdown if running but disabled — remove under lock so no concurrent
-                // spawner can observe it as running after we've taken the handle.
-                let handle = state.lock().map_err(|e| e.to_string())?.remove(overlay_type);
-                if let Some(h) = handle {
-                    Self::shutdown_no_position(h).await;
+                // Remove under lock so no concurrent spawner can observe it as running
+                // after we've taken the handle.
+                if let Some(h) = state.lock().map_err(|e| e.to_string())?.remove(overlay_type) {
+                    disabled.push(h);
                     service.set_overlay_active(key, false);
                 }
-            } else if enabled && globally_visible && !service.shared.auto_hide.is_auto_hidden() {
+            } else if globally_visible && !service.shared.auto_hide.is_auto_hidden() {
                 // Spawn under lock if not already running — the is_running check and the
                 // insert must be a single atomic lock scope to prevent a concurrent
                 // temporary_show_all from also spawning the same overlay type, which
@@ -995,6 +978,8 @@ impl OverlayManager {
                 service.set_overlay_active(key, true);
             }
         }
+
+        Self::shutdown_all(disabled).await;
 
         // Update config for all running overlays
         let overlays: Vec<_> = {
