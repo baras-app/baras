@@ -1,0 +1,70 @@
+//! Places a list: title on top, rows below it, background behind both
+
+use crate::frame::OverlayFrame;
+use crate::widgets::Header;
+
+#[derive(Debug, Clone, Copy)]
+pub struct ListLayout<'a> {
+    pub title: Option<&'a str>,
+    pub title_font_size: f32,
+    /// Space above and below the title's line
+    pub title_spacing: f32,
+    /// Keeps rows, and the title above them, at the bottom of the window
+    pub stack_from_bottom: bool,
+    pub dynamic_background: bool,
+}
+
+impl ListLayout<'_> {
+    fn title_height(&self, frame: &OverlayFrame) -> f32 {
+        Header::space(
+            self.title.is_some(),
+            self.title_font_size,
+            self.title_spacing,
+            frame.scale_factor(),
+        )
+    }
+
+    /// Height the window leaves for rows
+    pub fn available_height(&self, frame: &OverlayFrame) -> f32 {
+        frame.height() as f32 - frame.edge_margin() * 2.0 - self.title_height(frame)
+    }
+
+    /// Begin the frame, draw the title and return where the first row goes.
+    /// `rows_height` is all rows with the gaps between them, 0 without rows
+    /// (see [`stacked_height`]).
+    pub fn begin(&self, frame: &mut OverlayFrame, rows_height: f32) -> f32 {
+        let padding = frame.edge_margin();
+        let title_height = self.title_height(frame);
+        let content_height = match title_height + rows_height {
+            0.0 => 0.0,
+            height => height + padding * 2.0,
+        };
+
+        let top = padding + title_height;
+        let rows_y = if self.stack_from_bottom && rows_height > 0.0 {
+            (frame.height() as f32 - padding - rows_height).max(top)
+        } else {
+            top
+        };
+        let title_y = rows_y - title_height;
+
+        frame.begin_content(self.dynamic_background, title_y - padding, content_height);
+        if let Some(title) = self.title {
+            let width = frame.width() as f32 - padding * 2.0;
+            Header::new(title).with_color(frame.text_color()).render(
+                frame,
+                padding,
+                title_y,
+                width,
+                self.title_font_size,
+                self.title_spacing,
+            );
+        }
+        rows_y
+    }
+}
+
+/// Height of `count` rows with `gap` between them
+pub fn stacked_height(count: usize, row: f32, gap: f32) -> f32 {
+    count as f32 * row + count.saturating_sub(1) as f32 * gap
+}
