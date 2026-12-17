@@ -108,7 +108,7 @@ pub const TIPS: &[Tip] = &[
     ),
     overlays(
         "overlay-own-style",
-        "One overlay can look different from the rest: open its settings with the gear and expand **Style for This Overlay Only** for its own opacity, background, border and font.",
+        "One overlay can look different from the rest: open its settings with the gear and expand **Global Style Overrides** for its own background, border and font.",
         Some(SettingsSection::Overlays),
         None,
     ),
