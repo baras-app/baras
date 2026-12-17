@@ -650,6 +650,24 @@ impl OverlayFrame {
         buf
     }
 
+    /// `truncate_to_width`, cutting the text before its last `tail_len` bytes
+    /// so that tail stays readable ("Dread Master… - 12")
+    pub fn truncate_keeping_tail(
+        &mut self,
+        text: &str,
+        tail_len: usize,
+        max_width: f32,
+        font_size: f32,
+        bold: bool,
+    ) -> String {
+        if self.measure_text_styled(text, font_size, bold, false).0 <= max_width {
+            return text.to_string();
+        }
+        let (head, tail) = text.split_at(text.len() - tail_len);
+        let (tail_width, _) = self.measure_text_styled(tail, font_size, bold, false);
+        self.truncate_to_width(head, max_width - tail_width, font_size, bold) + tail
+    }
+
     /// Draw an RGBA image at the specified position with scaling
     pub fn draw_image(
         &mut self,
