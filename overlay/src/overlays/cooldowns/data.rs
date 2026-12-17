@@ -82,11 +82,6 @@ impl CooldownEntry {
     pub fn format_time(&self, european: bool) -> String {
         baras_types::formatting::format_countdown(self.remaining_secs, "s", "Ready", european)
     }
-
-    /// Is the cooldown ready (off cooldown)?
-    pub fn is_ready(&self) -> bool {
-        self.remaining_secs <= 0.0
-    }
 }
 
 /// Data sent from service to cooldown overlay

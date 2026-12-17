@@ -620,23 +620,6 @@ impl Renderer {
         pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
     }
 
-    /// Draw text at the specified position (uses shaping cache)
-    pub fn draw_text(
-        &mut self,
-        buffer: &mut [u8],
-        buf_width: u32,
-        buf_height: u32,
-        text: &str,
-        x: f32,
-        y: f32,
-        font_size: f32,
-        color: Color,
-    ) {
-        self.draw_text_styled(
-            buffer, buf_width, buf_height, text, x, y, font_size, color, false, false,
-        );
-    }
-
     /// Draw text at the specified position with bold/italic styling
     pub fn draw_text_styled(
         &mut self,

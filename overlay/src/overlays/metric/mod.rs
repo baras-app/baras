@@ -161,11 +161,6 @@ impl MetricOverlay {
         self.title = title.to_string();
     }
 
-    /// Get current entry count
-    pub fn entry_count(&self) -> usize {
-        self.entries.len()
-    }
-
     /// How far the whole layout (header, bars, footer) must shrink to fit the
     /// window at the user's scale; 1.0 when it already fits. Stops where bars
     /// would drop under their minimum height, leaving the rest to bar compression.
