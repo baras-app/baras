@@ -100,9 +100,6 @@ pub(super) fn Check(
     checked: bool,
     #[props(default = false)] disabled: bool,
     #[props(default = "")] tooltip: &'static str,
-    /// Muted note after the label, e.g. "(bar layout)"
-    #[props(default = "")]
-    note: &'static str,
     on_change: EventHandler<bool>,
 ) -> Element {
     rsx! {
@@ -114,9 +111,6 @@ pub(super) fn Check(
                 onchange: move |e: Event<FormData>| on_change.call(e.checked()),
             }
             "{label}"
-            if !note.is_empty() {
-                span { class: "settings-check-note", "{note}" }
-            }
             if !tooltip.is_empty() {
                 span { class: "help-icon", title: "{tooltip}", "?" }
             }
@@ -267,18 +261,12 @@ pub(super) fn Override(custom: bool, on_reset: EventHandler<()>, children: Eleme
 pub(super) fn BorderRows(
     show: bool,
     color: Color,
-    /// Note on the checkbox when it only applies in one mode, e.g. "(bar layout)"
-    #[props(default = "")]
-    note: &'static str,
-    /// Both rows off, e.g. outside bar layout
-    #[props(default = false)]
-    disabled: bool,
     on_show: EventHandler<bool>,
     on_color: EventHandler<Color>,
 ) -> Element {
     rsx! {
-        Check { label: "Show Border", checked: show, note, disabled, on_change: on_show }
-        ColorRow { label: "Border Color", value: color, disabled: disabled || !show, on_change: on_color }
+        Check { label: "Show Border", checked: show, on_change: on_show }
+        ColorRow { label: "Border Color", value: color, disabled: !show, on_change: on_color }
     }
 }
 
