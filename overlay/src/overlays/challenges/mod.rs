@@ -225,11 +225,8 @@ impl ChallengeOverlay {
             0.0
         };
 
-        if self.options.dynamic_background {
-            self.frame.begin_frame_with_content_rect(content_y, content_height);
-        } else {
-            self.frame.begin_frame();
-        }
+        self.frame
+            .begin_content(self.options.dynamic_background, content_y, content_height);
 
         match layout {
             ChallengeLayout::Vertical => {

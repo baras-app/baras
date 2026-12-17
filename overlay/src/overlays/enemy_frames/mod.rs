@@ -84,7 +84,7 @@ impl EnemyFramesOverlay {
         // window space rather than stretching frames to fill it.
         let n = frames.len();
         if n == 0 {
-            self.frame.begin_frame_with_content_height(0.0);
+            self.frame.begin_content(true, 0.0, 0.0);
             self.frame.end_frame();
             return;
         }

@@ -88,26 +88,21 @@ impl NotesOverlay {
         let font_size = self.frame.scaled(self.config.font_size as f32);
         let header_font_size = font_size * 1.1;
 
-        // Calculate content height for dynamic background
-        if self.config.dynamic_background {
-            let mut content_h = padding;
-            if !self.data.boss_name.is_empty() {
-                content_h += header_font_size + header_spacing * 2.0;
-            }
-            for line in &self.lines {
-                if line.is_divider {
-                    content_h += font_size + line_height * 0.3;
-                } else if line.is_blank() {
-                    content_h += line_height * 0.5;
-                } else {
-                    content_h += line_height;
-                }
-            }
-            content_h += padding;
-            self.frame.begin_frame_with_content_height(content_h);
-        } else {
-            self.frame.begin_frame();
+        let mut content_h = padding;
+        if !self.data.boss_name.is_empty() {
+            content_h += header_font_size + header_spacing * 2.0;
         }
+        for line in &self.lines {
+            if line.is_divider {
+                content_h += font_size + line_height * 0.3;
+            } else if line.is_blank() {
+                content_h += line_height * 0.5;
+            } else {
+                content_h += line_height;
+            }
+        }
+        content_h += padding;
+        self.frame.begin_content(self.config.dynamic_background, 0.0, content_h);
 
         if self.data.text.is_empty() && self.data.boss_name.is_empty() {
             self.frame.end_frame();

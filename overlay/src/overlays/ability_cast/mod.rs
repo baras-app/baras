@@ -168,12 +168,8 @@ impl AbilityCastOverlay {
             self.entries.len()
         };
         let (mut y, bg_y) = self.rows_origin(rows);
-        if self.config.dynamic_background {
-            let h = self.content_height(rows);
-            self.frame.begin_frame_with_content_rect(bg_y, h);
-        } else {
-            self.frame.begin_frame();
-        }
+        self.frame
+            .begin_content(self.config.dynamic_background, bg_y, self.content_height(rows));
 
         if rows == 0 {
             self.frame.end_frame();

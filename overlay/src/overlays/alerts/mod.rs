@@ -116,12 +116,8 @@ impl AlertsOverlay {
             0.0
         };
 
-        // Begin frame (clear, background, border)
-        if self.config.dynamic_background {
-            self.frame.begin_frame_with_content_height(content_height);
-        } else {
-            self.frame.begin_frame();
-        }
+        self.frame
+            .begin_content(self.config.dynamic_background, 0.0, content_height);
 
         // Nothing to render if no alerts
         if entries.is_empty() {

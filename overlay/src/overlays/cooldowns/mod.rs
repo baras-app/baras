@@ -275,17 +275,8 @@ impl CooldownOverlay {
             padding
         };
 
-        // Begin frame (clear, background, border)
-        if self.config.dynamic_background {
-            if self.config.stack_from_bottom && num_entries > 0 {
-                let content_y = (header_y - padding).max(0.0);
-                self.frame.begin_frame_with_content_rect(content_y, content_height);
-            } else {
-                self.frame.begin_frame_with_content_height(content_height);
-            }
-        } else {
-            self.frame.begin_frame();
-        }
+        self.frame
+            .begin_content(self.config.dynamic_background, header_y - padding, content_height);
 
         // Render header if enabled
         if self.config.show_header {
@@ -467,16 +458,8 @@ impl CooldownOverlay {
             padding
         };
 
-        if self.config.dynamic_background {
-            if self.config.stack_from_bottom && n > 0 {
-                let content_y = (header_y - padding).max(0.0);
-                self.frame.begin_frame_with_content_rect(content_y, content_height);
-            } else {
-                self.frame.begin_frame_with_content_height(content_height);
-            }
-        } else {
-            self.frame.begin_frame();
-        }
+        self.frame
+            .begin_content(self.config.dynamic_background, header_y - padding, content_height);
 
         if self.config.show_header {
             let content_width_h = self.frame.width() as f32 - 2.0 * padding;
