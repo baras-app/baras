@@ -4,104 +4,20 @@
 //! Supports both horizontal (row) and vertical (column) layouts.
 //! Used for Effects A and Effects B overlays.
 
-use baras_types::{EffectsConfig, EffectsLayout};
-use std::sync::Arc;
+mod data;
+mod samples;
 
-use super::samples::{SAMPLE_ICON_ID, rows_that_fit, sample_icon};
+use baras_types::{EffectsConfig, EffectsLayout};
+
+pub use data::{EffectABEntry, EffectsABData};
+use samples::sample_effects;
+
+use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, shared_scaled_icons};
 use crate::widgets::{Header, IconBarRow, ProgressBar, RowIcon, colors, draw_icon_wipe};
-
-/// A single effect entry for display
-#[derive(Debug, Clone)]
-pub struct EffectABEntry {
-    /// Effect ID for identification
-    pub effect_id: u64,
-    /// Ability ID for icon lookup
-    pub icon_ability_id: u64,
-    /// Display name of the effect
-    pub name: String,
-    /// Display text override (from definition; falls back to name if empty)
-    pub display_text: String,
-    /// Remaining time in seconds
-    pub remaining_secs: f32,
-    /// Total duration in seconds (for progress calculation)
-    pub total_secs: f32,
-    /// Color (RGBA) - used as fallback if no icon
-    pub color: [u8; 4],
-    /// Stack count (0 = don't show)
-    pub stacks: u8,
-    /// Display text already carries the count via `{stack}` — skip the bar-mode "Nx " prefix
-    pub stack_in_text: bool,
-    /// Source entity name
-    pub source_name: String,
-    /// Target entity name
-    pub target_name: String,
-    /// Pre-loaded icon RGBA data (width, height, rgba_bytes) - Arc for cheap cloning
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
-    /// Whether to show the icon (true) or use colored square (false)
-    pub show_icon: bool,
-    /// Whether to display the source entity name
-    pub display_source: bool,
-    /// Whether to display the target entity name
-    pub show_target: bool,
-    /// Max total duration budget in seconds (from modifier max_duration_secs).
-    pub max_total_secs: Option<f32>,
-    /// Remaining seconds until the absolute max cap expires.
-    pub max_remaining_secs: Option<f32>,
-    /// Uptime placeholder: effect is not currently active — render desaturated,
-    /// no countdown or clock wipe.
-    pub inactive: bool,
-    /// Per-effect stack emphasis (ORed with the overlay's stack_priority config)
-    pub stack_priority: bool,
-    /// Per-effect countdown visibility (ANDed with the overlay's show_countdown config)
-    pub show_countdown: bool,
-}
-
-impl EffectABEntry {
-    /// Source/target annotation, if any flag is set and the name is known
-    fn entity_label(&self) -> Option<String> {
-        super::entity_label(
-            self.display_source,
-            &self.source_name,
-            self.show_target,
-            &self.target_name,
-        )
-    }
-
-    fn has_entity_label(&self) -> bool {
-        (self.display_source && !self.source_name.is_empty()) || (self.show_target && !self.target_name.is_empty())
-    }
-
-    /// Progress as 0.0 (expired) to 1.0 (full)
-    pub fn progress(&self) -> f32 {
-        if self.total_secs <= 0.0 {
-            return 1.0;
-        }
-        (self.remaining_secs / self.total_secs).clamp(0.0, 1.0)
-    }
-
-    /// Format remaining time
-    pub fn format_time(&self, european: bool) -> String {
-        baras_types::formatting::format_countdown_compact(self.remaining_secs, "0", european)
-    }
-
-    /// Format max budget text like "12/30" (elapsed / max) if max_total_secs is set
-    pub fn format_budget(&self) -> Option<String> {
-        let max = self.max_total_secs?;
-        let max_remaining = self.max_remaining_secs?;
-        let elapsed = (max - max_remaining).max(0.0);
-        Some(format!("{:.0}/{:.0}", elapsed, max))
-    }
-}
-
-/// Data sent from service to effects overlay
-#[derive(Debug, Clone, Default)]
-pub struct EffectsABData {
-    pub effects: Vec<EffectABEntry>,
-}
 
 const BASE_SPACING: f32 = 4.0;
 const BASE_FONT_SIZE: f32 = 10.0;
@@ -110,35 +26,6 @@ const BASE_FONT_SIZE: f32 = 10.0;
 const ICON_FONT_RATIO: f32 = BASE_FONT_SIZE / 32.0;
 /// Bar mode dimensions (matches timer overlay style)
 const BASE_BAR_FONT_SIZE: f32 = 17.0;
-
-fn sample_effects(n: usize) -> Vec<EffectABEntry> {
-    const STACKS: [u8; 3] = [3, 1, 2];
-    const REMAINING: [f32; 3] = [12.3, 45.0, 8.5];
-    (0..n)
-        .map(|i| EffectABEntry {
-            effect_id: SAMPLE_ICON_ID - i as u64,
-            icon_ability_id: SAMPLE_ICON_ID,
-            name: format!("Effect {}", i + 1),
-            display_text: String::new(),
-            remaining_secs: REMAINING[i % REMAINING.len()],
-            total_secs: 60.0,
-            color: [90, 140, 200, 255],
-            stacks: STACKS[i % STACKS.len()],
-            stack_in_text: false,
-            source_name: "Source".into(),
-            target_name: "Target".into(),
-            icon: Some(sample_icon()),
-            show_icon: true,
-            display_source: true,
-            show_target: true,
-            max_total_secs: None,
-            max_remaining_secs: None,
-            inactive: false,
-            stack_priority: false,
-            show_countdown: true,
-        })
-        .collect()
-}
 
 /// Effects overlay - displays effect icons in horizontal or vertical layout
 pub struct EffectsABOverlay {
