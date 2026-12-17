@@ -736,9 +736,9 @@ pub struct BossTimerDefinition {
     /// authored by the user is preserved instead of being treated as "missing"
     /// and re-defaulted to `[TimersA]` on the next load.
     #[serde(
-        default = "crate::timers::default_display_targets",
+        default = "crate::timers::TimerDisplayTarget::default_list",
         alias = "display_target",
-        deserialize_with = "crate::timers::deserialize_display_targets"
+        deserialize_with = "baras_types::deserialize_display_targets"
     )]
     pub display_targets: Vec<crate::timers::TimerDisplayTarget>,
 

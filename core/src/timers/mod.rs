@@ -43,10 +43,7 @@ mod shown_tests;
 
 pub use active::{ActiveTimer, TimerKey, TriggerContext};
 pub use boss_board::{BossBoard, BossBoardRow};
-pub use definition::{
-    TimerConfig, TimerDefinition, TimerDisplayTarget, TimerTrigger, default_display_targets,
-    deserialize_display_targets,
-};
+pub use definition::{TimerConfig, TimerDefinition, TimerDisplayTarget, TimerTrigger};
 pub use error::TimerError;
 pub use manager::{FiredAlert, TimerManager};
 pub use matching::matches_source_target_filters;
