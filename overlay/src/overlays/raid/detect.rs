@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use super::{RaidOverlay, RaidRegistryAction};
-use crate::widgets::colors;
+use crate::widgets::{colors, wrap_words};
 
 /// Make sure the overlay is fully blanked.
 /// 60ms should be save, accounting for compositor and frame delay.
@@ -237,35 +237,10 @@ impl RaidOverlay {
             if self.fits(&line, font_size, max_width) {
                 wrapped.push(line);
             } else {
-                wrapped.extend(self.wrap_words(&line, font_size, max_width));
+                wrapped.extend(wrap_words(&mut self.frame, &line, font_size, max_width));
             }
         }
         wrapped
-    }
-
-    /// Break on spaces.
-    // A too-long word will overflow.
-    fn wrap_words(&mut self, text: &str, font_size: f32, max_width: f32) -> Vec<String> {
-        let mut lines = Vec::new();
-        let mut current = String::new();
-
-        for word in text.split_whitespace() {
-            let candidate = if current.is_empty() {
-                word.to_string()
-            } else {
-                format!("{current} {word}")
-            };
-            if current.is_empty() || self.fits(&candidate, font_size, max_width) {
-                current = candidate;
-            } else {
-                lines.push(std::mem::replace(&mut current, word.to_string()));
-            }
-        }
-
-        if !current.is_empty() {
-            lines.push(current);
-        }
-        lines
     }
 }
 

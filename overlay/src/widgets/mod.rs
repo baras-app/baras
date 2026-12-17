@@ -44,5 +44,5 @@ pub use list_layout::{ListLayout, stacked_height};
 pub use player_bars::{PlayerBar, PlayerBars};
 pub use progress_bar::{ProgressBar, darken_color, draw_icon_placeholder, lighten_color};
 pub use ready_pulse::ReadyPulses;
-pub use text::{Align, TextLine, TextLook, draw_beside_icon};
+pub use text::{Align, TextLine, TextLook, draw_beside_icon, wrap_words};
 pub use text_rows::{TextRow, TextRows, TextRowsStyle};

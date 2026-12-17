@@ -19,7 +19,7 @@ use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::{
     IconBarRow, IconBorder, IconText, IconTile, ListLayout, ProgressBar, TextLine, TextLook, colors, stacked_height,
-    tile_icon,
+    tile_icon, wrap_words,
 };
 
 const TITLE: &str = "DOT Tracker";
@@ -27,8 +27,6 @@ const SPACING: f32 = 4.0;
 const ICON_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 10.0;
 const BASE_NAME_WIDTH: f32 = 100.0;
-/// Max characters per line before wrapping
-const NAME_WRAP_CHARS: usize = 16;
 /// Bar mode font size (sized for the 20px default icon / 24px bar)
 const BASE_BAR_FONT_SIZE: f32 = 17.0;
 
@@ -235,15 +233,19 @@ impl DotTrackerOverlay {
         const MAX_LINES: usize = 2;
         let text_color = self.frame.text_color();
         let line_height = font_size + 2.0;
-        let mut lines = wrap_name(name, NAME_WRAP_CHARS);
+        let max_width = self.name_width() - SPACING;
+        let mut lines = wrap_words(&mut self.frame, name, font_size, max_width);
         if lines.len() > MAX_LINES {
-            lines.truncate(MAX_LINES);
-            lines[MAX_LINES - 1].push_str("...");
+            // Cut with "…" when drawn
+            let rest = lines.split_off(MAX_LINES - 1);
+            lines.push(rest.join(" "));
         }
 
         let mut y_cursor = middle - lines.len() as f32 * line_height / 2.0 + font_size;
         for line in &lines {
-            TextLine::new(line, font_size, text_color, TextLook::Heavy).draw(&mut self.frame, x, y_cursor);
+            TextLine::new(line, font_size, text_color, TextLook::Heavy)
+                .with_max_width(max_width)
+                .draw(&mut self.frame, x, y_cursor);
             y_cursor += line_height;
         }
     }
@@ -288,44 +290,6 @@ impl DotTrackerOverlay {
             row.render(&mut self.frame, y_cursor, icon, false, &bar);
             y_cursor += bar_height + SPACING;
         }
-    }
-}
-
-/// Wrap a name into multiple lines at word boundaries
-fn wrap_name(name: &str, max_chars: usize) -> Vec<String> {
-    let total_chars = name.chars().count();
-    if total_chars <= max_chars {
-        return vec![name.to_string()];
-    }
-
-    let mut lines = Vec::new();
-    let mut current_line = String::new();
-
-    for word in name.split_whitespace() {
-        if current_line.is_empty() {
-            // First word on line - add it even if too long
-            current_line = word.to_string();
-        } else if current_line.chars().count() + 1 + word.chars().count() <= max_chars {
-            // Word fits on current line
-            current_line.push(' ');
-            current_line.push_str(word);
-        } else {
-            // Word doesn't fit - start new line
-            lines.push(current_line);
-            current_line = word.to_string();
-        }
-    }
-
-    // Don't forget the last line
-    if !current_line.is_empty() {
-        lines.push(current_line);
-    }
-
-    // If no lines were created (shouldn't happen), return original
-    if lines.is_empty() {
-        vec![name.to_string()]
-    } else {
-        lines
     }
 }
 
