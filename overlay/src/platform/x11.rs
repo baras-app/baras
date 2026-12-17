@@ -583,18 +583,9 @@ impl OverlayPlatform for X11Overlay {
     }
 
     fn commit(&mut self) {
-        // Convert RGBA to BGRA directly into SHM buffer
         let shm_slice = unsafe { std::slice::from_raw_parts_mut(self.shm_buffer.ptr, self.shm_buffer.size) };
 
-        for (i, chunk) in self.pixel_data.chunks(4).enumerate() {
-            let offset = i * 4;
-            if chunk.len() == 4 && offset + 3 < shm_slice.len() {
-                shm_slice[offset] = chunk[2]; // B
-                shm_slice[offset + 1] = chunk[1]; // G
-                shm_slice[offset + 2] = chunk[0]; // R
-                shm_slice[offset + 3] = chunk[3]; // A
-            }
-        }
+        super::copy_rgba_as_bgra(&self.pixel_data, shm_slice);
 
         let _ = self.conn.shm_put_image(
             self.window,

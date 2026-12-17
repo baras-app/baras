@@ -655,22 +655,7 @@ impl OverlayPlatform for MacOSOverlay {
     }
 
     fn commit(&mut self) {
-        // Convert RGBA to BGRA (tiny-skia already produces premultiplied alpha,
-        // so we just need to swap channels - no additional premultiplication!).
-        // as_chunks + zip lets LLVM elide bounds checks and autovectorize
-        // the swizzle; both buffers are always pixel-aligned and equal length.
-        for (src, dst) in self
-            .pixel_data
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .zip(self.bgra_buffer.as_chunks_mut::<4>().0)
-        {
-            dst[0] = src[2]; // B
-            dst[1] = src[1]; // G
-            dst[2] = src[0]; // R
-            dst[3] = src[3]; // A
-        }
+        super::copy_rgba_as_bgra(&self.pixel_data, &mut self.bgra_buffer);
 
         self.view.setNeedsDisplay(true);
     }

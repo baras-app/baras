@@ -270,6 +270,13 @@ pub fn find_monitor_at(x: i32, y: i32, width: u32, height: u32, monitors: &[Moni
     monitors.iter().find(|m| m.is_primary).or(monitors.first())
 }
 
+/// Copy drawn pixels into a window buffer, which stores blue first on every platform
+fn copy_rgba_as_bgra(rgba: &[u8], bgra: &mut [u8]) {
+    for (&[r, g, b, a], out) in rgba.as_chunks().0.iter().zip(bgra.as_chunks_mut().0) {
+        *out = [b, g, r, a];
+    }
+}
+
 /// Configuration for creating an overlay window
 #[derive(Debug, Clone)]
 pub struct OverlayConfig {

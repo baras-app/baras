@@ -698,16 +698,8 @@ impl WaylandState {
 
         let shm_slice = unsafe { std::slice::from_raw_parts_mut(shm.ptr, shm.size) };
 
-        // Convert RGBA to BGRA (Wayland ARGB8888 is BGRA in little-endian)
-        for (i, chunk) in self.pixel_data.chunks(4).enumerate() {
-            let offset = i * 4;
-            if offset + 3 < shm_slice.len() && chunk.len() == 4 {
-                shm_slice[offset] = chunk[2]; // B
-                shm_slice[offset + 1] = chunk[1]; // G
-                shm_slice[offset + 2] = chunk[0]; // R
-                shm_slice[offset + 3] = chunk[3]; // A
-            }
-        }
+        // Wayland's ARGB8888 is BGRA in little-endian
+        super::copy_rgba_as_bgra(&self.pixel_data, shm_slice);
     }
 
     fn commit_frame(&self) {
