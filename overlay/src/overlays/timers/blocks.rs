@@ -17,6 +17,9 @@ const TAB_TEXT: [u8; 4] = [17, 17, 17, 255];
 /// Where a line of text sits below its center, as a share of its size
 const BASELINE_DROP: f32 = 0.35;
 
+/// One entry per possible block id
+const TIE_SLOTS: usize = u8::MAX as usize + 1;
+
 /// Rows `start..=end` of the visible list share one outline and one countdown tab
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Block {
@@ -24,6 +27,65 @@ pub(super) struct Block {
     pub end: usize,
     /// The member whose countdown the tab shows: the soonest still counting
     pub soonest: usize,
+}
+
+/// An unsorted list has no blocks (their bars are not together): every bar keeps its own countdown
+pub(super) fn unblock(entries: &mut [TimerEntry]) {
+    for e in entries.iter_mut() {
+        e.tie = 0;
+    }
+}
+
+/// Soonest first; bars sharing a slot stay together at the soonest one's place, in a fixed order
+pub(super) fn sort_entries(entries: &mut [TimerEntry]) {
+    let mut soonest = [f32::INFINITY; TIE_SLOTS];
+    for e in entries.iter().filter(|e| e.tie != 0) {
+        let slot = &mut soonest[e.tie as usize];
+        *slot = slot.min(e.remaining_secs);
+    }
+    let place = |e: &TimerEntry| match e.tie {
+        0 => e.remaining_secs,
+        tie => soonest[tie as usize],
+    };
+    entries.sort_by(|a, b| {
+        place(a)
+            .total_cmp(&place(b))
+            .then(a.tie.cmp(&b.tie))
+            .then_with(|| match a.tie {
+                0 => std::cmp::Ordering::Equal,
+                _ => a.name.cmp(&b.name),
+            })
+    });
+}
+
+/// A block is one shared timer: every bar in it shows the time of its soonest bar still counting.
+/// Expects a block's bars together (`sort_entries`)
+pub(super) fn level_blocks(entries: &mut [TimerEntry]) {
+    let mut start = 0;
+    while start < entries.len() {
+        let tie = entries[start].tie;
+        let len = entries[start..].iter().take_while(|e| e.tie == tie).count();
+        let block = &mut entries[start..start + len];
+        start += len;
+        if tie == 0 || len < 2 {
+            continue;
+        }
+        let Some(lead) = block
+            .iter()
+            .filter(|e| !e.dropped)
+            .min_by(|a, b| {
+                a.upcoming
+                    .cmp(&b.upcoming)
+                    .then(a.remaining_secs.total_cmp(&b.remaining_secs))
+            })
+            .map(|e| (e.remaining_secs, e.total_secs, e.upcoming, e.window_secs))
+        else {
+            continue;
+        };
+        for e in block.iter_mut().filter(|e| !e.dropped) {
+            (e.remaining_secs, e.total_secs, e.upcoming, e.window_secs) = lead;
+        }
+    }
 }
 
 /// Tied runs of two or more rows; a lone bar reads as a plain timer
