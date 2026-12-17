@@ -10,7 +10,9 @@ mod data;
 mod samples;
 
 use baras_types::BossPriorityOverlayConfig;
+use tiny_skia::Color;
 
+use data::PICK_EPS;
 pub use data::{BossPriorityAbility, BossPriorityData, BossPriorityRow};
 use samples::sample;
 
@@ -18,7 +20,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::{ProgressBar, colors};
+use crate::widgets::{ProgressBar, colors, stacked_height};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Layout
@@ -32,15 +34,59 @@ const BASE_FONT_SIZE: f32 = 11.0;
 const BASE_GROUP_INSET: f32 = 5.0;
 const BASE_GROUP_PAD: f32 = 3.0;
 const ROW_FILL: [u8; 4] = [90, 180, 140, 255];
+const COOLING_DOWN_ALPHA: u8 = 110;
 /// A canceled cast is marked on the countdown bar this long
 const CANCEL_SHOW_SECS: f32 = 3.0;
 const CANCEL_COLOR: [u8; 4] = [235, 80, 80, 255];
-/// Rows the cast bar ends within this of count as ready for the pick
-const PICK_EPS: f32 = 0.05;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Overlay
 // ─────────────────────────────────────────────────────────────────────────────
+
+/// Sizes at the current scale
+struct Layout {
+    scale: f32,
+    padding: f32,
+    width: f32,
+    cast_height: f32,
+    cast_gap: f32,
+    row_height: f32,
+    row_gap: f32,
+    group_inset: f32,
+    group_padding: f32,
+    font_size: f32,
+    radius: f32,
+}
+
+impl Layout {
+    fn new(frame: &OverlayFrame, config: &BossPriorityOverlayConfig) -> Self {
+        let padding = frame.edge_margin();
+        Self {
+            scale: frame.scale_factor(),
+            padding,
+            width: frame.width() as f32 - padding * 2.0,
+            cast_height: frame.scaled(BASE_CAST_HEIGHT),
+            cast_gap: frame.scaled(BASE_CAST_GAP),
+            row_height: frame.scaled(BASE_ROW_HEIGHT),
+            row_gap: frame.scaled(BASE_ROW_GAP),
+            group_inset: frame.scaled(BASE_GROUP_INSET),
+            group_padding: frame.scaled(BASE_GROUP_PAD),
+            font_size: frame.scaled(BASE_FONT_SIZE * config.font_scale.clamp(0.3, 3.0)),
+            radius: frame.element_radius() * frame.scale_factor(),
+        }
+    }
+
+    /// A group of several rows has room for its outline
+    fn group_height(&self, rows: usize) -> f32 {
+        let padding = if rows > 1 { self.group_padding * 2.0 } else { 0.0 };
+        stacked_height(rows, self.row_height, self.row_gap) + padding
+    }
+
+    fn list_height(&self, rows: &[BossPriorityRow]) -> f32 {
+        let gaps = groups(rows).count().saturating_sub(1) as f32 * self.row_gap;
+        groups(rows).map(|group| self.group_height(group.len())).sum::<f32>() + gaps
+    }
+}
 
 pub struct BossPriorityOverlay {
     frame: OverlayFrame,
@@ -52,13 +98,11 @@ impl BossPriorityOverlay {
     pub fn new(window_config: OverlayConfig, config: BossPriorityOverlayConfig) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Boss Priority");
-        let mut overlay = Self {
+        Ok(Self {
             frame,
-            config: BossPriorityOverlayConfig::default(),
+            config,
             data: BossPriorityData::default(),
-        };
-        overlay.set_config(config);
-        Ok(overlay)
+        })
     }
 
     pub fn set_config(&mut self, config: BossPriorityOverlayConfig) {
@@ -69,236 +113,217 @@ impl BossPriorityOverlay {
         self.data = data;
     }
 
-    /// Draws the ability's icon at (x, y), returning the x after it
-    fn icon(&mut self, ability: &BossPriorityAbility, x: f32, y: f32, row_h: f32) -> f32 {
-        let inset = 2.0 * self.frame.scale_factor();
-        let size = (row_h - inset * 2.0).round().max(1.0) as u32;
-        match scaled_icon(ability.icon_ability_id, size, ability.icon.as_ref(), false) {
-            Some(scaled) => {
-                let s = size as f32;
-                self.frame.draw_image(&scaled, size, size, x + inset, y + inset, s, s);
-                x + s + inset * 2.0
-            }
-            None => x + inset,
-        }
-    }
-
-    /// What to draw: live data, the sample in move mode, or nothing (no boss, boss dead, or downtime
-    /// while Hide During Downtime is on)
-    fn shown(&self) -> Option<BossPriorityData> {
-        if self.data.rows.is_empty() {
-            return self.frame.is_in_move_mode().then(sample);
-        }
-        let downtime = self.data.next_in.is_none();
-        (!(downtime && self.config.hide_in_downtime)).then(|| self.data.clone())
-    }
-
-    /// Height of the drawn content, for the dynamic background
-    fn content_height(&self, data: &BossPriorityData, pad: f32) -> f32 {
-        let cast_h = self.frame.scaled(BASE_CAST_HEIGHT);
-        if !self.config.show_list {
-            return pad * 2.0 + cast_h;
-        }
-        let (row_h, row_gap) = (self.frame.scaled(BASE_ROW_HEIGHT), self.frame.scaled(BASE_ROW_GAP));
-        let groups = groups(&data.rows).filter(|&(_, n)| n > 1).count() as f32;
-        pad * 2.0 + cast_h + self.frame.scaled(BASE_CAST_GAP) + data.rows.len() as f32 * (row_h + row_gap) - row_gap
-            + groups * 2.0 * self.frame.scaled(BASE_GROUP_PAD)
-    }
-
     pub fn render(&mut self) {
-        let Some(data) = self.shown() else {
-            self.frame.begin_frame();
-            self.frame.end_frame();
-            return;
-        };
-        let cfg = self.config.clone();
-        let scale = self.frame.scale_factor();
-        let pad = self.frame.edge_margin();
-        let width = self.frame.width() as f32 - pad * 2.0;
-        let cast_h = self.frame.scaled(BASE_CAST_HEIGHT);
-        let row_h = self.frame.scaled(BASE_ROW_HEIGHT);
-        let row_gap = self.frame.scaled(BASE_ROW_GAP);
-        let group_inset = self.frame.scaled(BASE_GROUP_INSET);
-        let group_pad = self.frame.scaled(BASE_GROUP_PAD);
-        let font = self.frame.scaled(BASE_FONT_SIZE * cfg.font_scale.clamp(0.3, 3.0));
-        let radius = self.frame.element_radius() * scale;
-        let text = self.frame.text_color();
-        let highlight = color_from_rgba(cfg.highlight_color);
-        let content_height = self.content_height(&data, pad);
-        self.frame.begin_content(cfg.dynamic_background, 0.0, content_height);
-        let text_y = |y: f32, h: f32| y + h / 2.0 + font / 3.0;
+        let sample = (self.data.rows.is_empty() && self.frame.is_in_move_mode()).then(sample);
+        let Self { frame, config, data } = self;
+        let data = sample.as_ref().unwrap_or(data);
 
-        // ─── The next major cast: when the hold ends, or later when every ready ability is behind a
-        // lockout window or still cooling down. Its time only changes when the boss casts
-        let mut y = pad;
-        let soonest = data.rows.iter().filter_map(|r| r.free_in).reduce(f32::min);
-        let pick_in = soonest.map(|s| s.max(data.hold_in));
-        let pickable = |r: &BossPriorityRow| pick_in.is_some_and(|p| r.free_in.is_some_and(|s| s <= p + PICK_EPS));
-        let next_prio = data.rows.iter().filter(|r| pickable(r)).map(|r| r.prio).max();
-        let progress = data.next_in.map_or(0.0, |p| {
-            let total = data.since_cast + p.max(0.0);
-            if total > 0.0 { data.since_cast / total } else { 1.0 }
-        });
-        let fill = if cfg.drain { 1.0 - progress } else { progress };
-        ProgressBar::new("", fill)
-            .with_fill_color(color_from_rgba(cfg.countdown_color))
-            .with_bg_color(colors::dps_bar_bg())
-            .with_gradient(cfg.bar_gradient)
-            .render(&mut self.frame, pad, y, width, cast_h, font, radius);
-        let canceled = data.canceled_ago.is_some_and(|ago| ago < CANCEL_SHOW_SECS);
-        let outline = if canceled {
-            color_from_rgba(CANCEL_COLOR)
-        } else {
-            highlight
-        };
-        self.frame
-            .stroke_rounded_rect(pad, y, width, cast_h, radius, 1.5 * scale, outline);
-        // inside the bar: the next ability (a random pick: icon and initials each) on the left, the
-        // countdown on the right
-        let ty = text_y(y, cast_h);
-        let icon_y = y + (cast_h - row_h) / 2.0;
-        let next: Vec<&BossPriorityRow> = data
-            .rows
-            .iter()
-            .filter(|r| pickable(r) && Some(r.prio) == next_prio)
-            .collect();
-        let mut x = pad + 4.0 * scale;
-        for (i, row) in next.iter().enumerate() {
-            if i > 0 {
-                self.frame.draw_text_with_glow("/", x, ty, font, text, true, false);
-                x += self.frame.measure_text_styled("/ ", font, true, false).0;
-            }
-            x = self.icon(&row.ability, x, icon_y, row_h);
-            let name = if next.len() > 1 {
-                initials(&row.ability.name)
-            } else {
-                row.ability.name.clone()
-            };
-            self.frame.draw_text_with_glow(&name, x, ty, font, text, true, false);
-            x += self.frame.measure_text_styled(&name, font, true, false).0 + 4.0 * scale;
-        }
-        let secs = match data.next_in {
-            Some(p) if p > PICK_EPS => format!("{p:.1}"),
-            Some(_) => "Due".to_string(),
-            None => String::new(),
-        };
-        let (sw, _) = self.frame.measure_text_styled(&secs, font, true, false);
-        let secs_x = pad + width - sw - 4.0 * scale;
-        self.frame
-            .draw_text_with_glow(&secs, secs_x, ty, font, text, true, false);
-        // the countdown restarted because the boss's cast was canceled: say so beside it
-        if canceled {
-            let (cw, _) = self.frame.measure_text_styled("Canceled ", font, true, false);
-            self.frame.draw_text_with_glow(
-                "Canceled",
-                secs_x - cw,
-                ty,
-                font,
-                color_from_rgba(CANCEL_COLOR),
-                true,
-                false,
-            );
-        }
-        if !cfg.show_list {
-            self.frame.end_frame();
+        // No boss, boss dead, or hidden during downtime
+        let downtime = data.next_in.is_none();
+        if data.rows.is_empty() || (downtime && config.hide_in_downtime) {
+            frame.begin_frame();
+            frame.end_frame();
             return;
         }
-        y += cast_h + self.frame.scaled(BASE_CAST_GAP);
 
-        // ─── One row per ability, fixed by priority; equal priorities share an outline
-        for (i, n) in groups(&data.rows) {
-            let grouped = n > 1;
-            let (x, w) = if grouped {
-                (pad + group_inset, width - group_inset * 2.0)
-            } else {
-                (pad, width)
-            };
-            let top = y;
-            if grouped {
-                y += group_pad;
-            }
-            for row in &data.rows[i..i + n] {
-                let ready = row.ready_in.is_some_and(|s| s <= 0.0);
-                let fill = match row.ready_in {
-                    Some(s) if row.cooldown_secs > 0.0 => 1.0 - (s / row.cooldown_secs).clamp(0.0, 1.0),
-                    Some(_) => 1.0,
-                    None => 0.0,
-                };
-                let mut fill_color = row.ability.color.unwrap_or(ROW_FILL);
-                if !ready {
-                    fill_color[3] = 110;
-                }
-                ProgressBar::new("", fill)
-                    .with_fill_color(color_from_rgba(fill_color))
-                    .with_bg_color(colors::dps_bar_bg())
-                    .with_gradient(cfg.bar_gradient)
-                    .render(&mut self.frame, x, y, w, row_h, font, radius);
-                if pickable(row) && Some(row.prio) == next_prio {
-                    self.frame
-                        .stroke_rounded_rect(x, y, w, row_h, radius, 2.0 * scale, highlight);
-                }
-                let name_x = self.icon(&row.ability, x, y, row_h);
-                let name_color = if row.ready_in.is_none() {
-                    colors::label_dim()
-                } else {
-                    text
-                };
-                self.frame.draw_text_with_glow(
-                    &row.ability.name,
-                    name_x + 2.0 * scale,
-                    text_y(y, row_h),
-                    font,
-                    name_color,
-                    true,
-                    false,
-                );
-                let right = match row.ready_in {
-                    None => String::new(),
-                    Some(s) if s <= 0.0 => "Ready".to_string(),
-                    Some(s) => format!("{}", s.ceil() as i32),
-                };
-                let (rw, _) = self.frame.measure_text_styled(&right, font, true, false);
-                self.frame.draw_text_with_glow(
-                    &right,
-                    x + w - rw - 4.0 * scale,
-                    text_y(y, row_h),
-                    font,
-                    name_color,
-                    true,
-                    false,
-                );
-                y += row_h + row_gap;
-            }
-            if grouped {
-                let h = y - row_gap + group_pad - top;
-                if cfg.show_border {
-                    self.frame.stroke_rounded_rect(
-                        pad,
-                        top,
-                        width,
-                        h,
-                        radius,
-                        scale,
-                        color_from_rgba(cfg.border_color),
-                    );
-                }
-                y = top + h + row_gap;
+        let layout = Layout::new(frame, config);
+        let mut height = layout.cast_height;
+        if config.show_list {
+            height += layout.cast_gap + layout.list_height(&data.rows);
+        }
+        frame.begin_content(config.dynamic_background, 0.0, height + layout.padding * 2.0);
+
+        let next = data.next_rows();
+        let mut y_cursor = layout.padding;
+        draw_countdown(frame, config, &layout, data, &next, y_cursor);
+
+        if config.show_list {
+            y_cursor += layout.cast_height + layout.cast_gap;
+            for group in groups(&data.rows) {
+                draw_group(frame, config, &layout, group, &next, y_cursor);
+                y_cursor += layout.group_height(group.len()) + layout.row_gap;
             }
         }
-        self.frame.end_frame();
+        frame.end_frame();
     }
 }
 
-/// Runs of equal priority: (first row, count)
-fn groups(rows: &[BossPriorityRow]) -> impl Iterator<Item = (usize, usize)> + '_ {
-    let mut i = 0;
-    std::iter::from_fn(move || {
-        let prio = rows.get(i)?.prio;
-        let n = rows[i..].iter().take_while(|r| r.prio == prio).count();
-        let at = i;
-        i += n;
-        Some((at, n))
-    })
+/// Runs of equal priority
+fn groups(rows: &[BossPriorityRow]) -> impl Iterator<Item = &[BossPriorityRow]> {
+    rows.chunk_by(|a, b| a.prio == b.prio)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Drawing
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Bar filling toward the next major cast: the next ability inside it on the
+/// left (a random pick: icon and initials each), the countdown on the right
+fn draw_countdown(
+    frame: &mut OverlayFrame,
+    config: &BossPriorityOverlayConfig,
+    layout: &Layout,
+    data: &BossPriorityData,
+    next: &[&BossPriorityRow],
+    y: f32,
+) {
+    let &Layout {
+        scale,
+        padding,
+        width,
+        cast_height,
+        font_size,
+        radius,
+        ..
+    } = layout;
+    let text_color = frame.text_color();
+    let cancel_color = color_from_rgba(CANCEL_COLOR);
+    let canceled = data.canceled_ago.is_some_and(|ago| ago < CANCEL_SHOW_SECS);
+
+    let progress = data.progress();
+    ProgressBar::new("", if config.drain { 1.0 - progress } else { progress })
+        .with_fill_color(color_from_rgba(config.countdown_color))
+        .with_gradient(config.bar_gradient)
+        .render(frame, padding, y, width, cast_height, font_size, radius);
+    let outline = if canceled {
+        cancel_color
+    } else {
+        color_from_rgba(config.highlight_color)
+    };
+    frame.stroke_rounded_rect(padding, y, width, cast_height, radius, 1.5 * scale, outline);
+
+    let middle = y + cast_height / 2.0;
+    let icon_y = middle - layout.row_height / 2.0;
+    let mut x_cursor = padding + 4.0 * scale;
+    for (i, row) in next.iter().enumerate() {
+        if i > 0 {
+            draw_text(frame, "/", x_cursor, middle, font_size, text_color);
+            x_cursor += frame.measure_icon_text("/ ", font_size);
+        }
+        x_cursor = draw_icon(frame, &row.ability, x_cursor, icon_y, layout);
+        let name = if next.len() > 1 {
+            initials(&row.ability.name)
+        } else {
+            row.ability.name.clone()
+        };
+        draw_text(frame, &name, x_cursor, middle, font_size, text_color);
+        x_cursor += frame.measure_icon_text(&name, font_size) + 4.0 * scale;
+    }
+
+    let time = match data.next_in {
+        Some(secs) if secs > PICK_EPS => format!("{secs:.1}"),
+        Some(_) => "Due".to_string(),
+        None => String::new(),
+    };
+    let time_x = padding + width - frame.measure_icon_text(&time, font_size) - 4.0 * scale;
+    draw_text(frame, &time, time_x, middle, font_size, text_color);
+    // The countdown restarted because the boss's cast was canceled: say so beside it
+    if canceled {
+        let canceled_x = time_x - frame.measure_icon_text("Canceled ", font_size);
+        draw_text(frame, "Canceled", canceled_x, middle, font_size, cancel_color);
+    }
+}
+
+/// Rows of equal priority, inside a shared outline when there are several
+fn draw_group(
+    frame: &mut OverlayFrame,
+    config: &BossPriorityOverlayConfig,
+    layout: &Layout,
+    rows: &[BossPriorityRow],
+    next: &[&BossPriorityRow],
+    y: f32,
+) {
+    let (mut x, mut width, mut y_cursor) = (layout.padding, layout.width, y);
+    if rows.len() > 1 {
+        x += layout.group_inset;
+        width -= layout.group_inset * 2.0;
+        y_cursor += layout.group_padding;
+    }
+    for row in rows {
+        let is_next = next.iter().any(|n| std::ptr::eq(*n, row));
+        draw_row(frame, config, layout, row, is_next, (x, y_cursor, width));
+        y_cursor += layout.row_height + layout.row_gap;
+    }
+    if rows.len() > 1 && config.show_border {
+        frame.stroke_rounded_rect(
+            layout.padding,
+            y,
+            layout.width,
+            layout.group_height(rows.len()),
+            layout.radius,
+            layout.scale,
+            color_from_rgba(config.border_color),
+        );
+    }
+}
+
+/// One ability, filling to the moment its cooldown ends; outlined when it is the next pick
+fn draw_row(
+    frame: &mut OverlayFrame,
+    config: &BossPriorityOverlayConfig,
+    layout: &Layout,
+    row: &BossPriorityRow,
+    is_next: bool,
+    (x, y, width): (f32, f32, f32),
+) {
+    let &Layout {
+        scale,
+        row_height,
+        font_size,
+        radius,
+        ..
+    } = layout;
+    let (progress, text_color, status) = match row.ready_in {
+        None => (0.0, colors::label_dim(), String::new()),
+        Some(secs) => {
+            let progress = if row.cooldown_secs > 0.0 {
+                1.0 - (secs / row.cooldown_secs).clamp(0.0, 1.0)
+            } else {
+                1.0
+            };
+            let status = if secs <= 0.0 {
+                "Ready".to_string()
+            } else {
+                (secs.ceil() as i32).to_string()
+            };
+            (progress, frame.text_color(), status)
+        }
+    };
+    let mut fill_color = row.ability.color.unwrap_or(ROW_FILL);
+    if row.ready_in.is_none_or(|secs| secs > 0.0) {
+        fill_color[3] = COOLING_DOWN_ALPHA;
+    }
+    ProgressBar::new("", progress)
+        .with_fill_color(color_from_rgba(fill_color))
+        .with_gradient(config.bar_gradient)
+        .render(frame, x, y, width, row_height, font_size, radius);
+    if is_next {
+        let highlight = color_from_rgba(config.highlight_color);
+        frame.stroke_rounded_rect(x, y, width, row_height, radius, 2.0 * scale, highlight);
+    }
+
+    let middle = y + row_height / 2.0;
+    let name_x = draw_icon(frame, &row.ability, x, y, layout) + 2.0 * scale;
+    draw_text(frame, &row.ability.name, name_x, middle, font_size, text_color);
+    let status_x = x + width - frame.measure_icon_text(&status, font_size) - 4.0 * scale;
+    draw_text(frame, &status, status_x, middle, font_size, text_color);
+}
+
+/// Draws the ability's icon inside a row at (x, y), returning the x after it
+fn draw_icon(frame: &mut OverlayFrame, ability: &BossPriorityAbility, x: f32, y: f32, layout: &Layout) -> f32 {
+    let inset = 2.0 * layout.scale;
+    let px = (layout.row_height - inset * 2.0).round().max(1.0) as u32;
+    let Some(icon) = scaled_icon(ability.icon_ability_id, px, ability.icon.as_ref(), false) else {
+        return x + inset;
+    };
+    let size = px as f32;
+    frame.draw_image(&icon, px, px, x + inset, y + inset, size, size);
+    x + size + inset * 2.0
+}
+
+/// Bold text vertically centered on `middle`
+fn draw_text(frame: &mut OverlayFrame, text: &str, x: f32, middle: f32, font_size: f32, color: Color) {
+    frame.draw_text_with_glow(text, x, middle + font_size / 3.0, font_size, color, true, false);
 }
 
 /// "Acidic Rocketry" → "AR"

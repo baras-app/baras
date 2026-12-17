@@ -2,6 +2,9 @@
 
 use std::sync::Arc;
 
+/// Rows the cast bar ends within this of count as ready for the pick
+pub(super) const PICK_EPS: f32 = 0.05;
+
 #[derive(Debug, Clone)]
 pub struct BossPriorityAbility {
     pub name: String,
@@ -36,4 +39,32 @@ pub struct BossPriorityData {
     pub canceled_ago: Option<f32>,
     /// Highest priority first
     pub rows: Vec<BossPriorityRow>,
+}
+
+impl BossPriorityData {
+    /// Progress toward the next major cast, 0 to 1
+    pub(super) fn progress(&self) -> f32 {
+        let Some(next_in) = self.next_in else { return 0.0 };
+        let total = self.since_cast + next_in.max(0.0);
+        if total > 0.0 { self.since_cast / total } else { 1.0 }
+    }
+
+    /// What the boss casts next: the highest priority ready when the hold ends, or later when every
+    /// ready ability is behind a lockout window or still cooling down. Several = a random pick.
+    /// Only changes when the boss casts
+    pub(super) fn next_rows(&self) -> Vec<&BossPriorityRow> {
+        let Some(soonest) = self.rows.iter().filter_map(|r| r.free_in).reduce(f32::min) else {
+            return Vec::new();
+        };
+        let pick_in = soonest.max(self.hold_in) + PICK_EPS;
+        let mut rows: Vec<_> = self
+            .rows
+            .iter()
+            .filter(|r| r.free_in.is_some_and(|secs| secs <= pick_in))
+            .collect();
+        if let Some(highest) = rows.iter().map(|r| r.prio).max() {
+            rows.retain(|r| r.prio == highest);
+        }
+        rows
+    }
 }
