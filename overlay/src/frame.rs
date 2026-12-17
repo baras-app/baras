@@ -256,49 +256,20 @@ impl OverlayFrame {
     // Frame rendering
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Begin a new frame: clear and draw background + border
+    /// Begin a new frame with the background over the full window: clear and
+    /// draw background + border.
     ///
-    /// Call this at the start of render(), then draw your content,
-    /// then call `end_frame()`.
+    /// Call this or `begin_content` at the start of render(), then draw your
+    /// content, then call `end_frame()`.
     pub fn begin_frame(&mut self) {
-        let height = self.window.height() as f32;
-        self.begin_frame_with_content_height(height);
+        self.begin_content(false, 0.0, 0.0);
     }
 
-    /// Begin a new frame with the background around the content, or over the
-    /// full window when not `dynamic`
+    /// Begin a new frame with the background only behind the content when
+    /// `dynamic`, over the full window otherwise. The window keeps its size.
+    ///
+    /// Move mode always fills the window, so the user sees what they drag.
     pub fn begin_content(&mut self, dynamic: bool, content_y: f32, content_height: f32) {
-        if dynamic {
-            self.begin_frame_with_content_rect(content_y, content_height);
-        } else {
-            self.begin_frame();
-        }
-    }
-
-    /// Begin a new frame with the background sized to the given content height
-    /// instead of the full window height.
-    ///
-    /// Use this when the overlay knows its actual content height and wants the
-    /// background to only cover the content area. The rest of the window remains
-    /// fully transparent, giving the visual effect of auto-sizing without
-    /// actually resizing the window.
-    ///
-    /// In move mode, the background always covers the full window so the user
-    /// can see the true window bounds for dragging/resizing.
-    pub fn begin_frame_with_content_height(&mut self, content_height: f32) {
-        self.begin_frame_with_content_rect(0.0, content_height);
-    }
-
-    /// Begin a new frame with the background positioned at a specific Y offset
-    /// and sized to the given content height.
-    ///
-    /// This is useful when content is rendered at a non-zero Y position (e.g.
-    /// "stack from bottom" in the metrics overlay) and the dynamic background
-    /// needs to align with where the content actually appears.
-    ///
-    /// In move mode, the background always covers the full window so the user
-    /// can see the true window bounds for dragging/resizing.
-    pub fn begin_frame_with_content_rect(&mut self, content_y: f32, content_height: f32) {
         let width = self.window.width() as f32;
         let height = self.window.height() as f32;
         let style = self.style;
@@ -320,12 +291,10 @@ impl OverlayFrame {
         };
 
         // Draw background if there's any alpha to show
-        // In move mode: always fill the full window so the user can see the bounds
-        // In normal mode: only fill to the content height at the content position
-        let (bg_y, bg_height) = if in_move_mode {
-            (0.0, height)
-        } else {
+        let (bg_y, bg_height) = if dynamic && !in_move_mode {
             (content_y, content_height.min(height - content_y))
+        } else {
+            (0.0, height)
         };
         if alpha > 0 {
             let [r, g, b, _] = style.background_color;

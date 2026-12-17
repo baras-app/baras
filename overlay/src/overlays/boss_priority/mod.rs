@@ -124,12 +124,8 @@ impl BossPriorityOverlay {
         let radius = self.frame.element_radius() * scale;
         let text = self.frame.text_color();
         let highlight = color_from_rgba(cfg.highlight_color);
-        if cfg.dynamic_background {
-            let h = self.content_height(&data, pad);
-            self.frame.begin_frame_with_content_height(h);
-        } else {
-            self.frame.begin_frame();
-        }
+        let content_height = self.content_height(&data, pad);
+        self.frame.begin_content(cfg.dynamic_background, 0.0, content_height);
         let text_y = |y: f32, h: f32| y + h / 2.0 + font / 3.0;
 
         // ─── The next major cast: when the hold ends, or later when every ready ability is behind a

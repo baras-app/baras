@@ -653,11 +653,7 @@ impl BossHealthOverlay {
 
         // Nothing to render if no living bosses
         if entries.is_empty() {
-            if self.config.dynamic_background {
-                self.frame.begin_frame_with_content_height(0.0);
-            } else {
-                self.frame.begin_frame();
-            }
+            self.frame.begin_content(self.config.dynamic_background, 0.0, 0.0);
             self.frame.end_frame();
             return;
         }
@@ -702,11 +698,8 @@ impl BossHealthOverlay {
 
         // Pre-compute content height, then begin frame with content-aware background
         let content_height = self.compute_content_height(entries.len(), compression);
-        if self.config.dynamic_background {
-            self.frame.begin_frame_with_content_height(content_height);
-        } else {
-            self.frame.begin_frame();
-        }
+        self.frame
+            .begin_content(self.config.dynamic_background, 0.0, content_height);
 
         let mut y = padding;
 

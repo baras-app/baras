@@ -222,17 +222,8 @@ impl DotTrackerOverlay {
             padding
         };
 
-        // Begin frame (clear, background, border)
-        if self.config.dynamic_background {
-            if self.config.stack_from_bottom && num_visible > 0 {
-                let content_y = (header_y - padding).max(0.0);
-                self.frame.begin_frame_with_content_rect(content_y, content_height);
-            } else {
-                self.frame.begin_frame_with_content_height(content_height);
-            }
-        } else {
-            self.frame.begin_frame();
-        }
+        self.frame
+            .begin_content(self.config.dynamic_background, header_y - padding, content_height);
 
         // Render header if enabled
         if self.config.show_header {
@@ -448,16 +439,8 @@ impl DotTrackerOverlay {
             padding
         };
 
-        if self.config.dynamic_background {
-            if self.config.stack_from_bottom && num_visible > 0 {
-                let content_y = (header_y - padding).max(0.0);
-                self.frame.begin_frame_with_content_rect(content_y, content_height);
-            } else {
-                self.frame.begin_frame_with_content_height(content_height);
-            }
-        } else {
-            self.frame.begin_frame();
-        }
+        self.frame
+            .begin_content(self.config.dynamic_background, header_y - padding, content_height);
 
         if self.config.show_header {
             Header::new("DOT Tracker").with_color(self.frame.text_color()).render(

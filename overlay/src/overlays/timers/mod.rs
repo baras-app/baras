@@ -238,17 +238,8 @@ impl TimerOverlay {
             padding
         };
 
-        // Begin frame (clear, background, border)
-        if self.config.dynamic_background {
-            if self.config.stack_from_bottom {
-                let content_y = (bars_start_y - padding).max(0.0);
-                self.frame.begin_frame_with_content_rect(content_y, content_height);
-            } else {
-                self.frame.begin_frame_with_content_height(content_height);
-            }
-        } else {
-            self.frame.begin_frame();
-        }
+        self.frame
+            .begin_content(self.config.dynamic_background, bars_start_y - padding, content_height);
 
         // Nothing to render if no timers
         if entries.is_empty() {

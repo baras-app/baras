@@ -418,11 +418,8 @@ impl PersonalOverlay {
             }
         }
 
-        if self.config.dynamic_background {
-            self.frame.begin_frame_with_content_height(bottom + padding);
-        } else {
-            self.frame.begin_frame();
-        }
+        self.frame
+            .begin_content(self.config.dynamic_background, 0.0, bottom + padding);
 
         for (row, y) in rows.iter().zip(ys) {
             match row {

@@ -85,7 +85,7 @@ impl PvpScorecardOverlay {
 
         // Nothing to show: no background either (move mode still shows the bounds)
         let Some(data) = self.data.clone() else {
-            self.frame.begin_frame_with_content_height(0.0);
+            self.frame.begin_content(true, 0.0, 0.0);
             self.frame.end_frame();
             return;
         };
@@ -95,12 +95,9 @@ impl PvpScorecardOverlay {
         } else {
             0.0
         };
-        if self.config.dynamic_background {
-            let content = padding * 2.0 + header_height + line_height * ROW_COUNT as f32;
-            self.frame.begin_frame_with_content_height(content);
-        } else {
-            self.frame.begin_frame();
-        }
+        let content_height = padding * 2.0 + header_height + line_height * ROW_COUNT as f32;
+        self.frame
+            .begin_content(self.config.dynamic_background, 0.0, content_height);
 
         let width = self.frame.width() as f32 - padding * 2.0;
         let value_color = self.frame.text_color();
