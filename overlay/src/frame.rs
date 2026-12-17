@@ -265,6 +265,16 @@ impl OverlayFrame {
         self.begin_frame_with_content_height(height);
     }
 
+    /// Begin a new frame with the background around the content, or over the
+    /// full window when not `dynamic`
+    pub fn begin_content(&mut self, dynamic: bool, content_y: f32, content_height: f32) {
+        if dynamic {
+            self.begin_frame_with_content_rect(content_y, content_height);
+        } else {
+            self.begin_frame();
+        }
+    }
+
     /// Begin a new frame with the background sized to the given content height
     /// instead of the full window height.
     ///

@@ -7,12 +7,28 @@ use tiny_skia::Color;
 use crate::frame::OverlayFrame;
 use crate::widgets::colors;
 
-/// A section header with title and optional separator
+/// How far the line under a title reaches
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Underline {
+    /// The header's full width
+    Full,
+    /// Only as wide as the title text
+    Title,
+}
+
+/// A thin horizontal line
+pub fn draw_separator(frame: &mut OverlayFrame, x: f32, y: f32, width: f32, color: Color) {
+    let thickness = 0.2 * frame.scale_factor();
+    frame.fill_rect(x, y, width, thickness, color);
+}
+
+/// A section header with title and separator
 #[derive(Debug, Clone)]
 pub struct Header {
     pub title: String,
     pub color: Color,
     pub centered: bool,
+    pub underline: Underline,
 }
 
 impl Header {
@@ -21,6 +37,7 @@ impl Header {
             title: title.into(),
             color: colors::white(),
             centered: false,
+            underline: Underline::Full,
         }
     }
 
@@ -34,7 +51,13 @@ impl Header {
         self
     }
 
-    /// Render the header and return the y position after rendering
+    pub fn with_underline(mut self, underline: Underline) -> Self {
+        self.underline = underline;
+        self
+    }
+
+    /// Render the header and return the y position after rendering.
+    /// A title wider than `width` is cut with "…".
     ///
     /// # Arguments
     /// * `frame` - The overlay frame to render to
@@ -60,16 +83,21 @@ impl Header {
                 colors::header_band(),
             );
         }
+        // Banded titles (StarParse look) are bold
+        let title = frame.truncate_to_width(&self.title, width, font_size, band);
+        let (title_width, _) = frame.measure_text_styled(&title, font_size, band, false);
         let title_x = if self.centered || centered {
-            let (text_width, _) = frame.measure_text_styled(&self.title, font_size, band, false);
-            x + (width - text_width) / 2.0
+            x + (width - title_width) / 2.0
         } else {
             x
         };
-        // Banded titles (StarParse look) are bold
-        frame.draw_text_with_glow(&self.title, title_x, title_y, font_size, self.color, band, false);
+        frame.draw_text_with_glow(&title, title_x, title_y, font_size, self.color, band, false);
         if !band {
-            frame.fill_rect(x, sep_y, width, 0.2 * scale, self.color);
+            let (line_x, line_width) = match self.underline {
+                Underline::Full => (x, width),
+                Underline::Title => (title_x, title_width),
+            };
+            draw_separator(frame, line_x, sep_y, line_width, self.color);
         }
 
         y + Self::height(font_size, spacing, scale)

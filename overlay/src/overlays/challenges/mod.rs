@@ -21,7 +21,7 @@ use crate::frame::OverlayFrame;
 use crate::name_cover::NameAlias;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
-use crate::widgets::{Footer, Header, ProgressBar, colors, draw_icon_placeholder};
+use crate::widgets::{Footer, Header, ProgressBar, colors, draw_icon_placeholder, draw_separator};
 use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricOptions, formatting};
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -483,7 +483,7 @@ impl ChallengeOverlay {
 
         // Draw separator line
         let sep_y = title_y + spacing + 2.0;
-        self.frame.fill_rect(x, sep_y, width, 0.2 * scale, font_color);
+        draw_separator(&mut self.frame, x, sep_y, width, font_color);
 
         y + Header::height(header_font_size, spacing, scale)
     }
