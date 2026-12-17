@@ -3,13 +3,18 @@
 //! Displays real-time health bars for boss NPCs in the current encounter.
 //! Supports HP threshold markers (vertical lines at key HP%) and shield bars.
 
-use std::collections::HashMap;
+mod data;
+mod samples;
+
 use std::sync::Arc;
 
 use baras_core::OverlayHealthEntry;
 use baras_core::context::{BossHealthConfig, IconPosition};
 use baras_core::game_data::Role;
 use tiny_skia::Color;
+
+pub use data::{BossEffectIcon, BossHealthData};
+use samples::SAMPLE_BOSSES;
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
@@ -18,50 +23,6 @@ use crate::utils::color_from_rgba;
 use crate::widgets::colors;
 use crate::widgets::{ProgressBar, draw_icon_placeholder, draw_icon_wipe};
 use baras_types::formatting;
-
-/// A single effect icon to render beneath a boss HP bar.
-#[derive(Debug, Clone)]
-pub struct BossEffectIcon {
-    pub effect_id: u64,
-    pub icon_ability_id: u64,
-    pub name: String,
-    pub remaining_secs: f32,
-    pub total_secs: f32,
-    pub color: [u8; 4],
-    pub show_icon: bool,
-    pub icon: Option<Arc<(u32, u32, Vec<u8>)>>,
-}
-
-impl BossEffectIcon {
-    pub fn progress(&self) -> f32 {
-        if self.total_secs > 0.0 {
-            (self.remaining_secs / self.total_secs).clamp(0.0, 1.0)
-        } else {
-            1.0
-        }
-    }
-
-    pub fn format_time(&self, european: bool) -> String {
-        formatting::format_countdown_compact(self.remaining_secs, "0", european)
-    }
-}
-
-/// Data sent from service to boss health overlay
-#[derive(Debug, Clone, Default)]
-pub struct BossHealthData {
-    /// Current boss health entries (sorted by encounter order)
-    pub entries: Vec<OverlayHealthEntry>,
-    /// Effect icons keyed by NPC entity id (matches OverlayHealthEntry::entity_id).
-    /// Keyed by id rather than name so two NPCs that share a display name show
-    /// only the effects actually applied to each one.
-    pub boss_icons: HashMap<i64, Vec<BossEffectIcon>>,
-    /// Decoded game icons for active shields, keyed by `ActiveShield::icon_ability_id`.
-    pub shield_icons: HashMap<u64, Arc<(u32, u32, Vec<u8>)>>,
-    /// Force the bar to clear even when `clear_after_combat` is disabled. Sent at
-    /// the start of a new encounter so a stale boss HP bar doesn't linger into the
-    /// next fight (e.g. pulling trash after a boss).
-    pub force_clear: bool,
-}
 
 /// Base dimensions for scaling calculations
 const BASE_WIDTH: f32 = 250.0;
@@ -553,20 +514,10 @@ impl BossHealthOverlay {
         let icons_above = self.config.show_icons && self.config.icon_position == IconPosition::Top;
         let marker_pct = 0.50;
 
-        let samples = [
-            ("Dread Master Calphayus", 0.72_f32, "7.1M", "72.0%"),
-            ("Dread Master Raptus", 0.45_f32, "4.4M", "45.0%"),
-            ("Dread Master Bestia", 0.88_f32, "8.7M", "88.0%"),
-            ("Dread Master Tyrans", 0.31_f32, "3.1M", "31.0%"),
-            ("Dread Master Styrak", 0.64_f32, "6.3M", "64.0%"),
-            ("Dread Guard", 0.52_f32, "5.1M", "52.0%"),
-            ("Kephess the Undying", 0.19_f32, "1.9M", "19.0%"),
-        ];
-
         self.frame.begin_frame();
         let mut y = padding;
 
-        for &(name, progress, hp, pct) in samples.iter().take(self.visible_bosses()) {
+        for &(name, progress, hp, pct) in SAMPLE_BOSSES.iter().take(self.visible_bosses()) {
             let entry_top = y;
             let bar_top = entry_top
                 + if icons_above {
