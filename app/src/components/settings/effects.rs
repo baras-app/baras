@@ -45,20 +45,14 @@ pub fn EffectsTab(draft: SettingsDraft, group: EffectsGroup, actions: Element) -
         div { class: "settings-section",
             Section { group: Group::Background,
                 DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
-                Check {
-                    label: "Gradient Bars",
-                    note: "(bar layout)",
-                    checked: cfg.bar_gradient,
-                    disabled: !bars,
-                    on_change: set(|c, v| c.bar_gradient = v),
-                }
-                BorderRows {
-                    show: cfg.show_border,
-                    color: cfg.border_color,
-                    note: "(bar layout)",
-                    disabled: !bars,
-                    on_show: set(|c, v| c.show_border = v),
-                    on_color: move |v| draft.edit(|s| group.config_mut(s).border_color = v),
+                if bars {
+                    Check { label: "Gradient Bars", checked: cfg.bar_gradient, on_change: set(|c, v| c.bar_gradient = v) }
+                    BorderRows {
+                        show: cfg.show_border,
+                        color: cfg.border_color,
+                        on_show: set(|c, v| c.show_border = v),
+                        on_color: move |v| draft.edit(|s| group.config_mut(s).border_color = v),
+                    }
                 }
             }
             Section { group: Group::Layout,
