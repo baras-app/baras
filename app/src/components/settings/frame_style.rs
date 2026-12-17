@@ -89,7 +89,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                 value: style.content_opacity as f64,
                 min: 0.0,
                 max: 255.0,
-                tooltip: "Opacity of bars, icons and text. Metric overlays use their own Content Opacity under Metric Overlays.",
+                tooltip: "How solid the bars and icons are. Text stays solid. Metric overlays have their own under Metric Overlays.",
                 on_change: move |v: f64| draft.edit(|s| s.frame_style.content_opacity = v.round() as u8),
             }
             ColorRow { label: "Background Color", value: style.background_color, on_change: move |v| draft.edit(|s| s.frame_style.background_color = v) }

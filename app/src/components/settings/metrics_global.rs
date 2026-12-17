@@ -60,7 +60,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
                     value: s.metric_content_opacity.unwrap_or(s.frame_style.content_opacity) as f64,
                     min: 0.0,
                     max: 255.0,
-                    tooltip: "Replaces the Window Style value on metric overlays and Challenges.",
+                    tooltip: "How solid the bars and icons are on metric overlays and Challenges. Text stays solid.",
                     on_change: move |v: f64| draft.edit(|s| s.metric_content_opacity = Some(v.round() as u8)),
                 }
                 Slider {
