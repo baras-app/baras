@@ -229,8 +229,9 @@ pub struct MetricOverrides {
     pub scaling_factor: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub class_icon_mode: Option<ClassIconMode>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub font_scale: Option<f32>,
+    /// Pre-`FrameStyleOverride::font_scale` value; read once by `migrate_font_scale`
+    #[serde(skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dynamic_background: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -252,7 +253,6 @@ pub struct MetricOptions {
     pub stack_from_bottom: bool,
     pub scaling_factor: f32,
     pub class_icon_mode: ClassIconMode,
-    pub font_scale: f32,
     pub dynamic_background: bool,
     pub show_background_bar: bool,
     pub gradient_intensity: f32,

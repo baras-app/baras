@@ -252,9 +252,9 @@ pub struct PersonalOverlayConfig {
     /// `None` follows the overlay's text color
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_color: Option<Color>,
-    /// Font scale multiplier (0.3 - 3.0, default 1.0)
-    #[serde(default = "default_scaling_factor")]
-    pub font_scale: f32,
+    /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
+    #[serde(default, skip_serializing, rename = "font_scale")]
+    pub legacy_font_scale: Option<f32>,
     /// When true, background shrinks to fit content instead of filling the window
     #[serde(default)]
     pub dynamic_background: bool,
@@ -290,7 +290,7 @@ impl Default for PersonalOverlayConfig {
             visible_stats: default_personal_stats(),
             legacy_font_color: None,
             label_color: None,
-            font_scale: 1.0,
+            legacy_font_scale: None,
             dynamic_background: false,
             auto_color_values: true,
             line_spacing: 1.0,

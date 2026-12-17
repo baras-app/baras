@@ -8,9 +8,7 @@ use crate::types::{ClassColorConfig, ClassIconMode, Color};
 use baras_types::{MAX_BAR_GAP, MAX_BAR_RADIUS};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
-use super::widgets::{
-    Check, ColorRow, DynamicBackground, FontScale, Group, Override, PercentSlider, Section, SelectRow,
-};
+use super::widgets::{Check, ColorRow, DynamicBackground, Group, Override, PercentSlider, Section, SelectRow};
 
 /// The eight class colors: label and field
 const CLASS_COLORS: [(&str, fn(&mut ClassColorConfig) -> &mut Color); 8] = [
@@ -98,9 +96,6 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
                     on_change: move |v: String| draft.edit(|s| s.class_icon_mode = icon_mode_from(&v)),
                 }
             }
-            Section { group: Group::Text,
-                FontScale { value: s.metric_font_scale, on_change: move |v| draft.edit(|s| s.metric_font_scale = v) }
-            }
         }
     }
 }
@@ -174,11 +169,6 @@ pub fn MetricOverrideRows(draft: SettingsDraft, tab_key: Signal<String>, list_ro
                 options: ICON_MODES.to_vec(),
                 on_change: move |v: String| edit_appearance(draft, &tab_key(), |a| a.overrides.class_icon_mode = Some(icon_mode_from(&v))),
             }
-        }
-        Override {
-            custom: o.font_scale.is_some(),
-            on_reset: move |_| edit_appearance(draft, &tab_key(), |a| a.overrides.font_scale = None),
-            FontScale { value: m.font_scale, on_change: move |v| edit_appearance(draft, &tab_key(), |a| a.overrides.font_scale = Some(v)) }
         }
     }
 }

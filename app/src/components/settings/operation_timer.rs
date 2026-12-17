@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{Check, DynamicBackground, FontScale, Group, ResetRow, Section};
+use super::widgets::{Check, DynamicBackground, Group, ResetRow, Section};
 
 #[component]
 pub fn OperationTimerTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -20,7 +20,6 @@ pub fn OperationTimerTab(draft: SettingsDraft, actions: Element) -> Element {
                 Check { label: "Show Title", checked: cfg.show_title, on_change: move |v| draft.edit(|s| s.operation_timer.show_title = v) }
             }
             Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.operation_timer.font_scale = v) }
                 TextColorRow { draft, overlay: "operation_timer" }
             }
             ResetRow {

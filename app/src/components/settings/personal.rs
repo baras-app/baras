@@ -7,7 +7,7 @@ use crate::types::{PersonalOverlayConfig, PersonalStat};
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{Check, ColorRow, DynamicBackground, FontScale, Group, Override, ResetRow, Section};
+use super::widgets::{Check, ColorRow, DynamicBackground, Group, Override, ResetRow, Section};
 
 #[component]
 pub fn PersonalTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -106,7 +106,6 @@ pub fn PersonalTab(draft: SettingsDraft, actions: Element) -> Element {
                 Check { label: "Hide Empty Values", checked: cfg.hide_empty_values, on_change: move |v| draft.edit(|s| s.personal_overlay.hide_empty_values = v) }
             }
             Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.personal_overlay.font_scale = v) }
                 TextColorRow { draft, overlay: "personal", label: "Value Font Color" }
                 Override {
                     custom: cfg.label_color.is_some(),

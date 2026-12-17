@@ -168,7 +168,7 @@ impl CooldownOverlay {
     }
 
     fn font_size(&self) -> f32 {
-        self.frame.font_size(BASE_FONT_SIZE, self.config.font_scale)
+        self.frame.font_size(BASE_FONT_SIZE)
     }
 
     fn row_height(&self) -> f32 {

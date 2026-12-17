@@ -103,7 +103,7 @@ impl EffectsOverlay {
             EffectsLayout::Bar => BASE_BAR_FONT_SIZE,
             EffectsLayout::Horizontal | EffectsLayout::Vertical => self.config.icon_size as f32 * ICON_FONT_RATIO,
         };
-        self.frame.font_size(base, self.config.font_scale)
+        self.frame.font_size(base)
     }
 
     fn icon_size(&self) -> f32 {

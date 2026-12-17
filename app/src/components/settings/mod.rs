@@ -197,7 +197,6 @@ pub fn SettingsPanel(
                 config.overlay_settings.metric_scaling_factor = new_settings.metric_scaling_factor;
                 config.overlay_settings.metric_bar_gap = new_settings.metric_bar_gap;
                 config.overlay_settings.metric_bar_radius = new_settings.metric_bar_radius;
-                config.overlay_settings.metric_font_scale = new_settings.metric_font_scale;
                 config.overlay_settings.metric_gradient_intensity = new_settings.metric_gradient_intensity;
                 config.overlay_settings.metric_dynamic_background = new_settings.metric_dynamic_background;
                 config.overlay_settings.metric_show_background_bar = new_settings.metric_show_background_bar;

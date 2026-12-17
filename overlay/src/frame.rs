@@ -264,9 +264,14 @@ impl OverlayFrame {
         base_value * self.scale_factor()
     }
 
+    /// The style's font scale, clamped to what overlays lay out for
+    pub fn font_scale(&self) -> f32 {
+        clamp_font_scale(self.style.font_scale)
+    }
+
     /// Scaled font size with the user's font scale setting applied
-    pub fn font_size(&self, base: f32, font_scale: f32) -> f32 {
-        self.scaled(base * clamp_font_scale(font_scale))
+    pub fn font_size(&self, base: f32) -> f32 {
+        self.scaled(base * self.font_scale())
     }
 
     pub fn cover_name(&mut self, cover: NameCover) {

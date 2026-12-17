@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{Check, DynamicBackground, FontScale, Group, ResetRow, Section};
+use super::widgets::{Check, DynamicBackground, Group, ResetRow, Section};
 
 #[component]
 pub fn CombatTimeTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -21,7 +21,6 @@ pub fn CombatTimeTab(draft: SettingsDraft, actions: Element) -> Element {
                 Check { label: "Clear After Combat", checked: cfg.clear_after_combat, on_change: move |v| draft.edit(|s| s.combat_time.clear_after_combat = v) }
             }
             Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.combat_time.font_scale = v) }
                 TextColorRow { draft, overlay: "combat_time" }
             }
             ResetRow {

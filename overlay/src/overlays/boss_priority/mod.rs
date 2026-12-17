@@ -57,7 +57,7 @@ struct Layout {
 }
 
 impl Layout {
-    fn new(frame: &OverlayFrame, config: &BossPriorityOverlayConfig) -> Self {
+    fn new(frame: &OverlayFrame) -> Self {
         let padding = frame.edge_margin();
         Self {
             scale: frame.scale_factor(),
@@ -69,7 +69,7 @@ impl Layout {
             row_gap: frame.scaled(BASE_ROW_GAP),
             group_inset: frame.scaled(BASE_GROUP_INSET),
             group_padding: frame.scaled(BASE_GROUP_PAD),
-            font_size: frame.font_size(BASE_FONT_SIZE, config.font_scale),
+            font_size: frame.font_size(BASE_FONT_SIZE),
             radius: frame.bar_radius(),
         }
     }
@@ -128,7 +128,7 @@ impl BossPriorityOverlay {
             return;
         }
 
-        let layout = Layout::new(frame, config);
+        let layout = Layout::new(frame);
         let mut height = layout.cast_height;
         if config.show_list {
             height += layout.cast_gap + layout.list_height(&data.rows);

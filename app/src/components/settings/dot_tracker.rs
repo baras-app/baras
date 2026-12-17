@@ -7,7 +7,7 @@ use crate::types::DotTrackerConfig;
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, NumberRow, ResetRow, Section, SelectRow};
+use super::widgets::{BorderRows, Check, DynamicBackground, Group, NumberRow, ResetRow, Section, SelectRow};
 
 #[component]
 pub fn DotTrackerTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -78,7 +78,6 @@ pub fn DotTrackerTab(draft: SettingsDraft, actions: Element) -> Element {
                 Check { label: "Show Countdown", checked: cfg.show_countdown, on_change: set(|c, v| c.show_countdown = v) }
             }
             Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.dot_tracker.font_scale = v) }
                 TextColorRow { draft, overlay: "dot_tracker" }
             }
             ResetRow {

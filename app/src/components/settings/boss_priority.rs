@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, FontScale, Group, ResetRow, Section, SelectRow};
+use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, Group, ResetRow, Section, SelectRow};
 
 #[component]
 pub fn BossPriorityTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -49,7 +49,6 @@ pub fn BossPriorityTab(draft: SettingsDraft, actions: Element) -> Element {
                 }
             }
             Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.boss_priority.font_scale = v) }
                 TextColorRow { draft, overlay: "boss_priority" }
             }
             ResetRow {

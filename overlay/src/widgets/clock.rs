@@ -13,8 +13,6 @@ pub struct Clock<'a> {
     /// Space above and below the title's line, before scaling
     pub title_spacing: f32,
     pub time: &'a str,
-    /// Sizes the time only, not the title
-    pub font_scale: f32,
 }
 
 impl Clock<'_> {
@@ -23,7 +21,8 @@ impl Clock<'_> {
     }
 
     fn time_font_size(&self, frame: &OverlayFrame) -> f32 {
-        frame.font_size(BASE_FONT_SIZE, self.font_scale)
+        // The font scale sizes the time only, not the title
+        frame.font_size(BASE_FONT_SIZE)
     }
 
     /// Total height with the padding above and below

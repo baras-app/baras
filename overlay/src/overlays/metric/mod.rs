@@ -20,7 +20,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{clamp_font_scale, color_from_rgba};
+use crate::utils::color_from_rgba;
 use crate::widgets::{
     DIVIDER_THICKNESS, Footer, Header, ListLayout, PlayerBar, PlayerBars, colors, draw_divider, stacked_height,
 };
@@ -57,8 +57,6 @@ pub struct MetricOverlay {
     stack_from_bottom: bool,
     scaling_factor: f32,
     icon_mode: ClassIconMode,
-    /// Global font scale for metric bar text (0.3 - 3.0)
-    font_scale: f32,
     /// Global gradient darkening intensity for metric bars (0.0 - 1.0)
     gradient_intensity: f32,
     /// Global dynamic background setting for metrics
@@ -89,7 +87,6 @@ impl MetricOverlay {
         stack_from_bottom: bool,
         scaling_factor: f32,
         icon_mode: ClassIconMode,
-        font_scale: f32,
         dynamic_background: bool,
         show_background_bar: bool,
         gradient_intensity: f32,
@@ -107,7 +104,6 @@ impl MetricOverlay {
             stack_from_bottom,
             scaling_factor: scaling_factor.clamp(0.3, 2.0),
             icon_mode,
-            font_scale: clamp_font_scale(font_scale),
             gradient_intensity: gradient_intensity.clamp(0.0, 1.0),
             dynamic_background,
             show_background_bar,
@@ -145,11 +141,6 @@ impl MetricOverlay {
         self.icon_mode = mode;
     }
 
-    /// Update font scale (clamped to 0.3-3.0, same as construction)
-    pub fn set_font_scale(&mut self, scale: f32) {
-        self.font_scale = clamp_font_scale(scale);
-    }
-
     /// Update gradient darkening intensity (clamped to 0.0-1.0)
     pub fn set_gradient_intensity(&mut self, intensity: f32) {
         self.gradient_intensity = intensity.clamp(0.0, 1.0);
@@ -179,7 +170,7 @@ impl MetricOverlay {
     fn sizes(&self, scale: f32) -> Sizes {
         let spacing = BASE_BAR_SPACING * scale;
         let title_font_size = BASE_FONT_SIZE * scale;
-        let font_size = BASE_FONT_SIZE * self.font_scale * scale;
+        let font_size = BASE_FONT_SIZE * self.frame.font_scale() * scale;
         let footer_height = if self.appearance.show_footer {
             2.0 + spacing + font_size + 6.0 * scale
         } else {
@@ -449,7 +440,6 @@ impl Overlay for MetricOverlay {
             stack_bottom,
             scale,
             show_icons,
-            font_scale,
             dynamic_bg,
             european,
             show_bg_bar,
@@ -463,7 +453,6 @@ impl Overlay for MetricOverlay {
             self.set_stack_from_bottom(stack_bottom);
             self.set_scaling_factor(scale);
             self.set_icon_mode(show_icons);
-            self.set_font_scale(font_scale);
             self.set_dynamic_background(dynamic_bg);
             self.european_number_format = european;
             self.set_show_background_bar(show_bg_bar);

@@ -8,7 +8,7 @@ use crate::types::{LeadIn, OverlaySettings, TimerOverlayConfig};
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{BorderRows, Check, DynamicBackground, FontScale, Group, ResetRow, Section, SelectRow};
+use super::widgets::{BorderRows, Check, DynamicBackground, Group, ResetRow, Section, SelectRow};
 
 /// "Within" starts here when picked
 const DEFAULT_WITHIN_SECS: u16 = 15;
@@ -109,7 +109,6 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
                 }
             }
             Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| group.config_mut(s).font_scale = v) }
                 TextColorRow { draft, overlay: group.key() }
             }
             ResetRow {

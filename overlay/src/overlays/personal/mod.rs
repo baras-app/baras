@@ -14,7 +14,7 @@ pub use data::PersonalStats;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{clamp_font_scale, color_from_rgba};
+use crate::utils::color_from_rgba;
 use crate::widgets::{CompoundRow, LabeledValue, TextRow, TextRows, TextRowsStyle};
 use tiny_skia::Color;
 use values::{StatRow, category_color, pull_count_len};
@@ -106,7 +106,7 @@ impl PersonalOverlay {
         let scale = self.frame.width() as f32 / BASE_WIDTH;
         let style = TextRowsStyle {
             padding: BASE_PADDING * scale,
-            font_size: BASE_FONT_SIZE * clamp_font_scale(self.config.font_scale) * scale * ROW_FONT_RATIO,
+            font_size: BASE_FONT_SIZE * self.frame.font_scale() * scale * ROW_FONT_RATIO,
             line_height: BASE_LINE_HEIGHT * scale * self.config.line_spacing.clamp(0.7, 1.5),
         };
 

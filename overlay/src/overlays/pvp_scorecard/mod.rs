@@ -84,7 +84,7 @@ impl PvpScorecardOverlay {
 
         let padding = self.frame.scaled(BASE_PADDING);
         let width = self.frame.width() as f32 - padding * 2.0;
-        let font_size = self.frame.font_size(BASE_FONT_SIZE, self.config.font_scale);
+        let font_size = self.frame.font_size(BASE_FONT_SIZE);
         let line_height = font_size * LINE_RATIO;
         let title_font_size = font_size * 0.9;
         let title_spacing = self.frame.scaled(BASE_HEADER_SPACING);

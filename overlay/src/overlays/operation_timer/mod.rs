@@ -65,7 +65,6 @@ impl OperationTimerOverlay {
             title_spacing: TITLE_SPACING,
             // Shown even at 0:00: the overlay is ready
             time: &formatting::format_duration(self.data.elapsed_secs as i64),
-            font_scale: self.config.font_scale,
         };
 
         let height = clock.height(&self.frame);

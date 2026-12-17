@@ -6,7 +6,7 @@ use crate::components::Slider;
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{Check, DynamicBackground, FontScale, Group, ResetRow, Section};
+use super::widgets::{Check, DynamicBackground, Group, ResetRow, Section};
 
 #[component]
 pub fn AbilityCastTab(draft: SettingsDraft, actions: Element) -> Element {
@@ -48,7 +48,6 @@ pub fn AbilityCastTab(draft: SettingsDraft, actions: Element) -> Element {
                 }
             }
             Section { group: Group::Text,
-                FontScale { value: cfg.font_scale, on_change: move |v| draft.edit(|s| s.ability_cast.font_scale = v) }
                 TextColorRow { draft, overlay: "ability_cast" }
             }
             ResetRow {

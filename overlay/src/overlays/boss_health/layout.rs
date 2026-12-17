@@ -7,7 +7,6 @@
 
 use baras_types::{BossHealthConfig, IconPosition};
 
-use crate::utils::clamp_font_scale;
 use crate::widgets::stacked_height;
 
 pub(super) const BASE_WIDTH: f32 = 250.0;
@@ -68,7 +67,7 @@ pub(super) struct IconStrip {
 
 impl EntryLayout {
     /// The layout for `count` entries in a window of this size
-    pub fn new(config: &BossHealthConfig, (width, height): (f32, f32), count: usize) -> Self {
+    pub fn new(config: &BossHealthConfig, font_scale: f32, (width, height): (f32, f32), count: usize) -> Self {
         // Mildly clamped so extreme shapes stay reasonable
         let scale = (width / BASE_WIDTH).clamp(0.5, 2.5);
         let padding = BASE_PADDING * scale;
@@ -99,7 +98,7 @@ impl EntryLayout {
         };
 
         // Text scaled up by the user fills the empty space in the rows instead of growing them
-        let font_size = rows.font_size * clamp_font_scale(config.font_scale);
+        let font_size = rows.font_size * font_scale;
         Self {
             scale,
             padding,

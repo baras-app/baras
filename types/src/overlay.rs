@@ -6,6 +6,7 @@ mod boss_priority;
 mod challenge;
 mod contents;
 mod effects;
+mod font_scale_migration;
 mod kind;
 mod misc;
 mod personal;

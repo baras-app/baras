@@ -93,7 +93,7 @@ impl DotTrackerOverlay {
         } else {
             BASE_FONT_SIZE
         };
-        self.frame.font_size(base, self.config.font_scale)
+        self.frame.font_size(base)
     }
 
     /// Target name above its bars
@@ -103,7 +103,7 @@ impl DotTrackerOverlay {
 
     /// Width of the target names left of the icons
     fn name_width(&self) -> f32 {
-        self.frame.font_size(BASE_NAME_WIDTH, self.config.font_scale)
+        self.frame.font_size(BASE_NAME_WIDTH)
     }
 
     fn icon_size(&self) -> f32 {
