@@ -6,14 +6,17 @@
 //! a tinted placeholder. The bar overlaps the icon's right edge by 1px so the
 //! pair reads as one shape under a single outline.
 
-use std::sync::Arc;
-
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
+use crate::icons::IconData;
+use crate::utils::scaled_icon;
 use crate::widgets::{ProgressBar, colors, draw_icon_placeholder};
 
-/// Geometry for a column of icon + bar rows
+/// Width of the border setting's outline, before scaling
+const BORDER_WIDTH: f32 = 0.8;
+
+/// What the rows of one list share
 #[derive(Debug, Clone, Copy)]
 pub struct IconBarRow {
     /// Left edge of the icon column
@@ -24,69 +27,68 @@ pub struct IconBarRow {
     pub height: f32,
     pub radius: f32,
     /// Frame scale factor; the bar overlaps the icon by 1px at this scale
-    scale: f32,
+    pub scale: f32,
+    pub font_size: f32,
+    /// Outline around icon + bar
+    pub border: Option<Color>,
 }
 
 impl IconBarRow {
-    pub fn new(x: f32, width: f32, height: f32, radius: f32, scale: f32) -> Self {
+    /// Rows as wide as the overlay's content
+    pub fn new(frame: &OverlayFrame, height: f32, font_size: f32, border: Option<Color>) -> Self {
         Self {
-            x,
-            width,
+            x: frame.edge_margin(),
+            width: frame.content_width(),
             height,
-            radius,
-            scale,
+            radius: frame.bar_radius(),
+            scale: frame.scale_factor(),
+            font_size,
+            border,
         }
     }
 
-    /// Size to request from `scaled_icon`
-    pub fn icon_px(&self) -> u32 {
-        self.height.round() as u32
+    /// Height of a row that wraps an icon of `icon_size`
+    pub fn height_around(icon_size: f32, scale: f32) -> f32 {
+        icon_size.round() + 4.0 * scale
     }
 
-    /// Draw the icon scaled to `icon_px` (or a placeholder tinted from `bar_color`), then the bar.
-    /// Returns true if a real icon was drawn.
+    /// Draw the icon (or a placeholder in the bar's color), the bar and the border
     pub fn render(
         &self,
         frame: &mut OverlayFrame,
         y: f32,
-        icon: Option<Arc<Vec<u8>>>,
-        bar_color: Color,
+        icon: Option<(u64, &IconData)>,
+        gray: bool,
         bar: &ProgressBar,
-        font_size: f32,
-    ) -> bool {
+    ) {
         let size = self.height;
-        let drawn = match icon {
-            Some(rgba) => {
-                let px = self.icon_px();
-                frame.draw_image(&rgba, px, px, self.x, y, size, size);
-                true
-            }
-            None => {
-                draw_icon_placeholder(frame, self.x, y, size, size, self.radius, bar_color);
-                false
-            }
-        };
+        if let Some((id, icon)) = icon {
+            let px = size.round() as u32;
+            let picture = scaled_icon(id, icon, px, gray);
+            frame.draw_image(&picture, px, px, self.x, y, size, size);
+        } else {
+            draw_icon_placeholder(frame, self.x, y, size, size, self.radius, bar.fill_color);
+        }
 
         let bar_x = self.x + size - self.scale;
         let bar_width = self.width - size + self.scale;
-        bar.render(frame, bar_x, y, bar_width, size, font_size, self.radius);
-        drawn
+        bar.render(frame, bar_x, y, bar_width, size, self.font_size, self.radius);
+        if let Some(color) = self.border {
+            self.outline(frame, y, BORDER_WIDTH, color);
+        }
     }
 
-    /// Draw a count (stacks/charges) in the bottom-right corner of the icon.
-    /// Bold with a full glow so it reads over any icon art; call after
-    /// `outline` so the border doesn't cut through the digits.
+    /// Draw a count (stacks) in the bottom-right corner of the icon, after `render`
     pub fn draw_icon_badge(&self, frame: &mut OverlayFrame, y: f32, text: &str) {
         let font_size = self.height * 0.6;
         let inset = 2.0 * self.scale;
-        let (text_w, _) = frame.measure_text_styled(text, font_size, true, false);
-        let x = self.x + self.height - text_w - inset;
-        let baseline = y + self.height - inset;
-        frame.draw_text_with_glow(text, x, baseline, font_size, colors::white(), true, false);
+        let x = self.x + self.height - frame.measure_icon_text(text, font_size) - inset;
+        frame.draw_icon_badge(text, x, y + self.height - inset, font_size, colors::white());
     }
 
-    /// Stroke one continuous outline around icon + bar
+    /// Stroke one continuous outline around icon + bar; `stroke_width` is before scaling
     pub fn outline(&self, frame: &mut OverlayFrame, y: f32, stroke_width: f32, color: Color) {
+        let stroke_width = stroke_width * self.scale;
         frame.stroke_rounded_rect(self.x, y, self.width, self.height, self.radius, stroke_width, color);
     }
 }

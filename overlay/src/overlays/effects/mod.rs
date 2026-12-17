@@ -16,7 +16,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, scaled_icon};
+use crate::utils::color_from_rgba;
 use crate::widgets::{
     IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height, tile_icon,
 };
@@ -116,8 +116,7 @@ impl EffectsOverlay {
         match self.config.layout() {
             EffectsLayout::Horizontal => self.icon_size() + self.below_icon_height(),
             EffectsLayout::Vertical => self.icon_size(),
-            // The bar wraps the icon
-            EffectsLayout::Bar => self.icon_size().round() + 4.0 * self.frame.scale_factor(),
+            EffectsLayout::Bar => IconBarRow::height_around(self.icon_size(), self.frame.scale_factor()),
         }
     }
 
@@ -322,12 +321,13 @@ impl EffectsOverlay {
     }
 
     fn draw_bar(&mut self, effect: &EffectEntry, y: f32, bar_height: f32) {
-        let scale = self.frame.scale_factor();
-        let padding = self.frame.edge_margin();
-        let width = self.frame.content_width();
-        let radius = self.frame.bar_radius();
-        let row = IconBarRow::new(padding, width, bar_height, radius, scale);
-        let has_icon = effect.show_icon && effect.icon.is_some();
+        let border = self
+            .config
+            .show_border
+            .then(|| color_from_rgba(self.config.border_color));
+        let row = IconBarRow::new(&self.frame, bar_height, self.font_size(), border);
+        let icon = tile_icon(effect.icon_ability_id, &effect.icon, effect.show_icon);
+        let has_icon = icon.is_some();
 
         // Label: optional name + optional source. With an icon the stack count
         // is drawn inside the icon, otherwise it's prefixed to the label text.
@@ -354,12 +354,7 @@ impl EffectsOverlay {
         } else {
             (color_from_rgba(effect.color), effect.progress())
         };
-        let mut bar = ProgressBar::new(&label, progress)
-            .with_fill_color(bar_color)
-            .with_text_color(self.frame.text_color())
-            .with_bold_text()
-            .with_gradient(self.config.bar_gradient)
-            .with_text_glow();
+        let mut bar = ProgressBar::for_list(&self.frame, label, progress, bar_color, self.config.bar_gradient);
         if let Some(mut right) = self.time_text(effect) {
             if let Some(budget) = effect.format_budget() {
                 right.push_str(&format!(" ({budget})"));
@@ -367,24 +362,8 @@ impl EffectsOverlay {
             bar = bar.with_right_text(right);
         }
 
-        let icon = has_icon
-            .then(|| {
-                scaled_icon(
-                    effect.icon_ability_id,
-                    row.icon_px(),
-                    effect.icon.as_ref(),
-                    effect.inactive,
-                )
-            })
-            .flatten();
-        let font_size = self.font_size();
-        let icon_drawn = row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
-
-        if self.config.show_border {
-            let border = color_from_rgba(self.config.border_color);
-            row.outline(&mut self.frame, y, 0.8 * scale, border);
-        }
-        if icon_drawn && effect.stacks >= 1 {
+        row.render(&mut self.frame, y, icon, effect.inactive, &bar);
+        if has_icon && effect.stacks >= 1 {
             row.draw_icon_badge(&mut self.frame, y, &effect.stacks.to_string());
         }
     }

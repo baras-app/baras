@@ -16,7 +16,7 @@ use super::samples::rows_that_fit;
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
-use crate::utils::{color_from_rgba, scaled_icon};
+use crate::utils::color_from_rgba;
 use crate::widgets::{
     IconBarRow, IconBorder, IconText, IconTile, ListLayout, ProgressBar, colors, stacked_height, tile_icon,
 };
@@ -113,9 +113,8 @@ impl DotTrackerOverlay {
         self.frame.scaled(self.config.icon_size as f32)
     }
 
-    /// The bar wraps the icon
     fn bar_height(&self) -> f32 {
-        self.icon_size().round() + 4.0 * self.frame.scale_factor()
+        IconBarRow::height_around(self.icon_size(), self.frame.scale_factor())
     }
 
     /// Height of a target with `dots` DOTs: one row of icons, or its name and a bar per DOT
@@ -251,13 +250,13 @@ impl DotTrackerOverlay {
 
     /// Target name with a bar per DOT below it
     fn draw_bars(&mut self, target: &DotTarget, y: f32) {
-        let scale = self.frame.scale_factor();
         let padding = self.frame.edge_margin();
-        let width = self.frame.content_width();
-        let radius = self.frame.bar_radius();
         let bar_height = self.bar_height();
-        let row = IconBarRow::new(padding, width, bar_height, radius, scale);
-        let font_size = self.font_size();
+        let border = self
+            .config
+            .show_border
+            .then(|| color_from_rgba(self.config.border_color));
+        let row = IconBarRow::new(&self.frame, bar_height, self.font_size(), border);
         let name_font_size = self.name_font_size();
         let text_color = self.frame.text_color();
 
@@ -267,37 +266,25 @@ impl DotTrackerOverlay {
 
         let mut y_cursor = name_y + SPACING;
         for dot in &target.dots {
-            let has_icon = dot.show_icon && dot.icon.is_some();
+            let icon = tile_icon(dot.icon_ability_id, &dot.icon, dot.show_icon);
 
             // Name in the label is optional, but always shown when there's
             // no icon to identify the DOT
             let mut label = String::new();
-            if self.config.show_effect_names || !has_icon {
+            if self.config.show_effect_names || icon.is_none() {
                 label.push_str(&dot.name);
             }
             if self.config.show_source_name && !dot.source_name.is_empty() {
                 label.push_str(&format!(" ({})", dot.source_name));
             }
 
-            let bar_color = color_from_rgba(dot.color);
-            let mut bar = ProgressBar::new(&label, dot.progress())
-                .with_fill_color(bar_color)
-                .with_text_color(text_color)
-                .with_bold_text()
-                .with_gradient(self.config.bar_gradient)
-                .with_text_glow();
+            let color = color_from_rgba(dot.color);
+            let mut bar = ProgressBar::for_list(&self.frame, label, dot.progress(), color, self.config.bar_gradient);
             if self.config.show_countdown {
                 bar = bar.with_right_text(dot.format_time(self.european_number_format));
             }
 
-            let icon = has_icon
-                .then(|| scaled_icon(dot.icon_ability_id, row.icon_px(), dot.icon.as_ref(), false))
-                .flatten();
-            row.render(&mut self.frame, y_cursor, icon, bar_color, &bar, font_size);
-            if self.config.show_border {
-                let border = color_from_rgba(self.config.border_color);
-                row.outline(&mut self.frame, y_cursor, 0.8 * scale, border);
-            }
+            row.render(&mut self.frame, y_cursor, icon, false, &bar);
             y_cursor += bar_height + SPACING;
         }
     }

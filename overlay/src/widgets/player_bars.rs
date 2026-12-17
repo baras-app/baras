@@ -82,8 +82,7 @@ impl PlayerBars {
             .with_fill_color(player.color)
             .with_text_color(frame.text_color())
             .with_gradient(self.gradient)
-            .with_gradient_intensity(self.gradient_intensity)
-            .with_text_glow();
+            .with_gradient_intensity(self.gradient_intensity);
         bar.center_text = player.center_text.clone();
         bar.right_text = player.right_text.clone();
         bar.bold_text = player.is_local;

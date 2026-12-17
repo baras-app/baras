@@ -73,9 +73,7 @@ impl<'a> IconTile<'a> {
 
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, size: f32) {
         let px = size.round() as u32;
-        let picture = self
-            .icon
-            .and_then(|(id, icon)| scaled_icon(id, px, Some(icon), self.gray));
+        let picture = self.icon.map(|(id, icon)| scaled_icon(id, icon, px, self.gray));
         match &picture {
             Some(picture) => frame.draw_image(picture, px, px, x, y, size, size),
             None => frame.fill_rounded_rect(x, y, size, size, Self::RADIUS, self.color),

@@ -111,8 +111,6 @@ pub struct ProgressBar {
     pub label_offset: f32,
     /// Whether to render text in bold (default: false)
     pub bold_text: bool,
-    /// Whether to render text with full surrounding glow instead of drop shadow (default: false)
-    pub text_glow: bool,
     /// Fade the fill from `fill_color` (left) to a darkened version (right),
     /// spanning the filled portion. Details-style single-color gradient.
     pub gradient: bool,
@@ -144,7 +142,6 @@ impl ProgressBar {
             split_color: None,
             label_offset: 0.0,
             bold_text: false,
-            text_glow: false,
             gradient: false,
             gradient_intensity: GRADIENT_DARKEN,
             window: None,
@@ -152,6 +149,21 @@ impl ProgressBar {
             name_alias: None,
             name_prefix_len: 0,
         }
+    }
+
+    /// The bar of a list row: bold text in the overlay's text color
+    pub fn for_list(
+        frame: &OverlayFrame,
+        label: impl Into<String>,
+        progress: f32,
+        color: Color,
+        gradient: bool,
+    ) -> Self {
+        Self::new(label, progress)
+            .with_fill_color(color)
+            .with_text_color(frame.text_color())
+            .with_bold_text()
+            .with_gradient(gradient)
     }
 
     /// Enable a single-color gradient fill (base color fading to a darker shade)
@@ -185,12 +197,6 @@ impl ProgressBar {
     /// Enable bold text rendering
     pub fn with_bold_text(mut self) -> Self {
         self.bold_text = true;
-        self
-    }
-
-    /// Enable full surrounding text glow instead of simple drop shadow
-    pub fn with_text_glow(mut self) -> Self {
-        self.text_glow = true;
         self
     }
 
@@ -443,24 +449,8 @@ impl ProgressBar {
             (width - text_padding * 2.0, x)
         };
 
-        // Helper: draw text with either full glow or simple drop shadow
-        let use_glow = self.text_glow;
         let draw_bar_text = |frame: &mut OverlayFrame, text: &str, tx: f32, ty: f32, text_color: Color| {
-            if use_glow {
-                frame.draw_text_with_glow(text, tx, ty, effective_font_size, text_color, bold, false);
-            } else {
-                // Simple 1px drop shadow
-                frame.draw_text_styled(
-                    text,
-                    tx + 1.0,
-                    ty + 1.0,
-                    effective_font_size,
-                    colors::text_shadow(),
-                    bold,
-                    false,
-                );
-                frame.draw_text_styled(text, tx, ty, effective_font_size, text_color, bold, false);
-            }
+            frame.draw_text_with_glow(text, tx, ty, effective_font_size, text_color, bold, false);
         };
 
         // Draw label on the left (truncated to fit, with optional offset for icon)

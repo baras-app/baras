@@ -29,9 +29,9 @@ type ScaledIcons = HashMap<(u64, u32, bool), Arc<Vec<u8>>>;
 
 /// An icon scaled to `px`, in gray if asked. Scaled once and shared by every
 /// overlay, so calling this on each draw is cheap
-pub fn scaled_icon(ability_id: u64, px: u32, source: Option<&IconData>, gray: bool) -> Option<Arc<Vec<u8>>> {
+pub fn scaled_icon(ability_id: u64, icon: &IconData, px: u32, gray: bool) -> Arc<Vec<u8>> {
     static CACHE: OnceLock<Mutex<ScaledIcons>> = OnceLock::new();
-    let (w, h, ref rgba) = **source?;
+    let (w, h, ref rgba) = **icon;
     let cache = || {
         CACHE
             .get_or_init(Mutex::default)
@@ -40,14 +40,14 @@ pub fn scaled_icon(ability_id: u64, px: u32, source: Option<&IconData>, gray: bo
     };
     let key = (ability_id, px, gray);
     if let Some(icon) = cache().get(&key) {
-        return Some(icon.clone());
+        return icon.clone();
     }
     // Scaled outside the lock so overlay threads don't wait on each other
     let mut scaled = scale_icon(rgba, w, h, px);
     if gray {
         desaturate_rgba(&mut scaled);
     }
-    Some(cache().entry(key).or_insert_with(|| Arc::new(scaled)).clone())
+    cache().entry(key).or_insert_with(|| Arc::new(scaled)).clone()
 }
 
 /// Desaturate an RGBA buffer in place (luma-weighted, slightly dimmed).
