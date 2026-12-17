@@ -8,7 +8,7 @@ mod samples;
 
 use baras_core::context::TimerOverlayConfig;
 
-use blocks::{block_of, draw_tab, find_blocks, split_row, tab_width};
+use blocks::{block_of, draw_tab, find_blocks, level_blocks, sort_entries, split_row, tab_width, unblock};
 pub use data::{TimerData, TimerEntry};
 use samples::sample_timers;
 
@@ -17,11 +17,11 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{color_from_rgba, scaled_icon};
-use crate::widgets::{IconBarRow, ProgressBar, ReadyPulses, colors, darken_color, lighten_color};
+use crate::widgets::{IconBarRow, ListLayout, ProgressBar, ReadyPulses, darken_color, lighten_color, stacked_height};
 
 /// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 18.0;
-const BASE_ENTRY_SPACING: f32 = 2.0;
+const ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
 /// Gap between a shared slot's bars and the outline around them
 const GROUP_PAD: f32 = 1.0;
@@ -32,15 +32,6 @@ const BLOCK_OUTLINE_OPACITY: f32 = 0.4;
 /// The countdown tab: the text color darkened to a muted gray, so a block never outshines other bars
 const BLOCK_TAB_DARKEN: f32 = 0.4;
 const BLOCK_INNER_OPACITY: f32 = 0.2;
-/// An unsorted list has no blocks (their bars are not together): every bar keeps its own countdown
-fn unblock(entries: &mut [TimerEntry]) {
-    for e in entries.iter_mut() {
-        e.tie = 0;
-    }
-}
-
-/// One entry per possible block id
-const TIE_SLOTS: usize = u8::MAX as usize + 1;
 /// The outline flashed as a timer enters its last seconds
 const FLASH_WIDTH: f32 = 2.0;
 /// A forecast has to move this far back out of the last seconds to flash again
@@ -68,58 +59,6 @@ const DROPPED_TEXT_ALPHA: f32 = 0.55;
 fn dim(mut color: tiny_skia::Color) -> tiny_skia::Color {
     color.set_alpha(color.alpha() * DROPPED_TEXT_ALPHA);
     color
-}
-
-/// Soonest first; bars sharing a slot stay together at the soonest one's place, in a fixed order
-fn sort_entries(entries: &mut [TimerEntry]) {
-    let mut soonest = [f32::INFINITY; TIE_SLOTS];
-    for e in entries.iter().filter(|e| e.tie != 0) {
-        let slot = &mut soonest[e.tie as usize];
-        *slot = slot.min(e.remaining_secs);
-    }
-    let place = |e: &TimerEntry| match e.tie {
-        0 => e.remaining_secs,
-        tie => soonest[tie as usize],
-    };
-    entries.sort_by(|a, b| {
-        place(a)
-            .total_cmp(&place(b))
-            .then(a.tie.cmp(&b.tie))
-            .then_with(|| match a.tie {
-                0 => std::cmp::Ordering::Equal,
-                _ => a.name.cmp(&b.name),
-            })
-    });
-}
-
-/// A block is one shared timer: every bar in it shows the time of its soonest bar still counting.
-/// Expects a block's bars together (`sort_entries`)
-fn level_blocks(entries: &mut [TimerEntry]) {
-    let mut start = 0;
-    while start < entries.len() {
-        let tie = entries[start].tie;
-        let len = entries[start..].iter().take_while(|e| e.tie == tie).count();
-        let block = &mut entries[start..start + len];
-        start += len;
-        if tie == 0 || len < 2 {
-            continue;
-        }
-        let Some(lead) = block
-            .iter()
-            .filter(|e| !e.dropped)
-            .min_by(|a, b| {
-                a.upcoming
-                    .cmp(&b.upcoming)
-                    .then(a.remaining_secs.total_cmp(&b.remaining_secs))
-            })
-            .map(|e| (e.remaining_secs, e.total_secs, e.upcoming, e.window_secs))
-        else {
-            continue;
-        };
-        for e in block.iter_mut().filter(|e| !e.dropped) {
-            (e.remaining_secs, e.total_secs, e.upcoming, e.window_secs) = lead;
-        }
-    }
 }
 
 /// Timer bar overlay
@@ -186,16 +125,7 @@ impl TimerOverlay {
 
     /// Render the overlay
     pub fn render(&mut self) {
-        let width = self.frame.width() as f32;
         self.flashes.prune();
-
-        let padding = self.frame.edge_margin();
-        let bar_height = self.frame.scaled(BASE_BAR_HEIGHT);
-        let entry_spacing = BASE_ENTRY_SPACING;
-        let font_scale = self.config.font_scale.clamp(0.3, 3.0);
-        let font_size = self.frame.scaled(BASE_FONT_SIZE * font_scale);
-
-        let font_color = self.frame.text_color();
 
         // Sort entries soonest-first so max_display retains the most urgent
         // timers; rendering order is reversed below when stacking from bottom.
@@ -207,65 +137,57 @@ impl TimerOverlay {
         }
         self.start_flashes();
 
-        // Compute content height for dynamic background
-        let max_display = self.config.max_display as usize;
-        let samples;
-        let entries: &[TimerEntry] = if self.frame.is_in_move_mode() && self.data.entries.is_empty() {
-            let available = self.frame.height() as f32 - padding * 2.0;
-            samples = sample_timers(rows_that_fit(available, bar_height, entry_spacing, max_display));
-            &samples
+        let live = std::mem::take(&mut self.data.entries);
+        if live.is_empty() && self.frame.is_in_move_mode() {
+            let available = self.layout().available_height(&self.frame);
+            let max_display = self.config.max_display as usize;
+            let count = rows_that_fit(available, self.bar_height(), ENTRY_SPACING, max_display);
+            self.render_rows(&sample_timers(count));
         } else {
-            &self.data.entries
-        };
-        let num_entries = entries.len().min(max_display);
-        let total_bars_height = if num_entries > 0 {
-            num_entries as f32 * bar_height + (num_entries - 1) as f32 * entry_spacing
-        } else {
-            0.0
-        };
-        let content_height = if num_entries > 0 {
-            padding * 2.0 + total_bars_height
-        } else {
-            0.0
-        };
-
-        // Compute starting y based on stack direction (before begin_frame so we
-        // can position the dynamic background)
-        let window_height = self.frame.height() as f32;
-        let bars_start_y = if self.config.stack_from_bottom {
-            (window_height - padding - total_bars_height).max(padding)
-        } else {
-            padding
-        };
-
-        self.frame
-            .begin_content(self.config.dynamic_background, bars_start_y - padding, content_height);
-
-        // Nothing to render if no timers
-        if entries.is_empty() {
-            self.frame.end_frame();
-            return;
+            self.render_rows(&live);
         }
+        self.data.entries = live;
+    }
 
-        let scale = self.frame.scale_factor();
-        let radius = self.frame.element_radius() * scale;
-        let row = IconBarRow::new(padding, width - padding * 2.0, bar_height, radius, scale);
-        let border = self
-            .config
-            .show_border
-            .then(|| color_from_rgba(self.config.border_color));
+    fn font_size(&self) -> f32 {
+        self.frame
+            .scaled(BASE_FONT_SIZE * self.config.font_scale.clamp(0.3, 3.0))
+    }
 
-        let mut y = bars_start_y;
+    fn bar_height(&self) -> f32 {
+        self.frame.scaled(BASE_BAR_HEIGHT)
+    }
 
+    fn layout(&self) -> ListLayout<'static> {
+        ListLayout {
+            title: None,
+            title_font_size: 0.0,
+            title_spacing: 0.0,
+            stack_from_bottom: self.config.stack_from_bottom,
+            dynamic_background: self.config.dynamic_background,
+        }
+    }
+
+    fn render_rows(&mut self, entries: &[TimerEntry]) {
         // When stacking from bottom, render the visible window in reverse so
         // the soonest-to-expire entry sits at the bottom (closest to the eye).
-        let visible: Vec<&TimerEntry> = if self.config.stack_from_bottom {
-            entries.iter().take(max_display).rev().collect()
-        } else {
-            entries.iter().take(max_display).collect()
-        };
+        let mut visible: Vec<&TimerEntry> = entries.iter().take(self.config.max_display as usize).collect();
+        if self.config.stack_from_bottom {
+            visible.reverse();
+        }
 
-        let group_pad = (GROUP_PAD * scale).min(entry_spacing * 0.5);
+        let bar_height = self.bar_height();
+        let rows_height = stacked_height(visible.len(), bar_height, ENTRY_SPACING);
+        let top = self.layout().begin(&mut self.frame, rows_height);
+        let row_y = |i: usize| top + i as f32 * (bar_height + ENTRY_SPACING);
+
+        let scale = self.frame.scale_factor();
+        let font_size = self.font_size();
+        let padding = self.frame.edge_margin();
+        let width = self.frame.width() as f32 - padding * 2.0;
+        let radius = self.frame.element_radius() * scale;
+        let row = IconBarRow::new(padding, width, bar_height, radius, scale);
+
         // tie blocks: one outline, one countdown in a tab the rows stop short of
         let blocks = find_blocks(&visible);
         let tabs: Vec<(String, f32)> = blocks
@@ -276,90 +198,100 @@ impl TimerOverlay {
                 (time, w)
             })
             .collect();
-        let tab_color = darken_color(font_color, BLOCK_TAB_DARKEN);
-        let mut ring_color = font_color;
-        ring_color.apply_opacity(BLOCK_OUTLINE_OPACITY);
+
         for (i, entry) in visible.iter().enumerate() {
-            let bar_color = color_from_rgba(entry.color);
-            let block = block_of(&blocks, i);
-            let (bars, time_text) = match block {
-                Some(k) => (split_row(&row, tabs[k].1, scale).0, String::new()),
-                None => (row, entry.format_time(self.european_number_format)),
-            };
-
-            let icon = entry
-                .icon_ability_id
-                .and_then(|id| scaled_icon(id, row.icon_px(), entry.icon.as_ref(), false));
-            let mut bar = ProgressBar::new(&entry.name, entry.progress())
-                .with_fill_color(bar_color)
-                .with_bg_color(colors::dps_bar_bg())
-                .with_text_color(font_color)
-                .with_right_text(time_text)
-                .with_bold_text()
-                .with_gradient(self.config.bar_gradient)
-                .with_text_glow();
-            if entry.dropped {
-                // held still and dimmed, the X where its time was
-                bar = bar
-                    .with_fill_color(darken_color(bar_color, DROPPED_DARKEN))
-                    .with_text_color(dim(font_color))
-                    .with_cross(font_color);
-            } else if entry.window_secs > 0.0 {
-                bar = bar.with_window(
-                    entry.window_fraction(),
-                    entry.gcd_fraction(),
-                    window_outline(bar_color, font_color),
-                );
+            if let Some(k) = block_of(&blocks, i) {
+                let (narrowed, _) = split_row(&row, tabs[k].1, scale);
+                self.draw_bar(entry, &narrowed, row_y(i), true);
+                continue;
             }
-            bars.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
-            if let Some(mut c) = border {
-                // inside a block the rows' own outlines step back: the block's outline carries it
-                if block.is_some() {
-                    c.apply_opacity(BLOCK_INNER_OPACITY);
-                }
-                bars.outline(&mut self.frame, y, 0.8 * scale, c);
+            self.draw_bar(entry, &row, row_y(i), false);
+            // a tied bar whose partners are not shown
+            if entry.tie != 0 {
+                self.draw_block_outline(&row, row_y(i), bar_height);
             }
-            let flash = self.flashes.flash(entry.key);
-            if flash > 0.0 && !entry.dropped && crate::animation::is_enabled() {
-                let mut color = lighten_color(color_from_rgba(self.config.border_color), FLASH_LIGHTEN);
-                color.apply_opacity(flash);
-                bars.outline(&mut self.frame, y, FLASH_WIDTH * scale, color);
-            }
-
-            let top = match block {
-                Some(k) => bars_start_y + blocks[k].start as f32 * (bar_height + entry_spacing),
-                None => y,
-            };
-            let ring = (
-                row.x - group_pad,
-                top - group_pad,
-                row.width + group_pad * 2.0,
-                y + bar_height - top + group_pad * 2.0,
-            );
-            match block {
-                // the block is complete: its outline and tab
-                Some(k) if blocks[k].end == i => {
-                    let (_, tab_x) = split_row(&row, tabs[k].1, scale);
-                    let tab = (tab_x, top, tabs[k].1, y + bar_height - top);
-                    let (gx, gy, gw, gh) = ring;
-                    self.frame
-                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, ring_color);
-                    draw_tab(&mut self.frame, tab, radius, tab_color, &tabs[k].0, font_size);
-                }
-                // a tied bar whose partners are not shown
-                None if entry.tie != 0 => {
-                    let (gx, gy, gw, gh) = ring;
-                    self.frame
-                        .stroke_rounded_rect(gx, gy, gw, gh, radius, BLOCK_BORDER_WIDTH * scale, ring_color);
-                }
-                _ => {}
-            }
-
-            y += bar_height + entry_spacing;
         }
 
-        // End frame (resize indicator, commit)
+        let tab_color = darken_color(self.frame.text_color(), BLOCK_TAB_DARKEN);
+        for (block, (time, tab_w)) in blocks.iter().zip(&tabs) {
+            let y = row_y(block.start);
+            let height = stacked_height(block.end - block.start + 1, bar_height, ENTRY_SPACING);
+            self.draw_block_outline(&row, y, height);
+            let (_, tab_x) = split_row(&row, *tab_w, scale);
+            let tab = (tab_x, y, *tab_w, height);
+            draw_tab(&mut self.frame, tab, radius, tab_color, time, font_size);
+        }
         self.frame.end_frame();
+    }
+
+    /// One timer. `in_block`: its block's tab shows the time, and its border steps back
+    fn draw_bar(&mut self, entry: &TimerEntry, row: &IconBarRow, y: f32, in_block: bool) {
+        let scale = self.frame.scale_factor();
+        let font_size = self.font_size();
+        let text_color = self.frame.text_color();
+        let bar_color = color_from_rgba(entry.color);
+        let time = if in_block {
+            String::new()
+        } else {
+            entry.format_time(self.european_number_format)
+        };
+
+        let mut bar = ProgressBar::new(&entry.name, entry.progress())
+            .with_fill_color(bar_color)
+            .with_text_color(text_color)
+            .with_right_text(time)
+            .with_bold_text()
+            .with_gradient(self.config.bar_gradient)
+            .with_text_glow();
+        if entry.dropped {
+            // held still and dimmed, the X where its time was
+            bar = bar
+                .with_fill_color(darken_color(bar_color, DROPPED_DARKEN))
+                .with_text_color(dim(text_color))
+                .with_cross(text_color);
+        } else if entry.window_secs > 0.0 {
+            bar = bar.with_window(
+                entry.window_fraction(),
+                entry.gcd_fraction(),
+                window_outline(bar_color, text_color),
+            );
+        }
+        let icon = entry
+            .icon_ability_id
+            .and_then(|id| scaled_icon(id, row.icon_px(), entry.icon.as_ref(), false));
+        row.render(&mut self.frame, y, icon, bar_color, &bar, font_size);
+
+        let border = color_from_rgba(self.config.border_color);
+        if self.config.show_border {
+            let mut color = border;
+            if in_block {
+                color.apply_opacity(BLOCK_INNER_OPACITY);
+            }
+            row.outline(&mut self.frame, y, 0.8 * scale, color);
+        }
+        let flash = self.flashes.flash(entry.key);
+        if flash > 0.0 && !entry.dropped && crate::animation::is_enabled() {
+            let mut color = lighten_color(border, FLASH_LIGHTEN);
+            color.apply_opacity(flash);
+            row.outline(&mut self.frame, y, FLASH_WIDTH * scale, color);
+        }
+    }
+
+    /// Outline around a block's bars, just outside them
+    fn draw_block_outline(&mut self, row: &IconBarRow, y: f32, height: f32) {
+        let scale = self.frame.scale_factor();
+        let pad = (GROUP_PAD * scale).min(ENTRY_SPACING * 0.5);
+        let mut color = self.frame.text_color();
+        color.apply_opacity(BLOCK_OUTLINE_OPACITY);
+        self.frame.stroke_rounded_rect(
+            row.x - pad,
+            y - pad,
+            row.width + pad * 2.0,
+            height + pad * 2.0,
+            row.radius,
+            BLOCK_BORDER_WIDTH * scale,
+            color,
+        );
     }
 }
 
