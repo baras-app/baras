@@ -7,8 +7,8 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use cosmic_text::{
-    Attrs, Buffer, Color as CosmicColor, Family, FeatureTag, FontFeatures, FontSystem, LayoutGlyph, Metrics, Shaping,
-    Style, SwashCache, Weight,
+    Attrs, Buffer, Family, FeatureTag, FontFeatures, FontSystem, LayoutGlyph, Metrics, Shaping, Style, SwashCache,
+    Weight,
 };
 use tiny_skia::{
     Color, FillRule, GradientStop, LineCap, LineJoin, LinearGradient, Paint, PathBuilder, PixmapMut, Point, Rect,
@@ -584,10 +584,6 @@ impl Renderer {
         bold: bool,
         italic: bool,
     ) {
-        let Some(mut pixmap) = PixmapMut::from_bytes(buffer, buf_width, buf_height) else {
-            return;
-        };
-
         // Ensure text is cached (shapes if needed)
         let _ = self.ensure_cached_styled(text, font_size, bold, italic);
 
@@ -600,33 +596,19 @@ impl Renderer {
             return;
         };
 
-        let text_color = CosmicColor::rgba(
-            (color.red() * 255.0) as u8,
-            (color.green() * 255.0) as u8,
-            (color.blue() * 255.0) as u8,
-            (color.alpha() * 255.0) as u8,
-        );
-
-        // Render each cached glyph
+        let color = color.to_color_u8();
+        let rgb = [color.red(), color.green(), color.blue()];
         for glyph in &cached.glyphs {
-            let physical_glyph = glyph.physical((x, y), 1.0);
-
-            if let Some(image) = self
-                .swash_cache
-                .get_image(&mut self.font_system, physical_glyph.cache_key)
-            {
-                let glyph_x = physical_glyph.x + image.placement.left;
-                let glyph_y = physical_glyph.y - image.placement.top;
-
-                draw_glyph_to_pixmap(
-                    &mut pixmap,
-                    &image.data,
-                    image.placement.width,
-                    image.placement.height,
-                    glyph_x,
-                    glyph_y,
-                    text_color,
-                );
+            let glyph = glyph.physical((x, y), 1.0);
+            if let Some(image) = self.swash_cache.get_image(&mut self.font_system, glyph.cache_key) {
+                let place = image.placement;
+                let area = (glyph.x + place.left, glyph.y - place.top, place.width, place.height);
+                for_each_row(buffer, (buf_width, buf_height), area, |pixels, row, first| {
+                    let coverage = &image.data[row * place.width as usize + first..];
+                    for (pixel, &a) in pixels.iter_mut().zip(coverage) {
+                        blend(pixel, rgb, mul_255(a, color.alpha()));
+                    }
+                });
             }
         }
     }
@@ -661,56 +643,26 @@ impl Renderer {
         if image_data.len() != (image_width * image_height * 4) as usize {
             return;
         }
+        let image = image_data.as_chunks::<4>().0;
+        let (w, h) = (dest_width as u32, dest_height as u32);
+        let (scale_x, scale_y) = (image_width as f32 / dest_width, image_height as f32 / dest_height);
+        // Nearest neighbor
+        let source = |pos: usize, scale: f32, size: u32| ((pos as f32 * scale) as u32).min(size - 1) as usize;
 
-        let dest_x = dest_x as i32;
-        let dest_y = dest_y as i32;
-        let dest_w = dest_width as i32;
-        let dest_h = dest_height as i32;
-
-        let scale_x = image_width as f32 / dest_width;
-        let scale_y = image_height as f32 / dest_height;
-
-        for dy in 0..dest_h {
-            let py = dest_y + dy;
-            if py < 0 || py >= buf_height as i32 {
-                continue;
-            }
-
-            for dx in 0..dest_w {
-                let px = dest_x + dx;
-                if px < 0 || px >= buf_width as i32 {
-                    continue;
+        let window = (buf_width, buf_height);
+        for_each_row(
+            buffer,
+            window,
+            (dest_x as i32, dest_y as i32, w, h),
+            |pixels, row, first| {
+                let start = source(row, scale_y, image_height) * image_width as usize;
+                let image_row = &image[start..start + image_width as usize];
+                for (col, pixel) in (first..).zip(pixels) {
+                    let [r, g, b, a] = image_row[source(col, scale_x, image_width)];
+                    blend(pixel, [r, g, b], mul_255(a, opacity));
                 }
-
-                // Sample from source image (nearest neighbor)
-                let src_x = ((dx as f32 * scale_x) as u32).min(image_width - 1);
-                let src_y = ((dy as f32 * scale_y) as u32).min(image_height - 1);
-                let src_idx = ((src_y * image_width + src_x) * 4) as usize;
-
-                let src_r = image_data[src_idx];
-                let src_g = image_data[src_idx + 1];
-                let src_b = image_data[src_idx + 2];
-                let src_a = (u16::from(image_data[src_idx + 3]) * u16::from(opacity) / 255) as u8;
-
-                if src_a == 0 {
-                    continue;
-                }
-
-                let dest_idx = ((py as u32 * buf_width + px as u32) * 4) as usize;
-                if dest_idx + 3 >= buffer.len() {
-                    continue;
-                }
-
-                // Alpha blend
-                let alpha = src_a as f32 / 255.0;
-                let inv_alpha = 1.0 - alpha;
-
-                buffer[dest_idx] = (src_r as f32 * alpha + buffer[dest_idx] as f32 * inv_alpha) as u8;
-                buffer[dest_idx + 1] = (src_g as f32 * alpha + buffer[dest_idx + 1] as f32 * inv_alpha) as u8;
-                buffer[dest_idx + 2] = (src_b as f32 * alpha + buffer[dest_idx + 2] as f32 * inv_alpha) as u8;
-                buffer[dest_idx + 3] = (src_a as f32 + buffer[dest_idx + 3] as f32 * inv_alpha) as u8;
-            }
-        }
+            },
+        );
     }
 }
 
@@ -766,55 +718,43 @@ fn create_corner_rounded_rect_path(x: f32, y: f32, w: f32, h: f32, radii: Corner
     pb.finish()
 }
 
-/// Draw a glyph image onto a pixmap with alpha blending
-fn draw_glyph_to_pixmap(
-    pixmap: &mut PixmapMut,
-    glyph_data: &[u8],
-    glyph_width: u32,
-    glyph_height: u32,
-    dest_x: i32,
-    dest_y: i32,
-    color: CosmicColor,
+/// `a * b` where 255 stands for 1
+fn mul_255(a: u8, b: u8) -> u8 {
+    (u16::from(a) * u16::from(b) / 255) as u8
+}
+
+/// Blend a color onto a premultiplied pixel
+fn blend(pixel: &mut [u8; 4], [r, g, b]: [u8; 3], alpha: u8) {
+    if alpha == 0 {
+        return;
+    }
+    let (a, rest) = (u16::from(alpha), u16::from(255 - alpha));
+    for (out, color) in pixel.iter_mut().zip([r, g, b, 255]) {
+        *out = ((u16::from(color) * a + u16::from(*out) * rest) / 255) as u8;
+    }
+}
+
+/// Visit the visible part of a `(x, y, width, height)` box row by row: the window's
+/// pixels, the row and the first column, both counted from the box's corner
+fn for_each_row(
+    buffer: &mut [u8],
+    (window_width, window_height): (u32, u32),
+    (x, y, width, height): (i32, i32, u32, u32),
+    mut draw: impl FnMut(&mut [[u8; 4]], usize, usize),
 ) {
-    let pixmap_width = pixmap.width() as i32;
-    let pixmap_height = pixmap.height() as i32;
-    let data = pixmap.data_mut();
-
-    for gy in 0..glyph_height as i32 {
-        let py = dest_y + gy;
-        if py < 0 || py >= pixmap_height {
-            continue;
-        }
-
-        for gx in 0..glyph_width as i32 {
-            let px = dest_x + gx;
-            if px < 0 || px >= pixmap_width {
-                continue;
-            }
-
-            let glyph_idx = (gy as u32 * glyph_width + gx as u32) as usize;
-            if glyph_idx >= glyph_data.len() {
-                continue;
-            }
-
-            let alpha = glyph_data[glyph_idx];
-            if alpha == 0 {
-                continue;
-            }
-
-            let pixel_idx = ((py as u32 * pixmap_width as u32 + px as u32) * 4) as usize;
-            if pixel_idx + 3 >= data.len() {
-                continue;
-            }
-
-            // Alpha blend the glyph onto the pixmap
-            let src_a = (alpha as u32 * color.a() as u32) / 255;
-            let inv_a = 255 - src_a;
-
-            data[pixel_idx] = ((color.r() as u32 * src_a + data[pixel_idx] as u32 * inv_a) / 255) as u8;
-            data[pixel_idx + 1] = ((color.g() as u32 * src_a + data[pixel_idx + 1] as u32 * inv_a) / 255) as u8;
-            data[pixel_idx + 2] = ((color.b() as u32 * src_a + data[pixel_idx + 2] as u32 * inv_a) / 255) as u8;
-            data[pixel_idx + 3] = (src_a + (data[pixel_idx + 3] as u32 * inv_a) / 255) as u8;
-        }
+    let visible = |pos: i32, size: u32, limit: u32| {
+        let start = pos.clamp(0, limit as i32);
+        let end = (pos + size as i32).clamp(0, limit as i32);
+        (start as usize, end as usize)
+    };
+    let (left, right) = visible(x, width, window_width);
+    let (top, bottom) = visible(y, height, window_height);
+    if left >= right {
+        return;
+    }
+    let rows = buffer.as_chunks_mut().0.chunks_exact_mut(window_width as usize);
+    for (window_row, pixels) in rows.enumerate().take(bottom).skip(top) {
+        let row = (window_row as i32 - y) as usize;
+        draw(&mut pixels[left..right], row, (left as i32 - x) as usize);
     }
 }
