@@ -1,4 +1,4 @@
-//! Effects A/B, cooldown tracker and DOT tracker overlays
+//! Effects A/B/C, cooldown tracker and DOT tracker overlays
 
 use crate::Color;
 use crate::overlay::timers::default_overlay_border_color;
@@ -6,7 +6,7 @@ use crate::serde_defaults::{default_scaling_factor, default_true};
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Effects A/B Overlay Config (consolidated personal effects)
+// Effects A/B/C Overlay Config (consolidated personal effects)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Configuration for the Effects A, B and C overlays

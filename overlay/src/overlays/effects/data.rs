@@ -6,7 +6,7 @@ use crate::overlays::entity_label;
 
 /// A single effect entry for display
 #[derive(Debug, Clone)]
-pub struct EffectABEntry {
+pub struct EffectEntry {
     /// Effect ID for identification
     pub effect_id: u64,
     /// Ability ID for icon lookup
@@ -50,7 +50,7 @@ pub struct EffectABEntry {
     pub show_countdown: bool,
 }
 
-impl EffectABEntry {
+impl EffectEntry {
     /// Source/target annotation, if any flag is set and the name is known
     pub(super) fn entity_label(&self) -> Option<String> {
         entity_label(
@@ -89,6 +89,6 @@ impl EffectABEntry {
 
 /// Data sent from service to effects overlay
 #[derive(Debug, Clone, Default)]
-pub struct EffectsABData {
-    pub effects: Vec<EffectABEntry>,
+pub struct EffectsData {
+    pub effects: Vec<EffectEntry>,
 }

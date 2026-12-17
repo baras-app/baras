@@ -1,11 +1,11 @@
-//! Effect audio and Effects A/B, cooldown and DoT overlay data
+//! Effect audio and Effects A/B/C, cooldown and DoT overlay data
 
 use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::context::resolve;
 use baras_core::effects::EffectAudio;
 use baras_core::{ActiveEffect, DisplayTarget};
-use baras_overlay::{CooldownData, CooldownEntry, DotEntry, DotTarget, DotTrackerData, EffectABEntry, EffectsABData};
+use baras_overlay::{CooldownData, CooldownEntry, DotEntry, DotTarget, DotTrackerData, EffectEntry, EffectsData};
 use std::sync::Arc;
 
 /// Effect audio due on this poll (Live mode only), and whether more is pending
@@ -60,7 +60,7 @@ fn load_ab_icon(
     icon_cache.and_then(|cache| cache.get_icon(ability_id))
 }
 
-/// Convert an active effect to an Effects A/B display entry.
+/// Convert an active effect to an Effects A/B/C display entry.
 /// `pinned` (uptime) entries ignore the show_at_secs threshold and allow
 /// indefinite durations (rendered without a countdown).
 /// `def` supplies per-effect display flags (stack emphasis, single-stack).
@@ -70,7 +70,7 @@ fn active_to_ab_entry(
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
     pinned: bool,
     def: Option<&baras_core::EffectDefinition>,
-) -> Option<EffectABEntry> {
+) -> Option<EffectEntry> {
     if !pinned {
         let remaining_total = interp_time.and_then(|t| effect.remaining_secs(t)).unwrap_or(0.0);
         // Skip effects hidden by show_at_secs threshold
@@ -107,7 +107,7 @@ fn active_to_ab_entry(
         0
     };
 
-    Some(EffectABEntry {
+    Some(EffectEntry {
         effect_id: effect.game_effect_id,
         icon_ability_id: effect.icon_ability_id,
         name: effect.name.clone(),
@@ -146,13 +146,13 @@ pub(super) async fn clear_uptime_tracking(shared: &Arc<SharedState>) {
     }
 }
 
-/// Build Effects A/B overlay data: uptime entries pinned first (gray
+/// Build Effects A/B/C overlay data: uptime entries pinned first (gray
 /// placeholders while inactive), then regular active effects by apply time.
-pub(super) async fn build_effects_ab_data(
+pub(super) async fn build_effects_data(
     shared: &Arc<SharedState>,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
     target: DisplayTarget,
-) -> Option<EffectsABData> {
+) -> Option<EffectsData> {
     let session_guard = shared.session.read().await;
     let session = session_guard.as_ref()?;
     let session = session.read().await;
@@ -175,7 +175,7 @@ pub(super) async fn build_effects_ab_data(
     };
     effects.sort_by_key(|e| e.applied_at);
 
-    let mut entries: Vec<EffectABEntry> = Vec::with_capacity(uptime_defs.len() + effects.len());
+    let mut entries: Vec<EffectEntry> = Vec::with_capacity(uptime_defs.len() + effects.len());
 
     for def in &uptime_defs {
         let entry = effects
@@ -184,7 +184,7 @@ pub(super) async fn build_effects_ab_data(
             .and_then(|e| active_to_ab_entry(e, interp_time, icon_cache, true, Some(def)))
             .unwrap_or_else(|| {
                 let icon_id = tracker.uptime_placeholder_icon(def);
-                EffectABEntry {
+                EffectEntry {
                     effect_id: icon_id,
                     icon_ability_id: icon_id,
                     name: def.name.clone(),
@@ -220,7 +220,7 @@ pub(super) async fn build_effects_ab_data(
             }),
     );
 
-    Some(EffectsABData { effects: entries })
+    Some(EffectsData { effects: entries })
 }
 
 /// Build cooldowns overlay data from active effects

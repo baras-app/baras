@@ -17,7 +17,7 @@ mod challenges;
 mod combat_time;
 mod cooldowns;
 mod dot_tracker;
-mod effects_ab;
+mod effects;
 mod enemy_frames;
 mod metric;
 mod metric_samples;
@@ -40,7 +40,7 @@ pub use challenges::{ChallengeData, ChallengeEntry, ChallengeOverlay, PlayerCont
 pub use combat_time::{CombatTimeData, CombatTimeOverlay};
 pub use cooldowns::{CooldownData, CooldownEntry, CooldownOverlay};
 pub use dot_tracker::{DotEntry, DotTarget, DotTrackerData, DotTrackerOverlay};
-pub use effects_ab::{EffectABEntry, EffectsABData, EffectsABOverlay};
+pub use effects::{EffectEntry, EffectsData, EffectsOverlay};
 pub use enemy_frames::{EnemyFrame, EnemyFramesData, EnemyFramesOverlay};
 pub use metric::{MetricData, MetricEntry, MetricOverlay};
 pub use notes::{NotesData, NotesOverlay};
@@ -122,11 +122,11 @@ pub enum OverlayData {
     /// Alert text notifications
     Alerts(AlertsData),
     /// Effects A overlay (consolidated personal effects)
-    EffectsA(EffectsABData),
+    EffectsA(EffectsData),
     /// Effects B overlay (consolidated personal effects)
-    EffectsB(EffectsABData),
+    EffectsB(EffectsData),
     /// Effects C overlay (consolidated personal effects)
-    EffectsC(EffectsABData),
+    EffectsC(EffectsData),
     /// Ability cooldowns
     Cooldowns(CooldownData),
     /// Ability cooldowns (second tracker)

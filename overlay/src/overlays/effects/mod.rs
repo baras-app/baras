@@ -1,15 +1,15 @@
-//! Effects Overlay (A/B)
+//! Effects Overlay
 //!
 //! Consolidated overlay for displaying effect icons with countdowns.
 //! Supports both horizontal (row) and vertical (column) layouts.
-//! Used for Effects A and Effects B overlays.
+//! Used for the Effects A, B and C overlays.
 
 mod data;
 mod samples;
 
 use baras_types::{EffectsConfig, EffectsLayout};
 
-pub use data::{EffectABEntry, EffectsABData};
+pub use data::{EffectEntry, EffectsData};
 use samples::sample_effects;
 
 use super::samples::rows_that_fit;
@@ -28,10 +28,10 @@ const ICON_FONT_RATIO: f32 = BASE_FONT_SIZE / 32.0;
 const BASE_BAR_FONT_SIZE: f32 = 17.0;
 
 /// Effects overlay - displays effect icons in horizontal or vertical layout
-pub struct EffectsABOverlay {
+pub struct EffectsOverlay {
     frame: OverlayFrame,
     config: EffectsConfig,
-    data: EffectsABData,
+    data: EffectsData,
     /// Last rendered state for dirty checking: (effect_id, time_string, stacks, inactive, stack_priority, remaining_bits)
     last_rendered: Vec<(u64, String, u8, bool, bool, u32)>,
     /// Last rendered state for bar mode dirty checking: (effect_id, time_string, stacks, remaining_bits, inactive)
@@ -41,7 +41,7 @@ pub struct EffectsABOverlay {
     european_number_format: bool,
 }
 
-impl EffectsABOverlay {
+impl EffectsOverlay {
     /// Create a new effects overlay
     pub fn new(window_config: OverlayConfig, config: EffectsConfig, title: &str) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(window_config)?;
@@ -50,7 +50,7 @@ impl EffectsABOverlay {
         Ok(Self {
             frame,
             config,
-            data: EffectsABData::default(),
+            data: EffectsData::default(),
             last_rendered: Vec::new(),
             last_rendered_bar: Vec::new(),
             title: title.to_string(),
@@ -78,7 +78,7 @@ impl EffectsABOverlay {
     }
 
     /// Update the data and pre-cache any new icons
-    pub fn set_data(&mut self, data: EffectsABData) {
+    pub fn set_data(&mut self, data: EffectsData) {
         // Pre-cache icons at current display size
         let icon_size = self.bar_or_icon_size(matches!(self.config.layout(), EffectsLayout::Bar));
 
@@ -716,7 +716,7 @@ impl EffectsABOverlay {
     }
 
     /// Draw icon or colored square fallback; returns whether an icon was drawn
-    fn draw_icon(&mut self, effect: &EffectABEntry, x: f32, y: f32, icon_size: f32, icon_size_u32: u32) -> bool {
+    fn draw_icon(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32, icon_size_u32: u32) -> bool {
         let has_icon = if effect.show_icon {
             // On cache miss, scale (and desaturate if inactive) through the cache
             // rather than drawing the raw color RGBA — keeps inactive entries gray.
@@ -759,7 +759,7 @@ impl EffectsABOverlay {
     }
 
     /// Draw stack-priority mode (big stacks centered, timer in corner)
-    fn draw_stack_priority(&mut self, effect: &EffectABEntry, x: f32, y: f32, icon_size: f32, font_size: f32) {
+    fn draw_stack_priority(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32, font_size: f32) {
         let stack_text = format!("{}", effect.stacks);
         let stack_font_size = font_size * 1.9;
         let text_width = self.frame.measure_icon_text(&stack_text, stack_font_size);
@@ -796,7 +796,7 @@ impl EffectsABOverlay {
     }
 
     /// Draw normal mode (timer centered, stacks in corner)
-    fn draw_normal_mode(&mut self, effect: &EffectABEntry, x: f32, y: f32, icon_size: f32, font_size: f32) {
+    fn draw_normal_mode(&mut self, effect: &EffectEntry, x: f32, y: f32, icon_size: f32, font_size: f32) {
         if self.config.show_countdown && effect.show_countdown && effect.total_secs > 0.0 {
             let time_text = effect.format_time(self.european_number_format);
             let text_width = self.frame.measure_icon_text(&time_text, font_size);
@@ -852,7 +852,7 @@ fn below_icon_height(show_names: bool, has_labels: bool, font_size: f32) -> f32 
 // Overlay Trait Implementation
 // ─────────────────────────────────────────────────────────────────────────────
 
-impl Overlay for EffectsABOverlay {
+impl Overlay for EffectsOverlay {
     fn update_data(&mut self, data: OverlayData) -> bool {
         match data {
             OverlayData::EffectsA(effects_data)
@@ -885,7 +885,7 @@ impl Overlay for EffectsABOverlay {
     }
 
     fn render(&mut self) {
-        EffectsABOverlay::render(self);
+        EffectsOverlay::render(self);
     }
 
     fn frame(&self) -> &OverlayFrame {

@@ -79,10 +79,10 @@ pub use overlays::{
     DotTarget,
     DotTrackerData,
     DotTrackerOverlay,
-    // Effects A/B overlay (consolidated personal effects)
-    EffectABEntry,
-    EffectsABData,
-    EffectsABOverlay,
+    // Effects A/B/C overlays (consolidated personal effects)
+    EffectEntry,
+    EffectsData,
+    EffectsOverlay,
     EnemyFrame,
     EnemyFramesData,
     EnemyFramesOverlay,
