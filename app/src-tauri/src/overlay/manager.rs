@@ -9,6 +9,7 @@ use std::borrow::Cow;
 use std::time::Duration;
 
 use super::metrics::create_entries_for_type;
+use super::spawn::PendingOverlay;
 use super::spawn::{
     create_ability_cast_overlay, create_alerts_overlay, create_boss_health_overlay, create_boss_priority_overlay,
     create_challenges_overlay, create_combat_time_overlay, create_cooldowns_overlay, create_dot_tracker_overlay,
@@ -21,11 +22,8 @@ use super::{SharedOverlayState, get_appearance_for_type, resolved_appearance};
 use crate::service::{CombatData, ServiceHandle};
 use baras_types::{MetricType, OverlayType};
 
-/// Result of a spawn operation
-pub struct SpawnResult {
-    pub handle: OverlayHandle,
-    pub needs_monitor_save: bool,
-}
+/// A newly started overlay and its command channel
+type Started = (OverlayType, tokio::sync::mpsc::Sender<OverlayCommand>);
 
 /// Overlay lifecycle manager - handles spawn, shutdown, and updates
 pub struct OverlayManager;
@@ -35,13 +33,11 @@ impl OverlayManager {
     // Spawn Operations
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Spawn a single overlay of the given type.
-    /// Returns the handle and whether the position needs to be saved.
-    pub fn spawn(kind: OverlayType, settings: &OverlaySettings) -> Result<SpawnResult, String> {
+    /// Start the thread of a single overlay of the given type, without waiting for its window.
+    fn spawn(kind: OverlayType, settings: &OverlaySettings) -> PendingOverlay {
         let position = settings.get_position(kind.config_key());
-        let needs_monitor_save = position.monitor_id.is_none();
 
-        let handle = match kind {
+        let overlay = match kind {
             OverlayType::Metric(metric_type) => {
                 let appearance = get_appearance_for_type(settings, metric_type);
                 let m = settings.metric_options_for(&appearance.overrides);
@@ -57,78 +53,78 @@ impl OverlayManager {
                     m.dynamic_background,
                     m.show_background_bar,
                     m.gradient_intensity,
-                )?
+                )
             }
             OverlayType::Personal => {
                 let personal_config = settings.personal_overlay.clone();
-                create_personal_overlay(position, personal_config)?
+                create_personal_overlay(position, personal_config)
             }
             OverlayType::Raid => {
                 let raid_config = settings.raid_overlay.clone();
-                create_raid_overlay(position, raid_config)?
+                create_raid_overlay(position, raid_config)
             }
             OverlayType::BossHealth => {
                 let boss_config = settings.boss_health.clone();
-                create_boss_health_overlay(position, boss_config)?
+                create_boss_health_overlay(position, boss_config)
             }
             OverlayType::TimersA => {
                 let timer_config = settings.timers_a_overlay.clone();
-                create_timers_a_overlay(position, timer_config)?
+                create_timers_a_overlay(position, timer_config)
             }
             OverlayType::TimersB => {
                 let timer_config = settings.timers_b_overlay.clone();
-                create_timers_b_overlay(position, timer_config)?
+                create_timers_b_overlay(position, timer_config)
             }
             OverlayType::Challenges => {
                 let challenge_config = settings.challenge_overlay.clone();
-                create_challenges_overlay(position, challenge_config)?
+                create_challenges_overlay(position, challenge_config)
             }
             OverlayType::Alerts => {
                 let alerts_config = settings.alerts_overlay.clone();
-                create_alerts_overlay(position, alerts_config)?
+                create_alerts_overlay(position, alerts_config)
             }
             OverlayType::EffectsA => {
                 let buffs_config = settings.effects_a.clone();
-                create_effects_overlay(kind, "Effects A", position, buffs_config)?
+                create_effects_overlay(kind, "Effects A", position, buffs_config)
             }
             OverlayType::EffectsB => {
                 let debuffs_config = settings.effects_b.clone();
-                create_effects_overlay(kind, "Effects B", position, debuffs_config)?
+                create_effects_overlay(kind, "Effects B", position, debuffs_config)
             }
             OverlayType::EffectsC => {
                 let effects_config = settings.effects_c.clone();
-                create_effects_overlay(kind, "Effects C", position, effects_config)?
+                create_effects_overlay(kind, "Effects C", position, effects_config)
             }
             OverlayType::Cooldowns => {
                 let cooldowns_config = settings.cooldown_tracker.clone();
-                create_cooldowns_overlay(kind, position, cooldowns_config)?
+                create_cooldowns_overlay(kind, position, cooldowns_config)
             }
             OverlayType::CooldownsB => {
                 let cooldowns_config = settings.cooldown_tracker_b.clone();
-                create_cooldowns_overlay(kind, position, cooldowns_config)?
+                create_cooldowns_overlay(kind, position, cooldowns_config)
             }
             OverlayType::DotTracker => {
                 let dot_config = settings.dot_tracker.clone();
-                create_dot_tracker_overlay(position, dot_config)?
+                create_dot_tracker_overlay(position, dot_config)
             }
             OverlayType::Notes => {
                 let notes_config = settings.notes_overlay.clone();
-                create_notes_overlay(position, notes_config)?
+                create_notes_overlay(position, notes_config)
             }
             OverlayType::CombatTime => {
                 let ct_config = settings.combat_time.clone();
-                create_combat_time_overlay(position, ct_config)?
+                create_combat_time_overlay(position, ct_config)
             }
-            OverlayType::AbilityCast => create_ability_cast_overlay(position, settings.ability_cast.clone())?,
-            OverlayType::PvpScorecard => create_pvp_scorecard_overlay(position, &settings.pvp_scorecard)?,
-            OverlayType::BossPriority => create_boss_priority_overlay(position, settings.boss_priority.clone())?,
+            OverlayType::AbilityCast => create_ability_cast_overlay(position, settings.ability_cast.clone()),
+            OverlayType::PvpScorecard => create_pvp_scorecard_overlay(position, &settings.pvp_scorecard),
+            OverlayType::BossPriority => create_boss_priority_overlay(position, settings.boss_priority.clone()),
             OverlayType::OperationTimer => {
                 let ot_config = settings.operation_timer.clone();
-                create_operation_timer_overlay(position, ot_config)?
+                create_operation_timer_overlay(position, ot_config)
             }
             OverlayType::EnemyFrames => {
                 let ef_config = settings.enemy_frames.clone();
-                create_enemy_frames_overlay(position, ef_config, settings.class_colors.clone())?
+                create_enemy_frames_overlay(position, ef_config, settings.class_colors.clone())
             }
         };
 
@@ -136,13 +132,46 @@ impl OverlayManager {
         // Buffered into the command channel; processed once the loop starts.
         // The overlay thread holds its first frame for the first of these.
         for cmd in Self::frame_commands(kind, settings) {
-            let _ = handle.tx.try_send(cmd);
+            let _ = overlay.handle.tx.try_send(cmd);
         }
 
-        Ok(SpawnResult {
-            handle,
-            needs_monitor_save,
-        })
+        overlay
+    }
+
+    /// Start every listed overlay that is not running yet, all at once: the threads are
+    /// started first and their windows collected after. A window that fails to open is
+    /// logged and left out.
+    ///
+    /// Checked, spawned and inserted under one lock, so a second toggle or an auto-hide waits
+    /// for the whole batch: no overlay is spawned twice or left behind by a hide.
+    fn start_overlays(
+        kinds: impl IntoIterator<Item = OverlayType>,
+        state: &SharedOverlayState,
+        service: &ServiceHandle,
+        settings: &OverlaySettings,
+    ) -> Result<Vec<Started>, String> {
+        let mut s = state.lock().map_err(|e| e.to_string())?;
+        let mut pending: Vec<PendingOverlay> = Vec::new();
+        for kind in kinds {
+            if !s.is_running(kind) && pending.iter().all(|p| p.handle.kind != kind) {
+                pending.push(Self::spawn(kind, settings));
+            }
+        }
+
+        let mut started = Vec::with_capacity(pending.len());
+        for overlay in pending {
+            let kind = overlay.handle.kind;
+            match overlay.wait() {
+                Ok(handle) => {
+                    started.push((kind, handle.tx.clone()));
+                    s.insert(handle);
+                    // Lets the service compute this overlay's data
+                    service.set_overlay_active(kind.config_key(), true);
+                }
+                Err(error) => tracing::error!(overlay = kind.config_key(), %error, "overlay failed to open"),
+            }
+        }
+        Ok(started)
     }
 
     /// Shut down overlays at the same time.
@@ -462,67 +491,86 @@ impl OverlayManager {
             return Ok(true);
         }
 
-        Self::spawn_and_prime(kind, state, service, &config).await?;
+        Self::show_and_save(vec![kind], state, service, &config).await?;
         Self::check_offscreen(state).await;
         service.emit_overlay_status_changed();
         Ok(true)
     }
 
-    /// Spawn an overlay (unless already running) and send it everything it needs
-    /// to render immediately: config, move mode, cached combat data, notes.
-    async fn spawn_and_prime(
-        kind: OverlayType,
+    /// Start the listed overlays that are not running yet, together, and send each what it
+    /// needs to render: config, move mode, cached combat data, notes. Returns the ones started.
+    async fn show_overlays(
+        kinds: Vec<OverlayType>,
+        state: &SharedOverlayState,
+        service: &ServiceHandle,
+        config: &baras_core::context::AppConfig,
+    ) -> Result<Vec<Started>, String> {
+        let settings = Self::spawn_settings(state, &config.overlay_settings);
+        let started = Self::start_overlays(kinds, state, service, &settings)?;
+        let move_mode = state.lock().map_err(|e| e.to_string())?.move_mode;
+
+        for (kind, tx) in &started {
+            // Current settings the constructor does not take (e.g., european_number_format)
+            let config_update = Self::create_config_update(*kind, &settings, config.european_number_format);
+            let _ = tx.send(OverlayCommand::UpdateConfig(config_update)).await;
+            Self::sync_move_mode(tx, move_mode).await;
+        }
+        if move_mode {
+            for (kind, _) in &started {
+                Self::record_placement(state, Some(*kind)).await;
+            }
+        }
+        Self::send_cached_data(&started, service).await;
+
+        Ok(started)
+    }
+
+    /// `show_overlays`, then save the position of any overlay that has no monitor saved yet
+    async fn show_and_save(
+        kinds: Vec<OverlayType>,
         state: &SharedOverlayState,
         service: &ServiceHandle,
         config: &baras_core::context::AppConfig,
     ) -> Result<(), String> {
-        let settings = Self::spawn_settings(state, &config.overlay_settings);
-        // Check if already running, spawn, and insert - all under lock to prevent race conditions
-        // from rapid toggle clicks spawning duplicate overlays
-        let (tx, needs_monitor_save, current_move_mode) = {
-            let mut s = state.lock().map_err(|e| e.to_string())?;
-            if s.is_running(kind) {
-                return Ok(());
-            }
-            // Spawn while holding lock (spawn is synchronous, so this is safe)
-            let result = Self::spawn(kind, &settings)?;
-            let tx = result.handle.tx.clone();
-            let needs_monitor_save = result.needs_monitor_save;
-            let mode = s.move_mode;
-            s.insert(result.handle);
-            (tx, needs_monitor_save, mode)
-        };
-
-        // Send config update so overlay gets current settings (e.g., european_number_format)
-        let config_update = Self::create_config_update(kind, &settings, config.european_number_format);
-        let _ = tx.send(OverlayCommand::UpdateConfig(config_update)).await;
-
-        // Sync move mode
-        Self::sync_move_mode(&tx, current_move_mode).await;
-        Self::record_placement(state, Some(kind)).await;
-
-        // Send initial data from cache if available (regardless of tailing state)
-        let combat_data = service.current_combat_data().await;
-        Self::send_initial_data(kind, &tx, combat_data.as_ref()).await;
-
-        // For Notes overlay, send current notes immediately
-        if matches!(kind, OverlayType::Notes)
-            && let Some(notes_data) = service.get_current_notes().await
-        {
-            let _ = tx
-                .send(OverlayCommand::UpdateData(OverlayData::Notes(notes_data)))
-                .await;
-        }
-
-        // Save position if needed
-        if needs_monitor_save {
-            Self::save_positions_delayed(vec![(kind.config_key().to_string(), tx)], service).await;
-        }
-
-        // Update overlay status flag for effects loop optimization
-        service.set_overlay_active(kind.config_key(), true);
-
+        let unsaved = Self::show_overlays(kinds, state, service, config)
+            .await?
+            .into_iter()
+            .filter(|(kind, _)| {
+                let position = config.overlay_settings.get_position(kind.config_key());
+                position.monitor_id.is_none()
+            })
+            .map(|(kind, tx)| (kind.config_key().to_string(), tx))
+            .collect();
+        Self::save_positions_delayed(unsaved, service).await;
         Ok(())
+    }
+
+    /// Send newly started overlays the data already known (regardless of tailing state),
+    /// so they don't appear empty
+    async fn send_cached_data(started: &[Started], service: &ServiceHandle) {
+        if started.is_empty() {
+            return;
+        }
+        let combat_data = service.current_combat_data().await;
+        for (kind, tx) in started {
+            Self::send_initial_data(*kind, tx, combat_data.as_ref()).await;
+
+            if matches!(kind, OverlayType::Notes)
+                && let Some(notes_data) = service.get_current_notes().await
+            {
+                let _ = tx
+                    .send(OverlayCommand::UpdateData(OverlayData::Notes(notes_data)))
+                    .await;
+            }
+        }
+    }
+
+    /// The overlays enabled in the settings
+    fn enabled_kinds(settings: &OverlaySettings) -> Vec<OverlayType> {
+        let keys = settings.enabled_types();
+        keys.iter()
+            .filter_map(|key| OverlayType::from_config_key(key))
+            .collect()
     }
 
     /// Forget an overlay's saved position so it returns to its default spot.
@@ -541,7 +589,7 @@ impl OverlayManager {
         };
         let Some(handle) = handle else { return Ok(()) };
         Self::shutdown_all(vec![handle]).await;
-        Self::spawn_and_prime(kind, state, service, &config).await
+        Self::show_and_save(vec![kind], state, service, &config).await
     }
 
     /// Hide a single overlay (disable + shutdown if running).
@@ -601,76 +649,14 @@ impl OverlayManager {
             return Ok(vec![]);
         }
 
-        let enabled_keys = config.overlay_settings.enabled_types();
-        let settings = Self::spawn_settings(state, &config.overlay_settings);
-
-        // Get combat data once for all overlays (always try, regardless of tailing state)
-        let combat_data = service.current_combat_data().await;
-
-        let mut shown_metric_types = Vec::new();
-        let mut needs_monitor_save = Vec::new();
-
-        for key in &enabled_keys {
-            let Some(kind) = OverlayType::from_config_key(key) else {
-                continue;
-            };
-
-            // Check if running, spawn, and insert - all under lock to prevent race conditions
-            let spawn_result = {
-                let mut s = state.lock().map_err(|e| e.to_string())?;
-                if s.is_running(kind) {
-                    if let OverlayType::Metric(mt) = kind {
-                        shown_metric_types.push(mt);
-                    }
-                    continue;
-                }
-                // Spawn while holding lock (spawn is synchronous, so this is safe)
-                let Ok(result) = Self::spawn(kind, &settings) else {
-                    continue;
-                };
-                let tx = result.handle.tx.clone();
-                let save_monitor = result.needs_monitor_save;
-                s.insert(result.handle);
-                (tx, save_monitor)
-            };
-
-            // Send config update so overlay gets current settings (e.g., european_number_format)
-            let config_update = Self::create_config_update(kind, &settings, config.european_number_format);
-            let _ = spawn_result.0.send(OverlayCommand::UpdateConfig(config_update)).await;
-
-            // Send initial data
-            Self::send_initial_data(kind, &spawn_result.0, combat_data.as_ref()).await;
-
-            // For Notes overlay, send current notes immediately
-            if matches!(kind, OverlayType::Notes)
-                && let Some(notes_data) = service.get_current_notes().await
-            {
-                let _ = spawn_result
-                    .0
-                    .send(OverlayCommand::UpdateData(OverlayData::Notes(notes_data)))
-                    .await;
-            }
-
-            // Track for position saving
-            if spawn_result.1 {
-                needs_monitor_save.push((key.clone(), spawn_result.0));
-            }
-
-            // Update overlay status flag for effects loop optimization
-            service.set_overlay_active(key, true);
-
-            if let OverlayType::Metric(mt) = kind {
-                shown_metric_types.push(mt);
-            }
-        }
-
-        // Save positions for overlays that needed monitor IDs
-        Self::save_positions_delayed(needs_monitor_save, service).await;
+        let enabled = Self::enabled_kinds(&config.overlay_settings);
+        Self::show_and_save(enabled, state, service, &config).await?;
         Self::check_offscreen(state).await;
 
         // Notify frontend to update UI buttons
         service.emit_overlay_status_changed();
 
+        let shown_metric_types = state.lock().map_err(|e| e.to_string())?.running_metric_types();
         Ok(shown_metric_types)
     }
 
@@ -736,50 +722,8 @@ impl OverlayManager {
             return Ok(());
         }
 
-        let enabled_keys = config.overlay_settings.enabled_types();
-        let settings = Self::spawn_settings(state, &config.overlay_settings);
-
-        // Get combat data once for all overlays (always try, regardless of tailing state)
-        let combat_data = service.current_combat_data().await;
-
-        for key in &enabled_keys {
-            let Some(kind) = OverlayType::from_config_key(key) else {
-                continue;
-            };
-
-            // Check if running, spawn, and insert
-            let spawn_result = {
-                let mut s = state.lock().map_err(|e| e.to_string())?;
-                if s.is_running(kind) {
-                    continue;
-                }
-                let Ok(result) = Self::spawn(kind, &settings) else {
-                    continue;
-                };
-                let tx = result.handle.tx.clone();
-                s.insert(result.handle);
-                tx
-            };
-
-            // Send config update so overlay gets current settings (e.g., european_number_format)
-            let config_update = Self::create_config_update(kind, &settings, config.european_number_format);
-            let _ = spawn_result.send(OverlayCommand::UpdateConfig(config_update)).await;
-
-            // Send initial data
-            Self::send_initial_data(kind, &spawn_result, combat_data.as_ref()).await;
-
-            // For Notes overlay, send current notes immediately
-            if matches!(kind, OverlayType::Notes)
-                && let Some(notes_data) = service.get_current_notes().await
-            {
-                let _ = spawn_result
-                    .send(OverlayCommand::UpdateData(OverlayData::Notes(notes_data)))
-                    .await;
-            }
-
-            // Update overlay status flag
-            service.set_overlay_active(key, true);
-        }
+        let enabled = Self::enabled_kinds(&config.overlay_settings);
+        Self::show_overlays(enabled, state, service, &config).await?;
 
         Ok(())
     }
@@ -938,46 +882,26 @@ impl OverlayManager {
         let settings = &config.overlay_settings;
         let globally_visible = config.overlay_behavior.overlays_visible;
 
-        // Handle each overlay type, collecting the ones to close and the newly spawned for initial data
+        // Take the overlays that are now disabled and start the ones that are now enabled
+        let can_show = globally_visible && !service.shared.auto_hide.is_auto_hidden();
         let mut disabled = Vec::new();
-        let mut newly_spawned: Vec<(OverlayType, tokio::sync::mpsc::Sender<OverlayCommand>)> = Vec::new();
+        let mut to_start = Vec::new();
 
         for overlay_type in OverlayType::all() {
             let key = overlay_type.config_key();
-            let enabled = settings.enabled.get(key).copied().unwrap_or(false);
-
-            if !enabled {
-                // Remove under lock so no concurrent spawner can observe it as running
+            if settings.enabled.get(key).copied().unwrap_or(false) {
+                to_start.push(overlay_type);
+            } else if let Some(h) = state.lock().map_err(|e| e.to_string())?.remove(overlay_type) {
+                // Removed under lock so no concurrent spawner can observe it as running
                 // after we've taken the handle.
-                if let Some(h) = state.lock().map_err(|e| e.to_string())?.remove(overlay_type) {
-                    disabled.push(h);
-                    service.set_overlay_active(key, false);
-                }
-            } else if globally_visible && !service.shared.auto_hide.is_auto_hidden() {
-                // Spawn under lock if not already running — the is_running check and the
-                // insert must be a single atomic lock scope to prevent a concurrent
-                // temporary_show_all from also spawning the same overlay type, which
-                // would create a duplicate ghost window on screen.
-                // spawn() is synchronous so it is safe to call while holding the lock.
-                let tx = {
-                    let mut s = state.lock().map_err(|e| e.to_string())?;
-                    if s.is_running(overlay_type) {
-                        // Already running — nothing to do (temporary_show_all beat us here)
-                        continue;
-                    }
-                    match Self::spawn(overlay_type, settings) {
-                        Ok(result) => {
-                            let tx = result.handle.tx.clone();
-                            s.insert(result.handle);
-                            tx
-                        }
-                        Err(_) => continue,
-                    }
-                };
-                newly_spawned.push((overlay_type, tx));
-                service.set_overlay_active(key, true);
+                disabled.push(h);
+                service.set_overlay_active(key, false);
             }
         }
+        if !can_show {
+            to_start.clear();
+        }
+        let newly_spawned = Self::start_overlays(to_start, state, service, settings)?;
 
         Self::shutdown_all(disabled).await;
 
@@ -1016,21 +940,7 @@ impl OverlayManager {
             }
         }
 
-        // Send initial data to newly spawned overlays so they don't appear empty
-        if !newly_spawned.is_empty() {
-            let combat_data = service.current_combat_data().await;
-            for (kind, tx) in newly_spawned {
-                Self::send_initial_data(kind, &tx, combat_data.as_ref()).await;
-
-                if matches!(kind, OverlayType::Notes)
-                    && let Some(notes_data) = service.get_current_notes().await
-                {
-                    let _ = tx
-                        .send(OverlayCommand::UpdateData(OverlayData::Notes(notes_data)))
-                        .await;
-                }
-            }
-        }
+        Self::send_cached_data(&newly_spawned, service).await;
         // After initial data: a new raid starts empty, a grid change empties re-grown slots
         if raid_running {
             service.refresh_raid_frames().await;
