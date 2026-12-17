@@ -210,7 +210,7 @@ impl Cell {
         let mut x_cursor = x;
         if let Some(icon) = enemy.discipline_icon.as_deref().and_then(get_discipline_icon) {
             let size = self.name_height - 2.0;
-            frame.draw_image(&icon.rgba, icon.width, icon.height, x_cursor, y + 1.0, size, size);
+            frame.draw_class_icon(icon, x_cursor, y + 1.0, size);
             x_cursor += size + self.inset * 0.7;
         }
         let color = if enemy.is_dead {

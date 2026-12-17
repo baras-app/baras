@@ -109,7 +109,7 @@ impl PlayerBars {
             None => get_white_class_icon(name),
         });
         if let Some(icon) = icon {
-            frame.draw_image_with_shadow(icon, x + inset, y + inset, icon_size, icon_size);
+            frame.draw_class_icon(icon, x + inset, y + inset, icon_size);
         } else if has_column {
             // Keeps the column from reading as a hole
             draw_icon_placeholder(frame, x, y, icon_size, icon_size, radius, player.color);

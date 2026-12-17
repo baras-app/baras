@@ -170,7 +170,7 @@ impl ActivePreview {
                     .with_duration(Duration::from_secs_f32(self.total_secs))
                     .with_expiry(Instant::now() + Duration::from_secs_f32(remaining_secs));
                 if let Some(icon) = &self.icon {
-                    effect = effect.with_icon(icon.clone());
+                    effect = effect.with_icon(self.icon_ability_id, icon.clone());
                 }
                 let own = d.frames.iter().position(|f| f.is_self).unwrap_or(0);
                 match d.frames.get_mut(own) {
