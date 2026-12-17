@@ -4,16 +4,38 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::{Slider, ToastSeverity, use_toast};
+use crate::types::OverlayType;
 
 use super::draft::SettingsDraft;
 use super::frame_style::FrameStyleSection;
 use super::metrics_global::MetricsGlobalSection;
 
 #[component]
-pub fn GlobalTab(draft: SettingsDraft) -> Element {
+pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType>) -> Element {
+    let s = draft.current();
+    let overridden: Vec<OverlayType> = OverlayType::all()
+        .filter(|kind| s.frame_overrides.get(kind.config_key()).is_some_and(|o| !o.is_empty()))
+        .collect();
+
     rsx! {
         h4 { class: "overlay-options-title", "Overlay Defaults" }
-        p { class: "hint", "Every overlay uses these unless changed on its own tab." }
+        p { class: "hint", "Applies to all overlays. Override any of it on an overlay's own tab." }
+        if !overridden.is_empty() {
+            p { class: "hint",
+                "Overridden on: "
+                for (i, kind) in overridden.into_iter().enumerate() {
+                    if i > 0 { ", " }
+                    button { class: "link-btn", onclick: move |_| on_open_overlay.call(kind), "{kind.label()}" }
+                }
+                ". "
+                button {
+                    class: "link-btn",
+                    title: "Remove every overlay's own style so all of them follow Global again",
+                    onclick: move |_| draft.edit(|s| s.frame_overrides.clear()),
+                    "Clear Overrides"
+                }
+            }
+        }
         FrameStyleSection { draft }
         MetricsGlobalSection { draft }
     }

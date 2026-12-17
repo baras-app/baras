@@ -50,7 +50,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
     rsx! {
         div { class: "settings-section",
             h4 { "Metric Overlays" }
-            p { class: "hint", "Shared by the metric overlays (DPS, HPS, ...) and Challenges. Class colors cannot be overridden." }
+            p { class: "hint", "Options shared by all metric overlays and Challenges." }
             Section { group: Group::Background,
                 DynamicBackground { checked: s.metric_dynamic_background, on_change: move |v| draft.edit(|s| s.metric_dynamic_background = v) }
                 Check { label: "Show Background Bar", checked: s.metric_show_background_bar, on_change: move |v| draft.edit(|s| s.metric_show_background_bar = v) }
@@ -73,6 +73,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
                 }
                 details { class: "collapsible",
                     summary { class: "collapsible-summary", "Class Colors" }
+                    p { class: "hint", "The same for every overlay; no per-overlay override." }
                     for (label, field) in CLASS_COLORS {
                         ColorRow {
                             label,
