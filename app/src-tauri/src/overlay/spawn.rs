@@ -603,7 +603,10 @@ fn start<O: Overlay>(
 /// arm moves the settings its constructor takes into a closure.
 pub fn spawn_overlay(kind: OverlayType, settings: &OverlaySettings) -> PendingOverlay {
     let window = window_config(kind, &settings.get_position(kind.config_key()));
-    let title = kind.label();
+    let title = match kind {
+        OverlayType::Metric(metric) => metric.title(),
+        _ => kind.label(),
+    };
 
     match kind {
         OverlayType::Metric(metric_type) => {
