@@ -74,6 +74,11 @@ impl Layout {
         }
     }
 
+    /// Icons sit inside the row, 2px from its edge
+    fn icon_size(&self) -> f32 {
+        (self.row_height - 4.0 * self.scale).round().max(1.0)
+    }
+
     /// A group of several rows has room for its outline
     fn group_height(&self, rows: usize) -> f32 {
         let padding = if rows > 1 { self.group_padding * 2.0 } else { 0.0 };
@@ -292,21 +297,21 @@ fn draw_row(
     if row.ready_in.is_none_or(|secs| secs > 0.0) {
         fill_color[3] = COOLING_DOWN_ALPHA;
     }
-    ProgressBar::new("", progress)
-        .with_fill_color(color_from_rgba(fill_color))
-        .with_gradient(config.bar_gradient)
+    let label_offset = match row.ability.icon {
+        Some(_) => layout.icon_size() + 2.0 * scale,
+        None => 0.0,
+    };
+    let fill_color = color_from_rgba(fill_color);
+    ProgressBar::for_list(frame, &row.ability.name, progress, fill_color, config.bar_gradient)
+        .with_text_color(text_color)
+        .with_right_text(status)
+        .with_label_offset(label_offset)
         .render(frame, x, y, width, row_height, font_size, radius);
     if is_next {
         let highlight = color_from_rgba(config.highlight_color);
         frame.stroke_rounded_rect(x, y, width, row_height, radius, 2.0 * scale, highlight);
     }
-
-    let middle = y + row_height / 2.0;
-    let name_x = draw_icon(frame, &row.ability, x, y, layout) + 2.0 * scale;
-    TextLine::on_bar(&row.ability.name, font_size, text_color).draw_middle(frame, name_x, middle);
-    TextLine::on_bar(&status, font_size, text_color)
-        .with_align(Align::Right)
-        .draw_middle(frame, x + width - 4.0 * scale, middle);
+    draw_icon(frame, &row.ability, x, y, layout);
 }
 
 /// Draws the ability's icon inside a row at (x, y), returning the x after it
@@ -316,7 +321,7 @@ fn draw_icon(frame: &mut OverlayFrame, ability: &BossPriorityAbility, x: f32, y:
     if icon.is_none() {
         return x + inset;
     }
-    let size = (layout.row_height - inset * 2.0).round().max(1.0);
+    let size = layout.icon_size();
     IconTile::plain(icon).render(frame, x + inset, y + inset, size);
     x + size + inset * 2.0
 }
