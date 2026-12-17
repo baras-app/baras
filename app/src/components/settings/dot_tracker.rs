@@ -19,14 +19,20 @@ pub fn DotTrackerTab(draft: SettingsDraft, actions: Element) -> Element {
         div { class: "settings-section",
             Section { group: Group::Background,
                 DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
-                if cfg.layout_bar {
-                    Check { label: "Gradient Bars", checked: cfg.bar_gradient, on_change: set(|c, v| c.bar_gradient = v) }
-                    BorderRows {
-                        show: cfg.show_border,
-                        color: cfg.border_color,
-                        on_show: set(|c, v| c.show_border = v),
-                        on_color: move |v| draft.edit(|s| s.dot_tracker.border_color = v),
-                    }
+                Check {
+                    label: "Gradient Bars",
+                    note: "(bar layout)",
+                    checked: cfg.bar_gradient,
+                    disabled: !cfg.layout_bar,
+                    on_change: set(|c, v| c.bar_gradient = v),
+                }
+                BorderRows {
+                    show: cfg.show_border,
+                    color: cfg.border_color,
+                    note: "(bar layout)",
+                    disabled: !cfg.layout_bar,
+                    on_show: set(|c, v| c.show_border = v),
+                    on_color: move |v| draft.edit(|s| s.dot_tracker.border_color = v),
                 }
             }
             Section { group: Group::Layout,
@@ -52,14 +58,22 @@ pub fn DotTrackerTab(draft: SettingsDraft, actions: Element) -> Element {
                     on_change: move |v: String| draft.edit(|s| s.dot_tracker.layout_bar = v == "bars"),
                 }
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
-                if !cfg.layout_bar {
-                    Check { label: "Right-Align Icons", checked: cfg.right_align_icons, on_change: set(|c, v| c.right_align_icons = v) }
+                Check {
+                    label: "Right-Align Icons",
+                    note: "(icon layout)",
+                    checked: cfg.right_align_icons,
+                    disabled: cfg.layout_bar,
+                    on_change: set(|c, v| c.right_align_icons = v),
                 }
             }
             Section { group: Group::Content,
                 Check { label: "Show Header", checked: cfg.show_header, on_change: set(|c, v| c.show_header = v) }
-                if cfg.layout_bar {
-                    Check { label: "Show Effect Names", checked: cfg.show_effect_names, on_change: set(|c, v| c.show_effect_names = v) }
+                Check {
+                    label: "Show Effect Names",
+                    note: "(bar layout)",
+                    checked: cfg.show_effect_names,
+                    disabled: !cfg.layout_bar,
+                    on_change: set(|c, v| c.show_effect_names = v),
                 }
                 Check { label: "Show Countdown", checked: cfg.show_countdown, on_change: set(|c, v| c.show_countdown = v) }
             }
