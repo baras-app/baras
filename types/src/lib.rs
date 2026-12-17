@@ -9,6 +9,7 @@ pub mod frame_style;
 pub mod history;
 pub mod metric_template;
 pub mod preview;
+pub mod serde_defaults;
 
 mod appearance;
 mod audio;
@@ -18,7 +19,6 @@ mod dsl;
 mod overlay;
 mod query;
 mod role;
-mod serde_defaults;
 mod timer_display;
 mod tips;
 mod ui_state;

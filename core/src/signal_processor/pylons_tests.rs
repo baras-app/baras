@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use crate::combat_log::LogParser;
-use crate::dsl::load_bosses_from_file;
+use crate::dsl::{LoadedBoss, load_bosses_from_file};
 use crate::state::SessionCache;
 
 use super::{EventProcessor, GameSignal};
@@ -19,7 +19,7 @@ fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
     let parser = LogParser::new(chrono::Local::now().naive_local());
     let mut processor = EventProcessor::new();
     let mut cache = SessionCache::default();
-    cache.load_boss_definitions(defs, false);
+    cache.load_boss_definitions(defs.into_iter().map(LoadedBoss::new).collect(), false);
 
     let mut outcomes = Vec::new();
     for (n, line) in content.lines().enumerate() {

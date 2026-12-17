@@ -1,6 +1,6 @@
 //! Effect/ability selectors and refresh abilities
 
-use crate::serde_defaults::is_false_ref;
+use crate::serde_defaults::is_false;
 use serde::{Deserialize, Serialize};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -134,7 +134,7 @@ pub enum RefreshAbility {
         trigger: RefreshTrigger,
         /// For the `Damage` trigger: ignore immune/resist damage events
         /// (they do not refresh the effect). No effect for other triggers.
-        #[serde(default, skip_serializing_if = "is_false_ref")]
+        #[serde(default, skip_serializing_if = "is_false")]
         ignore_immune_resist: bool,
         /// For the `Activation` trigger: wait for the first damage event from
         /// this ability (after the cast) before refreshing, instead of

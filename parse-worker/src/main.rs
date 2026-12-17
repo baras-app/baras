@@ -835,12 +835,12 @@ fn process_and_write_encounters(
                                 if relevant_ids.is_empty() {
                                     // No phase-relevant timers — strip all timers
                                     let mut filtered = boss.clone();
-                                    filtered.timers.clear();
+                                    filtered.def.timers.clear();
                                     filtered
                                 } else {
                                     let total = boss.timers.len();
                                     let mut filtered = boss.clone();
-                                    filtered.timers.retain(|t| relevant_ids.contains(&t.id));
+                                    filtered.def.timers.retain(|t| relevant_ids.contains(&t.id));
                                     tracing::debug!(
                                         boss_id = %boss.id,
                                         total_timers = total,

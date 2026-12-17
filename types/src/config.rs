@@ -134,7 +134,7 @@ pub struct AppConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archive_move_from: Option<String>,
     /// The OneDrive note under the log folder setting was dismissed
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false_ref")]
+    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub onedrive_note_dismissed: bool,
     #[serde(default)]
     pub tips: crate::TipState,

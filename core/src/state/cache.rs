@@ -2,7 +2,7 @@ use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
-use crate::dsl::{BossEncounterDefinition, OperationTimerStart, TrashCombatEnd};
+use crate::dsl::{LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::entity_info::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
 use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry, ProcessingMode};
@@ -35,7 +35,7 @@ pub struct SessionCache {
     pub encounter_history: EncounterHistory,
 
     // Boss encounter definitions (area-scoped, copied into each encounter)
-    boss_definitions: Arc<Vec<BossEncounterDefinition>>,
+    boss_definitions: Arc<Vec<LoadedBoss>>,
 
     /// Region-based operation timer start for `current_area` (`None` for
     /// areas without one). `area_id` guards against stale definitions
@@ -514,7 +514,7 @@ impl SessionCache {
     // --- Boss Encounter Management ---
 
     /// Get the boss definitions (area-scoped)
-    pub fn boss_definitions(&self) -> &[BossEncounterDefinition] {
+    pub fn boss_definitions(&self) -> &[LoadedBoss] {
         &self.boss_definitions
     }
 
@@ -636,7 +636,7 @@ impl SessionCache {
     /// another area) while ensuring area transitions between two defined areas (e.g.,
     /// Dread Fortress → Scum and Villainy) correctly update the pre-combat encounter
     /// with fresh definitions.
-    pub fn load_boss_definitions(&mut self, definitions: Vec<BossEncounterDefinition>, force: bool) {
+    pub fn load_boss_definitions(&mut self, definitions: Vec<LoadedBoss>, force: bool) {
         // Register HP overlay entities for name lookup, and every entity's boss flag
         for def in &definitions {
             for entity in &def.entities {
@@ -705,7 +705,7 @@ impl SessionCache {
     }
 
     /// Get the currently active boss encounter definition (if any).
-    pub fn active_boss_definition(&self) -> Option<&BossEncounterDefinition> {
+    pub fn active_boss_definition(&self) -> Option<&LoadedBoss> {
         self.current_encounter()?.active_boss_definition()
     }
 

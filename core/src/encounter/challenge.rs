@@ -10,6 +10,7 @@ use crate::EntityFilter;
 use crate::dsl::{
     ChallengeCondition, ChallengeContext, ChallengeDefinition, ChallengeMetric, EntityDefinition, EntityInfo,
 };
+use crate::dsl::{ChallengeConditionExt, ChallengeDefinitionExt};
 use crate::game_data::Difficulty;
 
 use super::ChallengeOccurrence;

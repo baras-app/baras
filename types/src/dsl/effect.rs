@@ -1,6 +1,6 @@
 //! Effect modifiers, alerts, entity matching, stacks and mitigation
 
-use crate::serde_defaults::{is_false_ref, is_zero_f32_ref};
+use crate::serde_defaults::{is_false, is_zero_f32};
 use crate::{EffectSelector, EntityFilter, Trigger};
 use serde::{Deserialize, Serialize};
 
@@ -33,15 +33,15 @@ pub struct EffectModifier {
     pub trigger: Trigger,
 
     /// Duration adjustment in seconds (positive = extend, negative = reduce)
-    #[serde(default, skip_serializing_if = "is_zero_f32_ref")]
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
     pub adjust_duration_secs: f32,
 
     /// Only activate on critical hits (applies to DamageTaken/HealingTaken triggers)
-    #[serde(default, skip_serializing_if = "is_false_ref")]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub requires_crit: bool,
 
     /// Reset remaining duration to the effect's base duration_secs on each proc
-    #[serde(default, skip_serializing_if = "is_false_ref")]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub refill_duration: bool,
 
     /// Internal cooldown — minimum seconds between activations
@@ -50,11 +50,11 @@ pub struct EffectModifier {
 
     /// Treat the effect's initial application as an ICD proc, so the modifier
     /// cannot fire until `icd_secs` have elapsed since `applied_at`
-    #[serde(default, skip_serializing_if = "is_false_ref")]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub icd_from_application: bool,
 
     /// Scale `icd_secs` by the holder's alacrity (same formula as effect duration)
-    #[serde(default, skip_serializing_if = "is_false_ref")]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub icd_affected_by_alacrity: bool,
 
     /// Maximum duration this effect can reach (ceiling)
@@ -62,7 +62,7 @@ pub struct EffectModifier {
     pub max_duration_secs: Option<f32>,
 
     /// Remove the effect when this modifier fires (instead of adjusting duration)
-    #[serde(default, skip_serializing_if = "is_false_ref")]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub cancel: bool,
 }
 

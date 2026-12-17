@@ -21,7 +21,7 @@ use baras_types::{
 use super::{TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
 use crate::combat_log::LogParser;
 use crate::context::ParsingSession;
-use crate::dsl::BossEncounterDefinition;
+use crate::dsl::LoadedBoss;
 use crate::encounter::{CombatEncounter, EncounterState};
 use crate::signal_processor::{GameSignal, SignalHandler};
 
@@ -353,7 +353,7 @@ impl Recorder {
 /// Every timer starts visible, whatever the local player's role.
 pub fn replay_timers(
     lines: ReplayLines,
-    bosses: Vec<BossEncounterDefinition>,
+    bosses: Vec<LoadedBoss>,
     preferences: TimerPreferences,
     display: TimerDisplay,
     local_player_id: Option<i64>,

@@ -8,7 +8,7 @@ use std::io::Read;
 use std::path::Path;
 
 use crate::combat_log::LogParser;
-use crate::dsl::BossConfig;
+use crate::dsl::{BossConfig, LoadedBoss};
 use crate::state::SessionCache;
 
 use super::{EventProcessor, GameSignal};
@@ -16,12 +16,7 @@ use super::{EventProcessor, GameSignal};
 /// Load boss definitions from a TOML config file
 fn load_boss_config(path: &Path) -> Option<BossConfig> {
     let content = std::fs::read_to_string(path).ok()?;
-    let mut config: BossConfig = toml::from_str(&content).ok()?;
-    // Build indexes for NPC ID matching (not populated by serde)
-    for boss in &mut config.bosses {
-        boss.build_indexes();
-    }
-    Some(config)
+    toml::from_str(&content).ok()
 }
 
 /// Parse a fixture file and collect all emitted signals
@@ -56,7 +51,7 @@ fn collect_signals_from_content(content: &str, boss_config: Option<BossConfig>, 
     let mut cache = SessionCache::default();
 
     if let Some(config) = boss_config {
-        cache.load_boss_definitions(config.bosses, false);
+        cache.load_boss_definitions(config.bosses.into_iter().map(LoadedBoss::new).collect(), false);
     }
 
     let mut all_signals = Vec::new();
@@ -493,7 +488,7 @@ fn test_boss_hp_and_phase_signals() {
 
     // Load boss definitions
     if let Some(config) = load_boss_config(config_path) {
-        cache.load_boss_definitions(config.bosses, false);
+        cache.load_boss_definitions(config.bosses.into_iter().map(LoadedBoss::new).collect(), false);
     }
 
     // Pre-initialize encounter to InCombat state (since fixture lacks EnterCombat)
@@ -654,7 +649,7 @@ fn test_bestia_complete_encounter() {
     let parser = crate::combat_log::LogParser::new(chrono::Local::now().naive_local());
     let mut processor = super::EventProcessor::new();
     let mut cache = SessionCache::default();
-    cache.load_boss_definitions(config.bosses, false);
+    cache.load_boss_definitions(config.bosses.into_iter().map(LoadedBoss::new).collect(), false);
 
     let mut timer_manager = TimerManager::new();
     timer_manager.load_definitions(timer_defs);
@@ -889,7 +884,7 @@ fn test_counter_phase_entered_trigger() {
     // - Phase p2 (starts on EntityDeath of add NPC)
     // - Counter that increments on PhaseEntered(p2)
     // - Counter that resets on PhaseEnded(p1)
-    let mut boss_def = BossEncounterDefinition {
+    let boss_def = BossEncounterDefinition {
         id: "test_phase_counter".to_string(),
         name: "Test Phase Counter".to_string(),
         entities: vec![
@@ -989,11 +984,10 @@ fn test_counter_phase_entered_trigger() {
         ],
         ..Default::default()
     };
-    boss_def.build_indexes();
 
     // Setup cache
     let mut cache = SessionCache::default();
-    cache.load_boss_definitions(vec![boss_def], true);
+    cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     // Get encounter into InCombat state with active boss and initial phase
     if let Some(enc) = cache.current_encounter_mut() {
@@ -1149,7 +1143,7 @@ fn test_phase_cascade_in_single_event() {
     // Phase chain: p1 → p2 (on EntityDeath) → p3 (on PhaseEnded(p2), immediate end_trigger)
     // Phase p2 has an end_trigger that fires immediately (PhaseEntered(p2) — fires the moment p2 starts)
     // Counter tracks how many phase entries happened
-    let mut boss_def = BossEncounterDefinition {
+    let boss_def = BossEncounterDefinition {
         id: "test_cascade".to_string(),
         name: "Test Cascade".to_string(),
         entities: vec![
@@ -1251,10 +1245,9 @@ fn test_phase_cascade_in_single_event() {
         }],
         ..Default::default()
     };
-    boss_def.build_indexes();
 
     let mut cache = SessionCache::default();
-    cache.load_boss_definitions(vec![boss_def], true);
+    cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     if let Some(enc) = cache.current_encounter_mut() {
         enc.state = EncounterState::InCombat;
@@ -1395,7 +1388,7 @@ fn test_counter_reaches_enables_phase() {
     const ADD_NPC_CLASS_ID: i64 = 999001;
 
     // Phase p2 requires kill_count >= 3
-    let mut boss_def = BossEncounterDefinition {
+    let boss_def = BossEncounterDefinition {
         id: "test_counter_phase".to_string(),
         name: "Test Counter Phase".to_string(),
         entities: vec![
@@ -1482,10 +1475,9 @@ fn test_counter_reaches_enables_phase() {
         }],
         ..Default::default()
     };
-    boss_def.build_indexes();
 
     let mut cache = SessionCache::default();
-    cache.load_boss_definitions(vec![boss_def], true);
+    cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     if let Some(enc) = cache.current_encounter_mut() {
         enc.state = EncounterState::InCombat;
@@ -1629,7 +1621,7 @@ fn test_phase_ended_counter_no_double_increment() {
     const BOSS_NPC_LOG_ID: i64 = 200001;
     const SHIELD_EFFECT_ID: i64 = 9999;
 
-    let mut boss_def = BossEncounterDefinition {
+    let boss_def = BossEncounterDefinition {
         id: "test_dedup".to_string(),
         name: "Test PhaseEnded Dedup".to_string(),
         entities: vec![EntityDefinition {
@@ -1705,10 +1697,9 @@ fn test_phase_ended_counter_no_double_increment() {
         }],
         ..Default::default()
     };
-    boss_def.build_indexes();
 
     let mut cache = SessionCache::default();
-    cache.load_boss_definitions(vec![boss_def], true);
+    cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     if let Some(enc) = cache.current_encounter_mut() {
         enc.state = EncounterState::InCombat;
@@ -1884,7 +1875,7 @@ fn test_effect_removed_phase_ignores_removing_ability() {
 [12:00:25.000] {P} [] [] [Event {{836045448945472}}: ExitCombat {{836045448945490}}]
 "
     );
-    let mut config: BossConfig = toml::from_str(
+    let config: BossConfig = toml::from_str(
         r#"
 [[boss]]
 id = "nahut_test"
@@ -1909,9 +1900,6 @@ start_trigger = { type = "effect_removed", effects = [4126462844076032] }
 "#,
     )
     .unwrap();
-    for boss in &mut config.bosses {
-        boss.build_indexes();
-    }
 
     let signals = collect_signals_from_content(&log, Some(config), false);
 

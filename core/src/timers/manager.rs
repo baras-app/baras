@@ -13,7 +13,8 @@ use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
 use crate::context::{IStr, resolve};
-use crate::dsl::{BossEncounterDefinition, EntityDefinition};
+use crate::dsl::BossTimerDefinitionExt;
+use crate::dsl::{EntityDefinition, LoadedBoss};
 use crate::game_data::{Difficulty, Discipline, Role};
 use crate::signal_processor::{GameSignal, SignalHandler};
 
@@ -325,7 +326,7 @@ impl TimerManager {
 
     /// Compute a fingerprint for a set of boss definitions.
     /// Used to detect if definitions actually changed vs. redundant reloads.
-    fn compute_boss_fingerprint(bosses: &[BossEncounterDefinition]) -> u64 {
+    fn compute_boss_fingerprint(bosses: &[LoadedBoss]) -> u64 {
         use std::collections::hash_map::DefaultHasher;
         use std::hash::{Hash, Hasher};
 
@@ -404,7 +405,7 @@ impl TimerManager {
     /// Only the timer definitions are stored - boss definitions are managed by SessionCache.
     ///
     /// Returns true if definitions were actually loaded (changed), false if skipped (same fingerprint).
-    pub fn load_boss_definitions(&mut self, bosses: Vec<BossEncounterDefinition>) -> bool {
+    pub fn load_boss_definitions(&mut self, bosses: Vec<LoadedBoss>) -> bool {
         // Check fingerprint to avoid redundant reloads
         let new_fingerprint = Self::compute_boss_fingerprint(&bosses);
         if new_fingerprint == self.definitions_fingerprint && !self.definitions.is_empty() {

@@ -1,6 +1,7 @@
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
 use crate::dsl::triggers::EntitySelectorExt;
+use crate::dsl::{BossEncounterDefinitionExt, ShieldDefinitionExt};
 use crate::encounter::combat::ActiveBoss;
 use crate::encounter::{EncounterState, PlayerGear};
 use crate::game_data::{

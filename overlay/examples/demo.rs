@@ -278,7 +278,7 @@ fn board_data(
 /// One pull of a log through the real timer replay, played back on the timers overlay.
 /// args: <log> <definition.toml> <area_entered_line> <start_line> <end_line> <YYYY-MM-DD> [from_secs] [speed] [--queue]
 fn replay(args: &[String]) -> Result<(), baras_overlay::PlatformError> {
-    use baras_core::dsl::load_bosses_from_file;
+    use baras_core::dsl::{LoadedBoss, load_bosses_from_file};
     use baras_core::timers::{ReplayLines, TimerPreferences, replay_timers};
     use baras_types::{ReplayTimer, ReplayTimerEnd, TimerDisplay};
     use std::path::Path;
@@ -301,6 +301,7 @@ fn replay(args: &[String]) -> Result<(), baras_overlay::PlatformError> {
         warm_from: None,
     };
     let bosses = load_bosses_from_file(Path::new(&a[1])).expect("definition parses");
+    let bosses = LoadedBoss::for_file(bosses, Path::new(&a[1]));
     let out = replay_timers(
         lines,
         bosses,

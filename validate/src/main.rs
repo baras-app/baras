@@ -25,7 +25,7 @@ use chrono::NaiveDateTime;
 use clap::{Parser, ValueEnum};
 
 use baras_core::boss::{
-    BossEncounterDefinition, ChallengeContext, EntityInfo, load_bosses_from_dir, load_bosses_with_custom,
+    BossEncounterDefinition, ChallengeContext, EntityInfo, LoadedBoss, load_bosses_from_dir, load_bosses_with_custom,
 };
 use baras_core::combat_log::{CombatEvent, EntityType, LogParser};
 use baras_core::context::resolve;
@@ -255,7 +255,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let user_dir = baras_core::paths::config_dir().map(|p| p.join("definitions").join("encounters"));
 
     // Load bundled definitions, merging with user custom overlays per-file
-    let mut all_bosses: Vec<BossEncounterDefinition> = Vec::new();
+    let mut all_bosses: Vec<LoadedBoss> = Vec::new();
     walk_and_load_definitions(&def_path, user_dir.as_deref(), &mut all_bosses)?;
 
     // Also load standalone user-created definitions (skip _custom overlays, those are already merged)
@@ -265,12 +265,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let user_standalone = load_bosses_from_dir(ud)?;
         for boss in user_standalone {
             if !all_bosses.iter().any(|b| b.id == boss.id) {
-                all_bosses.push(boss);
+                all_bosses.push(LoadedBoss::new(boss));
             }
         }
     }
 
-    let bosses: Vec<&BossEncounterDefinition> = all_bosses.iter().collect();
+    let bosses: Vec<&LoadedBoss> = all_bosses.iter().collect();
 
     // Find the requested boss
     let boss_def = bosses
@@ -1288,7 +1288,7 @@ fn format_number(n: i64) -> String {
 fn walk_and_load_definitions(
     dir: &std::path::Path,
     user_dir: Option<&std::path::Path>,
-    bosses: &mut Vec<BossEncounterDefinition>,
+    bosses: &mut Vec<LoadedBoss>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     if !dir.exists() {
         return Err(format!("Definitions directory not found: {}", dir.display()).into());
@@ -1298,11 +1298,7 @@ fn walk_and_load_definitions(
     Ok(())
 }
 
-fn walk_and_load_recursive(
-    dir: &std::path::Path,
-    user_dir: Option<&std::path::Path>,
-    bosses: &mut Vec<BossEncounterDefinition>,
-) {
+fn walk_and_load_recursive(dir: &std::path::Path, user_dir: Option<&std::path::Path>, bosses: &mut Vec<LoadedBoss>) {
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(e) => {
@@ -1317,7 +1313,7 @@ fn walk_and_load_recursive(
             walk_and_load_recursive(&path, user_dir, bosses);
         } else if path.extension().is_some_and(|e| e == "toml") {
             match load_bosses_with_custom(&path, user_dir) {
-                Ok(file_bosses) => bosses.extend(file_bosses),
+                Ok(file_bosses) => bosses.extend(LoadedBoss::for_file(file_bosses, &path)),
                 Err(e) => eprintln!("Warning: failed to load {}: {}", path.display(), e),
             }
         }

@@ -16,7 +16,8 @@ use hashbrown::{HashMap, HashSet};
 
 use crate::combat_log::{CombatEvent, Entity, EntityType, Position};
 use crate::context::IStr;
-use crate::dsl::{BossEncounterDefinition, CounterCondition, CounterDefinition};
+use crate::dsl::PhaseDefinitionExt;
+use crate::dsl::{CounterCondition, CounterDefinition, LoadedBoss};
 use crate::game_data::{Difficulty, Discipline, PvpAreaKind, defense_type, effect_id, pvp_area_kind};
 use crate::{effect_type_id, is_boss};
 
@@ -79,7 +80,7 @@ pub struct CombatEncounter {
 
     // ─── Boss Definitions (loaded on area enter) ────────────────────────────
     /// Boss definitions for current area (Arc for zero-copy sharing)
-    boss_definitions: Arc<Vec<BossEncounterDefinition>>,
+    boss_definitions: Arc<Vec<LoadedBoss>>,
     /// Index into boss_definitions for active boss (if detected)
     active_boss_idx: Option<usize>,
     /// Boss def indices whose encounter_trigger fired but are deferred to fallback timeout.
@@ -339,23 +340,23 @@ impl CombatEncounter {
     // ═══════════════════════════════════════════════════════════════════════
 
     /// Load boss definitions for the current area (takes Arc for zero-copy sharing)
-    pub fn load_boss_definitions(&mut self, definitions: Arc<Vec<BossEncounterDefinition>>) {
+    pub fn load_boss_definitions(&mut self, definitions: Arc<Vec<LoadedBoss>>) {
         self.boss_definitions = definitions;
         self.active_boss_idx = None;
     }
 
     /// Get the currently loaded boss definitions
-    pub fn boss_definitions(&self) -> &[BossEncounterDefinition] {
+    pub fn boss_definitions(&self) -> &[LoadedBoss] {
         &self.boss_definitions
     }
 
     /// Get the Arc to boss definitions (for cheap cloning in hot paths)
-    pub fn boss_definitions_arc(&self) -> Arc<Vec<BossEncounterDefinition>> {
+    pub fn boss_definitions_arc(&self) -> Arc<Vec<LoadedBoss>> {
         Arc::clone(&self.boss_definitions)
     }
 
     /// Get the active boss definition (if a boss is detected)
-    pub fn active_boss_definition(&self) -> Option<&BossEncounterDefinition> {
+    pub fn active_boss_definition(&self) -> Option<&LoadedBoss> {
         self.active_boss_idx.map(|idx| &self.boss_definitions[idx])
     }
 

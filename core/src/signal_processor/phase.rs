@@ -9,6 +9,7 @@
 use chrono::NaiveDateTime;
 
 use crate::combat_log::CombatEvent;
+use crate::dsl::PhaseDefinitionExt;
 use crate::dsl::{CounterDefinition, Trigger, TriggerExt};
 use crate::state::SessionCache;
 
