@@ -8,7 +8,9 @@ mod tick;
 use chrono::NaiveDateTime;
 
 use crate::combat_log::CombatEvent;
-use crate::encounter::{CombatEncounter, metrics, roster};
+use crate::encounter::{CombatEncounter, identification, metrics, roster};
+use crate::signal_processor::GameSignal;
+use crate::state::SessionCache;
 
 pub use outcome::{determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_reached, victory_trigger_armed};
 pub use pve::advance_combat_state;
@@ -168,8 +170,67 @@ fn start_combat(enc: &mut CombatEncounter, event: &CombatEvent, local_player_id:
     enc.metrics.track_event_line(event.line_number);
 }
 
+/// Why a pull ended. Decides the kill or wipe verdict sent with `CombatEnded`.
+enum EndReason {
+    /// ExitCombat, kill targets dead or a raid wipe: the encounter state decides
+    Exit,
+    /// No damage for `COMBAT_TIMEOUT_SECONDS`
+    Timeout,
+    /// Local player took a medcenter revive and the fight did not go on
+    ReviveTimeout,
+    /// Local player entered combat again after a medcenter revive
+    Repull,
+    /// The boss reset and was pulled again without a wipe
+    Reset,
+    /// A boss engaged while the raid was still on the pack before it
+    PulledDuringTrash,
+    /// Local player left the area
+    ZoneOut,
+    /// Warzone match or arena round, with the result the PvP rules worked out
+    Pvp { success: bool },
+}
+
+/// End the current pull at `exit_time`: leave combat unless a grace window
+/// already did, emit `CombatEnded` and make a fresh encounter current.
+/// Returns the new encounter's id. The grace time on the cache is the caller's.
+fn end_combat(
+    cache: &mut SessionCache,
+    signals: &mut Vec<GameSignal>,
+    exit_time: NaiveDateTime,
+    reason: EndReason,
+) -> u64 {
+    let mut encounter_id = 0;
+    let mut success = false;
+    if let Some(enc) = cache.current_encounter_mut() {
+        encounter_id = enc.id;
+        match reason {
+            EndReason::ReviveTimeout => enc.roster.all_players_dead = true,
+            // Leaving mid-fight is a wipe unless the victory trigger already fired
+            EndReason::ZoneOut if !enc.lifecycle.victory_triggered => enc.roster.all_players_dead = true,
+            EndReason::Reset => enc.lifecycle.ended_by_reset = true,
+            EndReason::PulledDuringTrash => identification::demote_to_trash(enc),
+            _ => {}
+        }
+        if !matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
+            exit_combat(enc, exit_time);
+        }
+        success = match reason {
+            EndReason::Exit | EndReason::Timeout | EndReason::ZoneOut => determine_success(enc),
+            EndReason::ReviveTimeout | EndReason::Repull | EndReason::Reset | EndReason::PulledDuringTrash => false,
+            EndReason::Pvp { success } => success,
+        };
+    }
+
+    signals.push(GameSignal::CombatEnded {
+        timestamp: exit_time,
+        encounter_id,
+        success,
+    });
+    cache.push_new_encounter()
+}
+
 /// Leave combat at `exit_time` and close the challenge windows. The encounter
-/// stays current until the caller ends it or the grace window runs out.
+/// stays current until `end_combat` or the grace window running out.
 fn exit_combat(enc: &mut CombatEncounter, exit_time: NaiveDateTime) {
     enc.lifecycle.exit_combat_time = Some(exit_time);
     enc.lifecycle.state = EncounterState::PostCombat { exit_time };

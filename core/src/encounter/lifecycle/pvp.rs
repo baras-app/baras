@@ -14,7 +14,7 @@ use crate::state::SessionCache;
 
 use crate::signal_processor::GameSignal;
 
-use super::exit_combat;
+use super::{EndReason, end_combat};
 
 /// Advance an InCombat warzone encounter.
 ///
@@ -127,19 +127,8 @@ fn end_pvp_match(
     reason: &str,
 ) {
     let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
-    if let Some(enc) = cache.current_encounter_mut() {
-        exit_combat(enc, exit_time);
-    }
-
     tracing::info!("[ENCOUNTER] {reason}, ending encounter {encounter_id} at {exit_time}");
-
-    signals.push(GameSignal::CombatEnded {
-        timestamp: exit_time,
-        encounter_id,
-        success,
-    });
-
-    cache.push_new_encounter();
+    end_combat(cache, signals, exit_time, EndReason::Pvp { success });
 }
 
 /// Accumulate a mid-match event: entity tracking, data, faction inference,
