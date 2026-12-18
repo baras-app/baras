@@ -176,6 +176,9 @@ jobs:
     needs: [preflight, frontend-bundle]
     name: build-${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
+    # The signing key lives in the master-only `release` environment; test
+    # builds run without it and skip the updater signature.
+    environment: ${{ inputs.release && 'release' || '' }}
     timeout-minutes: 90
     permissions:
       contents: write
@@ -280,6 +283,7 @@ jobs:
             ${{ matrix.target_args }}
             --config ${{ github.workspace }}/app/src-tauri/tauri.release.conf.json
             --config ${{ github.workspace }}/app/src-tauri/tauri.ci.conf.json
+            ${{ !inputs.release && format('--config {0}/app/src-tauri/tauri.unsigned.conf.json', github.workspace) || '' }}
           releaseId: ${{ needs.preflight.outputs.release_id }}
           includeUpdaterJson: false
           # macOS runners intermittently fail dmg creation with "hdiutil:
@@ -339,6 +343,7 @@ jobs:
     if: ${{ inputs.release }}
     needs: [preflight, build]
     runs-on: ubuntu-24.04
+    environment: release
     timeout-minutes: 10
     permissions:
       contents: write
@@ -416,6 +421,8 @@ jobs:
   announce-only:
     if: ${{ inputs.announce_only != 'no' }}
     runs-on: ubuntu-24.04
+    # Draft posts use the repo-level draft webhook and need no approval
+    environment: ${{ inputs.announce_only == 'release channel' && 'release' || '' }}
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
