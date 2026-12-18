@@ -1,20 +1,15 @@
+//! Wall-clock fallback for the live app: the event path only runs when a log
+//! line arrives, so a quiet log would leave a finished pull open
+
 use chrono::NaiveDateTime;
 
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-use super::{
-    BOSS_COMBAT_EXIT_GRACE_SECS, COMBAT_TIMEOUT_SECONDS, EncounterState, EndReason, REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS,
-    TRASH_COMBAT_EXIT_GRACE_SECS, end_combat, exit_combat, is_likely_wipe,
-};
+use super::{EncounterState, EndReason, due_timeout, end_combat, exit_combat, within_grace_window};
 
-/// Tick the combat state machine using wall-clock time.
-///
-/// This provides a fallback timeout when the event stream stops (e.g., player dies
-/// and revives but no new combat events arrive). Called periodically from the tail loop.
-///
-/// Returns CombatEnded signal if combat times out due to inactivity.
-/// Also handles grace window expiration for combat exit.
+/// Apply the time rules of the event path at `now`, called periodically from
+/// the tail loop. Returns `CombatEnded` if the pull ended.
 ///
 /// `now` should be the interpolated game time (game-clock anchored to
 /// monotonic `Instant`). This avoids comparing the system clock against
@@ -22,113 +17,45 @@ use super::{
 /// machines with clock skew.
 pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<GameSignal> {
     let mut signals = Vec::new();
-
     let enc = cache.current_encounter();
-    let current_state = enc.lifecycle.state.clone();
+    let grace_over = cache.last_combat_exit_time.is_some() && !within_grace_window(cache, now);
 
-    // PvP matches have no wall-clock encounter boundaries (no inactivity
-    // timeout, no revive splits) — warzones end on zone-out, arena rounds
-    // end on the round-end heal burst. See `pvp_combat_state`.
-    if matches!(current_state, EncounterState::InCombat) && enc.is_pvp() {
-        return signals;
-    }
-
-    // Check for OOC revive (wall-clock fallback for when no new events arrive after the revive)
-    // Start a grace window so trailing death events can still arrive and inform wipe classification
-    if enc.lifecycle.state == EncounterState::InCombat
-        && let Some(revive_time) = enc.revives.ooc_revive_time
-        && cache.last_combat_exit_time.is_none()
-    {
-        tracing::info!(
-            "[ENCOUNTER] OOC revive in tick at {}, starting grace window for encounter {}",
-            revive_time,
-            enc.id
-        );
-
-        exit_combat(cache.current_encounter_mut(), revive_time);
-
-        cache.last_combat_exit_time = Some(revive_time);
-        // Don't emit CombatEnded yet — grace window will finalize
-        // (handled by the existing grace window expiration logic below)
-    }
-
-    // Check for revive immunity soft-timeout
-    // If local player received RECENTLY_REVIVED and timeout has elapsed, end the encounter.
-    // For boss encounters: only end if kill targets aren't dead (is_likely_wipe)
-    // For trash encounters: always end after timeout (player died and revived = fight over for them)
-    let enc = cache.current_encounter();
-    if enc.lifecycle.state == EncounterState::InCombat
-        && let Some(revive_time) = enc.revives.immunity_time
-    {
-        let elapsed = now.signed_duration_since(revive_time).num_seconds();
-        if elapsed >= REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS {
-            let is_boss_encounter = enc.active_boss_idx().is_some();
-            // For boss encounters, check if kill targets are still alive (wipe)
-            // For trash encounters, always end (no kill targets to check)
-            let should_end = if is_boss_encounter {
-                is_likely_wipe(enc)
-            } else {
-                true // Always end trash encounters after revive timeout
-            };
-
-            if should_end {
+    match enc.lifecycle.state {
+        EncounterState::NotStarted => {}
+        // PvP matches have no wall-clock boundaries: warzones end on zone-out,
+        // arena rounds on the round-end heal burst
+        EncounterState::InCombat if enc.is_pvp() => {}
+        EncounterState::InCombat => {
+            if let Some((exit_time, reason)) = due_timeout(enc, now) {
                 tracing::info!(
-                    "[ENCOUNTER] Revive immunity soft-timeout at {}, ending encounter {} (wipe, is_boss: {})",
+                    "[ENCOUNTER] {:?} in tick at {}, ending encounter {} at {}",
+                    reason,
                     now,
                     enc.id,
-                    is_boss_encounter
+                    exit_time
                 );
-
-                end_combat(cache, &mut signals, revive_time, EndReason::ReviveTimeout);
-
-                return signals;
+                end_combat(cache, &mut signals, exit_time, reason);
+            } else if grace_over {
+                // A fake exit was corrected by an EnterCombat (Kephess case)
+                cache.last_combat_exit_time = None;
+            } else if let Some(revive_time) = enc.revives.ooc_revive_time
+                && cache.last_combat_exit_time.is_none()
+            {
+                // Out-of-combat revive with no event after it: open a grace window
+                // so trailing death events still inform the wipe verdict
+                tracing::info!(
+                    "[ENCOUNTER] OOC revive in tick at {}, starting grace window for encounter {}",
+                    revive_time,
+                    enc.id
+                );
+                exit_combat(cache.current_encounter_mut(), revive_time);
+                cache.last_combat_exit_time = Some(revive_time);
             }
         }
-    }
-
-    // Check for grace window expiration
-    if let Some(exit_time) = cache.last_combat_exit_time {
-        let grace_secs = if cache.current_encounter().active_boss_idx().is_some() {
-            BOSS_COMBAT_EXIT_GRACE_SECS
-        } else {
-            TRASH_COMBAT_EXIT_GRACE_SECS
-        };
-
-        let elapsed = now.signed_duration_since(exit_time).num_seconds();
-        if elapsed > grace_secs {
-            match current_state {
-                EncounterState::PostCombat { .. } => {
-                    // Grace expired while in PostCombat - finalize the encounter
-                    end_combat(cache, &mut signals, exit_time, EndReason::Exit);
-                }
-                EncounterState::InCombat => {
-                    // Grace expired while back in InCombat - Kephess case
-                    // The fake exit was corrected, just clear the grace window
-                    cache.last_combat_exit_time = None;
-                }
-                _ => {
-                    cache.last_combat_exit_time = None;
-                }
+        EncounterState::PostCombat { exit_time } => {
+            if grace_over {
+                end_combat(cache, &mut signals, exit_time, EndReason::Exit);
             }
-            return signals;
-        }
-    }
-
-    // Only check combat timeout during active combat
-    if !matches!(current_state, EncounterState::InCombat) {
-        return signals;
-    }
-
-    // Check wall-clock timeout
-    // Skip timeout for victory-trigger encounters (e.g., Coratanni has long phases with no activity)
-    let enc = cache.current_encounter();
-    if !enc.ident.holds_until_victory()
-        && let Some(last_activity) = enc.lifecycle.last_damage_time
-    {
-        let elapsed = now.signed_duration_since(last_activity).num_seconds();
-        if elapsed >= COMBAT_TIMEOUT_SECONDS {
-            // End combat at last_activity_time (same as event-driven timeout)
-            end_combat(cache, &mut signals, last_activity, EndReason::Timeout);
         }
     }
 

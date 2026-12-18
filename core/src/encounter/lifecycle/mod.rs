@@ -169,7 +169,51 @@ fn start_combat(enc: &mut CombatEncounter, event: &CombatEvent, local_player_id:
     metrics::accumulate_data(enc, event, local_player_id);
 }
 
+// ─── Time rules, shared by the event path and the wall-clock tick ───────────
+
+/// Whether `now` is still inside the grace window of a combat exit
+fn within_grace_window(cache: &SessionCache, now: NaiveDateTime) -> bool {
+    let Some(exit_time) = cache.last_combat_exit_time else {
+        return false;
+    };
+    let grace_secs = if cache.current_encounter().active_boss_idx().is_some() {
+        BOSS_COMBAT_EXIT_GRACE_SECS
+    } else {
+        TRASH_COMBAT_EXIT_GRACE_SECS
+    };
+    now.signed_duration_since(exit_time).num_seconds() <= grace_secs
+}
+
+/// A pull in combat that time has ended by `now`: when it ended and why.
+fn due_timeout(enc: &CombatEncounter, now: NaiveDateTime) -> Option<(NaiveDateTime, EndReason)> {
+    let secs_since = |t: NaiveDateTime| now.signed_duration_since(t).num_seconds();
+
+    // No damage for a minute. Bosses that hold combat until victory have long
+    // quiet phases (e.g. Coratanni) and never time out.
+    if let Some(last_activity) = enc.lifecycle.last_damage_time
+        && !enc.ident.holds_until_victory()
+        && secs_since(last_activity) >= COMBAT_TIMEOUT_SECONDS
+    {
+        return Some((last_activity, EndReason::Timeout));
+    }
+
+    // The local player took a medcenter revive. Trash always ends there. A boss
+    // pull ends if kill targets are alive, or if it holds combat until a victory
+    // that has not come: reviving at the medcenter can then only mean a wipe.
+    if let Some(revive_time) = enc.revives.immunity_time
+        && secs_since(revive_time) >= REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS
+        && (enc.active_boss_idx().is_none()
+            || is_likely_wipe(enc)
+            || (enc.ident.holds_until_victory() && !enc.lifecycle.victory_triggered))
+    {
+        return Some((revive_time, EndReason::ReviveTimeout));
+    }
+
+    None
+}
+
 /// Why a pull ended. Decides the kill or wipe verdict sent with `CombatEnded`.
+#[derive(Debug, Clone, Copy)]
 enum EndReason {
     /// ExitCombat, kill targets dead or a raid wipe: the encounter state decides
     Exit,

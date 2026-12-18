@@ -10,26 +10,7 @@ use crate::state::SessionCache;
 
 use crate::signal_processor::GameSignal;
 
-use super::{
-    BOSS_COMBAT_EXIT_GRACE_SECS, COMBAT_TIMEOUT_SECONDS, EncounterState, EndReason, REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS,
-    TRASH_COMBAT_EXIT_GRACE_SECS, end_combat, exit_combat, is_likely_wipe, pvp, start_combat,
-};
-
-/// Check if we're within the grace window after a combat exit.
-/// Returns the grace duration if within window, None otherwise.
-fn within_grace_window(cache: &SessionCache, timestamp: NaiveDateTime) -> bool {
-    let Some(exit_time) = cache.last_combat_exit_time else {
-        return false;
-    };
-
-    let grace_secs = if cache.current_encounter().active_boss_idx().is_some() {
-        BOSS_COMBAT_EXIT_GRACE_SECS
-    } else {
-        TRASH_COMBAT_EXIT_GRACE_SECS
-    };
-
-    timestamp.signed_duration_since(exit_time).num_seconds() <= grace_secs
-}
+use super::{EncounterState, EndReason, due_timeout, end_combat, exit_combat, pvp, start_combat, within_grace_window};
 
 /// Advance the combat state machine and emit CombatStarted/CombatEnded signals.
 /// Returns (signals, was_accumulated) where was_accumulated indicates whether
@@ -115,64 +96,26 @@ fn handle_in_combat(
     let mut was_accumulated = false;
     let local_player_id = cache.player.id;
 
-    // Check for combat timeout
-    // Skip timeout for victory-trigger encounters (e.g., Coratanni has long phases with no activity)
-    // Uses difficulty-aware check: Trandos on Story/Veteran has no victory trigger, so normal timeout applies
     let enc = cache.current_encounter();
     let holds_until_victory = enc.ident.holds_until_victory();
 
-    if !holds_until_victory && let Some(last_activity) = enc.lifecycle.last_damage_time {
-        let elapsed = timestamp.signed_duration_since(last_activity).num_seconds();
-        if elapsed >= COMBAT_TIMEOUT_SECONDS {
-            tracing::info!(
-                "[ENCOUNTER] Combat timeout at {}, ending encounter {}",
-                last_activity,
-                enc.id
-            );
+    // Works on event time, so it also runs on historical logs. The revive timeout
+    // covers speedruns where players die to trash, revive at the medcenter and
+    // quick-travel to the boss room.
+    if let Some((exit_time, reason)) = due_timeout(enc, timestamp) {
+        tracing::info!(
+            "[ENCOUNTER] {:?} at {}, ending encounter {} at {}",
+            reason,
+            timestamp,
+            enc.id,
+            exit_time
+        );
 
-            end_combat(cache, &mut signals, last_activity, EndReason::Timeout);
-            // Re-process this event in the new encounter's state machine
-            let (new_signals, new_accumulated) = advance_combat_state(event, cache);
-            signals.extend(new_signals);
-            return (signals, new_accumulated);
-        }
-    }
-
-    // Check for revive immunity timeout (event-driven, works in Historical mode)
-    // If local player received RECENTLY_REVIVED and 5+ seconds have passed (by event time),
-    // end the encounter. This handles speedrun scenarios where players die to trash,
-    // revive at medcenter, and quick-travel to the boss room.
-    if let Some(revive_time) = enc.revives.immunity_time {
-        let elapsed = timestamp.signed_duration_since(revive_time).num_seconds();
-        if elapsed >= REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS {
-            let is_boss_encounter = enc.active_boss_idx().is_some();
-            // For boss encounters, check if kill targets are still alive (wipe)
-            // For trash encounters, always end (no kill targets to check)
-            // For victory-trigger bosses where victory hasn't fired: medcenter revive
-            // is definitionally a wipe — the only success path is the victory trigger,
-            // so if the player is reviving at medcenter it can only mean a wipe.
-            let should_end = if is_boss_encounter {
-                is_likely_wipe(enc) || (holds_until_victory && !enc.lifecycle.victory_triggered)
-            } else {
-                true // Always end trash encounters after revive timeout
-            };
-
-            if should_end {
-                tracing::info!(
-                    "[ENCOUNTER] Revive immunity timeout at {} (revive was at {}), ending encounter {} (is_boss: {})",
-                    timestamp,
-                    revive_time,
-                    enc.id,
-                    is_boss_encounter
-                );
-
-                end_combat(cache, &mut signals, revive_time, EndReason::ReviveTimeout);
-                // Re-process this event in the new encounter's state machine
-                let (new_signals, new_accumulated) = advance_combat_state(event, cache);
-                signals.extend(new_signals);
-                return (signals, new_accumulated);
-            }
-        }
+        end_combat(cache, &mut signals, exit_time, reason);
+        // Re-process this event in the new encounter's state machine
+        let (new_signals, new_accumulated) = advance_combat_state(event, cache);
+        signals.extend(new_signals);
+        return (signals, new_accumulated);
     }
 
     // Boss reset detection: a fresh live instance of a single_instance boss
