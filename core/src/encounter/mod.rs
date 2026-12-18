@@ -16,7 +16,7 @@ pub mod summary;
 
 pub use challenge::{ChallengeTracker, ChallengeValue};
 pub use challenge_occurrence::ChallengeOccurrence;
-pub use combat::{ActiveBoss, CombatEncounter, ProcessingMode};
+pub use combat::CombatEncounter;
 pub use player_gear::PlayerGear;
 pub use pvp_faction::{PvpFaction, PvpFactionMap, PvpFactionTracker, PvpOutcome};
 pub use pvp_score::PvpScore;

@@ -2,7 +2,6 @@ use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
 use crate::dsl::triggers::EntitySelectorExt;
 use crate::dsl::{BossEncounterDefinitionExt, ShieldDefinitionExt};
-use crate::encounter::combat::ActiveBoss;
 use crate::encounter::{EncounterState, PlayerGear};
 use crate::game_data::{
     BATTLE_REZ_ABILITY_IDS, Difficulty, Discipline, SCRIPTED_REVIVE_EFFECT_IDS, correct_apply_charges, defense_type,
@@ -909,14 +908,6 @@ impl EventProcessor {
         let initial_phase = def.initial_phase(enc.difficulty).cloned();
 
         enc.boss_encounter_triggers_pending.clear();
-        enc.set_boss(ActiveBoss {
-            definition_id: def_id.clone(),
-            name: boss_name.clone(),
-            entity_id,
-            max_hp: 0,
-            current_hp: 0,
-        });
-
         let current_difficulty = enc.difficulty.as_ref();
         enc.challenge_tracker.start(
             challenges,

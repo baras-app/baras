@@ -31,39 +31,12 @@ use super::{EncounterState, OverlayHealthEntry};
 /// A pulled boss shows up within moments of EnterCombat; later means combat began on trash
 const TRASH_PULL_MIN_MS: i64 = 2000;
 
-/// Processing mode for the encounter
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ProcessingMode {
-    /// Full processing - emit all signals for Timer/Effect managers
-    #[default]
-    Live,
-    /// Historical mode - metrics and phases only, no timer/effect signals
-    Historical,
-}
-
-/// Information about the currently active boss
-#[derive(Debug, Clone)]
-pub struct ActiveBoss {
-    /// Definition ID (e.g., "apex_vanguard")
-    pub definition_id: String,
-    /// Display name
-    pub name: String,
-    /// Entity ID in the combat log
-    pub entity_id: i64,
-    /// Maximum HP
-    pub max_hp: i64,
-    /// Current HP
-    pub current_hp: i64,
-}
-
 /// Unified combat encounter tracking all state, metrics, and boss information
 #[derive(Debug, Clone)]
 pub struct CombatEncounter {
     // ─── Identity ───────────────────────────────────────────────────────────
     /// Unique encounter ID
     pub id: u64,
-    /// Processing mode (Live vs Historical)
-    pub mode: ProcessingMode,
     /// Encounter difficulty (set from current area)
     pub difficulty: Option<Difficulty>,
     /// Area ID from game (primary matching key for timers)
@@ -88,8 +61,6 @@ pub struct CombatEncounter {
     pub boss_encounter_triggers_pending: HashSet<usize>,
 
     // ─── Boss State (from BossEncounterState) ───────────────────────────────
-    /// Currently detected boss info
-    pub active_boss: Option<ActiveBoss>,
     /// Current phase ID (e.g., "walker_1", "kephess_2", "burn")
     pub current_phase: Option<String>,
     /// Previous phase ID (for preceded_by checks)
@@ -100,8 +71,6 @@ pub struct CombatEncounter {
     pub counters: HashMap<String, u32>,
     /// Elapsed combat time in seconds
     pub combat_time_secs: f32,
-    /// Previous combat time (for TimeElapsed threshold detection)
-    pub prev_combat_time_secs: f32,
 
     // ─── Combat State (from Encounter) ──────────────────────────────────────
     /// Current encounter state
@@ -230,10 +199,9 @@ pub struct CombatEncounter {
 
 impl CombatEncounter {
     /// Create a new combat encounter
-    pub fn new(id: u64, mode: ProcessingMode) -> Self {
+    pub fn new(id: u64) -> Self {
         Self {
             id,
-            mode,
             difficulty: None,
             area_id: None,
             area_name: None,
@@ -253,13 +221,11 @@ impl CombatEncounter {
             phase_eval_mask_sig: (None, None),
 
             // Boss state
-            active_boss: None,
             current_phase: None,
             previous_phase: None,
             phase_started_at: None,
             counters: HashMap::new(),
             combat_time_secs: 0.0,
-            prev_combat_time_secs: 0.0,
 
             // Combat state
             state: EncounterState::NotStarted,
@@ -313,8 +279,8 @@ impl CombatEncounter {
     }
 
     /// Create with a pre-registered local player
-    pub fn with_player(id: u64, mode: ProcessingMode, mut player: PlayerInfo) -> Self {
-        let mut enc = Self::new(id, mode);
+    pub fn with_player(id: u64, mut player: PlayerInfo) -> Self {
+        let mut enc = Self::new(id);
         // Clear per-encounter flags when starting a new encounter
         tracing::debug!(
             "[ENCOUNTER] Creating new encounter {} with player {} - clearing revive_immunity (was: {})",
@@ -525,7 +491,6 @@ impl CombatEncounter {
     /// (detected from players targeting it) so this encounter ends as trash.
     pub fn demote_to_trash(&mut self) {
         self.active_boss_idx = None;
-        self.active_boss = None;
         self.npcs.retain(|_, n| !n.is_boss);
     }
 
@@ -556,16 +521,6 @@ impl CombatEncounter {
     // ═══════════════════════════════════════════════════════════════════════
     // Boss State
     // ═══════════════════════════════════════════════════════════════════════
-
-    /// Set the active boss
-    pub fn set_boss(&mut self, boss: ActiveBoss) {
-        self.active_boss = Some(boss);
-    }
-
-    /// Clear the active boss
-    pub fn clear_boss(&mut self) {
-        self.active_boss = None;
-    }
 
     /// Update HP for a specific entity
     /// Returns `Some((old_hp, new_hp))` if HP changed significantly
@@ -1079,7 +1034,6 @@ impl CombatEncounter {
             let duration = current_timestamp - start;
             self.combat_time_secs = duration.num_milliseconds() as f32 / 1000.0;
         }
-        self.prev_combat_time_secs = old_time;
         (old_time, self.combat_time_secs)
     }
 

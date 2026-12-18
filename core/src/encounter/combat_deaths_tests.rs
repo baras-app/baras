@@ -4,7 +4,7 @@
 use chrono::NaiveDateTime;
 
 use super::EncounterState;
-use super::combat::{CombatEncounter, ProcessingMode};
+use super::combat::CombatEncounter;
 use super::entity_info::PlayerInfo;
 use crate::combat_log::EntityType;
 
@@ -15,7 +15,6 @@ fn t(s: &str) -> NaiveDateTime {
 fn encounter() -> CombatEncounter {
     let mut enc = CombatEncounter::with_player(
         1,
-        ProcessingMode::Historical,
         PlayerInfo {
             id: 7,
             ..Default::default()

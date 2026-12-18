@@ -30,7 +30,6 @@ use baras_core::boss::{
 use baras_core::combat_log::{CombatEvent, EntityType, LogParser};
 use baras_core::context::resolve;
 use baras_core::encounter::ChallengeTracker;
-use baras_core::encounter::combat::ActiveBoss;
 use baras_core::encounter::entity_info::NpcInfo;
 use baras_core::game_data::{effect_id, effect_type_id};
 use baras_core::signal_processor::{
@@ -442,27 +441,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
 
-        // Set active_boss on encounter before timer processing
-        // (AreaEntered is now handled by the processor automatically)
-        for signal in &signals {
-            if let GameSignal::BossEncounterDetected {
-                definition_id,
-                boss_name,
-                entity_id,
-                ..
-            } = signal
-                && let Some(enc) = cache.current_encounter_mut()
-            {
-                enc.set_boss(ActiveBoss {
-                    definition_id: definition_id.clone(),
-                    name: boss_name.clone(),
-                    entity_id: *entity_id,
-                    max_hp: 0,
-                    current_hp: 0,
-                });
-            }
-        }
-
         // Update timer snapshot on encounter so timer_time_remaining conditions
         // see current timer state (using game time, not wall clock)
         let snapshot = timer_manager.timer_remaining_snapshot_at(event.timestamp);
@@ -618,23 +596,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     cli.combat_end(*timestamp, duration, &challenge_snapshot);
                 }
                 GameSignal::BossEncounterDetected {
-                    definition_id,
-                    boss_name,
-                    entity_id,
-                    timestamp,
-                    ..
+                    boss_name, timestamp, ..
                 } => {
                     cli.boss_detected(*timestamp, boss_name);
-
-                    if let Some(enc) = cache.current_encounter_mut() {
-                        enc.set_boss(ActiveBoss {
-                            definition_id: definition_id.clone(),
-                            name: boss_name.clone(),
-                            entity_id: *entity_id,
-                            max_hp: 0,
-                            current_hp: 0,
-                        });
-                    }
                 }
                 GameSignal::PhaseChanged {
                     old_phase,

@@ -16,10 +16,4 @@ pub trait SignalHandler {
             self.handle_signal(signal, encounter);
         }
     }
-
-    /// Called when a new encounter starts (optional hook for reset logic)
-    fn on_encounter_start(&mut self, _encounter_id: u64) {}
-
-    /// Called when an encounter ends (optional hook for cleanup)
-    fn on_encounter_end(&mut self, _encounter_id: u64) {}
 }

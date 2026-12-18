@@ -5,7 +5,7 @@ use crate::combat_log::EntityType;
 use crate::dsl::{LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::entity_info::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
-use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry, ProcessingMode};
+use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry};
 use crate::game_data::{Difficulty, clear_boss_registry, register_defined_entity, register_hp_overlay_entity};
 use crate::history::InstanceLineage;
 use crate::state::info::AreaInfo;
@@ -395,9 +395,9 @@ impl SessionCache {
         let id = self.next_encounter_id;
 
         let mut encounter = if self.player_initialized {
-            CombatEncounter::with_player(id, ProcessingMode::Live, self.player.clone())
+            CombatEncounter::with_player(id, self.player.clone())
         } else {
-            CombatEncounter::new(id, ProcessingMode::Live)
+            CombatEncounter::new(id)
         };
 
         // Carry forward dead NPC log_ids from the prior encounter to prevent

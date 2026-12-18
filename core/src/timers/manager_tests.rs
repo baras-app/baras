@@ -8,7 +8,7 @@ use super::{TimerDefinition, TimerManager, TimerTrigger};
 use crate::dsl::AudioConfig;
 use crate::dsl::EntityFilter;
 use crate::dsl::{AbilitySelector, EffectSelector, EntitySelector};
-use crate::encounter::{CombatEncounter, ProcessingMode};
+use crate::encounter::CombatEncounter;
 use crate::signal_processor::{GameSignal, SignalHandler};
 
 /// Create a test timer with the given trigger
@@ -61,7 +61,7 @@ fn now() -> chrono::NaiveDateTime {
 
 /// Create a minimal CombatEncounter in combat at the given timestamp
 fn make_encounter(combat_start: chrono::NaiveDateTime, combat_time_secs: f32) -> CombatEncounter {
-    let mut enc = CombatEncounter::new(1, ProcessingMode::Live);
+    let mut enc = CombatEncounter::new(1);
     enc.enter_combat_time = Some(combat_start);
     enc.combat_time_secs = combat_time_secs;
     enc.state = crate::encounter::EncounterState::InCombat;
@@ -225,7 +225,7 @@ fn test_npc_appears_position_constraint() {
     // Register the NPC's position in the encounter via an event, as the
     // processor does before signals are dispatched.
     let make_encounter = |x: f32| {
-        let mut enc = CombatEncounter::new(1, ProcessingMode::Live);
+        let mut enc = CombatEncounter::new(1);
         enc.update_entity_positions(&CombatEvent {
             line_number: 1,
             timestamp: now(),
@@ -366,7 +366,7 @@ fn test_entity_death_position_constraint() {
     };
 
     let make_encounter = |y: f32| {
-        let mut enc = CombatEncounter::new(1, ProcessingMode::Live);
+        let mut enc = CombatEncounter::new(1);
         enc.update_entity_positions(&CombatEvent {
             line_number: 1,
             timestamp: now(),
