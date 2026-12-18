@@ -2,10 +2,9 @@ use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
 use crate::dsl::triggers::EntitySelectorExt;
 use crate::dsl::{BossEncounterDefinitionExt, ShieldDefinitionExt};
-use crate::encounter::{EncounterState, PlayerGear, challenges, pvp, shielding};
+use crate::encounter::{EncounterState, PlayerGear, challenges, pvp, revives, shielding};
 use crate::game_data::{
-    BATTLE_REZ_ABILITY_IDS, Difficulty, Discipline, SCRIPTED_REVIVE_EFFECT_IDS, correct_apply_charges, effect_id,
-    effect_type_id, narrow_disciplines, resolved_discipline,
+    Difficulty, Discipline, correct_apply_charges, effect_id, effect_type_id, narrow_disciplines, resolved_discipline,
 };
 use crate::signal_processor::signal::GameSignal;
 use crate::state::cache::SessionCache;
@@ -105,7 +104,7 @@ impl EventProcessor {
         self.handle_target_changed(&event, cache, &mut signals);
 
         // 1h. Battle rez tracking (must run after target tracking and entity lifecycle)
-        self.handle_battle_rez_tracking(&event, cache);
+        revives::track_battle_rez(&event, cache);
 
         // Refresh per-event evaluation caches now that the entity roster and
         // active boss for this event are finalized. The phase/counter trigger
@@ -489,27 +488,10 @@ impl EventProcessor {
                 });
             }
         } else if event.effect.effect_id == effect_id::REVIVED {
-            // Check if this is a battle rez (pending) or OOC revive for the local player
-            let is_local_player = event.source_entity.log_id == cache.player.id;
-            if is_local_player {
-                let battle_rez_pending = cache
-                    .current_encounter()
-                    .is_some_and(|enc| !enc.battle_rez_casters.is_empty());
-
-                if let Some(enc) = cache.current_encounter_mut() {
-                    if battle_rez_pending {
-                        // Battle rez landed — clear pending casters, combat continues
-                        enc.battle_rez_casters.clear();
-                        tracing::debug!("[BATTLE_REZ] Battle rez landed on local player at {}", event.timestamp);
-                    } else if enc.state == EncounterState::InCombat {
-                        // No battle rez pending — this is an OOC revive (medcenter/probe)
-                        enc.local_player_ooc_revive_time = Some(event.timestamp);
-                        tracing::info!(
-                            "[BATTLE_REZ] OOC revive detected for local player at {}, will end combat",
-                            event.timestamp
-                        );
-                    }
-                }
+            if event.source_entity.log_id == cache.player.id
+                && let Some(enc) = cache.current_encounter_mut()
+            {
+                revives::local_player_revived(enc, event.timestamp);
             }
 
             if let Some(enc) = cache.current_encounter_mut() {
@@ -526,48 +508,8 @@ impl EventProcessor {
                 npc_id: event.source_entity.class_id,
                 timestamp: event.timestamp,
             });
-        } else if event.effect.effect_id == effect_id::RECENTLY_REVIVED
-            && event.effect.type_id == effect_type_id::APPLYEFFECT
-            && event.source_entity.entity_type == EntityType::Player
-            // The game reuses RECENTLY_REVIVED as a grace buff outside of medcenter
-            // revives: ~5s at the moment of death (0 HP, before the Death event) and
-            // on scripted safe-fall/transition drops (alive, any HP). A real medcenter
-            // revive is the only case where the apply lands at full HP on a player we
-            // have marked dead (the Revived event follows ~3ms after the apply).
-            && event.source_entity.health.0 == event.source_entity.health.1
-            && cache
-                .current_encounter()
-                // A medcenter respawn is routine in PvP (a warzone is one
-                // encounter); the permanent-death latch is a PvE wipe rule.
-                .filter(|enc| !enc.is_pvp())
-                .and_then(|enc| enc.players.get(&event.source_entity.log_id))
-                .is_some_and(|p| p.is_dead)
-        {
-            // Player received the revive immunity buff (medcenter/probe revive)
-            // Mark them as permanently dead for this encounter
-            let is_local_player = event.source_entity.log_id == cache.player.id;
-            tracing::debug!(
-                "[ENCOUNTER] RECENTLY_REVIVED at {} - player_id: {}, is_local_player: {}",
-                event.timestamp,
-                event.source_entity.log_id,
-                is_local_player
-            );
-            // Only track revive immunity during active combat
-            // Prevents stale timestamps from previous encounters bleeding into new ones
-            // (e.g., medcenter revive after a wipe shouldn't affect the next pull)
-            if let Some(enc) = cache.current_encounter_mut()
-                && enc.state == EncounterState::InCombat
-            {
-                enc.set_player_revive_immunity(event.source_entity.log_id);
-
-                // Track timestamp for local player (soft-timeout wipe detection)
-                if is_local_player {
-                    enc.local_player_revive_immunity_time = Some(event.timestamp);
-                    // Player chose medcenter over a pending battle rez — clear the casters
-                    // so the revive immunity fallback handles it correctly
-                    enc.battle_rez_casters.clear();
-                }
-            }
+        } else if revives::is_medcenter_revive(event, cache) {
+            revives::record_medcenter_revive(event, cache);
         }
     }
 
@@ -1227,62 +1169,6 @@ impl EventProcessor {
                 }
             }
             _ => {}
-        }
-    }
-
-    /// Track battle rez casts targeting the local player.
-    ///
-    /// Records the caster in `battle_rez_casters` when a battle rez is activated targeting
-    /// the local player, and drops that caster on their own interrupt/cancel. The REVIVED handler in `handle_entity_lifecycle`
-    /// checks this flag to distinguish battle rez (combat continues) from OOC revive
-    /// (combat should end).
-    fn handle_battle_rez_tracking(&self, event: &CombatEvent, cache: &mut SessionCache) {
-        let eid = event.effect.effect_id;
-
-        // A) Battle rez activated — check if caster is targeting local player
-        if eid == effect_id::ABILITYACTIVATE && BATTLE_REZ_ABILITY_IDS.contains(&event.action.action_id) {
-            let caster = event.source_entity.log_id;
-            let local = cache.player.id;
-            if let Some(enc) = cache.current_encounter_mut()
-                && (enc.get_current_target(caster) == Some(local) || enc.battle_rez_implies_local(caster, local))
-            {
-                if !enc.battle_rez_casters.contains(&caster) {
-                    enc.battle_rez_casters.push(caster);
-                }
-                tracing::debug!("[BATTLE_REZ] Pending battle rez on local player at {}", event.timestamp);
-            }
-            return;
-        }
-
-        // B) Battle rez interrupted or canceled — drop that caster only; another
-        // caster's rez may still be pending (the game cancels the redundant cast)
-        if (eid == effect_id::ABILITYINTERRUPT || eid == effect_id::ABILITYCANCEL)
-            && BATTLE_REZ_ABILITY_IDS.contains(&event.action.action_id)
-        {
-            let caster = event.source_entity.log_id;
-            if let Some(enc) = cache.current_encounter_mut()
-                && let Some(idx) = enc.battle_rez_casters.iter().position(|&c| c == caster)
-            {
-                enc.battle_rez_casters.swap_remove(idx);
-                tracing::debug!("[BATTLE_REZ] Battle rez canceled/interrupted at {}", event.timestamp);
-            }
-            return;
-        }
-
-        // C) Scripted revive effect applied to local player (e.g., Boon of the Spirit on Revan)
-        if event.effect.type_id == effect_type_id::APPLYEFFECT
-            && SCRIPTED_REVIVE_EFFECT_IDS.contains(&eid)
-            && event.source_entity.log_id == cache.player.id
-            && let Some(enc) = cache.current_encounter_mut()
-        {
-            // Scripted revives have no caster to cancel; key them by the effect id
-            if !enc.battle_rez_casters.contains(&eid) {
-                enc.battle_rez_casters.push(eid);
-            }
-            tracing::debug!(
-                "[BATTLE_REZ] Scripted revive effect on local player at {}",
-                event.timestamp
-            );
         }
     }
 
