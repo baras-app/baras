@@ -16,6 +16,7 @@ checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
  "const-random",
+ "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "version_check",
@@ -987,7 +988,7 @@ dependencies = [
  "memchr",
  "memmap2",
  "notify",
- "parquet 59.3.3",
+ "parquet",
  "phf 0.14.0",
  "phf_codegen",
  "serde",
@@ -1043,7 +1044,7 @@ dependencies = [
  "encoding_rs",
  "memchr",
  "memmap2",
- "parquet 59.3.3",
+ "parquet",
  "rayon",
  "serde_json",
  "tracing",
@@ -2250,7 +2251,7 @@ dependencies = [
  "log",
  "object_store",
  "parking_lot 0.13.0",
- "parquet 60.2.0",
+ "parquet",
  "sqlparser",
  "tempfile",
  "tokio",
@@ -2326,7 +2327,7 @@ dependencies = [
  "log",
  "num-traits",
  "object_store",
- "parquet 60.2.0",
+ "parquet",
  "sqlparser",
  "tokio",
  "uuid",
@@ -2473,7 +2474,7 @@ dependencies = [
  "log",
  "object_store",
  "parking_lot 0.13.0",
- "parquet 60.2.0",
+ "parquet",
  "tokio",
 ]
 
@@ -4635,7 +4636,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.62.2",
+ "windows-core 0.58.0",
 ]
 
 [[package]]
@@ -6311,32 +6312,6 @@ dependencies = [
  "redox_syscall 0.9.5",
  "smallvec",
  "windows-link 0.2.1",
-]
-
-[[package]]
-name = "parquet"
-version = "59.3.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20033034bc38d6bbb14518717e115cceed4bce3f2425232034a6f6be91877425"
-dependencies = [
- "ahash",
- "arrow-array 59.3.3",
- "arrow-buffer 59.3.3",
- "arrow-data 59.3.3",
- "arrow-ipc 59.3.3",
- "arrow-schema 59.3.3",
- "arrow-select 59.3.3",
- "base64 0.23.1",
- "bytes",
- "chrono",
- "half",
- "hashbrown 0.17.2",
- "lz4_flex",
- "num-bigint 0.5.1",
- "num-integer",
- "num-traits",
- "seq-macro",
- "twox-hash",
 ]
 
 [[package]]
@@ -8655,7 +8630,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
