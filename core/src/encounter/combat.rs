@@ -26,6 +26,7 @@ use super::challenges::ChallengeTracker;
 use super::entity_info::{NpcInfo, PlayerInfo};
 use super::metrics::MetricAccumulator;
 use super::pvp::PvpState;
+use super::revives::ReviveTracker;
 use super::{EncounterState, OverlayHealthEntry};
 
 /// A pulled boss shows up within moments of EnterCombat; later means combat began on trash
@@ -116,15 +117,8 @@ pub struct CombatEncounter {
     pub victory_triggered: bool,
     /// Timestamp when the victory trigger fired (used as encounter end time)
     pub victory_triggered_at: Option<NaiveDateTime>,
-    /// Timestamp when local player received RECENTLY_REVIVED effect (medcenter/probe revive)
-    /// Used to trigger soft-timeout wipe detection for boss encounters
-    pub local_player_revive_immunity_time: Option<NaiveDateTime>,
-    /// Casters with a battle rez pending on the local player (activated, not yet
-    /// interrupted/canceled). Per caster: overlapping rezzes are routine, and the
-    /// game cancels the later cast while the earlier one still lands.
-    pub battle_rez_casters: Vec<i64>,
-    /// Local player revived out of combat (no battle rez) — triggers immediate combat end
-    pub local_player_ooc_revive_time: Option<NaiveDateTime>,
+    /// Local player revive classification (battle rez, medcenter, out of combat)
+    pub revives: ReviveTracker,
     /// Most recent ExitCombat timestamp (warzones only). Warzone matches never
     /// split on ExitCombat; when the player zones out, the encounter end is
     /// backdated to the final ExitCombat seen.
@@ -239,9 +233,7 @@ impl CombatEncounter {
             boss_engaged: false,
             victory_triggered: false,
             victory_triggered_at: None,
-            local_player_revive_immunity_time: None,
-            battle_rez_casters: Vec::new(),
-            local_player_ooc_revive_time: None,
+            revives: ReviveTracker::default(),
             last_exit_combat_time: None,
             grace_damage_end: None,
             grace_actions: Vec::new(),
@@ -1234,14 +1226,6 @@ impl CombatEncounter {
         }
     }
 
-    pub fn set_player_revive_immunity(&mut self, entity_id: i64) {
-        // Only set revive immunity if player is already tracked
-        // Don't create incomplete player entries (missing name, etc.)
-        if let Some(player) = self.players.get_mut(&entity_id) {
-            player.received_revive_immunity = true;
-        }
-    }
-
     pub fn check_all_players_dead(&mut self) {
         if self.all_players_dead {
             return;
@@ -1483,19 +1467,6 @@ impl CombatEncounter {
         None
     }
 
-    /// A battle rez only makes sense on a dead player. If the caster's tracked
-    /// target is not a dead player, the TargetSet was stale or lost (the game
-    /// drops state-change lines during brief log stalls, e.g. after a fall
-    /// death). When the local player is the only dead player, the rez is theirs.
-    pub fn battle_rez_implies_local(&self, caster_id: i64, local_id: i64) -> bool {
-        let target_is_dead_player = self
-            .get_current_target(caster_id)
-            .and_then(|tid| self.players.get(&tid))
-            .is_some_and(|p| p.is_dead);
-        !target_is_dead_player
-            && self.players.get(&local_id).is_some_and(|p| p.is_dead)
-            && self.players.values().filter(|p| p.is_dead).count() == 1
-    }
     /// Credit an accumulated event's shield absorbs to the shields' casters
     pub fn credit_shielding(&mut self, credits: &[super::ShieldCredit]) {
         for c in credits {

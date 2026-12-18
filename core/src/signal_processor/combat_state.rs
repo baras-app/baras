@@ -188,7 +188,7 @@ fn handle_in_combat(
     // end the encounter. This handles speedrun scenarios where players die to trash,
     // revive at medcenter, and quick-travel to the boss room.
     if let Some(enc) = cache.current_encounter()
-        && let Some(revive_time) = enc.local_player_revive_immunity_time
+        && let Some(revive_time) = enc.revives.immunity_time
     {
         let elapsed = timestamp.signed_duration_since(revive_time).num_seconds();
         if elapsed >= REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS {
@@ -327,7 +327,7 @@ fn handle_in_combat(
     // OOC revive detected (local player revived without a battle rez)
     let local_player_ooc_revived = cache
         .current_encounter()
-        .and_then(|enc| enc.local_player_ooc_revive_time)
+        .and_then(|enc| enc.revives.ooc_revive_time)
         .is_some();
 
     let all_players_dead = cache.current_encounter().map(|e| e.all_players_dead).unwrap_or(false);
@@ -766,7 +766,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
     // Start a grace window so trailing death events can still arrive and inform wipe classification
     if let Some(enc) = cache.current_encounter()
         && enc.state == EncounterState::InCombat
-        && let Some(revive_time) = enc.local_player_ooc_revive_time
+        && let Some(revive_time) = enc.revives.ooc_revive_time
         && cache.last_combat_exit_time.is_none()
     {
         tracing::info!(
@@ -793,7 +793,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
     // For trash encounters: always end after timeout (player died and revived = fight over for them)
     if let Some(enc) = cache.current_encounter()
         && enc.state == EncounterState::InCombat
-        && let Some(revive_time) = enc.local_player_revive_immunity_time
+        && let Some(revive_time) = enc.revives.immunity_time
     {
         let elapsed = now.signed_duration_since(revive_time).num_seconds();
         if elapsed >= REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS {

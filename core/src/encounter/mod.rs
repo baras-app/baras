@@ -6,6 +6,7 @@ pub mod entity_info;
 pub mod metrics;
 pub mod player_gear;
 pub mod pvp;
+pub mod revives;
 pub mod shielding;
 pub mod summary;
 
