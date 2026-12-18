@@ -76,7 +76,7 @@ impl StateLog {
 }
 
 impl SignalHandler for StateLog {
-    fn handle_signal(&mut self, signal: &GameSignal, _: Option<&CombatEncounter>) {
+    fn handle_signal(&mut self, signal: &GameSignal, _: &CombatEncounter) {
         let (at, counter, id, value) = match signal {
             GameSignal::PhaseChanged {
                 new_phase, timestamp, ..

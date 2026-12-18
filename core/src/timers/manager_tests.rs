@@ -86,7 +86,7 @@ fn test_combat_start_triggers_timer() {
         timestamp: start,
         encounter_id: 1,
     };
-    manager.handle_signal(&signal, Some(&enc));
+    manager.handle_signal(&signal, &enc);
 
     // Timer should now be active (picked up by handle_combat_time_triggers)
     let active = manager.active_timers();
@@ -125,7 +125,7 @@ fn test_ability_cast_triggers_timer() {
         target_npc_id: 0,
         timestamp: now(),
     };
-    manager.handle_signal(&signal, None);
+    manager.handle_signal(&signal, &idle());
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "Expected 1 active timer");
@@ -165,7 +165,7 @@ fn test_effect_applied_triggers_timer() {
         timestamp: now(),
         charges: None,
     };
-    manager.handle_signal(&signal, None);
+    manager.handle_signal(&signal, &idle());
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1);
@@ -194,7 +194,7 @@ fn test_npc_first_seen_triggers_timer() {
         entity_name: "Dread Monster".to_string(),
         timestamp: now(),
     };
-    manager.handle_signal(&signal, None);
+    manager.handle_signal(&signal, &idle());
 
     let active = manager.active_timers();
     assert_eq!(active.len(), 1);
@@ -257,19 +257,19 @@ fn test_npc_appears_position_constraint() {
     // In range → timer starts
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_position_timer()]);
-    manager.handle_signal(&signal, Some(&make_encounter(150.0)));
+    manager.handle_signal(&signal, &make_encounter(150.0));
     assert_eq!(manager.active_timers().len(), 1);
 
     // Out of range → no timer
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_position_timer()]);
-    manager.handle_signal(&signal, Some(&make_encounter(350.0)));
+    manager.handle_signal(&signal, &make_encounter(350.0));
     assert_eq!(manager.active_timers().len(), 0);
 
     // No encounter (no position data) → constraint fails, no timer
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_position_timer()]);
-    manager.handle_signal(&signal, None);
+    manager.handle_signal(&signal, &idle());
     assert_eq!(manager.active_timers().len(), 0);
 }
 
@@ -336,7 +336,7 @@ fn test_ability_cast_position_constraint_live_path() {
     };
 
     let (signals, _, _) = processor.process_event(event, &mut cache);
-    manager.handle_signals(&signals, Some(cache.current_encounter()));
+    manager.handle_signals(&signals, cache.current_encounter());
     assert_eq!(
         manager.active_timers().len(),
         1,
@@ -400,13 +400,13 @@ fn test_entity_death_position_constraint() {
     // Died in range → timer starts
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_position_timer()]);
-    manager.handle_signal(&signal, Some(&make_encounter(10.0)));
+    manager.handle_signal(&signal, &make_encounter(10.0));
     assert_eq!(manager.active_timers().len(), 1);
 
     // Died out of range → no timer
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_position_timer()]);
-    manager.handle_signal(&signal, Some(&make_encounter(-120.0)));
+    manager.handle_signal(&signal, &make_encounter(-120.0));
     assert_eq!(manager.active_timers().len(), 0);
 }
 
@@ -452,7 +452,7 @@ fn test_anyof_condition_triggers_on_either() {
         target_npc_id: 0,
         timestamp: now(),
     };
-    manager.handle_signal(&signal1, None);
+    manager.handle_signal(&signal1, &idle());
 
     assert_eq!(manager.active_timers().len(), 1, "First condition should trigger");
 
@@ -463,7 +463,7 @@ fn test_anyof_condition_triggers_on_either() {
             encounter_id: 1,
             success: false,
         },
-        None,
+        &idle(),
     );
 
     let signal2 = GameSignal::AbilityActivated {
@@ -479,7 +479,7 @@ fn test_anyof_condition_triggers_on_either() {
         target_npc_id: 0,
         timestamp: now(),
     };
-    manager.handle_signal(&signal2, None);
+    manager.handle_signal(&signal2, &idle());
 
     assert_eq!(manager.active_timers().len(), 1, "Second condition should also trigger");
 }
@@ -515,7 +515,7 @@ fn test_anyof_mixed_trigger_types() {
         timestamp: start,
         encounter_id: 1,
     };
-    manager.handle_signal(&signal, Some(&enc));
+    manager.handle_signal(&signal, &enc);
 
     assert_eq!(manager.active_timers().len(), 1, "CombatStart in AnyOf should trigger");
 }
@@ -561,7 +561,7 @@ fn test_cancel_on_timer() {
             timestamp: start,
             encounter_id: 1,
         },
-        Some(&enc),
+        &enc,
     );
 
     let active = manager.active_timers();
@@ -585,7 +585,7 @@ fn test_cancel_on_timer() {
             target_npc_id: 0,
             timestamp: start + chrono::Duration::milliseconds(1000),
         },
-        Some(&enc2),
+        &enc2,
     );
 
     // Timer A shows its X for one GCD beside the running Timer B
@@ -627,7 +627,7 @@ fn test_wrong_ability_does_not_trigger() {
         target_npc_id: 0,
         timestamp: now(),
     };
-    manager.handle_signal(&signal, None);
+    manager.handle_signal(&signal, &idle());
 
     assert!(manager.active_timers().is_empty(), "Wrong ability should not trigger");
 }
@@ -648,7 +648,7 @@ fn test_combat_end_clears_timers() {
             timestamp: start,
             encounter_id: 1,
         },
-        Some(&enc),
+        &enc,
     );
     assert_eq!(manager.active_timers().len(), 1);
 
@@ -659,7 +659,7 @@ fn test_combat_end_clears_timers() {
             encounter_id: 1,
             success: false,
         },
-        None,
+        &idle(),
     );
 
     assert!(manager.active_timers().is_empty(), "CombatEnded should clear timers");
@@ -696,7 +696,7 @@ fn test_timer_expires_triggers_chain() {
             timestamp: start_time,
             encounter_id: 1,
         },
-        Some(&enc),
+        &enc,
     );
 
     let active = manager.active_timers();
@@ -720,9 +720,9 @@ fn test_timer_expires_triggers_chain() {
             target_npc_id: 0,
             timestamp: after_expiry,
         },
-        Some(&enc2),
+        &enc2,
     );
-    manager.tick(Some(&enc2));
+    manager.tick(&enc2);
 
     // Timer A should be gone, Timer B should now be active
     let active = manager.active_timers();
@@ -746,7 +746,7 @@ fn test_timer_expires_without_chain() {
             timestamp: start_time,
             encounter_id: 1,
         },
-        Some(&enc),
+        &enc,
     );
 
     assert_eq!(manager.active_timers().len(), 1);
@@ -767,9 +767,9 @@ fn test_timer_expires_without_chain() {
             target_npc_id: 0,
             timestamp: after_expiry,
         },
-        None,
+        &idle(),
     );
-    manager.tick(None);
+    manager.tick(&idle());
 
     // Timer should be gone
     assert!(manager.active_timers().is_empty(), "Expired timer should be removed");
@@ -801,7 +801,7 @@ fn test_phase_ended_triggers_timer() {
             new_phase: "phase_1".to_string(),
             timestamp: now(),
         },
-        None,
+        &idle(),
     );
     assert!(
         manager.active_timers().is_empty(),
@@ -814,7 +814,7 @@ fn test_phase_ended_triggers_timer() {
             phase_id: "phase_1".to_string(),
             timestamp: now(),
         },
-        None,
+        &idle(),
     );
     manager.handle_signal(
         &GameSignal::PhaseChanged {
@@ -823,7 +823,7 @@ fn test_phase_ended_triggers_timer() {
             new_phase: "phase_2".to_string(),
             timestamp: now(),
         },
-        None,
+        &idle(),
     );
 
     let active = manager.active_timers();
@@ -863,7 +863,7 @@ fn test_phase_entered_and_ended_both_trigger() {
             phase_id: "phase_1".to_string(),
             timestamp: now(),
         },
-        None,
+        &idle(),
     );
     manager.handle_signal(
         &GameSignal::PhaseChanged {
@@ -872,7 +872,7 @@ fn test_phase_entered_and_ended_both_trigger() {
             new_phase: "phase_2".to_string(),
             timestamp: now(),
         },
-        None,
+        &idle(),
     );
 
     let active = manager.active_timers();
@@ -897,7 +897,7 @@ fn test_any_phase_change_starts_timer() {
             new_phase: "phase_1".to_string(),
             timestamp: now(),
         },
-        None,
+        &idle(),
     );
 
     let active = manager.active_timers();
@@ -923,7 +923,7 @@ fn test_any_phase_change_starts_on_every_transition() {
             new_phase: "phase_1".to_string(),
             timestamp: now(),
         },
-        None,
+        &idle(),
     );
     assert_eq!(manager.active_timers().len(), 1);
 
@@ -935,7 +935,7 @@ fn test_any_phase_change_starts_on_every_transition() {
             new_phase: "phase_2".to_string(),
             timestamp: now(),
         },
-        None,
+        &idle(),
     );
     assert_eq!(
         manager.active_timers().len(),
@@ -979,7 +979,7 @@ fn test_any_phase_change_cancel_trigger() {
             ability_name: crate::context::intern("Big Attack"),
             timestamp: now(),
         },
-        None,
+        &idle(),
     );
     assert_eq!(
         manager.active_timers().len(),
@@ -995,7 +995,7 @@ fn test_any_phase_change_cancel_trigger() {
             new_phase: "phase_2".to_string(),
             timestamp: now(),
         },
-        None,
+        &idle(),
     );
     // a canceled bar stays dimmed with an X for one GCD, then leaves
     let active = manager.active_timers();
@@ -1009,10 +1009,10 @@ fn test_any_phase_change_cancel_trigger() {
             new_phase: "phase_3".to_string(),
             timestamp: now() + chrono::Duration::milliseconds(500),
         },
-        None,
+        &idle(),
     );
     assert!(manager.canceled_timer_ids().is_empty(), "an X is not canceled again");
-    manager.tick_at(now() + chrono::Duration::milliseconds(1600), None);
+    manager.tick_at(now() + chrono::Duration::milliseconds(1600), &idle());
     assert!(
         manager.active_timers().is_empty(),
         "Timer with AnyPhaseChange cancel_trigger should be gone after its X"
@@ -1051,7 +1051,7 @@ fn run_timer_integration(fixture_path: &Path, timer: TimerDefinition) -> Vec<Str
             let (signals, _, _) = processor.process_event(event, &mut cache);
             for signal in signals {
                 let before = manager.active_timers().len();
-                manager.handle_signal(&signal, None);
+                manager.handle_signal(&signal, &idle());
                 let after = manager.active_timers().len();
 
                 // Track newly activated timers
@@ -1198,7 +1198,7 @@ fn test_multi_timer_chain_a_b_c() {
             timestamp: start_time,
             encounter_id: 1,
         },
-        Some(&enc),
+        &enc,
     );
 
     assert_eq!(manager.active_timers().len(), 1);
@@ -1220,9 +1220,9 @@ fn test_multi_timer_chain_a_b_c() {
             target_npc_id: 0,
             timestamp: t1,
         },
-        None,
+        &enc,
     );
-    manager.tick(None);
+    manager.tick(&enc);
 
     assert_eq!(manager.active_timers().len(), 1, "Timer B should be active");
     assert_eq!(manager.active_timers()[0].name, "Timer B");
@@ -1243,9 +1243,9 @@ fn test_multi_timer_chain_a_b_c() {
             target_npc_id: 0,
             timestamp: t2,
         },
-        None,
+        &enc,
     );
-    manager.tick(None);
+    manager.tick(&enc);
 
     assert_eq!(manager.active_timers().len(), 1, "Timer C should be active");
     assert_eq!(manager.active_timers()[0].name, "Timer C");
@@ -1266,9 +1266,9 @@ fn test_multi_timer_chain_a_b_c() {
             target_npc_id: 0,
             timestamp: t3,
         },
-        None,
+        &enc,
     );
-    manager.tick(None);
+    manager.tick(&enc);
 
     assert!(manager.active_timers().is_empty(), "All timers should have expired");
 }
@@ -1313,7 +1313,7 @@ fn test_cancel_on_timer_with_chain() {
             timestamp: start_time,
             encounter_id: 1,
         },
-        Some(&enc),
+        &enc,
     );
 
     let active = manager.active_timers();
@@ -1336,9 +1336,9 @@ fn test_cancel_on_timer_with_chain() {
             target_npc_id: 0,
             timestamp: after_expiry,
         },
-        None,
+        &enc,
     );
-    manager.tick(None);
+    manager.tick(&enc);
 
     let active = manager.active_timers();
     let running: Vec<_> = active.iter().filter(|t| !t.is_dropped()).collect();
@@ -1386,7 +1386,7 @@ fn test_timer_refresh_resets_expiration() {
             target_npc_id: 0,
             timestamp: start_time,
         },
-        None,
+        &idle(),
     );
 
     assert_eq!(manager.active_timers().len(), 1);
@@ -1410,7 +1410,7 @@ fn test_timer_refresh_resets_expiration() {
             target_npc_id: 0,
             timestamp: t1,
         },
-        None,
+        &idle(),
     );
 
     assert_eq!(manager.active_timers().len(), 1, "Should still be one timer");
@@ -1463,7 +1463,7 @@ fn test_timer_no_refresh_when_disabled() {
             target_npc_id: 0,
             timestamp: start_time,
         },
-        None,
+        &idle(),
     );
 
     // Advance 3 seconds
@@ -1484,7 +1484,7 @@ fn test_timer_no_refresh_when_disabled() {
             target_npc_id: 0,
             timestamp: t1,
         },
-        None,
+        &idle(),
     );
 
     assert_eq!(
@@ -1539,8 +1539,8 @@ fn test_integration_timer_expiration_with_real_log() {
         if let Some(event) = parser.parse_line(line_num as u64, line) {
             let (signals, _, _) = processor.process_event(event, &mut cache);
             for signal in signals {
-                manager.handle_signal(&signal, None);
-                manager.tick(None);
+                manager.handle_signal(&signal, &idle());
+                manager.tick(&idle());
 
                 for t in manager.active_timers() {
                     if t.name == "Quick Timer" {
@@ -1602,7 +1602,7 @@ fn test_damage_taken_empty_source_selector_zero() {
     // selector [0] matches the empty source
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_def(EntityFilter::Selector(vec![EntitySelector::Id(0)]))]);
-    manager.handle_signal(&make_signal(), None);
+    manager.handle_signal(&make_signal(), &idle());
     assert_eq!(
         manager.active_timers().len(),
         1,
@@ -1612,13 +1612,13 @@ fn test_damage_taken_empty_source_selector_zero() {
     // "any" matches too
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_def(EntityFilter::Any)]);
-    manager.handle_signal(&make_signal(), None);
+    manager.handle_signal(&make_signal(), &idle());
     assert_eq!(manager.active_timers().len(), 1, "any should match empty source");
 
     // a real NPC selector does not
     let mut manager = TimerManager::new();
     manager.load_definitions(vec![make_def(EntityFilter::Selector(vec![EntitySelector::Id(999)]))]);
-    manager.handle_signal(&make_signal(), None);
+    manager.handle_signal(&make_signal(), &idle());
     assert_eq!(
         manager.active_timers().len(),
         0,
@@ -1641,7 +1641,7 @@ fn started_timer_uses_preference_look() {
             timestamp: start,
             encounter_id: 1,
         };
-        manager.handle_signal(&signal, Some(&make_encounter(start, 0.5)));
+        manager.handle_signal(&signal, &make_encounter(start, 0.5));
         manager.active_timers()[0].clone()
     };
 
@@ -1671,4 +1671,9 @@ fn started_timer_uses_preference_look() {
     assert_eq!(mine.show_at_secs, 5.0);
     assert!(mine.show_at_from_pref);
     assert_eq!(mine.audio_file.as_deref(), Some("b.mp3"));
+}
+
+/// An encounter with nothing in it, for signals that need no fight around them
+fn idle() -> crate::encounter::CombatEncounter {
+    crate::encounter::CombatEncounter::new(0)
 }

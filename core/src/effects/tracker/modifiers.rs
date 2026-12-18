@@ -20,7 +20,7 @@ impl EffectTracker {
         target_npc_id: i64,
         timestamp: NaiveDateTime,
         charges: u8,
-        encounter: Option<&crate::encounter::CombatEncounter>,
+        encounter: &crate::encounter::CombatEncounter,
     ) {
         // Stack count changed on a local-player alacrity buff
         if self.local_player_id == Some(target_id) {

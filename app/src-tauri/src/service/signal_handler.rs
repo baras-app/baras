@@ -37,7 +37,7 @@ pub(super) struct CombatSignalHandler {
     monitor_requested: bool,
     /// Whether the active boss definition has is_final_boss = true.
     /// Captured in BossEncounterDetected and consumed in CombatEnded.
-    /// (The _encounter arg in CombatEnded is already the new empty encounter,
+    /// (The encounter arg in CombatEnded is already the new empty encounter,
     ///  so we must snapshot this flag earlier.)
     current_boss_is_final: bool,
 }
@@ -177,7 +177,7 @@ impl CombatSignalHandler {
 }
 
 impl SignalHandler for CombatSignalHandler {
-    fn handle_signal(&mut self, signal: &GameSignal, _encounter: Option<&baras_core::encounter::CombatEncounter>) {
+    fn handle_signal(&mut self, signal: &GameSignal, encounter: &baras_core::encounter::CombatEncounter) {
         // On first event processed, start monitoring the game process.
         // Always monitor so game_running state is accurate for stale detection.
         if !self.monitor_requested {
@@ -231,7 +231,7 @@ impl SignalHandler for CombatSignalHandler {
                 // Auto-stop operation timer when the final boss is KILLED (not wiped).
                 // `success` comes from the signal and is set by determine_success() at the
                 // emit site; `current_boss_is_final` was snapshotted at BossEncounterDetected
-                // because `_encounter` here is the new empty encounter (push_new_encounter()
+                // because `encounter` here is the new empty encounter (push_new_encounter()
                 // already ran).
                 //
                 // Only in live mode — historical replays should not drive the timer.
@@ -403,19 +403,14 @@ impl SignalHandler for CombatSignalHandler {
             } => {
                 // Snapshot is_final_boss from this boss definition.
                 // We must do it here because by the time CombatEnded fires, push_new_encounter()
-                // has already run and _encounter will be the new, empty encounter.
-                self.current_boss_is_final = if let Some(enc) = _encounter {
-                    enc.boss_definitions()
-                        .get(*definition_idx)
-                        .map(|d| d.is_final_boss)
-                        .unwrap_or(false)
-                } else {
-                    false
-                };
+                // has already run and encounter will be the new, empty encounter.
+                self.current_boss_is_final = encounter
+                    .boss_definitions()
+                    .get(*definition_idx)
+                    .is_some_and(|d| d.is_final_boss);
 
                 // Send notes for this specific boss to the overlay
-                if let Some(enc) = _encounter
-                    && let Some(def) = enc.boss_definitions().get(*definition_idx)
+                if let Some(def) = encounter.boss_definitions().get(*definition_idx)
                         && let Some(notes) = &def.notes
                             && !notes.is_empty() {
                                 let notes_data = NotesData {

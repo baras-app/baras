@@ -248,7 +248,7 @@ impl EffectTracker {
     pub fn handle_signals_with_player(
         &mut self,
         signals: &[GameSignal],
-        encounter: Option<&crate::encounter::CombatEncounter>,
+        encounter: &crate::encounter::CombatEncounter,
         local_player_id: Option<i64>,
     ) {
         self.local_player_id = local_player_id;

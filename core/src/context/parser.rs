@@ -180,12 +180,11 @@ impl ParsingSession {
                 lifecycle.update_combat_time(game_time);
             }
         }
-        if let Some(timer_mgr) = &self.timer_manager {
-            let encounter = self.session_cache.as_ref().map(|c| c.current_encounter());
+        if let (Some(timer_mgr), Some(cache)) = (&self.timer_manager, &self.session_cache) {
             timer_mgr
                 .lock()
                 .unwrap_or_else(|p| p.into_inner())
-                .tick_at(game_time, encounter);
+                .tick_at(game_time, cache.current_encounter());
         }
         self.process_timer_feedback_loop(game_time);
     }
@@ -453,7 +452,7 @@ impl ParsingSession {
         };
 
         // Get current encounter and ensure it has local_player_id from cache
-        let encounter = Some(cache.current_encounter());
+        let encounter = cache.current_encounter();
         let local_player_id = if cache.player_initialized {
             Some(cache.player.id)
         } else {
@@ -605,9 +604,9 @@ impl ParsingSession {
         }
 
         // Tick timer manager
-        if let Some(timer_mgr) = &self.timer_manager {
-            let encounter = self.session_cache.as_ref().map(|c| c.current_encounter());
-            timer_mgr.lock().unwrap_or_else(|p| p.into_inner()).tick(encounter);
+        if let (Some(timer_mgr), Some(cache)) = (&self.timer_manager, &self.session_cache) {
+            let mut timer_mgr = timer_mgr.lock().unwrap_or_else(|p| p.into_inner());
+            timer_mgr.tick(cache.current_encounter());
         }
 
         // Run timer feedback loop so timer expirations during tick() can

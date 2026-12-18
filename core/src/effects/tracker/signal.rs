@@ -3,7 +3,7 @@
 use super::*;
 
 impl SignalHandler for EffectTracker {
-    fn handle_signals(&mut self, signals: &[GameSignal], encounter: Option<&crate::encounter::CombatEncounter>) {
+    fn handle_signals(&mut self, signals: &[GameSignal], encounter: &crate::encounter::CombatEncounter) {
         for signal in signals {
             self.handle_signal(signal, encounter);
         }
@@ -27,7 +27,7 @@ impl SignalHandler for EffectTracker {
         }
     }
 
-    fn handle_signal(&mut self, signal: &GameSignal, encounter: Option<&crate::encounter::CombatEncounter>) {
+    fn handle_signal(&mut self, signal: &GameSignal, encounter: &crate::encounter::CombatEncounter) {
         self.advance_game_time_anchor(signal.timestamp());
         match signal {
             GameSignal::EffectApplied {
@@ -199,8 +199,8 @@ impl SignalHandler for EffectTracker {
                         entity_type,
                         name,
                     }
-                } else if let Some(id) = encounter.and_then(|e| e.roster.get_current_target(*source_id)) {
-                    let player = encounter.and_then(|e| e.roster.players.get(&id));
+                } else if let Some(id) = encounter.roster.get_current_target(*source_id) {
+                    let player = encounter.roster.players.get(&id);
                     EntityInfo {
                         id,
                         npc_id: 0,

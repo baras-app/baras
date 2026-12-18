@@ -28,27 +28,22 @@ pub(super) struct FilterCtx<'a> {
 }
 
 impl<'a> FilterCtx<'a> {
-    pub fn new(
-        encounter: Option<&'a CombatEncounter>,
-        local_player_id: Option<i64>,
-        current_target_id: Option<i64>,
-    ) -> Self {
+    pub fn new(encounter: &'a CombatEncounter, local_player_id: Option<i64>, current_target_id: Option<i64>) -> Self {
         Self {
             entities: Self::entities(encounter),
-            boss_ids: encounter.map(|e| e.roster.boss_entity_ids()).unwrap_or_default(),
-            pvp_factions: encounter.and_then(|e| e.pvp_faction_context()),
+            boss_ids: encounter.roster.boss_entity_ids(),
+            pvp_factions: encounter.pvp_faction_context(),
             local_player_id,
             current_target_id,
         }
     }
 
     /// Entity roster of the active boss, or empty
-    fn entities(encounter: Option<&'a CombatEncounter>) -> &'a [EntityDefinition] {
+    fn entities(encounter: &'a CombatEncounter) -> &'a [EntityDefinition] {
+        // get(): the index can be stale after boss definitions reload
         encounter
-            .and_then(|enc| {
-                // get(): the index can be stale after boss definitions reload
-                enc.boss_definitions().get(enc.active_boss_idx()?)
-            })
+            .active_boss_idx()
+            .and_then(|idx| encounter.boss_definitions().get(idx))
             .map_or(&[], |def| def.entities.as_slice())
     }
 

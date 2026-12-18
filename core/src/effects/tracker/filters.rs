@@ -14,14 +14,15 @@ impl EffectTracker {
         local_player_id: Option<i64>,
         source_id: i64,
         target_id: i64,
-        encounter: Option<&CombatEncounter>,
+        encounter: &CombatEncounter,
     ) -> bool {
         if local_player_id == Some(source_id) {
             return true;
         }
-        let Some(enc) = encounter.filter(|e| e.is_pvp()) else {
+        let enc = encounter;
+        if !enc.is_pvp() {
             return true;
-        };
+        }
         let local = local_player_id.unwrap_or(0);
         enc.pvp.factions.faction_of(source_id, local) == Some(PvpFaction::Friendly)
             || enc.pvp.factions.faction_of(target_id, local) == Some(PvpFaction::Friendly)
@@ -53,7 +54,7 @@ impl EffectTracker {
             .and_then(|id| self.current_targets.get(&id).map(|(tid, _, _)| *tid))
     }
 
-    pub(super) fn filter_ctx<'a>(&self, encounter: Option<&'a CombatEncounter>) -> FilterCtx<'a> {
+    pub(super) fn filter_ctx<'a>(&self, encounter: &'a CombatEncounter) -> FilterCtx<'a> {
         FilterCtx::new(encounter, self.local_player_id, self.local_target_id())
     }
 

@@ -17,7 +17,7 @@ impl EffectTracker {
         source: EntityInfo,
         target: EntityInfo,
         timestamp: NaiveDateTime,
-        encounter: Option<&crate::encounter::CombatEncounter>,
+        encounter: &crate::encounter::CombatEncounter,
         trigger_type: RefreshTrigger,
         // For the Damage trigger: whether this damage event was immune or resisted.
         // Refresh abilities with `ignore_immune_resist` skip these events.

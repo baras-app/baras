@@ -78,83 +78,35 @@ pub fn matches_source_target_filters(
     true
 }
 
-/// Check if a timer definition is active for current encounter context.
-/// Reads context directly from the encounter (single source of truth).
-pub(super) fn is_definition_active(def: &TimerDefinition, encounter: Option<&CombatEncounter>) -> bool {
-    // Extract context from encounter
-    let (area_id, area_name, boss_name, boss_def_id, difficulty) = match encounter {
-        Some(enc) => (
-            enc.ident.area_id,
-            enc.ident.area_name.as_deref(),
-            enc.active_boss_definition().map(|b| b.name.as_str()),
-            enc.active_boss_definition().map(|b| b.id.as_str()),
-            enc.ident.difficulty,
-        ),
-        None => (None, None, None, None, None),
-    };
-
-    // First check basic context (area, boss, difficulty)
-    if !def.enabled || !def.is_active_for_context(area_id, area_name, boss_name, boss_def_id, difficulty) {
-        return false;
-    }
-
-    // Check conditions (new unified system + legacy phases/counter_condition)
-    if let Some(enc) = encounter {
-        if !mechanics::evaluate_merged_conditions(enc, &def.conditions, &def.phases, def.counter_condition.as_ref()) {
-            return false;
-        }
-    } else {
-        // No encounter context — fail if any conditions are specified
-        if !def.conditions.is_empty() || !def.phases.is_empty() || def.counter_condition.is_some() {
-            return false;
-        }
-    }
-
-    true
-}
-
-/// Check if a timer definition is active, using a fresh timer_remaining snapshot.
-///
-/// Identical to `is_definition_active` except `TimerTimeRemaining` conditions
-/// are evaluated against the provided `timer_snapshot` instead of the encounter's
-/// cached `timer_remaining`. This prevents stale-snapshot race conditions when
-/// timers expire mid-processing and trigger other timers whose conditions
-/// depend on the just-expired timer's state.
-pub(super) fn is_definition_active_with_snapshot(
+/// Check if a timer definition is active for the encounter. `fresh_snapshot`, when
+/// given, answers `TimerTimeRemaining` conditions instead of the snapshot cached
+/// on the encounter, which is stale while timers expire mid-processing.
+pub(super) fn is_definition_active(
     def: &TimerDefinition,
-    encounter: Option<&CombatEncounter>,
-    timer_snapshot: &hashbrown::HashMap<String, f32>,
+    enc: &CombatEncounter,
+    fresh_snapshot: Option<&hashbrown::HashMap<String, f32>>,
 ) -> bool {
-    let (area_id, area_name, boss_name, boss_def_id, difficulty) = match encounter {
-        Some(enc) => (
+    let boss = enc.active_boss_definition();
+    if !def.enabled
+        || !def.is_active_for_context(
             enc.ident.area_id,
             enc.ident.area_name.as_deref(),
-            enc.active_boss_definition().map(|b| b.name.as_str()),
-            enc.active_boss_definition().map(|b| b.id.as_str()),
+            boss.map(|b| b.name.as_str()),
+            boss.map(|b| b.id.as_str()),
             enc.ident.difficulty,
-        ),
-        None => (None, None, None, None, None),
-    };
-
-    if !def.enabled || !def.is_active_for_context(area_id, area_name, boss_name, boss_def_id, difficulty) {
+        )
+    {
         return false;
     }
-
-    if let Some(enc) = encounter {
-        if !mechanics::evaluate_merged_conditions_with_timer_snapshot(
+    let counter = def.counter_condition.as_ref();
+    match fresh_snapshot {
+        Some(snapshot) => mechanics::evaluate_merged_conditions_with_timer_snapshot(
             enc,
             &def.conditions,
             &def.phases,
-            def.counter_condition.as_ref(),
-            timer_snapshot,
-        ) {
-            return false;
-        }
-    } else {
-        if !def.conditions.is_empty() || !def.phases.is_empty() || def.counter_condition.is_some() {
-            return false;
-        }
+            counter,
+            snapshot,
+        ),
+        None => mechanics::evaluate_merged_conditions(enc, &def.conditions, &def.phases, counter),
     }
-
-    true
 }

@@ -892,7 +892,7 @@ fn process_and_write_encounters(
 
         // Dispatch signals to the timers. Their events can change counters and
         // phases, which produce new signals for the timers, until it settles.
-        timer_manager.handle_signals(&signals, Some(cache.current_encounter()));
+        timer_manager.handle_signals(&signals, cache.current_encounter());
         for _ in 0..10 {
             let expired = timer_manager.batch_expired_timer_ids().to_vec();
             let started = timer_manager.batch_started_timer_ids().to_vec();
@@ -901,7 +901,7 @@ fn process_and_write_encounters(
                 break;
             }
             let new_signals = react_to_timer_events(&mut cache, &expired, &started, &canceled, event.timestamp);
-            timer_manager.handle_signals(&new_signals, Some(cache.current_encounter()));
+            timer_manager.handle_signals(&new_signals, cache.current_encounter());
         }
 
         // ─── End timer manager integration ───

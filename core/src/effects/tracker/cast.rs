@@ -17,7 +17,7 @@ impl EffectTracker {
         target_entity_type: EntityType,
         target_npc_id: i64,
         timestamp: NaiveDateTime,
-        encounter: Option<&crate::encounter::CombatEncounter>,
+        encounter: &crate::encounter::CombatEncounter,
     ) {
         let ability_name_str = crate::context::resolve(ability_name);
 
@@ -160,7 +160,7 @@ impl EffectTracker {
         target_entity_type: EntityType,
         target_npc_id: i64,
         timestamp: NaiveDateTime,
-        encounter: Option<&crate::encounter::CombatEncounter>,
+        encounter: &crate::encounter::CombatEncounter,
         trigger_check: fn(&EffectDefinition) -> bool,
     ) {
         let ability_name_str = crate::context::resolve(ability_name);
