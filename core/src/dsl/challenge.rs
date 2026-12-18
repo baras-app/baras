@@ -5,7 +5,7 @@
 
 use hashbrown::HashMap;
 
-use crate::encounter::entity_info::NpcInfo;
+use crate::encounter::roster::NpcInfo;
 
 use crate::dsl::EntityDefinition;
 use crate::dsl::entity_filter::EntityFilterMatching;

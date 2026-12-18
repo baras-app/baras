@@ -11,8 +11,8 @@ use super::CombatEncounter;
 use super::PhaseType;
 use super::PvpOutcome;
 use super::challenges::occurrence_summary::{ChallengeOccurrenceSummary, player_summaries, rate};
-use super::entity_info::PlayerInfo;
 use super::metrics::PlayerMetrics;
+use super::roster::PlayerInfo;
 use crate::combat_log::EntityType;
 use crate::context::resolve;
 use crate::debug_log;
@@ -338,8 +338,9 @@ pub fn classify_encounter(
     difficulty_id: i64,
 ) -> (PhaseType, Option<&'static BossInfo>) {
     // 1. Find boss info if present (sorted by first_seen_at for primary boss)
-    let boss_info = if encounter.npcs.values().any(|v| v.is_boss) {
+    let boss_info = if encounter.roster.npcs.values().any(|v| v.is_boss) {
         let mut boss_npcs: Vec<_> = encounter
+            .roster
             .npcs
             .values()
             .filter_map(|npc| lookup_boss(npc.class_id).map(|info| (npc, info)))
@@ -382,8 +383,9 @@ pub fn classify_encounter(
 }
 
 /// Training dummy NPCs seen in the encounter
-fn training_dummies(encounter: &CombatEncounter) -> impl Iterator<Item = &super::entity_info::NpcInfo> {
+fn training_dummies(encounter: &CombatEncounter) -> impl Iterator<Item = &super::roster::NpcInfo> {
     encounter
+        .roster
         .npcs
         .values()
         .filter(|npc| lookup_boss(npc.class_id).is_some_and(|b| b.content_type == ContentType::TrainingDummy))
@@ -440,7 +442,7 @@ pub fn determine_success(encounter: &CombatEncounter) -> bool {
     // line is logged after ExitCombat, so the dummy's HP decides it too.
     let mut dummies = training_dummies(encounter).peekable();
     if dummies.peek().is_some() {
-        return !encounter.all_players_dead && dummies.any(|npc| npc.is_dead || npc.current_hp <= 0);
+        return !encounter.roster.all_players_dead && dummies.any(|npc| npc.is_dead || npc.current_hp <= 0);
     }
 
     // Standard encounters: use is_likely_wipe()
@@ -468,6 +470,7 @@ pub fn create_encounter_summary(
     // DEBUG: Log wipe detection state with player details
     let combat_start = encounter.enter_combat_time;
     let player_states: Vec<String> = encounter
+        .roster
         .players
         .values()
         .map(|p| {
@@ -477,8 +480,8 @@ pub fn create_encounter_summary(
         .collect();
     debug_log!(
         "create_encounter_summary: all_dead={}, players={}, states=[{}]",
-        encounter.all_players_dead,
-        encounter.players.len(),
+        encounter.roster.all_players_dead,
+        encounter.roster.players.len(),
         player_states.join(", ")
     );
 
@@ -539,7 +542,7 @@ pub fn create_encounter_summary(
         .map(|def| def.name.clone())
         .or_else(|| {
             // Only fall back to hardcoded data if a boss NPC was actually seen
-            if encounter.npcs.values().any(|v| v.is_boss) {
+            if encounter.roster.npcs.values().any(|v| v.is_boss) {
                 boss_info.map(|b| b.boss.to_string())
             } else {
                 None
@@ -567,6 +570,7 @@ pub fn create_encounter_summary(
             }
             // Filter out players not seen during combat (e.g., character switches)
             encounter
+                .roster
                 .players
                 .get(&m.entity_id)
                 .is_some_and(|p| combat_start.is_none_or(|start| p.last_seen_at.is_some_and(|seen| seen >= start)))
@@ -591,7 +595,7 @@ pub fn create_encounter_summary(
         .totals()
         .iter()
         .filter_map(|(&id, &total)| {
-            let name = encounter.get_entity_name(id)?;
+            let name = encounter.roster.get_entity_name(id)?;
             Some(super::metrics::IncomingDamageRow {
                 entity_id: id,
                 name: resolve(name).to_string(),
@@ -614,7 +618,7 @@ pub fn create_encounter_summary(
     // Collect NPC names with counts (show count only if > 1)
     // Filter out companions - they're friendly NPCs, not enemies
     let mut npc_counts: HashMap<String, u32> = HashMap::new();
-    for npc in encounter.npcs.values() {
+    for npc in encounter.roster.npcs.values() {
         if npc.entity_type != EntityType::Companion {
             *npc_counts.entry(resolve(npc.name).to_string()).or_insert(0) += 1;
         }
@@ -647,6 +651,7 @@ pub fn create_encounter_summary(
             let challenge_duration = val.duration_secs.max(1.0);
             let name_of = |entity_id: i64| {
                 encounter
+                    .roster
                     .players
                     .get(&entity_id)
                     .map(|p| resolve(p.name).to_string())
@@ -684,6 +689,7 @@ pub fn create_encounter_summary(
             .flat_map(|e| e.ids.iter().copied())
             .collect();
         let mut bosses: Vec<BossHpRecord> = encounter
+            .roster
             .npcs
             .values()
             .filter(|n| n.max_hp > 0 && boss_ids.contains(&n.class_id))
@@ -715,11 +721,13 @@ pub fn create_encounter_summary(
         }
     });
     let deaths: Vec<PullDeath> = encounter
+        .roster
         .deaths
         .iter()
         .map(|&(entity_id, secs, killer)| PullDeath {
             entity_id,
             name: encounter
+                .roster
                 .players
                 .get(&entity_id)
                 .map(|p| resolve(p.name).to_string())
@@ -739,7 +747,7 @@ pub fn create_encounter_summary(
     // last sample must not relabel the pull.
     let end_reason = if success {
         PullEnd::Kill
-    } else if encounter.all_players_dead {
+    } else if encounter.roster.all_players_dead {
         PullEnd::Wipe
     } else if encounter.ended_by_reset || hp_reset {
         PullEnd::Reset

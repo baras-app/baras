@@ -18,7 +18,7 @@ pub fn track_battle_rez(event: &CombatEvent, cache: &mut SessionCache) {
         let caster = event.source_entity.log_id;
         let local = cache.player.id;
         if let Some(enc) = cache.current_encounter_mut()
-            && (enc.get_current_target(caster) == Some(local) || battle_rez_implies_local(enc, caster, local))
+            && (enc.roster.get_current_target(caster) == Some(local) || battle_rez_implies_local(enc, caster, local))
         {
             if !enc.revives.battle_rez_casters.contains(&caster) {
                 enc.revives.battle_rez_casters.push(caster);
@@ -66,12 +66,13 @@ pub fn track_battle_rez(event: &CombatEvent, cache: &mut SessionCache) {
 /// death). When the local player is the only dead player, the rez is theirs.
 fn battle_rez_implies_local(enc: &CombatEncounter, caster_id: i64, local_id: i64) -> bool {
     let target_is_dead_player = enc
+        .roster
         .get_current_target(caster_id)
-        .and_then(|tid| enc.players.get(&tid))
+        .and_then(|tid| enc.roster.players.get(&tid))
         .is_some_and(|p| p.is_dead);
     !target_is_dead_player
-        && enc.players.get(&local_id).is_some_and(|p| p.is_dead)
-        && enc.players.values().filter(|p| p.is_dead).count() == 1
+        && enc.roster.players.get(&local_id).is_some_and(|p| p.is_dead)
+        && enc.roster.players.values().filter(|p| p.is_dead).count() == 1
 }
 
 /// The local player's Revived line: a pending battle rez landed (combat
@@ -104,7 +105,7 @@ pub fn is_medcenter_revive(event: &CombatEvent, cache: &SessionCache) -> bool {
             // A medcenter respawn is routine in PvP (a warzone is one
             // encounter); the permanent-death latch is a PvE wipe rule.
             .filter(|enc| !enc.is_pvp())
-            .and_then(|enc| enc.players.get(&event.source_entity.log_id))
+            .and_then(|enc| enc.roster.players.get(&event.source_entity.log_id))
             .is_some_and(|p| p.is_dead)
 }
 
@@ -125,7 +126,7 @@ pub fn record_medcenter_revive(event: &CombatEvent, cache: &mut SessionCache) {
         && enc.state == EncounterState::InCombat
     {
         // Only players already tracked (no incomplete entries)
-        if let Some(player) = enc.players.get_mut(&player_id) {
+        if let Some(player) = enc.roster.players.get_mut(&player_id) {
             player.received_revive_immunity = true;
         }
         if is_local_player {

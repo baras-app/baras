@@ -14,20 +14,18 @@ use arrow::array::ArrowNativeTypeOp;
 use chrono::NaiveDateTime;
 use hashbrown::{HashMap, HashSet};
 
-use crate::combat_log::{CombatEvent, Entity, EntityType, Position};
-use crate::context::IStr;
+use crate::combat_log::{CombatEvent, EntityType};
 use crate::dsl::PhaseDefinitionExt;
 use crate::dsl::{CounterCondition, CounterDefinition, LoadedBoss};
+use crate::effect_type_id;
 use crate::game_data::{Difficulty, Discipline, PvpAreaKind, defense_type, effect_id, pvp_area_kind};
-use crate::{effect_type_id, is_boss};
 
-use super::PlayerGear;
+use super::EncounterState;
 use super::challenges::ChallengeTracker;
-use super::entity_info::{NpcInfo, PlayerInfo};
 use super::metrics::MetricAccumulator;
 use super::pvp::PvpState;
 use super::revives::ReviveTracker;
-use super::{EncounterState, OverlayHealthEntry};
+use super::roster::{PlayerInfo, Roster};
 
 /// A pulled boss shows up within moments of EnterCombat; later means combat began on trash
 const TRASH_PULL_MIN_MS: i64 = 2000;
@@ -83,32 +81,11 @@ pub struct CombatEncounter {
     /// Last combat activity timestamp
     pub last_damage_time: Option<NaiveDateTime>,
 
-    // ─── Entity Tracking ────────────────────────────────────────────────────
-    /// Players in this encounter
-    pub players: HashMap<i64, PlayerInfo>,
-    /// Item rating and durability logged at this pull's start, by player log id
-    pub gear: HashMap<i64, PlayerGear>,
-    /// NPCs in this encounter
-    pub npcs: HashMap<i64, NpcInfo>,
-    /// Buffered NPC targets from TargetSet events that arrived before InCombat
-    pending_npc_targets: HashMap<i64, i64>,
-    /// Last-known world position per entity log_id (updated every event).
-    /// Arc so FilterContexts can hold a cheap refcount clone across
-    /// mutable-cache borrows; `Arc::make_mut` never copies in practice since
-    /// clones are transient within a single event's evaluation.
-    entity_positions: Arc<HashMap<i64, Position>>,
-    /// NPC log_ids that were dead at the end of the prior encounter.
-    /// Used to prevent stale dead NPCs from being re-registered when a new
-    /// encounter starts quickly after the previous one.
-    prior_dead_npc_log_ids: HashSet<i64>,
-    /// Whether all players are dead (sticky - once true, stays true)
-    pub all_players_dead: bool,
-    /// Pull progress for the History tab: phases in entry order with combat
-    /// seconds, player deaths in order, and whether the fight ended by reset.
+    // ─── Roster ─────────────────────────────────────────────────────────────
+    pub roster: Roster,
+
+    /// Phases in entry order with combat seconds (History tab pull progress)
     pub phases_seen: Vec<(String, f32)>,
-    /// `(player id, combat secs, killer id)` in order; killer is 0 when the
-    /// death was inferred from 0 HP rather than a Death event
-    pub deaths: Vec<(i64, f32, i64)>,
     pub ended_by_reset: bool,
     /// A `single_instance` boss has targeted a player in this encounter (the pull marker)
     pub boss_engaged: bool,
@@ -169,12 +146,6 @@ pub struct CombatEncounter {
     pub last_event_line: Option<u64>,
 
     // ─── Per-event Evaluation Caches (phase/counter hot path) ────────────────
-    /// Cached boss entity IDs. `npcs` is append-only within an encounter and
-    /// `is_boss` is fixed per entry, so `npcs.len()` is an exact staleness key.
-    /// Stored behind an `Arc` so hot-path trigger evaluation grabs a cheap
-    /// refcount clone instead of rebuilding a `HashSet` on every event.
-    boss_ids_cache: Arc<std::collections::HashSet<i64>>,
-    boss_ids_cache_len: usize,
     /// Cached per-phase "evaluate this phase?" mask for the active boss, folding
     /// the static `enabled` flag and the difficulty gate. Recomputed only when
     /// the active boss or difficulty changes, avoiding a per-event
@@ -201,8 +172,6 @@ impl CombatEncounter {
             boss_encounter_triggers_pending: HashSet::new(),
 
             // Per-event evaluation caches (rebuilt lazily in refresh_eval_caches)
-            boss_ids_cache: Arc::new(std::collections::HashSet::new()),
-            boss_ids_cache_len: usize::MAX,
             phase_eval_mask: Vec::new(),
             phase_eval_mask_sig: (None, None),
 
@@ -219,16 +188,8 @@ impl CombatEncounter {
             exit_combat_time: None,
             last_damage_time: None,
 
-            // Entity tracking
-            players: HashMap::new(),
-            gear: HashMap::new(),
-            npcs: HashMap::new(),
-            pending_npc_targets: HashMap::new(),
-            entity_positions: Arc::new(HashMap::new()),
-            prior_dead_npc_log_ids: HashSet::new(),
-            all_players_dead: false,
+            roster: Roster::default(),
             phases_seen: Vec::new(),
-            deaths: Vec::new(),
             ended_by_reset: false,
             boss_engaged: false,
             victory_triggered: false,
@@ -272,14 +233,8 @@ impl CombatEncounter {
         player.received_revive_immunity = false;
         player.is_dead = false;
         player.death_time = None;
-        enc.players.insert(player.id, player);
+        enc.roster.players.insert(player.id, player);
         enc
-    }
-
-    /// Set the log_ids of NPCs that were dead at the end of the prior encounter.
-    /// These NPCs will be excluded from registration in this encounter.
-    pub fn set_prior_dead_npcs(&mut self, ids: HashSet<i64>) {
-        self.prior_dead_npc_log_ids = ids;
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -352,7 +307,7 @@ impl CombatEncounter {
             return false;
         }
         // The effects this boss sheds while it resets must not read as a kill
-        if boss.wipe_revokes_victory && self.all_players_dead {
+        if boss.wipe_revokes_victory && self.roster.all_players_dead {
             return false;
         }
         if !boss.victory_trigger_difficulties.is_empty() {
@@ -401,10 +356,12 @@ impl CombatEncounter {
             let npc = &event.source_entity;
             return self.detect_boss_pull(event)
                 && self
+                    .roster
                     .npcs
                     .get(&npc.log_id)
                     .is_some_and(|n| n.first_seen_at == Some(event.timestamp))
                 && self
+                    .roster
                     .npcs
                     .values()
                     .any(|n| n.class_id == npc.class_id && n.log_id != npc.log_id && !n.is_dead);
@@ -413,8 +370,8 @@ impl CombatEncounter {
         for entity in [&event.source_entity, &event.target_entity] {
             if entity.entity_type != EntityType::Npc
                 || entity.health.0.is_zero()
-                || self.npcs.contains_key(&entity.log_id)
-                || self.prior_dead_npc_log_ids.contains(&entity.log_id)
+                || self.roster.npcs.contains_key(&entity.log_id)
+                || self.roster.prior_dead_npc_log_ids.contains(&entity.log_id)
             {
                 continue;
             }
@@ -424,6 +381,7 @@ impl CombatEncounter {
                 .any(|e| e.single_instance && e.ids.contains(&entity.class_id));
             if flagged
                 && self
+                    .roster
                     .npcs
                     .values()
                     .any(|npc| npc.class_id == entity.class_id && !npc.is_dead)
@@ -441,7 +399,7 @@ impl CombatEncounter {
             && npc.entity_type == EntityType::Npc
             && event.target_entity.entity_type == EntityType::Player
             && !npc.health.0.is_zero()
-            && !self.prior_dead_npc_log_ids.contains(&npc.log_id)
+            && !self.roster.prior_dead_npc_log_ids.contains(&npc.log_id)
             && self.boss_definitions().iter().any(|def| {
                 !def.hold_combat_until_victory
                     && def
@@ -459,6 +417,7 @@ impl CombatEncounter {
             return false;
         };
         let first_seen = self
+            .roster
             .npcs
             .get(&event.source_entity.log_id)
             .and_then(|n| n.first_seen_at)
@@ -472,7 +431,7 @@ impl CombatEncounter {
     /// (detected from players targeting it) so this encounter ends as trash.
     pub fn demote_to_trash(&mut self) {
         self.active_boss_idx = None;
-        self.npcs.retain(|_, n| !n.is_boss);
+        self.roster.npcs.retain(|_, n| !n.is_boss);
     }
 
     /// Set the encounter difficulty
@@ -500,52 +459,6 @@ impl CombatEncounter {
     }
 
     // ═══════════════════════════════════════════════════════════════════════
-    // Boss State
-    // ═══════════════════════════════════════════════════════════════════════
-
-    /// Update HP for a specific entity
-    /// Returns `Some((old_hp, new_hp))` if HP changed significantly
-    pub fn update_entity_hp(&mut self, npc_id: i64, current: i32, max: i32) -> Option<(f32, f32)> {
-        let combat_secs = self.combat_time_secs;
-        let in_combat = matches!(self.state, EncounterState::InCombat);
-        let npc = self.npcs.get_mut(&npc_id)?;
-
-        // Use current HP as "old" for first readings - prevents false threshold crossings
-        let old_percent = npc.hp_percent();
-
-        // Track by all identifiers
-        npc.current_hp = current;
-        npc.max_hp = max;
-        if current < max {
-            npc.is_displayed = true;
-        }
-
-        let new_pct = npc.hp_percent();
-        // Lowest HP belongs to the pull: lines before it or after its exit don't count
-        if in_combat && new_pct < npc.lowest_hp_pct {
-            npc.lowest_hp_pct = new_pct;
-            npc.lowest_hp_at_secs = combat_secs;
-        }
-        if old_percent != new_pct {
-            Some((old_percent, new_pct))
-        } else {
-            None
-        }
-    }
-
-    /// Get HP percentage for a specific NPC ID
-    pub fn get_npc_hp_pct(&self, npc_id: i64) -> Option<f32> {
-        self.npcs.get(&npc_id).map(|n| n.hp_percent())
-    }
-
-    /// Check if an NPC already has a recorded HP value (max_hp > 0).
-    /// Used to decide whether to accept source-entity HP snapshots:
-    /// only accept them for first-sighting fallback when no prior HP exists.
-    pub fn npc_has_hp(&self, log_id: i64) -> bool {
-        self.npcs.get(&log_id).is_some_and(|n| n.max_hp > 0)
-    }
-
-    // ═══════════════════════════════════════════════════════════════════════
     // Boss Shield Management
     // ═══════════════════════════════════════════════════════════════════════
 
@@ -555,7 +468,7 @@ impl CombatEncounter {
     pub fn activate_shield(&mut self, npc_log_id: i64, entity_name: &str, shield_idx: usize, total: i64) {
         self.boss_shields
             .insert((npc_log_id, entity_name.to_string(), shield_idx), (total, total));
-        if let Some(npc) = self.npcs.get_mut(&npc_log_id) {
+        if let Some(npc) = self.roster.npcs.get_mut(&npc_log_id) {
             npc.is_displayed = true;
         }
     }
@@ -584,102 +497,6 @@ impl CombatEncounter {
                 }
             }
         }
-    }
-
-    /// Get boss health entries for overlay display. `disciplines` is the
-    /// session-level registry (source of truth for player roles); the
-    /// encounter's own player records are the fallback.
-    pub fn get_boss_health(&self, disciplines: &HashMap<i64, PlayerInfo>) -> Vec<OverlayHealthEntry> {
-        let Some(def) = self.active_boss_definition() else {
-            return Vec::new();
-        };
-
-        let entity_class_ids: HashSet<i64> = def
-            .entities
-            .iter()
-            .filter(|e| e.shows_on_hp_overlay())
-            .flat_map(|e| e.ids.iter().copied())
-            .collect();
-
-        let mut entries: Vec<OverlayHealthEntry> = self
-            .npcs
-            .values()
-            // Only show NPCs that have qualified once (took damage or had a
-            // shield applied). The flag is sticky for the encounter, so an NPC
-            // healed back to 100% remains visible instead of disappearing.
-            .filter(|npc| entity_class_ids.contains(&npc.class_id) && npc.is_displayed)
-            .filter(|npc| {
-                !def.entity_for_id(npc.class_id)
-                    .is_some_and(|e| e.stays_pushed(npc.lowest_hp_pct))
-            })
-            .map(|npc| {
-                // Look up entity definition for hp_markers and shields
-                let entity_def = def.entity_for_id(npc.class_id);
-                let hp_markers = entity_def
-                    .map(|e| {
-                        e.hp_markers
-                            .iter()
-                            .filter(|m| {
-                                // Difficulty tier filter (empty = all)
-                                (m.difficulties.is_empty()
-                                    || self.difficulty.as_ref().is_none_or(|d| {
-                                        m.difficulties
-                                            .iter()
-                                            .any(|key| d.matches_config_key(key))
-                                    }))
-                                // Group size filter (None = all sizes)
-                                && m.group_size.is_none_or(|req_size| {
-                                    self.difficulty.is_none_or(|d| d.group_size() == req_size)
-                                })
-                                // Encounter state conditions (empty = always shown)
-                                && self.evaluate_conditions(&m.conditions)
-                            })
-                            .cloned()
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let active_shields = entity_def
-                    .map(|e| {
-                        e.shields
-                            .iter()
-                            .enumerate()
-                            .filter_map(|(idx, shield_def)| {
-                                self.boss_shields.get(&(npc.log_id, e.name.clone(), idx)).map(
-                                    |&(remaining, effective_total)| super::ActiveShield {
-                                        label: shield_def.label.clone(),
-                                        remaining,
-                                        total: effective_total,
-                                        icon_ability_id: shield_def.icon_id(),
-                                    },
-                                )
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let pushes_at = entity_def.and_then(|e| e.pushes_at);
-
-                let target_player = self.players.get(&npc.current_target_id);
-                OverlayHealthEntry {
-                    entity_id: npc.log_id,
-                    name: crate::context::resolve(npc.name).to_string(),
-                    target_name: target_player.map(|p| crate::context::resolve(p.name).to_string()),
-                    target_role: disciplines
-                        .get(&npc.current_target_id)
-                        .or(target_player)
-                        .and_then(|p| Discipline::from_guid(p.discipline_id))
-                        .map(|d| d.role()),
-                    current: npc.current_hp,
-                    max: npc.max_hp,
-                    first_seen_at: npc.first_seen_at,
-                    hp_markers,
-                    active_shields,
-                    pushes_at,
-                }
-            })
-            .collect();
-
-        entries.sort_by_key(|a| a.first_seen_at);
-        entries
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -891,12 +708,17 @@ impl CombatEncounter {
 
             Condition::EntitiesSeen { selector } => {
                 let ids = self.boss_entity_class_ids(selector);
-                self.npcs.values().any(|npc| ids.contains(&npc.class_id))
+                self.roster.npcs.values().any(|npc| ids.contains(&npc.class_id))
             }
 
             Condition::EntitiesDead { selector } => {
                 let ids = self.boss_entity_class_ids(selector);
-                let mut instances = self.npcs.values().filter(|npc| ids.contains(&npc.class_id)).peekable();
+                let mut instances = self
+                    .roster
+                    .npcs
+                    .values()
+                    .filter(|npc| ids.contains(&npc.class_id))
+                    .peekable();
                 instances.peek().is_some() && instances.all(|npc| npc.is_dead || npc.current_hp <= 0)
             }
 
@@ -1069,6 +891,7 @@ impl CombatEncounter {
         self.active_boss_definition()
             .is_some_and(|def| def.area_type == crate::dsl::AreaType::TrainingDummy)
             || self
+                .roster
                 .npcs
                 .values()
                 .any(|npc| lookup_boss(npc.class_id).is_some_and(|i| i.content_type == ContentType::TrainingDummy))
@@ -1103,13 +926,6 @@ impl CombatEncounter {
     // Entity Filter Context Helpers
     // ═══════════════════════════════════════════════════════════════════════
 
-    /// Cheap refcount clone of the cached boss entity IDs.
-    /// Used for `EntityFilter::Boss` / `NpcExceptBoss` matching in source/target
-    /// filters. The cache is refreshed once per event via [`Self::refresh_eval_caches`].
-    pub fn boss_entity_ids(&self) -> Arc<std::collections::HashSet<i64>> {
-        Arc::clone(&self.boss_ids_cache)
-    }
-
     /// Whether phase `idx` of the active boss should be evaluated this encounter
     /// (folds the static `enabled` flag and the difficulty gate, precomputed in
     /// [`Self::refresh_eval_caches`]). Falls back to `true` if the mask hasn't
@@ -1123,12 +939,7 @@ impl CombatEncounter {
     /// the active boss), before any phase/counter trigger evaluation. Both caches
     /// rebuild only when their inputs actually change.
     pub fn refresh_eval_caches(&mut self) {
-        // Boss IDs: `npcs` is append-only and `is_boss` is fixed per entry, so a
-        // length change is the only way the boss set can change.
-        if self.boss_ids_cache_len != self.npcs.len() {
-            self.boss_ids_cache = Arc::new(self.npcs.values().filter(|n| n.is_boss).map(|n| n.log_id).collect());
-            self.boss_ids_cache_len = self.npcs.len();
-        }
+        self.roster.refresh_boss_ids();
 
         // Phase eval mask: depends only on the active boss + difficulty.
         let sig = (self.active_boss_idx, self.difficulty);
@@ -1146,109 +957,13 @@ impl CombatEncounter {
         }
     }
 
-    /// Get the local player's current target entity ID.
-    /// Returns `None` if the player isn't tracked or has no target.
-    pub fn local_player_target_id(&self, local_player_id: i64) -> Option<i64> {
-        self.players
-            .get(&local_player_id)
-            .map(|p| p.current_target_id)
-            .filter(|&id| id != 0)
-    }
-
     // ═══════════════════════════════════════════════════════════════════════
     // Entity State
     // ═══════════════════════════════════════════════════════════════════════
 
-    pub fn set_entity_death(
-        &mut self,
-        entity_id: i64,
-        entity_type: &EntityType,
-        timestamp: NaiveDateTime,
-        killer_id: i64,
-    ) {
-        match entity_type {
-            EntityType::Player => {
-                let secs = self.combat_secs_at(timestamp);
-                // Only deaths inside combat belong to the pull: a reset jump to
-                // the checkpoint while this encounter waits for the next pull,
-                // or a death after combat exited, is downtime
-                let in_combat = match self.state {
-                    super::EncounterState::InCombat => true,
-                    super::EncounterState::PostCombat { exit_time } => timestamp <= exit_time,
-                    super::EncounterState::NotStarted => false,
-                };
-                if let Some(player) = self.players.get_mut(&entity_id) {
-                    // A synthetic death (0 HP observed) precedes the real Death
-                    // event by a fraction of a second; keep one record per death
-                    // and let the authoritative timestamp and killer win.
-                    if player.is_dead {
-                        if let Some(last) = self.deaths.iter_mut().rev().find(|(id, ..)| *id == entity_id) {
-                            last.1 = secs;
-                            if killer_id != 0 {
-                                last.2 = killer_id;
-                            }
-                        }
-                    } else if in_combat {
-                        self.deaths.push((entity_id, secs, killer_id));
-                    }
-                    player.is_dead = true;
-                    player.death_time = Some(timestamp);
-                }
-            }
-            EntityType::Npc | EntityType::Companion => {
-                if let Some(npc) = self.npcs.get_mut(&entity_id) {
-                    npc.is_dead = true;
-                    npc.death_time = Some(timestamp);
-                }
-            }
-            _ => {}
-        }
-    }
-
-    pub fn set_entity_alive(&mut self, entity_id: i64, entity_type: &EntityType) {
-        match entity_type {
-            EntityType::Player => {
-                if let Some(player) = self.players.get_mut(&entity_id) {
-                    // Only allow revival if player hasn't used medcenter/probe revive
-                    if !player.received_revive_immunity {
-                        player.is_dead = false;
-                        player.death_time = None;
-                    }
-                }
-            }
-            EntityType::Npc | EntityType::Companion => {
-                if let Some(npc) = self.npcs.get_mut(&entity_id) {
-                    npc.is_dead = false;
-                    npc.death_time = None;
-                }
-            }
-            _ => {}
-        }
-    }
-
-    pub fn check_all_players_dead(&mut self) {
-        if self.all_players_dead {
-            return;
-        }
-        // Only check during active combat - deaths during NotStarted are pre-combat
-        // and shouldn't affect the upcoming encounter
-        if self.state != EncounterState::InCombat {
-            return;
-        }
-        // Only consider players seen during actual combat (after enter_combat_time)
-        // This filters out players who were tracked pre-combat but left/switched characters
-        let dominated_players: Vec<_> = self
-            .players
-            .values()
-            .filter(|p| {
-                self.enter_combat_time
-                    .is_none_or(|combat_start| p.last_seen_at.is_some_and(|seen| seen >= combat_start))
-            })
-            .collect();
-
-        self.all_players_dead = !dominated_players.is_empty() && dominated_players.iter().all(|p| p.is_dead);
-
-        if self.all_players_dead && self.victory_triggered && self.wipe_revokes_victory() {
+    /// A wipe after the victory trigger takes the victory back on bosses that opt in.
+    pub fn revoke_victory_on_wipe(&mut self) {
+        if self.roster.all_players_dead && self.victory_triggered && self.wipe_revokes_victory() {
             self.victory_triggered = false;
             self.victory_triggered_at = None;
         }
@@ -1265,7 +980,7 @@ impl CombatEncounter {
     /// Falls back to all_players_dead for encounters without kill targets.
     pub fn is_likely_wipe(&self) -> bool {
         // If all_players_dead is set, it's definitely a wipe
-        if self.all_players_dead {
+        if self.roster.all_players_dead {
             return true;
         }
 
@@ -1277,6 +992,7 @@ impl CombatEncounter {
             if !kill_target_ids.is_empty() {
                 // Find all NPC instances that match kill target class IDs
                 let kill_target_instances: Vec<_> = self
+                    .roster
                     .npcs
                     .values()
                     .filter(|npc| kill_target_ids.contains(&npc.class_id))
@@ -1299,172 +1015,8 @@ impl CombatEncounter {
         false
     }
 
-    /// Update last-known positions for the event's entities.
-    /// Called once per event, before any trigger evaluation.
-    pub fn update_entity_positions(&mut self, event: &CombatEvent) {
-        let src = event.source_entity.position.filter(|_| event.source_entity.log_id != 0);
-        let tgt = event.target_entity.position.filter(|_| event.target_entity.log_id != 0);
-        if src.is_none() && tgt.is_none() {
-            return;
-        }
-        let map = Arc::make_mut(&mut self.entity_positions);
-        if let Some(pos) = src {
-            map.insert(event.source_entity.log_id, pos);
-        }
-        if let Some(pos) = tgt {
-            map.insert(event.target_entity.log_id, pos);
-        }
-    }
-
-    /// Last-known world position of an entity, if any event has carried one.
-    pub fn entity_position(&self, entity_id: i64) -> Option<Position> {
-        self.entity_positions.get(&entity_id).copied()
-    }
-
-    /// Cheap refcount clone of the last-known position map (for FilterContext).
-    pub fn entity_positions(&self) -> Arc<HashMap<i64, Position>> {
-        Arc::clone(&self.entity_positions)
-    }
-
-    pub fn track_event_entities(&mut self, event: &CombatEvent) {
-        if event.effect.type_id == effect_type_id::REMOVEEFFECT {
-            return;
-        }
-
-        // For TARGETSET/TARGETCLEARED, track the source entity (player, NPC, or companion)
-        // so we can set their current target before the entity lookup
-        if event.effect.effect_id == effect_id::TARGETSET || event.effect.effect_id == effect_id::TARGETCLEARED {
-            self.try_track_entity(&event.source_entity, event.timestamp);
-            return;
-        }
-
-        self.try_track_entity(&event.source_entity, event.timestamp);
-        self.try_track_entity(&event.target_entity, event.timestamp);
-    }
-
-    #[inline]
-    fn try_track_entity(&mut self, entity: &Entity, timestamp: NaiveDateTime) {
-        // Dont register zero health entities. A known player at 0 HP is still
-        // an observation (the killing blow): record it so their last-seen HP
-        // reads dead until they are next seen alive.
-        if entity.health.0.is_zero() {
-            if entity.entity_type == EntityType::Player
-                && let Some(p) = self.players.get_mut(&entity.log_id)
-            {
-                p.last_seen_at = Some(timestamp);
-                p.current_hp = 0;
-            }
-            return;
-        }
-
-        match entity.entity_type {
-            EntityType::Player => {
-                self.players
-                    .entry(entity.log_id)
-                    .and_modify(|p| {
-                        p.last_seen_at = Some(timestamp);
-                        p.current_hp = entity.health.0;
-                        p.max_hp = entity.health.1;
-                    })
-                    .or_insert_with(|| PlayerInfo {
-                        id: entity.log_id,
-                        name: entity.name,
-                        first_seen_at: Some(timestamp),
-                        last_seen_at: Some(timestamp),
-                        current_hp: entity.health.0,
-                        max_hp: entity.health.1,
-                        ..Default::default()
-                    });
-            }
-            EntityType::Npc | EntityType::Companion => {
-                // Only register NPCs/companions during active combat to avoid stale entries
-                // from targeting nearby enemies during grace period (e.g., boss jumping down
-                // after trash) or mount/dismount respawns between encounters
-                if self.state != EncounterState::InCombat {
-                    return;
-                }
-
-                // Skip NPCs that were dead at the end of the prior encounter.
-                // Prevents stale dead NPCs from bleeding into a new encounter when
-                // encounters transition quickly (e.g., wipe and immediate repull).
-                if self.prior_dead_npc_log_ids.contains(&entity.log_id) {
-                    tracing::trace!(
-                        "[ENCOUNTER] Skipping NPC registration for log_id={} (dead in prior encounter)",
-                        entity.log_id
-                    );
-                    return;
-                }
-
-                let pending_target = self.pending_npc_targets.remove(&entity.log_id).unwrap_or(0);
-                self.npcs.entry(entity.log_id).or_insert_with(|| NpcInfo {
-                    name: entity.name,
-                    entity_type: entity.entity_type,
-                    log_id: entity.log_id,
-                    class_id: entity.class_id,
-                    first_seen_at: Some(timestamp),
-                    current_hp: entity.health.0,
-                    max_hp: entity.health.1,
-                    is_boss: is_boss(entity.class_id),
-                    current_target_id: pending_target,
-                    ..Default::default()
-                });
-            }
-            _ => {}
-        }
-    }
-
     pub fn is_active(&self) -> bool {
         matches!(self.state, EncounterState::InCombat | EncounterState::PostCombat { .. })
-    }
-
-    pub fn get_entity_name(&self, id: i64) -> Option<IStr> {
-        self.players
-            .get(&id)
-            .map(|e| e.name)
-            .or_else(|| self.npcs.get(&id).map(|e| e.name))
-    }
-
-    fn get_entity_type(&self, id: i64) -> Option<EntityType> {
-        if self.players.contains_key(&id) {
-            Some(EntityType::Player)
-        } else {
-            self.npcs.get(&id).map(|e| e.entity_type)
-        }
-    }
-
-    /// Set an entity's current target (works for both players and NPCs)
-    pub fn set_entity_target(&mut self, entity_id: i64, target_id: i64) {
-        if let Some(player) = self.players.get_mut(&entity_id) {
-            player.current_target_id = target_id;
-        } else if let Some(npc) = self.npcs.get_mut(&entity_id) {
-            npc.current_target_id = target_id;
-        } else {
-            // Buffer target for NPCs not yet registered (TargetSet arrived before InCombat)
-            self.pending_npc_targets.insert(entity_id, target_id);
-        }
-    }
-
-    /// Clear an entity's current target (works for both players and NPCs)
-    pub fn clear_entity_target(&mut self, entity_id: i64) {
-        if let Some(player) = self.players.get_mut(&entity_id) {
-            player.current_target_id = 0;
-        } else if let Some(npc) = self.npcs.get_mut(&entity_id) {
-            npc.current_target_id = 0;
-        }
-    }
-
-    /// Get an entity's current target (works for both players and NPCs)
-    pub fn get_current_target(&self, entity_id: i64) -> Option<i64> {
-        if let Some(player) = self.players.get(&entity_id) {
-            if player.current_target_id != 0 {
-                return Some(player.current_target_id);
-            }
-        } else if let Some(npc) = self.npcs.get(&entity_id)
-            && npc.current_target_id != 0
-        {
-            return Some(npc.current_target_id);
-        }
-        None
     }
 
     /// Credit an accumulated event's shield absorbs to the shields' casters
@@ -1594,7 +1146,7 @@ impl CombatEncounter {
         // Target fallback for players without TargetSet coverage (enemy frames)
         if event.details.dmg_amount > 0
             && event.source_entity.log_id != event.target_entity.log_id
-            && let Some(p) = self.players.get_mut(&event.source_entity.log_id)
+            && let Some(p) = self.roster.players.get_mut(&event.source_entity.log_id)
         {
             p.last_offensive_target_id = event.target_entity.log_id;
         }
@@ -1632,7 +1184,7 @@ impl CombatEncounter {
     /// set by then and provides the correct frozen end timestamp.
     pub fn calculate_entity_metrics(
         &self,
-        player_disciplines: &hashbrown::HashMap<i64, super::entity_info::PlayerInfo>,
+        player_disciplines: &hashbrown::HashMap<i64, PlayerInfo>,
         current_time: Option<NaiveDateTime>,
     ) -> Option<Vec<super::metrics::EntityMetrics>> {
         use super::metrics::EntityMetrics;
@@ -1646,8 +1198,8 @@ impl CombatEncounter {
             .accumulated_data
             .iter()
             .filter_map(|(id, acc)| {
-                let name = self.get_entity_name(*id)?;
-                let entity_type = self.get_entity_type(*id)?;
+                let name = self.roster.get_entity_name(*id)?;
+                let entity_type = self.roster.get_entity_type(*id)?;
 
                 // Landed hits only. Parsely counts misses/dodges as hits (crits / attempts),
                 // so its crit % is lower for off-hand classes, whose off-hand stays under 100% accuracy.
@@ -1701,6 +1253,7 @@ impl CombatEncounter {
                     class_name,
                     // This pull's own values; the registry covers a player whose batch came before the pull
                     gear: self
+                        .roster
                         .gear
                         .get(id)
                         .copied()

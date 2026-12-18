@@ -5,7 +5,7 @@
 
 use crate::context::{intern, resolve};
 use crate::encounter::PlayerGear;
-use crate::encounter::entity_info::PlayerInfo;
+use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::EncounterSummary;
 use crate::state::AreaInfo;
 use chrono::NaiveDateTime;

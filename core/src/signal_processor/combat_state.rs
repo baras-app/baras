@@ -10,8 +10,8 @@
 use chrono::NaiveDateTime;
 
 use crate::combat_log::CombatEvent;
-use crate::encounter::EncounterState;
 use crate::encounter::summary::determine_success;
+use crate::encounter::{EncounterState, roster};
 use crate::game_data::{DESERTER_DETECTION_EFFECT_IDS, PvpAreaKind, effect_id, effect_type_id};
 use crate::state::SessionCache;
 
@@ -107,7 +107,7 @@ fn handle_not_started(
             enc.state = EncounterState::InCombat;
             enc.boss_engaged = boss_pulled;
             enc.enter_combat_time = Some(timestamp);
-            enc.track_event_entities(event);
+            roster::track_event_entities(enc, event);
             enc.accumulate_data(event, local_player_id);
             enc.track_event_line(event.line_number);
             was_accumulated = true;
@@ -217,7 +217,7 @@ fn handle_in_combat(
 
                 // End encounter and mark as wipe
                 if let Some(enc) = cache.current_encounter_mut() {
-                    enc.all_players_dead = true; // Force wipe flag
+                    enc.roster.all_players_dead = true; // Force wipe flag
                     enc.exit_combat_time = Some(revive_time);
                     enc.state = EncounterState::PostCombat { exit_time: revive_time };
                     let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
@@ -296,7 +296,7 @@ fn handle_in_combat(
                 enc.state = EncounterState::InCombat;
                 enc.enter_combat_time = Some(timestamp);
                 enc.boss_engaged = is_pull;
-                enc.track_event_entities(event);
+                roster::track_event_entities(enc, event);
                 enc.accumulate_data(event, local_player_id);
                 enc.track_event_line(event.line_number);
                 was_accumulated = true;
@@ -330,7 +330,10 @@ fn handle_in_combat(
         .and_then(|enc| enc.revives.ooc_revive_time)
         .is_some();
 
-    let all_players_dead = cache.current_encounter().map(|e| e.all_players_dead).unwrap_or(false);
+    let all_players_dead = cache
+        .current_encounter()
+        .map(|e| e.roster.all_players_dead)
+        .unwrap_or(false);
 
     // Check if local player received the post-death revive immortality buff
     // This means they clicked revive and are now out of combat with a grace period
@@ -350,6 +353,7 @@ fn handle_in_combat(
         // so it scans the definition directly instead of collecting a set.
         let boss_def = &enc.boss_definitions()[def_idx];
         let mut kill_target_instances = enc
+            .roster
             .npcs
             .values()
             .filter(|npc| boss_def.kill_targets().any(|e| e.ids.contains(&npc.class_id)))
@@ -367,7 +371,7 @@ fn handle_in_combat(
         // Has boss definitions loaded for this area
         !enc.boss_definitions().is_empty()
         // OR has detected any boss NPCs in the encounter
-        || enc.npcs.values().any(|npc| npc.is_boss)
+        || enc.roster.npcs.values().any(|npc| npc.is_boss)
     });
 
     // Only end non-boss encounters on local_player_revived
@@ -419,7 +423,7 @@ fn handle_in_combat(
             if let Some(enc) = cache.current_encounter_mut() {
                 enc.state = EncounterState::InCombat;
                 enc.enter_combat_time = Some(timestamp);
-                enc.track_event_entities(event);
+                roster::track_event_entities(enc, event);
                 enc.accumulate_data(event, local_player_id);
                 enc.track_event_line(event.line_number);
                 was_accumulated = true;
@@ -446,7 +450,7 @@ fn handle_in_combat(
         // If so, this is a new pull after a wipe, not a battle-rez rejoin
         let player_info = cache
             .current_encounter()
-            .and_then(|enc| enc.players.get(&cache.player.id));
+            .and_then(|enc| enc.roster.players.get(&cache.player.id));
 
         let local_player_has_revive_immunity = player_info.map(|p| p.received_revive_immunity).unwrap_or(false);
 
@@ -487,7 +491,7 @@ fn handle_in_combat(
             if let Some(enc) = cache.current_encounter_mut() {
                 enc.state = EncounterState::InCombat;
                 enc.enter_combat_time = Some(timestamp);
-                enc.track_event_entities(event);
+                roster::track_event_entities(enc, event);
                 enc.accumulate_data(event, local_player_id);
                 enc.track_event_line(event.line_number);
                 was_accumulated = true;
@@ -517,7 +521,7 @@ fn handle_in_combat(
             // Area exit during combat = wipe unless victory trigger already fired
             // (medcentered, left instance, disconnected, etc.)
             if !enc.victory_triggered {
-                enc.all_players_dead = true;
+                enc.roster.all_players_dead = true;
             }
 
             enc.exit_combat_time = Some(timestamp);
@@ -541,7 +545,7 @@ fn handle_in_combat(
         if !all_players_dead {
             // Ignore all other exit conditions (ExitCombat, kill targets, local revive, etc.)
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.track_event_entities(event);
+                roster::track_event_entities(enc, event);
                 enc.accumulate_data(event, local_player_id);
                 enc.track_event_line(event.line_number);
                 was_accumulated = true;
@@ -617,7 +621,7 @@ fn handle_in_combat(
     } else {
         // Normal combat event
         if let Some(enc) = cache.current_encounter_mut() {
-            enc.track_event_entities(event);
+            roster::track_event_entities(enc, event);
             enc.accumulate_data(event, local_player_id);
             enc.track_event_line(event.line_number);
             was_accumulated = true;
@@ -647,6 +651,7 @@ fn trash_combat_over(event: &CombatEvent, cache: &SessionCache) -> bool {
         return false;
     }
     let mut alive = enc
+        .roster
         .npcs
         .values()
         .filter(|n| n.entity_type == EntityType::Npc && !n.is_dead && n.current_hp > 0)
@@ -818,7 +823,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
 
                 // End encounter and mark as wipe
                 if let Some(enc) = cache.current_encounter_mut() {
-                    enc.all_players_dead = true; // Force wipe flag
+                    enc.roster.all_players_dead = true; // Force wipe flag
                     enc.exit_combat_time = Some(revive_time);
                     enc.state = EncounterState::PostCombat { exit_time: revive_time };
                     let duration = enc.duration_seconds(None).unwrap_or(0) as f32;

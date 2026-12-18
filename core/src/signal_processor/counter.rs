@@ -39,16 +39,16 @@ pub fn check_counter_increments(
         let Some(idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
-        let boss_ids = enc.boss_entity_ids();
+        let boss_ids = enc.roster.boss_entity_ids();
         let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-        let current_target_id = local_player_id.and_then(|pid| enc.local_player_target_id(pid));
+        let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
         (
             enc.boss_definitions_arc(),
             idx,
             boss_ids,
             local_player_id,
             current_target_id,
-            enc.entity_positions(),
+            enc.roster.entity_positions(),
             enc.pvp_faction_share(),
         )
     };
@@ -152,16 +152,16 @@ pub fn check_counter_signal_triggers(
         let Some(idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
-        let boss_ids = enc.boss_entity_ids();
+        let boss_ids = enc.roster.boss_entity_ids();
         let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-        let current_target_id = local_player_id.and_then(|pid| enc.local_player_target_id(pid));
+        let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
         (
             enc.boss_definitions_arc(),
             idx,
             boss_ids,
             local_player_id,
             current_target_id,
-            enc.entity_positions(),
+            enc.roster.entity_positions(),
             enc.pvp_faction_share(),
         )
     };
@@ -380,9 +380,9 @@ pub fn check_effect_stack_counters(
         let Some(idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
-        let boss_ids = enc.boss_entity_ids();
+        let boss_ids = enc.roster.boss_entity_ids();
         let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-        let current_target_id = local_player_id.and_then(|pid| enc.local_player_target_id(pid));
+        let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
         (
             enc.boss_definitions_arc(),
             idx,
@@ -540,20 +540,21 @@ fn aggregate_effect_stacks(
 
         for (&entity_id, &stacks) in entity_stacks {
             // Apply target filter
-            let entity_type = if enc.players.contains_key(&entity_id) {
+            let entity_type = if enc.roster.players.contains_key(&entity_id) {
                 crate::combat_log::EntityType::Player
             } else {
                 crate::combat_log::EntityType::Npc
             };
-            let npc_id = enc.npcs.get(&entity_id).map(|n| n.class_id).unwrap_or(0);
+            let npc_id = enc.roster.npcs.get(&entity_id).map(|n| n.class_id).unwrap_or(0);
             // For entity name, we use an empty IStr since we don't have it stored.
             // The filter matching for LocalPlayer/AnyPlayer/Boss uses entity_type and IDs,
             // not names, so this is fine for the common cases.
             let entity_name = enc
+                .roster
                 .npcs
                 .get(&entity_id)
                 .map(|n| n.name)
-                .or_else(|| enc.players.get(&entity_id).map(|p| p.name))
+                .or_else(|| enc.roster.players.get(&entity_id).map(|p| p.name))
                 .unwrap_or_default();
 
             if config.target.matches(

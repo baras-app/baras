@@ -17,7 +17,7 @@ pub fn check_arena_round_outcome(enc: &mut CombatEncounter, local_player_id: i64
 
     let (mut friendly_total, mut friendly_dead) = (0u32, 0u32);
     let (mut enemy_total, mut enemy_dead) = (0u32, 0u32);
-    for (id, player) in &enc.players {
+    for (id, player) in &enc.roster.players {
         // Only players seen during this round's combat
         let in_combat = enc
             .enter_combat_time

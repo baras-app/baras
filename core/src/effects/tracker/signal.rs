@@ -199,8 +199,8 @@ impl SignalHandler for EffectTracker {
                         entity_type,
                         name,
                     }
-                } else if let Some(id) = encounter.and_then(|e| e.get_current_target(*source_id)) {
-                    let player = encounter.and_then(|e| e.players.get(&id));
+                } else if let Some(id) = encounter.and_then(|e| e.roster.get_current_target(*source_id)) {
+                    let player = encounter.and_then(|e| e.roster.players.get(&id));
                     EntityInfo {
                         id,
                         npc_id: 0,

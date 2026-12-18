@@ -124,6 +124,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
         let in_pvp_area = baras_core::game_data::is_pvp_area(cache.current_area.area_id);
         let enemy_frames: Vec<baras_overlay::EnemyFrame> = if is_pvp && in_pvp_area {
             let mut enemies: Vec<_> = encounter
+                .roster
                 .players
                 .values()
                 .filter(|p| {
@@ -160,7 +161,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                         p.last_offensive_target_id
                     };
                     let target_name = (target_id != 0)
-                        .then(|| encounter.get_entity_name(target_id))
+                        .then(|| encounter.roster.get_entity_name(target_id))
                         .flatten()
                         .map(|n| resolve(n).to_string());
                     baras_overlay::EnemyFrame {
@@ -195,7 +196,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                     .snapshot(now)
                     .into_iter()
                     .filter_map(|(id, rate, total)| {
-                        let name = encounter.get_entity_name(id)?;
+                        let name = encounter.roster.get_entity_name(id)?;
                         Some(IncomingDamageRow {
                             entity_id: id,
                             name: resolve(name).to_string(),
@@ -248,6 +249,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                     .iter()
                     .map(|(&entity_id, &value)| {
                         let name = encounter
+                            .roster
                             .players
                             .get(&entity_id)
                             .map(|p| resolve(p.name).to_string())

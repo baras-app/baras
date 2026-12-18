@@ -868,7 +868,7 @@ fn test_counter_phase_entered_trigger() {
     use crate::context::intern;
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
     use crate::encounter::EncounterState;
-    use crate::encounter::entity_info::NpcInfo;
+    use crate::encounter::roster::NpcInfo;
     use crate::game_data::effect_id;
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
@@ -997,7 +997,7 @@ fn test_counter_phase_entered_trigger() {
         enc.set_phase("p1", ts);
 
         // Register the add NPC so entity lifecycle can track it
-        enc.npcs.insert(
+        enc.roster.npcs.insert(
             ADD_NPC_LOG_ID,
             NpcInfo {
                 name: intern("Add"),
@@ -1129,7 +1129,7 @@ fn test_phase_cascade_in_single_event() {
     use crate::context::intern;
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
     use crate::encounter::EncounterState;
-    use crate::encounter::entity_info::NpcInfo;
+    use crate::encounter::roster::NpcInfo;
     use crate::game_data::effect_id;
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
@@ -1254,7 +1254,7 @@ fn test_phase_cascade_in_single_event() {
         enc.enter_combat_time = Some(ts);
         enc.set_active_boss_idx(Some(0));
         enc.set_phase("p1", ts);
-        enc.npcs.insert(
+        enc.roster.npcs.insert(
             ADD_NPC_LOG_ID,
             NpcInfo {
                 name: intern("Add"),
@@ -1377,7 +1377,7 @@ fn test_counter_reaches_enables_phase() {
     use crate::dsl::CounterCondition;
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
     use crate::encounter::EncounterState;
-    use crate::encounter::entity_info::NpcInfo;
+    use crate::encounter::roster::NpcInfo;
     use crate::game_data::effect_id;
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
@@ -1495,7 +1495,7 @@ fn test_counter_reaches_enables_phase() {
 
         // Register NPC
         if let Some(enc) = cache.current_encounter_mut() {
-            enc.npcs.insert(
+            enc.roster.npcs.insert(
                 log_id,
                 NpcInfo {
                     name: intern("Add"),
@@ -1598,7 +1598,7 @@ fn test_phase_ended_counter_no_double_increment() {
     use crate::dsl::triggers::EffectSelector;
     use crate::dsl::{BossEncounterDefinition, CounterDefinition, EntityDefinition, PhaseDefinition, Trigger};
     use crate::encounter::EncounterState;
-    use crate::encounter::entity_info::NpcInfo;
+    use crate::encounter::roster::NpcInfo;
     use crate::game_data::effect_type_id;
 
     let ts = chrono::NaiveDate::from_ymd_opt(2026, 1, 1)
@@ -1706,7 +1706,7 @@ fn test_phase_ended_counter_no_double_increment() {
         enc.enter_combat_time = Some(ts);
         enc.set_active_boss_idx(Some(0));
         enc.set_phase("shield", ts);
-        enc.npcs.insert(
+        enc.roster.npcs.insert(
             BOSS_NPC_LOG_ID,
             NpcInfo {
                 name: intern("Boss"),

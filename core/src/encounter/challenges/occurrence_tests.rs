@@ -58,7 +58,7 @@ fn tracker(d: ChallengeDefinition) -> ChallengeTracker {
 struct State {
     phase: Option<String>,
     counters: hashbrown::HashMap<String, u32>,
-    npcs: hashbrown::HashMap<i64, crate::encounter::entity_info::NpcInfo>,
+    npcs: hashbrown::HashMap<i64, crate::encounter::roster::NpcInfo>,
 }
 
 impl State {

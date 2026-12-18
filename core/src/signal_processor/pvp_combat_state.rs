@@ -8,7 +8,7 @@
 use chrono::NaiveDateTime;
 
 use crate::combat_log::{CombatEvent, EntityType};
-use crate::encounter::{EncounterState, PvpFaction};
+use crate::encounter::{EncounterState, PvpFaction, roster};
 use crate::game_data::{ARENA_ROUND_END_ABILITY_IDS, REBIRTH_ABILITY_ID, effect_id, effect_type_id};
 use crate::state::SessionCache;
 
@@ -149,7 +149,7 @@ fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool
         return false;
     };
 
-    enc.track_event_entities(event);
+    roster::track_event_entities(enc, event);
     enc.accumulate_data(event, local_player_id);
     enc.track_event_line(event.line_number);
 

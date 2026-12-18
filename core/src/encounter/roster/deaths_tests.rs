@@ -3,10 +3,9 @@
 
 use chrono::NaiveDateTime;
 
-use super::EncounterState;
-use super::combat::CombatEncounter;
-use super::entity_info::PlayerInfo;
+use super::{PlayerInfo, set_entity_death, update_entity_hp};
 use crate::combat_log::EntityType;
+use crate::encounter::{CombatEncounter, EncounterState};
 
 fn t(s: &str) -> NaiveDateTime {
     NaiveDateTime::parse_from_str(&format!("2026-11-27T{s}"), "%Y-%m-%dT%H:%M:%S").unwrap()
@@ -20,7 +19,7 @@ fn encounter() -> CombatEncounter {
             ..Default::default()
         },
     );
-    enc.players.insert(
+    enc.roster.players.insert(
         8,
         PlayerInfo {
             id: 8,
@@ -34,11 +33,11 @@ fn encounter() -> CombatEncounter {
 fn death_before_combat_is_not_a_pull_death() {
     let mut enc = encounter();
     // Waiting for the pull: someone jumps off to reset at the checkpoint
-    enc.set_entity_death(8, &EntityType::Player, t("20:00:00"), 0);
+    set_entity_death(&mut enc, 8, &EntityType::Player, t("20:00:00"), 0);
     enc.state = EncounterState::InCombat;
     enc.enter_combat_time = Some(t("20:00:30"));
-    enc.set_entity_death(7, &EntityType::Player, t("20:01:00"), 0);
-    let ids: Vec<i64> = enc.deaths.iter().map(|d| d.0).collect();
+    set_entity_death(&mut enc, 7, &EntityType::Player, t("20:01:00"), 0);
+    let ids: Vec<i64> = enc.roster.deaths.iter().map(|d| d.0).collect();
     assert_eq!(ids, vec![7]);
 }
 
@@ -47,22 +46,22 @@ fn death_after_combat_exit_is_not_a_pull_death() {
     let mut enc = encounter();
     enc.state = EncounterState::InCombat;
     enc.enter_combat_time = Some(t("20:00:00"));
-    enc.set_entity_death(7, &EntityType::Player, t("20:01:00"), 0);
+    set_entity_death(&mut enc, 7, &EntityType::Player, t("20:01:00"), 0);
     // Grace window after the exit: a trailing death is out of combat
     enc.exit_combat_time = Some(t("20:02:00"));
     enc.state = EncounterState::PostCombat {
         exit_time: t("20:02:00"),
     };
-    enc.set_entity_death(8, &EntityType::Player, t("20:02:02"), 0);
-    let ids: Vec<i64> = enc.deaths.iter().map(|d| d.0).collect();
+    set_entity_death(&mut enc, 8, &EntityType::Player, t("20:02:02"), 0);
+    let ids: Vec<i64> = enc.roster.deaths.iter().map(|d| d.0).collect();
     assert_eq!(ids, vec![7]);
 }
 
 #[test]
 fn lowest_hp_counts_only_in_combat() {
-    use super::entity_info::NpcInfo;
+    use super::NpcInfo;
     let mut enc = encounter();
-    enc.npcs.insert(
+    enc.roster.npcs.insert(
         50,
         NpcInfo {
             log_id: 50,
@@ -72,18 +71,18 @@ fn lowest_hp_counts_only_in_combat() {
         },
     );
     // A trailing line from the last pull reaches the waiting encounter
-    enc.update_entity_hp(50, 9, 100);
-    assert_eq!(enc.npcs[&50].lowest_hp_pct, 100.0);
+    update_entity_hp(&mut enc, 50, 9, 100);
+    assert_eq!(enc.roster.npcs[&50].lowest_hp_pct, 100.0);
 
     enc.state = EncounterState::InCombat;
     enc.enter_combat_time = Some(t("20:00:00"));
-    enc.update_entity_hp(50, 100, 100);
-    enc.update_entity_hp(50, 40, 100);
-    assert_eq!(enc.npcs[&50].lowest_hp_pct, 40.0);
+    update_entity_hp(&mut enc, 50, 100, 100);
+    update_entity_hp(&mut enc, 50, 40, 100);
+    assert_eq!(enc.roster.npcs[&50].lowest_hp_pct, 40.0);
 
     enc.state = EncounterState::PostCombat {
         exit_time: t("20:02:00"),
     };
-    enc.update_entity_hp(50, 5, 100);
-    assert_eq!(enc.npcs[&50].lowest_hp_pct, 40.0);
+    update_entity_hp(&mut enc, 50, 5, 100);
+    assert_eq!(enc.roster.npcs[&50].lowest_hp_pct, 40.0);
 }
