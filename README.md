@@ -104,17 +104,6 @@ cp target/release/baras-parse-worker app/src-tauri/binaries/baras-parse-worker-<
 cd app && cargo tauri build --config "$PWD/src-tauri/tauri.release.conf.json"
 ```
 
-### Validate Definitions
-
-> **Deprecated.** This tool drives timers with its own copy of the app's loop and drifts from it.
-> Check timers in the app instead: Data Explorer → Replay → Timers.
-
-The `baras-validate` CLI tool replays combat logs against encounter definitions:
-
-```
-cargo run --bin baras-validate -- --boss revan --log test-log-files/operations/hm_tos_revan.txt
-```
-
 ## Configuration
 
 Application configuration directories are stored in:

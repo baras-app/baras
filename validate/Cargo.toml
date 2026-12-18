@@ -12,14 +12,12 @@ path = "src/main.rs"
 [dependencies]
 baras-core = { path = "../core" }
 baras-types = { path = "../types" }
-hashbrown = { workspace = true }
 clap = { version = "4", features = ["derive"] }
 chrono = { workspace = true }
 toml = { workspace = true }
 serde_json = { workspace = true }
 serde = { workspace = true }
 encoding_rs = { workspace = true }
-dirs = { workspace = true }
 image-webp = "0.2"
 
 [lints]
