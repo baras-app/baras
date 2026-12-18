@@ -85,7 +85,7 @@ pub(super) fn rate_challenge(
 mod tests {
     use std::collections::HashMap;
 
-    use baras_core::encounter::challenge_occurrence_summary::ChallengeOccurrenceSummary;
+    use baras_core::encounter::challenges::occurrence_summary::ChallengeOccurrenceSummary;
     use baras_core::encounter::summary::{ChallengePlayerSummary, ChallengeSummary, EncounterSummary};
     use baras_core::game_data::Discipline;
 

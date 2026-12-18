@@ -1,6 +1,10 @@
 //! Shield absorb attribution: splits each absorbed amount across the target's
 //! live shields and credits their casters.
 
+mod events;
+
+pub use events::track_shields;
+
 use chrono::NaiveDateTime;
 use hashbrown::HashMap;
 

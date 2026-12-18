@@ -24,7 +24,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     let Some(enc) = cache.current_encounter_mut() else {
         return;
     };
-    if !enc.challenge_tracker.is_active() {
+    if !enc.challenges.is_active() {
         return;
     }
     // A kill ends combat at 0 boss HP, a few events before its Death line.
@@ -32,11 +32,11 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     // a dead boss do (a boss still alive, like Brontes's Burn Hand, doesn't
     // stretch the window). Grace events after a wipe are downtime.
     if matches!(enc.state, EncounterState::PostCombat { .. }) {
-        let boss_ids = enc.challenge_tracker.boss_npc_ids();
+        let boss_ids = enc.challenges.boss_npc_ids();
         let is_boss = |e: &Entity| e.entity_type == EntityType::Npc && boss_ids.contains(&e.class_id);
         let is_dead = |e: &Entity| enc.npcs.get(&e.log_id).is_some_and(|n| n.is_dead);
         let killed = enc.npcs.values().any(|n| n.is_dead && boss_ids.contains(&n.class_id));
-        let tracker = &mut enc.challenge_tracker;
+        let tracker = &mut enc.challenges;
         let counts = if !killed {
             false
         } else if !tracker.is_boss_death_logged() {
@@ -63,14 +63,14 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
 
     // Borrow the context from encounter state (phase, counters, HP); the
     // tracker is a disjoint field, so it can be mutated alongside
-    let boss_npc_ids = enc.challenge_tracker.boss_npc_ids();
+    let boss_npc_ids = enc.challenges.boss_npc_ids();
     let ctx = ChallengeContext {
         current_phase: enc.current_phase.as_deref(),
         counters: &enc.counters,
         npcs: &enc.npcs,
         boss_npc_ids: &boss_npc_ids,
     };
-    let tracker = &mut enc.challenge_tracker;
+    let tracker = &mut enc.challenges;
 
     // Process based on event type - just accumulate, no signals needed
     let timestamp = event.timestamp;

@@ -22,7 +22,7 @@ use crate::game_data::{Difficulty, Discipline, PvpAreaKind, defense_type, effect
 use crate::{effect_type_id, is_boss};
 
 use super::PlayerGear;
-use super::challenge::ChallengeTracker;
+use super::challenges::ChallengeTracker;
 use super::entity_info::{NpcInfo, PlayerInfo};
 use super::metrics::MetricAccumulator;
 use super::pvp::PvpState;
@@ -157,7 +157,7 @@ pub struct CombatEncounter {
     /// Damage taken by the local player, attributed per source entity
     pub incoming_damage: super::metrics::IncomingDamageTracker,
     /// Challenge metrics for boss encounters
-    pub challenge_tracker: ChallengeTracker,
+    pub challenges: ChallengeTracker,
 
     // ─── Timer Snapshot (for timer_time_remaining conditions) ──────────────
     /// Snapshot of active timer remaining seconds, keyed by definition_id.
@@ -256,7 +256,7 @@ impl CombatEncounter {
             // Metrics
             accumulated_data: HashMap::new(),
             incoming_damage: Default::default(),
-            challenge_tracker: ChallengeTracker::new(),
+            challenges: ChallengeTracker::new(),
 
             // Timer snapshot
             timer_remaining: HashMap::new(),

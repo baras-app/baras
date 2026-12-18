@@ -1,8 +1,4 @@
-pub mod challenge;
-pub mod challenge_occurrence;
-pub mod challenge_occurrence_summary;
-#[cfg(test)]
-mod challenge_occurrence_tests;
+pub mod challenges;
 pub mod combat;
 #[cfg(test)]
 mod combat_deaths_tests;
@@ -13,8 +9,7 @@ pub mod pvp;
 pub mod shielding;
 pub mod summary;
 
-pub use challenge::{ChallengeTracker, ChallengeValue};
-pub use challenge_occurrence::ChallengeOccurrence;
+pub use challenges::{ChallengeOccurrence, ChallengeTracker, ChallengeValue};
 pub use combat::CombatEncounter;
 pub use player_gear::PlayerGear;
 pub use pvp::{PvpFaction, PvpFactionMap, PvpFactionTracker, PvpOutcome, PvpScore, PvpState};

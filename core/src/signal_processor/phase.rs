@@ -33,7 +33,7 @@ fn apply_transition(
     };
     enc.set_phase(&new_phase_id, timestamp);
     enc.reset_counters_to_initial(&resets, &counter_defs);
-    enc.challenge_tracker.set_phase(&new_phase_id, timestamp);
+    enc.challenges.set_phase(&new_phase_id, timestamp);
 
     let mut signals = Vec::new();
     if let Some(ref ended) = old_phase {

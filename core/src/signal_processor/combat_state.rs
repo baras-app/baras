@@ -159,7 +159,7 @@ fn handle_in_combat(
                     exit_time: last_activity,
                 };
                 let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenge_tracker.finalize(last_activity, duration);
+                enc.challenges.finalize(last_activity, duration);
             }
 
             tracing::info!(
@@ -221,7 +221,7 @@ fn handle_in_combat(
                     enc.exit_combat_time = Some(revive_time);
                     enc.state = EncounterState::PostCombat { exit_time: revive_time };
                     let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-                    enc.challenge_tracker.finalize(revive_time, duration);
+                    enc.challenges.finalize(revive_time, duration);
                 }
 
                 signals.push(GameSignal::CombatEnded {
@@ -278,7 +278,7 @@ fn handle_in_combat(
             }
             enc.state = EncounterState::PostCombat { exit_time };
             let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-            enc.challenge_tracker.finalize(exit_time, duration);
+            enc.challenges.finalize(exit_time, duration);
         }
 
         signals.push(GameSignal::CombatEnded {
@@ -405,7 +405,7 @@ fn handle_in_combat(
                 enc.exit_combat_time = Some(timestamp);
                 enc.state = EncounterState::PostCombat { exit_time: timestamp };
                 let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenge_tracker.finalize(timestamp, duration);
+                enc.challenges.finalize(timestamp, duration);
             }
 
             let success = cache.current_encounter().map(determine_success).unwrap_or(false);
@@ -473,7 +473,7 @@ fn handle_in_combat(
                 enc.exit_combat_time = Some(timestamp);
                 enc.state = EncounterState::PostCombat { exit_time: timestamp };
                 let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenge_tracker.finalize(timestamp, duration);
+                enc.challenges.finalize(timestamp, duration);
             }
 
             signals.push(GameSignal::CombatEnded {
@@ -523,7 +523,7 @@ fn handle_in_combat(
             enc.exit_combat_time = Some(timestamp);
             enc.state = EncounterState::PostCombat { exit_time: timestamp };
             let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-            enc.challenge_tracker.finalize(timestamp, duration);
+            enc.challenges.finalize(timestamp, duration);
         }
 
         let success = cache.current_encounter().map(determine_success).unwrap_or(false);
@@ -579,7 +579,7 @@ fn handle_in_combat(
                 enc.exit_combat_time = Some(exit_time);
                 enc.state = EncounterState::PostCombat { exit_time };
                 let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenge_tracker.finalize(exit_time, duration);
+                enc.challenges.finalize(exit_time, duration);
             }
 
             tracing::info!(
@@ -610,7 +610,7 @@ fn handle_in_combat(
                 enc.exit_combat_time = Some(timestamp);
                 enc.state = EncounterState::PostCombat { exit_time: timestamp };
                 let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenge_tracker.finalize(timestamp, duration);
+                enc.challenges.finalize(timestamp, duration);
             }
             // Note: Don't emit CombatEnded or push_new_encounter yet
         }
@@ -779,7 +779,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
             enc.exit_combat_time = Some(revive_time);
             enc.state = EncounterState::PostCombat { exit_time: revive_time };
             let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-            enc.challenge_tracker.finalize(revive_time, duration);
+            enc.challenges.finalize(revive_time, duration);
         }
 
         cache.last_combat_exit_time = Some(revive_time);
@@ -822,7 +822,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
                     enc.exit_combat_time = Some(revive_time);
                     enc.state = EncounterState::PostCombat { exit_time: revive_time };
                     let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-                    enc.challenge_tracker.finalize(revive_time, duration);
+                    enc.challenges.finalize(revive_time, duration);
                 }
 
                 cache.last_combat_exit_time = None;
@@ -899,7 +899,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
                     exit_time: last_activity,
                 };
                 let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenge_tracker.finalize(last_activity, duration);
+                enc.challenges.finalize(last_activity, duration);
             }
 
             let success = cache.current_encounter().map(determine_success).unwrap_or(false);
