@@ -263,10 +263,13 @@ fn end_combat(
         exit_combat(enc, exit_time);
     }
 
+    // The demoted trash fight keeps its own verdict in the summary, but the
+    // signal must not report a kill: handlers saw a boss detected in this pull.
+    let success = reason != EndReason::PulledDuringTrash && determine_success(enc);
     signals.push(GameSignal::CombatEnded {
         timestamp: exit_time,
         encounter_id: enc.id,
-        success: determine_success(enc),
+        success,
     });
     cache.push_new_encounter()
 }
