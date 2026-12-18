@@ -18,7 +18,7 @@ baras-types = { path = "../types" }
 # Rendering (cross-platform)
 tiny-skia = "0.12"
 cosmic-text = "0.19"
-fontdb = "0.23"      # Shared font database (re-export from cosmic-text)
+fontdb = "0.24"      # Shared font database (re-export from cosmic-text)
 ttf-parser = "0.25"  # Inspect font glyph coverage (filter to Latin-capable fonts)
 swash = { workspace = true }
 sys-locale = "0.3"   # System locale detection
