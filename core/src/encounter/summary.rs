@@ -697,7 +697,12 @@ pub fn create_encounter_summary(
     } else if partial {
         PullEnd::LogEnd
     } else {
-        PullEnd::Unknown
+        match encounter.lifecycle.ended {
+            Some(EndReason::LogEnd) => PullEnd::LogEnd,
+            Some(EndReason::Pvp { .. }) => PullEnd::Loss,
+            Some(EndReason::Exit | EndReason::Timeout) => PullEnd::LeftCombat,
+            _ => PullEnd::Unknown,
+        }
     };
 
     Some(EncounterSummary {
