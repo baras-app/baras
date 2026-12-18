@@ -1,0 +1,56 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Inferno - Uprising
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[area]
+name = "Inferno"
+area_id = 833571547775758
+area_type = "uprising"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Lord Wrad
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "lord_wrad"
+name = "Lord Wrad"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Lord Wrad"
+ids = [3923899301494784]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# T4-9K Excavator
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "t4_9k_excavator"
+name = "T4-9K Excavator"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "T4-9K Excavator"
+ids = [3922619401240576]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Lord Zanisk and Lord Adacin
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "lord_zanisk_and_lord_adacin"
+name = "Lord Zanisk and Lord Adacin"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Lord Zanisk"
+ids = [3920935774060544]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities]]
+name = "Lord Adacin"
+ids = [3922920048951296]
+is_boss = true
+is_kill_target = true

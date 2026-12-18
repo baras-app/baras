@@ -1,0 +1,84 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Done and Dusted - Uprising
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[area]
+name = "Done and Dusted"
+area_id = 833571547775754
+area_type = "uprising"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Jai Quallo
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "jai_quallo"
+name = "Jai Quallo"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Jai Quallo"
+ids = [3958817385611264]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Crack-Shot Aggy
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "crack_shot_aggy"
+name = "Crack-Shot Aggy"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Crack-Shot Aggy"
+ids = [3958830270513152]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Viper Walker
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "viper_walker"
+name = "Viper Walker"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Viper Walker"
+ids = [3958834565480448]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Bel Nerodia and G9-RX
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "bel_nerodia_and_g9_rx"
+name = "Bel Nerodia and G9-RX"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Bel Nerodia"
+ids = [3959233997438976]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities]]
+name = "G9-RX"
+ids = [3958838860447744]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Rakesh the Foul
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "rakesh_the_foul"
+name = "Rakesh the Foul"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Rakesh the Foul"
+ids = [3958813090643968]
+is_boss = true
+is_kill_target = true

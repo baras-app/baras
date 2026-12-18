@@ -1,0 +1,42 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Firefrost - Uprising
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[area]
+name = "Firefrost"
+area_id = 833571547775755
+area_type = "uprising"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Refactored Battle Droid
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "refactored_battle_droid"
+name = "Refactored Battle Droid"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Refactored Battle Droid"
+ids = [3943866604453888]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Forgemaster Droub
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "forgemaster_droub"
+name = "Forgemaster Droub"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Forgemaster Droub"
+ids = [3943892374257664]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities]]
+name = "Autonomous Walker JS-MW1"
+ids = [3943888079290368]
+is_boss = true
+is_kill_target = true

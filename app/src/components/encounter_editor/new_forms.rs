@@ -62,6 +62,7 @@ pub fn NewAreaForm(on_create: EventHandler<NewAreaRequest>, on_cancel: EventHand
                         onchange: move |e| area_type.set(e.value()),
                         option { value: "operation", "Operation (Raid)" }
                         option { value: "flashpoint", "Flashpoint" }
+                        option { value: "uprising", "Uprising" }
                         option { value: "lair_boss", "Lair Boss" }
                         option { value: "other", "Other" }
                     }

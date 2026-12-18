@@ -323,9 +323,10 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
     // Group areas by category (with filtering)
     let grouped_areas = {
         let filter = area_filter().to_lowercase();
-        let mut groups: [(&'static str, Vec<AreaListItem>); 4] = [
+        let mut groups: [(&'static str, Vec<AreaListItem>); 5] = [
             ("Operations", vec![]),
             ("Flashpoints", vec![]),
+            ("Uprisings", vec![]),
             ("Lair Bosses", vec![]),
             ("Other", vec![]),
         ];
@@ -336,8 +337,9 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
             let i = match area.category.as_str() {
                 "operations" => 0,
                 "flashpoints" => 1,
-                "lair_bosses" => 2,
-                _ => 3,
+                "uprisings" => 2,
+                "lair_bosses" => 3,
+                _ => 4,
             };
             groups[i].1.push(area);
         }
