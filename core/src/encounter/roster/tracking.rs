@@ -45,6 +45,11 @@ impl Roster {
         Arc::clone(&self.boss_ids_cache)
     }
 
+    /// The cached boss entity IDs, borrowed
+    pub fn boss_ids(&self) -> &std::collections::HashSet<i64> {
+        &self.boss_ids_cache
+    }
+
     /// Rebuild the boss ID cache when the NPC roster has grown
     pub(in crate::encounter) fn refresh_boss_ids(&mut self) {
         if self.boss_ids_cache_len != self.npcs.len() {
