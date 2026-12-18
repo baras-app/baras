@@ -20,6 +20,10 @@ use baras_core::boss::{
 };
 use baras_core::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
 use baras_core::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
+use baras_types::{
+    AreaListItem, BossEditItem, BossWithPathResponse, ExportResult, ImportBossPreview, ImportItemDiff, ImportPreview,
+    NewAreaRequest,
+};
 
 use crate::service::ServiceHandle;
 use tracing::debug;
@@ -28,63 +32,12 @@ use tracing::debug;
 // Core Types
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Serializable response type for BossWithPath (core type uses PathBuf)
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BossWithPathResponse {
-    pub boss: BossEncounterDefinition,
-    pub file_path: String,
-    pub category: String,
-    /// The boss ships with the app: it can be disabled but not deleted
-    #[serde(default)]
-    pub is_builtin: bool,
-    /// Timer IDs that exist in the bundled (shipped) definition, unmodified.
-    #[serde(default)]
-    pub builtin_timer_ids: Vec<String>,
-    /// Timer IDs that exist in the bundled definition but have a structural edit by the user
-    /// (pinned to the user's copy)
-    #[serde(default)]
-    pub modified_timer_ids: Vec<String>,
-    /// Per timer ID: the cosmetic fields the player set as preferences (`COSMETIC_FIELDS` names)
-    #[serde(default)]
-    pub timer_pref_fields: std::collections::HashMap<String, Vec<String>>,
-    /// Phase IDs that exist in the bundled definition, unmodified.
-    #[serde(default)]
-    pub builtin_phase_ids: Vec<String>,
-    /// Phase IDs that exist in the bundled definition but have been modified by the user.
-    #[serde(default)]
-    pub modified_phase_ids: Vec<String>,
-    /// Counter IDs that exist in the bundled definition, unmodified.
-    #[serde(default)]
-    pub builtin_counter_ids: Vec<String>,
-    /// Counter IDs that exist in the bundled definition but have been modified by the user.
-    #[serde(default)]
-    pub modified_counter_ids: Vec<String>,
-    /// Challenge IDs that exist in the bundled definition, unmodified.
-    #[serde(default)]
-    pub builtin_challenge_ids: Vec<String>,
-    /// Challenge IDs that exist in the bundled definition but have been modified by the user.
-    #[serde(default)]
-    pub modified_challenge_ids: Vec<String>,
-}
-
-impl From<BossWithPath> for BossWithPathResponse {
-    fn from(bwp: BossWithPath) -> Self {
-        Self {
-            boss: bwp.boss,
-            file_path: bwp.file_path.to_string_lossy().to_string(),
-            category: bwp.category,
-            is_builtin: false,
-            builtin_timer_ids: Vec::new(),
-            modified_timer_ids: Vec::new(),
-            timer_pref_fields: Default::default(),
-            builtin_phase_ids: Vec::new(),
-            modified_phase_ids: Vec::new(),
-            builtin_counter_ids: Vec::new(),
-            modified_counter_ids: Vec::new(),
-            builtin_challenge_ids: Vec::new(),
-            modified_challenge_ids: Vec::new(),
-        }
+fn boss_response(bwp: BossWithPath) -> BossWithPathResponse {
+    BossWithPathResponse {
+        boss: bwp.boss,
+        file_path: bwp.file_path.to_string_lossy().to_string(),
+        category: bwp.category,
+        ..Default::default()
     }
 }
 
@@ -717,7 +670,7 @@ pub async fn fetch_area_bosses(
 
             let is_builtin = bundled_timers.contains_key(&bwp.boss.id);
             let timer_pref_fields = pref_fields.remove(&bwp.boss.id).unwrap_or_default();
-            let mut resp = BossWithPathResponse::from(bwp);
+            let mut resp = boss_response(bwp);
             resp.timer_pref_fields = timer_pref_fields
                 .into_iter()
                 .map(|(id, f)| (id, f.into_iter().map(String::from).collect()))
@@ -1111,20 +1064,6 @@ pub async fn duplicate_encounter_timer(
 // Area Index & Creation Commands
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Response type for area index entries (matches frontend AreaListItem)
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AreaListItem {
-    pub name: String,
-    pub area_id: i64,
-    pub file_path: String,
-    pub category: String,
-    pub boss_count: usize,
-    pub timer_count: usize,
-    /// A user-created area file with no bundled counterpart: it can be deleted
-    pub is_user: bool,
-}
-
 /// Enabled timers on Timers A and B, with timer preferences applied
 #[tauri::command]
 pub async fn get_timer_overlay_counts(
@@ -1284,20 +1223,6 @@ fn scan_user_only_areas(user_dir: &Path, bundled_dir: &Path, areas: &mut Vec<Are
     Ok(())
 }
 
-/// Request to create a new area file (matches frontend NewAreaRequest)
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NewAreaRequest {
-    pub name: String,
-    pub area_id: i64,
-    #[serde(default = "default_operation")]
-    pub area_type: String,
-}
-
-fn default_operation() -> String {
-    "operation".to_string()
-}
-
 /// Create a new area file.
 #[tauri::command]
 pub async fn create_area(area: NewAreaRequest) -> Result<String, String> {
@@ -1349,19 +1274,6 @@ area_type = "{}"
         .map_err(|e| format!("Failed to write area file: {}", e))?;
 
     Ok(file_path.to_string_lossy().to_string())
-}
-
-/// Request to create a new boss (matches frontend BossEditItem)
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BossEditItem {
-    pub id: String,
-    pub name: String,
-    pub area_name: String,
-    pub area_id: i64,
-    pub file_path: String,
-    #[serde(default)]
-    pub difficulties: Vec<String>,
 }
 
 /// Create a new boss in an area file.
@@ -1638,14 +1550,6 @@ pub async fn select_boss_notes(service: State<'_, ServiceHandle>, boss_id: Strin
 
 use baras_core::boss::BossConfig;
 
-/// Export response with TOML content and whether it came from a bundled area's custom overlay.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ExportResult {
-    pub toml: String,
-    pub is_bundled: bool,
-}
-
 /// Export user-customized encounter definition(s) as a TOML string, with the player's timer
 /// preferences folded in. For bundled areas: the `_custom.toml` overlay content plus every bundled
 /// timer the player set preferences on. For user areas: the file.
@@ -1714,37 +1618,6 @@ pub async fn save_export_file(path: String, content: String) -> Result<(), Strin
         std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
     }
     baras_core::atomic_write::write_atomic(&p, content.as_bytes()).map_err(|e| format!("Failed to write file: {}", e))
-}
-
-/// Preview item for import diff
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ImportItemDiff {
-    pub item_type: String,
-    pub name: String,
-    pub id: String,
-}
-
-/// Per-boss preview for import
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ImportBossPreview {
-    pub boss_id: String,
-    pub boss_name: String,
-    pub is_new_boss: bool,
-    pub items_to_replace: Vec<ImportItemDiff>,
-    pub items_to_add: Vec<ImportItemDiff>,
-    pub items_unchanged: usize,
-}
-
-/// Full import preview response
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ImportPreview {
-    pub source_area_name: Option<String>,
-    pub bosses: Vec<ImportBossPreview>,
-    pub is_new_area: bool,
-    pub errors: Vec<String>,
 }
 
 /// Preview an import — parse the TOML and compute diffs against the target area.

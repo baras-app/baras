@@ -2,7 +2,7 @@
 //!
 //! Commands for showing, hiding, and configuring overlays.
 
-use serde::Serialize;
+use baras_types::OverlayStatus;
 use tauri::State;
 
 use crate::overlay::{MetricType, OverlayCommand, OverlayManager, OverlayType, SharedOverlayState};
@@ -13,19 +13,6 @@ use baras_overlay::RaidGridLayout;
 // ─────────────────────────────────────────────────────────────────────────────
 // Response Types
 // ─────────────────────────────────────────────────────────────────────────────
-
-#[derive(Debug, Clone, Serialize)]
-pub struct OverlayStatusResponse {
-    /// Config keys of every enabled overlay
-    pub enabled: Vec<String>,
-    pub overlays_visible: bool,
-    pub move_mode: bool,
-    pub rearrange_mode: bool,
-    /// Whether overlays are currently suppressed by any auto-hide condition
-    pub auto_hidden: bool,
-    /// Config keys of running overlays found off screen when shown
-    pub offscreen: Vec<String>,
-}
 
 #[tauri::command]
 pub async fn enable_screen_capture() -> Result<(), String> {
@@ -164,15 +151,15 @@ pub async fn set_overlay_fps(fps: u8, service: State<'_, ServiceHandle>) -> Resu
 pub async fn get_overlay_status(
     state: State<'_, SharedOverlayState>,
     service: State<'_, ServiceHandle>,
-) -> Result<OverlayStatusResponse, String> {
+) -> Result<OverlayStatus, String> {
     let (move_mode, rearrange_mode, offscreen) = {
         let s = state.lock().map_err(|e| e.to_string())?;
         let offscreen = s.offscreen.iter().map(|k| k.config_key().to_string()).collect();
         (s.move_mode, s.rearrange_mode, offscreen)
     };
     let config = service.config().await;
-    Ok(OverlayStatusResponse {
-        enabled: config.overlay_settings.enabled_types(),
+    Ok(OverlayStatus {
+        enabled: config.overlay_settings.enabled_types().into_iter().collect(),
         overlays_visible: config.overlay_behavior.overlays_visible,
         move_mode,
         rearrange_mode,

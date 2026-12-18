@@ -132,14 +132,14 @@ impl ServiceHandle {
                                 display: a.display_name(),
                                 area_name: a.area_name.clone(),
                                 difficulty: a.difficulty_name.clone(),
-                                difficulty_tier: a.difficulty_tier(),
+                                difficulty_tier: a.difficulty_tier().map(str::to_string),
                             })
                             .collect()
                     });
 
                     LogFileInfo {
                         link: facts.map(|f| f.link()).unwrap_or_default(),
-                        path: e.path.clone(),
+                        path: e.path.to_string_lossy().into_owned(),
                         display_name: e.display_name(),
                         character_name: e.character_name.clone(),
                         date: e.formatted_datetime(),

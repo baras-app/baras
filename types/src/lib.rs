@@ -13,6 +13,7 @@ pub mod serde_defaults;
 
 mod appearance;
 mod audio;
+mod commands;
 mod config;
 mod display;
 mod dsl;
@@ -25,6 +26,7 @@ mod ui_state;
 
 pub use appearance::*;
 pub use audio::*;
+pub use commands::*;
 pub use config::*;
 pub use display::*;
 pub use dsl::*;
