@@ -564,38 +564,39 @@ pub fn create_encounter_summary(
     // Calculate metrics and filter to players seen during actual combat
     let combat_start = encounter.enter_combat_time;
     let is_pvp = is_pvp_area(area_id_for_classification);
-    let player_metrics: Vec<PlayerMetrics> = encounter
-        .calculate_entity_metrics(player_disciplines, None)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|m| {
-            // Filter out NPCs
-            if m.entity_type == EntityType::Npc {
-                return false;
-            }
-            // Filter out players not seen during combat (e.g., character switches)
-            encounter
-                .roster
-                .players
-                .get(&m.entity_id)
-                .is_some_and(|p| combat_start.is_none_or(|start| p.last_seen_at.is_some_and(|seen| seen >= start)))
-        })
-        .map(|m| {
-            let mut pm = m.to_player_metrics();
-            // Faction relative to the local player (drives the friendly/enemy
-            // overlay split when this summary hydrates CombatData)
-            if is_pvp {
-                pm.pvp_faction = encounter.pvp.factions.faction_of(pm.entity_id, local_player_id);
-            }
-            pm
-        })
-        .collect();
+    let player_metrics: Vec<PlayerMetrics> =
+        super::metrics::calculate_entity_metrics(encounter, player_disciplines, None)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|m| {
+                // Filter out NPCs
+                if m.entity_type == EntityType::Npc {
+                    return false;
+                }
+                // Filter out players not seen during combat (e.g., character switches)
+                encounter
+                    .roster
+                    .players
+                    .get(&m.entity_id)
+                    .is_some_and(|p| combat_start.is_none_or(|start| p.last_seen_at.is_some_and(|seen| seen >= start)))
+            })
+            .map(|m| {
+                let mut pm = m.to_player_metrics();
+                // Faction relative to the local player (drives the friendly/enemy
+                // overlay split when this summary hydrates CombatData)
+                if is_pvp {
+                    pm.pvp_faction = encounter.pvp.factions.faction_of(pm.entity_id, local_player_id);
+                }
+                pm
+            })
+            .collect();
 
     let duration_seconds = encounter.duration_seconds(None).unwrap_or(0);
 
     // Per-source incoming damage. The live sliding window is meaningless once
     // the fight is over, so the rate becomes encounter-wide DTPS per source.
     let mut incoming_damage: Vec<super::metrics::IncomingDamageRow> = encounter
+        .metrics
         .incoming_damage
         .totals()
         .iter()
@@ -799,8 +800,8 @@ pub fn create_encounter_summary(
         challenges,
         // Line number tracking for per-encounter Parsely uploads
         area_entered_line,
-        event_start_line: encounter.first_event_line,
-        event_end_line: encounter.last_event_line,
+        event_start_line: encounter.metrics.first_event_line,
+        event_end_line: encounter.metrics.last_event_line,
         // Parsely link (set after successful upload)
         parsely_link: None,
         parsely_rating,

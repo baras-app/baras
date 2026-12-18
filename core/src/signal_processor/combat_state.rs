@@ -11,7 +11,7 @@ use chrono::NaiveDateTime;
 
 use crate::combat_log::CombatEvent;
 use crate::encounter::summary::determine_success;
-use crate::encounter::{EncounterState, identification, roster};
+use crate::encounter::{EncounterState, identification, metrics, roster};
 use crate::game_data::{DESERTER_DETECTION_EFFECT_IDS, PvpAreaKind, effect_id, effect_type_id};
 use crate::state::SessionCache;
 
@@ -110,8 +110,8 @@ fn handle_not_started(
             enc.ident.boss_engaged = boss_pulled;
             enc.enter_combat_time = Some(timestamp);
             roster::track_event_entities(enc, event);
-            enc.accumulate_data(event, local_player_id);
-            enc.track_event_line(event.line_number);
+            metrics::accumulate_data(enc, event, local_player_id);
+            enc.metrics.track_event_line(event.line_number);
             was_accumulated = true;
 
             signals.push(GameSignal::CombatStarted {
@@ -122,8 +122,8 @@ fn handle_not_started(
     } else if effect_id != effect_id::DAMAGE {
         // Buffer non-damage events for the upcoming encounter (skip pre-combat damage)
         if let Some(enc) = cache.current_encounter_mut() {
-            enc.accumulate_data(event, local_player_id);
-            enc.track_event_line(event.line_number);
+            metrics::accumulate_data(enc, event, local_player_id);
+            enc.metrics.track_event_line(event.line_number);
             was_accumulated = true;
         }
     }
@@ -303,8 +303,8 @@ fn handle_in_combat(
                 enc.enter_combat_time = Some(timestamp);
                 enc.ident.boss_engaged = is_pull;
                 roster::track_event_entities(enc, event);
-                enc.accumulate_data(event, local_player_id);
-                enc.track_event_line(event.line_number);
+                metrics::accumulate_data(enc, event, local_player_id);
+                enc.metrics.track_event_line(event.line_number);
                 was_accumulated = true;
             }
             signals.push(GameSignal::CombatStarted {
@@ -432,8 +432,8 @@ fn handle_in_combat(
                 enc.state = EncounterState::InCombat;
                 enc.enter_combat_time = Some(timestamp);
                 roster::track_event_entities(enc, event);
-                enc.accumulate_data(event, local_player_id);
-                enc.track_event_line(event.line_number);
+                metrics::accumulate_data(enc, event, local_player_id);
+                enc.metrics.track_event_line(event.line_number);
                 was_accumulated = true;
             }
 
@@ -500,8 +500,8 @@ fn handle_in_combat(
                 enc.state = EncounterState::InCombat;
                 enc.enter_combat_time = Some(timestamp);
                 roster::track_event_entities(enc, event);
-                enc.accumulate_data(event, local_player_id);
-                enc.track_event_line(event.line_number);
+                metrics::accumulate_data(enc, event, local_player_id);
+                enc.metrics.track_event_line(event.line_number);
                 was_accumulated = true;
             }
 
@@ -554,8 +554,8 @@ fn handle_in_combat(
             // Ignore all other exit conditions (ExitCombat, kill targets, local revive, etc.)
             if let Some(enc) = cache.current_encounter_mut() {
                 roster::track_event_entities(enc, event);
-                enc.accumulate_data(event, local_player_id);
-                enc.track_event_line(event.line_number);
+                metrics::accumulate_data(enc, event, local_player_id);
+                enc.metrics.track_event_line(event.line_number);
                 was_accumulated = true;
             }
             return (signals, was_accumulated); // Don't process further
@@ -630,8 +630,8 @@ fn handle_in_combat(
         // Normal combat event
         if let Some(enc) = cache.current_encounter_mut() {
             roster::track_event_entities(enc, event);
-            enc.accumulate_data(event, local_player_id);
-            enc.track_event_line(event.line_number);
+            metrics::accumulate_data(enc, event, local_player_id);
+            enc.metrics.track_event_line(event.line_number);
             was_accumulated = true;
             if effect_id == effect_id::DAMAGE {
                 enc.last_damage_time = Some(timestamp);
@@ -688,7 +688,7 @@ fn handle_post_combat(
                 enc.state = EncounterState::InCombat;
                 enc.exit_combat_time = None;
                 // Track line number - grace period events are part of this encounter
-                enc.track_event_line(event.line_number);
+                enc.metrics.track_event_line(event.line_number);
             }
             // Keep last_combat_exit_time set - we'll use it if another exit comes quickly
             // Don't emit any signals - combat "continues"
@@ -701,8 +701,8 @@ fn handle_post_combat(
             if let Some(enc) = cache.current_encounter_mut() {
                 enc.state = EncounterState::InCombat;
                 enc.enter_combat_time = Some(timestamp);
-                enc.accumulate_data(event, local_player_id);
-                enc.track_event_line(event.line_number);
+                metrics::accumulate_data(enc, event, local_player_id);
+                enc.metrics.track_event_line(event.line_number);
                 was_accumulated = true;
             }
 
@@ -715,8 +715,8 @@ fn handle_post_combat(
         // Grace window events belong to this encounter — accumulate them so trailing
         // death/damage events are written to parquet (e.g. NPC deaths after ExitCombat)
         if let Some(enc) = cache.current_encounter_mut() {
-            enc.accumulate_data(event, local_player_id);
-            enc.track_event_line(event.line_number);
+            metrics::accumulate_data(enc, event, local_player_id);
+            enc.metrics.track_event_line(event.line_number);
             was_accumulated = true;
         }
     } else if effect_id == effect_id::DAMAGE {
@@ -729,8 +729,8 @@ fn handle_post_combat(
         finalize_pending_combat_exit(cache, &mut signals);
         cache.push_new_encounter();
         if let Some(enc) = cache.current_encounter_mut() {
-            enc.accumulate_data(event, local_player_id);
-            enc.track_event_line(event.line_number);
+            metrics::accumulate_data(enc, event, local_player_id);
+            enc.metrics.track_event_line(event.line_number);
             was_accumulated = true;
         }
     }
