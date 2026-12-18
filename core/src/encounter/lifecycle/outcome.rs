@@ -13,7 +13,7 @@ pub fn determine_success(encounter: &CombatEncounter) -> bool {
     // How the pull ended can settle it before the encounter state is asked
     match encounter.lifecycle.ended {
         Some(EndReason::Pvp { success }) => return success,
-        Some(EndReason::Reset | EndReason::PulledDuringTrash) => return false,
+        Some(EndReason::Reset) => return false,
         _ if encounter.lifecycle.ended_as_wipe() => return false,
         _ => {}
     }
