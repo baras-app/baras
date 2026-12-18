@@ -14,7 +14,7 @@ use crate::state::SessionCache;
 
 use crate::signal_processor::GameSignal;
 
-use super::EncounterState;
+use super::exit_combat;
 
 /// Advance an InCombat warzone encounter.
 ///
@@ -128,10 +128,7 @@ fn end_pvp_match(
 ) {
     let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
     if let Some(enc) = cache.current_encounter_mut() {
-        enc.lifecycle.exit_combat_time = Some(exit_time);
-        enc.lifecycle.state = EncounterState::PostCombat { exit_time };
-        let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-        enc.challenges.finalize(exit_time, duration);
+        exit_combat(enc, exit_time);
     }
 
     tracing::info!("[ENCOUNTER] {reason}, ending encounter {encounter_id} at {exit_time}");

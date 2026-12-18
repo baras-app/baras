@@ -12,7 +12,7 @@ use crate::signal_processor::GameSignal;
 
 use super::{
     BOSS_COMBAT_EXIT_GRACE_SECS, COMBAT_TIMEOUT_SECONDS, EncounterState, REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS,
-    TRASH_COMBAT_EXIT_GRACE_SECS, determine_success, is_likely_wipe, pvp,
+    TRASH_COMBAT_EXIT_GRACE_SECS, determine_success, exit_combat, is_likely_wipe, pvp, start_combat,
 };
 
 /// Check if we're within the grace window after a combat exit.
@@ -92,12 +92,8 @@ fn handle_not_started(
 
     if (effect_id == effect_id::ENTERCOMBAT || pvp_round_started || boss_pulled) && !after_pvp_match {
         if let Some(enc) = cache.current_encounter_mut() {
-            enc.lifecycle.state = EncounterState::InCombat;
             enc.ident.boss_engaged = boss_pulled;
-            enc.lifecycle.enter_combat_time = Some(timestamp);
-            roster::track_event_entities(enc, event);
-            metrics::accumulate_data(enc, event, local_player_id);
-            enc.metrics.track_event_line(event.line_number);
+            start_combat(enc, event, local_player_id);
             was_accumulated = true;
 
             signals.push(GameSignal::CombatStarted {
@@ -144,12 +140,7 @@ fn handle_in_combat(
             let encounter_id = enc.id;
             // End combat at last_activity_time
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.exit_combat_time = Some(last_activity);
-                enc.lifecycle.state = EncounterState::PostCombat {
-                    exit_time: last_activity,
-                };
-                let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenges.finalize(last_activity, duration);
+                exit_combat(enc, last_activity);
             }
 
             tracing::info!(
@@ -208,10 +199,7 @@ fn handle_in_combat(
                 // End encounter and mark as wipe
                 if let Some(enc) = cache.current_encounter_mut() {
                     enc.roster.all_players_dead = true; // Force wipe flag
-                    enc.lifecycle.exit_combat_time = Some(revive_time);
-                    enc.lifecycle.state = EncounterState::PostCombat { exit_time: revive_time };
-                    let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-                    enc.challenges.finalize(revive_time, duration);
+                    exit_combat(enc, revive_time);
                 }
 
                 signals.push(GameSignal::CombatEnded {
@@ -260,15 +248,12 @@ fn handle_in_combat(
         );
 
         if let Some(enc) = cache.current_encounter_mut() {
-            enc.lifecycle.exit_combat_time = Some(exit_time);
             if trash_pull {
                 identification::demote_to_trash(enc);
             } else {
                 enc.lifecycle.ended_by_reset = true;
             }
-            enc.lifecycle.state = EncounterState::PostCombat { exit_time };
-            let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-            enc.challenges.finalize(exit_time, duration);
+            exit_combat(enc, exit_time);
         }
 
         signals.push(GameSignal::CombatEnded {
@@ -285,12 +270,8 @@ fn handle_in_combat(
             // Reset first noticed mid-combat — the re-pull's EnterCombat was
             // already swallowed by the old encounter, so start immediately.
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.state = EncounterState::InCombat;
-                enc.lifecycle.enter_combat_time = Some(timestamp);
                 enc.ident.boss_engaged = is_pull;
-                roster::track_event_entities(enc, event);
-                metrics::accumulate_data(enc, event, local_player_id);
-                enc.metrics.track_event_line(event.line_number);
+                start_combat(enc, event, local_player_id);
                 was_accumulated = true;
             }
             signals.push(GameSignal::CombatStarted {
@@ -402,10 +383,7 @@ fn handle_in_combat(
             );
 
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.exit_combat_time = Some(timestamp);
-                enc.lifecycle.state = EncounterState::PostCombat { exit_time: timestamp };
-                let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenges.finalize(timestamp, duration);
+                exit_combat(enc, timestamp);
             }
 
             let success = cache.current_encounter().map(determine_success).unwrap_or(false);
@@ -417,11 +395,7 @@ fn handle_in_combat(
 
             let new_encounter_id = cache.push_new_encounter();
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.state = EncounterState::InCombat;
-                enc.lifecycle.enter_combat_time = Some(timestamp);
-                roster::track_event_entities(enc, event);
-                metrics::accumulate_data(enc, event, local_player_id);
-                enc.metrics.track_event_line(event.line_number);
+                start_combat(enc, event, local_player_id);
                 was_accumulated = true;
             }
 
@@ -470,10 +444,7 @@ fn handle_in_combat(
             );
 
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.exit_combat_time = Some(timestamp);
-                enc.lifecycle.state = EncounterState::PostCombat { exit_time: timestamp };
-                let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenges.finalize(timestamp, duration);
+                exit_combat(enc, timestamp);
             }
 
             signals.push(GameSignal::CombatEnded {
@@ -485,11 +456,7 @@ fn handle_in_combat(
             // Create new encounter and immediately start it with this EnterCombat event
             let new_encounter_id = cache.push_new_encounter();
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.state = EncounterState::InCombat;
-                enc.lifecycle.enter_combat_time = Some(timestamp);
-                roster::track_event_entities(enc, event);
-                metrics::accumulate_data(enc, event, local_player_id);
-                enc.metrics.track_event_line(event.line_number);
+                start_combat(enc, event, local_player_id);
                 was_accumulated = true;
             }
 
@@ -520,10 +487,7 @@ fn handle_in_combat(
                 enc.roster.all_players_dead = true;
             }
 
-            enc.lifecycle.exit_combat_time = Some(timestamp);
-            enc.lifecycle.state = EncounterState::PostCombat { exit_time: timestamp };
-            let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-            enc.challenges.finalize(timestamp, duration);
+            exit_combat(enc, timestamp);
         }
 
         let success = cache.current_encounter().map(determine_success).unwrap_or(false);
@@ -576,10 +540,7 @@ fn handle_in_combat(
             let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
 
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.exit_combat_time = Some(exit_time);
-                enc.lifecycle.state = EncounterState::PostCombat { exit_time };
-                let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenges.finalize(exit_time, duration);
+                exit_combat(enc, exit_time);
             }
 
             tracing::info!(
@@ -607,10 +568,7 @@ fn handle_in_combat(
             cache.last_combat_exit_time = Some(timestamp);
 
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.exit_combat_time = Some(timestamp);
-                enc.lifecycle.state = EncounterState::PostCombat { exit_time: timestamp };
-                let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenges.finalize(timestamp, duration);
+                exit_combat(enc, timestamp);
             }
             // Note: Don't emit CombatEnded or push_new_encounter yet
         }

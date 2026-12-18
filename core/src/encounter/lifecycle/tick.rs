@@ -5,7 +5,7 @@ use crate::state::SessionCache;
 
 use super::{
     BOSS_COMBAT_EXIT_GRACE_SECS, COMBAT_TIMEOUT_SECONDS, EncounterState, REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS,
-    TRASH_COMBAT_EXIT_GRACE_SECS, determine_success, is_likely_wipe,
+    TRASH_COMBAT_EXIT_GRACE_SECS, determine_success, exit_combat, is_likely_wipe,
 };
 
 /// Tick the combat state machine using wall-clock time.
@@ -49,10 +49,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
         );
 
         if let Some(enc) = cache.current_encounter_mut() {
-            enc.lifecycle.exit_combat_time = Some(revive_time);
-            enc.lifecycle.state = EncounterState::PostCombat { exit_time: revive_time };
-            let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-            enc.challenges.finalize(revive_time, duration);
+            exit_combat(enc, revive_time);
         }
 
         cache.last_combat_exit_time = Some(revive_time);
@@ -92,10 +89,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
                 // End encounter and mark as wipe
                 if let Some(enc) = cache.current_encounter_mut() {
                     enc.roster.all_players_dead = true; // Force wipe flag
-                    enc.lifecycle.exit_combat_time = Some(revive_time);
-                    enc.lifecycle.state = EncounterState::PostCombat { exit_time: revive_time };
-                    let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-                    enc.challenges.finalize(revive_time, duration);
+                    exit_combat(enc, revive_time);
                 }
 
                 cache.last_combat_exit_time = None;
@@ -169,12 +163,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
 
             // End combat at last_activity_time (same as event-driven timeout)
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.exit_combat_time = Some(last_activity);
-                enc.lifecycle.state = EncounterState::PostCombat {
-                    exit_time: last_activity,
-                };
-                let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-                enc.challenges.finalize(last_activity, duration);
+                exit_combat(enc, last_activity);
             }
 
             let success = cache.current_encounter().map(determine_success).unwrap_or(false);

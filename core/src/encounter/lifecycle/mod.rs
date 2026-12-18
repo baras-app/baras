@@ -7,6 +7,9 @@ mod tick;
 
 use chrono::NaiveDateTime;
 
+use crate::combat_log::CombatEvent;
+use crate::encounter::{CombatEncounter, metrics, roster};
+
 pub use outcome::{determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_reached, victory_trigger_armed};
 pub use pve::advance_combat_state;
 pub use tick::tick_combat_state;
@@ -154,4 +157,22 @@ impl Lifecycle {
     pub fn duration_seconds(&self, current_time: Option<chrono::NaiveDateTime>) -> Option<i64> {
         Some(self.duration_ms(current_time)? / 1000)
     }
+}
+
+/// Start the pull on `event`, which becomes its first accumulated event
+fn start_combat(enc: &mut CombatEncounter, event: &CombatEvent, local_player_id: i64) {
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(event.timestamp);
+    roster::track_event_entities(enc, event);
+    metrics::accumulate_data(enc, event, local_player_id);
+    enc.metrics.track_event_line(event.line_number);
+}
+
+/// Leave combat at `exit_time` and close the challenge windows. The encounter
+/// stays current until the caller ends it or the grace window runs out.
+fn exit_combat(enc: &mut CombatEncounter, exit_time: NaiveDateTime) {
+    enc.lifecycle.exit_combat_time = Some(exit_time);
+    enc.lifecycle.state = EncounterState::PostCombat { exit_time };
+    let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
+    enc.challenges.finalize(exit_time, duration);
 }
