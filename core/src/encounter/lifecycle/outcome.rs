@@ -1,5 +1,6 @@
 use hashbrown::HashSet;
 
+use crate::encounter::lifecycle::EndReason;
 use crate::encounter::{CombatEncounter, PvpOutcome, mechanics};
 use crate::game_data::PvpAreaKind;
 
@@ -9,6 +10,14 @@ use crate::game_data::PvpAreaKind;
 /// fired, counting a `combat_end` branch whose conditions hold now (but only if
 /// the victory trigger applies to the current difficulty).
 pub fn determine_success(encounter: &CombatEncounter) -> bool {
+    // How the pull ended can settle it before the encounter state is asked
+    match encounter.lifecycle.ended {
+        Some(EndReason::Pvp { success }) => return success,
+        Some(EndReason::Reset | EndReason::PulledDuringTrash) => return false,
+        _ if encounter.lifecycle.ended_as_wipe() => return false,
+        _ => {}
+    }
+
     // Arena rounds are decided by faction deaths: only a friendly-team wipe
     // is a failure; a win or an undetermined round both count as success.
     if encounter.pvp_kind() == Some(PvpAreaKind::Arena) {

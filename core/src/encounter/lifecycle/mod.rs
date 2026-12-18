@@ -52,7 +52,8 @@ pub struct Lifecycle {
     pub last_damage_time: Option<NaiveDateTime>,
     /// Elapsed combat time in seconds
     pub combat_time_secs: f32,
-    pub ended_by_reset: bool,
+    /// How the pull ended, once it has. Part of the kill or wipe verdict.
+    pub ended: Option<EndReason>,
     /// Whether the boss's victory trigger has fired. Decides success; for
     /// `hold_combat_until_victory` bosses it also lets ExitCombat end the pull.
     pub victory_triggered: bool,
@@ -70,6 +71,16 @@ pub struct Lifecycle {
 impl Lifecycle {
     pub fn is_active(&self) -> bool {
         matches!(self.state, EncounterState::InCombat | EncounterState::PostCombat { .. })
+    }
+
+    /// The way the pull ended makes it a wipe, whatever the roster says
+    pub fn ended_as_wipe(&self) -> bool {
+        match self.ended {
+            Some(EndReason::ReviveTimeout | EndReason::Repull) => true,
+            // Leaving mid-fight is a wipe unless the victory trigger already fired
+            Some(EndReason::ZoneOut) => !self.victory_triggered,
+            _ => false,
+        }
     }
 
     // ─── Combat time ────────────────────────────────────────────────────────
@@ -212,9 +223,9 @@ fn due_timeout(enc: &CombatEncounter, now: NaiveDateTime) -> Option<(NaiveDateTi
     None
 }
 
-/// Why a pull ended. Decides the kill or wipe verdict sent with `CombatEnded`.
-#[derive(Debug, Clone, Copy)]
-enum EndReason {
+/// Why a pull ended. `determine_success` reads it for the kill or wipe verdict.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum EndReason {
     /// ExitCombat, kill targets dead or a raid wipe: the encounter state decides
     Exit,
     /// No damage for `COMBAT_TIMEOUT_SECONDS`
@@ -244,27 +255,18 @@ fn end_combat(
 ) -> u64 {
     cache.last_combat_exit_time = None;
     let enc = cache.current_encounter_mut();
-    match reason {
-        EndReason::ReviveTimeout => enc.roster.all_players_dead = true,
-        // Leaving mid-fight is a wipe unless the victory trigger already fired
-        EndReason::ZoneOut if !enc.lifecycle.victory_triggered => enc.roster.all_players_dead = true,
-        EndReason::Reset => enc.lifecycle.ended_by_reset = true,
-        EndReason::PulledDuringTrash => identification::demote_to_trash(enc),
-        _ => {}
+    enc.lifecycle.ended = Some(reason);
+    if reason == EndReason::PulledDuringTrash {
+        identification::demote_to_trash(enc);
     }
     if !matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
         exit_combat(enc, exit_time);
     }
-    let success = match reason {
-        EndReason::Exit | EndReason::Timeout | EndReason::ZoneOut => determine_success(enc),
-        EndReason::ReviveTimeout | EndReason::Repull | EndReason::Reset | EndReason::PulledDuringTrash => false,
-        EndReason::Pvp { success } => success,
-    };
 
     signals.push(GameSignal::CombatEnded {
         timestamp: exit_time,
         encounter_id: enc.id,
-        success,
+        success: determine_success(enc),
     });
     cache.push_new_encounter()
 }
