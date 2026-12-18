@@ -11,8 +11,8 @@ use crate::state::SessionCache;
 use crate::signal_processor::GameSignal;
 
 use super::{
-    BOSS_COMBAT_EXIT_GRACE_SECS, COMBAT_TIMEOUT_SECONDS, EncounterState, REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS,
-    TRASH_COMBAT_EXIT_GRACE_SECS, determine_success, exit_combat, is_likely_wipe, pvp, start_combat,
+    BOSS_COMBAT_EXIT_GRACE_SECS, COMBAT_TIMEOUT_SECONDS, EncounterState, EndReason, REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS,
+    TRASH_COMBAT_EXIT_GRACE_SECS, end_combat, exit_combat, is_likely_wipe, pvp, start_combat,
 };
 
 /// Check if we're within the grace window after a combat exit.
@@ -137,26 +137,13 @@ fn handle_in_combat(
     {
         let elapsed = timestamp.signed_duration_since(last_activity).num_seconds();
         if elapsed >= COMBAT_TIMEOUT_SECONDS {
-            let encounter_id = enc.id;
-            // End combat at last_activity_time
-            if let Some(enc) = cache.current_encounter_mut() {
-                exit_combat(enc, last_activity);
-            }
-
             tracing::info!(
                 "[ENCOUNTER] Combat timeout at {}, ending encounter {}",
                 last_activity,
-                encounter_id
+                enc.id
             );
 
-            let success = cache.current_encounter().map(determine_success).unwrap_or(false);
-            signals.push(GameSignal::CombatEnded {
-                timestamp: last_activity,
-                encounter_id,
-                success,
-            });
-
-            cache.push_new_encounter();
+            end_combat(cache, &mut signals, last_activity, EndReason::Timeout);
             // Re-process this event in the new encounter's state machine
             let (new_signals, new_accumulated) = advance_combat_state(event, cache);
             signals.extend(new_signals);
@@ -186,29 +173,15 @@ fn handle_in_combat(
             };
 
             if should_end {
-                let encounter_id = enc.id;
-
                 tracing::info!(
                     "[ENCOUNTER] Revive immunity timeout at {} (revive was at {}), ending encounter {} (is_boss: {})",
                     timestamp,
                     revive_time,
-                    encounter_id,
+                    enc.id,
                     is_boss_encounter
                 );
 
-                // End encounter and mark as wipe
-                if let Some(enc) = cache.current_encounter_mut() {
-                    enc.roster.all_players_dead = true; // Force wipe flag
-                    exit_combat(enc, revive_time);
-                }
-
-                signals.push(GameSignal::CombatEnded {
-                    timestamp: revive_time,
-                    encounter_id,
-                    success: false,
-                });
-
-                cache.push_new_encounter();
+                end_combat(cache, &mut signals, revive_time, EndReason::ReviveTimeout);
                 // Re-process this event in the new encounter's state machine
                 let (new_signals, new_accumulated) = advance_combat_state(event, cache);
                 signals.extend(new_signals);
@@ -247,22 +220,12 @@ fn handle_in_combat(
             exit_time
         );
 
-        if let Some(enc) = cache.current_encounter_mut() {
-            if trash_pull {
-                identification::demote_to_trash(enc);
-            } else {
-                enc.lifecycle.ended_by_reset = true;
-            }
-            exit_combat(enc, exit_time);
-        }
-
-        signals.push(GameSignal::CombatEnded {
-            timestamp: exit_time,
-            encounter_id,
-            success: false,
-        });
-
-        let new_encounter_id = cache.push_new_encounter();
+        let reason = if trash_pull {
+            EndReason::PulledDuringTrash
+        } else {
+            EndReason::Reset
+        };
+        let new_encounter_id = end_combat(cache, &mut signals, exit_time, reason);
         let is_pull = cache
             .current_encounter()
             .is_some_and(|e| identification::detect_boss_pull(e, event));
@@ -382,18 +345,7 @@ fn handle_in_combat(
                 encounter_id
             );
 
-            if let Some(enc) = cache.current_encounter_mut() {
-                exit_combat(enc, timestamp);
-            }
-
-            let success = cache.current_encounter().map(determine_success).unwrap_or(false);
-            signals.push(GameSignal::CombatEnded {
-                timestamp,
-                encounter_id,
-                success,
-            });
-
-            let new_encounter_id = cache.push_new_encounter();
+            let new_encounter_id = end_combat(cache, &mut signals, timestamp, EndReason::Exit);
             if let Some(enc) = cache.current_encounter_mut() {
                 start_combat(enc, event, local_player_id);
                 was_accumulated = true;
@@ -443,18 +395,8 @@ fn handle_in_combat(
                 encounter_id
             );
 
-            if let Some(enc) = cache.current_encounter_mut() {
-                exit_combat(enc, timestamp);
-            }
-
-            signals.push(GameSignal::CombatEnded {
-                timestamp,
-                encounter_id,
-                success: false,
-            });
-
             // Create new encounter and immediately start it with this EnterCombat event
-            let new_encounter_id = cache.push_new_encounter();
+            let new_encounter_id = end_combat(cache, &mut signals, timestamp, EndReason::Repull);
             if let Some(enc) = cache.current_encounter_mut() {
                 start_combat(enc, event, local_player_id);
                 was_accumulated = true;
@@ -480,24 +422,8 @@ fn handle_in_combat(
             timestamp,
             encounter_id
         );
-        if let Some(enc) = cache.current_encounter_mut() {
-            // Area exit during combat = wipe unless victory trigger already fired
-            // (medcentered, left instance, disconnected, etc.)
-            if !enc.lifecycle.victory_triggered {
-                enc.roster.all_players_dead = true;
-            }
-
-            exit_combat(enc, timestamp);
-        }
-
-        let success = cache.current_encounter().map(determine_success).unwrap_or(false);
-        signals.push(GameSignal::CombatEnded {
-            timestamp,
-            encounter_id,
-            success,
-        });
-
-        cache.push_new_encounter();
+        // Area exit during combat (medcentered, left instance, disconnected, etc.)
+        end_combat(cache, &mut signals, timestamp, EndReason::ZoneOut);
         return (signals, was_accumulated);
     } else if should_ignore_exit_combat {
         // For victory-trigger encounters that haven't triggered yet,
@@ -539,25 +465,14 @@ fn handle_in_combat(
             let exit_time = cache.last_combat_exit_time.unwrap();
             let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
 
-            if let Some(enc) = cache.current_encounter_mut() {
-                exit_combat(enc, exit_time);
-            }
-
             tracing::info!(
                 "[COMBAT-STATE] Ending encounter {} at {} (within grace window)",
                 encounter_id,
                 exit_time
             );
 
-            let success = cache.current_encounter().map(determine_success).unwrap_or(false);
-            signals.push(GameSignal::CombatEnded {
-                timestamp: exit_time,
-                encounter_id,
-                success,
-            });
-
             cache.last_combat_exit_time = None;
-            cache.push_new_encounter();
+            end_combat(cache, &mut signals, exit_time, EndReason::Exit);
         } else {
             // Start grace window - don't emit CombatEnded yet
             tracing::info!(
@@ -641,9 +556,7 @@ fn handle_post_combat(
             // Note: was_accumulated remains false - grace window events not accumulated
         } else {
             // Outside grace window - finalize previous encounter and start new
-            finalize_pending_combat_exit(cache, &mut signals);
-
-            let new_encounter_id = cache.push_new_encounter();
+            let new_encounter_id = finalize_pending_combat_exit(cache, &mut signals);
             if let Some(enc) = cache.current_encounter_mut() {
                 enc.lifecycle.state = EncounterState::InCombat;
                 enc.lifecycle.enter_combat_time = Some(timestamp);
@@ -668,12 +581,10 @@ fn handle_post_combat(
     } else if effect_id == effect_id::DAMAGE {
         // Discard post-combat damage - start fresh encounter
         finalize_pending_combat_exit(cache, &mut signals);
-        cache.push_new_encounter();
         // was_accumulated remains false - damage discarded
     } else {
         // Non-damage event - goes to next encounter
         finalize_pending_combat_exit(cache, &mut signals);
-        cache.push_new_encounter();
         if let Some(enc) = cache.current_encounter_mut() {
             metrics::accumulate_data(enc, event, local_player_id);
             enc.metrics.track_event_line(event.line_number);
@@ -684,15 +595,11 @@ fn handle_post_combat(
     (signals, was_accumulated)
 }
 
-/// Finalize any pending combat exit (emit CombatEnded if grace window was active).
-fn finalize_pending_combat_exit(cache: &mut SessionCache, signals: &mut Vec<GameSignal>) {
-    if let Some(exit_time) = cache.last_combat_exit_time.take() {
-        let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
-        let success = cache.current_encounter().map(determine_success).unwrap_or(false);
-        signals.push(GameSignal::CombatEnded {
-            timestamp: exit_time,
-            encounter_id,
-            success,
-        });
+/// The grace window ran out: end the pull at its pending exit time and make
+/// a fresh encounter current. Returns the new encounter's id.
+fn finalize_pending_combat_exit(cache: &mut SessionCache, signals: &mut Vec<GameSignal>) -> u64 {
+    match cache.last_combat_exit_time.take() {
+        Some(exit_time) => end_combat(cache, signals, exit_time, EndReason::Exit),
+        None => cache.push_new_encounter(),
     }
 }

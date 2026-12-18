@@ -4,8 +4,8 @@ use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
 use super::{
-    BOSS_COMBAT_EXIT_GRACE_SECS, COMBAT_TIMEOUT_SECONDS, EncounterState, REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS,
-    TRASH_COMBAT_EXIT_GRACE_SECS, determine_success, exit_combat, is_likely_wipe,
+    BOSS_COMBAT_EXIT_GRACE_SECS, COMBAT_TIMEOUT_SECONDS, EncounterState, EndReason, REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS,
+    TRASH_COMBAT_EXIT_GRACE_SECS, end_combat, exit_combat, is_likely_wipe,
 };
 
 /// Tick the combat state machine using wall-clock time.
@@ -77,28 +77,15 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
             };
 
             if should_end {
-                let encounter_id = enc.id;
-
                 tracing::info!(
                     "[ENCOUNTER] Revive immunity soft-timeout at {}, ending encounter {} (wipe, is_boss: {})",
                     now,
-                    encounter_id,
+                    enc.id,
                     is_boss_encounter
                 );
 
-                // End encounter and mark as wipe
-                if let Some(enc) = cache.current_encounter_mut() {
-                    enc.roster.all_players_dead = true; // Force wipe flag
-                    exit_combat(enc, revive_time);
-                }
-
                 cache.last_combat_exit_time = None;
-                signals.push(GameSignal::CombatEnded {
-                    timestamp: revive_time,
-                    encounter_id,
-                    success: false,
-                });
-                cache.push_new_encounter();
+                end_combat(cache, &mut signals, revive_time, EndReason::ReviveTimeout);
 
                 return signals;
             }
@@ -118,16 +105,8 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
             match current_state {
                 EncounterState::PostCombat { .. } => {
                     // Grace expired while in PostCombat - finalize the encounter
-                    let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
-                    let success = cache.current_encounter().map(determine_success).unwrap_or(false);
-                    signals.push(GameSignal::CombatEnded {
-                        timestamp: exit_time,
-                        encounter_id,
-                        success,
-                    });
-
                     cache.last_combat_exit_time = None;
-                    cache.push_new_encounter();
+                    end_combat(cache, &mut signals, exit_time, EndReason::Exit);
                 }
                 EncounterState::InCombat => {
                     // Grace expired while back in InCombat - Kephess case
@@ -159,23 +138,9 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
     {
         let elapsed = now.signed_duration_since(last_activity).num_seconds();
         if elapsed >= COMBAT_TIMEOUT_SECONDS {
-            let encounter_id = enc.id;
-
             // End combat at last_activity_time (same as event-driven timeout)
-            if let Some(enc) = cache.current_encounter_mut() {
-                exit_combat(enc, last_activity);
-            }
-
-            let success = cache.current_encounter().map(determine_success).unwrap_or(false);
-
             cache.last_combat_exit_time = None;
-            cache.push_new_encounter();
-
-            return vec![GameSignal::CombatEnded {
-                timestamp: last_activity,
-                encounter_id,
-                success,
-            }];
+            end_combat(cache, &mut signals, last_activity, EndReason::Timeout);
         }
     }
 
