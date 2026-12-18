@@ -181,9 +181,5 @@ fn BossActions(bwp: BossWithPath, on_refetch: EventHandler<()>, on_status: Event
 pub(super) async fn export_encounter(boss_id: Option<&str>, file_path: &str, stem: &str) -> Result<bool, String> {
     let result = api::export_encounter_toml(boss_id, file_path).await?;
     let suffix = if result.is_bundled { "_custom" } else { "" };
-    let Some(path) = api::save_file_dialog(&format!("{stem}{suffix}.toml")).await else {
-        return Ok(false);
-    };
-    api::save_export_file(&path, &result.toml).await?;
-    Ok(true)
+    api::save_export_file(&format!("{stem}{suffix}.toml"), &result.toml).await
 }

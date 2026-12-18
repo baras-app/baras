@@ -21,12 +21,6 @@ extern "C" {
     #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "event"], js_name = "listen")]
     pub async fn tauri_listen(event: &str, handler: &Closure<dyn FnMut(JsValue)>) -> JsValue;
 
-    #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "dialog"], js_name = "open")]
-    pub async fn open_dialog(options: JsValue) -> JsValue;
-
-    #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "dialog"], js_name = "save")]
-    pub async fn save_dialog(options: JsValue) -> JsValue;
-
     #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "app"], js_name = "getVersion")]
     pub async fn get_version() -> JsValue;
 }
@@ -1100,13 +1094,15 @@ pub async fn export_encounter_toml(boss_id: Option<&str>, file_path: &str) -> Re
     from_js(result).ok_or_else(|| "Failed to parse export result".to_string())
 }
 
-/// Save exported content to a file path
-pub async fn save_export_file(path: &str, content: &str) -> Result<(), String> {
+/// Save exported TOML to a file the user picks; `Ok(false)` when the dialog was cancelled
+pub async fn save_export_file(default_name: &str, content: &str) -> Result<bool, String> {
     let obj = js_sys::Object::new();
-    js_set(&obj, "path", &JsValue::from_str(path));
+    js_set(&obj, "defaultName", &JsValue::from_str(default_name));
     js_set(&obj, "content", &JsValue::from_str(content));
-    try_invoke("save_export_file", obj.into()).await?;
-    Ok(())
+    Ok(try_invoke("save_export_file", obj.into())
+        .await?
+        .as_bool()
+        .unwrap_or(false))
 }
 
 /// Put text on the system clipboard
@@ -1172,46 +1168,9 @@ pub async fn import_encounter_toml(toml_content: &str, target_file_path: Option<
     Ok(())
 }
 
-/// Open a native save dialog, returns the selected file path or None
-pub async fn save_file_dialog(default_name: &str) -> Option<String> {
-    let options = js_sys::Object::new();
-    js_set(&options, "defaultPath", &JsValue::from_str(default_name));
-
-    // Add .toml filter
-    let filter = js_sys::Object::new();
-    js_set(&filter, "name", &JsValue::from_str("TOML files"));
-    let exts = js_sys::Array::new();
-    exts.push(&JsValue::from_str("toml"));
-    js_set(&filter, "extensions", &exts);
-    let filters = js_sys::Array::new();
-    filters.push(&filter);
-    js_set(&options, "filters", &filters);
-
-    let result = save_dialog(options.into()).await;
-    result.as_string()
-}
-
-/// Open a native file dialog for .toml files, returns the file path or None
-pub async fn open_toml_file_dialog() -> Option<String> {
-    let options = js_sys::Object::new();
-
-    let filter = js_sys::Object::new();
-    js_set(&filter, "name", &JsValue::from_str("TOML files"));
-    let exts = js_sys::Array::new();
-    exts.push(&JsValue::from_str("toml"));
-    js_set(&filter, "extensions", &exts);
-    let filters = js_sys::Array::new();
-    filters.push(&filter);
-    js_set(&options, "filters", &filters);
-
-    let result = open_dialog(options.into()).await;
-    result.as_string()
-}
-
-/// Read a file's text content via backend
-pub async fn read_import_file(path: &str) -> Result<String, String> {
-    let result = try_invoke("read_import_file", build_args("path", &path)).await?;
-    result.as_string().ok_or_else(|| "Failed to read file".to_string())
+/// Text of a TOML file the user picks; `Ok(None)` when the dialog was cancelled
+pub async fn read_import_file() -> Result<Option<String>, String> {
+    Ok(try_invoke("read_import_file", JsValue::NULL).await?.as_string())
 }
 
 /// Update boss notes

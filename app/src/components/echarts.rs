@@ -123,10 +123,12 @@ fn with_tooltip_delay(option: &JsValue) {
 /// JS helpers for tooltip formatters: a dimmed header line and a
 /// `label ⟷ value` row (label left, bold value right). Prepend to a formatter
 /// body so every chart's tooltip shares one layout.
-pub const TOOLTIP_ROWS_JS: &str = "var tipHead = function (t) { return '<div style=\"opacity:.7;margin-bottom:2px;text-align:left\">' + t + '</div>'; };\
+pub const TOOLTIP_ROWS_JS: &str = "var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;'); };\
+     var tipHead = function (t) { return '<div style=\"opacity:.7;margin-bottom:2px;text-align:left\">' + t + '</div>'; };\
      var tipRow = function (label, value, style) { return '<div style=\"display:flex;gap:16px;' + (style || '') + '\"><span style=\"flex:1;text-align:left\">' + label + '</span><b style=\"text-align:right\">' + value + '</b></div>'; };";
 
-/// Minimal HTML escape for names placed in tooltip markup
+/// Minimal HTML escape for names placed in tooltip markup (`esc` in `TOOLTIP_ROWS_JS` is its JS twin,
+/// for series and category names, which also label the canvas and so stay raw in the option)
 pub fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")

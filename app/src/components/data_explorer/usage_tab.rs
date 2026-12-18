@@ -98,10 +98,14 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
     // Format tooltip as "AbilityName at M:SS.mmm"
     let tip_formatter = js_sys::Function::new_with_args(
         "p",
-        "var v = p.value[0]; var ms = Math.round(v * 1000); var m = Math.floor(ms / 60000); \
+        &format!(
+            "{}\
+         var v = p.value[0]; var ms = Math.round(v * 1000); var m = Math.floor(ms / 60000); \
          var rem = ms % 60000; var s = Math.floor(rem / 1000); var frac = rem % 1000; \
          var pad = s < 10 ? '0' : ''; var msPad = frac < 100 ? (frac < 10 ? '00' : '0') : ''; \
-         return p.seriesName + ' at ' + m + ':' + pad + s + '.' + msPad + frac;",
+         return esc(p.seriesName) + ' at ' + m + ':' + pad + s + '.' + msPad + frac;",
+            crate::components::echarts::TOOLTIP_ROWS_JS
+        ),
     );
     js_set(&tooltip, "formatter", &tip_formatter);
     js_set(&option, "tooltip", &tooltip);

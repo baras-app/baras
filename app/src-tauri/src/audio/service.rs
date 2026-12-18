@@ -132,6 +132,8 @@ impl AudioService {
             let _ = Command::new("espeak")
                 .arg("-a")
                 .arg(volume.to_string())
+                // Text starting with "-" would otherwise be read as an option
+                .arg("--")
                 .arg(&text)
                 .output();
         });

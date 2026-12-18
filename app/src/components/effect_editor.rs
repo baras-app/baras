@@ -112,8 +112,8 @@ async fn export_effects(toast: ToastManager, effect_ids: Option<&[String]>, defa
     };
     if copy {
         notify(toast, "Copied", api::copy_text(&toml).await);
-    } else if let Some(path) = api::save_file_dialog(default_name).await {
-        notify(toast, "Exported", api::save_export_file(&path, &toml).await);
+    } else if let Some(true) = or_toast(toast, api::save_export_file(default_name, &toml).await) {
+        notify(toast, "Exported", Ok(()));
     }
 }
 
@@ -371,8 +371,7 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
                             class: "btn btn-sm",
                             onclick: move |_| {
                                 spawn(async move {
-                                    let Some(path) = api::open_toml_file_dialog().await else { return };
-                                    let Some(content) = or_toast(toast, api::read_import_file(&path).await) else { return };
+                                    let Some(Some(content)) = or_toast(toast, api::read_import_file().await) else { return };
                                     preview_import(toast, content, import_toml_content, import_preview).await;
                                 });
                             },

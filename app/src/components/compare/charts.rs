@@ -33,7 +33,7 @@ const SHORT: &str = "var a = Math.abs(v), s = v < 0 ? '-' : '';\
 const TOOLTIP: &str = "var v = params[0].axisValue, s = Math.floor(v % 60);\
     var r = tipHead(Math.floor(v / 60) + ':' + (s < 10 ? '0' : '') + s);\
     params.forEach(function (p) {\
-      r += tipRow(p.marker + p.seriesName + (p.seriesIndex > 1 ? ' Burst' : ''), p.value[2]);\
+      r += tipRow(p.marker + esc(p.seriesName) + (p.seriesIndex > 1 ? ' Burst' : ''), p.value[2]);\
     });\
     return r;";
 /// The time under the pointer, then who is ahead and by how much: both halves

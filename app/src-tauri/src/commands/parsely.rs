@@ -27,6 +27,15 @@ pub struct ParselyUploadResponse {
     pub error: Option<String>,
 }
 
+/// Uploads take only combat logs (by name), so the webview cannot send any other file
+fn ensure_combat_log(path: &Path) -> Result<(), String> {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .and_then(baras_core::context::parse_log_filename)
+        .map(|_| ())
+        .ok_or_else(|| format!("Not a combat log: {}", path.display()))
+}
+
 /// Upload a log file to Parsely.io
 #[tauri::command]
 pub async fn upload_to_parsely(
@@ -38,6 +47,7 @@ pub async fn upload_to_parsely(
     no_guild: bool,
     handle: State<'_, ServiceHandle>,
 ) -> Result<ParselyUploadResponse, String> {
+    ensure_combat_log(&path)?;
     // Quick metadata check before reading
     let metadata = std::fs::metadata(&path).map_err(|e| format!("Failed to read file: {}", e))?;
     if metadata.len() == 0 {
@@ -163,6 +173,7 @@ pub async fn upload_encounter_to_parsely(
     no_guild: bool,
     handle: State<'_, ServiceHandle>,
 ) -> Result<ParselyUploadResponse, String> {
+    ensure_combat_log(&path)?;
     // Extract and compress the relevant lines
     let compressed = extract_and_compress_lines(&path, start_line, end_line, area_entered_line)
         .map_err(|e| format!("Failed to extract lines: {}", e))?;

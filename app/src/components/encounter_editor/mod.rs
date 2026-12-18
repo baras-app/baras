@@ -376,17 +376,16 @@ pub fn EncounterEditorPanel(mut props: EncounterEditorProps) -> Element {
     let import_into_area = move |_| {
         let target_path = selected_area_path.read().clone();
         spawn(async move {
-            if let Some(path) = api::open_toml_file_dialog().await {
-                match api::read_import_file(&path).await {
-                    Ok(content) => match api::preview_import_encounter(&content, target_path.as_deref()).await {
-                        Ok(preview) => {
-                            import_toml_content.set(content);
-                            import_preview.set(Some(preview));
-                        }
-                        Err(e) => status_message.set(Some((e, true))),
-                    },
+            match api::read_import_file().await {
+                Ok(Some(content)) => match api::preview_import_encounter(&content, target_path.as_deref()).await {
+                    Ok(preview) => {
+                        import_toml_content.set(content);
+                        import_preview.set(Some(preview));
+                    }
                     Err(e) => status_message.set(Some((e, true))),
-                }
+                },
+                Ok(None) => {}
+                Err(e) => status_message.set(Some((e, true))),
             }
         });
     };

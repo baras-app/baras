@@ -106,7 +106,7 @@ fn tooltip_js(eu: bool, stacked: bool) -> String {
          if ({stacked}) r += tipRow('Group', fmt(total), 'margin-bottom:2px');\
          ps.forEach(function (p) {{\
            var pct = {stacked} ? ' <span style=\"opacity:.6\">' + Math.round(p.data.value) + '%</span>' : '';\
-           r += tipRow(p.marker + p.seriesName, fmt(val(p)) + pct);\
+           r += tipRow(p.marker + esc(p.seriesName), fmt(val(p)) + pct);\
          }});\
          return r;",
         c = compact_js(eu),
@@ -533,9 +533,10 @@ fn build_alive_option(data: &GroupTimeSeries, roster: &[String], deaths: &[Playe
 
 fn alive_tooltip_js() -> String {
     format!(
-        "if (!p.data || p.data.from === undefined) return '';\
+        "{TOOLTIP_ROWS_JS}\
+         if (!p.data || p.data.from === undefined) return '';\
          var mmss = function (v) {{ {MMSS} }};\
-         return '<b>' + p.name + '</b><br>' + p.marker + p.seriesName + ' ' + mmss(p.data.from) + ' – ' + mmss(p.data.to);"
+         return '<b>' + esc(p.name) + '</b><br>' + p.marker + p.seriesName + ' ' + mmss(p.data.from) + ' – ' + mmss(p.data.to);"
     )
 }
 

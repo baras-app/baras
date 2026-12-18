@@ -1604,20 +1604,43 @@ pub async fn export_encounter_toml(
     Ok(ExportResult { toml, is_bundled })
 }
 
-/// Read a file's text content (for import flow — frontend needs file content after dialog).
-#[tauri::command]
-pub async fn read_import_file(path: String) -> Result<String, String> {
-    std::fs::read_to_string(&path).map_err(|e| format!("Failed to read {}: {}", path, e))
+fn toml_dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri::Wry> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog().file().add_filter("TOML files", &["toml"])
 }
 
-/// Write exported TOML content to a file path (chosen by save dialog on frontend).
+/// Text of a TOML file the user picks; None when the dialog was cancelled. The dialog runs
+/// here so the webview never names a path to read.
 #[tauri::command]
-pub async fn save_export_file(path: String, content: String) -> Result<(), String> {
-    let p = PathBuf::from(&path);
-    if let Some(parent) = p.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
-    }
-    baras_core::atomic_write::write_atomic(&p, content.as_bytes()).map_err(|e| format!("Failed to write file: {}", e))
+pub async fn read_import_file(app: AppHandle) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(path) = toml_dialog(&app).blocking_pick_file() else {
+            return Ok(None);
+        };
+        let path = path.into_path().map_err(|e| e.to_string())?;
+        std::fs::read_to_string(&path)
+            .map(Some)
+            .map_err(|e| format!("Failed to read {}: {e}", path.display()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Write exported TOML to a file the user picks; false when the dialog was cancelled. The
+/// dialog runs here so the webview never names a path to write.
+#[tauri::command]
+pub async fn save_export_file(app: AppHandle, default_name: String, content: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(path) = toml_dialog(&app).set_file_name(default_name).blocking_save_file() else {
+            return Ok(false);
+        };
+        let path = path.into_path().map_err(|e| e.to_string())?;
+        baras_core::atomic_write::write_atomic(&path, content.as_bytes())
+            .map(|()| true)
+            .map_err(|e| format!("Failed to write file: {e}"))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Preview an import — parse the TOML and compute diffs against the target area.
