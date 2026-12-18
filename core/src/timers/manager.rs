@@ -21,7 +21,7 @@ use super::countdown_turn::CountdownOwner;
 use super::matching::is_definition_active;
 use super::reactive::{Forecast, ReactiveTracker};
 use super::signal_handlers;
-use super::{ActiveTimer, TimerDefinition, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
+use super::{ActiveTimer, TimerDefinition, TimerEvents, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
 use crate::signal_processor::trigger_eval::FilterContext;
 
 use crate::dsl::{TriggerExt, TriggerKind};
@@ -78,15 +78,14 @@ pub struct TimerManager {
     /// Fired alerts (ephemeral notifications, not countdown timers)
     pub(super) fired_alerts: Vec<FiredAlert>,
 
-    /// Timers that expired during the current signal (cleared per-signal for
-    /// correct chain-trigger logic inside `process_expirations`).
-    expired_this_tick: Vec<String>,
+    /// What happened to timers during the current signal. `expired` is cleared by
+    /// `process_expirations`, the rest per signal, so chain triggers within a
+    /// signal see only that signal's events.
+    signal_events: TimerEvents,
 
-    /// Timers that started during the current signal (cleared per-signal).
-    started_this_tick: Vec<String>,
-
-    /// Timers that were canceled during the current signal (cleared per-signal).
-    canceled_this_tick: Vec<String>,
+    /// The same across a whole `handle_signals` or `tick` call, for the timer
+    /// feedback loop
+    batch_events: TimerEvents,
 
     /// When each timer with `retrigger_lockout_secs` last fired (cleared per encounter)
     last_fired: HashMap<TimerKey, NaiveDateTime>,
@@ -106,16 +105,6 @@ pub struct TimerManager {
 
     /// How model-driven bars are shown; read when a bar starts
     pub(super) display: baras_types::TimerDisplay,
-
-    /// Batch-level accumulation of expired timer IDs across all signals in a
-    /// `handle_signals` or `tick` call. Read by the timer feedback loop.
-    batch_expired: Vec<String>,
-
-    /// Batch-level accumulation of started timer IDs.
-    batch_started: Vec<String>,
-
-    /// Batch-level accumulation of canceled timer IDs.
-    batch_canceled: Vec<String>,
 
     /// Boss models for timers with `wait_for_ability`; None when no loaded timer has one
     pub(super) reactive: Option<ReactiveTracker>,
@@ -222,9 +211,8 @@ impl TimerManager {
             board_enabled: false,
             cast_unmodelled: false,
             fired_alerts: Vec::new(),
-            expired_this_tick: Vec::new(),
-            started_this_tick: Vec::new(),
-            canceled_this_tick: Vec::new(),
+            signal_events: TimerEvents::default(),
+            batch_events: TimerEvents::default(),
             last_fired: HashMap::new(),
             casters: Vec::new(),
             model_removals: None,
@@ -237,9 +225,6 @@ impl TimerManager {
                 smooth_model_bars: false,
                 ..Default::default()
             },
-            batch_expired: Vec::new(),
-            batch_started: Vec::new(),
-            batch_canceled: Vec::new(),
             last_timestamp: None,
             known_time: None,
             last_timestamp_instant: None,
@@ -583,12 +568,8 @@ impl TimerManager {
                 self.last_timestamp = Some(ts);
             }
             // Clear per-signal and batch vectors (tick is a standalone entry point)
-            self.started_this_tick.clear();
-            self.canceled_this_tick.clear();
-            self.expired_this_tick.clear();
-            self.batch_expired.clear();
-            self.batch_started.clear();
-            self.batch_canceled.clear();
+            self.signal_events.clear();
+            self.batch_events.clear();
 
             // Evaluate combat-time triggers (CombatStart + TimeElapsed) so they
             // fire even during idle periods (no combat events arriving).
@@ -600,20 +581,10 @@ impl TimerManager {
             // time has entered their configured trailing window.
             self.process_countdown_alerts(interp_time);
 
-            // Process start chains (timer_started triggers)
-            let started_done = self.start_timers_on_start(0, interp_time, encounter);
-
-            // Process cancellation chains (timer_canceled triggers)
-            for timer_id in self.canceled_this_tick.clone() {
-                self.start_timers_on_cancel(&timer_id, ts, encounter);
-                self.cancel_timers_matching(|t| t.matches_timer_canceled(&timer_id));
-            }
-            self.start_timers_on_start(started_done, ts, encounter);
+            self.follow_chains(interp_time, ts, encounter);
 
             // Populate batch vectors so accessors return tick's events
-            self.batch_expired.append(&mut self.expired_this_tick);
-            self.batch_started.append(&mut self.started_this_tick);
-            self.batch_canceled.append(&mut self.canceled_this_tick);
+            self.batch_events.drain_from(&mut self.signal_events);
         }
     }
 
@@ -849,36 +820,15 @@ impl TimerManager {
         &self.fired_alerts
     }
 
-    /// Get timer IDs that expired during the last `handle_signal` call.
-    /// For per-signal consumers (e.g. validation tool).
-    pub fn expired_timer_ids(&self) -> &[String] {
-        &self.expired_this_tick
+    /// What happened to timers during the last `handle_signal` call
+    pub fn signal_events(&self) -> &TimerEvents {
+        &self.signal_events
     }
 
-    /// Get timer IDs that started during the last `handle_signal` call.
-    pub fn started_timer_ids(&self) -> &[String] {
-        &self.started_this_tick
-    }
-
-    /// Get timer IDs that were canceled during the last `handle_signal` call.
-    pub fn canceled_timer_ids(&self) -> &[String] {
-        &self.canceled_this_tick
-    }
-
-    /// Get timer IDs that expired across the entire `handle_signals` batch.
-    /// Used by the timer feedback loop in `parser.rs`.
-    pub fn batch_expired_timer_ids(&self) -> &[String] {
-        &self.batch_expired
-    }
-
-    /// Get timer IDs that started across the entire `handle_signals` batch.
-    pub fn batch_started_timer_ids(&self) -> &[String] {
-        &self.batch_started
-    }
-
-    /// Get timer IDs that were canceled across the entire `handle_signals` batch.
-    pub fn batch_canceled_timer_ids(&self) -> &[String] {
-        &self.batch_canceled
+    /// Take what happened to timers across the last `handle_signals` or `tick`
+    /// call, for the timer feedback loop
+    pub fn take_batch_events(&mut self) -> TimerEvents {
+        std::mem::take(&mut self.batch_events)
     }
 
     /// Check if a timer definition is active for current encounter context.
@@ -981,7 +931,7 @@ impl TimerManager {
 
         // Instant alerts are ephemeral - no countdown timer created
         if def.is_alert {
-            self.started_this_tick.push(def.id.clone());
+            self.signal_events.started.push(def.id.clone());
             self.cancel_timers_matching(|t| t.matches_timer_started(&def.id));
             return;
         }
@@ -1052,14 +1002,14 @@ impl TimerManager {
         self.active_timers.insert(key, timer);
 
         // Track that this timer started (for counter triggers)
-        self.started_this_tick.push(def.id.clone());
+        self.signal_events.started.push(def.id.clone());
 
         // Cancel any timers that have cancel_on_timer pointing to this timer
         self.cancel_timers_matching(|t| t.matches_timer_started(&def.id));
     }
 
     /// Start timers whose trigger is `timer_started` for timers started since index `from`
-    /// of `started_this_tick`. Chains are followed (the vec grows as timers start); each
+    /// of the signal's started timers. Chains are followed (the vec grows as timers start); each
     /// timer ID is processed once per signal so circular definitions terminate.
     /// Returns the processed length, to resume from on a later call.
     fn start_timers_on_start(
@@ -1069,10 +1019,10 @@ impl TimerManager {
         encounter: &crate::encounter::CombatEncounter,
     ) -> usize {
         let mut i = from;
-        while i < self.started_this_tick.len() {
-            let started_id = self.started_this_tick[i].clone();
+        while i < self.signal_events.started.len() {
+            let started_id = self.signal_events.started[i].clone();
             i += 1;
-            if self.started_this_tick[..i - 1].contains(&started_id) {
+            if self.signal_events.started[..i - 1].contains(&started_id) {
                 continue;
             }
             let matching: Vec<_> = self.active_definitions(TriggerKind::TimerStarted, encounter, |t| {
@@ -1084,6 +1034,22 @@ impl TimerManager {
             }
         }
         i
+    }
+
+    /// Timers that start on another starting (from `started_at`), then those that
+    /// start or cancel on one being canceled (from `now`), and what those start
+    fn follow_chains(
+        &mut self,
+        started_at: NaiveDateTime,
+        now: NaiveDateTime,
+        encounter: &crate::encounter::CombatEncounter,
+    ) {
+        let started_done = self.start_timers_on_start(0, started_at, encounter);
+        for timer_id in self.signal_events.canceled.clone() {
+            self.start_timers_on_cancel(&timer_id, now, encounter);
+            self.cancel_timers_matching(|t| t.matches_timer_canceled(&timer_id));
+        }
+        self.start_timers_on_start(started_done, now, encounter);
     }
 
     /// Start a timer from an event, keyed on its caster or target as the definition asks
@@ -1145,7 +1111,7 @@ impl TimerManager {
                 self.active_timers.remove(&key);
             }
         }
-        self.canceled_this_tick.push(key.definition_id);
+        self.signal_events.canceled.push(key.definition_id);
     }
 
     /// Cancel active timers whose cancel_trigger matches the given predicate
@@ -1255,7 +1221,7 @@ impl TimerManager {
 
     /// Process timer expirations, repeats, and chains
     fn process_expirations(&mut self, current_time: NaiveDateTime, encounter: &crate::encounter::CombatEncounter) {
-        self.expired_this_tick.clear();
+        self.signal_events.expired.clear();
         // shown bars follow the forecast (a hold running out); a dropped one leaves after its X
         self.active_timers.retain(|_, t| !t.drop_done(current_time));
         let known = self.known_time.map_or(current_time, |t| t.min(current_time));
@@ -1282,14 +1248,14 @@ impl TimerManager {
                 && timer.can_repeat()
             {
                 timer.repeat(current_time);
-                self.expired_this_tick.push(key.definition_id);
+                self.signal_events.expired.push(key.definition_id);
                 continue;
             }
 
             // Timer is fully expired — remove it, fire alerts, chain
             if let Some(mut timer) = self.active_timers.remove(&key) {
                 // Record expiration (move from key since we're done with it)
-                self.expired_this_tick.push(key.definition_id);
+                self.signal_events.expired.push(key.definition_id);
                 // Fire expiration alert if:
                 // 1. Audio is enabled with offset=0 (sound on expire; no file = TTS), OR
                 // 2. alert_on_expire is true (alert text notification on expire)
@@ -1362,7 +1328,7 @@ impl TimerManager {
         }
 
         // Check for timers triggered by expirations
-        let expired_ids = self.expired_this_tick.clone();
+        let expired_ids = self.signal_events.expired.clone();
         for expired_id in &expired_ids {
             let matching: Vec<_> = self.active_definitions(TriggerKind::TimerExpires, encounter, |t| {
                 t.matches_timer_expires(expired_id)
@@ -1637,25 +1603,14 @@ impl TimerManager {
 }
 
 impl SignalHandler for TimerManager {
-    /// Override handle_signals to accumulate batch-level timer event vectors.
-    ///
-    /// Per-signal vectors (`expired_this_tick`, `started_this_tick`, `canceled_this_tick`)
-    /// are cleared at the start of each `handle_signal` / `process_expirations` call
-    /// so that chain-trigger logic within a single signal sees only that signal's events.
-    ///
-    /// After each signal, we drain the per-signal vectors into the batch-level vectors
-    /// (`batch_expired`, `batch_started`, `batch_canceled`) so the timer feedback loop
-    /// in `parser.rs` can see ALL timer events from the entire batch.
+    /// Gathers each signal's timer events into the batch, so the timer feedback
+    /// loop sees every event of the batch
     fn handle_signals(&mut self, signals: &[GameSignal], encounter: &crate::encounter::CombatEncounter) {
-        self.batch_expired.clear();
-        self.batch_started.clear();
-        self.batch_canceled.clear();
+        self.batch_events.clear();
         for signal in signals {
             self.handle_signal(signal, encounter);
             // Accumulate per-signal events into batch-level vectors
-            self.batch_expired.append(&mut self.expired_this_tick);
-            self.batch_started.append(&mut self.started_this_tick);
-            self.batch_canceled.append(&mut self.canceled_this_tick);
+            self.batch_events.drain_from(&mut self.signal_events);
         }
     }
 
@@ -1725,8 +1680,8 @@ impl SignalHandler for TimerManager {
 
         // Clear per-signal tracking vectors. Batch-level accumulation happens in
         // handle_signals() after each handle_signal() call.
-        self.started_this_tick.clear();
-        self.canceled_this_tick.clear();
+        self.signal_events.started.clear();
+        self.signal_events.canceled.clear();
 
         signal_handlers::handle(self, encounter, signal);
 
@@ -1739,14 +1694,8 @@ impl SignalHandler for TimerManager {
         if let Some(ts) = self.last_timestamp {
             self.process_expirations(ts, encounter);
         }
-        // Process start chains (timer_started), then cancellation triggers
         if let Some(ts) = self.last_timestamp {
-            let started_done = self.start_timers_on_start(0, ts, encounter);
-            for timer_id in self.canceled_this_tick.clone() {
-                self.start_timers_on_cancel(&timer_id, ts, encounter);
-                self.cancel_timers_matching(|t| t.matches_timer_canceled(&timer_id));
-            }
-            self.start_timers_on_start(started_done, ts, encounter);
+            self.follow_chains(ts, ts, encounter);
         }
     }
 }

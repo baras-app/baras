@@ -506,29 +506,20 @@ impl ParsingSession {
         const MAX_ITERATIONS: usize = 10;
 
         for iteration in 0..MAX_ITERATIONS {
-            // Read timer events (clone to release lock before further processing)
-            let (expired_ids, started_ids, canceled_ids) = {
+            let events = {
                 let Some(timer_mgr) = &self.timer_manager else {
                     return;
                 };
-                let timer_mgr = timer_mgr.lock().unwrap_or_else(|p| p.into_inner());
-                let result = (
-                    timer_mgr.batch_expired_timer_ids().to_vec(),
-                    timer_mgr.batch_started_timer_ids().to_vec(),
-                    timer_mgr.batch_canceled_timer_ids().to_vec(),
-                );
-                drop(timer_mgr);
-                result
+                timer_mgr.lock().unwrap_or_else(|p| p.into_inner()).take_batch_events()
             };
-
-            if expired_ids.is_empty() && started_ids.is_empty() && canceled_ids.is_empty() {
+            if events.is_empty() {
                 break; // No timer events — quiescent
             }
 
             let Some(cache) = &mut self.session_cache else {
                 return;
             };
-            let new_signals = react_to_timer_events(cache, &expired_ids, &started_ids, &canceled_ids, timestamp);
+            let new_signals = react_to_timer_events(cache, &events, timestamp);
 
             if new_signals.is_empty() {
                 break; // No counter/phase reactions — quiescent

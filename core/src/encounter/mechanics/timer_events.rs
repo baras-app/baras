@@ -4,6 +4,7 @@ use chrono::NaiveDateTime;
 
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
+use crate::timers::TimerEvents;
 
 use super::check_shield_triggers;
 use super::counter::{check_counter_signal_triggers, check_counter_timer_triggers};
@@ -15,11 +16,10 @@ use super::phase::{check_entity_phase_transitions, check_timer_phase_transitions
 /// caller to dispatch: sent back to the timers, they may produce the next round.
 pub fn react_to_timer_events(
     cache: &mut SessionCache,
-    expired_ids: &[String],
-    started_ids: &[String],
-    canceled_ids: &[String],
+    events: &TimerEvents,
     timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
+    let (expired_ids, started_ids, canceled_ids) = (&events.expired, &events.started, &events.canceled);
     let mut new_signals = Vec::new();
 
     // Timer signals, so shields with a timer start or end trigger can react

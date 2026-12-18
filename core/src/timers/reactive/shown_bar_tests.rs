@@ -97,7 +97,7 @@ fn dropped_shows_x_then_clears() {
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     m.handle_signal(&cast(H, 7, 5.0), &enc);
     assert!(bar(&mut m).is_dropped());
-    assert!(m.canceled_timer_ids().iter().any(|id| id == "t_a"));
+    assert!(m.signal_events().canceled.iter().any(|id| id == "t_a"));
     assert_eq!(m.take_model_removals(), vec!["t_a".to_string()]);
     assert_eq!(cues(&mut m, &[6.4]), 0);
     assert_eq!(m.active_timers().len(), 1, "the X stays for one GCD");

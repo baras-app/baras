@@ -134,7 +134,7 @@ fn not_possible_cancels() {
     assert!(end_of(&m).is_some());
     m.handle_signal(&cast(H, 7, 5.0), &enc);
     assert!(m.active_timers().iter().all(|t| t.is_dropped()), "shows its X");
-    assert!(m.canceled_timer_ids().iter().any(|id| id == "t_a"));
+    assert!(m.signal_events().canceled.iter().any(|id| id == "t_a"));
 }
 
 #[test]
