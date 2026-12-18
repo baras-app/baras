@@ -134,7 +134,6 @@ fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool
 
     roster::track_event_entities(enc, event);
     metrics::accumulate_data(enc, event, local_player_id);
-    enc.metrics.track_event_line(event.line_number);
 
     // Infer friend/enemy factions from player-to-player damage/healing
     enc.pvp.factions.observe(event, local_player_id);

@@ -167,7 +167,6 @@ fn start_combat(enc: &mut CombatEncounter, event: &CombatEvent, local_player_id:
     enc.lifecycle.enter_combat_time = Some(event.timestamp);
     roster::track_event_entities(enc, event);
     metrics::accumulate_data(enc, event, local_player_id);
-    enc.metrics.track_event_line(event.line_number);
 }
 
 /// Why a pull ended. Decides the kill or wipe verdict sent with `CombatEnded`.

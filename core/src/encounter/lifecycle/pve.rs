@@ -98,7 +98,6 @@ fn handle_not_started(
         // Buffer non-damage events for the upcoming encounter (skip pre-combat damage)
         let enc = cache.current_encounter_mut();
         metrics::accumulate_data(enc, event, local_player_id);
-        enc.metrics.track_event_line(event.line_number);
         was_accumulated = true;
     }
 
@@ -368,7 +367,6 @@ fn handle_in_combat(
             let enc = cache.current_encounter_mut();
             roster::track_event_entities(enc, event);
             metrics::accumulate_data(enc, event, local_player_id);
-            enc.metrics.track_event_line(event.line_number);
             return (signals, true); // Don't process further
         }
         // If all_players_dead, fall through to normal exit handling (wipe)
@@ -419,7 +417,6 @@ fn handle_in_combat(
         let enc = cache.current_encounter_mut();
         roster::track_event_entities(enc, event);
         metrics::accumulate_data(enc, event, local_player_id);
-        enc.metrics.track_event_line(event.line_number);
         was_accumulated = true;
         if effect_id == effect_id::DAMAGE {
             enc.lifecycle.last_damage_time = Some(timestamp);
@@ -487,7 +484,6 @@ fn handle_post_combat(
             enc.lifecycle.state = EncounterState::InCombat;
             enc.lifecycle.enter_combat_time = Some(timestamp);
             metrics::accumulate_data(enc, event, local_player_id);
-            enc.metrics.track_event_line(event.line_number);
             was_accumulated = true;
 
             signals.push(GameSignal::CombatStarted {
@@ -500,7 +496,6 @@ fn handle_post_combat(
         // death/damage events are written to parquet (e.g. NPC deaths after ExitCombat)
         let enc = cache.current_encounter_mut();
         metrics::accumulate_data(enc, event, local_player_id);
-        enc.metrics.track_event_line(event.line_number);
         was_accumulated = true;
     } else if effect_id == effect_id::DAMAGE {
         // Discard post-combat damage - start fresh encounter
@@ -511,7 +506,6 @@ fn handle_post_combat(
         finalize_pending_combat_exit(cache, &mut signals);
         let enc = cache.current_encounter_mut();
         metrics::accumulate_data(enc, event, local_player_id);
-        enc.metrics.track_event_line(event.line_number);
         was_accumulated = true;
     }
 
