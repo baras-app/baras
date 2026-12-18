@@ -9,6 +9,7 @@ use crate::combat_log::{CombatEvent, Reader};
 use crate::context::{AppConfig, parse_log_filename};
 use crate::dsl::{LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::effects::{DefinitionSet, EffectTracker};
+use crate::encounter::mechanics::react_to_timer_events;
 use crate::game_data::effect_type_id;
 use crate::signal_processor::{EventProcessor, GameSignal, SignalHandler};
 use crate::state::SessionCache;
@@ -525,91 +526,10 @@ impl ParsingSession {
                 break; // No timer events — quiescent
             }
 
-            let mut new_signals = Vec::new();
-
-            // Synthesize timer GameSignals so downstream consumers (notably shield
-            // start/end triggers in check_shield_triggers) can react to timer events.
-            for id in &started_ids {
-                new_signals.push(GameSignal::TimerStarted {
-                    timer_id: id.clone(),
-                    timestamp,
-                });
-            }
-            for id in &expired_ids {
-                new_signals.push(GameSignal::TimerExpired {
-                    timer_id: id.clone(),
-                    timestamp,
-                });
-            }
-            for id in &canceled_ids {
-                new_signals.push(GameSignal::TimerCanceled {
-                    timer_id: id.clone(),
-                    timestamp,
-                });
-            }
-
-            // Run shield triggers against the synthesized timer signals so shields
-            // with timer_expires/started/canceled start_trigger or end_trigger fire.
-            if let Some(cache) = &mut self.session_cache {
-                crate::encounter::mechanics::check_shield_triggers(&new_signals, cache);
-            }
-
-            // Counter triggers from timer events
-            if let Some(cache) = &mut self.session_cache {
-                use crate::signal_processor::check_counter_timer_triggers;
-                new_signals.extend(check_counter_timer_triggers(
-                    &expired_ids,
-                    &started_ids,
-                    &canceled_ids,
-                    cache,
-                    timestamp,
-                ));
-            }
-
-            // Phase triggers from timer events
-            if let Some(cache) = &mut self.session_cache {
-                use crate::signal_processor::check_timer_phase_transitions;
-                new_signals.extend(check_timer_phase_transitions(
-                    &expired_ids,
-                    &started_ids,
-                    &canceled_ids,
-                    cache,
-                    timestamp,
-                ));
-            }
-
-            // Run the inner counter↔phase fixed-point loop on any new signals
-            // so that timer→counter→phase and timer→phase→counter chains resolve.
-            // This mirrors the fixed-point loop in processor.rs but operates on
-            // signals produced by timer events rather than combat events.
-            if !new_signals.is_empty()
-                && let Some(cache) = &mut self.session_cache
-            {
-                use crate::signal_processor::{check_counter_signal_triggers, check_entity_phase_transitions};
-                let mut watermark = 0;
-                for _ in 0..10 {
-                    if new_signals.len() == watermark {
-                        break;
-                    }
-                    // Snapshot the start of this iteration. Counters need to
-                    // see signals carried in (e.g. PhaseChanged/PhaseEndTriggered
-                    // from check_timer_phase_transitions, CounterChanged from
-                    // check_counter_timer_triggers) AND any new phase signals
-                    // entity_phase_transitions adds below — otherwise reset_on
-                    // / increment_on with PhaseEntered/PhaseEnded/CounterReaches
-                    // never fires for timer-driven transitions.
-                    let iter_start = watermark;
-                    watermark = new_signals.len();
-                    let slice = &new_signals[iter_start..];
-
-                    // Phase transitions from counter changes (CounterReaches,
-                    // PhaseEntered, PhaseEnded, EntityDeath, NpcAppears, etc.)
-                    new_signals.extend(check_entity_phase_transitions(cache, slice, timestamp));
-
-                    let counter_slice = &new_signals[iter_start..];
-                    new_signals.extend(check_counter_signal_triggers(cache, counter_slice, timestamp));
-                }
-            }
+            let Some(cache) = &mut self.session_cache else {
+                return;
+            };
+            let new_signals = react_to_timer_events(cache, &expired_ids, &started_ids, &canceled_ids, timestamp);
 
             if new_signals.is_empty() {
                 break; // No counter/phase reactions — quiescent
