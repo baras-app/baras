@@ -1001,7 +1001,7 @@ fn test_any_phase_change_cancel_trigger() {
     let active = manager.active_timers();
     assert_eq!(active.len(), 1, "the canceled bar shows its X");
     assert!(active[0].is_dropped());
-    assert_eq!(manager.canceled_timer_ids(), ["ability_timer"]);
+    assert_eq!(manager.signal_events().canceled, ["ability_timer"]);
     manager.handle_signal(
         &GameSignal::PhaseChanged {
             boss_id: "test_boss".to_string(),
@@ -1011,7 +1011,10 @@ fn test_any_phase_change_cancel_trigger() {
         },
         &idle(),
     );
-    assert!(manager.canceled_timer_ids().is_empty(), "an X is not canceled again");
+    assert!(
+        manager.signal_events().canceled.is_empty(),
+        "an X is not canceled again"
+    );
     manager.tick_at(now() + chrono::Duration::milliseconds(1600), &idle());
     assert!(
         manager.active_timers().is_empty(),
