@@ -30,7 +30,7 @@ lasso = { version = "0.7.3", features = ["multi-threaded"] }
 chrono = { workspace = true, features = ["serde"] }
 phf = { version = "0.14", features = ["macros"] }
 dirs = { workspace = true }
-zstd = "0.13"  # Same major as parquet, so only one copy is built
+zstd = "0.14"  # Same major as parquet, so only one copy is built
 encoding_rs = { workspace = true }
 toml = { workspace = true, features = ["preserve_order"] }
 arrow = { workspace = true, features = ["ipc"] }
