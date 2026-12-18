@@ -72,106 +72,24 @@ pub use baras_types::{
     ViewMode,
     WEB_OVERLAY_URL,
 };
+// Command request and response shapes
+pub use baras_types::{
+    AreaListItem, AreaVisitInfo, BossEditItem, BossWithPathResponse as BossWithPath, ChangelogResponse, ExportResult,
+    ImportItemDiff, ImportPreview, LogFileInfo, NewAreaRequest, OverlayStatus, SessionInfo,
+};
 // Encounter definition types
 pub use baras_types::{
-    AudioConfig, BossEncounterDefinition, BossTimerDefinition, ChallengeCondition, ChallengeDefinition,
-    ChallengeMetric, ComparisonOp, Condition, CounterCondition, CounterDefinition, EncounterItem, EntityDefinition,
-    HpMarker, PhaseDefinition, ShieldDefinition, ShieldHpEntry,
+    AudioConfig, BossTimerDefinition, ChallengeCondition, ChallengeDefinition, ChallengeMetric, ComparisonOp,
+    Condition, CounterCondition, CounterDefinition, EncounterItem, EntityDefinition, HpMarker, PhaseDefinition,
+    ShieldDefinition, ShieldHpEntry,
 };
 
 // Type alias for context-specific trigger usage
 pub type TimerTrigger = Trigger;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Frontend-Only Types (mirror backend structures)
+// Frontend-Only Types
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Session information from the backend
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SessionInfo {
-    pub player_name: Option<String>,
-    pub player_class: Option<String>,
-    pub player_discipline: Option<String>,
-    /// Discipline icon filename (e.g., "medicine.png")
-    #[serde(default)]
-    pub class_icon: Option<String>,
-    /// Role icon filename (e.g., "icon_heal.png")
-    #[serde(default)]
-    pub role_icon: Option<String>,
-    pub area_name: Option<String>,
-    pub in_combat: bool,
-    pub encounter_count: usize,
-    /// Session start, `%Y-%m-%dT%H:%M:%S` local time (see `display::date_clock`)
-    pub session_start: Option<String>,
-    /// Session end for historical sessions, same format
-    pub session_end: Option<String>,
-    /// Duration formatted as short form (e.g., "47m" or "1h 23m") — always computed
-    pub duration_formatted: Option<String>,
-    /// True if the log file's last event is older than 30 minutes (no active session)
-    #[serde(default)]
-    pub stale_session: bool,
-    /// True if this log file contains events from multiple characters (corrupted)
-    #[serde(default)]
-    pub character_mismatch: bool,
-    /// True if the log file started without an AreaEntered event
-    #[serde(default)]
-    pub missing_area: bool,
-    /// `missing_area`, and engaging an NPC can still restore the session
-    #[serde(default)]
-    pub area_resume_pending: bool,
-}
-
-/// Overlay status response from backend
-#[derive(Debug, Clone, Default, Deserialize)]
-pub struct OverlayStatus {
-    /// Config keys of every enabled overlay
-    pub enabled: std::collections::HashSet<String>,
-    pub overlays_visible: bool,
-    pub move_mode: bool,
-    pub rearrange_mode: bool,
-    /// Whether overlays are currently suppressed by any auto-hide condition
-    #[serde(default)]
-    pub auto_hidden: bool,
-    /// Config keys of running overlays found off screen when shown
-    #[serde(default)]
-    pub offscreen: Vec<String>,
-}
-
-/// Area visit info for display in file browser
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct AreaVisitInfo {
-    /// Display string: "AreaName Difficulty" (e.g., "Dxun NiM 8")
-    pub display: String,
-    /// Raw area name
-    pub area_name: String,
-    /// Difficulty string (may be empty)
-    pub difficulty: String,
-    /// Badge tier from the area and difficulty IDs
-    /// ("arena"/"warzone"/"fp"/"nim"/"hm"/"sm"), language-independent
-    #[serde(default)]
-    pub difficulty_tier: Option<String>,
-}
-
-/// Log file metadata for file browser
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct LogFileInfo {
-    pub path: String,
-    pub display_name: String,
-    pub character_name: Option<String>,
-    pub date: String,
-    /// Day of week (e.g., "Sunday")
-    #[serde(default)]
-    pub day_of_week: String,
-    pub is_empty: bool,
-    pub file_size: u64,
-    /// Areas/operations visited in this file (None if not yet indexed)
-    pub areas: Option<Vec<AreaVisitInfo>>,
-    /// Saved Parsely link from a previous upload
-    #[serde(default)]
-    pub parsely: Option<String>,
-    #[serde(default)]
-    pub link: baras_types::history::LogLink,
-}
 
 /// Update availability info from backend
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -179,76 +97,6 @@ pub struct UpdateInfo {
     pub version: String,
     pub notes: Option<String>,
     pub date: Option<String>,
-}
-
-/// Changelog response from backend
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct ChangelogResponse {
-    #[serde(default)]
-    pub first_run: bool,
-    pub should_show: bool,
-    pub html: Option<String>,
-    pub version: String,
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Encounter Editor Responses
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Boss definition with file path context (mirrors baras_core::boss::BossWithPath)
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BossWithPath {
-    pub boss: BossEncounterDefinition,
-    pub file_path: String,
-    pub category: String,
-    #[serde(default)]
-    pub is_builtin: bool,
-    /// Timer IDs from the bundled definition that are unmodified.
-    #[serde(default)]
-    pub builtin_timer_ids: Vec<String>,
-    /// Timer IDs from the bundled definition the user edited structurally (pinned to their copy)
-    #[serde(default)]
-    pub modified_timer_ids: Vec<String>,
-    /// Per timer ID: the cosmetic fields the player set as preferences
-    #[serde(default)]
-    pub timer_pref_fields: std::collections::HashMap<String, Vec<String>>,
-    /// Phase IDs from the bundled definition that are unmodified.
-    #[serde(default)]
-    pub builtin_phase_ids: Vec<String>,
-    /// Phase IDs from the bundled definition that the user has modified.
-    #[serde(default)]
-    pub modified_phase_ids: Vec<String>,
-    /// Counter IDs from the bundled definition that are unmodified.
-    #[serde(default)]
-    pub builtin_counter_ids: Vec<String>,
-    /// Counter IDs from the bundled definition that the user has modified.
-    #[serde(default)]
-    pub modified_counter_ids: Vec<String>,
-    /// Challenge IDs from the bundled definition that are unmodified.
-    #[serde(default)]
-    pub builtin_challenge_ids: Vec<String>,
-    /// Challenge IDs from the bundled definition that the user has modified.
-    #[serde(default)]
-    pub modified_challenge_ids: Vec<String>,
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Encounter Editor Types
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Area summary for lazy-loading encounter editor
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AreaListItem {
-    pub name: String,
-    pub area_id: i64,
-    pub file_path: String,
-    pub category: String,
-    pub boss_count: usize,
-    pub timer_count: usize,
-    #[serde(default)]
-    pub is_user: bool,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -412,78 +260,8 @@ pub struct EffectListItem {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Encounter Editor Types (Phases, Counters, Challenges, Entities)
+// Effect Import Types
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Boss item for full editing
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BossEditItem {
-    pub id: String,
-    pub name: String,
-    pub area_name: String,
-    pub area_id: i64,
-    pub file_path: String,
-    #[serde(default)]
-    pub difficulties: Vec<String>,
-}
-
-/// Request to create a new area
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NewAreaRequest {
-    pub name: String,
-    pub area_id: i64,
-    #[serde(default = "default_area_type")]
-    pub area_type: String,
-}
-
-fn default_area_type() -> String {
-    "operation".to_string()
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Export/Import Types
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Export result from backend
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ExportResult {
-    pub toml: String,
-    pub is_bundled: bool,
-}
-
-/// Item-level diff entry for import preview
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ImportItemDiff {
-    pub item_type: String,
-    pub name: String,
-    pub id: String,
-}
-
-/// Per-boss preview for import
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ImportBossPreview {
-    pub boss_id: String,
-    pub boss_name: String,
-    pub is_new_boss: bool,
-    pub items_to_replace: Vec<ImportItemDiff>,
-    pub items_to_add: Vec<ImportItemDiff>,
-    pub items_unchanged: usize,
-}
-
-/// Full import preview response
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ImportPreview {
-    pub source_area_name: Option<String>,
-    pub bosses: Vec<ImportBossPreview>,
-    pub is_new_area: bool,
-    pub errors: Vec<String>,
-}
 
 /// Effect import diff entry
 #[derive(Debug, Clone, PartialEq, Deserialize)]

@@ -13,6 +13,7 @@ use crate::audio::{AudioEvent, AudioSender, resolve_bundled_definitions_dir, res
 use crate::overlay::{MetricType, OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::{LogFileInfo, ServiceHandle, SessionInfo};
 use crate::state::MutexExt;
+use baras_types::ChangelogResponse;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Log File Commands
@@ -605,16 +606,6 @@ pub async fn set_default_profile(name: String, handle: State<'_, ServiceHandle>)
 // ─────────────────────────────────────────────────────────────────────────────
 // Changelog Commands
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Rendered changelog; `should_show` is set when there are unseen versions.
-#[derive(serde::Serialize)]
-pub struct ChangelogResponse {
-    /// No version was ever viewed: a new install, which skips the release notes
-    pub first_run: bool,
-    pub should_show: bool,
-    pub html: Option<String>,
-    pub version: String,
-}
 
 // `CHANGELOGS: &[(version, markdown)]`, one entry per file in `changelogs/` (see build.rs)
 include!(concat!(env!("OUT_DIR"), "/changelogs.rs"));
