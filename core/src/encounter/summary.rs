@@ -11,6 +11,7 @@ use super::CombatEncounter;
 use super::PhaseType;
 use super::PvpOutcome;
 use super::challenges::occurrence_summary::{ChallengeOccurrenceSummary, player_summaries, rate};
+use super::lifecycle::EndReason;
 use super::metrics::PlayerMetrics;
 use super::roster::PlayerInfo;
 use crate::combat_log::EntityType;
@@ -689,9 +690,9 @@ pub fn create_encounter_summary(
     // last sample must not relabel the pull.
     let end_reason = if success {
         PullEnd::Kill
-    } else if encounter.roster.all_players_dead {
+    } else if encounter.roster.all_players_dead || encounter.lifecycle.ended_as_wipe() {
         PullEnd::Wipe
-    } else if encounter.lifecycle.ended_by_reset || hp_reset {
+    } else if encounter.lifecycle.ended == Some(EndReason::Reset) || hp_reset {
         PullEnd::Reset
     } else if partial {
         PullEnd::LogEnd
