@@ -1,0 +1,64 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Divided We Fall - Uprising
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[area]
+name = "Divided We Fall"
+area_id = 833571547775769
+area_type = "uprising"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Beta Cthon
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "beta_cthon"
+name = "Beta Cthon"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Beta Cthon"
+ids = [4056948798390272]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Lieutenant Raena
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "lieutenant_raena"
+name = "Lieutenant Raena"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Lieutenant Raena"
+ids = [4071482967719936]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Alpha Cthon
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "alpha_cthon"
+name = "Alpha Cthon"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Alpha Cthon"
+ids = [3973682267422720]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Commander Kallin
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "commander_kallin"
+name = "Commander Kallin"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Commander Kallin"
+ids = [3958843155415040]
+is_boss = true
+is_kill_target = true

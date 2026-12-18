@@ -1,0 +1,75 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Landing Party - Uprising
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[area]
+name = "Landing Party"
+area_id = 833571547775766
+area_type = "uprising"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Scout Captain Sterla
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "scout_captain_sterla"
+name = "Scout Captain Sterla"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Scout Captain Sterla"
+ids = [3958692831559680]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Skytrooper Ambush
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "skytrooper_ambush"
+name = "Skytrooper Ambush"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Skytrooper Recon Technician"
+ids = [3969378710192128]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities]]
+name = "Skytrooper Recon Medic"
+ids = [3969374415224832]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Commander Tassar
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "commander_tassar"
+name = "Commander Tassar"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Commander Tassar"
+ids = [3958688536592384]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities]]
+name = "W4-R"
+ids = [3965620613808128]
+is_boss = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Primal Gargantuan
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "primal_gargantuan"
+name = "Primal Gargantuan"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Primal Gargantuan"
+ids = [3973205526052864]
+is_boss = true
+is_kill_target = true

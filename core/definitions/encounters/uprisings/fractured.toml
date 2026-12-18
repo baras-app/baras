@@ -1,0 +1,28 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Fractured - Uprising
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[area]
+name = "Fractured"
+area_id = 833571547775757
+area_type = "uprising"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Lord Anril and Major Korven
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "lord_anril_and_major_korven"
+name = "Lord Anril and Major Korven"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Lord Anril"
+ids = [3936470670770176]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities]]
+name = "Major Korven"
+ids = [3936474965737472]
+is_boss = true
+is_kill_target = true

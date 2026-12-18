@@ -1250,6 +1250,7 @@ pub async fn create_area(area: NewAreaRequest) -> Result<String, String> {
     let area_type = match area.area_type.as_str() {
         "operation" => AreaType::Operation,
         "flashpoint" => AreaType::Flashpoint,
+        "uprising" => AreaType::Uprising,
         "lair_boss" => AreaType::LairBoss,
         "training_dummy" => AreaType::TrainingDummy,
         _ => AreaType::OpenWorld,

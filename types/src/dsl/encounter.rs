@@ -19,6 +19,8 @@ pub enum AreaType {
     Operation,
     /// Flashpoint (4 player)
     Flashpoint,
+    /// Uprising (4 player, shorter than a flashpoint)
+    Uprising,
     /// World boss / lair boss
     LairBoss,
     /// Training dummy (parsing area)
@@ -33,6 +35,7 @@ impl AreaType {
         match self {
             AreaType::Operation => "operations",
             AreaType::Flashpoint => "flashpoints",
+            AreaType::Uprising => "uprisings",
             AreaType::LairBoss => "lair_bosses",
             AreaType::TrainingDummy => "other",
             AreaType::OpenWorld => "open_world",

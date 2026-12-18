@@ -1,0 +1,72 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Destroyer of Worlds - Uprising
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[area]
+name = "Destroyer of Worlds"
+area_id = 833571547775768
+area_type = "uprising"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Chief Engineer Penzaren
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "chief_engineer_penzaren"
+name = "Chief Engineer Penzaren"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Chief Engineer Penzaren"
+ids = [3958752961101824]
+is_boss = true
+is_kill_target = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Skurr and Velloc
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "skurr_and_velloc"
+name = "Skurr and Velloc"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Skurr"
+ids = [3980365236535296, 4064044084363264]
+is_boss = true
+
+[[boss.entities]]
+name = "Velloc"
+ids = [3980360941568000, 4064048379330560]
+is_boss = true
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Jedi Master Adelade
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "jedi_master_adelade"
+name = "Jedi Master Adelade"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "Jedi Master Adelade"
+ids = [3958757256069120]
+is_boss = true
+is_kill_target = true
+
+[[boss.entities]]
+name = "Dark Echo"
+ids = [4084874675748864]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# The Caller in the Dark
+# ═══════════════════════════════════════════════════════════════════════════════
+[[boss]]
+id = "the_caller_in_the_dark"
+name = "The Caller in the Dark"
+difficulties = ["story", "veteran", "master"]
+
+[[boss.entities]]
+name = "The Caller in the Dark"
+ids = [4061488578822144]
+is_boss = true
+is_kill_target = true
