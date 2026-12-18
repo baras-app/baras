@@ -175,10 +175,10 @@ impl ParsingSession {
     pub fn tick_timers_at(&mut self, game_time: NaiveDateTime) {
         if let Some(cache) = &mut self.session_cache
             && let Some(enc) = cache.current_encounter_mut()
-            && enc.enter_combat_time.is_some()
-            && matches!(enc.state, crate::encounter::EncounterState::InCombat)
+            && enc.lifecycle.enter_combat_time.is_some()
+            && matches!(enc.lifecycle.state, crate::encounter::EncounterState::InCombat)
         {
-            enc.update_combat_time(game_time);
+            enc.lifecycle.update_combat_time(game_time);
         }
         if let Some(timer_mgr) = &self.timer_manager {
             let encounter = self.session_cache.as_ref().and_then(|c| c.current_encounter());
@@ -680,10 +680,10 @@ impl ParsingSession {
         if let Some(interp_time) = self.interpolated_game_time()
             && let Some(cache) = &mut self.session_cache
             && let Some(enc) = cache.current_encounter_mut()
-            && enc.enter_combat_time.is_some()
-            && matches!(enc.state, crate::encounter::EncounterState::InCombat)
+            && enc.lifecycle.enter_combat_time.is_some()
+            && matches!(enc.lifecycle.state, crate::encounter::EncounterState::InCombat)
         {
-            enc.update_combat_time(interp_time);
+            enc.lifecycle.update_combat_time(interp_time);
         }
 
         // Tick timer manager

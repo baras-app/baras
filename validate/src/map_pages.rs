@@ -102,7 +102,7 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
         let Some(enc) = session.session_cache.as_ref().and_then(|c| c.current_encounter()) else {
             continue;
         };
-        if enc.state != EncounterState::InCombat {
+        if enc.lifecycle.state != EncounterState::InCombat {
             continue;
         }
         let (Some(boss), Some(area)) = (

@@ -9,7 +9,7 @@ use super::{PvpFaction, PvpOutcome};
 /// Called on player deaths.
 pub fn check_arena_round_outcome(enc: &mut CombatEncounter, local_player_id: i64) {
     if enc.pvp.arena_outcome.is_some()
-        || enc.state != EncounterState::InCombat
+        || enc.lifecycle.state != EncounterState::InCombat
         || enc.pvp_kind() != Some(PvpAreaKind::Arena)
     {
         return;
@@ -20,6 +20,7 @@ pub fn check_arena_round_outcome(enc: &mut CombatEncounter, local_player_id: i64
     for (id, player) in &enc.roster.players {
         // Only players seen during this round's combat
         let in_combat = enc
+            .lifecycle
             .enter_combat_time
             .is_none_or(|start| player.last_seen_at.is_some_and(|seen| seen >= start));
         if !in_combat {

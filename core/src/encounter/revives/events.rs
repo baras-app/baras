@@ -81,7 +81,7 @@ pub fn local_player_revived(enc: &mut CombatEncounter, timestamp: NaiveDateTime)
     if !enc.revives.battle_rez_casters.is_empty() {
         enc.revives.battle_rez_casters.clear();
         tracing::debug!("[BATTLE_REZ] Battle rez landed on local player at {}", timestamp);
-    } else if enc.state == EncounterState::InCombat {
+    } else if enc.lifecycle.state == EncounterState::InCombat {
         enc.revives.ooc_revive_time = Some(timestamp);
         tracing::info!(
             "[BATTLE_REZ] OOC revive detected for local player at {}, will end combat",
@@ -123,7 +123,7 @@ pub fn record_medcenter_revive(event: &CombatEvent, cache: &mut SessionCache) {
     // Only during active combat: a medcenter revive after a wipe must not
     // leak a stale timestamp into the next pull
     if let Some(enc) = cache.current_encounter_mut()
-        && enc.state == EncounterState::InCombat
+        && enc.lifecycle.state == EncounterState::InCombat
     {
         // Only players already tracked (no incomplete entries)
         if let Some(player) = enc.roster.players.get_mut(&player_id) {

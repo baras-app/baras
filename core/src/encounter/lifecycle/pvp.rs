@@ -2,17 +2,19 @@
 //!
 //! PvP instances ignore all PvE encounter boundary logic — inactivity timeouts,
 //! revive-immunity splits, wipe detection, and ExitCombat ends don't apply.
-//! `combat_state::advance_combat_state` dispatches here for InCombat encounters
+//! `pve::advance_combat_state` dispatches here for InCombat encounters
 //! whose area is a PvP instance.
 
 use chrono::NaiveDateTime;
 
 use crate::combat_log::{CombatEvent, EntityType};
-use crate::encounter::{EncounterState, PvpFaction, metrics, roster};
+use crate::encounter::{PvpFaction, metrics, roster};
 use crate::game_data::{ARENA_ROUND_END_ABILITY_IDS, REBIRTH_ABILITY_ID, effect_id, effect_type_id};
 use crate::state::SessionCache;
 
-use super::GameSignal;
+use crate::signal_processor::GameSignal;
+
+use super::EncounterState;
 
 /// Advance an InCombat warzone encounter.
 ///
@@ -36,7 +38,7 @@ pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut SessionCache) -
     if zoned_out(event, cache) {
         let exit_time = cache
             .current_encounter()
-            .and_then(|e| e.last_exit_combat_time)
+            .and_then(|e| e.lifecycle.last_exit_combat_time)
             .unwrap_or(timestamp);
         end_pvp_match(cache, &mut signals, exit_time, true, "Zoned out of warzone");
         return (signals, false);
@@ -74,7 +76,9 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
     // can't have ended.
     let round_ended = event.effect.effect_id == effect_id::HEAL
         && ARENA_ROUND_END_ABILITY_IDS.contains(&event.action.action_id)
-        && cache.current_encounter().is_some_and(|e| e.last_damage_time.is_some());
+        && cache
+            .current_encounter()
+            .is_some_and(|e| e.lifecycle.last_damage_time.is_some());
     if round_ended {
         let success = round_success();
         if event.action.action_id == REBIRTH_ABILITY_ID
@@ -92,7 +96,7 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
         let success = round_success();
         let exit_time = cache
             .current_encounter()
-            .and_then(|e| e.last_exit_combat_time.max(e.last_damage_time))
+            .and_then(|e| e.lifecycle.last_exit_combat_time.max(e.lifecycle.last_damage_time))
             .unwrap_or(timestamp);
         end_pvp_match(cache, &mut signals, exit_time, success, "Zoned out of arena");
         return (signals, false);
@@ -124,9 +128,9 @@ fn end_pvp_match(
 ) {
     let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
     if let Some(enc) = cache.current_encounter_mut() {
-        enc.exit_combat_time = Some(exit_time);
-        enc.state = EncounterState::PostCombat { exit_time };
-        let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
+        enc.lifecycle.exit_combat_time = Some(exit_time);
+        enc.lifecycle.state = EncounterState::PostCombat { exit_time };
+        let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
         enc.challenges.finalize(exit_time, duration);
     }
 
@@ -157,7 +161,7 @@ fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool
     enc.pvp.factions.observe(event, local_player_id);
 
     if event.effect.effect_id == effect_id::DAMAGE {
-        enc.last_damage_time = Some(event.timestamp);
+        enc.lifecycle.last_damage_time = Some(event.timestamp);
         let target_id = event.target_entity.log_id;
         if event.source_entity.log_id == local_player_id
             && event.target_entity.entity_type == EntityType::Player
@@ -168,7 +172,7 @@ fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool
     } else if event.effect.effect_id == effect_id::EXITCOMBAT {
         // Doesn't end the match, but becomes the backdate anchor when the
         // player zones out (warzone end, arena early-quit).
-        enc.last_exit_combat_time = Some(event.timestamp);
+        enc.lifecycle.last_exit_combat_time = Some(event.timestamp);
     }
 
     true

@@ -1,16 +1,17 @@
 use crate::combat_log::CombatEvent;
+use crate::encounter::lifecycle;
 use crate::signal_processor::{GameSignal, trigger_eval};
 use crate::state::SessionCache;
 
 /// Check for victory trigger on special encounters (e.g., Coratanni, Terror from Beyond).
-/// Updates encounter.victory_triggered when the trigger fires.
+/// Updates encounter.lifecycle.victory_triggered when the trigger fires.
 /// Supports all trigger types including ability casts, HP thresholds, and composite triggers.
 /// Optionally filtered by difficulty (e.g., Trandoshan Squad only has victory trigger on Master).
 pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache: &mut SessionCache) {
     let Some(enc) = cache.current_encounter() else {
         return;
     };
-    if !enc.victory_trigger_armed() {
+    if !lifecycle::victory_trigger_armed(enc) {
         return;
     }
     let Some(boss_def) = enc.active_boss_definition() else {
@@ -40,7 +41,7 @@ pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache:
 
     // Update state if triggered (needs mutable borrow)
     if trigger_fired && let Some(enc) = cache.current_encounter_mut() {
-        enc.victory_triggered = true;
-        enc.victory_triggered_at = Some(event.timestamp);
+        enc.lifecycle.victory_triggered = true;
+        enc.lifecycle.victory_triggered_at = Some(event.timestamp);
     }
 }

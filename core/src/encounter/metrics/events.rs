@@ -6,7 +6,7 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
     // Only accumulate metrics once combat has started. Pre-combat events
     // (before EnterCombat sets enter_combat_time) are intentionally dropped
     // so that healing, threat, taunts, etc. don't inflate encounter totals.
-    if enc.enter_combat_time.is_none() {
+    if enc.lifecycle.enter_combat_time.is_none() {
         return;
     }
 
@@ -15,14 +15,14 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
     let defense_type = event.details.defense_type_id;
     // Dummy parses end on the local player's last damage, even after ExitCombat
     // (Parsely's window). Grace activations before that damage count as actions.
-    let after_exit = enc.exit_combat_time.is_some_and(|t| event.timestamp > t);
+    let after_exit = enc.lifecycle.exit_combat_time.is_some_and(|t| event.timestamp > t);
     if after_exit
         && event.source_entity.log_id == local_player_id
         && event.details.dmg_amount > 0
         && event.source_entity.log_id != event.target_entity.log_id
         && is_training_dummy_fight(enc)
     {
-        enc.grace_damage_end = Some(event.timestamp);
+        enc.lifecycle.grace_damage_end = Some(event.timestamp);
         for source_id in std::mem::take(&mut enc.metrics.grace_actions) {
             enc.metrics.accumulated_data.entry(source_id).or_default().actions += 1;
         }
@@ -69,8 +69,8 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
         source.threat_generated = (source.threat_generated + event.details.threat as f64).max(0.0);
 
         if event.effect.effect_id == effect_id::ABILITYACTIVATE
-            && enc.enter_combat_time.is_some_and(|t| event.timestamp >= t)
-            && enc.exit_combat_time.is_none_or(|t| t >= event.timestamp)
+            && enc.lifecycle.enter_combat_time.is_some_and(|t| event.timestamp >= t)
+            && enc.lifecycle.exit_combat_time.is_none_or(|t| t >= event.timestamp)
         {
             source.actions += 1;
             if crate::game_data::INTERRUPT_ABILITIES.contains(&event.action.action_id) {
@@ -140,12 +140,7 @@ pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_pla
 
 /// Training dummy fight: dummy definition active or a known dummy NPC present.
 fn is_training_dummy_fight(enc: &CombatEncounter) -> bool {
-    use crate::game_data::{ContentType, lookup_boss};
     enc.active_boss_definition()
         .is_some_and(|def| def.area_type == crate::dsl::AreaType::TrainingDummy)
-        || enc
-            .roster
-            .npcs
-            .values()
-            .any(|npc| lookup_boss(npc.class_id).is_some_and(|i| i.content_type == ContentType::TrainingDummy))
+        || enc.roster.training_dummies().next().is_some()
 }

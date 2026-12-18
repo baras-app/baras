@@ -1,0 +1,157 @@
+//! When the pull starts and ends, and how it ended
+
+mod outcome;
+mod pve;
+mod pvp;
+mod tick;
+
+use chrono::NaiveDateTime;
+
+pub use outcome::{determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_reached, victory_trigger_armed};
+pub use pve::advance_combat_state;
+pub use tick::tick_combat_state;
+
+/// Timeout in seconds before combat ends due to inactivity.
+const COMBAT_TIMEOUT_SECONDS: i64 = 60;
+
+/// Grace period for boss encounters before finalizing combat end (seconds).
+/// Allows merging fake combat splits (e.g., loot chest "enemies", Kephess SM walker).
+const BOSS_COMBAT_EXIT_GRACE_SECS: i64 = 3;
+
+/// Grace period for non-boss encounters before finalizing combat end (seconds).
+const TRASH_COMBAT_EXIT_GRACE_SECS: i64 = 1;
+
+/// Soft-timeout for wipe detection after local player receives revive immunity (seconds).
+/// If local player receives RECENTLY_REVIVED during a boss encounter and kill targets
+/// aren't dead after this timeout, mark the encounter as a wipe and end it.
+const REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS: i64 = 5;
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub enum EncounterState {
+    #[default]
+    NotStarted,
+    InCombat,
+    PostCombat {
+        exit_time: NaiveDateTime,
+    },
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Lifecycle {
+    pub state: EncounterState,
+    /// When combat started
+    pub enter_combat_time: Option<NaiveDateTime>,
+    /// When combat ended
+    pub exit_combat_time: Option<NaiveDateTime>,
+    /// Last combat activity timestamp
+    pub last_damage_time: Option<NaiveDateTime>,
+    /// Elapsed combat time in seconds
+    pub combat_time_secs: f32,
+    pub ended_by_reset: bool,
+    /// Whether the boss's victory trigger has fired. Decides success; for
+    /// `hold_combat_until_victory` bosses it also lets ExitCombat end the pull.
+    pub victory_triggered: bool,
+    /// Timestamp when the victory trigger fired (used as encounter end time)
+    pub victory_triggered_at: Option<NaiveDateTime>,
+    /// Most recent ExitCombat timestamp (warzones only). Warzone matches never
+    /// split on ExitCombat; when the player zones out, the encounter end is
+    /// backdated to the final ExitCombat seen.
+    pub last_exit_combat_time: Option<NaiveDateTime>,
+    /// Dummy parses only: local player's last damage after ExitCombat (grace window).
+    /// Extends the end so duration/APM match Parsely (EnterCombat → last damage).
+    pub grace_damage_end: Option<NaiveDateTime>,
+}
+
+impl Lifecycle {
+    pub fn is_active(&self) -> bool {
+        matches!(self.state, EncounterState::InCombat | EncounterState::PostCombat { .. })
+    }
+
+    // ─── Combat time ────────────────────────────────────────────────────────
+
+    /// Seconds since combat started at `timestamp` (0 before EnterCombat).
+    pub fn combat_secs_at(&self, timestamp: NaiveDateTime) -> f32 {
+        self.enter_combat_time
+            .map(|start| (timestamp - start).num_milliseconds().max(0) as f32 / 1000.0)
+            .unwrap_or(0.0)
+    }
+
+    /// Compute the `combat_time_secs` value to store for a given event timestamp.
+    ///
+    /// Once combat has ended (either via kill-target death, victory trigger, wipe, or
+    /// timeout), the value is capped at `effective_end_time()` so that grace-period
+    /// events accumulated after the exit do not inflate `MAX(combat_time_secs)` beyond
+    /// the actual encounter end.  Without this cap the query layer derives an inflated
+    /// duration (e.g. 6:21 instead of 6:17), skewing DPS/HPS denominators and the
+    /// timeline scrubber end position.
+    ///
+    /// While combat is still active (`effective_end_time()` is `None`) the raw elapsed
+    /// time is returned unchanged.
+    ///
+    /// Returns `None` when combat has not yet started (`enter_combat_time` is unset).
+    pub fn compute_combat_time_secs(&self, event_timestamp: NaiveDateTime) -> Option<f32> {
+        self.enter_combat_time.map(|start| {
+            // Cap at the effective end time when set so grace-period events don't
+            // extend the duration seen by the query layer.
+            let effective_ts = self
+                .effective_end_time()
+                .map(|end| event_timestamp.min(end))
+                .unwrap_or(event_timestamp);
+            (effective_ts - start).num_milliseconds() as f32 / 1000.0
+        })
+    }
+
+    /// Update combat time and return (old_time, new_time) for threshold checking
+    pub fn update_combat_time(&mut self, current_timestamp: NaiveDateTime) -> (f32, f32) {
+        let old_time = self.combat_time_secs;
+        if let Some(start) = self.enter_combat_time {
+            let duration = current_timestamp - start;
+            self.combat_time_secs = duration.num_milliseconds() as f32 / 1000.0;
+        }
+        (old_time, self.combat_time_secs)
+    }
+
+    // ─── Duration ───────────────────────────────────────────────────────────
+
+    /// Get the effective end time of the encounter.
+    /// For victory-trigger encounters, this is when the victory trigger fired.
+    /// Otherwise, it's the exit_combat_time, extended on dummy parses to the
+    /// local player's last grace-window damage.
+    pub fn effective_end_time(&self) -> Option<NaiveDateTime> {
+        // Victory trigger time takes precedence (that's when the boss actually died)
+        self.victory_triggered_at.or_else(|| {
+            self.exit_combat_time
+                .map(|exit| self.grace_damage_end.map_or(exit, |d| d.max(exit)))
+        })
+    }
+
+    /// Get combat duration in milliseconds
+    ///
+    /// For completed encounters, uses the effective end time.
+    /// For in-progress encounters, uses the provided `current_time`
+    /// (interpolated game time) instead of the system clock to avoid
+    /// clock skew between SWTOR's timestamps and the OS clock.
+    pub fn duration_ms(&self, current_time: Option<chrono::NaiveDateTime>) -> Option<i64> {
+        use chrono::TimeDelta;
+
+        let enter = self.enter_combat_time?;
+        let terminal = self
+            .effective_end_time()
+            .or(current_time)
+            .unwrap_or_else(|| chrono::offset::Local::now().naive_local());
+
+        let mut duration = terminal.signed_duration_since(enter);
+
+        // Handle midnight crossing
+        if duration.num_milliseconds().is_negative() {
+            duration = duration.checked_add(&TimeDelta::days(1))?;
+        }
+
+        Some(duration.num_milliseconds())
+    }
+
+    /// Get combat duration in seconds (truncated)
+    pub fn duration_seconds(&self, current_time: Option<chrono::NaiveDateTime>) -> Option<i64> {
+        Some(self.duration_ms(current_time)? / 1000)
+    }
+}

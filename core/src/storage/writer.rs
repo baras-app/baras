@@ -196,7 +196,7 @@ impl EventMetadata {
         // Calculate elapsed combat time from combat start.
         // Capped at victory_triggered_at (if set) so grace-period events don't
         // inflate MAX(combat_time_secs) beyond the effective encounter end time.
-        let combat_time_secs = enc.and_then(|e| e.compute_combat_time_secs(event_timestamp));
+        let combat_time_secs = enc.and_then(|e| e.lifecycle.compute_combat_time_secs(event_timestamp));
 
         Self {
             encounter_idx,

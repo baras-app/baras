@@ -647,7 +647,7 @@ impl ServiceHandle {
             in_combat: self.shared.in_combat.load(Ordering::SeqCst),
             encounter_count: cache
                 .encounters()
-                .filter(|e| e.state != EncounterState::NotStarted)
+                .filter(|e| e.lifecycle.state != EncounterState::NotStarted)
                 .map(|e| e.id + 1)
                 .max()
                 .unwrap_or(0) as usize,

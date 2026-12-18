@@ -7,12 +7,19 @@ use hashbrown::{HashMap, HashSet};
 use crate::combat_log::{CombatEvent, Entity, EntityType, Position};
 use crate::context::IStr;
 use crate::encounter::{CombatEncounter, EncounterState};
-use crate::game_data::{effect_id, effect_type_id};
+use crate::game_data::{ContentType, effect_id, effect_type_id, lookup_boss};
 use crate::is_boss;
 
 use super::{NpcInfo, PlayerInfo, Roster};
 
 impl Roster {
+    /// Training dummy NPCs seen in the encounter
+    pub fn training_dummies(&self) -> impl Iterator<Item = &NpcInfo> {
+        self.npcs
+            .values()
+            .filter(|npc| lookup_boss(npc.class_id).is_some_and(|b| b.content_type == ContentType::TrainingDummy))
+    }
+
     /// Set the log_ids of NPCs that were dead at the end of the prior encounter.
     /// These NPCs will be excluded from registration in this encounter.
     pub fn set_prior_dead_npcs(&mut self, ids: HashSet<i64>) {
@@ -136,8 +143,8 @@ impl Roster {
 /// Update HP for a specific entity
 /// Returns `Some((old_hp, new_hp))` if HP changed significantly
 pub fn update_entity_hp(enc: &mut CombatEncounter, npc_id: i64, current: i32, max: i32) -> Option<(f32, f32)> {
-    let combat_secs = enc.combat_time_secs;
-    let in_combat = matches!(enc.state, EncounterState::InCombat);
+    let combat_secs = enc.lifecycle.combat_time_secs;
+    let in_combat = matches!(enc.lifecycle.state, EncounterState::InCombat);
     let npc = enc.roster.npcs.get_mut(&npc_id)?;
 
     // Use current HP as "old" for first readings - prevents false threshold crossings
@@ -218,7 +225,7 @@ fn try_track_entity(enc: &mut CombatEncounter, entity: &Entity, timestamp: Naive
             // Only register NPCs/companions during active combat to avoid stale entries
             // from targeting nearby enemies during grace period (e.g., boss jumping down
             // after trash) or mount/dismount respawns between encounters
-            if enc.state != EncounterState::InCombat {
+            if enc.lifecycle.state != EncounterState::InCombat {
                 return;
             }
 

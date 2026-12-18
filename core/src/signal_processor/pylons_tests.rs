@@ -36,7 +36,7 @@ fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
             };
             let enc = cache.encounters().find(|e| e.id == *encounter_id).unwrap();
             if enc.active_boss_definition().is_some_and(|b| b.id == "pylons") {
-                let start = enc.enter_combat_time.unwrap().time().to_string();
+                let start = enc.lifecycle.enter_combat_time.unwrap().time().to_string();
                 outcomes.push((start, *success));
             }
         }

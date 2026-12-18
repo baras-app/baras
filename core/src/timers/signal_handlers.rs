@@ -755,8 +755,8 @@ pub(super) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter:
         return;
     };
 
-    let combat_secs = enc.combat_time_secs;
-    let Some(combat_start) = enc.enter_combat_time else {
+    let combat_secs = enc.lifecycle.combat_time_secs;
+    let Some(combat_start) = enc.lifecycle.enter_combat_time else {
         return;
     };
 

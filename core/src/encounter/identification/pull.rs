@@ -80,7 +80,7 @@ pub fn detect_boss_reset(enc: &CombatEncounter, event: &CombatEvent) -> bool {
 /// (Operations Chief): the boss first showed up well after combat began, where a real pull
 /// touches him at EnterCombat. The pull starts here, not at the trash's EnterCombat.
 pub fn detect_pull_during_trash(enc: &CombatEncounter, event: &CombatEvent) -> bool {
-    let Some(enter) = enc.enter_combat_time else {
+    let Some(enter) = enc.lifecycle.enter_combat_time else {
         return false;
     };
     let first_seen = enc
