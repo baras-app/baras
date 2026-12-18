@@ -735,7 +735,7 @@ fn parse_file(
     if summary_only
         && !is_being_written(file_path)
         && let Some(at) = last_event_time
-        && cache.close_open_encounter(at).is_some()
+        && baras_core::encounter::lifecycle::end_open_combat(&mut cache, at).is_some()
     {
         incomplete_line = None;
     }

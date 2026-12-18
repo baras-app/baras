@@ -244,6 +244,8 @@ pub enum EndReason {
     PulledDuringTrash,
     /// Local player left the area
     ZoneOut,
+    /// The log stopped mid-fight (client quit, crash)
+    LogEnd,
     /// Warzone match or arena round, with the result the PvP rules worked out
     Pvp { success: bool },
 }
@@ -275,6 +277,17 @@ fn end_combat(
         success,
     });
     cache.push_new_encounter()
+}
+
+/// Force-end a pull still in combat once no more events can arrive, at the
+/// last event's time. Returns its `CombatEnded` for the caller to dispatch.
+pub fn end_open_combat(cache: &mut SessionCache, exit_time: NaiveDateTime) -> Option<GameSignal> {
+    if cache.current_encounter().lifecycle.state != EncounterState::InCombat {
+        return None;
+    }
+    let mut signals = Vec::new();
+    end_combat(cache, &mut signals, exit_time, EndReason::LogEnd);
+    signals.pop()
 }
 
 /// Leave combat at `exit_time` without ending the pull yet: an EnterCombat

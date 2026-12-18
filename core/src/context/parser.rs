@@ -820,27 +820,18 @@ impl ParsingSession {
         let Some(exit_time) = self.last_event_time else {
             return;
         };
-        let Some((encounter_id, success)) = self
+        let Some(ended) = self
             .session_cache
             .as_mut()
-            .and_then(|c| c.close_open_encounter(exit_time))
+            .and_then(|c| crate::encounter::lifecycle::end_open_combat(c, exit_time))
         else {
             return;
         };
 
-        let signals = [GameSignal::CombatEnded {
-            timestamp: exit_time,
-            encounter_id,
-            success,
-        }];
-        self.dispatch_signals(&signals);
+        self.dispatch_signals(&[ended]);
         self.flush_encounter_parquet();
 
-        tracing::info!(
-            encounter_id,
-            %exit_time,
-            "Finalized encounter left open at end of log"
-        );
+        tracing::info!(%exit_time, "Finalized encounter left open at end of log");
     }
 
     /// Get the encounters directory path (for querying historical parquet files).
