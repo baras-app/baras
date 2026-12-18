@@ -444,9 +444,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Update timer snapshot on encounter so timer_time_remaining conditions
         // see current timer state (using game time, not wall clock)
         let snapshot = timer_manager.timer_remaining_snapshot_at(event.timestamp);
-        if let Some(enc) = cache.current_encounter_mut() {
-            enc.mechanics.update_timer_snapshot(snapshot);
-        }
+        let enc = cache.current_encounter_mut();
+        enc.mechanics.update_timer_snapshot(snapshot);
 
         // ─── Step 1: Dispatch signals to timer manager (batch) ───
         // Snapshot active timer names before dispatch (so expire/cancel can show display names)
@@ -456,7 +455,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map(|t| (t.definition_id.clone(), t.name.clone()))
             .collect();
 
-        let encounter = cache.current_encounter();
+        let encounter = Some(cache.current_encounter());
         let mut expired_timer_ids: Vec<String> = Vec::new();
         let mut canceled_timer_ids: Vec<String> = Vec::new();
         let mut started_timer_ids: Vec<String> = Vec::new();
@@ -526,7 +525,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
 
                 // Dispatch new signals back to timer manager
-                let encounter = cache.current_encounter();
+                let encounter = Some(cache.current_encounter());
                 timer_manager.handle_signals(&new_signals, encounter);
 
                 // Read this iteration's new timer events
@@ -566,9 +565,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for signal in &signals {
             match signal {
                 GameSignal::AreaEntered { difficulty_id, .. } => {
-                    if let Some(enc) = cache.current_encounter_mut() {
-                        enc.ident.difficulty = baras_core::Difficulty::from_difficulty_id(*difficulty_id);
-                    }
+                    let enc = cache.current_encounter_mut();
+                    enc.ident.difficulty = baras_core::Difficulty::from_difficulty_id(*difficulty_id);
                 }
                 GameSignal::CombatStarted { timestamp, .. } => {
                     state.combat_start = Some(*timestamp);
@@ -580,10 +578,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         *timestamp,
                         None, // No difficulty context in validation mode
                     );
-                    if let Some(enc) = cache.current_encounter_mut() {
-                        enc.ident.area_id = Some(boss_def.area_id);
-                        enc.ident.area_name = Some(boss_def.area_name.clone());
-                    }
+                    let enc = cache.current_encounter_mut();
+                    enc.ident.area_id = Some(boss_def.area_id);
+                    enc.ident.area_name = Some(boss_def.area_name.clone());
                 }
                 GameSignal::CombatEnded { timestamp, .. } => {
                     let duration = if let Some(start) = state.combat_start {

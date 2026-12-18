@@ -99,7 +99,7 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
                 .map(|at| (e.log_id, at))
         });
         session.process_event(event);
-        let Some(enc) = session.session_cache.as_ref().and_then(|c| c.current_encounter()) else {
+        let Some(enc) = session.session_cache.as_ref().map(|c| c.current_encounter()) else {
             continue;
         };
         if enc.lifecycle.state != EncounterState::InCombat {

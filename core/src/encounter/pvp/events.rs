@@ -43,10 +43,8 @@ pub fn track_pvp_medals(event: &CombatEvent, cache: &mut SessionCache) {
         let medals = event.details.charges.max(0) as u32;
         cache.pvp_medals = medals;
         // Also on the fight itself, so it survives an area change before it ends
-        if let Some(enc) = cache.current_encounter_mut()
-            && enc.is_pvp()
-            && enc.lifecycle.state == EncounterState::InCombat
-        {
+        let enc = cache.current_encounter_mut();
+        if enc.is_pvp() && enc.lifecycle.state == EncounterState::InCombat {
             enc.pvp.score.medals = medals;
         }
     }

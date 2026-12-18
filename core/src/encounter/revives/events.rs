@@ -17,9 +17,8 @@ pub fn track_battle_rez(event: &CombatEvent, cache: &mut SessionCache) {
     if eid == effect_id::ABILITYACTIVATE && BATTLE_REZ_ABILITY_IDS.contains(&event.action.action_id) {
         let caster = event.source_entity.log_id;
         let local = cache.player.id;
-        if let Some(enc) = cache.current_encounter_mut()
-            && (enc.roster.get_current_target(caster) == Some(local) || battle_rez_implies_local(enc, caster, local))
-        {
+        let enc = cache.current_encounter_mut();
+        if enc.roster.get_current_target(caster) == Some(local) || battle_rez_implies_local(enc, caster, local) {
             if !enc.revives.battle_rez_casters.contains(&caster) {
                 enc.revives.battle_rez_casters.push(caster);
             }
@@ -34,9 +33,8 @@ pub fn track_battle_rez(event: &CombatEvent, cache: &mut SessionCache) {
         && BATTLE_REZ_ABILITY_IDS.contains(&event.action.action_id)
     {
         let caster = event.source_entity.log_id;
-        if let Some(enc) = cache.current_encounter_mut()
-            && let Some(idx) = enc.revives.battle_rez_casters.iter().position(|&c| c == caster)
-        {
+        let enc = cache.current_encounter_mut();
+        if let Some(idx) = enc.revives.battle_rez_casters.iter().position(|&c| c == caster) {
             enc.revives.battle_rez_casters.swap_remove(idx);
             tracing::debug!("[BATTLE_REZ] Battle rez canceled/interrupted at {}", event.timestamp);
         }
@@ -47,8 +45,8 @@ pub fn track_battle_rez(event: &CombatEvent, cache: &mut SessionCache) {
     if event.effect.type_id == effect_type_id::APPLYEFFECT
         && SCRIPTED_REVIVE_EFFECT_IDS.contains(&eid)
         && event.source_entity.log_id == cache.player.id
-        && let Some(enc) = cache.current_encounter_mut()
     {
+        let enc = cache.current_encounter_mut();
         // Scripted revives have no caster to cancel; key them by the effect id
         if !enc.revives.battle_rez_casters.contains(&eid) {
             enc.revives.battle_rez_casters.push(eid);
@@ -100,12 +98,14 @@ pub fn is_medcenter_revive(event: &CombatEvent, cache: &SessionCache) -> bool {
         && event.effect.type_id == effect_type_id::APPLYEFFECT
         && event.source_entity.entity_type == EntityType::Player
         && event.source_entity.health.0 == event.source_entity.health.1
+        // A medcenter respawn is routine in PvP (a warzone is one
+        // encounter); the permanent-death latch is a PvE wipe rule.
+        && !cache.current_encounter().is_pvp()
         && cache
             .current_encounter()
-            // A medcenter respawn is routine in PvP (a warzone is one
-            // encounter); the permanent-death latch is a PvE wipe rule.
-            .filter(|enc| !enc.is_pvp())
-            .and_then(|enc| enc.roster.players.get(&event.source_entity.log_id))
+            .roster
+            .players
+            .get(&event.source_entity.log_id)
             .is_some_and(|p| p.is_dead)
 }
 
@@ -122,9 +122,8 @@ pub fn record_medcenter_revive(event: &CombatEvent, cache: &mut SessionCache) {
     );
     // Only during active combat: a medcenter revive after a wipe must not
     // leak a stale timestamp into the next pull
-    if let Some(enc) = cache.current_encounter_mut()
-        && enc.lifecycle.state == EncounterState::InCombat
-    {
+    let enc = cache.current_encounter_mut();
+    if enc.lifecycle.state == EncounterState::InCombat {
         // Only players already tracked (no incomplete entries)
         if let Some(player) = enc.roster.players.get_mut(&player_id) {
             player.received_revive_immunity = true;

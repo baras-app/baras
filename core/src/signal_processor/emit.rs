@@ -107,11 +107,8 @@ pub fn emit_action_signals(event: &CombatEvent, cache: &SessionCache, out: &mut 
         // from the encounter's tracked target state.
         let is_self_or_empty = raw_target_id == 0 || raw_target_id == source_id;
         let (target_id, target_entity_type, target_name, target_npc_id) = if is_self_or_empty {
-            if let Some(resolved_id) = cache
-                .current_encounter()
-                .and_then(|e| e.roster.get_current_target(source_id))
-            {
-                let enc = cache.current_encounter().unwrap();
+            let enc = cache.current_encounter();
+            if let Some(resolved_id) = enc.roster.get_current_target(source_id) {
                 if let Some(player) = enc.roster.players.get(&resolved_id) {
                     (resolved_id, EntityType::Player, player.name, 0)
                 } else if let Some(npc) = enc.roster.npcs.get(&resolved_id) {

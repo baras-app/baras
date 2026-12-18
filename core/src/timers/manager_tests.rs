@@ -336,7 +336,7 @@ fn test_ability_cast_position_constraint_live_path() {
     };
 
     let (signals, _, _) = processor.process_event(event, &mut cache);
-    manager.handle_signals(&signals, cache.current_encounter());
+    manager.handle_signals(&signals, Some(cache.current_encounter()));
     assert_eq!(
         manager.active_timers().len(),
         1,

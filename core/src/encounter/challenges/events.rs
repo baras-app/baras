@@ -21,9 +21,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
         [] => Vec::new(),
         credits => credits.to_vec(),
     };
-    let Some(enc) = cache.current_encounter_mut() else {
-        return;
-    };
+    let enc = cache.current_encounter_mut();
     if !enc.challenges.is_active() {
         return;
     }

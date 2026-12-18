@@ -9,9 +9,7 @@ use super::phase;
 /// Track boss HP changes and evaluate phase transitions.
 pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
     // No active boss encounter
-    let Some(enc) = cache.current_encounter() else {
-        return;
-    };
+    let enc = cache.current_encounter();
     let Some(def_idx) = enc.active_boss_idx() else {
         return;
     };
@@ -25,10 +23,7 @@ pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut SessionCache, 
         }
 
         // Check if this NPC is part of the active boss encounter
-        let Some(enc) = cache.current_encounter() else {
-            tracing::error!("BUG: encounter missing in handle_boss_hp_and_phases loop");
-            continue;
-        };
+        let enc = cache.current_encounter();
         let def = &enc.boss_definitions()[def_idx];
         if !def.matches_npc_id(entity.class_id) {
             continue;
@@ -46,10 +41,7 @@ pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut SessionCache, 
         }
 
         // Update boss state and check if HP changed
-        let Some(enc) = cache.current_encounter_mut() else {
-            tracing::error!("BUG: encounter missing in handle_boss_hp_and_phases loop (mut)");
-            continue;
-        };
+        let enc = cache.current_encounter_mut();
         if let Some((old_hp, new_hp)) = roster::update_entity_hp(enc, entity.log_id, current_hp, max_hp) {
             out.push(GameSignal::BossHpChanged {
                 entity_id: entity.log_id,

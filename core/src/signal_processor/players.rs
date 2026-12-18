@@ -114,9 +114,8 @@ pub fn record_player_gear(event: &CombatEvent, cache: &mut SessionCache) {
     if let Some(player) = cache.player_disciplines.get_mut(&id) {
         set(&mut player.gear);
     }
-    if let Some(enc) = cache.current_encounter_mut() {
-        set(enc.roster.gear.entry(id).or_default());
-    }
+    let enc = cache.current_encounter_mut();
+    set(enc.roster.gear.entry(id).or_default());
 }
 
 /// Infer discipline from the abilities used by players whose discipline

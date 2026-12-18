@@ -11,10 +11,7 @@ use crate::history::InstanceLineage;
 use crate::state::info::AreaInfo;
 use crate::state::ipc::{ParseWorkerOutput, WorkerAreaInfo, WorkerPlayerDiscipline, WorkerPlayerInfo};
 use hashbrown::{HashMap, HashSet as HashbrownSet};
-use std::collections::VecDeque;
 use std::sync::Arc;
-
-const CACHE_DEFAULT_CAPACITY: usize = 2;
 
 /// Pure storage for session state.
 /// Routing logic lives in EventProcessor.
@@ -27,8 +24,9 @@ pub struct SessionCache {
     // Area state
     pub current_area: AreaInfo,
 
-    // Encounter tracking - fixed-size window for live encounters
-    encounters: VecDeque<CombatEncounter>,
+    // The encounter receiving events, and the one before it
+    current: CombatEncounter,
+    previous: Option<CombatEncounter>,
     next_encounter_id: u64,
 
     // Full encounter history for current file
@@ -118,7 +116,8 @@ impl SessionCache {
             player: PlayerInfo::default(),
             player_initialized: false,
             current_area: AreaInfo::default(),
-            encounters: VecDeque::with_capacity(CACHE_DEFAULT_CAPACITY),
+            current: CombatEncounter::new(0),
+            previous: None,
             next_encounter_id: 0,
             encounter_history: EncounterHistory::new(),
             boss_definitions: Arc::new(Vec::new()),
@@ -141,7 +140,7 @@ impl SessionCache {
             pvp_match_over: false,
             shields: Default::default(),
         };
-        cache.push_new_encounter();
+        cache.current = cache.new_encounter(HashbrownSet::new());
         cache
     }
 
@@ -152,7 +151,7 @@ impl SessionCache {
     /// `exit_time`, summarizes it into history and starts a fresh one.
     /// Returns `(encounter_id, success)` of the closed encounter.
     pub fn close_open_encounter(&mut self, exit_time: NaiveDateTime) -> Option<(u64, bool)> {
-        let enc = self.current_encounter_mut()?;
+        let enc = &mut self.current;
         if enc.lifecycle.state != EncounterState::InCombat {
             return None;
         }
@@ -168,9 +167,7 @@ impl SessionCache {
 
     /// Finalize the current encounter and add it to history (if it had combat)
     pub fn finalize_current_encounter(&mut self) {
-        let Some(encounter) = self.encounters.back() else {
-            return;
-        };
+        let encounter = &self.current;
         if encounter.lifecycle.state == EncounterState::NotStarted {
             return;
         }
@@ -364,10 +361,8 @@ impl SessionCache {
         // A PvP round keeps the match's running medal count (a round without
         // awards still shows the count carried from earlier rounds)
         let medals = self.pvp_medals;
-        if let Some(enc) = self.encounters.back_mut()
-            && enc.is_pvp()
-            && enc.lifecycle.state != EncounterState::NotStarted
-        {
+        let enc = &mut self.current;
+        if enc.is_pvp() && enc.lifecycle.state != EncounterState::NotStarted {
             enc.pvp.score.medals = enc.pvp.score.medals.max(medals);
         }
 
@@ -377,17 +372,22 @@ impl SessionCache {
         // Collect log_ids of dead NPCs from the outgoing encounter so the next
         // encounter can reject stale registrations for the same NPC instances.
         let dead_npc_ids: HashbrownSet<i64> = self
-            .current_encounter()
-            .map(|enc| {
-                enc.roster
-                    .npcs
-                    .values()
-                    .filter(|npc| npc.is_dead)
-                    .map(|npc| npc.log_id)
-                    .collect()
-            })
-            .unwrap_or_default();
+            .current
+            .roster
+            .npcs
+            .values()
+            .filter(|npc| npc.is_dead)
+            .map(|npc| npc.log_id)
+            .collect();
 
+        let encounter = self.new_encounter(dead_npc_ids);
+        let id = encounter.id;
+        self.previous = Some(std::mem::replace(&mut self.current, encounter));
+        id
+    }
+
+    /// A fresh encounter in the current area, with the next id
+    fn new_encounter(&mut self, dead_npc_ids: HashbrownSet<i64>) -> CombatEncounter {
         let id = self.next_encounter_id;
 
         let mut encounter = if self.player_initialized {
@@ -448,69 +448,53 @@ impl SessionCache {
         );
 
         self.next_encounter_id += 1;
-        self.encounters.push_back(encounter);
-        self.trim_old_encounters();
-        id
-    }
-
-    fn trim_old_encounters(&mut self) {
-        while self.encounters.len() > CACHE_DEFAULT_CAPACITY {
-            self.encounters.pop_front();
-        }
+        encounter
     }
 
     // --- Accessors ---
 
-    pub fn current_encounter(&self) -> Option<&CombatEncounter> {
-        self.encounters.back()
+    pub fn current_encounter(&self) -> &CombatEncounter {
+        &self.current
     }
 
-    pub fn current_encounter_mut(&mut self) -> Option<&mut CombatEncounter> {
-        self.encounters.back_mut()
+    pub fn current_encounter_mut(&mut self) -> &mut CombatEncounter {
+        &mut self.current
     }
 
-    pub fn encounters(&self) -> impl Iterator<Item = &CombatEncounter> {
-        self.encounters.iter()
+    /// The previous encounter, then the current one
+    pub fn encounters(&self) -> impl DoubleEndedIterator<Item = &CombatEncounter> {
+        self.previous.iter().chain(std::iter::once(&self.current))
     }
 
-    pub fn encounters_mut(&mut self) -> impl Iterator<Item = &mut CombatEncounter> {
-        self.encounters.iter_mut()
+    pub fn encounters_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut CombatEncounter> {
+        self.previous.iter_mut().chain(std::iter::once(&mut self.current))
     }
 
     pub fn encounter_by_id(&self, id: u64) -> Option<&CombatEncounter> {
-        self.encounters.iter().find(|e| e.id == id)
+        self.encounters().find(|e| e.id == id)
     }
 
     pub fn last_combat_encounter(&self) -> Option<&CombatEncounter> {
-        self.encounters
-            .iter()
+        self.encounters()
             .rfind(|e| e.lifecycle.state != EncounterState::NotStarted)
     }
 
     pub fn last_combat_encounter_mut(&mut self) -> Option<&mut CombatEncounter> {
-        self.encounters
-            .iter_mut()
+        self.encounters_mut()
             .rfind(|e| e.lifecycle.state != EncounterState::NotStarted)
-    }
-
-    pub fn encounter_count(&self) -> usize {
-        self.encounters.len()
     }
 
     /// Returns true if the current encounter is in the PostCombat grace window state.
     /// Used to skip accumulation/time updates for events during the grace window.
     pub fn is_in_grace_window(&self) -> bool {
-        self.current_encounter()
-            .is_some_and(|enc| matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }))
+        matches!(self.current.lifecycle.state, EncounterState::PostCombat { .. })
     }
 
     // --- Boss Health ---
 
     /// Get current health of all bosses from the current encounter
     pub fn get_boss_health(&self) -> Vec<OverlayHealthEntry> {
-        self.current_encounter()
-            .map(|enc| crate::encounter::roster::boss_health(enc, &self.player_disciplines))
-            .unwrap_or_default()
+        crate::encounter::roster::boss_health(&self.current, &self.player_disciplines)
     }
 
     // --- Boss Encounter Management ---
@@ -663,16 +647,15 @@ impl SessionCache {
         //   can be safely replaced (no active boss fight to disrupt)
         // NOT safe to update when encounter is InCombat/PostCombat with existing
         // definitions (e.g., player died and revived in another area mid-fight)
-        if let Some(enc) = self.current_encounter_mut()
-            && (force || enc.boss_definitions().is_empty() || enc.lifecycle.state == EncounterState::NotStarted)
-        {
+        let enc = &mut self.current;
+        if force || enc.boss_definitions().is_empty() || enc.lifecycle.state == EncounterState::NotStarted {
             enc.ident.load_boss_definitions(definitions);
         }
     }
 
     /// Get the currently active boss encounter definition (if any).
     pub fn active_boss_definition(&self) -> Option<&LoadedBoss> {
-        self.current_encounter()?.active_boss_definition()
+        self.current.active_boss_definition()
     }
 
     // --- IPC Methods ---

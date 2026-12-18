@@ -199,31 +199,27 @@ fn end_combat(
     exit_time: NaiveDateTime,
     reason: EndReason,
 ) -> u64 {
-    let mut encounter_id = 0;
-    let mut success = false;
-    if let Some(enc) = cache.current_encounter_mut() {
-        encounter_id = enc.id;
-        match reason {
-            EndReason::ReviveTimeout => enc.roster.all_players_dead = true,
-            // Leaving mid-fight is a wipe unless the victory trigger already fired
-            EndReason::ZoneOut if !enc.lifecycle.victory_triggered => enc.roster.all_players_dead = true,
-            EndReason::Reset => enc.lifecycle.ended_by_reset = true,
-            EndReason::PulledDuringTrash => identification::demote_to_trash(enc),
-            _ => {}
-        }
-        if !matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
-            exit_combat(enc, exit_time);
-        }
-        success = match reason {
-            EndReason::Exit | EndReason::Timeout | EndReason::ZoneOut => determine_success(enc),
-            EndReason::ReviveTimeout | EndReason::Repull | EndReason::Reset | EndReason::PulledDuringTrash => false,
-            EndReason::Pvp { success } => success,
-        };
+    let enc = cache.current_encounter_mut();
+    match reason {
+        EndReason::ReviveTimeout => enc.roster.all_players_dead = true,
+        // Leaving mid-fight is a wipe unless the victory trigger already fired
+        EndReason::ZoneOut if !enc.lifecycle.victory_triggered => enc.roster.all_players_dead = true,
+        EndReason::Reset => enc.lifecycle.ended_by_reset = true,
+        EndReason::PulledDuringTrash => identification::demote_to_trash(enc),
+        _ => {}
     }
+    if !matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
+        exit_combat(enc, exit_time);
+    }
+    let success = match reason {
+        EndReason::Exit | EndReason::Timeout | EndReason::ZoneOut => determine_success(enc),
+        EndReason::ReviveTimeout | EndReason::Repull | EndReason::Reset | EndReason::PulledDuringTrash => false,
+        EndReason::Pvp { success } => success,
+    };
 
     signals.push(GameSignal::CombatEnded {
         timestamp: exit_time,
-        encounter_id,
+        encounter_id: enc.id,
         success,
     });
     cache.push_new_encounter()
