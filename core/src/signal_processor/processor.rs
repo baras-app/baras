@@ -1,6 +1,6 @@
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
-use crate::dsl::BossEncounterDefinitionExt;
+use crate::encounter::identification;
 use crate::encounter::mechanics::{self, counter, phase};
 use crate::encounter::{EncounterState, PlayerGear, challenges, pvp, revives, roster, shielding};
 use crate::game_data::{
@@ -95,7 +95,7 @@ impl EventProcessor {
         self.handle_npc_first_seen(&event, cache, &mut signals);
 
         // 1e. Boss encounter detection
-        self.handle_boss_detection(&event, cache, &mut signals);
+        identification::detect_boss(&event, cache, &mut signals);
 
         // 1f. Boss HP tracking and phase transitions
         self.handle_boss_hp_and_phases(&event, cache, &mut signals);
@@ -664,10 +664,11 @@ impl EventProcessor {
                 let difficulty = crate::game_data::Difficulty::from_difficulty_id(event.effect.difficulty_id);
                 let difficulty_id = Some(event.effect.difficulty_id);
                 let difficulty_name = Some(resolve(event.effect.difficulty_name).to_string());
-                enc.set_difficulty_info(difficulty, difficulty_id, difficulty_name);
+                enc.ident
+                    .set_difficulty_info(difficulty, difficulty_id, difficulty_name);
             } else {
                 // No difficulty = open world, clear any stale instance difficulty
-                enc.set_difficulty_info(None, None, None);
+                enc.ident.set_difficulty_info(None, None, None);
             }
             let area_id = if event.effect.effect_id != 0 {
                 Some(event.effect.effect_id)
@@ -676,7 +677,7 @@ impl EventProcessor {
             };
             let area_name = Some(resolve(event.effect.effect_name).to_string());
             let area_entered_line = Some(event.line_number);
-            enc.set_area(area_id, area_name, area_entered_line);
+            enc.ident.set_area(area_id, area_name, area_entered_line);
 
             // Evict stale players that leaked in via TargetSet/TargetCleared
             // between encounters — they'll be re-discovered once combat starts.
@@ -721,182 +722,6 @@ impl EventProcessor {
         if let Some(run_started) = cache.take_instance_reset() {
             out.push(GameSignal::InstanceReset {
                 run_started,
-                timestamp: event.timestamp,
-            });
-        }
-    }
-
-    /// Detect boss encounters via entity class ID or an optional encounter_trigger.
-    /// Entity-based detection runs first; trigger-based detection is a fallback.
-    fn handle_boss_detection(&self, event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
-        // Gather state from immutable borrow first
-        let entities_to_check = [&event.source_entity, &event.target_entity];
-        // Only NPCs registered in the encounter (engaged in combat) count
-        let registered = {
-            let Some(enc) = cache.current_encounter() else {
-                return;
-            };
-            if enc.active_boss_idx().is_some()
-                || enc.state != EncounterState::InCombat
-                || enc.boss_definitions().is_empty()
-            {
-                return;
-            }
-            entities_to_check.map(|e| enc.roster.npcs.contains_key(&e.log_id))
-        };
-
-        // ─── Entity-based detection ───────────────────────────────────────────
-        for (entity, is_registered) in entities_to_check.into_iter().zip(registered) {
-            if entity.entity_type != EntityType::Npc || entity.class_id == 0 || !is_registered {
-                continue;
-            }
-            if let Some(idx) = cache.detect_boss_encounter(entity.class_id) {
-                self.do_activate_boss(idx, entity.log_id, entity.class_id, cache, out, event);
-                return;
-            }
-        }
-
-        // ─── Trigger-based detection ──────────────────────────────────────────
-        // Uses encounter_trigger (effect_applied / effect_removed / ability_cast / damage_taken / threat_modified).
-        // If the definition also has encounter_trigger_fallback_secs, the match is deferred:
-        // the index is marked pending and activation waits for the timeout window to pass
-        // without a more-specific trigger firing. This lets two definitions share the same
-        // event type and distinguish by the presence/absence of a specific value.
-        let (immediate_idx, pending_idx) = {
-            let Some(enc) = cache.current_encounter() else {
-                return;
-            };
-            let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-            let defs = enc.boss_definitions_arc();
-            let empty_boss_ids = std::collections::HashSet::new();
-            let mut immediate = None;
-            let mut pending = None;
-            for (idx, def) in defs.iter().enumerate() {
-                let Some(trigger) = def.encounter_trigger.as_ref() else {
-                    continue;
-                };
-                if !def.enabled {
-                    continue;
-                }
-                let filter_ctx = super::trigger_eval::FilterContext {
-                    entities: &def.entities,
-                    local_player_id,
-                    current_target_id: None,
-                    boss_entity_ids: &empty_boss_ids,
-                    entity_positions: enc.roster.entity_positions(),
-                    pvp_factions: enc.pvp_faction_share(),
-                };
-                if super::trigger_eval::check_event_trigger(trigger, event, Some(&filter_ctx)) {
-                    if def.encounter_trigger_fallback_secs.is_some() {
-                        pending = Some(idx);
-                    } else {
-                        immediate = Some(idx);
-                        break;
-                    }
-                }
-            }
-            (immediate, pending)
-        };
-
-        if let Some(idx) = pending_idx
-            && let Some(enc) = cache.current_encounter_mut()
-        {
-            enc.boss_encounter_triggers_pending.insert(idx);
-        }
-
-        if let Some(idx) = immediate_idx
-            && cache.activate_boss_by_idx(idx)
-        {
-            let (entity_id, npc_id) = (event.source_entity.log_id, event.source_entity.class_id);
-            self.do_activate_boss(idx, entity_id, npc_id, cache, out, event);
-            return;
-        }
-
-        // ─── Fallback timeout detection ───────────────────────────────────────
-        // Fires after N seconds only if the definition's encounter_trigger was seen
-        // (marked pending above) but no higher-priority trigger claimed the encounter.
-        let fallback_idx = {
-            let Some(enc) = cache.current_encounter() else {
-                return;
-            };
-            if enc.boss_encounter_triggers_pending.is_empty() {
-                return;
-            }
-            let combat_secs = enc.compute_combat_time_secs(event.timestamp).unwrap_or(0.0);
-            let defs = enc.boss_definitions_arc();
-            defs.iter().enumerate().find_map(|(idx, def)| {
-                let threshold = def.encounter_trigger_fallback_secs?;
-                if def.enabled && combat_secs >= threshold && enc.boss_encounter_triggers_pending.contains(&idx) {
-                    Some(idx)
-                } else {
-                    None
-                }
-            })
-        };
-
-        if let Some(idx) = fallback_idx
-            && cache.activate_boss_by_idx(idx)
-        {
-            let (entity_id, npc_id) = (event.source_entity.log_id, event.source_entity.class_id);
-            self.do_activate_boss(idx, entity_id, npc_id, cache, out, event);
-        }
-    }
-
-    /// Shared activation logic for both entity-based and trigger-based detection.
-    /// Assumes the active boss index has already been set on the encounter.
-    fn do_activate_boss(
-        &self,
-        idx: usize,
-        entity_id: i64,
-        npc_id: i64,
-        cache: &mut SessionCache,
-        out: &mut Vec<GameSignal>,
-        event: &CombatEvent,
-    ) {
-        let Some(enc) = cache.current_encounter_mut() else {
-            tracing::error!("BUG: encounter missing in do_activate_boss");
-            return;
-        };
-        let def = &enc.boss_definitions()[idx];
-        let challenges = def.challenges.clone();
-        let counters = def.counters.clone();
-        let entities = def.entities.clone();
-        let npc_ids: Vec<i64> = def.boss_npc_ids().collect();
-        let def_id = def.id.clone();
-        let boss_name = def.name.clone();
-        let initial_phase = def.initial_phase(enc.difficulty).cloned();
-
-        enc.boss_encounter_triggers_pending.clear();
-        let current_difficulty = enc.difficulty.as_ref();
-        enc.challenges.start(
-            challenges,
-            entities,
-            npc_ids.clone(),
-            event.timestamp,
-            current_difficulty,
-        );
-        if let Some(ref initial) = initial_phase {
-            enc.challenges.set_phase(&initial.id, event.timestamp);
-        }
-
-        out.push(GameSignal::BossEncounterDetected {
-            definition_id: def_id.clone(),
-            boss_name,
-            definition_idx: idx,
-            entity_id,
-            npc_id,
-            boss_npc_class_ids: npc_ids,
-            timestamp: event.timestamp,
-        });
-
-        if let Some(ref initial) = initial_phase {
-            mechanics::set_phase(enc, &initial.id, event.timestamp);
-            enc.mechanics
-                .reset_counters_to_initial(&initial.resets_counters, &counters);
-            out.push(GameSignal::PhaseChanged {
-                boss_id: def_id,
-                old_phase: None,
-                new_phase: initial.id.clone(),
                 timestamp: event.timestamp,
             });
         }

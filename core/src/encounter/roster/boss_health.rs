@@ -95,14 +95,14 @@ pub fn boss_health(enc: &CombatEncounter, disciplines: &HashMap<i64, PlayerInfo>
                         .filter(|m| {
                             // Difficulty tier filter (empty = all)
                             (m.difficulties.is_empty()
-                                || enc.difficulty.as_ref().is_none_or(|d| {
+                                || enc.ident.difficulty.as_ref().is_none_or(|d| {
                                     m.difficulties
                                         .iter()
                                         .any(|key| d.matches_config_key(key))
                                 }))
                             // Group size filter (None = all sizes)
                             && m.group_size.is_none_or(|req_size| {
-                                enc.difficulty.is_none_or(|d| d.group_size() == req_size)
+                                enc.ident.difficulty.is_none_or(|d| d.group_size() == req_size)
                             })
                             // Encounter state conditions (empty = always shown)
                             && mechanics::evaluate_conditions(enc, &m.conditions)

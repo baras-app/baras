@@ -84,7 +84,7 @@ pub fn check_hp_phase_transitions(
         let def = &enc.boss_definitions()[def_idx];
         let mut found = None;
         for phase in &def.phases {
-            if !phase.is_active_for(enc.difficulty) {
+            if !phase.is_active_for(enc.ident.difficulty) {
                 continue;
             }
             if enc.mechanics.current_phase.as_ref() == Some(&phase.id) {
@@ -409,7 +409,7 @@ pub fn check_timer_phase_transitions(
 
         let mut found = None;
         for phase in &def.phases {
-            if !phase.is_active_for(enc.difficulty) {
+            if !phase.is_active_for(enc.ident.difficulty) {
                 continue;
             }
             if enc.mechanics.current_phase.as_ref() == Some(&phase.id) {
@@ -602,13 +602,13 @@ pub fn refresh_eval_caches(enc: &mut CombatEncounter) {
     enc.roster.refresh_boss_ids();
 
     // Phase eval mask: depends only on the active boss + difficulty.
-    let sig = (enc.active_boss_idx, enc.difficulty);
+    let sig = (enc.ident.active_boss_idx, enc.ident.difficulty);
     if sig != enc.mechanics.phase_eval_mask_sig {
-        let mask: Vec<bool> = match enc.active_boss_idx {
-            Some(idx) => enc.boss_definitions[idx]
+        let mask: Vec<bool> = match enc.ident.active_boss_idx {
+            Some(idx) => enc.ident.boss_definitions[idx]
                 .phases
                 .iter()
-                .map(|phase| phase.is_active_for(enc.difficulty))
+                .map(|phase| phase.is_active_for(enc.ident.difficulty))
                 .collect(),
             None => Vec::new(),
         };

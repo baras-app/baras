@@ -1087,7 +1087,8 @@ fn test_non_raid_frame_effect_does_not_register_target() {
 /// Warzone encounter (The Pit) with an empty faction map
 fn warzone_encounter() -> crate::encounter::CombatEncounter {
     let mut enc = crate::encounter::CombatEncounter::new(1);
-    enc.set_area(Some(137438988866), Some("The Pit".to_string()), None);
+    enc.ident
+        .set_area(Some(137438988866), Some("The Pit".to_string()), None);
     enc
 }
 

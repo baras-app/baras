@@ -1255,7 +1255,7 @@ impl ServiceHandle {
             if let Some(cache) = session.session_cache.as_ref() {
                 is_pvp = cache
                     .last_combat_encounter()
-                    .and_then(|e| e.area_id)
+                    .and_then(|e| e.ident.area_id)
                     .is_some_and(baras_core::game_data::is_pvp_area);
                 for p in cache.player_disciplines.values() {
                     if let Some(disc) = Discipline::from_guid(p.discipline_id) {
@@ -1701,7 +1701,7 @@ impl ServiceHandle {
             if let Some(cache) = session.session_cache.as_ref() {
                 is_pvp = cache
                     .last_combat_encounter()
-                    .and_then(|e| e.area_id)
+                    .and_then(|e| e.ident.area_id)
                     .is_some_and(baras_core::game_data::is_pvp_area);
             }
             let writer = session.encounter_writer().ok_or("No live encounter buffer")?;

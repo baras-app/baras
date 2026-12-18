@@ -418,6 +418,7 @@ pub fn determine_success(encounter: &CombatEncounter) -> bool {
                 true
             } else {
                 encounter
+                    .ident
                     .difficulty
                     .as_ref()
                     .map(|d| {
@@ -487,14 +488,18 @@ pub fn create_encounter_summary(
 
     // Use encounter's stored area/difficulty info (falls back to cache if not set)
     // This ensures we use the area where the fight took place, not where player ended up
-    let area_id_for_classification = encounter.area_id.unwrap_or(area.area_id);
-    let difficulty_id_for_classification = encounter.difficulty_id.unwrap_or(area.difficulty_id);
-    let encounter_area_name = encounter.area_name.clone().unwrap_or_else(|| area.area_name.clone());
+    let area_id_for_classification = encounter.ident.area_id.unwrap_or(area.area_id);
+    let difficulty_id_for_classification = encounter.ident.difficulty_id.unwrap_or(area.difficulty_id);
+    let encounter_area_name = encounter
+        .ident
+        .area_name
+        .clone()
+        .unwrap_or_else(|| area.area_name.clone());
 
     // Line of the AreaEntered this encounter belongs to (Parsely uploads and
     // PvP match disambiguation). Prefer the encounter's own line so we get the
     // right one even if the player exited to a different area.
-    let area_entered_line = encounter.area_entered_line.or(area.entered_at_line);
+    let area_entered_line = encounter.ident.area_entered_line.or(area.entered_at_line);
 
     // Check if this is a new phase (area change, or a new instance of the area)
     // Compare encounter's area_name with the last summary's area_name
@@ -607,7 +612,7 @@ pub fn create_encounter_summary(
     incoming_damage.sort_by_key(|x| std::cmp::Reverse(x.total));
 
     // Use encounter's stored difficulty (falls back to cache if not set)
-    let difficulty = encounter.difficulty_name.clone().or_else(|| {
+    let difficulty = encounter.ident.difficulty_name.clone().or_else(|| {
         if area.difficulty_name.is_empty() {
             None
         } else {

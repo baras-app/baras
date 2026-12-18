@@ -43,8 +43,11 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
 
         // Classify the encounter to get phase type and boss info
         // Use encounter's stored area/difficulty info (falls back to cache if not set)
-        let area_id_for_classification = encounter.area_id.unwrap_or(cache.current_area.area_id);
-        let difficulty_id_for_classification = encounter.difficulty_id.unwrap_or(cache.current_area.difficulty_id);
+        let area_id_for_classification = encounter.ident.area_id.unwrap_or(cache.current_area.area_id);
+        let difficulty_id_for_classification = encounter
+            .ident
+            .difficulty_id
+            .unwrap_or(cache.current_area.difficulty_id);
         let (encounter_type, boss_info) =
             classify_encounter(encounter, area_id_for_classification, difficulty_id_for_classification);
 
@@ -88,7 +91,11 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                     trash_count
                 )),
                 PhaseType::OpenWorld => Some(open_world_name(
-                    encounter.area_name.as_deref().unwrap_or(&cache.current_area.area_name),
+                    encounter
+                        .ident
+                        .area_name
+                        .as_deref()
+                        .unwrap_or(&cache.current_area.area_name),
                     trash_count,
                 )),
             }
@@ -360,7 +367,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                     &encounter.pvp.score,
                     medals,
                     area_id_for_classification,
-                    encounter.area_name.as_deref().unwrap_or_default(),
+                    encounter.ident.area_name.as_deref().unwrap_or_default(),
                 )
             })
             .flatten();
