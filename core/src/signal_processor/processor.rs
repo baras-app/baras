@@ -216,7 +216,7 @@ impl EventProcessor {
         if was_accumulated && !cache.shields.credits().is_empty() {
             let credits = cache.shields.credits().to_vec();
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.credit_shielding(&credits);
+                enc.metrics.credit_shielding(&credits);
             }
         }
 

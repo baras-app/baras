@@ -106,8 +106,11 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
         let difficulty = short_difficulty(difficulty_id_for_classification, &cache.current_area.difficulty_name);
 
         // Calculate metrics for all players (use session-level discipline registry)
-        let entity_metrics =
-            encounter.calculate_entity_metrics(&cache.player_disciplines, session.interpolated_game_time())?;
+        let entity_metrics = baras_core::encounter::metrics::calculate_entity_metrics(
+            encounter,
+            &cache.player_disciplines,
+            session.interpolated_game_time(),
+        )?;
         let is_pvp = encounter.is_pvp();
         let metrics: Vec<PlayerMetrics> = entity_metrics
             .into_iter()
@@ -199,6 +202,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
             .or(session.last_event_time)
             .map(|now| {
                 encounter
+                    .metrics
                     .incoming_damage
                     .snapshot(now)
                     .into_iter()
