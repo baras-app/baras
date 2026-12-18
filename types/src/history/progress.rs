@@ -15,6 +15,10 @@ pub enum PullEnd {
     Reset,
     /// Log ended (file truncated or still being written) before combat exit
     LogEnd,
+    /// Combat was left or went quiet with the boss alive and the raid not all dead
+    LeftCombat,
+    /// PvP: the arena round was lost
+    Loss,
     #[default]
     Unknown,
 }

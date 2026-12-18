@@ -70,6 +70,14 @@ pub(super) fn result_badge(row: &PullRow, eu: bool) -> (String, &'static str) {
             };
             (label, "pull-result wipe")
         }
+        PullEnd::LeftCombat => {
+            let label = match row.boss_hp_pct {
+                Some(pct) => format!("Left Combat · {} %", formatting::format_decimal(pct, 1, eu)),
+                None => "Left Combat".into(),
+            };
+            (label, "pull-result reset")
+        }
+        PullEnd::Loss => ("Loss".into(), "pull-result wipe"),
         PullEnd::Reset => ("Reset".into(), "pull-result reset"),
         PullEnd::LogEnd => ("Cut off".into(), "pull-result reset"),
     }
