@@ -25,7 +25,7 @@ use super::PlayerGear;
 use super::challenge::ChallengeTracker;
 use super::entity_info::{NpcInfo, PlayerInfo};
 use super::metrics::MetricAccumulator;
-use super::pvp_faction::{PvpFaction, PvpFactionTracker, PvpOutcome};
+use super::pvp::PvpState;
 use super::{EncounterState, OverlayHealthEntry};
 
 /// A pulled boss shows up within moments of EnterCombat; later means combat began on trash
@@ -136,16 +136,8 @@ pub struct CombatEncounter {
     /// actions once a later local-player damage event moves the end past them.
     grace_actions: Vec<i64>,
 
-    // ─── PvP Faction Tracking ───────────────────────────────────────────────
-    /// Friend/enemy inference for PvP matches (unused in PvE)
-    pub pvp_factions: PvpFactionTracker,
-    /// Arena round outcome, set at the death that wipes a full team
-    /// (None = undetermined: round in progress or ended without a team wipe)
-    pub arena_outcome: Option<PvpOutcome>,
-    /// This arena round ended the match ("Rebirth" fired): best-of-3 grouping
-    pub pvp_match_end: bool,
-    /// Local player's scoreboard counters (kills, deaths, medals)
-    pub pvp_score: super::PvpScore,
+    // ─── PvP ────────────────────────────────────────────────────────────────
+    pub pvp: PvpState,
 
     // ─── Boss Shield State ────────────────────────────────────────────────
     /// Active boss shield state: (npc_log_id, entity_name, shield_def_index) → (remaining, effective_total)
@@ -253,10 +245,7 @@ impl CombatEncounter {
             last_exit_combat_time: None,
             grace_damage_end: None,
             grace_actions: Vec::new(),
-            pvp_factions: PvpFactionTracker::default(),
-            arena_outcome: None,
-            pvp_match_end: false,
-            pvp_score: super::PvpScore::default(),
+            pvp: PvpState::default(),
 
             // Boss shields
             boss_shields: HashMap::new(),
@@ -1062,12 +1051,12 @@ impl CombatEncounter {
     /// Faction map for entity-filter matching: Some in PvP encounters,
     /// None in PvE (where friendly-player filters fall back to any player).
     pub fn pvp_faction_context(&self) -> Option<&super::PvpFactionMap> {
-        self.is_pvp().then(|| self.pvp_factions.map())
+        self.is_pvp().then(|| self.pvp.factions.map())
     }
 
     /// Arc-shared faction map for FilterContext (held across cache borrows).
     pub fn pvp_faction_share(&self) -> Option<Arc<super::PvpFactionMap>> {
-        self.is_pvp().then(|| self.pvp_factions.share())
+        self.is_pvp().then(|| self.pvp.factions.share())
     }
 
     /// Get the effective end time of the encounter.
@@ -1285,46 +1274,6 @@ impl CombatEncounter {
     pub fn wipe_revokes_victory(&self) -> bool {
         self.active_boss_idx()
             .is_some_and(|idx| self.boss_definitions()[idx].wipe_revokes_victory)
-    }
-
-    /// Decide an arena round from faction deaths: a fully dead team ends the
-    /// round (there are no battle rezzes in PvP), so the result is final the
-    /// moment it's observed — the round-end Revived burst can't undo it.
-    /// Called on player deaths.
-    pub fn check_arena_round_outcome(&mut self, local_player_id: i64) {
-        if self.arena_outcome.is_some()
-            || self.state != EncounterState::InCombat
-            || self.pvp_kind() != Some(PvpAreaKind::Arena)
-        {
-            return;
-        }
-
-        let (mut friendly_total, mut friendly_dead) = (0u32, 0u32);
-        let (mut enemy_total, mut enemy_dead) = (0u32, 0u32);
-        for (id, player) in &self.players {
-            // Only players seen during this round's combat
-            let in_combat = self
-                .enter_combat_time
-                .is_none_or(|start| player.last_seen_at.is_some_and(|seen| seen >= start));
-            if !in_combat {
-                continue;
-            }
-            let (total, dead) = match self.pvp_factions.faction_of(*id, local_player_id) {
-                Some(PvpFaction::Friendly) => (&mut friendly_total, &mut friendly_dead),
-                Some(PvpFaction::Enemy) => (&mut enemy_total, &mut enemy_dead),
-                None => continue,
-            };
-            *total += 1;
-            if player.is_dead {
-                *dead += 1;
-            }
-        }
-
-        if friendly_total > 0 && friendly_dead == friendly_total {
-            self.arena_outcome = Some(PvpOutcome::Loss);
-        } else if enemy_total > 0 && enemy_dead == enemy_total {
-            self.arena_outcome = Some(PvpOutcome::Win);
-        }
     }
 
     /// Check if this encounter is likely a wipe.

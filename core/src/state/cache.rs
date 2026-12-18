@@ -370,7 +370,7 @@ impl SessionCache {
             && enc.is_pvp()
             && enc.state != EncounterState::NotStarted
         {
-            enc.pvp_score.medals = enc.pvp_score.medals.max(medals);
+            enc.pvp.score.medals = enc.pvp.score.medals.max(medals);
         }
 
         // Finalize the current encounter before creating a new one

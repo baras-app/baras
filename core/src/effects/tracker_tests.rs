@@ -1137,7 +1137,8 @@ fn test_pvp_other_source_registers_only_classified_teammates() {
 
     // Once the SOURCE is classified as a teammate (they heal the local player),
     // their next recast proves the target is friendly too and registers them.
-    enc.pvp_factions
+    enc.pvp
+        .factions
         .observe_pair(other_healer_id, local_player_id, false, local_player_id);
     tracker.handle_signal(
         &ability_activated_signal_with_source(

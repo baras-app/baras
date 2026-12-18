@@ -23,8 +23,8 @@ impl EffectTracker {
             return true;
         };
         let local = local_player_id.unwrap_or(0);
-        enc.pvp_factions.faction_of(source_id, local) == Some(PvpFaction::Friendly)
-            || enc.pvp_factions.faction_of(target_id, local) == Some(PvpFaction::Friendly)
+        enc.pvp.factions.faction_of(source_id, local) == Some(PvpFaction::Friendly)
+            || enc.pvp.factions.faction_of(target_id, local) == Some(PvpFaction::Friendly)
     }
 
     /// Check a source/target discipline filter against an entity.

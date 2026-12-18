@@ -2,7 +2,7 @@ use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
 use crate::dsl::triggers::EntitySelectorExt;
 use crate::dsl::{BossEncounterDefinitionExt, ShieldDefinitionExt};
-use crate::encounter::{EncounterState, PlayerGear};
+use crate::encounter::{EncounterState, PlayerGear, pvp};
 use crate::game_data::{
     BATTLE_REZ_ABILITY_IDS, Difficulty, Discipline, SCRIPTED_REVIVE_EFFECT_IDS, correct_apply_charges, defense_type,
     effect_id, effect_type_id, narrow_disciplines, resolved_discipline,
@@ -81,7 +81,7 @@ impl EventProcessor {
         self.handle_zero_hp_deaths(&event, cache, &mut signals);
 
         // 1c. Area transitions
-        track_pvp_medals(&event, cache);
+        pvp::track_pvp_medals(&event, cache);
         self.handle_area_transition(&event, cache, &mut signals);
 
         // Detect missing area: if no AreaEntered has been seen after the first event,
@@ -473,8 +473,8 @@ impl EventProcessor {
                     event.source_entity.log_id,
                 );
                 enc.check_all_players_dead();
-                enc.check_arena_round_outcome(local_player_id);
-                record_pvp_death(enc, event, local_player_id);
+                pvp::check_arena_round_outcome(enc, local_player_id);
+                pvp::record_pvp_death(enc, event, local_player_id);
             }
 
             // Only emit signal if not already dead (prevents duplicate signals)
@@ -633,7 +633,7 @@ impl EventProcessor {
 
                     enc.set_entity_death(entity.log_id, &entity.entity_type, event.timestamp, 0);
                     enc.check_all_players_dead();
-                    enc.check_arena_round_outcome(local_player_id);
+                    pvp::check_arena_round_outcome(enc, local_player_id);
 
                     out.push(GameSignal::EntityDeath {
                         entity_id: entity.log_id,
@@ -1848,49 +1848,6 @@ fn shield_signal_matches(
         | Trigger::ResourceSpent { .. }
         | Trigger::HealingDealt { .. }
         | Trigger::KillingBlow => false,
-    }
-}
-
-/// Scoreboard kills/deaths for the local player. Counted on the real Death line
-/// (one per death in PvP logs), not behind `already_dead`: the 0-HP synthetic
-/// death usually marks the target dead on the killing hit, before this line.
-fn record_pvp_death(enc: &mut crate::encounter::CombatEncounter, event: &CombatEvent, local_id: i64) {
-    if !enc.is_pvp() || enc.state != EncounterState::InCombat || event.target_entity.entity_type != EntityType::Player {
-        return;
-    }
-    let target_id = event.target_entity.log_id;
-    if target_id == local_id {
-        enc.pvp_score.record_local_death();
-    } else if enc.pvp_factions.faction_of(target_id, local_id) == Some(crate::encounter::PvpFaction::Enemy) {
-        enc.pvp_score
-            .record_enemy_death(target_id, event.source_entity.log_id, local_id, event.timestamp);
-    }
-}
-
-/// Medal count is a running value the game reports, not a sum, so it's read in
-/// every encounter state (awards can land right at round/match end). Runs
-/// before `handle_area_transition` so `current_area` is still the old area.
-fn track_pvp_medals(event: &CombatEvent, cache: &mut SessionCache) {
-    if event.effect.type_id == effect_type_id::AREAENTERED {
-        // A new match; re-entering the same area (Voidstar round swap) continues it
-        if crate::game_data::is_pvp_area(event.effect.effect_id) && event.effect.effect_id != cache.current_area.area_id
-        {
-            cache.pvp_medals = 0;
-        }
-    } else if event.effect.effect_id == crate::game_data::MEDALS_EFFECT_ID
-        && event.target_entity.log_id == cache.player.id
-        && (event.effect.type_id == effect_type_id::APPLYEFFECT
-            || event.effect.type_id == effect_type_id::MODIFYCHARGES)
-    {
-        let medals = event.details.charges.max(0) as u32;
-        cache.pvp_medals = medals;
-        // Also on the fight itself, so it survives an area change before it ends
-        if let Some(enc) = cache.current_encounter_mut()
-            && enc.is_pvp()
-            && enc.state == EncounterState::InCombat
-        {
-            enc.pvp_score.medals = medals;
-        }
     }
 }
 
