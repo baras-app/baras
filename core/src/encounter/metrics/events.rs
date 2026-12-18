@@ -2,7 +2,10 @@ use crate::combat_log::CombatEvent;
 use crate::encounter::CombatEncounter;
 use crate::game_data::{defense_type, effect_id};
 
+/// Feed one event of this encounter into its metrics and its log line range
 pub fn accumulate_data(enc: &mut CombatEncounter, event: &CombatEvent, local_player_id: i64) {
+    enc.metrics.track_event_line(event.line_number);
+
     // Only accumulate metrics once combat has started. Pre-combat events
     // (before EnterCombat sets enter_combat_time) are intentionally dropped
     // so that healing, threat, taunts, etc. don't inflate encounter totals.
