@@ -399,7 +399,6 @@ fn handle_in_combat(
                 exit_time
             );
 
-            cache.last_combat_exit_time = None;
             end_combat(cache, &mut signals, exit_time, EndReason::Exit);
         } else {
             // Start grace window - don't emit CombatEnded yet
