@@ -140,25 +140,6 @@ impl SessionCache {
 
     // --- Encounter Management ---
 
-    /// Force-end an encounter still InCombat once no more events can arrive
-    /// (a log that stops mid-fight: client quit, crash). Ends it at
-    /// `exit_time`, summarizes it into history and starts a fresh one.
-    /// Returns `(encounter_id, success)` of the closed encounter.
-    pub fn close_open_encounter(&mut self, exit_time: NaiveDateTime) -> Option<(u64, bool)> {
-        let enc = &mut self.current;
-        if enc.lifecycle.state != EncounterState::InCombat {
-            return None;
-        }
-        let encounter_id = enc.id;
-        enc.lifecycle.exit_combat_time = Some(exit_time);
-        enc.lifecycle.state = EncounterState::PostCombat { exit_time };
-        let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
-        enc.challenges.finalize(exit_time, duration);
-        let success = crate::encounter::lifecycle::determine_success(enc);
-        self.push_new_encounter();
-        Some((encounter_id, success))
-    }
-
     /// Finalize the current encounter and add it to history (if it had combat)
     pub fn finalize_current_encounter(&mut self) {
         let encounter = &self.current;
