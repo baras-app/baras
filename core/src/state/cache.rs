@@ -68,11 +68,6 @@ pub struct SessionCache {
     /// outgoing encounter's summary snapshots disciplines before they're wiped.
     pub inferred_discipline_eviction_pending: bool,
 
-    // Combat exit grace window tracking
-    /// Timestamp of last combat exit - used to detect fake combat splits
-    /// (e.g., loot chest "enemies" or Kephess SM walker phase)
-    pub last_combat_exit_time: Option<NaiveDateTime>,
-
     // Log file corruption detection
     /// True if a different character's events were detected in this log file
     /// (e.g., hibernation caused a second login to append to the same file)
@@ -133,7 +128,6 @@ impl SessionCache {
             instance_reset: false,
             player_disciplines: HashMap::new(),
             inferred_discipline_eviction_pending: false,
-            last_combat_exit_time: None,
             character_mismatch: false,
             missing_area: false,
             pvp_medals: 0,

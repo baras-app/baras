@@ -10,7 +10,9 @@ use crate::state::SessionCache;
 
 use crate::signal_processor::GameSignal;
 
-use super::{EncounterState, EndReason, due_timeout, end_combat, exit_combat, pvp, start_combat, within_grace_window};
+use super::{
+    EncounterState, EndReason, due_timeout, end_combat, open_grace_window, pvp, start_combat, within_grace_window,
+};
 
 /// Advance the combat state machine and emit CombatStarted/CombatEnded signals.
 /// Returns (signals, was_accumulated) where was_accumulated indicates whether
@@ -31,7 +33,7 @@ pub fn advance_combat_state(event: &CombatEvent, cache: &mut SessionCache) -> (V
                 None => handle_in_combat(event, cache, effect_id, effect_type_id, timestamp),
             }
         }
-        EncounterState::PostCombat { .. } => handle_post_combat(event, cache, effect_id, timestamp),
+        EncounterState::PostCombat { exit_time } => handle_post_combat(event, cache, effect_id, exit_time),
     }
 }
 
@@ -331,11 +333,11 @@ fn handle_in_combat(
         || local_player_ooc_revived
         || conversation_after_victory
     {
-        if within_grace_window(cache, timestamp) {
+        if within_grace_window(enc, timestamp)
+            && let Some(exit_time) = enc.lifecycle.grace_exit
+        {
             // Within a grace window from a previous exit — this is the "real" exit
             // after a fake enter (holocron case)
-            let exit_time = cache.last_combat_exit_time.unwrap();
-
             tracing::info!(
                 "[COMBAT-STATE] Ending encounter {} at {} (within grace window)",
                 enc.id,
@@ -350,8 +352,7 @@ fn handle_in_combat(
                 timestamp,
                 enc.id
             );
-            cache.last_combat_exit_time = Some(timestamp);
-            exit_combat(cache.current_encounter_mut(), timestamp);
+            open_grace_window(cache.current_encounter_mut(), timestamp);
             // Note: Don't emit CombatEnded or push_new_encounter yet
         }
     } else {
@@ -398,15 +399,16 @@ fn handle_post_combat(
     event: &CombatEvent,
     cache: &mut SessionCache,
     effect_id: i64,
-    timestamp: NaiveDateTime,
+    exit_time: NaiveDateTime,
 ) -> (Vec<GameSignal>, bool) {
     let mut signals = Vec::new();
     let mut was_accumulated = false;
     let local_player_id = cache.player.id;
+    let timestamp = event.timestamp;
 
     // During grace window, only respond to ENTERCOMBAT (to restore combat)
     // All other events are buffered/ignored until grace expires
-    let in_grace_window = within_grace_window(cache, timestamp);
+    let in_grace_window = within_grace_window(cache.current_encounter(), timestamp);
 
     if effect_id == effect_id::ENTERCOMBAT {
         if in_grace_window {
@@ -416,12 +418,12 @@ fn handle_post_combat(
             enc.lifecycle.exit_combat_time = None;
             // Track line number - grace period events are part of this encounter
             enc.metrics.track_event_line(event.line_number);
-            // Keep last_combat_exit_time set - we'll use it if another exit comes quickly
+            // grace_exit stays set - we'll use it if another exit comes quickly
             // Don't emit any signals - combat "continues"
             // Note: was_accumulated remains false - grace window events not accumulated
         } else {
             // Outside grace window - finalize previous encounter and start new
-            let new_encounter_id = finalize_pending_combat_exit(cache, &mut signals);
+            let new_encounter_id = end_combat(cache, &mut signals, exit_time, EndReason::Exit);
             start_combat(cache.current_encounter_mut(), event, local_player_id);
             was_accumulated = true;
 
@@ -438,24 +440,15 @@ fn handle_post_combat(
         was_accumulated = true;
     } else if effect_id == effect_id::DAMAGE {
         // Discard post-combat damage - start fresh encounter
-        finalize_pending_combat_exit(cache, &mut signals);
+        end_combat(cache, &mut signals, exit_time, EndReason::Exit);
         // was_accumulated remains false - damage discarded
     } else {
         // Non-damage event - goes to next encounter
-        finalize_pending_combat_exit(cache, &mut signals);
+        end_combat(cache, &mut signals, exit_time, EndReason::Exit);
         let enc = cache.current_encounter_mut();
         metrics::accumulate_data(enc, event, local_player_id);
         was_accumulated = true;
     }
 
     (signals, was_accumulated)
-}
-
-/// The grace window ran out: end the pull at its pending exit time and make
-/// a fresh encounter current. Returns the new encounter's id.
-fn finalize_pending_combat_exit(cache: &mut SessionCache, signals: &mut Vec<GameSignal>) -> u64 {
-    match cache.last_combat_exit_time.take() {
-        Some(exit_time) => end_combat(cache, signals, exit_time, EndReason::Exit),
-        None => cache.push_new_encounter(),
-    }
 }

@@ -56,13 +56,9 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
         // Priority: definition name > hardcoded boss name > phase type
         //
         // Important: PostCombat state alone doesn't mean the encounter is finalized.
-        // During the grace period, the encounter is PostCombat but hasn't been added
-        // to history yet (that happens when push_new_encounter() is called after
-        // the grace period expires). We detect this by checking last_combat_exit_time:
-        // - Some(_) = grace period active, encounter not yet in history
-        // - None = grace period expired, encounter has been finalized to history
-        let is_finalized = matches!(encounter.lifecycle.state, EncounterState::PostCombat { .. })
-            && cache.last_combat_exit_time.is_none();
+        // During the grace period the encounter is PostCombat but still current, and
+        // it is only added to history once push_new_encounter() replaces it.
+        let is_finalized = encounter.id != cache.current_encounter().id;
 
         let encounter_name = if is_finalized {
             // Encounter finalized and in history - use the display_name from history
