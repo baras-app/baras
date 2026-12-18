@@ -4,6 +4,8 @@ mod outcome;
 mod pve;
 mod pvp;
 mod tick;
+#[cfg(test)]
+mod tick_tests;
 
 use chrono::NaiveDateTime;
 
