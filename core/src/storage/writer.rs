@@ -191,7 +191,7 @@ impl EventMetadata {
     ) -> Self {
         let enc = cache.current_encounter();
         let boss_def = enc.and_then(|e| e.active_boss_definition());
-        let current_phase = enc.and_then(|e| e.current_phase.clone());
+        let current_phase = enc.and_then(|e| e.mechanics.current_phase.clone());
 
         // Calculate elapsed combat time from combat start.
         // Capped at victory_triggered_at (if set) so grace-period events don't

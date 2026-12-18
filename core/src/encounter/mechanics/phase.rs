@@ -11,10 +11,13 @@ use chrono::NaiveDateTime;
 use crate::combat_log::CombatEvent;
 use crate::dsl::PhaseDefinitionExt;
 use crate::dsl::{CounterDefinition, Trigger, TriggerExt};
+use crate::encounter::CombatEncounter;
 use crate::state::SessionCache;
 
-use super::GameSignal;
-use super::trigger_eval::{self, FilterContext};
+use super::evaluate_merged_conditions;
+
+use crate::signal_processor::GameSignal;
+use crate::signal_processor::trigger_eval::{self, FilterContext};
 
 /// A matched phase start: (phase being left, new phase id, boss id, counters to reset, counter definitions)
 type Transition = (Option<String>, String, String, Vec<String>, Vec<CounterDefinition>);
@@ -31,8 +34,8 @@ fn apply_transition(
         tracing::error!("BUG: encounter disappeared during a phase transition");
         return Vec::new();
     };
-    enc.set_phase(&new_phase_id, timestamp);
-    enc.reset_counters_to_initial(&resets, &counter_defs);
+    set_phase(enc, &new_phase_id, timestamp);
+    enc.mechanics.reset_counters_to_initial(&resets, &counter_defs);
     enc.challenges.set_phase(&new_phase_id, timestamp);
 
     let mut signals = Vec::new();
@@ -84,28 +87,32 @@ pub fn check_hp_phase_transitions(
             if !phase.is_active_for(enc.difficulty) {
                 continue;
             }
-            if enc.current_phase.as_ref() == Some(&phase.id) {
+            if enc.mechanics.current_phase.as_ref() == Some(&phase.id) {
                 continue;
             }
 
             if let Some(ref required) = phase.preceded_by {
-                let last_phase = enc.current_phase.as_ref().or(enc.previous_phase.as_ref());
+                let last_phase = enc
+                    .mechanics
+                    .current_phase
+                    .as_ref()
+                    .or(enc.mechanics.previous_phase.as_ref());
                 if last_phase != Some(required) {
                     continue;
                 }
             }
 
             // Check conditions (new unified + legacy counter_condition)
-            if !enc.evaluate_merged_conditions(&phase.conditions, &[], phase.counter_condition.as_ref()) {
+            if !evaluate_merged_conditions(enc, &phase.conditions, &[], phase.counter_condition.as_ref()) {
                 continue;
             }
 
             if check_hp_trigger(&phase.start_trigger, &def.entities, old_hp, new_hp, npc_id, entity_name) {
                 // Capture data needed for mutation and signal construction
                 found = Some((
-                    enc.current_phase.clone(), // old_phase for signal
-                    phase.id.clone(),          // new_phase_id
-                    def.id.clone(),            // boss_id
+                    enc.mechanics.current_phase.clone(), // old_phase for signal
+                    phase.id.clone(),                    // new_phase_id
+                    def.id.clone(),                      // boss_id
                     phase.resets_counters.clone(),
                     def.counters.clone(),
                 ));
@@ -158,22 +165,26 @@ pub fn check_ability_phase_transitions(
         for (idx, phase) in def.phases.iter().enumerate() {
             // `enabled` flag + difficulty gate are precomputed per boss/difficulty
             // in refresh_eval_caches.
-            if !enc.phase_eval_active(idx) {
+            if !enc.mechanics.phase_eval_active(idx) {
                 continue;
             }
-            if enc.current_phase.as_ref() == Some(&phase.id) {
+            if enc.mechanics.current_phase.as_ref() == Some(&phase.id) {
                 continue;
             }
 
             if let Some(ref required) = phase.preceded_by {
-                let last_phase = enc.current_phase.as_ref().or(enc.previous_phase.as_ref());
+                let last_phase = enc
+                    .mechanics
+                    .current_phase
+                    .as_ref()
+                    .or(enc.mechanics.previous_phase.as_ref());
                 if last_phase != Some(required) {
                     continue;
                 }
             }
 
             // Check conditions (new unified + legacy counter_condition)
-            if !enc.evaluate_merged_conditions(&phase.conditions, &[], phase.counter_condition.as_ref()) {
+            if !evaluate_merged_conditions(enc, &phase.conditions, &[], phase.counter_condition.as_ref()) {
                 continue;
             }
 
@@ -183,9 +194,9 @@ pub fn check_ability_phase_transitions(
             if trigger_matched {
                 // Capture data needed for mutation and signal construction
                 found = Some((
-                    enc.current_phase.clone(), // old_phase for signal
-                    phase.id.clone(),          // new_phase_id
-                    def.id.clone(),            // boss_id
+                    enc.mechanics.current_phase.clone(), // old_phase for signal
+                    phase.id.clone(),                    // new_phase_id
+                    def.id.clone(),                      // boss_id
                     phase.resets_counters.clone(),
                     def.counters.clone(),
                 ));
@@ -238,31 +249,35 @@ pub fn check_entity_phase_transitions(
         for (idx, phase) in def.phases.iter().enumerate() {
             // `enabled` flag + difficulty gate are precomputed per boss/difficulty
             // in refresh_eval_caches.
-            if !enc.phase_eval_active(idx) {
+            if !enc.mechanics.phase_eval_active(idx) {
                 continue;
             }
-            if enc.current_phase.as_ref() == Some(&phase.id) {
+            if enc.mechanics.current_phase.as_ref() == Some(&phase.id) {
                 continue;
             }
 
             if let Some(ref required) = phase.preceded_by {
-                let last_phase = enc.current_phase.as_ref().or(enc.previous_phase.as_ref());
+                let last_phase = enc
+                    .mechanics
+                    .current_phase
+                    .as_ref()
+                    .or(enc.mechanics.previous_phase.as_ref());
                 if last_phase != Some(required) {
                     continue;
                 }
             }
 
             // Check conditions (new unified + legacy counter_condition)
-            if !enc.evaluate_merged_conditions(&phase.conditions, &[], phase.counter_condition.as_ref()) {
+            if !evaluate_merged_conditions(enc, &phase.conditions, &[], phase.counter_condition.as_ref()) {
                 continue;
             }
 
             if trigger_eval::check_signal_trigger(&phase.start_trigger, current_signals, &filter_ctx) {
                 // Capture data needed for mutation and signal construction
                 found = Some((
-                    enc.current_phase.clone(), // old_phase for signal
-                    phase.id.clone(),          // new_phase_id
-                    def.id.clone(),            // boss_id
+                    enc.mechanics.current_phase.clone(), // old_phase for signal
+                    phase.id.clone(),                    // new_phase_id
+                    def.id.clone(),                      // boss_id
                     phase.resets_counters.clone(),
                     def.counters.clone(),
                 ));
@@ -320,31 +335,35 @@ pub fn check_time_phase_transitions(cache: &mut SessionCache, timestamp: NaiveDa
         for (idx, phase) in def.phases.iter().enumerate() {
             // `enabled` flag + difficulty gate are precomputed per boss/difficulty
             // in refresh_eval_caches.
-            if !enc.phase_eval_active(idx) {
+            if !enc.mechanics.phase_eval_active(idx) {
                 continue;
             }
-            if enc.current_phase.as_ref() == Some(&phase.id) {
+            if enc.mechanics.current_phase.as_ref() == Some(&phase.id) {
                 continue;
             }
 
             if let Some(ref required) = phase.preceded_by {
-                let last_phase = enc.current_phase.as_ref().or(enc.previous_phase.as_ref());
+                let last_phase = enc
+                    .mechanics
+                    .current_phase
+                    .as_ref()
+                    .or(enc.mechanics.previous_phase.as_ref());
                 if last_phase != Some(required) {
                     continue;
                 }
             }
 
             // Check conditions (new unified + legacy counter_condition)
-            if !enc.evaluate_merged_conditions(&phase.conditions, &[], phase.counter_condition.as_ref()) {
+            if !evaluate_merged_conditions(enc, &phase.conditions, &[], phase.counter_condition.as_ref()) {
                 continue;
             }
 
             if check_time_trigger(&phase.start_trigger, old_time, new_time) {
                 // Capture data needed for mutation and signal construction
                 found = Some((
-                    enc.current_phase.clone(), // old_phase for signal
-                    phase.id.clone(),          // new_phase_id
-                    def.id.clone(),            // boss_id
+                    enc.mechanics.current_phase.clone(), // old_phase for signal
+                    phase.id.clone(),                    // new_phase_id
+                    def.id.clone(),                      // boss_id
                     phase.resets_counters.clone(),
                     def.counters.clone(),
                 ));
@@ -393,19 +412,23 @@ pub fn check_timer_phase_transitions(
             if !phase.is_active_for(enc.difficulty) {
                 continue;
             }
-            if enc.current_phase.as_ref() == Some(&phase.id) {
+            if enc.mechanics.current_phase.as_ref() == Some(&phase.id) {
                 continue;
             }
 
             if let Some(ref required) = phase.preceded_by {
-                let last_phase = enc.current_phase.as_ref().or(enc.previous_phase.as_ref());
+                let last_phase = enc
+                    .mechanics
+                    .current_phase
+                    .as_ref()
+                    .or(enc.mechanics.previous_phase.as_ref());
                 if last_phase != Some(required) {
                     continue;
                 }
             }
 
             // Check conditions (new unified + legacy counter_condition)
-            if !enc.evaluate_merged_conditions(&phase.conditions, &[], phase.counter_condition.as_ref()) {
+            if !evaluate_merged_conditions(enc, &phase.conditions, &[], phase.counter_condition.as_ref()) {
                 continue;
             }
 
@@ -416,7 +439,7 @@ pub fn check_timer_phase_transitions(
                 canceled_timer_ids,
             ) {
                 found = Some((
-                    enc.current_phase.clone(),
+                    enc.mechanics.current_phase.clone(),
                     phase.id.clone(),
                     def.id.clone(),
                     phase.resets_counters.clone(),
@@ -440,7 +463,7 @@ pub fn check_timer_phase_transitions(
         let Some(def_idx) = enc.active_boss_idx() else {
             return all_signals;
         };
-        let Some(current_phase_id) = &enc.current_phase else {
+        let Some(current_phase_id) = &enc.mechanics.current_phase else {
             return all_signals;
         };
 
@@ -483,7 +506,7 @@ pub fn check_phase_end_triggers(
     let Some(def_idx) = enc.active_boss_idx() else {
         return Vec::new();
     };
-    let Some(current_phase_id) = &enc.current_phase else {
+    let Some(current_phase_id) = &enc.mechanics.current_phase else {
         return Vec::new();
     };
 
@@ -560,4 +583,36 @@ pub fn check_hp_trigger(
 /// Delegates to unified `Trigger::matches_time_elapsed`.
 pub fn check_time_trigger(trigger: &Trigger, old_time: f32, new_time: f32) -> bool {
     trigger.matches_time_elapsed(old_time, new_time)
+}
+
+/// Set the current phase with timestamp
+pub fn set_phase(enc: &mut CombatEncounter, phase_id: &str, timestamp: NaiveDateTime) {
+    enc.mechanics.previous_phase = enc.mechanics.current_phase.take();
+    enc.mechanics.current_phase = Some(phase_id.to_string());
+    enc.mechanics.phase_started_at = Some(timestamp);
+    let secs = enc.combat_secs_at(timestamp);
+    enc.mechanics.phases_seen.push((phase_id.to_string(), secs));
+}
+
+/// Refresh per-event evaluation caches (boss IDs + phase difficulty mask).
+/// Called once per event after Phase 1 handlers (which may add NPCs or set
+/// the active boss), before any phase/counter trigger evaluation. Both caches
+/// rebuild only when their inputs actually change.
+pub fn refresh_eval_caches(enc: &mut CombatEncounter) {
+    enc.roster.refresh_boss_ids();
+
+    // Phase eval mask: depends only on the active boss + difficulty.
+    let sig = (enc.active_boss_idx, enc.difficulty);
+    if sig != enc.mechanics.phase_eval_mask_sig {
+        let mask: Vec<bool> = match enc.active_boss_idx {
+            Some(idx) => enc.boss_definitions[idx]
+                .phases
+                .iter()
+                .map(|phase| phase.is_active_for(enc.difficulty))
+                .collect(),
+            None => Vec::new(),
+        };
+        enc.mechanics.phase_eval_mask = mask;
+        enc.mechanics.phase_eval_mask_sig = sig;
+    }
 }

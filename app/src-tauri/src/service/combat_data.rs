@@ -332,12 +332,13 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
 
         // Get phase info from encounter's boss state
         // Look up the phase display name from the boss definition
-        let current_phase = encounter.current_phase.as_ref().and_then(|phase_id| {
+        let current_phase = encounter.mechanics.current_phase.as_ref().and_then(|phase_id| {
             encounter
                 .active_boss_definition()
                 .and_then(|def| def.phases.iter().find(|p| &p.id == phase_id).map(|p| p.name.clone()))
         });
         let phase_time_secs = encounter
+            .mechanics
             .phase_started_at
             .zip(session.interpolated_game_time().or(session.last_event_time))
             .map(|(start, now)| (now - start).num_milliseconds() as f32 / 1000.0)

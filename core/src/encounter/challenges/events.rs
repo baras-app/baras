@@ -69,8 +69,8 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     // tracker is a disjoint field, so it can be mutated alongside
     let boss_npc_ids = enc.challenges.boss_npc_ids();
     let ctx = ChallengeContext {
-        current_phase: enc.current_phase.as_deref(),
-        counters: &enc.counters,
+        current_phase: enc.mechanics.current_phase.as_deref(),
+        counters: &enc.mechanics.counters,
         npcs: &enc.roster.npcs,
         boss_npc_ids: &boss_npc_ids,
     };

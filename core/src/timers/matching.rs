@@ -10,7 +10,7 @@ use crate::dsl::EntityDefinition;
 use crate::dsl::EntityFilterMatching;
 use crate::dsl::Trigger;
 use crate::dsl::triggers::matches_position_constraints;
-use crate::encounter::CombatEncounter;
+use crate::encounter::{CombatEncounter, mechanics};
 
 use super::TimerDefinition;
 
@@ -100,7 +100,7 @@ pub(super) fn is_definition_active(def: &TimerDefinition, encounter: Option<&Com
 
     // Check conditions (new unified system + legacy phases/counter_condition)
     if let Some(enc) = encounter {
-        if !enc.evaluate_merged_conditions(&def.conditions, &def.phases, def.counter_condition.as_ref()) {
+        if !mechanics::evaluate_merged_conditions(enc, &def.conditions, &def.phases, def.counter_condition.as_ref()) {
             return false;
         }
     } else {
@@ -141,7 +141,8 @@ pub(super) fn is_definition_active_with_snapshot(
     }
 
     if let Some(enc) = encounter {
-        if !enc.evaluate_merged_conditions_with_timer_snapshot(
+        if !mechanics::evaluate_merged_conditions_with_timer_snapshot(
+            enc,
             &def.conditions,
             &def.phases,
             def.counter_condition.as_ref(),

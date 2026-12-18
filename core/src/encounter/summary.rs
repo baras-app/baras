@@ -705,6 +705,7 @@ pub fn create_encounter_summary(
         bosses.sort_by(|a, b| a.lowest_pct.total_cmp(&b.lowest_pct));
         // Furthest phase by definition order (phases can regress on a reset)
         let phase_reached = encounter
+            .mechanics
             .phases_seen
             .iter()
             .filter_map(|(id, _)| def.phases.iter().position(|p| &p.id == id))
@@ -717,7 +718,7 @@ pub fn create_encounter_summary(
         PullProgress {
             bosses,
             phase_reached,
-            phases_seen: encounter.phases_seen.clone(),
+            phases_seen: encounter.mechanics.phases_seen.clone(),
         }
     });
     let deaths: Vec<PullDeath> = encounter

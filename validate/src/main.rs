@@ -445,7 +445,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // see current timer state (using game time, not wall clock)
         let snapshot = timer_manager.timer_remaining_snapshot_at(event.timestamp);
         if let Some(enc) = cache.current_encounter_mut() {
-            enc.update_timer_snapshot(snapshot);
+            enc.mechanics.update_timer_snapshot(snapshot);
         }
 
         // ─── Step 1: Dispatch signals to timer manager (batch) ───

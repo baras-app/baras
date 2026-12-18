@@ -2,7 +2,7 @@ use chrono::NaiveDateTime;
 use hashbrown::{HashMap, HashSet};
 
 use crate::dsl::HpMarker;
-use crate::encounter::CombatEncounter;
+use crate::encounter::{CombatEncounter, mechanics};
 use crate::game_data::Discipline;
 
 use super::PlayerInfo;
@@ -105,7 +105,7 @@ pub fn boss_health(enc: &CombatEncounter, disciplines: &HashMap<i64, PlayerInfo>
                                 enc.difficulty.is_none_or(|d| d.group_size() == req_size)
                             })
                             // Encounter state conditions (empty = always shown)
-                            && enc.evaluate_conditions(&m.conditions)
+                            && mechanics::evaluate_conditions(enc, &m.conditions)
                         })
                         .cloned()
                         .collect()
@@ -117,7 +117,7 @@ pub fn boss_health(enc: &CombatEncounter, disciplines: &HashMap<i64, PlayerInfo>
                         .iter()
                         .enumerate()
                         .filter_map(|(idx, shield_def)| {
-                            enc.boss_shields.get(&(npc.log_id, e.name.clone(), idx)).map(
+                            enc.mechanics.boss_shields.get(&(npc.log_id, e.name.clone(), idx)).map(
                                 |&(remaining, effective_total)| super::ActiveShield {
                                     label: shield_def.label.clone(),
                                     remaining,

@@ -19,8 +19,8 @@ use crate::dsl::CounterDefinition;
 use crate::dsl::EntityFilterMatching;
 use crate::state::SessionCache;
 
-use super::GameSignal;
-use super::trigger_eval::{self, FilterContext};
+use crate::signal_processor::GameSignal;
+use crate::signal_processor::trigger_eval::{self, FilterContext};
 
 /// Check for counter increments/decrements based on the raw combat event AND accumulated signals.
 ///
@@ -79,7 +79,9 @@ pub fn check_counter_increments(
                 tracing::error!("BUG: encounter missing in check_counter_increments (increment_on)");
                 continue;
             };
-            let (old_value, new_value) = enc.modify_counter(&counter.id, counter.decrement, counter.set_value);
+            let (old_value, new_value) =
+                enc.mechanics
+                    .modify_counter(&counter.id, counter.decrement, counter.set_value);
 
             signals.push(GameSignal::CounterChanged {
                 counter_id: counter.id.clone(),
@@ -97,7 +99,7 @@ pub fn check_counter_increments(
                 tracing::error!("BUG: encounter missing in check_counter_increments (decrement_on)");
                 continue;
             };
-            let (old_value, new_value) = enc.modify_counter(&counter.id, true, None);
+            let (old_value, new_value) = enc.mechanics.modify_counter(&counter.id, true, None);
 
             signals.push(GameSignal::CounterChanged {
                 counter_id: counter.id.clone(),
@@ -113,11 +115,11 @@ pub fn check_counter_increments(
                 tracing::error!("BUG: encounter missing in check_counter_increments (reset_on)");
                 continue;
             };
-            let old_value = enc.get_counter(&counter.id);
+            let old_value = enc.mechanics.get_counter(&counter.id);
             let new_value = counter.initial_value;
 
             if old_value != new_value {
-                enc.set_counter(&counter.id, new_value);
+                enc.mechanics.set_counter(&counter.id, new_value);
                 signals.push(GameSignal::CounterChanged {
                     counter_id: counter.id.clone(),
                     old_value,
@@ -192,7 +194,9 @@ pub fn check_counter_signal_triggers(
                 tracing::error!("BUG: encounter missing in check_counter_signal_triggers (increment_on)");
                 continue;
             };
-            let (old_value, new_value) = enc.modify_counter(&counter.id, counter.decrement, counter.set_value);
+            let (old_value, new_value) =
+                enc.mechanics
+                    .modify_counter(&counter.id, counter.decrement, counter.set_value);
 
             signals.push(GameSignal::CounterChanged {
                 counter_id: counter.id.clone(),
@@ -210,7 +214,7 @@ pub fn check_counter_signal_triggers(
                 tracing::error!("BUG: encounter missing in check_counter_signal_triggers (decrement_on)");
                 continue;
             };
-            let (old_value, new_value) = enc.modify_counter(&counter.id, true, None);
+            let (old_value, new_value) = enc.mechanics.modify_counter(&counter.id, true, None);
 
             signals.push(GameSignal::CounterChanged {
                 counter_id: counter.id.clone(),
@@ -226,11 +230,11 @@ pub fn check_counter_signal_triggers(
                 tracing::error!("BUG: encounter missing in check_counter_signal_triggers (reset_on)");
                 continue;
             };
-            let old_value = enc.get_counter(&counter.id);
+            let old_value = enc.mechanics.get_counter(&counter.id);
             let new_value = counter.initial_value;
 
             if old_value != new_value {
-                enc.set_counter(&counter.id, new_value);
+                enc.mechanics.set_counter(&counter.id, new_value);
                 signals.push(GameSignal::CounterChanged {
                     counter_id: counter.id.clone(),
                     old_value,
@@ -289,7 +293,9 @@ pub fn check_counter_timer_triggers(
                 tracing::error!("BUG: encounter missing in check_counter_timer_triggers (increment_on)");
                 continue;
             };
-            let (old_value, new_value) = enc.modify_counter(&counter.id, counter.decrement, counter.set_value);
+            let (old_value, new_value) =
+                enc.mechanics
+                    .modify_counter(&counter.id, counter.decrement, counter.set_value);
             signals.push(GameSignal::CounterChanged {
                 counter_id: counter.id.clone(),
                 old_value,
@@ -306,7 +312,7 @@ pub fn check_counter_timer_triggers(
                 tracing::error!("BUG: encounter missing in check_counter_timer_triggers (decrement_on)");
                 continue;
             };
-            let (old_value, new_value) = enc.modify_counter(&counter.id, true, None);
+            let (old_value, new_value) = enc.mechanics.modify_counter(&counter.id, true, None);
             signals.push(GameSignal::CounterChanged {
                 counter_id: counter.id.clone(),
                 old_value,
@@ -326,10 +332,10 @@ pub fn check_counter_timer_triggers(
                 tracing::error!("BUG: encounter missing in check_counter_timer_triggers (reset_on)");
                 continue;
             };
-            let old_value = enc.get_counter(&counter.id);
+            let old_value = enc.mechanics.get_counter(&counter.id);
             let new_value = counter.initial_value;
             if old_value != new_value {
-                enc.set_counter(&counter.id, new_value);
+                enc.mechanics.set_counter(&counter.id, new_value);
                 signals.push(GameSignal::CounterChanged {
                     counter_id: counter.id.clone(),
                     old_value,
@@ -425,7 +431,7 @@ pub fn check_effect_stack_counters(
                     {
                         let stacks = charges.unwrap_or(1);
                         if let Some(enc) = cache.current_encounter_mut() {
-                            enc.update_effect_stacks(*effect_id, *target_id, stacks);
+                            enc.mechanics.update_effect_stacks(*effect_id, *target_id, stacks);
                             state_changed = true;
                         }
                     }
@@ -447,7 +453,7 @@ pub fn check_effect_stack_counters(
                         .any(|s| s.matches(*effect_id as u64, Some(eff_name)))
                         && let Some(enc) = cache.current_encounter_mut()
                     {
-                        enc.update_effect_stacks(*effect_id, *target_id, *charges);
+                        enc.mechanics.update_effect_stacks(*effect_id, *target_id, *charges);
                         state_changed = true;
                     }
                 }
@@ -467,7 +473,7 @@ pub fn check_effect_stack_counters(
                         .any(|s| s.matches(*effect_id as u64, Some(eff_name)))
                         && let Some(enc) = cache.current_encounter_mut()
                     {
-                        enc.remove_effect_stacks(*effect_id, *target_id);
+                        enc.mechanics.remove_effect_stacks(*effect_id, *target_id);
                         state_changed = true;
                     }
                 }
@@ -497,13 +503,13 @@ pub fn check_effect_stack_counters(
             boss_ids.as_ref(),
         );
 
-        let old_value = enc.get_counter(&counter.id);
+        let old_value = enc.mechanics.get_counter(&counter.id);
         if aggregated != old_value {
             // Need mutable access to update
             let Some(enc) = cache.current_encounter_mut() else {
                 break;
             };
-            enc.set_counter(&counter.id, aggregated);
+            enc.mechanics.set_counter(&counter.id, aggregated);
             out.push(GameSignal::CounterChanged {
                 counter_id: counter.id.clone(),
                 old_value,
@@ -528,7 +534,7 @@ fn aggregate_effect_stacks(
     // Collect all matching effect IDs' stack maps
     let mut matching_stacks: Vec<u8> = Vec::new();
 
-    for (effect_id, entity_stacks) in &enc.effect_stacks {
+    for (effect_id, entity_stacks) in &enc.mechanics.effect_stacks {
         // Check if this effect_id matches any selector in the config
         // We don't have the effect name here, so match by ID only.
         // Name-based matching was already handled during state updates.

@@ -994,7 +994,7 @@ fn test_counter_phase_entered_trigger() {
         enc.state = EncounterState::InCombat;
         enc.enter_combat_time = Some(ts);
         enc.set_active_boss_idx(Some(0));
-        enc.set_phase("p1", ts);
+        crate::encounter::mechanics::set_phase(enc, "p1", ts);
 
         // Register the add NPC so entity lifecycle can track it
         enc.roster.npcs.insert(
@@ -1107,12 +1107,12 @@ fn test_counter_phase_entered_trigger() {
     // Verify the encounter's counter state is correct
     let enc = cache.current_encounter().unwrap();
     assert_eq!(
-        enc.get_counter("phase_enter_ct"),
+        enc.mechanics.get_counter("phase_enter_ct"),
         1,
         "phase_enter_ct should be 1 after PhaseEntered(p2)"
     );
     assert_eq!(
-        enc.phase(),
+        enc.mechanics.phase(),
         Some("p2"),
         "Current phase should be p2 after entity death transition"
     );
@@ -1253,7 +1253,7 @@ fn test_phase_cascade_in_single_event() {
         enc.state = EncounterState::InCombat;
         enc.enter_combat_time = Some(ts);
         enc.set_active_boss_idx(Some(0));
-        enc.set_phase("p1", ts);
+        crate::encounter::mechanics::set_phase(enc, "p1", ts);
         enc.roster.npcs.insert(
             ADD_NPC_LOG_ID,
             NpcInfo {
@@ -1355,10 +1355,10 @@ fn test_phase_cascade_in_single_event() {
 
     // Final state should be p3
     let enc = cache.current_encounter().unwrap();
-    assert_eq!(enc.phase(), Some("p3"), "Final phase should be p3");
+    assert_eq!(enc.mechanics.phase(), Some("p3"), "Final phase should be p3");
 
     // Counter should have incremented for each phase change (p1→p2, p2→p3)
-    let cascade_count = enc.get_counter("cascade_ct");
+    let cascade_count = enc.mechanics.get_counter("cascade_ct");
     assert!(
         cascade_count >= 2,
         "cascade_ct should be >= 2 (one per phase change), got {}",
@@ -1483,7 +1483,7 @@ fn test_counter_reaches_enables_phase() {
         enc.state = EncounterState::InCombat;
         enc.enter_combat_time = Some(ts);
         enc.set_active_boss_idx(Some(0));
-        enc.set_phase("p1", ts);
+        crate::encounter::mechanics::set_phase(enc, "p1", ts);
     }
 
     let mut processor = EventProcessor::new();
@@ -1553,7 +1553,7 @@ fn test_counter_reaches_enables_phase() {
         eprintln!(
             "Kill #{}: counter={}",
             kill_num,
-            cache.current_encounter().unwrap().get_counter("kill_count")
+            cache.current_encounter().unwrap().mechanics.get_counter("kill_count")
         );
 
         if kill_num < 3 {
@@ -1581,8 +1581,8 @@ fn test_counter_reaches_enables_phase() {
     }
 
     let enc = cache.current_encounter().unwrap();
-    assert_eq!(enc.phase(), Some("p2"), "Final phase should be p2");
-    assert_eq!(enc.get_counter("kill_count"), 3, "kill_count should be 3");
+    assert_eq!(enc.mechanics.phase(), Some("p2"), "Final phase should be p2");
+    assert_eq!(enc.mechanics.get_counter("kill_count"), 3, "kill_count should be 3");
 }
 
 /// Regression test: counter with `increment_on = phase_ended("X")` should only
@@ -1705,7 +1705,7 @@ fn test_phase_ended_counter_no_double_increment() {
         enc.state = EncounterState::InCombat;
         enc.enter_combat_time = Some(ts);
         enc.set_active_boss_idx(Some(0));
-        enc.set_phase("shield", ts);
+        crate::encounter::mechanics::set_phase(enc, "shield", ts);
         enc.roster.npcs.insert(
             BOSS_NPC_LOG_ID,
             NpcInfo {
@@ -1822,8 +1822,12 @@ fn test_phase_ended_counter_no_double_increment() {
 
     // Verify final state
     let enc = cache.current_encounter().unwrap();
-    assert_eq!(enc.phase(), Some("tanks"), "Final phase should be tanks");
-    assert_eq!(enc.get_counter("shield_count"), 1, "shield_count should be 1 (not 2)");
+    assert_eq!(enc.mechanics.phase(), Some("tanks"), "Final phase should be tanks");
+    assert_eq!(
+        enc.mechanics.get_counter("shield_count"),
+        1,
+        "shield_count should be 1 (not 2)"
+    );
 }
 
 /// Environmental damage logs `[]` as the source. The DamageTaken signal must
