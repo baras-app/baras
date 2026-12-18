@@ -9,7 +9,7 @@ use super::{AreaModels, Forecast, ReactiveTracker};
 use crate::combat_log::EntityType;
 use crate::context::empty_istr;
 use crate::dsl::{BossEncounterDefinition, BossTimerDefinition, LoadedBoss};
-use crate::encounter::{CombatEncounter, EncounterState, ProcessingMode};
+use crate::encounter::{CombatEncounter, EncounterState};
 use crate::signal_processor::{GameSignal, SignalHandler};
 use crate::timers::{TimerDefinition, TimerManager};
 
@@ -59,7 +59,7 @@ wait_for_ability = [1]
 }
 
 pub(super) fn encounter(id: u64, state: EncounterState, start: Option<NaiveDateTime>) -> CombatEncounter {
-    let mut enc = CombatEncounter::new(id, ProcessingMode::Live);
+    let mut enc = CombatEncounter::new(id);
     enc.enter_combat_time = start;
     enc.state = state;
     enc

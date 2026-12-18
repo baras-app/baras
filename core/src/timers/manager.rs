@@ -2337,12 +2337,4 @@ impl SignalHandler for TimerManager {
             self.start_timers_on_start(started_done, ts, encounter);
         }
     }
-
-    fn on_encounter_start(&mut self, _encounter_id: u64) {
-        // Could reset encounter-specific state here
-    }
-
-    fn on_encounter_end(&mut self, _encounter_id: u64) {
-        signal_handlers::clear_combat_timers(self);
-    }
 }

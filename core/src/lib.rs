@@ -40,7 +40,7 @@ pub use effects::{
 };
 pub use encounter::metrics::{IncomingDamageRow, PlayerMetrics};
 pub use encounter::summary::{EncounterHistory, EncounterSummary};
-pub use encounter::{ActiveBoss, CombatEncounter, OverlayHealthEntry, PhaseType, ProcessingMode};
+pub use encounter::{CombatEncounter, OverlayHealthEntry, PhaseType};
 pub use game_data::*;
 pub use icons::{IconRegistry, TICK_BIAS_SECS, calculate_effect_duration};
 #[cfg(feature = "query")]

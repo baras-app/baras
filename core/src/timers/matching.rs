@@ -86,8 +86,8 @@ pub(super) fn is_definition_active(def: &TimerDefinition, encounter: Option<&Com
         Some(enc) => (
             enc.area_id,
             enc.area_name.as_deref(),
-            enc.active_boss.as_ref().map(|b| b.name.as_str()),
-            enc.active_boss.as_ref().map(|b| b.definition_id.as_str()),
+            enc.active_boss_definition().map(|b| b.name.as_str()),
+            enc.active_boss_definition().map(|b| b.id.as_str()),
             enc.difficulty,
         ),
         None => (None, None, None, None, None),
@@ -129,8 +129,8 @@ pub(super) fn is_definition_active_with_snapshot(
         Some(enc) => (
             enc.area_id,
             enc.area_name.as_deref(),
-            enc.active_boss.as_ref().map(|b| b.name.as_str()),
-            enc.active_boss.as_ref().map(|b| b.definition_id.as_str()),
+            enc.active_boss_definition().map(|b| b.name.as_str()),
+            enc.active_boss_definition().map(|b| b.id.as_str()),
             enc.difficulty,
         ),
         None => (None, None, None, None, None),
