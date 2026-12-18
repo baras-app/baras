@@ -60,8 +60,8 @@ dirs = "7"
 png = "0.18"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 reqwest = "0.13"
-arrow = { version = "59", default-features = false }
-parquet = { version = "59", default-features = false, features = ["arrow", "lz4"] }
+arrow = { version = "60", default-features = false }
+parquet = { version = "60", default-features = false, features = ["arrow", "lz4"] }
 encoding_rs = "0.8"
 memchr = "2.7.6"
 memmap2 = "0.9.9"
