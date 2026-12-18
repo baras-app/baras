@@ -1,15 +1,14 @@
 use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
-use crate::encounter::identification;
 use crate::encounter::mechanics::{self, counter, phase};
-use crate::encounter::{EncounterState, PlayerGear, challenges, pvp, revives, roster, shielding};
+use crate::encounter::{
+    EncounterState, PlayerGear, challenges, identification, lifecycle, pvp, revives, roster, shielding,
+};
 use crate::game_data::{
     Difficulty, Discipline, correct_apply_charges, effect_id, effect_type_id, narrow_disciplines, resolved_discipline,
 };
 use crate::signal_processor::signal::GameSignal;
 use crate::state::cache::SessionCache;
-
-use super::combat_state;
 
 /// Processes combat events, routes them to encounters, and emits signals.
 /// This is the state machine that manages combat lifecycle.
@@ -63,7 +62,7 @@ impl EventProcessor {
         if cache.inferred_discipline_eviction_pending
             && cache
                 .current_encounter()
-                .is_none_or(|e| e.state == EncounterState::NotStarted)
+                .is_none_or(|e| e.lifecycle.state == EncounterState::NotStarted)
         {
             cache.evict_inferred_disciplines();
         }
@@ -211,7 +210,7 @@ impl EventProcessor {
         // PHASE 3: Combat State Machine
         // ═══════════════════════════════════════════════════════════════════════
 
-        let (combat_signals, was_accumulated) = combat_state::advance_combat_state(&event, cache);
+        let (combat_signals, was_accumulated) = lifecycle::advance_combat_state(&event, cache);
         signals.extend(combat_signals);
         if was_accumulated && !cache.shields.credits().is_empty() {
             let credits = cache.shields.credits().to_vec();
@@ -479,7 +478,7 @@ impl EventProcessor {
                     event.source_entity.log_id,
                 );
                 if roster::check_all_players_dead(enc) {
-                    enc.revoke_victory_on_wipe();
+                    lifecycle::revoke_victory_on_wipe(enc);
                 }
                 pvp::check_arena_round_outcome(enc, local_player_id);
                 pvp::record_pvp_death(enc, event, local_player_id);
@@ -510,7 +509,7 @@ impl EventProcessor {
                     enc.roster
                         .set_entity_alive(event.source_entity.log_id, &event.source_entity.entity_type);
                     if roster::check_all_players_dead(enc) {
-                        enc.revoke_victory_on_wipe();
+                        lifecycle::revoke_victory_on_wipe(enc);
                     }
                 }
             }
@@ -587,7 +586,7 @@ impl EventProcessor {
 
                     roster::set_entity_death(enc, entity.log_id, &entity.entity_type, event.timestamp, 0);
                     if roster::check_all_players_dead(enc) {
-                        enc.revoke_victory_on_wipe();
+                        lifecycle::revoke_victory_on_wipe(enc);
                     }
                     pvp::check_arena_round_outcome(enc, local_player_id);
 
@@ -658,7 +657,7 @@ impl EventProcessor {
         // the raid area with the medcenter/fleet area)
         let local_id = cache.player.id;
         if let Some(enc) = cache.current_encounter_mut()
-            && enc.state == EncounterState::NotStarted
+            && enc.lifecycle.state == EncounterState::NotStarted
         {
             if event.effect.difficulty_id != 0 {
                 let difficulty = crate::game_data::Difficulty::from_difficulty_id(event.effect.difficulty_id);

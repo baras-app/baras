@@ -31,7 +31,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     // Until that line everything counts; after it only trailing player hits on
     // a dead boss do (a boss still alive, like Brontes's Burn Hand, doesn't
     // stretch the window). Grace events after a wipe are downtime.
-    if matches!(enc.state, EncounterState::PostCombat { .. }) {
+    if matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }) {
         let boss_ids = enc.challenges.boss_npc_ids();
         let is_boss = |e: &Entity| e.entity_type == EntityType::Npc && boss_ids.contains(&e.class_id);
         let is_dead = |e: &Entity| enc.roster.npcs.get(&e.log_id).is_some_and(|n| n.is_dead);

@@ -37,11 +37,11 @@ pub fn set_entity_death(
 ) {
     match entity_type {
         EntityType::Player => {
-            let secs = enc.combat_secs_at(timestamp);
+            let secs = enc.lifecycle.combat_secs_at(timestamp);
             // Only deaths inside combat belong to the pull: a reset jump to
             // the checkpoint while this encounter waits for the next pull,
             // or a death after combat exited, is downtime
-            let in_combat = match enc.state {
+            let in_combat = match enc.lifecycle.state {
                 EncounterState::InCombat => true,
                 EncounterState::PostCombat { exit_time } => timestamp <= exit_time,
                 EncounterState::NotStarted => false,
@@ -82,7 +82,7 @@ pub fn check_all_players_dead(enc: &mut CombatEncounter) -> bool {
     }
     // Only check during active combat - deaths during NotStarted are pre-combat
     // and shouldn't affect the upcoming encounter
-    if enc.state != EncounterState::InCombat {
+    if enc.lifecycle.state != EncounterState::InCombat {
         return false;
     }
     // Only consider players seen during actual combat (after enter_combat_time)
@@ -92,7 +92,8 @@ pub fn check_all_players_dead(enc: &mut CombatEncounter) -> bool {
         .players
         .values()
         .filter(|p| {
-            enc.enter_combat_time
+            enc.lifecycle
+                .enter_combat_time
                 .is_none_or(|combat_start| p.last_seen_at.is_some_and(|seen| seen >= combat_start))
         })
         .collect();

@@ -65,7 +65,7 @@ async fn fallback_streaming_parse(
         let in_combat = if let Some(cache) = &session_guard.session_cache {
             if let Some(enc) = cache.current_encounter() {
                 use baras_core::encounter::EncounterState;
-                enc.state == EncounterState::InCombat
+                enc.lifecycle.state == EncounterState::InCombat
             } else {
                 false
             }
@@ -399,7 +399,7 @@ impl CombatService {
                 } else if let Some(cache) = &session_guard.session_cache {
                     if let Some(enc) = cache.current_encounter() {
                         use baras_core::encounter::EncounterState;
-                        if enc.state == EncounterState::InCombat {
+                        if enc.lifecycle.state == EncounterState::InCombat {
                             info!(
                                 encounter_id = enc.id,
                                 "Detected mid-combat startup - will enable overlays"

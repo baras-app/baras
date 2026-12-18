@@ -20,7 +20,7 @@ pub fn calculate_entity_metrics(
 ) -> Option<Vec<EntityMetrics>> {
     use EntityMetrics;
 
-    let duration_ms = enc.duration_ms(current_time)?;
+    let duration_ms = enc.lifecycle.duration_ms(current_time)?;
     if duration_ms <= 0 {
         return None;
     }

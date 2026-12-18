@@ -60,8 +60,8 @@ wait_for_ability = [1]
 
 pub(super) fn encounter(id: u64, state: EncounterState, start: Option<NaiveDateTime>) -> CombatEncounter {
     let mut enc = CombatEncounter::new(id);
-    enc.enter_combat_time = start;
-    enc.state = state;
+    enc.lifecycle.enter_combat_time = start;
+    enc.lifecycle.state = state;
     enc
 }
 

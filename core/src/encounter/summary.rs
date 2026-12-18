@@ -382,73 +382,8 @@ pub fn classify_encounter(
     (phase, boss_info)
 }
 
-/// Training dummy NPCs seen in the encounter
-fn training_dummies(encounter: &CombatEncounter) -> impl Iterator<Item = &super::roster::NpcInfo> {
-    encounter
-        .roster
-        .npcs
-        .values()
-        .filter(|npc| lookup_boss(npc.class_id).is_some_and(|b| b.content_type == ContentType::TrainingDummy))
-}
-
 /// Parsely percentile table of operations training dummy parses
 pub const DUMMY_RATING_PATH: &str = "operations-dummy";
-
-/// Determine if an encounter was successful (not a wipe). Called once the
-/// encounter has ended. Returns false (wipe) if all players died or kill
-/// targets are still alive. A boss with a victory trigger succeeds only if it
-/// fired, counting a `combat_end` branch whose conditions hold now (but only if
-/// the victory trigger applies to the current difficulty).
-pub fn determine_success(encounter: &CombatEncounter) -> bool {
-    // Arena rounds are decided by faction deaths: only a friendly-team wipe
-    // is a failure; a win or an undetermined round both count as success.
-    if encounter.pvp_kind() == Some(PvpAreaKind::Arena) {
-        return encounter.pvp.arena_outcome != Some(PvpOutcome::Loss);
-    }
-
-    // Check if the ACTIVE boss requires a victory trigger
-    // Only check the specific boss being fought, not all bosses in the area
-    if let Some(idx) = encounter.active_boss_idx() {
-        let def = &encounter.boss_definitions()[idx];
-        if def.victory_trigger.is_some() {
-            // Check if victory trigger applies to current difficulty
-            // If victory_trigger_difficulties is empty, it applies to all
-            // If specified, only require the trigger on matching difficulties
-            let trigger_applies = if def.victory_trigger_difficulties.is_empty() {
-                true
-            } else {
-                encounter
-                    .ident
-                    .difficulty
-                    .as_ref()
-                    .map(|d| {
-                        def.victory_trigger_difficulties
-                            .iter()
-                            .any(|vd| d.matches_config_key(vd))
-                    })
-                    .unwrap_or(false) // If difficulty unknown, don't require trigger
-            };
-
-            if trigger_applies {
-                // Hard requirement: victory trigger must have fired for success
-                // If the trigger never fired, it's always a wipe
-                return encounter.victory_reached();
-            }
-            // Victory trigger doesn't apply to this difficulty, fall through to normal logic
-        }
-    }
-
-    // A training dummy parse is a kill only once a dummy is down: leaving
-    // combat early (or dying to reset it) is an abandoned parse. The death
-    // line is logged after ExitCombat, so the dummy's HP decides it too.
-    let mut dummies = training_dummies(encounter).peekable();
-    if dummies.peek().is_some() {
-        return !encounter.roster.all_players_dead && dummies.any(|npc| npc.is_dead || npc.current_hp <= 0);
-    }
-
-    // Standard encounters: use is_likely_wipe()
-    !encounter.is_likely_wipe()
-}
 
 /// Create an EncounterSummary from a completed CombatEncounter
 pub fn create_encounter_summary(
@@ -464,12 +399,12 @@ pub fn create_encounter_summary(
 ) -> Option<EncounterSummary> {
     // Skip encounters that never started combat
     #[allow(clippy::question_mark)]
-    if encounter.enter_combat_time.is_none() {
+    if encounter.lifecycle.enter_combat_time.is_none() {
         return None;
     }
 
     // DEBUG: Log wipe detection state with player details
-    let combat_start = encounter.enter_combat_time;
+    let combat_start = encounter.lifecycle.enter_combat_time;
     let player_states: Vec<String> = encounter
         .roster
         .players
@@ -536,7 +471,7 @@ pub fn create_encounter_summary(
         .map(|(slug, d)| d.parsely_rating_path(slug))
         // Operations dummy parses share one table whatever area the dummy stands in
         .or_else(|| {
-            (encounter_type == PhaseType::DummyParse && training_dummies(encounter).next().is_some())
+            (encounter_type == PhaseType::DummyParse && encounter.roster.training_dummies().next().is_some())
                 .then(|| DUMMY_RATING_PATH.to_string())
         });
 
@@ -562,7 +497,7 @@ pub fn create_encounter_summary(
     );
 
     // Calculate metrics and filter to players seen during actual combat
-    let combat_start = encounter.enter_combat_time;
+    let combat_start = encounter.lifecycle.enter_combat_time;
     let is_pvp = is_pvp_area(area_id_for_classification);
     let player_metrics: Vec<PlayerMetrics> =
         super::metrics::calculate_entity_metrics(encounter, player_disciplines, None)
@@ -591,7 +526,7 @@ pub fn create_encounter_summary(
             })
             .collect();
 
-    let duration_seconds = encounter.duration_seconds(None).unwrap_or(0);
+    let duration_seconds = encounter.lifecycle.duration_seconds(None).unwrap_or(0);
 
     // Per-source incoming damage. The live sliding window is meaningless once
     // the fight is over, so the rate becomes encounter-wide DTPS per source.
@@ -743,8 +678,8 @@ pub fn create_encounter_summary(
             killer,
         })
         .collect();
-    let success = determine_success(encounter);
-    let partial = encounter.exit_combat_time.is_none();
+    let success = super::lifecycle::determine_success(encounter);
+    let partial = encounter.lifecycle.exit_combat_time.is_none();
     // A boss back at full HP after being damaged is a reset even without the
     // single-instance detection firing.
     let hp_reset = progress
@@ -756,7 +691,7 @@ pub fn create_encounter_summary(
         PullEnd::Kill
     } else if encounter.roster.all_players_dead {
         PullEnd::Wipe
-    } else if encounter.ended_by_reset || hp_reset {
+    } else if encounter.lifecycle.ended_by_reset || hp_reset {
         PullEnd::Reset
     } else if partial {
         PullEnd::LogEnd
@@ -769,13 +704,15 @@ pub fn create_encounter_summary(
         display_name,
         encounter_type,
         start_time: encounter
+            .lifecycle
             .enter_combat_time
             .map(|t| t.format("%Y-%m-%dT%H:%M:%S").to_string()),
         end_time: encounter
+            .lifecycle
             .effective_end_time()
             .map(|t| t.format("%Y-%m-%dT%H:%M:%S").to_string()),
         duration_seconds,
-        duration_ms: encounter.duration_ms(None).unwrap_or(0),
+        duration_ms: encounter.lifecycle.duration_ms(None).unwrap_or(0),
         success,
         // Arena rounds surface a tri-state outcome; no team wipe = unknown
         pvp_outcome: (pvp_area_kind(area_id_for_classification) == Some(PvpAreaKind::Arena))
@@ -805,7 +742,7 @@ pub fn create_encounter_summary(
         // Parsely link (set after successful upload)
         parsely_link: None,
         parsely_rating,
-        dummy_hp: training_dummies(encounter).map(|npc| npc.max_hp as i64).max(),
+        dummy_hp: encounter.roster.training_dummies().map(|npc| npc.max_hp as i64).max(),
         progress,
         deaths,
         end_reason,

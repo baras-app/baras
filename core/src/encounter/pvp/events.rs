@@ -9,7 +9,10 @@ use super::PvpFaction;
 /// (one per death in PvP logs), not behind `already_dead`: the 0-HP synthetic
 /// death usually marks the target dead on the killing hit, before this line.
 pub fn record_pvp_death(enc: &mut CombatEncounter, event: &CombatEvent, local_id: i64) {
-    if !enc.is_pvp() || enc.state != EncounterState::InCombat || event.target_entity.entity_type != EntityType::Player {
+    if !enc.is_pvp()
+        || enc.lifecycle.state != EncounterState::InCombat
+        || event.target_entity.entity_type != EntityType::Player
+    {
         return;
     }
     let target_id = event.target_entity.log_id;
@@ -42,7 +45,7 @@ pub fn track_pvp_medals(event: &CombatEvent, cache: &mut SessionCache) {
         // Also on the fight itself, so it survives an area change before it ends
         if let Some(enc) = cache.current_encounter_mut()
             && enc.is_pvp()
-            && enc.state == EncounterState::InCombat
+            && enc.lifecycle.state == EncounterState::InCombat
         {
             enc.pvp.score.medals = medals;
         }

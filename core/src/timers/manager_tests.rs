@@ -62,9 +62,9 @@ fn now() -> chrono::NaiveDateTime {
 /// Create a minimal CombatEncounter in combat at the given timestamp
 fn make_encounter(combat_start: chrono::NaiveDateTime, combat_time_secs: f32) -> CombatEncounter {
     let mut enc = CombatEncounter::new(1);
-    enc.enter_combat_time = Some(combat_start);
-    enc.combat_time_secs = combat_time_secs;
-    enc.state = crate::encounter::EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(combat_start);
+    enc.lifecycle.combat_time_secs = combat_time_secs;
+    enc.lifecycle.state = crate::encounter::EncounterState::InCombat;
     enc
 }
 

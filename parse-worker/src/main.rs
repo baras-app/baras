@@ -247,7 +247,7 @@ impl FastEncounterWriter {
 
         // Capped at victory_triggered_at (if set) so grace-period events don't
         // inflate MAX(combat_time_secs) beyond the effective encounter end time.
-        let combat_time = enc.and_then(|e| e.compute_combat_time_secs(event.timestamp));
+        let combat_time = enc.and_then(|e| e.lifecycle.compute_combat_time_secs(event.timestamp));
 
         self.encounter_idx.append_value(encounter_idx);
         self.combat_time_secs.append_option(combat_time);

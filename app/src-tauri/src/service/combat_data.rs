@@ -33,11 +33,12 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
         // Live encounter path - full data including challenges and phase info
         let encounter_count = cache
             .encounters()
-            .filter(|e| e.state != EncounterState::NotStarted)
+            .filter(|e| e.lifecycle.state != EncounterState::NotStarted)
             .map(|e| e.id + 1)
             .max()
             .unwrap_or(0) as usize;
         let encounter_time_secs = encounter
+            .lifecycle
             .duration_seconds(session.interpolated_game_time())
             .unwrap_or(0) as u64;
 
@@ -60,8 +61,8 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
         // the grace period expires). We detect this by checking last_combat_exit_time:
         // - Some(_) = grace period active, encounter not yet in history
         // - None = grace period expired, encounter has been finalized to history
-        let is_finalized =
-            matches!(encounter.state, EncounterState::PostCombat { .. }) && cache.last_combat_exit_time.is_none();
+        let is_finalized = matches!(encounter.lifecycle.state, EncounterState::PostCombat { .. })
+            && cache.last_combat_exit_time.is_none();
 
         let encounter_name = if is_finalized {
             // Encounter finalized and in history - use the display_name from history
@@ -224,11 +225,12 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
             let boss_name = encounter
                 .active_boss_idx()
                 .and_then(|idx| encounter.boss_definitions().get(idx).map(|def| def.name.clone()));
-            let overall_duration = encounter.combat_time_secs.max(1.0);
+            let overall_duration = encounter.lifecycle.combat_time_secs.max(1.0);
             // Use exit time when in PostCombat (grace window) so duration doesn't keep ticking.
             // Fall back to last event time (game time) instead of system clock to avoid
             // clock skew between SWTOR's timestamps and the system clock.
             let current_time = encounter
+                .lifecycle
                 .exit_combat_time
                 .or(session.last_event_time)
                 .unwrap_or_else(|| chrono::Local::now().naive_local());
@@ -360,7 +362,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
         let pvp_scorecard = encounter
             .is_pvp()
             .then(|| {
-                let medals = if encounter.state == EncounterState::InCombat {
+                let medals = if encounter.lifecycle.state == EncounterState::InCombat {
                     cache.pvp_medals
                 } else {
                     encounter.pvp.score.medals

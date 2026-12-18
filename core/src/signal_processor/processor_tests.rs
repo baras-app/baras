@@ -493,8 +493,8 @@ fn test_boss_hp_and_phase_signals() {
 
     // Pre-initialize encounter to InCombat state (since fixture lacks EnterCombat)
     if let Some(enc) = cache.current_encounter_mut() {
-        enc.state = EncounterState::InCombat;
-        enc.enter_combat_time = Some(chrono::Local::now().naive_local());
+        enc.lifecycle.state = EncounterState::InCombat;
+        enc.lifecycle.enter_combat_time = Some(chrono::Local::now().naive_local());
     }
 
     let mut signals = Vec::new();
@@ -991,8 +991,8 @@ fn test_counter_phase_entered_trigger() {
 
     // Get encounter into InCombat state with active boss and initial phase
     if let Some(enc) = cache.current_encounter_mut() {
-        enc.state = EncounterState::InCombat;
-        enc.enter_combat_time = Some(ts);
+        enc.lifecycle.state = EncounterState::InCombat;
+        enc.lifecycle.enter_combat_time = Some(ts);
         enc.ident.set_active_boss_idx(Some(0));
         crate::encounter::mechanics::set_phase(enc, "p1", ts);
 
@@ -1250,8 +1250,8 @@ fn test_phase_cascade_in_single_event() {
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     if let Some(enc) = cache.current_encounter_mut() {
-        enc.state = EncounterState::InCombat;
-        enc.enter_combat_time = Some(ts);
+        enc.lifecycle.state = EncounterState::InCombat;
+        enc.lifecycle.enter_combat_time = Some(ts);
         enc.ident.set_active_boss_idx(Some(0));
         crate::encounter::mechanics::set_phase(enc, "p1", ts);
         enc.roster.npcs.insert(
@@ -1480,8 +1480,8 @@ fn test_counter_reaches_enables_phase() {
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     if let Some(enc) = cache.current_encounter_mut() {
-        enc.state = EncounterState::InCombat;
-        enc.enter_combat_time = Some(ts);
+        enc.lifecycle.state = EncounterState::InCombat;
+        enc.lifecycle.enter_combat_time = Some(ts);
         enc.ident.set_active_boss_idx(Some(0));
         crate::encounter::mechanics::set_phase(enc, "p1", ts);
     }
@@ -1702,8 +1702,8 @@ fn test_phase_ended_counter_no_double_increment() {
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     if let Some(enc) = cache.current_encounter_mut() {
-        enc.state = EncounterState::InCombat;
-        enc.enter_combat_time = Some(ts);
+        enc.lifecycle.state = EncounterState::InCombat;
+        enc.lifecycle.enter_combat_time = Some(ts);
         enc.ident.set_active_boss_idx(Some(0));
         crate::encounter::mechanics::set_phase(enc, "shield", ts);
         enc.roster.npcs.insert(

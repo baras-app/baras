@@ -138,8 +138,8 @@ impl Recorder {
         let changes = self.state.take();
         let mut timers = timers.lock().unwrap_or_else(|p| p.into_inner());
         let removed = timers.take_model_removals();
-        let in_combat = matches!(enc.state, EncounterState::InCombat);
-        match (self.fight, enc.enter_combat_time) {
+        let in_combat = matches!(enc.lifecycle.state, EncounterState::InCombat);
+        match (self.fight, enc.lifecycle.enter_combat_time) {
             (None, Some(start)) if in_combat && self.not_before.is_none_or(|t| start >= t) => {
                 self.fight = Some((start, enc.id))
             }

@@ -14,7 +14,9 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
         let Some(enc) = cache.current_encounter() else {
             return;
         };
-        if enc.active_boss_idx().is_some() || enc.state != EncounterState::InCombat || enc.boss_definitions().is_empty()
+        if enc.active_boss_idx().is_some()
+            || enc.lifecycle.state != EncounterState::InCombat
+            || enc.boss_definitions().is_empty()
         {
             return;
         }
@@ -98,7 +100,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
         if enc.ident.boss_encounter_triggers_pending.is_empty() {
             return;
         }
-        let combat_secs = enc.compute_combat_time_secs(event.timestamp).unwrap_or(0.0);
+        let combat_secs = enc.lifecycle.compute_combat_time_secs(event.timestamp).unwrap_or(0.0);
         let defs = enc.boss_definitions_arc();
         defs.iter().enumerate().find_map(|(idx, def)| {
             let threshold = def.encounter_trigger_fallback_secs?;

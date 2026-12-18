@@ -34,8 +34,8 @@ fn death_before_combat_is_not_a_pull_death() {
     let mut enc = encounter();
     // Waiting for the pull: someone jumps off to reset at the checkpoint
     set_entity_death(&mut enc, 8, &EntityType::Player, t("20:00:00"), 0);
-    enc.state = EncounterState::InCombat;
-    enc.enter_combat_time = Some(t("20:00:30"));
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(t("20:00:30"));
     set_entity_death(&mut enc, 7, &EntityType::Player, t("20:01:00"), 0);
     let ids: Vec<i64> = enc.roster.deaths.iter().map(|d| d.0).collect();
     assert_eq!(ids, vec![7]);
@@ -44,12 +44,12 @@ fn death_before_combat_is_not_a_pull_death() {
 #[test]
 fn death_after_combat_exit_is_not_a_pull_death() {
     let mut enc = encounter();
-    enc.state = EncounterState::InCombat;
-    enc.enter_combat_time = Some(t("20:00:00"));
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(t("20:00:00"));
     set_entity_death(&mut enc, 7, &EntityType::Player, t("20:01:00"), 0);
     // Grace window after the exit: a trailing death is out of combat
-    enc.exit_combat_time = Some(t("20:02:00"));
-    enc.state = EncounterState::PostCombat {
+    enc.lifecycle.exit_combat_time = Some(t("20:02:00"));
+    enc.lifecycle.state = EncounterState::PostCombat {
         exit_time: t("20:02:00"),
     };
     set_entity_death(&mut enc, 8, &EntityType::Player, t("20:02:02"), 0);
@@ -74,13 +74,13 @@ fn lowest_hp_counts_only_in_combat() {
     update_entity_hp(&mut enc, 50, 9, 100);
     assert_eq!(enc.roster.npcs[&50].lowest_hp_pct, 100.0);
 
-    enc.state = EncounterState::InCombat;
-    enc.enter_combat_time = Some(t("20:00:00"));
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(t("20:00:00"));
     update_entity_hp(&mut enc, 50, 100, 100);
     update_entity_hp(&mut enc, 50, 40, 100);
     assert_eq!(enc.roster.npcs[&50].lowest_hp_pct, 40.0);
 
-    enc.state = EncounterState::PostCombat {
+    enc.lifecycle.state = EncounterState::PostCombat {
         exit_time: t("20:02:00"),
     };
     update_entity_hp(&mut enc, 50, 5, 100);

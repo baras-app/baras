@@ -153,15 +153,15 @@ impl SessionCache {
     /// Returns `(encounter_id, success)` of the closed encounter.
     pub fn close_open_encounter(&mut self, exit_time: NaiveDateTime) -> Option<(u64, bool)> {
         let enc = self.current_encounter_mut()?;
-        if enc.state != EncounterState::InCombat {
+        if enc.lifecycle.state != EncounterState::InCombat {
             return None;
         }
         let encounter_id = enc.id;
-        enc.exit_combat_time = Some(exit_time);
-        enc.state = EncounterState::PostCombat { exit_time };
-        let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
+        enc.lifecycle.exit_combat_time = Some(exit_time);
+        enc.lifecycle.state = EncounterState::PostCombat { exit_time };
+        let duration = enc.lifecycle.duration_seconds(None).unwrap_or(0) as f32;
         enc.challenges.finalize(exit_time, duration);
-        let success = crate::encounter::summary::determine_success(enc);
+        let success = crate::encounter::lifecycle::determine_success(enc);
         self.push_new_encounter();
         Some((encounter_id, success))
     }
@@ -171,7 +171,7 @@ impl SessionCache {
         let Some(encounter) = self.encounters.back() else {
             return;
         };
-        if encounter.state == EncounterState::NotStarted {
+        if encounter.lifecycle.state == EncounterState::NotStarted {
             return;
         }
 
@@ -366,7 +366,7 @@ impl SessionCache {
         let medals = self.pvp_medals;
         if let Some(enc) = self.encounters.back_mut()
             && enc.is_pvp()
-            && enc.state != EncounterState::NotStarted
+            && enc.lifecycle.state != EncounterState::NotStarted
         {
             enc.pvp.score.medals = enc.pvp.score.medals.max(medals);
         }
@@ -482,13 +482,15 @@ impl SessionCache {
     }
 
     pub fn last_combat_encounter(&self) -> Option<&CombatEncounter> {
-        self.encounters.iter().rfind(|e| e.state != EncounterState::NotStarted)
+        self.encounters
+            .iter()
+            .rfind(|e| e.lifecycle.state != EncounterState::NotStarted)
     }
 
     pub fn last_combat_encounter_mut(&mut self) -> Option<&mut CombatEncounter> {
         self.encounters
             .iter_mut()
-            .rfind(|e| e.state != EncounterState::NotStarted)
+            .rfind(|e| e.lifecycle.state != EncounterState::NotStarted)
     }
 
     pub fn encounter_count(&self) -> usize {
@@ -499,7 +501,7 @@ impl SessionCache {
     /// Used to skip accumulation/time updates for events during the grace window.
     pub fn is_in_grace_window(&self) -> bool {
         self.current_encounter()
-            .is_some_and(|enc| matches!(enc.state, EncounterState::PostCombat { .. }))
+            .is_some_and(|enc| matches!(enc.lifecycle.state, EncounterState::PostCombat { .. }))
     }
 
     // --- Boss Health ---
@@ -662,7 +664,7 @@ impl SessionCache {
         // NOT safe to update when encounter is InCombat/PostCombat with existing
         // definitions (e.g., player died and revived in another area mid-fight)
         if let Some(enc) = self.current_encounter_mut()
-            && (force || enc.boss_definitions().is_empty() || enc.state == EncounterState::NotStarted)
+            && (force || enc.boss_definitions().is_empty() || enc.lifecycle.state == EncounterState::NotStarted)
         {
             enc.ident.load_boss_definitions(definitions);
         }

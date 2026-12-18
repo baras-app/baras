@@ -1524,8 +1524,9 @@ impl TimerManager {
     fn model_combat_start(&self, encounter: Option<&crate::encounter::CombatEncounter>) -> Option<NaiveDateTime> {
         match encounter {
             Some(enc) => enc
+                .lifecycle
                 .enter_combat_time
-                .filter(|_| enc.state == crate::encounter::EncounterState::InCombat),
+                .filter(|_| enc.lifecycle.state == crate::encounter::EncounterState::InCombat),
             None => self.combat_start_time.filter(|_| self.in_combat),
         }
     }
@@ -1980,7 +1981,7 @@ impl SignalHandler for TimerManager {
                     self.boss_npc_class_ids.insert(class_id);
                 }
                 let combat_start = encounter
-                    .and_then(|e| e.enter_combat_time)
+                    .and_then(|e| e.lifecycle.enter_combat_time)
                     .unwrap_or(*timestamp);
                 self.in_combat = true;
                 self.combat_start_time = Some(combat_start);

@@ -303,10 +303,10 @@ pub fn check_time_phase_transitions(cache: &mut SessionCache, timestamp: NaiveDa
         let Some(enc) = cache.current_encounter_mut() else {
             return Vec::new();
         };
-        if !matches!(enc.state, crate::encounter::EncounterState::InCombat) {
+        if !matches!(enc.lifecycle.state, crate::encounter::EncounterState::InCombat) {
             return Vec::new();
         }
-        enc.update_combat_time(timestamp)
+        enc.lifecycle.update_combat_time(timestamp)
     };
 
     if new_time <= old_time {
@@ -590,7 +590,7 @@ pub fn set_phase(enc: &mut CombatEncounter, phase_id: &str, timestamp: NaiveDate
     enc.mechanics.previous_phase = enc.mechanics.current_phase.take();
     enc.mechanics.current_phase = Some(phase_id.to_string());
     enc.mechanics.phase_started_at = Some(timestamp);
-    let secs = enc.combat_secs_at(timestamp);
+    let secs = enc.lifecycle.combat_secs_at(timestamp);
     enc.mechanics.phases_seen.push((phase_id.to_string(), secs));
 }
 
