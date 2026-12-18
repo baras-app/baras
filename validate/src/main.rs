@@ -30,7 +30,7 @@ use baras_core::boss::{
 use baras_core::combat_log::{CombatEvent, EntityType, LogParser};
 use baras_core::context::resolve;
 use baras_core::encounter::ChallengeTracker;
-use baras_core::encounter::entity_info::NpcInfo;
+use baras_core::encounter::roster::NpcInfo;
 use baras_core::game_data::{effect_id, effect_type_id};
 use baras_core::signal_processor::{
     EventProcessor, GameSignal, SignalHandler, check_counter_signal_triggers, check_counter_timer_triggers,

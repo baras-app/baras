@@ -35,7 +35,7 @@ impl<'a> FilterCtx<'a> {
     ) -> Self {
         Self {
             entities: Self::entities(encounter),
-            boss_ids: encounter.map(|e| e.boss_entity_ids()).unwrap_or_default(),
+            boss_ids: encounter.map(|e| e.roster.boss_entity_ids()).unwrap_or_default(),
             pvp_factions: encounter.and_then(|e| e.pvp_faction_context()),
             local_player_id,
             current_target_id,

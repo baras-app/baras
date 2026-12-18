@@ -24,7 +24,7 @@ fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> 
 
 /// Get the entity roster from the current encounter, or empty slice if none.
 fn entity_pos(encounter: Option<&CombatEncounter>, id: i64) -> Option<crate::combat_log::Position> {
-    encounter.and_then(|e| e.entity_position(id))
+    encounter.and_then(|e| e.roster.entity_position(id))
 }
 
 fn get_entities(encounter: Option<&CombatEncounter>) -> &[EntityDefinition] {

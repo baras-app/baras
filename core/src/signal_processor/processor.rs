@@ -2,7 +2,7 @@ use crate::combat_log::{CombatEvent, EntityType};
 use crate::context::resolve;
 use crate::dsl::triggers::EntitySelectorExt;
 use crate::dsl::{BossEncounterDefinitionExt, ShieldDefinitionExt};
-use crate::encounter::{EncounterState, PlayerGear, challenges, pvp, revives, shielding};
+use crate::encounter::{EncounterState, PlayerGear, challenges, pvp, revives, roster, shielding};
 use crate::game_data::{
     Difficulty, Discipline, correct_apply_charges, effect_id, effect_type_id, narrow_disciplines, resolved_discipline,
 };
@@ -47,7 +47,7 @@ impl EventProcessor {
         // 1a'. Last-known entity positions (read by position-constrained triggers;
         // must run first so all downstream evaluation sees this event's coordinates)
         if let Some(enc) = cache.current_encounter_mut() {
-            enc.update_entity_positions(&event);
+            enc.roster.update_entity_positions(&event);
         }
         self.check_operation_timer_start(&event, cache, &mut signals);
 
@@ -297,7 +297,7 @@ impl EventProcessor {
             set(&mut player.gear);
         }
         if let Some(enc) = cache.current_encounter_mut() {
-            set(enc.gear.entry(id).or_default());
+            set(enc.roster.gear.entry(id).or_default());
         }
     }
 
@@ -453,10 +453,16 @@ impl EventProcessor {
             let already_dead = cache
                 .current_encounter()
                 .map(|enc| match event.target_entity.entity_type {
-                    EntityType::Player => enc.players.get(&event.target_entity.log_id).is_some_and(|p| p.is_dead),
-                    EntityType::Npc | EntityType::Companion => {
-                        enc.npcs.get(&event.target_entity.log_id).is_some_and(|n| n.is_dead)
-                    }
+                    EntityType::Player => enc
+                        .roster
+                        .players
+                        .get(&event.target_entity.log_id)
+                        .is_some_and(|p| p.is_dead),
+                    EntityType::Npc | EntityType::Companion => enc
+                        .roster
+                        .npcs
+                        .get(&event.target_entity.log_id)
+                        .is_some_and(|n| n.is_dead),
                     _ => false,
                 })
                 .unwrap_or(false);
@@ -465,13 +471,16 @@ impl EventProcessor {
             // authoritative timestamp from the real death event
             let local_player_id = cache.player.id;
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.set_entity_death(
+                roster::set_entity_death(
+                    enc,
                     event.target_entity.log_id,
                     &event.target_entity.entity_type,
                     event.timestamp,
                     event.source_entity.log_id,
                 );
-                enc.check_all_players_dead();
+                if roster::check_all_players_dead(enc) {
+                    enc.revoke_victory_on_wipe();
+                }
                 pvp::check_arena_round_outcome(enc, local_player_id);
                 pvp::record_pvp_death(enc, event, local_player_id);
             }
@@ -497,9 +506,12 @@ impl EventProcessor {
             if let Some(enc) = cache.current_encounter_mut() {
                 // Don't process revives after a definitive wipe (all players dead)
                 // This prevents post-wipe UI revives from resetting is_dead flags
-                if !enc.all_players_dead {
-                    enc.set_entity_alive(event.source_entity.log_id, &event.source_entity.entity_type);
-                    enc.check_all_players_dead();
+                if !enc.roster.all_players_dead {
+                    enc.roster
+                        .set_entity_alive(event.source_entity.log_id, &event.source_entity.entity_type);
+                    if roster::check_all_players_dead(enc) {
+                        enc.revoke_victory_on_wipe();
+                    }
                 }
             }
             out.push(GameSignal::EntityRevived {
@@ -538,7 +550,7 @@ impl EventProcessor {
                     let Some(enc) = cache.current_encounter_mut() else {
                         continue;
                     };
-                    let Some(npc) = enc.npcs.get(&entity.log_id) else {
+                    let Some(npc) = enc.roster.npcs.get(&entity.log_id) else {
                         continue;
                     };
                     if npc.is_dead {
@@ -548,7 +560,7 @@ impl EventProcessor {
                     let npc_id = npc.class_id;
                     let entity_name = resolve(npc.name).to_string();
 
-                    enc.set_entity_death(entity.log_id, &entity.entity_type, event.timestamp, 0);
+                    roster::set_entity_death(enc, entity.log_id, &entity.entity_type, event.timestamp, 0);
 
                     out.push(GameSignal::EntityDeath {
                         entity_id: entity.log_id,
@@ -564,7 +576,7 @@ impl EventProcessor {
                     let Some(enc) = cache.current_encounter_mut() else {
                         continue;
                     };
-                    let Some(player) = enc.players.get(&entity.log_id) else {
+                    let Some(player) = enc.roster.players.get(&entity.log_id) else {
                         continue;
                     };
                     if player.is_dead {
@@ -573,8 +585,10 @@ impl EventProcessor {
 
                     let entity_name = resolve(player.name).to_string();
 
-                    enc.set_entity_death(entity.log_id, &entity.entity_type, event.timestamp, 0);
-                    enc.check_all_players_dead();
+                    roster::set_entity_death(enc, entity.log_id, &entity.entity_type, event.timestamp, 0);
+                    if roster::check_all_players_dead(enc) {
+                        enc.revoke_victory_on_wipe();
+                    }
                     pvp::check_arena_round_outcome(enc, local_player_id);
 
                     out.push(GameSignal::EntityDeath {
@@ -666,7 +680,7 @@ impl EventProcessor {
 
             // Evict stale players that leaked in via TargetSet/TargetCleared
             // between encounters — they'll be re-discovered once combat starts.
-            enc.players.retain(|&id, _| id == local_id);
+            enc.roster.players.retain(|&id, _| id == local_id);
         }
 
         out.push(GameSignal::AreaEntered {
@@ -690,7 +704,10 @@ impl EventProcessor {
 
             // Track by log_id (instance) so each spawn is detected
             // Signal includes npc_id (class_id) for timer matching
-            if cache.seen_npc_instances.insert(entity.log_id) {
+            if cache
+                .current_encounter_mut()
+                .is_some_and(|enc| enc.roster.seen_npc_instances.insert(entity.log_id))
+            {
                 cache.observe_npc(entity.log_id);
                 out.push(GameSignal::NpcFirstSeen {
                     entity_id: entity.log_id, // Unique instance
@@ -725,7 +742,7 @@ impl EventProcessor {
             {
                 return;
             }
-            entities_to_check.map(|e| enc.npcs.contains_key(&e.log_id))
+            entities_to_check.map(|e| enc.roster.npcs.contains_key(&e.log_id))
         };
 
         // ─── Entity-based detection ───────────────────────────────────────────
@@ -766,7 +783,7 @@ impl EventProcessor {
                     local_player_id,
                     current_target_id: None,
                     boss_entity_ids: &empty_boss_ids,
-                    entity_positions: enc.entity_positions(),
+                    entity_positions: enc.roster.entity_positions(),
                     pvp_factions: enc.pvp_faction_share(),
                 };
                 if super::trigger_eval::check_event_trigger(trigger, event, Some(&filter_ctx)) {
@@ -914,7 +931,7 @@ impl EventProcessor {
 
             // Source entity HP is only used as a fallback when the NPC has no prior HP.
             // Once we have a target-derived HP reading, ignore source snapshots (often stale).
-            if !is_target && enc.npc_has_hp(entity.log_id) {
+            if !is_target && enc.roster.npc_has_hp(entity.log_id) {
                 continue;
             }
 
@@ -928,7 +945,7 @@ impl EventProcessor {
                 tracing::error!("BUG: encounter missing in handle_boss_hp_and_phases loop (mut)");
                 continue;
             };
-            if let Some((old_hp, new_hp)) = enc.update_entity_hp(entity.log_id, current_hp, max_hp) {
+            if let Some((old_hp, new_hp)) = roster::update_entity_hp(enc, entity.log_id, current_hp, max_hp) {
                 out.push(GameSignal::BossHpChanged {
                     entity_id: entity.log_id,
                     npc_id: entity.class_id,
@@ -1024,7 +1041,7 @@ impl EventProcessor {
                                     // the same across DE/FR/EN clients). Fall back to
                                     // case-insensitive name match for entities
                                     // without configured ids.
-                                    for npc in enc.npcs.values().filter(|n| !n.is_dead) {
+                                    for npc in enc.roster.npcs.values().filter(|n| !n.is_dead) {
                                         let matches = if !entity.ids.is_empty() {
                                             entity.ids.contains(&npc.class_id)
                                         } else {
@@ -1110,15 +1127,15 @@ impl EventProcessor {
         };
 
         // Build filter context for source/target checking
-        let boss_ids = enc.boss_entity_ids();
+        let boss_ids = enc.roster.boss_entity_ids();
         let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-        let current_target_id = local_player_id.and_then(|pid| enc.local_player_target_id(pid));
+        let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
         let filter_ctx = super::trigger_eval::FilterContext {
             entities: &boss_def.entities,
             local_player_id,
             current_target_id,
             boss_entity_ids: boss_ids.as_ref(),
-            entity_positions: enc.entity_positions(),
+            entity_positions: enc.roster.entity_positions(),
             pvp_factions: enc.pvp_faction_share(),
         };
 
@@ -1153,8 +1170,9 @@ impl EventProcessor {
                 });
                 if let Some(enc) = cache.current_encounter_mut() {
                     // Ensure entity is tracked before setting target
-                    enc.track_event_entities(event);
-                    enc.set_entity_target(event.source_entity.log_id, event.target_entity.log_id);
+                    roster::track_event_entities(enc, event);
+                    enc.roster
+                        .set_entity_target(event.source_entity.log_id, event.target_entity.log_id);
                 }
             }
             effect_id::TARGETCLEARED => {
@@ -1164,8 +1182,8 @@ impl EventProcessor {
                 });
                 if let Some(enc) = cache.current_encounter_mut() {
                     // Ensure entity is tracked before clearing target
-                    enc.track_event_entities(event);
-                    enc.clear_entity_target(event.source_entity.log_id);
+                    roster::track_event_entities(enc, event);
+                    enc.roster.clear_entity_target(event.source_entity.log_id);
                 }
             }
             _ => {}
@@ -1278,11 +1296,14 @@ impl EventProcessor {
             // from the encounter's tracked target state.
             let is_self_or_empty = raw_target_id == 0 || raw_target_id == source_id;
             let (target_id, target_entity_type, target_name, target_npc_id) = if is_self_or_empty {
-                if let Some(resolved_id) = cache.current_encounter().and_then(|e| e.get_current_target(source_id)) {
+                if let Some(resolved_id) = cache
+                    .current_encounter()
+                    .and_then(|e| e.roster.get_current_target(source_id))
+                {
                     let enc = cache.current_encounter().unwrap();
-                    if let Some(player) = enc.players.get(&resolved_id) {
+                    if let Some(player) = enc.roster.players.get(&resolved_id) {
                         (resolved_id, EntityType::Player, player.name, 0)
-                    } else if let Some(npc) = enc.npcs.get(&resolved_id) {
+                    } else if let Some(npc) = enc.roster.npcs.get(&resolved_id) {
                         (resolved_id, npc.entity_type, npc.name, npc.class_id)
                     } else {
                         // Target exists but not in our roster — use source info as fallback

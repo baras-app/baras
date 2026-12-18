@@ -3,7 +3,7 @@ use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
 use crate::dsl::{LoadedBoss, OperationTimerStart, TrashCombatEnd};
-use crate::encounter::entity_info::PlayerInfo;
+use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
 use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry};
 use crate::game_data::{Difficulty, clear_boss_registry, register_defined_entity, register_hp_overlay_entity};
@@ -11,7 +11,7 @@ use crate::history::InstanceLineage;
 use crate::state::info::AreaInfo;
 use crate::state::ipc::{ParseWorkerOutput, WorkerAreaInfo, WorkerPlayerDiscipline, WorkerPlayerInfo};
 use hashbrown::{HashMap, HashSet as HashbrownSet};
-use std::collections::{HashSet, VecDeque};
+use std::collections::VecDeque;
 use std::sync::Arc;
 
 const CACHE_DEFAULT_CAPACITY: usize = 2;
@@ -60,11 +60,6 @@ pub struct SessionCache {
     lineage: Option<LiveInstance>,
     /// A reset was judged and `GameSignal::InstanceReset` is still owed
     instance_reset: bool,
-
-    // NPC tracking (session-scoped)
-    /// NPC instance log IDs that have been seen in this session (for NpcFirstSeen signals)
-    /// Tracks by log_id (instance) not class_id (template) so each spawn is detected
-    pub seen_npc_instances: HashSet<i64>,
 
     // Player discipline registry (session-scoped)
     /// Maps player entity_id -> PlayerInfo with discipline data
@@ -137,7 +132,6 @@ impl SessionCache {
             resumed_from: None,
             lineage: None,
             instance_reset: false,
-            seen_npc_instances: HashSet::new(),
             player_disciplines: HashMap::new(),
             inferred_discipline_eviction_pending: false,
             last_combat_exit_time: None,
@@ -188,6 +182,7 @@ impl SessionCache {
         {
             let visit = &mut self.visits[idx];
             for npc in encounter
+                .roster
                 .npcs
                 .values()
                 .filter(|n| n.is_dead && n.entity_type == EntityType::Npc)
@@ -381,16 +376,14 @@ impl SessionCache {
         let dead_npc_ids: HashbrownSet<i64> = self
             .current_encounter()
             .map(|enc| {
-                enc.npcs
+                enc.roster
+                    .npcs
                     .values()
                     .filter(|npc| npc.is_dead)
                     .map(|npc| npc.log_id)
                     .collect()
             })
             .unwrap_or_default();
-
-        // Clear NPC instance tracking for fresh detection in new encounter
-        self.seen_npc_instances.clear();
 
         let id = self.next_encounter_id;
 
@@ -408,7 +401,7 @@ impl SessionCache {
                 dead_npc_ids.len(),
                 id
             );
-            encounter.set_prior_dead_npcs(dead_npc_ids);
+            encounter.roster.set_prior_dead_npcs(dead_npc_ids);
         }
 
         // Set context from current area (use ID for language independence)
@@ -507,7 +500,7 @@ impl SessionCache {
     /// Get current health of all bosses from the current encounter
     pub fn get_boss_health(&self) -> Vec<OverlayHealthEntry> {
         self.current_encounter()
-            .map(|enc| enc.get_boss_health(&self.player_disciplines))
+            .map(|enc| crate::encounter::roster::boss_health(enc, &self.player_disciplines))
             .unwrap_or_default()
     }
 

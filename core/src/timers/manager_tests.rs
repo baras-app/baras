@@ -226,7 +226,7 @@ fn test_npc_appears_position_constraint() {
     // processor does before signals are dispatched.
     let make_encounter = |x: f32| {
         let mut enc = CombatEncounter::new(1);
-        enc.update_entity_positions(&CombatEvent {
+        enc.roster.update_entity_positions(&CombatEvent {
             line_number: 1,
             timestamp: now(),
             source_entity: Entity {
@@ -367,7 +367,7 @@ fn test_entity_death_position_constraint() {
 
     let make_encounter = |y: f32| {
         let mut enc = CombatEncounter::new(1);
-        enc.update_entity_positions(&CombatEvent {
+        enc.roster.update_entity_positions(&CombatEvent {
             line_number: 1,
             timestamp: now(),
             source_entity: Entity::default(),

@@ -45,7 +45,7 @@ impl EffectTracker {
 
         // Use the entity type from the combat log signal rather than the encounter
         // roster, which may be incomplete (players who haven't generated combat events
-        // yet won't appear in encounter.players)
+        // yet won't appear in encounter.roster.players)
         let is_player = target_entity_type == EntityType::Player;
 
         // Single-target case: refresh effect on specific target

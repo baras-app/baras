@@ -34,8 +34,12 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     if matches!(enc.state, EncounterState::PostCombat { .. }) {
         let boss_ids = enc.challenges.boss_npc_ids();
         let is_boss = |e: &Entity| e.entity_type == EntityType::Npc && boss_ids.contains(&e.class_id);
-        let is_dead = |e: &Entity| enc.npcs.get(&e.log_id).is_some_and(|n| n.is_dead);
-        let killed = enc.npcs.values().any(|n| n.is_dead && boss_ids.contains(&n.class_id));
+        let is_dead = |e: &Entity| enc.roster.npcs.get(&e.log_id).is_some_and(|n| n.is_dead);
+        let killed = enc
+            .roster
+            .npcs
+            .values()
+            .any(|n| n.is_dead && boss_ids.contains(&n.class_id));
         let tracker = &mut enc.challenges;
         let counts = if !killed {
             false
@@ -55,7 +59,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
         }
         tracker.extend_finalized(event.timestamp);
     }
-    let current_target_id = enc.get_current_target(local_player_id);
+    let current_target_id = enc.roster.get_current_target(local_player_id);
 
     // Convert entities to EntityInfo
     let source = entity_to_info(&event.source_entity, local_player_id, current_target_id);
@@ -67,7 +71,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
     let ctx = ChallengeContext {
         current_phase: enc.current_phase.as_deref(),
         counters: &enc.counters,
-        npcs: &enc.npcs,
+        npcs: &enc.roster.npcs,
         boss_npc_ids: &boss_npc_ids,
     };
     let tracker = &mut enc.challenges;
@@ -88,7 +92,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
                 timestamp,
             );
             for credit in &shield_credits {
-                let Some(caster) = enc.players.get(&credit.source_id) else {
+                let Some(caster) = enc.roster.players.get(&credit.source_id) else {
                     continue;
                 };
                 let caster = EntityInfo {
