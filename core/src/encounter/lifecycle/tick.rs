@@ -6,7 +6,7 @@ use chrono::NaiveDateTime;
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-use super::{EncounterState, EndReason, due_timeout, end_combat, exit_combat, within_grace_window};
+use super::{EncounterState, EndReason, due_timeout, end_combat, open_grace_window, within_grace_window};
 
 /// Apply the time rules of the event path at `now`, called periodically from
 /// the tail loop. Returns `CombatEnded` if the pull ended.
@@ -18,7 +18,7 @@ use super::{EncounterState, EndReason, due_timeout, end_combat, exit_combat, wit
 pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<GameSignal> {
     let mut signals = Vec::new();
     let enc = cache.current_encounter();
-    let grace_over = cache.last_combat_exit_time.is_some() && !within_grace_window(cache, now);
+    let grace_over = enc.lifecycle.grace_exit.is_some() && !within_grace_window(enc, now);
 
     match enc.lifecycle.state {
         EncounterState::NotStarted => {}
@@ -37,9 +37,9 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
                 end_combat(cache, &mut signals, exit_time, reason);
             } else if grace_over {
                 // A fake exit was corrected by an EnterCombat (Kephess case)
-                cache.last_combat_exit_time = None;
+                cache.current_encounter_mut().lifecycle.grace_exit = None;
             } else if let Some(revive_time) = enc.revives.ooc_revive_time
-                && cache.last_combat_exit_time.is_none()
+                && enc.lifecycle.grace_exit.is_none()
             {
                 // Out-of-combat revive with no event after it: open a grace window
                 // so trailing death events still inform the wipe verdict
@@ -48,8 +48,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
                     revive_time,
                     enc.id
                 );
-                exit_combat(cache.current_encounter_mut(), revive_time);
-                cache.last_combat_exit_time = Some(revive_time);
+                open_grace_window(cache.current_encounter_mut(), revive_time);
             }
         }
         EncounterState::PostCombat { exit_time } => {

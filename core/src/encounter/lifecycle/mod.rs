@@ -63,6 +63,10 @@ pub struct Lifecycle {
     /// split on ExitCombat; when the player zones out, the encounter end is
     /// backdated to the final ExitCombat seen.
     pub last_exit_combat_time: Option<NaiveDateTime>,
+    /// The combat exit that opened this pull's grace window. Stays set when an
+    /// EnterCombat inside the window restores combat (a fake split: loot chest
+    /// "enemies", Kephess SM walker), so a second exit inside it ends the pull.
+    pub grace_exit: Option<NaiveDateTime>,
     /// Dummy parses only: local player's last damage after ExitCombat (grace window).
     /// Extends the end so duration/APM match Parsely (EnterCombat → last damage).
     pub grace_damage_end: Option<NaiveDateTime>,
@@ -182,12 +186,12 @@ fn start_combat(enc: &mut CombatEncounter, event: &CombatEvent, local_player_id:
 
 // ─── Time rules, shared by the event path and the wall-clock tick ───────────
 
-/// Whether `now` is still inside the grace window of a combat exit
-fn within_grace_window(cache: &SessionCache, now: NaiveDateTime) -> bool {
-    let Some(exit_time) = cache.last_combat_exit_time else {
+/// Whether `now` is still inside the grace window of this pull's combat exit
+fn within_grace_window(enc: &CombatEncounter, now: NaiveDateTime) -> bool {
+    let Some(exit_time) = enc.lifecycle.grace_exit else {
         return false;
     };
-    let grace_secs = if cache.current_encounter().active_boss_idx().is_some() {
+    let grace_secs = if enc.active_boss_idx().is_some() {
         BOSS_COMBAT_EXIT_GRACE_SECS
     } else {
         TRASH_COMBAT_EXIT_GRACE_SECS
@@ -245,15 +249,14 @@ pub enum EndReason {
 }
 
 /// End the current pull at `exit_time`: leave combat unless a grace window
-/// already did, emit `CombatEnded` and make a fresh encounter current, which
-/// never inherits a grace window. Returns the new encounter's id.
+/// already did, emit `CombatEnded` and make a fresh encounter current.
+/// Returns the new encounter's id.
 fn end_combat(
     cache: &mut SessionCache,
     signals: &mut Vec<GameSignal>,
     exit_time: NaiveDateTime,
     reason: EndReason,
 ) -> u64 {
-    cache.last_combat_exit_time = None;
     let enc = cache.current_encounter_mut();
     enc.lifecycle.ended = Some(reason);
     if reason == EndReason::PulledDuringTrash {
@@ -274,8 +277,14 @@ fn end_combat(
     cache.push_new_encounter()
 }
 
-/// Leave combat at `exit_time` and close the challenge windows. The encounter
-/// stays current until `end_combat` or the grace window running out.
+/// Leave combat at `exit_time` without ending the pull yet: an EnterCombat
+/// inside the grace window restores it, otherwise the window running out ends it.
+fn open_grace_window(enc: &mut CombatEncounter, exit_time: NaiveDateTime) {
+    enc.lifecycle.grace_exit = Some(exit_time);
+    exit_combat(enc, exit_time);
+}
+
+/// Leave combat at `exit_time` and close the challenge windows.
 fn exit_combat(enc: &mut CombatEncounter, exit_time: NaiveDateTime) {
     enc.lifecycle.exit_combat_time = Some(exit_time);
     enc.lifecycle.state = EncounterState::PostCombat { exit_time };
