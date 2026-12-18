@@ -41,9 +41,8 @@ impl EventProcessor {
 
         // 1a'. Last-known entity positions (read by position-constrained triggers;
         // must run first so all downstream evaluation sees this event's coordinates)
-        if let Some(enc) = cache.current_encounter_mut() {
-            enc.roster.update_entity_positions(&event);
-        }
+        let enc = cache.current_encounter_mut();
+        enc.roster.update_entity_positions(&event);
         area::check_operation_timer_start(&event, cache, &mut signals);
 
         // AreaEntered and EnterCombat are emitted for the local player. Remember
@@ -56,9 +55,7 @@ impl EventProcessor {
         // snapshots disciplines first — warzones often finalize via combat
         // timeout well after the zone-out AreaEntered.
         if cache.inferred_discipline_eviction_pending
-            && cache
-                .current_encounter()
-                .is_none_or(|e| e.lifecycle.state == EncounterState::NotStarted)
+            && cache.current_encounter().lifecycle.state == EncounterState::NotStarted
         {
             cache.evict_inferred_disciplines();
         }
@@ -105,9 +102,8 @@ impl EventProcessor {
         // active boss for this event are finalized. The phase/counter trigger
         // evaluation below reads these; they rebuild only when the NPC roster
         // grows or the active boss/difficulty changes.
-        if let Some(enc) = cache.current_encounter_mut() {
-            mechanics::refresh_eval_caches(enc);
-        }
+        let enc = cache.current_encounter_mut();
+        mechanics::refresh_eval_caches(enc);
 
         // ═══════════════════════════════════════════════════════════════════════
         // PHASE 2: Signal Emission (pure transformation)
@@ -210,9 +206,8 @@ impl EventProcessor {
         signals.extend(combat_signals);
         if was_accumulated && !cache.shields.credits().is_empty() {
             let credits = cache.shields.credits().to_vec();
-            if let Some(enc) = cache.current_encounter_mut() {
-                enc.metrics.credit_shielding(&credits);
-            }
+            let enc = cache.current_encounter_mut();
+            enc.metrics.credit_shielding(&credits);
         }
 
         (signals, event, was_accumulated)

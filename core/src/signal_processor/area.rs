@@ -37,9 +37,8 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut SessionCache, out
     // (e.g., when player uses ReturnToMedCenter, we don't want to overwrite
     // the raid area with the medcenter/fleet area)
     let local_id = cache.player.id;
-    if let Some(enc) = cache.current_encounter_mut()
-        && enc.lifecycle.state == EncounterState::NotStarted
-    {
+    let enc = cache.current_encounter_mut();
+    if enc.lifecycle.state == EncounterState::NotStarted {
         if event.effect.difficulty_id != 0 {
             let difficulty = crate::game_data::Difficulty::from_difficulty_id(event.effect.difficulty_id);
             let difficulty_id = Some(event.effect.difficulty_id);

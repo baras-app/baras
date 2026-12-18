@@ -30,10 +30,7 @@ fn apply_transition(
     timestamp: NaiveDateTime,
     current_signals: &[GameSignal],
 ) -> Vec<GameSignal> {
-    let Some(enc) = cache.current_encounter_mut() else {
-        tracing::error!("BUG: encounter disappeared during a phase transition");
-        return Vec::new();
-    };
+    let enc = cache.current_encounter_mut();
     set_phase(enc, &new_phase_id, timestamp);
     enc.mechanics.reset_counters_to_initial(&resets, &counter_defs);
     enc.challenges.set_phase(&new_phase_id, timestamp);
@@ -74,9 +71,7 @@ pub fn check_hp_phase_transitions(
 ) -> Vec<GameSignal> {
     // First pass: find matching phase using immutable borrow
     let match_data = {
-        let Some(enc) = cache.current_encounter() else {
-            return Vec::new();
-        };
+        let enc = cache.current_encounter();
         let Some(def_idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
@@ -136,9 +131,7 @@ pub fn check_ability_phase_transitions(
 ) -> Vec<GameSignal> {
     // First pass: find matching phase using immutable borrow
     let match_data = {
-        let Some(enc) = cache.current_encounter() else {
-            return Vec::new();
-        };
+        let enc = cache.current_encounter();
         let Some(def_idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
@@ -220,9 +213,7 @@ pub fn check_entity_phase_transitions(
 ) -> Vec<GameSignal> {
     // First pass: find matching phase using immutable borrow
     let match_data = {
-        let Some(enc) = cache.current_encounter() else {
-            return Vec::new();
-        };
+        let enc = cache.current_encounter();
         let Some(def_idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
@@ -300,9 +291,7 @@ pub fn check_time_phase_transitions(cache: &mut SessionCache, timestamp: NaiveDa
     // CombatStarted fires. No boss gate — TimeElapsed triggers on timers
     // should work from combat start, not boss detection.
     let (old_time, new_time) = {
-        let Some(enc) = cache.current_encounter_mut() else {
-            return Vec::new();
-        };
+        let enc = cache.current_encounter_mut();
         if !matches!(enc.lifecycle.state, crate::encounter::EncounterState::InCombat) {
             return Vec::new();
         }
@@ -316,9 +305,7 @@ pub fn check_time_phase_transitions(cache: &mut SessionCache, timestamp: NaiveDa
     // Second pass: find matching phase using immutable borrow.
     // Phase transitions DO require an active boss (phases are boss-specific).
     let match_data = {
-        let Some(enc) = cache.current_encounter() else {
-            return Vec::new();
-        };
+        let enc = cache.current_encounter();
         let Some(def_idx) = enc.active_boss_idx() else {
             // No active boss — combat time was updated above but no phase
             // transitions to check. Return empty so timers still benefit
@@ -398,9 +385,7 @@ pub fn check_timer_phase_transitions(
 
     // Check phase start triggers against timer events
     let start_match = {
-        let Some(enc) = cache.current_encounter() else {
-            return Vec::new();
-        };
+        let enc = cache.current_encounter();
         let Some(def_idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
@@ -457,9 +442,7 @@ pub fn check_timer_phase_transitions(
 
     // Check current phase's end trigger against timer events
     let end_match = {
-        let Some(enc) = cache.current_encounter() else {
-            return all_signals;
-        };
+        let enc = cache.current_encounter();
         let Some(def_idx) = enc.active_boss_idx() else {
             return all_signals;
         };
@@ -500,9 +483,7 @@ pub fn check_phase_end_triggers(
     cache: &SessionCache,
     current_signals: &[GameSignal],
 ) -> Vec<GameSignal> {
-    let Some(enc) = cache.current_encounter() else {
-        return Vec::new();
-    };
+    let enc = cache.current_encounter();
     let Some(def_idx) = enc.active_boss_idx() else {
         return Vec::new();
     };

@@ -73,7 +73,7 @@ pub async fn persist_final(session: &Arc<RwLock<ParsingSession>>) {
         let open_pull = session
             .session_cache
             .as_ref()
-            .and_then(|c| c.current_encounter())
+            .map(|c| c.current_encounter())
             .is_some_and(|e| e.lifecycle.state == baras_core::encounter::EncounterState::InCombat);
         build_pull_history(&session).map(|mut h| {
             if open_pull {

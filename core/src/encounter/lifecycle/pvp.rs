@@ -38,7 +38,8 @@ pub fn handle_in_combat_warzone(event: &CombatEvent, cache: &mut SessionCache) -
     if zoned_out(event, cache) {
         let exit_time = cache
             .current_encounter()
-            .and_then(|e| e.lifecycle.last_exit_combat_time)
+            .lifecycle
+            .last_exit_combat_time
             .unwrap_or(timestamp);
         end_pvp_match(cache, &mut signals, exit_time, true, "Zoned out of warzone");
         return (signals, false);
@@ -63,11 +64,7 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
 
     // Round success from faction deaths: only a friendly-team wipe is a
     // failure; a win or an undetermined round both report success.
-    let round_success = || {
-        cache
-            .current_encounter()
-            .is_none_or(|e| e.pvp.arena_outcome != Some(crate::encounter::PvpOutcome::Loss))
-    };
+    let round_success = || cache.current_encounter().pvp.arena_outcome != Some(crate::encounter::PvpOutcome::Loss);
 
     // Require damage before honoring a round-end heal: arenas also fire a
     // "Heal Target" prep burst ~30s before the barrier drops, and a local
@@ -76,15 +73,11 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
     // can't have ended.
     let round_ended = event.effect.effect_id == effect_id::HEAL
         && ARENA_ROUND_END_ABILITY_IDS.contains(&event.action.action_id)
-        && cache
-            .current_encounter()
-            .is_some_and(|e| e.lifecycle.last_damage_time.is_some());
+        && cache.current_encounter().lifecycle.last_damage_time.is_some();
     if round_ended {
         let success = round_success();
-        if event.action.action_id == REBIRTH_ABILITY_ID
-            && let Some(enc) = cache.current_encounter_mut()
-        {
-            enc.pvp.match_end = true;
+        if event.action.action_id == REBIRTH_ABILITY_ID {
+            cache.current_encounter_mut().pvp.match_end = true;
             cache.pvp_match_over = true;
         }
         end_pvp_match(cache, &mut signals, timestamp, success, "Arena round ended");
@@ -94,9 +87,10 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
     if zoned_out(event, cache) {
         // Quit/disconnect mid-round: backdate to the last combat activity.
         let success = round_success();
-        let exit_time = cache
-            .current_encounter()
-            .and_then(|e| e.lifecycle.last_exit_combat_time.max(e.lifecycle.last_damage_time))
+        let lifecycle = &cache.current_encounter().lifecycle;
+        let exit_time = lifecycle
+            .last_exit_combat_time
+            .max(lifecycle.last_damage_time)
             .unwrap_or(timestamp);
         end_pvp_match(cache, &mut signals, exit_time, success, "Zoned out of arena");
         return (signals, false);
@@ -112,7 +106,8 @@ fn zoned_out(event: &CombatEvent, cache: &SessionCache) -> bool {
     event.effect.type_id == effect_type_id::AREAENTERED
         && cache
             .current_encounter()
-            .and_then(|e| e.ident.area_id)
+            .ident
+            .area_id
             .is_some_and(|id| id != event.effect.effect_id)
 }
 
@@ -126,7 +121,7 @@ fn end_pvp_match(
     success: bool,
     reason: &str,
 ) {
-    let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
+    let encounter_id = cache.current_encounter().id;
     tracing::info!("[ENCOUNTER] {reason}, ending encounter {encounter_id} at {exit_time}");
     end_combat(cache, signals, exit_time, EndReason::Pvp { success });
 }
@@ -135,9 +130,7 @@ fn end_pvp_match(
 /// and the activity timestamps used to backdate the encounter end.
 fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool {
     let local_player_id = cache.player.id;
-    let Some(enc) = cache.current_encounter_mut() else {
-        return false;
-    };
+    let enc = cache.current_encounter_mut();
 
     roster::track_event_entities(enc, event);
     metrics::accumulate_data(enc, event, local_player_id);

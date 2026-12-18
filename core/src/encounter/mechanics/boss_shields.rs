@@ -25,9 +25,7 @@ pub fn activate_shield(enc: &mut CombatEncounter, npc_log_id: i64, entity_name: 
 /// including `PhaseChanged`, `CounterChanged`, `TimerExpires`, etc. — are
 /// available for `start_trigger` / `end_trigger` matching.
 pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
-    let Some(enc) = cache.current_encounter() else {
-        return;
-    };
+    let enc = cache.current_encounter();
     let Some(def_idx) = enc.active_boss_idx() else {
         return;
     };
@@ -136,9 +134,7 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
     if changes.is_empty() {
         return;
     }
-    let Some(enc) = cache.current_encounter_mut() else {
-        return;
-    };
+    let enc = cache.current_encounter_mut();
     for change in changes {
         match change {
             ShieldChange::Activate(npc_id, entity_name, idx, total) => {

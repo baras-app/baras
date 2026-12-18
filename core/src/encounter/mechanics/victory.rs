@@ -8,9 +8,7 @@ use crate::state::SessionCache;
 /// Supports all trigger types including ability casts, HP thresholds, and composite triggers.
 /// Optionally filtered by difficulty (e.g., Trandoshan Squad only has victory trigger on Master).
 pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache: &mut SessionCache) {
-    let Some(enc) = cache.current_encounter() else {
-        return;
-    };
+    let enc = cache.current_encounter();
     if !lifecycle::victory_trigger_armed(enc) {
         return;
     }
@@ -40,7 +38,8 @@ pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache:
     };
 
     // Update state if triggered (needs mutable borrow)
-    if trigger_fired && let Some(enc) = cache.current_encounter_mut() {
+    if trigger_fired {
+        let enc = cache.current_encounter_mut();
         enc.lifecycle.victory_triggered = true;
         enc.lifecycle.victory_triggered_at = Some(event.timestamp);
     }

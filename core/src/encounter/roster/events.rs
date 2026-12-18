@@ -13,40 +13,37 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut SessionCache, ou
         // Check if entity was already marked dead (e.g., synthetic death from 0 HP
         // observation fired on a previous event). If so, skip signal emission to
         // prevent duplicate EntityDeath signals reaching timers, counters, etc.
-        let already_dead = cache
-            .current_encounter()
-            .map(|enc| match event.target_entity.entity_type {
-                EntityType::Player => enc
-                    .roster
-                    .players
-                    .get(&event.target_entity.log_id)
-                    .is_some_and(|p| p.is_dead),
-                EntityType::Npc | EntityType::Companion => enc
-                    .roster
-                    .npcs
-                    .get(&event.target_entity.log_id)
-                    .is_some_and(|n| n.is_dead),
-                _ => false,
-            })
-            .unwrap_or(false);
+        let enc = cache.current_encounter();
+        let already_dead = match event.target_entity.entity_type {
+            EntityType::Player => enc
+                .roster
+                .players
+                .get(&event.target_entity.log_id)
+                .is_some_and(|p| p.is_dead),
+            EntityType::Npc | EntityType::Companion => enc
+                .roster
+                .npcs
+                .get(&event.target_entity.log_id)
+                .is_some_and(|n| n.is_dead),
+            _ => false,
+        };
 
         // Always update state (idempotent) — ensures death_time gets the
         // authoritative timestamp from the real death event
         let local_player_id = cache.player.id;
-        if let Some(enc) = cache.current_encounter_mut() {
-            set_entity_death(
-                enc,
-                event.target_entity.log_id,
-                &event.target_entity.entity_type,
-                event.timestamp,
-                event.source_entity.log_id,
-            );
-            if check_all_players_dead(enc) {
-                lifecycle::revoke_victory_on_wipe(enc);
-            }
-            pvp::check_arena_round_outcome(enc, local_player_id);
-            pvp::record_pvp_death(enc, event, local_player_id);
+        let enc = cache.current_encounter_mut();
+        set_entity_death(
+            enc,
+            event.target_entity.log_id,
+            &event.target_entity.entity_type,
+            event.timestamp,
+            event.source_entity.log_id,
+        );
+        if check_all_players_dead(enc) {
+            lifecycle::revoke_victory_on_wipe(enc);
         }
+        pvp::check_arena_round_outcome(enc, local_player_id);
+        pvp::record_pvp_death(enc, event, local_player_id);
 
         // Only emit signal if not already dead (prevents duplicate signals)
         if !already_dead {
@@ -60,21 +57,19 @@ pub fn handle_entity_lifecycle(event: &CombatEvent, cache: &mut SessionCache, ou
             });
         }
     } else if event.effect.effect_id == effect_id::REVIVED {
-        if event.source_entity.log_id == cache.player.id
-            && let Some(enc) = cache.current_encounter_mut()
-        {
+        if event.source_entity.log_id == cache.player.id {
+            let enc = cache.current_encounter_mut();
             revives::local_player_revived(enc, event.timestamp);
         }
 
-        if let Some(enc) = cache.current_encounter_mut() {
-            // Don't process revives after a definitive wipe (all players dead)
-            // This prevents post-wipe UI revives from resetting is_dead flags
-            if !enc.roster.all_players_dead {
-                enc.roster
-                    .set_entity_alive(event.source_entity.log_id, &event.source_entity.entity_type);
-                if check_all_players_dead(enc) {
-                    lifecycle::revoke_victory_on_wipe(enc);
-                }
+        let enc = cache.current_encounter_mut();
+        // Don't process revives after a definitive wipe (all players dead)
+        // This prevents post-wipe UI revives from resetting is_dead flags
+        if !enc.roster.all_players_dead {
+            enc.roster
+                .set_entity_alive(event.source_entity.log_id, &event.source_entity.entity_type);
+            if check_all_players_dead(enc) {
+                lifecycle::revoke_victory_on_wipe(enc);
             }
         }
         out.push(GameSignal::EntityRevived {
@@ -110,9 +105,7 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut SessionCache, out:
 
         match entity.entity_type {
             EntityType::Npc | EntityType::Companion => {
-                let Some(enc) = cache.current_encounter_mut() else {
-                    continue;
-                };
+                let enc = cache.current_encounter_mut();
                 let Some(npc) = enc.roster.npcs.get(&entity.log_id) else {
                     continue;
                 };
@@ -136,9 +129,7 @@ pub fn handle_zero_hp_deaths(event: &CombatEvent, cache: &mut SessionCache, out:
             }
             EntityType::Player => {
                 let local_player_id = cache.player.id;
-                let Some(enc) = cache.current_encounter_mut() else {
-                    continue;
-                };
+                let enc = cache.current_encounter_mut();
                 let Some(player) = enc.roster.players.get(&entity.log_id) else {
                     continue;
                 };
@@ -182,7 +173,9 @@ pub fn handle_npc_first_seen(event: &CombatEvent, cache: &mut SessionCache, out:
         // Signal includes npc_id (class_id) for timer matching
         if cache
             .current_encounter_mut()
-            .is_some_and(|enc| enc.roster.seen_npc_instances.insert(entity.log_id))
+            .roster
+            .seen_npc_instances
+            .insert(entity.log_id)
         {
             cache.observe_npc(entity.log_id);
             out.push(GameSignal::NpcFirstSeen {
@@ -216,23 +209,21 @@ pub fn handle_target_changed(event: &CombatEvent, cache: &mut SessionCache, out:
                 target_npc_id: event.target_entity.class_id,
                 timestamp: event.timestamp,
             });
-            if let Some(enc) = cache.current_encounter_mut() {
-                // Ensure entity is tracked before setting target
-                track_event_entities(enc, event);
-                enc.roster
-                    .set_entity_target(event.source_entity.log_id, event.target_entity.log_id);
-            }
+            let enc = cache.current_encounter_mut();
+            // Ensure entity is tracked before setting target
+            track_event_entities(enc, event);
+            enc.roster
+                .set_entity_target(event.source_entity.log_id, event.target_entity.log_id);
         }
         effect_id::TARGETCLEARED => {
             out.push(GameSignal::TargetCleared {
                 source_id: event.source_entity.log_id,
                 timestamp: event.timestamp,
             });
-            if let Some(enc) = cache.current_encounter_mut() {
-                // Ensure entity is tracked before clearing target
-                track_event_entities(enc, event);
-                enc.roster.clear_entity_target(event.source_entity.log_id);
-            }
+            let enc = cache.current_encounter_mut();
+            // Ensure entity is tracked before clearing target
+            track_event_entities(enc, event);
+            enc.roster.clear_entity_target(event.source_entity.log_id);
         }
         _ => {}
     }

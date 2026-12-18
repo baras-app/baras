@@ -23,22 +23,19 @@ use super::{
 pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<GameSignal> {
     let mut signals = Vec::new();
 
-    let current_state = cache
-        .current_encounter()
-        .map(|e| e.lifecycle.state.clone())
-        .unwrap_or_default();
+    let enc = cache.current_encounter();
+    let current_state = enc.lifecycle.state.clone();
 
     // PvP matches have no wall-clock encounter boundaries (no inactivity
     // timeout, no revive splits) — warzones end on zone-out, arena rounds
     // end on the round-end heal burst. See `pvp_combat_state`.
-    if matches!(current_state, EncounterState::InCombat) && cache.current_encounter().is_some_and(|e| e.is_pvp()) {
+    if matches!(current_state, EncounterState::InCombat) && enc.is_pvp() {
         return signals;
     }
 
     // Check for OOC revive (wall-clock fallback for when no new events arrive after the revive)
     // Start a grace window so trailing death events can still arrive and inform wipe classification
-    if let Some(enc) = cache.current_encounter()
-        && enc.lifecycle.state == EncounterState::InCombat
+    if enc.lifecycle.state == EncounterState::InCombat
         && let Some(revive_time) = enc.revives.ooc_revive_time
         && cache.last_combat_exit_time.is_none()
     {
@@ -48,9 +45,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
             enc.id
         );
 
-        if let Some(enc) = cache.current_encounter_mut() {
-            exit_combat(enc, revive_time);
-        }
+        exit_combat(cache.current_encounter_mut(), revive_time);
 
         cache.last_combat_exit_time = Some(revive_time);
         // Don't emit CombatEnded yet — grace window will finalize
@@ -61,8 +56,8 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
     // If local player received RECENTLY_REVIVED and timeout has elapsed, end the encounter.
     // For boss encounters: only end if kill targets aren't dead (is_likely_wipe)
     // For trash encounters: always end after timeout (player died and revived = fight over for them)
-    if let Some(enc) = cache.current_encounter()
-        && enc.lifecycle.state == EncounterState::InCombat
+    let enc = cache.current_encounter();
+    if enc.lifecycle.state == EncounterState::InCombat
         && let Some(revive_time) = enc.revives.immunity_time
     {
         let elapsed = now.signed_duration_since(revive_time).num_seconds();
@@ -94,7 +89,7 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
 
     // Check for grace window expiration
     if let Some(exit_time) = cache.last_combat_exit_time {
-        let grace_secs = if cache.current_encounter().is_some_and(|e| e.active_boss_idx().is_some()) {
+        let grace_secs = if cache.current_encounter().active_boss_idx().is_some() {
             BOSS_COMBAT_EXIT_GRACE_SECS
         } else {
             TRASH_COMBAT_EXIT_GRACE_SECS
@@ -128,12 +123,8 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
 
     // Check wall-clock timeout
     // Skip timeout for victory-trigger encounters (e.g., Coratanni has long phases with no activity)
-    let holds_until_victory = cache
-        .current_encounter()
-        .is_some_and(|enc| enc.ident.holds_until_victory());
-
-    if !holds_until_victory
-        && let Some(enc) = cache.current_encounter()
+    let enc = cache.current_encounter();
+    if !enc.ident.holds_until_victory()
         && let Some(last_activity) = enc.lifecycle.last_damage_time
     {
         let elapsed = now.signed_duration_since(last_activity).num_seconds();

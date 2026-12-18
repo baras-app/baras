@@ -22,7 +22,7 @@ fn within_grace_window(cache: &SessionCache, timestamp: NaiveDateTime) -> bool {
         return false;
     };
 
-    let grace_secs = if cache.current_encounter().is_some_and(|e| e.active_boss_idx().is_some()) {
+    let grace_secs = if cache.current_encounter().active_boss_idx().is_some() {
         BOSS_COMBAT_EXIT_GRACE_SECS
     } else {
         TRASH_COMBAT_EXIT_GRACE_SECS
@@ -39,17 +39,12 @@ pub fn advance_combat_state(event: &CombatEvent, cache: &mut SessionCache) -> (V
     let effect_type_id = event.effect.type_id;
     let timestamp = event.timestamp;
 
-    let current_state = cache
-        .current_encounter()
-        .map(|e| e.lifecycle.state.clone())
-        .unwrap_or_default();
-
-    match current_state {
+    match cache.current_encounter().lifecycle.state.clone() {
         EncounterState::NotStarted => handle_not_started(event, cache, effect_id, timestamp),
         EncounterState::InCombat => {
             // PvP instances replace all PvE encounter boundary logic (timeouts,
             // revive splits, wipe detection, ExitCombat ends) with their own rules.
-            match cache.current_encounter().and_then(|e| e.pvp_kind()) {
+            match cache.current_encounter().pvp_kind() {
                 Some(PvpAreaKind::Warzone) => pvp::handle_in_combat_warzone(event, cache),
                 Some(PvpAreaKind::Arena) => pvp::handle_in_combat_arena(event, cache),
                 None => handle_in_combat(event, cache, effect_id, effect_type_id, timestamp),
@@ -68,6 +63,7 @@ fn handle_not_started(
     let mut signals = Vec::new();
     let mut was_accumulated = false;
     let local_player_id = cache.player.id;
+    let enc = cache.current_encounter();
 
     // PvP round start: "Deserter Detection" is applied to players in the spawn
     // area the moment the round begins (barrier drop), before any EnterCombat.
@@ -80,34 +76,30 @@ fn handle_not_started(
         && DESERTER_DETECTION_EFFECT_IDS.contains(&effect_id)
         && cache.player_initialized
         && event.target_entity.log_id == cache.player.id
-        && cache.current_encounter().is_some_and(|e| e.is_pvp());
+        && enc.is_pvp();
 
     // Still in combat from leftover adds, so no EnterCombat will come for this pull
-    let boss_pulled = cache
-        .current_encounter()
-        .is_some_and(|e| identification::detect_boss_pull(e, event));
+    let boss_pulled = identification::detect_boss_pull(enc, event);
 
     // Combat on the scoreboard screen after the match ended isn't a fight
-    let after_pvp_match = cache.pvp_match_over && cache.current_encounter().is_some_and(|e| e.is_pvp());
+    let after_pvp_match = cache.pvp_match_over && enc.is_pvp();
 
     if (effect_id == effect_id::ENTERCOMBAT || pvp_round_started || boss_pulled) && !after_pvp_match {
-        if let Some(enc) = cache.current_encounter_mut() {
-            enc.ident.boss_engaged = boss_pulled;
-            start_combat(enc, event, local_player_id);
-            was_accumulated = true;
+        let enc = cache.current_encounter_mut();
+        enc.ident.boss_engaged = boss_pulled;
+        start_combat(enc, event, local_player_id);
+        was_accumulated = true;
 
-            signals.push(GameSignal::CombatStarted {
-                timestamp,
-                encounter_id: enc.id,
-            });
-        }
+        signals.push(GameSignal::CombatStarted {
+            timestamp,
+            encounter_id: enc.id,
+        });
     } else if effect_id != effect_id::DAMAGE {
         // Buffer non-damage events for the upcoming encounter (skip pre-combat damage)
-        if let Some(enc) = cache.current_encounter_mut() {
-            metrics::accumulate_data(enc, event, local_player_id);
-            enc.metrics.track_event_line(event.line_number);
-            was_accumulated = true;
-        }
+        let enc = cache.current_encounter_mut();
+        metrics::accumulate_data(enc, event, local_player_id);
+        enc.metrics.track_event_line(event.line_number);
+        was_accumulated = true;
     }
 
     (signals, was_accumulated)
@@ -127,14 +119,10 @@ fn handle_in_combat(
     // Check for combat timeout
     // Skip timeout for victory-trigger encounters (e.g., Coratanni has long phases with no activity)
     // Uses difficulty-aware check: Trandos on Story/Veteran has no victory trigger, so normal timeout applies
-    let holds_until_victory = cache
-        .current_encounter()
-        .is_some_and(|enc| enc.ident.holds_until_victory());
+    let enc = cache.current_encounter();
+    let holds_until_victory = enc.ident.holds_until_victory();
 
-    if !holds_until_victory
-        && let Some(enc) = cache.current_encounter()
-        && let Some(last_activity) = enc.lifecycle.last_damage_time
-    {
+    if !holds_until_victory && let Some(last_activity) = enc.lifecycle.last_damage_time {
         let elapsed = timestamp.signed_duration_since(last_activity).num_seconds();
         if elapsed >= COMBAT_TIMEOUT_SECONDS {
             tracing::info!(
@@ -155,9 +143,7 @@ fn handle_in_combat(
     // If local player received RECENTLY_REVIVED and 5+ seconds have passed (by event time),
     // end the encounter. This handles speedrun scenarios where players die to trash,
     // revive at medcenter, and quick-travel to the boss room.
-    if let Some(enc) = cache.current_encounter()
-        && let Some(revive_time) = enc.revives.immunity_time
-    {
+    if let Some(revive_time) = enc.revives.immunity_time {
         let elapsed = timestamp.signed_duration_since(revive_time).num_seconds();
         if elapsed >= REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS {
             let is_boss_encounter = enc.active_boss_idx().is_some();
@@ -167,7 +153,7 @@ fn handle_in_combat(
             // is definitionally a wipe — the only success path is the victory trigger,
             // so if the player is reviving at medcenter it can only mean a wipe.
             let should_end = if is_boss_encounter {
-                is_likely_wipe(enc) || (enc.ident.holds_until_victory() && !enc.lifecycle.victory_triggered)
+                is_likely_wipe(enc) || (holds_until_victory && !enc.lifecycle.victory_triggered)
             } else {
                 true // Always end trash encounters after revive timeout
             };
@@ -198,19 +184,11 @@ fn handle_in_combat(
     // EnterCombat.
     // A boss engaging while the raid still fights the pack before it splits the same way:
     // the running encounter becomes trash and the pull starts at the boss's engage.
-    let trash_pull = cache
-        .current_encounter()
-        .is_some_and(|enc| identification::detect_pull_during_trash(enc, event));
-    let boss_reset = trash_pull
-        || cache
-            .current_encounter()
-            .is_some_and(|enc| !enc.lifecycle.victory_triggered && identification::detect_boss_reset(enc, event));
+    let trash_pull = identification::detect_pull_during_trash(enc, event);
+    let boss_reset = trash_pull || (!enc.lifecycle.victory_triggered && identification::detect_boss_reset(enc, event));
     if boss_reset {
-        let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
-        let exit_time = cache
-            .current_encounter()
-            .and_then(|e| e.lifecycle.last_damage_time)
-            .unwrap_or(timestamp);
+        let encounter_id = enc.id;
+        let exit_time = enc.lifecycle.last_damage_time.unwrap_or(timestamp);
 
         tracing::info!(
             "[ENCOUNTER] Boss {} detected at {}, ending encounter {} at {}",
@@ -226,17 +204,14 @@ fn handle_in_combat(
             EndReason::Reset
         };
         let new_encounter_id = end_combat(cache, &mut signals, exit_time, reason);
-        let is_pull = cache
-            .current_encounter()
-            .is_some_and(|e| identification::detect_boss_pull(e, event));
+        let enc = cache.current_encounter_mut();
+        let is_pull = identification::detect_boss_pull(enc, event);
         if is_pull || event.effect.effect_id == effect_id::DAMAGE {
             // Reset first noticed mid-combat — the re-pull's EnterCombat was
             // already swallowed by the old encounter, so start immediately.
-            if let Some(enc) = cache.current_encounter_mut() {
-                enc.ident.boss_engaged = is_pull;
-                start_combat(enc, event, local_player_id);
-                was_accumulated = true;
-            }
+            enc.ident.boss_engaged = is_pull;
+            start_combat(enc, event, local_player_id);
+            was_accumulated = true;
             signals.push(GameSignal::CombatStarted {
                 timestamp,
                 encounter_id: new_encounter_id,
@@ -253,23 +228,16 @@ fn handle_in_combat(
         return (signals, was_accumulated);
     }
 
-    if let Some(enc) = cache.current_encounter_mut()
-        && !enc.ident.boss_engaged
-        && identification::detect_boss_pull(enc, event)
-    {
+    let enc = cache.current_encounter_mut();
+    if !enc.ident.boss_engaged && identification::detect_boss_pull(enc, event) {
         enc.ident.boss_engaged = true;
     }
+    let enc = cache.current_encounter();
 
     // OOC revive detected (local player revived without a battle rez)
-    let local_player_ooc_revived = cache
-        .current_encounter()
-        .and_then(|enc| enc.revives.ooc_revive_time)
-        .is_some();
+    let local_player_ooc_revived = enc.revives.ooc_revive_time.is_some();
 
-    let all_players_dead = cache
-        .current_encounter()
-        .map(|e| e.roster.all_players_dead)
-        .unwrap_or(false);
+    let all_players_dead = enc.roster.all_players_dead;
 
     // Check if local player received the post-death revive immortality buff
     // This means they clicked revive and are now out of combat with a grace period
@@ -280,11 +248,7 @@ fn handle_in_combat(
 
     // Check if all kill targets are dead (boss encounter victory condition)
     // We check all NPC INSTANCES that match kill target class_ids
-    let all_kill_targets_dead = cache.current_encounter().is_some_and(|enc| {
-        let Some(def_idx) = enc.active_boss_idx() else {
-            return false;
-        };
-
+    let all_kill_targets_dead = enc.active_boss_idx().is_some_and(|def_idx| {
         // NPC instances that are kill targets (by class_id). Runs per event,
         // so it scans the definition directly instead of collecting a set.
         let boss_def = &enc.boss_definitions()[def_idx];
@@ -303,12 +267,8 @@ fn handle_in_combat(
     // Check if this is a boss encounter (has boss definitions loaded OR boss NPCs detected)
     // For boss encounters, we don't want to end on local_player_revived because SWTOR
     // log buffering can cause RECENTLY_REVIVED to arrive before other players' DEATH events
-    let is_boss_encounter = cache.current_encounter().is_some_and(|enc| {
-        // Has boss definitions loaded for this area
-        !enc.boss_definitions().is_empty()
-        // OR has detected any boss NPCs in the encounter
-        || enc.roster.npcs.values().any(|npc| npc.is_boss)
-    });
+    // Has boss definitions loaded for this area OR has detected any boss NPCs in the encounter
+    let is_boss_encounter = !enc.boss_definitions().is_empty() || enc.roster.npcs.values().any(|npc| npc.is_boss);
 
     // Only end non-boss encounters on local_player_revived
     // For boss fights, rely on all_players_dead or all_kill_targets_dead
@@ -317,39 +277,25 @@ fn handle_in_combat(
     // Check if this is a victory-trigger encounter that hasn't triggered yet
     // If so, ignore ExitCombat events until the victory trigger fires
     // Difficulty-aware: Trandos on Story/Veteran uses normal combat flow
-    let should_ignore_exit_combat = cache
-        .current_encounter()
-        .is_some_and(|enc| enc.ident.holds_until_victory() && !enc.lifecycle.victory_triggered);
+    let victory_triggered = enc.lifecycle.victory_triggered;
+    let should_ignore_exit_combat = holds_until_victory && !victory_triggered;
 
     if effect_id == effect_id::ENTERCOMBAT {
-        // Check if this is a victory-trigger encounter
-        // These are special long encounters (e.g., Coratanni) where players can legitimately
-        // die, medcenter, and run back while the raid continues fighting
+        // Victory-trigger encounters are special long encounters (e.g., Coratanni) where
+        // players can legitimately die, medcenter, and run back while the raid continues fighting
         // Difficulty-aware: Trandos on Story/Veteran uses normal combat flow
-        let holds_until_victory = cache
-            .current_encounter()
-            .is_some_and(|enc| enc.ident.holds_until_victory());
-
-        let victory_already_triggered = cache
-            .current_encounter()
-            .is_some_and(|enc| enc.lifecycle.victory_triggered);
-
-        if holds_until_victory && victory_already_triggered {
+        if holds_until_victory && victory_triggered {
             // Victory trigger already fired — this EnterCombat means the encounter is
             // truly over and a new pull is starting.
-            let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
-
             tracing::info!(
                 "[ENCOUNTER] EnterCombat after victory trigger at {}, ending encounter {} (victory)",
                 timestamp,
-                encounter_id
+                enc.id
             );
 
             let new_encounter_id = end_combat(cache, &mut signals, timestamp, EndReason::Exit);
-            if let Some(enc) = cache.current_encounter_mut() {
-                start_combat(enc, event, local_player_id);
-                was_accumulated = true;
-            }
+            start_combat(cache.current_encounter_mut(), event, local_player_id);
+            was_accumulated = true;
 
             signals.push(GameSignal::CombatStarted {
                 timestamp,
@@ -370,9 +316,7 @@ fn handle_in_combat(
 
         // Normal encounters: check if local player has received revive immunity (medcenter/probe revive)
         // If so, this is a new pull after a wipe, not a battle-rez rejoin
-        let player_info = cache
-            .current_encounter()
-            .and_then(|enc| enc.roster.players.get(&cache.player.id));
+        let player_info = enc.roster.players.get(&cache.player.id);
 
         let local_player_has_revive_immunity = player_info.map(|p| p.received_revive_immunity).unwrap_or(false);
 
@@ -387,20 +331,16 @@ fn handle_in_combat(
         if local_player_has_revive_immunity {
             // Local player died, used medcenter, and is now re-entering combat
             // End the current encounter (mark as wipe) and start a new one
-            let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
-
             tracing::info!(
                 "[ENCOUNTER] Local player re-entering combat after medcenter revive at {}, ending encounter {} (wipe)",
                 timestamp,
-                encounter_id
+                enc.id
             );
 
             // Create new encounter and immediately start it with this EnterCombat event
             let new_encounter_id = end_combat(cache, &mut signals, timestamp, EndReason::Repull);
-            if let Some(enc) = cache.current_encounter_mut() {
-                start_combat(enc, event, local_player_id);
-                was_accumulated = true;
-            }
+            start_combat(cache.current_encounter_mut(), event, local_player_id);
+            was_accumulated = true;
 
             signals.push(GameSignal::CombatStarted {
                 timestamp,
@@ -416,12 +356,7 @@ fn handle_in_combat(
     } else if effect_type_id == effect_type_id::AREAENTERED {
         // AreaEntered ALWAYS ends the encounter - player left the combat area
         // This takes priority over victory-trigger logic (can't continue a fight you left)
-        let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
-        tracing::info!(
-            "[ENCOUNTER] AREAENTERED at {}, ending encounter {}",
-            timestamp,
-            encounter_id
-        );
+        tracing::info!("[ENCOUNTER] AREAENTERED at {}, ending encounter {}", timestamp, enc.id);
         // Area exit during combat (medcentered, left instance, disconnected, etc.)
         end_combat(cache, &mut signals, timestamp, EndReason::ZoneOut);
         return (signals, was_accumulated);
@@ -430,26 +365,22 @@ fn handle_in_combat(
         // ignore all exit conditions except all_players_dead (wipe)
         if !all_players_dead {
             // Ignore all other exit conditions (ExitCombat, kill targets, local revive, etc.)
-            if let Some(enc) = cache.current_encounter_mut() {
-                roster::track_event_entities(enc, event);
-                metrics::accumulate_data(enc, event, local_player_id);
-                enc.metrics.track_event_line(event.line_number);
-                was_accumulated = true;
-            }
-            return (signals, was_accumulated); // Don't process further
+            let enc = cache.current_encounter_mut();
+            roster::track_event_entities(enc, event);
+            metrics::accumulate_data(enc, event, local_player_id);
+            enc.metrics.track_event_line(event.line_number);
+            return (signals, true); // Don't process further
         }
         // If all_players_dead, fall through to normal exit handling (wipe)
     }
 
     // Conversation effect on local player after victory trigger = encounter over.
     // Can't be in a conversation while in combat, so this is a definitive end signal.
-    let conversation_after_victory = cache.current_encounter().is_some_and(|enc| {
-        enc.lifecycle.victory_triggered
-            && effect_type_id == effect_type_id::APPLYEFFECT
-            && effect_id == effect_id::CONVERSATION
-            && cache.player_initialized
-            && event.target_entity.log_id == cache.player.id
-    });
+    let conversation_after_victory = victory_triggered
+        && effect_type_id == effect_type_id::APPLYEFFECT
+        && effect_id == effect_id::CONVERSATION
+        && cache.player_initialized
+        && event.target_entity.log_id == cache.player.id;
 
     if all_players_dead
         || effect_id == effect_id::EXITCOMBAT
@@ -463,11 +394,10 @@ fn handle_in_combat(
             // Within a grace window from a previous exit — this is the "real" exit
             // after a fake enter (holocron case)
             let exit_time = cache.last_combat_exit_time.unwrap();
-            let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
 
             tracing::info!(
                 "[COMBAT-STATE] Ending encounter {} at {} (within grace window)",
-                encounter_id,
+                enc.id,
                 exit_time
             );
 
@@ -478,25 +408,21 @@ fn handle_in_combat(
             tracing::info!(
                 "[ENCOUNTER] Starting grace window at {}, encounter {}",
                 timestamp,
-                cache.current_encounter().map(|e| e.id).unwrap_or(0)
+                enc.id
             );
             cache.last_combat_exit_time = Some(timestamp);
-
-            if let Some(enc) = cache.current_encounter_mut() {
-                exit_combat(enc, timestamp);
-            }
+            exit_combat(cache.current_encounter_mut(), timestamp);
             // Note: Don't emit CombatEnded or push_new_encounter yet
         }
     } else {
         // Normal combat event
-        if let Some(enc) = cache.current_encounter_mut() {
-            roster::track_event_entities(enc, event);
-            metrics::accumulate_data(enc, event, local_player_id);
-            enc.metrics.track_event_line(event.line_number);
-            was_accumulated = true;
-            if effect_id == effect_id::DAMAGE {
-                enc.lifecycle.last_damage_time = Some(timestamp);
-            }
+        let enc = cache.current_encounter_mut();
+        roster::track_event_entities(enc, event);
+        metrics::accumulate_data(enc, event, local_player_id);
+        enc.metrics.track_event_line(event.line_number);
+        was_accumulated = true;
+        if effect_id == effect_id::DAMAGE {
+            enc.lifecycle.last_damage_time = Some(timestamp);
         }
     }
 
@@ -510,9 +436,10 @@ fn trash_combat_over(event: &CombatEvent, cache: &SessionCache) -> bool {
     if event.effect.effect_id != effect_id::DEATH {
         return false;
     }
-    let (Some(rule), Some(enc)) = (cache.combat_end(), cache.current_encounter()) else {
+    let Some(rule) = cache.combat_end() else {
         return false;
     };
+    let enc = cache.current_encounter();
     if enc.active_boss_idx().is_some()
         || !rule.final_kills.contains(&event.target_entity.class_id)
         || !rule.applies_to(enc.ident.difficulty)
@@ -545,25 +472,23 @@ fn handle_post_combat(
     if effect_id == effect_id::ENTERCOMBAT {
         if in_grace_window {
             // Restore encounter to InCombat - this "corrects" the fake exit
-            if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.state = EncounterState::InCombat;
-                enc.lifecycle.exit_combat_time = None;
-                // Track line number - grace period events are part of this encounter
-                enc.metrics.track_event_line(event.line_number);
-            }
+            let enc = cache.current_encounter_mut();
+            enc.lifecycle.state = EncounterState::InCombat;
+            enc.lifecycle.exit_combat_time = None;
+            // Track line number - grace period events are part of this encounter
+            enc.metrics.track_event_line(event.line_number);
             // Keep last_combat_exit_time set - we'll use it if another exit comes quickly
             // Don't emit any signals - combat "continues"
             // Note: was_accumulated remains false - grace window events not accumulated
         } else {
             // Outside grace window - finalize previous encounter and start new
             let new_encounter_id = finalize_pending_combat_exit(cache, &mut signals);
-            if let Some(enc) = cache.current_encounter_mut() {
-                enc.lifecycle.state = EncounterState::InCombat;
-                enc.lifecycle.enter_combat_time = Some(timestamp);
-                metrics::accumulate_data(enc, event, local_player_id);
-                enc.metrics.track_event_line(event.line_number);
-                was_accumulated = true;
-            }
+            let enc = cache.current_encounter_mut();
+            enc.lifecycle.state = EncounterState::InCombat;
+            enc.lifecycle.enter_combat_time = Some(timestamp);
+            metrics::accumulate_data(enc, event, local_player_id);
+            enc.metrics.track_event_line(event.line_number);
+            was_accumulated = true;
 
             signals.push(GameSignal::CombatStarted {
                 timestamp,
@@ -573,11 +498,10 @@ fn handle_post_combat(
     } else if in_grace_window {
         // Grace window events belong to this encounter — accumulate them so trailing
         // death/damage events are written to parquet (e.g. NPC deaths after ExitCombat)
-        if let Some(enc) = cache.current_encounter_mut() {
-            metrics::accumulate_data(enc, event, local_player_id);
-            enc.metrics.track_event_line(event.line_number);
-            was_accumulated = true;
-        }
+        let enc = cache.current_encounter_mut();
+        metrics::accumulate_data(enc, event, local_player_id);
+        enc.metrics.track_event_line(event.line_number);
+        was_accumulated = true;
     } else if effect_id == effect_id::DAMAGE {
         // Discard post-combat damage - start fresh encounter
         finalize_pending_combat_exit(cache, &mut signals);
@@ -585,11 +509,10 @@ fn handle_post_combat(
     } else {
         // Non-damage event - goes to next encounter
         finalize_pending_combat_exit(cache, &mut signals);
-        if let Some(enc) = cache.current_encounter_mut() {
-            metrics::accumulate_data(enc, event, local_player_id);
-            enc.metrics.track_event_line(event.line_number);
-            was_accumulated = true;
-        }
+        let enc = cache.current_encounter_mut();
+        metrics::accumulate_data(enc, event, local_player_id);
+        enc.metrics.track_event_line(event.line_number);
+        was_accumulated = true;
     }
 
     (signals, was_accumulated)

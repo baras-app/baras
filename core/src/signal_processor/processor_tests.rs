@@ -492,10 +492,9 @@ fn test_boss_hp_and_phase_signals() {
     }
 
     // Pre-initialize encounter to InCombat state (since fixture lacks EnterCombat)
-    if let Some(enc) = cache.current_encounter_mut() {
-        enc.lifecycle.state = EncounterState::InCombat;
-        enc.lifecycle.enter_combat_time = Some(chrono::Local::now().naive_local());
-    }
+    let enc = cache.current_encounter_mut();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(chrono::Local::now().naive_local());
 
     let mut signals = Vec::new();
     for (line_num, line) in content.lines().enumerate() {
@@ -700,11 +699,11 @@ fn test_bestia_complete_encounter() {
                 }
 
                 // Feed to timer manager
-                timer_manager.handle_signal(signal, cache.current_encounter());
+                timer_manager.handle_signal(signal, Some(cache.current_encounter()));
             }
 
             // Tick timers and check active state
-            timer_manager.tick(cache.current_encounter());
+            timer_manager.tick(Some(cache.current_encounter()));
             for timer in timer_manager.active_timers() {
                 if !timers_activated.contains(&timer.name) {
                     eprintln!("Timer activated: {}", timer.name);
@@ -780,7 +779,7 @@ fn test_bestia_complete_encounter() {
     eprintln!("\n=== Challenge Metrics ===");
 
     // Access the encounter's challenge tracker
-    let encounter = cache.current_encounter().expect("Expected active encounter");
+    let encounter = cache.current_encounter();
     let tracker = &encounter.challenges;
 
     // Boss damage challenge
@@ -990,25 +989,24 @@ fn test_counter_phase_entered_trigger() {
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
     // Get encounter into InCombat state with active boss and initial phase
-    if let Some(enc) = cache.current_encounter_mut() {
-        enc.lifecycle.state = EncounterState::InCombat;
-        enc.lifecycle.enter_combat_time = Some(ts);
-        enc.ident.set_active_boss_idx(Some(0));
-        crate::encounter::mechanics::set_phase(enc, "p1", ts);
+    let enc = cache.current_encounter_mut();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(ts);
+    enc.ident.set_active_boss_idx(Some(0));
+    crate::encounter::mechanics::set_phase(enc, "p1", ts);
 
-        // Register the add NPC so entity lifecycle can track it
-        enc.roster.npcs.insert(
-            ADD_NPC_LOG_ID,
-            NpcInfo {
-                name: intern("Add"),
-                log_id: ADD_NPC_LOG_ID,
-                class_id: ADD_NPC_CLASS_ID,
-                current_hp: 1000,
-                max_hp: 1000,
-                ..Default::default()
-            },
-        );
-    }
+    // Register the add NPC so entity lifecycle can track it
+    enc.roster.npcs.insert(
+        ADD_NPC_LOG_ID,
+        NpcInfo {
+            name: intern("Add"),
+            log_id: ADD_NPC_LOG_ID,
+            class_id: ADD_NPC_CLASS_ID,
+            current_hp: 1000,
+            max_hp: 1000,
+            ..Default::default()
+        },
+    );
 
     let mut processor = EventProcessor::new();
 
@@ -1105,7 +1103,7 @@ fn test_counter_phase_entered_trigger() {
     }
 
     // Verify the encounter's counter state is correct
-    let enc = cache.current_encounter().unwrap();
+    let enc = cache.current_encounter();
     assert_eq!(
         enc.mechanics.get_counter("phase_enter_ct"),
         1,
@@ -1249,23 +1247,22 @@ fn test_phase_cascade_in_single_event() {
     let mut cache = SessionCache::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
-    if let Some(enc) = cache.current_encounter_mut() {
-        enc.lifecycle.state = EncounterState::InCombat;
-        enc.lifecycle.enter_combat_time = Some(ts);
-        enc.ident.set_active_boss_idx(Some(0));
-        crate::encounter::mechanics::set_phase(enc, "p1", ts);
-        enc.roster.npcs.insert(
-            ADD_NPC_LOG_ID,
-            NpcInfo {
-                name: intern("Add"),
-                log_id: ADD_NPC_LOG_ID,
-                class_id: ADD_NPC_CLASS_ID,
-                current_hp: 1000,
-                max_hp: 1000,
-                ..Default::default()
-            },
-        );
-    }
+    let enc = cache.current_encounter_mut();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(ts);
+    enc.ident.set_active_boss_idx(Some(0));
+    crate::encounter::mechanics::set_phase(enc, "p1", ts);
+    enc.roster.npcs.insert(
+        ADD_NPC_LOG_ID,
+        NpcInfo {
+            name: intern("Add"),
+            log_id: ADD_NPC_LOG_ID,
+            class_id: ADD_NPC_CLASS_ID,
+            current_hp: 1000,
+            max_hp: 1000,
+            ..Default::default()
+        },
+    );
 
     let mut processor = EventProcessor::new();
 
@@ -1354,7 +1351,7 @@ fn test_phase_cascade_in_single_event() {
     );
 
     // Final state should be p3
-    let enc = cache.current_encounter().unwrap();
+    let enc = cache.current_encounter();
     assert_eq!(enc.mechanics.phase(), Some("p3"), "Final phase should be p3");
 
     // Counter should have incremented for each phase change (p1→p2, p2→p3)
@@ -1479,12 +1476,11 @@ fn test_counter_reaches_enables_phase() {
     let mut cache = SessionCache::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
-    if let Some(enc) = cache.current_encounter_mut() {
-        enc.lifecycle.state = EncounterState::InCombat;
-        enc.lifecycle.enter_combat_time = Some(ts);
-        enc.ident.set_active_boss_idx(Some(0));
-        crate::encounter::mechanics::set_phase(enc, "p1", ts);
-    }
+    let enc = cache.current_encounter_mut();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(ts);
+    enc.ident.set_active_boss_idx(Some(0));
+    crate::encounter::mechanics::set_phase(enc, "p1", ts);
 
     let mut processor = EventProcessor::new();
 
@@ -1494,19 +1490,18 @@ fn test_counter_reaches_enables_phase() {
         let event_ts = ts + chrono::Duration::seconds(i as i64 + 1);
 
         // Register NPC
-        if let Some(enc) = cache.current_encounter_mut() {
-            enc.roster.npcs.insert(
+        let enc = cache.current_encounter_mut();
+        enc.roster.npcs.insert(
+            log_id,
+            NpcInfo {
+                name: intern("Add"),
                 log_id,
-                NpcInfo {
-                    name: intern("Add"),
-                    log_id,
-                    class_id: ADD_NPC_CLASS_ID,
-                    current_hp: 1000,
-                    max_hp: 1000,
-                    ..Default::default()
-                },
-            );
-        }
+                class_id: ADD_NPC_CLASS_ID,
+                current_hp: 1000,
+                max_hp: 1000,
+                ..Default::default()
+            },
+        );
 
         // NPC seen event
         let seen = CombatEvent {
@@ -1553,7 +1548,7 @@ fn test_counter_reaches_enables_phase() {
         eprintln!(
             "Kill #{}: counter={}",
             kill_num,
-            cache.current_encounter().unwrap().mechanics.get_counter("kill_count")
+            cache.current_encounter().mechanics.get_counter("kill_count")
         );
 
         if kill_num < 3 {
@@ -1580,7 +1575,7 @@ fn test_counter_reaches_enables_phase() {
         }
     }
 
-    let enc = cache.current_encounter().unwrap();
+    let enc = cache.current_encounter();
     assert_eq!(enc.mechanics.phase(), Some("p2"), "Final phase should be p2");
     assert_eq!(enc.mechanics.get_counter("kill_count"), 3, "kill_count should be 3");
 }
@@ -1701,23 +1696,22 @@ fn test_phase_ended_counter_no_double_increment() {
     let mut cache = SessionCache::default();
     cache.load_boss_definitions(vec![LoadedBoss::new(boss_def)], true);
 
-    if let Some(enc) = cache.current_encounter_mut() {
-        enc.lifecycle.state = EncounterState::InCombat;
-        enc.lifecycle.enter_combat_time = Some(ts);
-        enc.ident.set_active_boss_idx(Some(0));
-        crate::encounter::mechanics::set_phase(enc, "shield", ts);
-        enc.roster.npcs.insert(
-            BOSS_NPC_LOG_ID,
-            NpcInfo {
-                name: intern("Boss"),
-                log_id: BOSS_NPC_LOG_ID,
-                class_id: BOSS_NPC_CLASS_ID,
-                current_hp: 100_000,
-                max_hp: 100_000,
-                ..Default::default()
-            },
-        );
-    }
+    let enc = cache.current_encounter_mut();
+    enc.lifecycle.state = EncounterState::InCombat;
+    enc.lifecycle.enter_combat_time = Some(ts);
+    enc.ident.set_active_boss_idx(Some(0));
+    crate::encounter::mechanics::set_phase(enc, "shield", ts);
+    enc.roster.npcs.insert(
+        BOSS_NPC_LOG_ID,
+        NpcInfo {
+            name: intern("Boss"),
+            log_id: BOSS_NPC_LOG_ID,
+            class_id: BOSS_NPC_CLASS_ID,
+            current_hp: 100_000,
+            max_hp: 100_000,
+            ..Default::default()
+        },
+    );
 
     let mut processor = EventProcessor::new();
 
@@ -1821,7 +1815,7 @@ fn test_phase_ended_counter_no_double_increment() {
     );
 
     // Verify final state
-    let enc = cache.current_encounter().unwrap();
+    let enc = cache.current_encounter();
     assert_eq!(enc.mechanics.phase(), Some("tanks"), "Final phase should be tanks");
     assert_eq!(
         enc.mechanics.get_counter("shield_count"),

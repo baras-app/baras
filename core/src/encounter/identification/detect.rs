@@ -11,9 +11,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
     let entities_to_check = [&event.source_entity, &event.target_entity];
     // Only NPCs registered in the encounter (engaged in combat) count
     let registered = {
-        let Some(enc) = cache.current_encounter() else {
-            return;
-        };
+        let enc = cache.current_encounter();
         if enc.active_boss_idx().is_some()
             || enc.lifecycle.state != EncounterState::InCombat
             || enc.boss_definitions().is_empty()
@@ -41,9 +39,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
     // without a more-specific trigger firing. This lets two definitions share the same
     // event type and distinguish by the presence/absence of a specific value.
     let (immediate_idx, pending_idx) = {
-        let Some(enc) = cache.current_encounter() else {
-            return;
-        };
+        let enc = cache.current_encounter();
         let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
         let defs = enc.boss_definitions_arc();
         let empty_boss_ids = std::collections::HashSet::new();
@@ -76,9 +72,8 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
         (immediate, pending)
     };
 
-    if let Some(idx) = pending_idx
-        && let Some(enc) = cache.current_encounter_mut()
-    {
+    if let Some(idx) = pending_idx {
+        let enc = cache.current_encounter_mut();
         enc.ident.boss_encounter_triggers_pending.insert(idx);
     }
 
@@ -94,9 +89,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
     // Fires after N seconds only if the definition's encounter_trigger was seen
     // (marked pending above) but no higher-priority trigger claimed the encounter.
     let fallback_idx = {
-        let Some(enc) = cache.current_encounter() else {
-            return;
-        };
+        let enc = cache.current_encounter();
         if enc.ident.boss_encounter_triggers_pending.is_empty() {
             return;
         }
@@ -125,7 +118,7 @@ pub fn detect_boss(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<
 /// This allows non-boss NPCs to trigger encounter detection for areas where
 /// groups may wipe before reaching the actual boss.
 fn detect_boss_encounter(cache: &mut SessionCache, npc_class_id: i64) -> Option<usize> {
-    let enc = cache.current_encounter_mut()?;
+    let enc = cache.current_encounter_mut();
 
     // If already tracking a boss, don't switch mid-fight
     if enc.active_boss_idx().is_some() {
@@ -146,9 +139,7 @@ fn detect_boss_encounter(cache: &mut SessionCache, npc_class_id: i64) -> Option<
 /// Activate a boss encounter by definition index (for trigger-based detection).
 /// Returns true if activated, false if a boss is already active or no encounter exists.
 fn activate_boss_by_idx(cache: &mut SessionCache, idx: usize) -> bool {
-    let Some(enc) = cache.current_encounter_mut() else {
-        return false;
-    };
+    let enc = cache.current_encounter_mut();
     if enc.active_boss_idx().is_some() {
         return false;
     }
@@ -166,10 +157,7 @@ fn activate_boss(
     out: &mut Vec<GameSignal>,
     event: &CombatEvent,
 ) {
-    let Some(enc) = cache.current_encounter_mut() else {
-        tracing::error!("BUG: encounter missing in activate_boss");
-        return;
-    };
+    let enc = cache.current_encounter_mut();
     let def = &enc.boss_definitions()[idx];
     let challenges = def.challenges.clone();
     let counters = def.counters.clone();

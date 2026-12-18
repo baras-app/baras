@@ -241,13 +241,13 @@ impl FastEncounterWriter {
 
         // Encounter metadata - computed inline, no intermediate struct
         let enc = cache.current_encounter();
-        let boss_def = enc.and_then(|e| e.active_boss_definition());
+        let boss_def = enc.active_boss_definition();
         // Borrow phase reference to avoid cloning on every event
-        let current_phase = enc.and_then(|e| e.mechanics.current_phase.as_deref());
+        let current_phase = enc.mechanics.current_phase.as_deref();
 
         // Capped at victory_triggered_at (if set) so grace-period events don't
         // inflate MAX(combat_time_secs) beyond the effective encounter end time.
-        let combat_time = enc.and_then(|e| e.lifecycle.compute_combat_time_secs(event.timestamp));
+        let combat_time = enc.lifecycle.compute_combat_time_secs(event.timestamp);
 
         self.encounter_idx.append_value(encounter_idx);
         self.combat_time_secs.append_option(combat_time);
@@ -888,9 +888,8 @@ fn process_and_write_encounters(
         // Only computed when definitions actually use TimerTimeRemaining conditions
         if needs_timer_snapshot {
             let snapshot = timer_manager.timer_remaining_snapshot_at(event.timestamp);
-            if let Some(enc) = cache.current_encounter_mut() {
-                enc.mechanics.update_timer_snapshot(snapshot);
-            }
+            let enc = cache.current_encounter_mut();
+            enc.mechanics.update_timer_snapshot(snapshot);
         }
 
         // Step 1: Dispatch signals to timer manager, collecting timer event IDs
@@ -899,7 +898,7 @@ fn process_and_write_encounters(
         let mut canceled_timer_ids: Vec<String> = Vec::new();
 
         {
-            let encounter = cache.current_encounter();
+            let encounter = Some(cache.current_encounter());
             for signal in &signals {
                 timer_manager.handle_signal(signal, encounter);
                 expired_timer_ids.extend(timer_manager.expired_timer_ids().iter().cloned());
@@ -961,7 +960,7 @@ fn process_and_write_encounters(
                 }
 
                 // Dispatch new signals to timer manager
-                let encounter = cache.current_encounter();
+                let encounter = Some(cache.current_encounter());
                 for signal in &new_signals {
                     timer_manager.handle_signal(signal, encounter);
                 }

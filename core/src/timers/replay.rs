@@ -131,7 +131,7 @@ impl Recorder {
     fn observe(&mut self, session: &ParsingSession, now: NaiveDateTime) -> bool {
         let (Some(timers), Some(enc)) = (
             session.timer_manager(),
-            session.session_cache.as_ref().and_then(|c| c.current_encounter()),
+            session.session_cache.as_ref().map(|c| c.current_encounter()),
         ) else {
             return true;
         };

@@ -33,9 +33,7 @@ pub fn check_counter_increments(
     current_signals: &[GameSignal],
 ) -> Vec<GameSignal> {
     let (definitions, def_idx, boss_ids, local_player_id, current_target_id, entity_positions, pvp_factions) = {
-        let Some(enc) = cache.current_encounter() else {
-            return Vec::new();
-        };
+        let enc = cache.current_encounter();
         let Some(idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
@@ -75,10 +73,7 @@ pub fn check_counter_increments(
         }
         // Check increment_on trigger (event + signals)
         if check_counter_trigger(&counter.increment_on, event, current_signals, &filter_ctx) {
-            let Some(enc) = cache.current_encounter_mut() else {
-                tracing::error!("BUG: encounter missing in check_counter_increments (increment_on)");
-                continue;
-            };
+            let enc = cache.current_encounter_mut();
             let (old_value, new_value) =
                 enc.mechanics
                     .modify_counter(&counter.id, counter.decrement, counter.set_value);
@@ -95,10 +90,7 @@ pub fn check_counter_increments(
         if let Some(ref decrement_trigger) = counter.decrement_on
             && check_counter_trigger(decrement_trigger, event, current_signals, &filter_ctx)
         {
-            let Some(enc) = cache.current_encounter_mut() else {
-                tracing::error!("BUG: encounter missing in check_counter_increments (decrement_on)");
-                continue;
-            };
+            let enc = cache.current_encounter_mut();
             let (old_value, new_value) = enc.mechanics.modify_counter(&counter.id, true, None);
 
             signals.push(GameSignal::CounterChanged {
@@ -111,10 +103,7 @@ pub fn check_counter_increments(
 
         // Check reset_on trigger (event + signals)
         if check_counter_trigger(&counter.reset_on, event, current_signals, &filter_ctx) {
-            let Some(enc) = cache.current_encounter_mut() else {
-                tracing::error!("BUG: encounter missing in check_counter_increments (reset_on)");
-                continue;
-            };
+            let enc = cache.current_encounter_mut();
             let old_value = enc.mechanics.get_counter(&counter.id);
             let new_value = counter.initial_value;
 
@@ -148,9 +137,7 @@ pub fn check_counter_signal_triggers(
     }
 
     let (definitions, def_idx, boss_ids, local_player_id, current_target_id, entity_positions, pvp_factions) = {
-        let Some(enc) = cache.current_encounter() else {
-            return Vec::new();
-        };
+        let enc = cache.current_encounter();
         let Some(idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
@@ -190,10 +177,7 @@ pub fn check_counter_signal_triggers(
         }
         // Check increment_on trigger (signals only)
         if trigger_eval::check_signal_trigger(&counter.increment_on, new_signals, &filter_ctx) {
-            let Some(enc) = cache.current_encounter_mut() else {
-                tracing::error!("BUG: encounter missing in check_counter_signal_triggers (increment_on)");
-                continue;
-            };
+            let enc = cache.current_encounter_mut();
             let (old_value, new_value) =
                 enc.mechanics
                     .modify_counter(&counter.id, counter.decrement, counter.set_value);
@@ -210,10 +194,7 @@ pub fn check_counter_signal_triggers(
         if let Some(ref decrement_trigger) = counter.decrement_on
             && trigger_eval::check_signal_trigger(decrement_trigger, new_signals, &filter_ctx)
         {
-            let Some(enc) = cache.current_encounter_mut() else {
-                tracing::error!("BUG: encounter missing in check_counter_signal_triggers (decrement_on)");
-                continue;
-            };
+            let enc = cache.current_encounter_mut();
             let (old_value, new_value) = enc.mechanics.modify_counter(&counter.id, true, None);
 
             signals.push(GameSignal::CounterChanged {
@@ -226,10 +207,7 @@ pub fn check_counter_signal_triggers(
 
         // Check reset_on trigger (signals only)
         if trigger_eval::check_signal_trigger(&counter.reset_on, new_signals, &filter_ctx) {
-            let Some(enc) = cache.current_encounter_mut() else {
-                tracing::error!("BUG: encounter missing in check_counter_signal_triggers (reset_on)");
-                continue;
-            };
+            let enc = cache.current_encounter_mut();
             let old_value = enc.mechanics.get_counter(&counter.id);
             let new_value = counter.initial_value;
 
@@ -262,9 +240,7 @@ pub fn check_counter_timer_triggers(
     }
 
     let (definitions, def_idx) = {
-        let Some(enc) = cache.current_encounter() else {
-            return Vec::new();
-        };
+        let enc = cache.current_encounter();
         let Some(idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
@@ -289,10 +265,7 @@ pub fn check_counter_timer_triggers(
             started_timer_ids,
             canceled_timer_ids,
         ) {
-            let Some(enc) = cache.current_encounter_mut() else {
-                tracing::error!("BUG: encounter missing in check_counter_timer_triggers (increment_on)");
-                continue;
-            };
+            let enc = cache.current_encounter_mut();
             let (old_value, new_value) =
                 enc.mechanics
                     .modify_counter(&counter.id, counter.decrement, counter.set_value);
@@ -308,10 +281,7 @@ pub fn check_counter_timer_triggers(
         if let Some(ref trigger) = counter.decrement_on
             && trigger_eval::check_timer_trigger(trigger, expired_timer_ids, started_timer_ids, canceled_timer_ids)
         {
-            let Some(enc) = cache.current_encounter_mut() else {
-                tracing::error!("BUG: encounter missing in check_counter_timer_triggers (decrement_on)");
-                continue;
-            };
+            let enc = cache.current_encounter_mut();
             let (old_value, new_value) = enc.mechanics.modify_counter(&counter.id, true, None);
             signals.push(GameSignal::CounterChanged {
                 counter_id: counter.id.clone(),
@@ -328,10 +298,7 @@ pub fn check_counter_timer_triggers(
             started_timer_ids,
             canceled_timer_ids,
         ) {
-            let Some(enc) = cache.current_encounter_mut() else {
-                tracing::error!("BUG: encounter missing in check_counter_timer_triggers (reset_on)");
-                continue;
-            };
+            let enc = cache.current_encounter_mut();
             let old_value = enc.mechanics.get_counter(&counter.id);
             let new_value = counter.initial_value;
             if old_value != new_value {
@@ -380,9 +347,7 @@ pub fn check_effect_stack_counters(
     timestamp: chrono::NaiveDateTime,
 ) -> Vec<GameSignal> {
     let (definitions, def_idx, boss_ids, local_player_id, current_target_id) = {
-        let Some(enc) = cache.current_encounter() else {
-            return Vec::new();
-        };
+        let enc = cache.current_encounter();
         let Some(idx) = enc.active_boss_idx() else {
             return Vec::new();
         };
@@ -430,10 +395,9 @@ pub fn check_effect_stack_counters(
                         .any(|s| s.matches(*effect_id as u64, Some(eff_name)))
                     {
                         let stacks = charges.unwrap_or(1);
-                        if let Some(enc) = cache.current_encounter_mut() {
-                            enc.mechanics.update_effect_stacks(*effect_id, *target_id, stacks);
-                            state_changed = true;
-                        }
+                        let enc = cache.current_encounter_mut();
+                        enc.mechanics.update_effect_stacks(*effect_id, *target_id, stacks);
+                        state_changed = true;
                     }
                 }
             }
@@ -451,8 +415,8 @@ pub fn check_effect_stack_counters(
                         .effects
                         .iter()
                         .any(|s| s.matches(*effect_id as u64, Some(eff_name)))
-                        && let Some(enc) = cache.current_encounter_mut()
                     {
+                        let enc = cache.current_encounter_mut();
                         enc.mechanics.update_effect_stacks(*effect_id, *target_id, *charges);
                         state_changed = true;
                     }
@@ -471,8 +435,8 @@ pub fn check_effect_stack_counters(
                         .effects
                         .iter()
                         .any(|s| s.matches(*effect_id as u64, Some(eff_name)))
-                        && let Some(enc) = cache.current_encounter_mut()
                     {
+                        let enc = cache.current_encounter_mut();
                         enc.mechanics.remove_effect_stacks(*effect_id, *target_id);
                         state_changed = true;
                     }
@@ -490,9 +454,7 @@ pub fn check_effect_stack_counters(
     let mut out = Vec::new();
     for counter in &stack_counters {
         let config = counter.track_effect_stacks.as_ref().unwrap();
-        let Some(enc) = cache.current_encounter() else {
-            break;
-        };
+        let enc = cache.current_encounter();
 
         let aggregated = aggregate_effect_stacks(
             enc,
@@ -506,9 +468,7 @@ pub fn check_effect_stack_counters(
         let old_value = enc.mechanics.get_counter(&counter.id);
         if aggregated != old_value {
             // Need mutable access to update
-            let Some(enc) = cache.current_encounter_mut() else {
-                break;
-            };
+            let enc = cache.current_encounter_mut();
             enc.mechanics.set_counter(&counter.id, aggregated);
             out.push(GameSignal::CounterChanged {
                 counter_id: counter.id.clone(),

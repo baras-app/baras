@@ -173,15 +173,14 @@ impl ParsingSession {
 
     /// Tick the timers at an explicit game time, between two events of a replay
     pub fn tick_timers_at(&mut self, game_time: NaiveDateTime) {
-        if let Some(cache) = &mut self.session_cache
-            && let Some(enc) = cache.current_encounter_mut()
-            && enc.lifecycle.enter_combat_time.is_some()
-            && matches!(enc.lifecycle.state, crate::encounter::EncounterState::InCombat)
-        {
-            enc.lifecycle.update_combat_time(game_time);
+        if let Some(cache) = &mut self.session_cache {
+            let lifecycle = &mut cache.current_encounter_mut().lifecycle;
+            if lifecycle.enter_combat_time.is_some() && lifecycle.state == crate::encounter::EncounterState::InCombat {
+                lifecycle.update_combat_time(game_time);
+            }
         }
         if let Some(timer_mgr) = &self.timer_manager {
-            let encounter = self.session_cache.as_ref().and_then(|c| c.current_encounter());
+            let encounter = self.session_cache.as_ref().map(|c| c.current_encounter());
             timer_mgr
                 .lock()
                 .unwrap_or_else(|p| p.into_inner())
@@ -444,9 +443,8 @@ impl ParsingSession {
             let timer_mgr = timer_mgr.lock().unwrap_or_else(|p| p.into_inner());
             let snapshot = timer_mgr.timer_remaining_snapshot();
             drop(timer_mgr);
-            if let Some(enc) = cache.current_encounter_mut() {
-                enc.mechanics.update_timer_snapshot(snapshot);
-            }
+            let enc = cache.current_encounter_mut();
+            enc.mechanics.update_timer_snapshot(snapshot);
         }
 
         let Some(cache) = &self.session_cache else {
@@ -454,7 +452,7 @@ impl ParsingSession {
         };
 
         // Get current encounter and ensure it has local_player_id from cache
-        let encounter = cache.current_encounter();
+        let encounter = Some(cache.current_encounter());
         let local_player_id = if cache.player_initialized {
             Some(cache.player.id)
         } else {
@@ -679,16 +677,16 @@ impl ParsingSession {
         // system clock to avoid clock skew between SWTOR and the OS.
         if let Some(interp_time) = self.interpolated_game_time()
             && let Some(cache) = &mut self.session_cache
-            && let Some(enc) = cache.current_encounter_mut()
-            && enc.lifecycle.enter_combat_time.is_some()
-            && matches!(enc.lifecycle.state, crate::encounter::EncounterState::InCombat)
         {
-            enc.lifecycle.update_combat_time(interp_time);
+            let lifecycle = &mut cache.current_encounter_mut().lifecycle;
+            if lifecycle.enter_combat_time.is_some() && lifecycle.state == crate::encounter::EncounterState::InCombat {
+                lifecycle.update_combat_time(interp_time);
+            }
         }
 
         // Tick timer manager
         if let Some(timer_mgr) = &self.timer_manager {
-            let encounter = self.session_cache.as_ref().and_then(|c| c.current_encounter());
+            let encounter = self.session_cache.as_ref().map(|c| c.current_encounter());
             timer_mgr.lock().unwrap_or_else(|p| p.into_inner()).tick(encounter);
         }
 

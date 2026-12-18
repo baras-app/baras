@@ -63,12 +63,7 @@ async fn fallback_streaming_parse(
 
         // Check if we're mid-combat
         let in_combat = if let Some(cache) = &session_guard.session_cache {
-            if let Some(enc) = cache.current_encounter() {
-                use baras_core::encounter::EncounterState;
-                enc.lifecycle.state == EncounterState::InCombat
-            } else {
-                false
-            }
+            cache.current_encounter().lifecycle.state == baras_core::encounter::EncounterState::InCombat
         } else {
             false
         };
@@ -291,11 +286,10 @@ impl CombatService {
                         };
                         let area_entered_line = cache.current_area.entered_at_line;
 
-                        if let Some(enc) = cache.current_encounter_mut() {
-                            enc.id = parse_result.encounter_count as u64;
-                            enc.ident.set_difficulty(difficulty);
-                            enc.ident.set_area(area_id, area_name, area_entered_line);
-                        }
+                        let enc = cache.current_encounter_mut();
+                        enc.id = parse_result.encounter_count as u64;
+                        enc.ident.set_difficulty(difficulty);
+                        enc.ident.set_area(area_id, area_name, area_entered_line);
                     } else {
                         // All encounters were finalized
                         // Set next ID to continue from where subprocess left off
@@ -397,17 +391,14 @@ impl CombatService {
                 let mid_combat_startup = if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
                     false
                 } else if let Some(cache) = &session_guard.session_cache {
-                    if let Some(enc) = cache.current_encounter() {
-                        use baras_core::encounter::EncounterState;
-                        if enc.lifecycle.state == EncounterState::InCombat {
-                            info!(
-                                encounter_id = enc.id,
-                                "Detected mid-combat startup - will enable overlays"
-                            );
-                            true
-                        } else {
-                            false
-                        }
+                    let enc = cache.current_encounter();
+                    use baras_core::encounter::EncounterState;
+                    if enc.lifecycle.state == EncounterState::InCombat {
+                        info!(
+                            encounter_id = enc.id,
+                            "Detected mid-combat startup - will enable overlays"
+                        );
+                        true
                     } else {
                         false
                     }
