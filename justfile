@@ -215,6 +215,10 @@ site-check *since:
 site-changelogs:
   python3 scripts/site_check.py changelogs
 
+# Run the Check workflow on the current branch including the Windows and macOS lint jobs (pre-release)
+ci-platform:
+  gh workflow run check.yml --ref "$(git branch --show-current)"
+
 # Build the current branch in CI without releasing (args pass to gh, e.g. -f build_macos=false)
 ci-build *args:
   gh workflow run build.yml --ref "$(git branch --show-current)" {{args}}

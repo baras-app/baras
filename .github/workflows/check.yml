@@ -20,6 +20,7 @@ on:
   push:
     branches: [master]
     paths: *paths
+  workflow_dispatch:
 
 concurrency:
   group: check-${{ github.ref }}
@@ -134,11 +135,12 @@ jobs:
         run: cargo clippy --locked --release --target wasm32-unknown-unknown -- -D warnings
 
   # Windows and macOS compile their own overlay, audio and tray backends,
-  # which the Linux job never sees. Reported without failing the run until
-  # both have had a first cleanup pass. Skipped on draft pull requests: these
-  # are the expensive runners, and macOS ones are often not available at all.
+  # which the Linux job never sees. These are the expensive runners (macOS ones
+  # are often not available at all), so the job only runs when the workflow is
+  # started by hand before a release: `just ci-platform`. Reported without
+  # failing the run until both have had a first cleanup pass.
   platform:
-    if: ${{ github.event_name == 'push' || !github.event.pull_request.draft }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     name: platform-${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
