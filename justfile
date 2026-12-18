@@ -109,6 +109,10 @@ lint: css-check
 test:
   cargo test --locked --workspace --exclude app-ui
 
+# Advisories, licenses, sources and duplicate versions, as CI runs them (needs cargo-deny)
+deny:
+  cargo deny check
+
 # Delete build artifacts not touched in the last two weeks (target/ grows without bound otherwise)
 sweep:
   cargo sweep --time 14

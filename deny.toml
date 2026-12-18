@@ -1,0 +1,48 @@
+# cargo-deny: advisories, licenses, sources and duplicate versions.
+# Run locally with `just deny`; CI runs it on pull requests and once a week.
+
+[graph]
+all-features = true
+
+[advisories]
+# Unmaintained crates with no maintained replacement reachable from here.
+# Each clears when the upstream named on its line moves off it; drop the entry then.
+ignore = [
+    "RUSTSEC-2026-0543", # chrono: own code + arrow/datafusion/parquet/object_store
+    "RUSTSEC-2026-0192", # ttf-parser: fontdb (cosmic-text) + overlay font picker
+]
+
+[licenses]
+# Everything here may be combined into a GPL-3.0-or-later binary.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "0BSD",
+    "ISC",
+    "Zlib",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0", # webpki-root-certs: the Mozilla root list
+    "Unlicense",
+    "Unicode-3.0",
+    "MPL-2.0",
+    "GPL-3.0-or-later",
+]
+confidence-threshold = 0.8
+
+[bans]
+# Duplicate versions are reported, not failed: nearly all are transitive and
+# upstream's to fix. Our own crates cannot drift apart, since anything shared
+# is declared once in [workspace.dependencies].
+multiple-versions = "warn"
+multiple-versions-include-dev = false
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
