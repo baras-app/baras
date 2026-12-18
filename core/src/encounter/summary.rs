@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use super::CombatEncounter;
 use super::PhaseType;
 use super::PvpOutcome;
-use super::challenge_occurrence_summary::{ChallengeOccurrenceSummary, player_summaries, rate};
+use super::challenges::occurrence_summary::{ChallengeOccurrenceSummary, player_summaries, rate};
 use super::entity_info::PlayerInfo;
 use super::metrics::PlayerMetrics;
 use crate::combat_log::EntityType;
@@ -633,13 +633,13 @@ pub fn create_encounter_summary(
 
     // Build challenge summaries from the encounter's tracker. Parsely rates a
     // challenge on the boss's top tier only: lower tiers keep it unrated.
-    let challenge_defs = encounter.challenge_tracker.definitions();
+    let challenge_defs = encounter.challenges.definitions();
     let top_tier = encounter
         .active_boss_definition()
         .zip(Difficulty::from_difficulty_id(difficulty_id_for_classification))
         .is_some_and(|(def, d)| d.is_top_tier_of(&def.difficulties));
     let challenges: Vec<ChallengeSummary> = encounter
-        .challenge_tracker
+        .challenges
         .snapshot()
         .into_iter()
         .filter(|val| val.event_count > 0)

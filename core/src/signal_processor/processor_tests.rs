@@ -781,7 +781,7 @@ fn test_bestia_complete_encounter() {
 
     // Access the encounter's challenge tracker
     let encounter = cache.current_encounter().expect("Expected active encounter");
-    let tracker = &encounter.challenge_tracker;
+    let tracker = &encounter.challenges;
 
     // Boss damage challenge
     if let Some(boss_dmg) = tracker.get_value("boss_damage") {

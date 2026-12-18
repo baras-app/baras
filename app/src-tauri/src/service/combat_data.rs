@@ -208,7 +208,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
             .unwrap_or_default();
 
         // Build challenge data from encounter's tracker (persists with encounter, not boss state)
-        let challenges = if encounter.challenge_tracker.is_active() {
+        let challenges = if encounter.challenges.is_active() {
             let boss_name = encounter
                 .active_boss_idx()
                 .and_then(|idx| encounter.boss_definitions().get(idx).map(|def| def.name.clone()));
@@ -277,7 +277,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
             };
 
             let entries: Vec<ChallengeEntry> = encounter
-                .challenge_tracker
+                .challenges
                 .snapshot_live(current_time)
                 .into_iter()
                 .flat_map(|val| {
@@ -322,7 +322,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                 entries,
                 boss_name,
                 duration_secs: overall_duration,
-                phase_durations: encounter.challenge_tracker.phase_durations().clone(),
+                phase_durations: encounter.challenges.phase_durations().clone(),
             })
         } else {
             None

@@ -4,7 +4,6 @@ pub mod signal;
 pub mod trigger_eval;
 
 // Refactored modules for processor logic
-mod challenge;
 mod combat_state;
 mod counter;
 mod phase;

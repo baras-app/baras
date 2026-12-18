@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use super::ChallengeOccurrence;
-use super::summary::ChallengePlayerSummary;
+use crate::encounter::summary::ChallengePlayerSummary;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChallengeOccurrenceSummary {
@@ -16,7 +16,7 @@ pub struct ChallengeOccurrenceSummary {
 }
 
 impl ChallengeOccurrenceSummary {
-    pub(super) fn new(o: &ChallengeOccurrence, name_of: impl Fn(i64) -> String) -> Self {
+    pub(in crate::encounter) fn new(o: &ChallengeOccurrence, name_of: impl Fn(i64) -> String) -> Self {
         let duration_secs = o.duration_secs(o.end.unwrap_or(o.start)).max(1.0);
         Self {
             duration_secs,
@@ -27,12 +27,12 @@ impl ChallengeOccurrenceSummary {
     }
 }
 
-pub(super) fn rate(value: i64, duration_secs: f32) -> Option<f32> {
+pub(in crate::encounter) fn rate(value: i64, duration_secs: f32) -> Option<f32> {
     (value > 0).then(|| value as f32 / duration_secs)
 }
 
 /// Per-player lines of a challenge (or one window of it), highest first
-pub(super) fn player_summaries(
+pub(in crate::encounter) fn player_summaries(
     by_player: &HashMap<i64, i64>,
     total: i64,
     duration_secs: f32,

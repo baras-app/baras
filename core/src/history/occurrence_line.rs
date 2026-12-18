@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use baras_types::history::{BestOccurrence, PullChallenge, challenge_is_neutral};
 
 use super::record::ChallengeLine;
-use crate::encounter::challenge_occurrence_summary::ChallengeOccurrenceSummary;
+use crate::encounter::challenges::occurrence_summary::ChallengeOccurrenceSummary;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OccurrenceLine {

@@ -166,7 +166,7 @@ impl SessionCache {
         enc.exit_combat_time = Some(exit_time);
         enc.state = EncounterState::PostCombat { exit_time };
         let duration = enc.duration_seconds(None).unwrap_or(0) as f32;
-        enc.challenge_tracker.finalize(exit_time, duration);
+        enc.challenges.finalize(exit_time, duration);
         let success = crate::encounter::summary::determine_success(enc);
         self.push_new_encounter();
         Some((encounter_id, success))

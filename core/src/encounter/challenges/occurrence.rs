@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use chrono::NaiveDateTime;
 
-use super::challenge::ChallengeValue;
+use super::ChallengeValue;
 
 /// A stretch of time during which a per-occurrence challenge's scope was active
 #[derive(Debug, Clone)]
