@@ -35,7 +35,7 @@ encoding_rs = { workspace = true }
 toml = { workspace = true, features = ["preserve_order"] }
 arrow = { workspace = true, features = ["ipc"] }
 parquet = { workspace = true }
-datafusion = { version = "55", default-features = false, optional = true, features = [
+datafusion = { version = "56", default-features = false, optional = true, features = [
   "parquet",
   "sql",
   "nested_expressions",
