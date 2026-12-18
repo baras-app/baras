@@ -80,7 +80,7 @@ pub(super) fn label(
         let name = model_ability_name(shown)?;
         let color = definitions
             .values()
-            .filter(|d| d.enabled && d.matches_ability_with_name(cast as u64, None))
+            .filter(|d| d.enabled && d.trigger.matches_ability(cast as u64, None))
             .min_by(|a, b| a.id.cmp(&b.id))
             .map(|d| d.color);
         Some(BoardAbility {

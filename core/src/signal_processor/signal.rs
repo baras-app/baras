@@ -1,3 +1,4 @@
+use super::trigger_eval::Party;
 use crate::combat_log::EntityType;
 use crate::context::IStr;
 use chrono::NaiveDateTime;
@@ -325,6 +326,94 @@ pub enum GameSignal {
 }
 
 impl GameSignal {
+    /// The source and target of a signal that has both, positions unset
+    pub fn parties(&self) -> Option<(Party, Party)> {
+        match self {
+            Self::AbilityActivated {
+                source_id,
+                source_entity_type,
+                source_name,
+                source_npc_id,
+                target_id,
+                target_entity_type,
+                target_name,
+                target_npc_id,
+                ..
+            }
+            | Self::EffectApplied {
+                source_id,
+                source_entity_type,
+                source_name,
+                source_npc_id,
+                target_id,
+                target_entity_type,
+                target_name,
+                target_npc_id,
+                ..
+            }
+            | Self::EffectRemoved {
+                source_id,
+                source_entity_type,
+                source_name,
+                source_npc_id,
+                target_id,
+                target_entity_type,
+                target_name,
+                target_npc_id,
+                ..
+            }
+            | Self::DamageTaken {
+                source_id,
+                source_entity_type,
+                source_name,
+                source_npc_id,
+                target_id,
+                target_entity_type,
+                target_name,
+                target_npc_id,
+                ..
+            }
+            | Self::HealingDone {
+                source_id,
+                source_entity_type,
+                source_name,
+                source_npc_id,
+                target_id,
+                target_entity_type,
+                target_name,
+                target_npc_id,
+                ..
+            }
+            | Self::ThreatModified {
+                source_id,
+                source_entity_type,
+                source_name,
+                source_npc_id,
+                target_id,
+                target_entity_type,
+                target_name,
+                target_npc_id,
+                ..
+            } => Some((
+                Party {
+                    id: *source_id,
+                    entity_type: *source_entity_type,
+                    name: *source_name,
+                    npc_id: *source_npc_id,
+                    pos: None,
+                },
+                Party {
+                    id: *target_id,
+                    entity_type: *target_entity_type,
+                    name: *target_name,
+                    npc_id: *target_npc_id,
+                    pos: None,
+                },
+            )),
+            _ => None,
+        }
+    }
+
     /// Get the timestamp from any signal variant
     pub fn timestamp(&self) -> NaiveDateTime {
         match self {

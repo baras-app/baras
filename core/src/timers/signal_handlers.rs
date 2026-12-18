@@ -1,20 +1,21 @@
-//! Signal handler functions for TimerManager
-//!
-//! Contains all the game signal handling logic extracted from TimerManager.
-//! Each function takes `&mut TimerManager` and processes a specific signal type.
+//! What the timers do with each game signal: start the definitions whose trigger
+//! it satisfies, cancel the running timers whose cancel trigger it satisfies
 
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
-use crate::context::IStr;
-use crate::dsl::EntityDefinition;
-use crate::dsl::{TriggerExt, TriggerKind};
-use crate::encounter::CombatEncounter;
+use crate::context::{IStr, resolve};
+use crate::dsl::triggers::matches_position_constraints;
+use crate::dsl::{EntityDefinition, TriggerExt, TriggerKind};
+use crate::encounter::{CombatEncounter, EncounterState};
+use crate::signal_processor::GameSignal;
+use crate::signal_processor::trigger_eval::Party;
 
-use super::{TimerManager, TriggerContext};
+use super::matching::matches_source_target_filters;
+use super::{TimerManager, TimerTrigger, TriggerContext};
 
 fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> {
-    let named = |name| !crate::context::resolve(name).is_empty();
+    let named = |name| !resolve(name).is_empty();
     (named(source_name) || named(target_name)).then_some(TriggerContext {
         source_name,
         target_name,
@@ -22,716 +23,247 @@ fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> 
     })
 }
 
-/// Get the entity roster from the current encounter, or empty slice if none.
-fn entity_pos(encounter: &CombatEncounter, id: i64) -> Option<crate::combat_log::Position> {
-    encounter.roster.entity_position(id)
-}
-
+/// Entity roster of the active boss, or empty
 fn get_entities(encounter: &CombatEncounter) -> &[EntityDefinition] {
-    static EMPTY: &[EntityDefinition] = &[];
     let Some(idx) = encounter.active_boss_idx() else {
-        return EMPTY;
+        return &[];
     };
     encounter.boss_definitions()[idx].entities.as_slice()
 }
 
-/// Handle ability activation
-pub(super) fn handle_ability(
+// ─── The two shapes of signal ────────────────────────────────────────────────
+
+/// A signal with a source and a target (a cast, an effect, a hit): `matches`
+/// and the trigger's source/target filters decide
+fn on_event(
     manager: &mut TimerManager,
     encounter: &CombatEncounter,
-    ability_id: i64,
-    ability_name: IStr,
-    source_id: i64,
-    source_type: EntityType,
-    source_name: IStr,
-    source_npc_id: i64,
-    target_id: i64,
-    target_type: EntityType,
-    target_name: IStr,
-    target_npc_id: i64,
-    timestamp: NaiveDateTime,
+    kind: TriggerKind,
+    signal: &GameSignal,
+    matches: impl Fn(&TimerTrigger) -> bool,
 ) {
-    let source_pos = entity_pos(encounter, source_id);
-    let target_pos = entity_pos(encounter, target_id);
-    let ability_id = ability_id as u64;
-    let ability_name_str = crate::context::resolve(ability_name);
-
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::AbilityCast)
-        .iter()
-        .filter(|d| {
-            d.matches_ability_with_name(ability_id, Some(ability_name_str))
-                && manager.is_definition_active(d, encounter)
-                && manager.matches_source_target_filters(
-                    &d.trigger,
-                    get_entities(encounter),
-                    source_id,
-                    source_type,
-                    source_name,
-                    source_npc_id,
-                    target_id,
-                    target_type,
-                    target_name,
-                    target_npc_id,
-                    encounter.pvp_faction_context(),
-                    source_pos,
-                    target_pos,
-                )
-        })
-        .cloned()
-        .collect();
-
-    let ctx = make_context(source_name, target_name);
-    for def in matching {
-        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
-    }
-
-    // Check for cancel triggers on ability cast (entity-filtered)
-    manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.pvp_faction_context(),
-        source_pos,
-        target_pos,
-        |t| t.matches_ability(ability_id, Some(ability_name_str)),
-    );
-}
-
-/// Handle effect applied
-pub(super) fn handle_effect_applied(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    effect_id: i64,
-    effect_name: &str,
-    source_id: i64,
-    source_type: EntityType,
-    source_name: IStr,
-    source_npc_id: i64,
-    target_id: i64,
-    target_type: EntityType,
-    target_name: IStr,
-    target_npc_id: i64,
-    timestamp: NaiveDateTime,
-) {
-    let source_pos = entity_pos(encounter, source_id);
-    let target_pos = entity_pos(encounter, target_id);
-    // Convert i64 to u64 for matching (game IDs are always positive)
-    let effect_id = effect_id as u64;
-
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::EffectApplied)
-        .iter()
-        .filter(|d| {
-            d.matches_effect_applied(effect_id, Some(effect_name))
-                && manager.is_definition_active(d, encounter)
-                && manager.matches_source_target_filters(
-                    &d.trigger,
-                    get_entities(encounter),
-                    source_id,
-                    source_type,
-                    source_name,
-                    source_npc_id,
-                    target_id,
-                    target_type,
-                    target_name,
-                    target_npc_id,
-                    encounter.pvp_faction_context(),
-                    source_pos,
-                    target_pos,
-                )
-        })
-        .cloned()
-        .collect();
-
-    let ctx = make_context(source_name, target_name);
-    for def in matching {
-        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
-    }
-
-    // Check for cancel triggers on effect applied (entity-filtered)
-    manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.pvp_faction_context(),
-        source_pos,
-        target_pos,
-        |t| t.matches_effect_applied(effect_id, Some(effect_name)),
-    );
-}
-
-/// Handle effect removed
-pub(super) fn handle_effect_removed(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    effect_id: i64,
-    effect_name: &str,
-    source_id: i64,
-    source_type: EntityType,
-    source_name: IStr,
-    source_npc_id: i64,
-    target_id: i64,
-    target_type: EntityType,
-    target_name: IStr,
-    target_npc_id: i64,
-    timestamp: NaiveDateTime,
-) {
-    let source_pos = entity_pos(encounter, source_id);
-    let target_pos = entity_pos(encounter, target_id);
-    // Convert i64 to u64 for matching (game IDs are always positive)
-    let effect_id = effect_id as u64;
-
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::EffectRemoved)
-        .iter()
-        .filter(|d| {
-            d.matches_effect_removed(effect_id, Some(effect_name))
-                && manager.is_definition_active(d, encounter)
-                && manager.matches_source_target_filters(
-                    &d.trigger,
-                    get_entities(encounter),
-                    source_id,
-                    source_type,
-                    source_name,
-                    source_npc_id,
-                    target_id,
-                    target_type,
-                    target_name,
-                    target_npc_id,
-                    encounter.pvp_faction_context(),
-                    source_pos,
-                    target_pos,
-                )
-        })
-        .cloned()
-        .collect();
-
-    let ctx = make_context(source_name, target_name);
-    for def in matching {
-        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
-    }
-
-    // Check for cancel triggers on effect removed (entity-filtered)
-    manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.pvp_faction_context(),
-        source_pos,
-        target_pos,
-        |t| t.matches_effect_removed(effect_id, Some(effect_name)),
-    );
-}
-
-/// Handle boss HP change - check for HP threshold triggers
-pub(super) fn handle_boss_hp_change(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    npc_id: i64,
-    npc_name: &str,
-    previous_hp: f32,
-    current_hp: f32,
-    timestamp: NaiveDateTime,
-) {
-    // Don't fire HP threshold alerts when boss is dead (HP = 0)
-    if current_hp <= 0.0 {
+    let Some((mut source, mut target)) = signal.parties() else {
         return;
+    };
+    let ctx = manager.filter_context(encounter);
+    source.pos = ctx.position_of(source.id);
+    target.pos = ctx.position_of(target.id);
+    let passes = |t: &TimerTrigger| matches(t) && matches_source_target_filters(t, &ctx, source, target);
+
+    let names = make_context(source.name, target.name);
+    for def in manager.active_definitions(kind, encounter, passes) {
+        manager.start_event_timer(&def, signal.timestamp(), source.id, target.id, names);
     }
+    manager.cancel_timers_matching(passes);
+}
 
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::BossHpBelow)
-        .iter()
-        .filter(|d| {
-            d.matches_boss_hp_threshold(get_entities(encounter), npc_id, Some(npc_name), previous_hp, current_hp)
-                && manager.is_definition_active(d, encounter)
-        })
-        .cloned()
-        .collect();
-
-    for def in matching {
+/// A signal about the fight itself (a phase, a counter, an NPC): `matches` alone decides
+fn on_trigger(
+    manager: &mut TimerManager,
+    encounter: &CombatEncounter,
+    kind: TriggerKind,
+    timestamp: NaiveDateTime,
+    matches: impl Fn(&TimerTrigger) -> bool,
+) {
+    for def in manager.active_definitions(kind, encounter, &matches) {
         manager.start_timer(&def, timestamp, None, None);
     }
+    manager.cancel_timers_matching(matches);
+}
 
-    // Check for cancel triggers on boss HP threshold
+// ─── Per signal ──────────────────────────────────────────────────────────────
+
+/// Start and cancel the timers this signal's own triggers ask for
+pub(super) fn handle(manager: &mut TimerManager, encounter: &CombatEncounter, signal: &GameSignal) {
+    use TriggerKind as K;
     let entities = get_entities(encounter);
-    let npc_name_owned = npc_name.to_string();
-    manager.cancel_timers_matching_with_entities(entities, |t, ents| {
-        t.matches_boss_hp_below(ents, npc_id, &npc_name_owned, previous_hp, current_hp)
-    });
-}
+    match signal {
+        GameSignal::AbilityActivated {
+            ability_id,
+            ability_name,
+            ..
+        } => {
+            let (id, name) = (*ability_id as u64, resolve(*ability_name));
+            on_event(manager, encounter, K::AbilityCast, signal, |t| {
+                t.matches_ability(id, Some(name))
+            });
+        }
+        GameSignal::EffectApplied {
+            effect_id, effect_name, ..
+        } => {
+            let (id, name) = (*effect_id as u64, resolve(*effect_name));
+            on_event(manager, encounter, K::EffectApplied, signal, |t| {
+                t.matches_effect_applied(id, Some(name))
+            });
+        }
+        GameSignal::EffectRemoved {
+            effect_id, effect_name, ..
+        } => {
+            let (id, name) = (*effect_id as u64, resolve(*effect_name));
+            on_event(manager, encounter, K::EffectRemoved, signal, |t| {
+                t.matches_effect_removed(id, Some(name))
+            });
+        }
+        GameSignal::DamageTaken {
+            ability_id,
+            ability_name,
+            defense_type_id,
+            ..
+        } => {
+            let (id, name) = (*ability_id as u64, resolve(*ability_name));
+            on_event(manager, encounter, K::DamageTaken, signal, |t| {
+                t.matches_damage_taken(id, Some(name), *defense_type_id)
+            });
+        }
+        GameSignal::HealingDone {
+            ability_id,
+            ability_name,
+            ..
+        } => {
+            let (id, name) = (*ability_id as u64, resolve(*ability_name));
+            on_event(manager, encounter, K::HealingTaken, signal, |t| {
+                t.matches_healing_taken(id, Some(name))
+            });
+        }
+        GameSignal::ThreatModified {
+            ability_id,
+            ability_name,
+            threat,
+            ..
+        } => {
+            let (id, name) = (*ability_id as u64, resolve(*ability_name));
+            on_event(manager, encounter, K::ThreatModified, signal, |t| {
+                t.matches_threat_modified(id, Some(name), *threat)
+            });
+        }
 
-/// Handle phase change - check for PhaseEntered triggers
-pub(super) fn handle_phase_change(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    phase_id: &str,
-    timestamp: NaiveDateTime,
-) {
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::PhaseEntered)
-        .iter()
-        .filter(|d| d.matches_phase_entered(phase_id) && manager.is_definition_active(d, encounter))
-        .cloned()
-        .collect();
+        GameSignal::EntityDeath {
+            entity_id,
+            npc_id,
+            entity_name,
+            timestamp,
+            ..
+        } => {
+            // The dying entity's position answers both source and target constraints
+            let pos = encounter.roster.entity_position(*entity_id);
+            let matches = |t: &TimerTrigger| {
+                t.matches_entity_death(entities, *npc_id, entity_name)
+                    && matches_position_constraints(t.position_constraints(), pos, pos)
+            };
+            for def in manager.active_definitions(K::EntityDeath, encounter, matches) {
+                manager.start_timer(&def, *timestamp, None, None);
+            }
+            // A per-caster bar belongs to its caster
+            manager.cancel_caster_timers(*entity_id);
+            manager.cancel_timers_matching(matches);
+        }
+        GameSignal::NpcFirstSeen {
+            entity_id,
+            npc_id,
+            entity_name,
+            timestamp,
+            ..
+        } => {
+            // The appearing NPC's position answers both source and target constraints
+            let pos = encounter.roster.entity_position(*entity_id);
+            on_trigger(manager, encounter, K::NpcAppears, *timestamp, |t| {
+                t.matches_npc_appears(entities, *npc_id, entity_name)
+                    && matches_position_constraints(t.position_constraints(), pos, pos)
+            });
+        }
+        // An NPC set its target (a sphere picking a player): the cancel side has no filters
+        GameSignal::TargetChanged {
+            source_id,
+            source_npc_id,
+            source_name,
+            target_id,
+            target_entity_type,
+            target_name,
+            timestamp,
+            ..
+        } => {
+            let name = resolve(*source_name);
+            let matches = |t: &TimerTrigger| t.matches_target_set(entities, *source_npc_id, Some(name));
+            let ctx = manager.filter_context(encounter);
+            let source = Party {
+                id: *source_id,
+                entity_type: EntityType::Npc,
+                name: *source_name,
+                npc_id: *source_npc_id,
+                pos: ctx.position_of(*source_id),
+            };
+            let target = Party {
+                id: *target_id,
+                entity_type: *target_entity_type,
+                name: *target_name,
+                npc_id: 0,
+                pos: ctx.position_of(*target_id),
+            };
+            let starts = manager.active_definitions(K::TargetSet, encounter, |t| {
+                matches(t) && matches_source_target_filters(t, &ctx, source, target)
+            });
+            let names = make_context(*source_name, *target_name);
+            for def in starts {
+                manager.start_timer(&def, *timestamp, None, names);
+            }
+            manager.cancel_timers_matching(matches);
+        }
 
-    for def in matching {
-        manager.start_timer(&def, timestamp, None, None);
+        GameSignal::BossHpChanged {
+            npc_id,
+            entity_name,
+            old_hp_percent,
+            new_hp_percent,
+            timestamp,
+            ..
+        } => {
+            // A dead boss crosses no threshold
+            if *new_hp_percent > 0.0 {
+                on_trigger(manager, encounter, K::BossHpBelow, *timestamp, |t| {
+                    t.matches_boss_hp_below(entities, *npc_id, entity_name, *old_hp_percent, *new_hp_percent)
+                });
+            }
+        }
+        GameSignal::PhaseChanged {
+            new_phase, timestamp, ..
+        } => {
+            on_trigger(manager, encounter, K::PhaseEntered, *timestamp, |t| {
+                t.matches_phase_entered(new_phase)
+            });
+            // Every definition indexed under any-phase-change starts
+            for def in manager.active_definitions(K::AnyPhaseChange, encounter, |_| true) {
+                manager.start_timer(&def, *timestamp, None, None);
+            }
+            manager.cancel_timers_matching(|t| t.is_any_phase_change());
+        }
+        // A phase's end trigger fired (may be before the phase actually changes)
+        GameSignal::PhaseEndTriggered { phase_id, timestamp } => {
+            on_trigger(manager, encounter, K::PhaseEnded, *timestamp, |t| {
+                t.matches_phase_ended(phase_id)
+            });
+        }
+        GameSignal::CounterChanged {
+            counter_id,
+            old_value,
+            new_value,
+            timestamp,
+            ..
+        } => {
+            let reaches = |t: &TimerTrigger| t.matches_counter_reaches(counter_id, *old_value, *new_value);
+            let changes = |t: &TimerTrigger| t.matches_counter_changes(counter_id);
+            // Both kinds start before either cancels
+            for def in manager.active_definitions(K::CounterReaches, encounter, reaches) {
+                manager.start_timer(&def, *timestamp, None, None);
+            }
+            for def in manager.active_definitions(K::CounterChanges, encounter, changes) {
+                manager.start_timer(&def, *timestamp, None, None);
+            }
+            manager.cancel_timers_matching(reaches);
+            manager.cancel_timers_matching(changes);
+        }
+
+        _ => {}
     }
-
-    // Check for cancel triggers on phase entered
-    manager.cancel_timers_matching(|t| t.matches_phase_entered(phase_id));
-}
-
-/// Handle phase ended - check for PhaseEnded triggers
-pub(super) fn handle_phase_ended(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    phase_id: &str,
-    timestamp: NaiveDateTime,
-) {
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::PhaseEnded)
-        .iter()
-        .filter(|d| d.matches_phase_ended(phase_id) && manager.is_definition_active(d, encounter))
-        .cloned()
-        .collect();
-
-    for def in matching {
-        manager.start_timer(&def, timestamp, None, None);
-    }
-
-    // Check for cancel triggers on phase ended
-    manager.cancel_timers_matching(|t| t.matches_phase_ended(phase_id));
-}
-
-/// Handle any phase change - check for AnyPhaseChange triggers
-///
-/// This fires on every phase transition regardless of which phase is entered or exited.
-/// Called from the PhaseChanged signal handler alongside PhaseEntered/PhaseEnded handlers.
-pub(super) fn handle_any_phase_change(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    timestamp: NaiveDateTime,
-) {
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::AnyPhaseChange)
-        .iter()
-        .filter(|d| manager.is_definition_active(d, encounter))
-        .cloned()
-        .collect();
-
-    for def in matching {
-        manager.start_timer(&def, timestamp, None, None);
-    }
-
-    // Check for cancel triggers on any phase change
-    manager.cancel_timers_matching(|t| t.is_any_phase_change());
-}
-
-/// Handle counter change - check for CounterReaches and CounterChanges triggers
-pub(super) fn handle_counter_change(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    counter_id: &str,
-    old_value: u32,
-    new_value: u32,
-    timestamp: NaiveDateTime,
-) {
-    // CounterReaches: threshold-crossing detection
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::CounterReaches)
-        .iter()
-        .filter(|d| {
-            d.matches_counter_reaches(counter_id, old_value, new_value) && manager.is_definition_active(d, encounter)
-        })
-        .cloned()
-        .collect();
-
-    for def in matching {
-        manager.start_timer(&def, timestamp, None, None);
-    }
-
-    // CounterChanges: any change to the specified counter
-    let matching_changes: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::CounterChanges)
-        .iter()
-        .filter(|d| d.matches_counter_changes(counter_id) && manager.is_definition_active(d, encounter))
-        .cloned()
-        .collect();
-
-    for def in matching_changes {
-        manager.start_timer(&def, timestamp, None, None);
-    }
-
-    // Check for cancel triggers on counter change
-    manager.cancel_timers_matching(|t| t.matches_counter_reaches(counter_id, old_value, new_value));
-    manager.cancel_timers_matching(|t| t.matches_counter_changes(counter_id));
-}
-
-/// Handle NPC first seen - check for NpcAppears triggers
-pub(super) fn handle_npc_first_seen(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    entity_id: i64,
-    npc_id: i64,
-    npc_name: &str,
-    timestamp: NaiveDateTime,
-) {
-    // Position constraints apply to the appearing NPC itself: its position
-    // satisfies both source and target constraints.
-    let npc_pos = entity_pos(encounter, entity_id);
-
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::NpcAppears)
-        .iter()
-        .filter(|d| {
-            d.matches_npc_appears(get_entities(encounter), npc_id, Some(npc_name))
-                && manager.is_definition_active(d, encounter)
-                && crate::dsl::triggers::matches_position_constraints(
-                    d.trigger.position_constraints(),
-                    npc_pos,
-                    npc_pos,
-                )
-        })
-        .cloned()
-        .collect();
-
-    for def in matching {
-        manager.start_timer(&def, timestamp, None, None);
-    }
-
-    // Check for cancel triggers on NPC appears
-    let entities = get_entities(encounter);
-    let npc_name_owned = npc_name.to_string();
-    manager.cancel_timers_matching_with_entities(entities, |t, ents| {
-        t.matches_npc_appears(ents, npc_id, &npc_name_owned)
-            && crate::dsl::triggers::matches_position_constraints(t.position_constraints(), npc_pos, npc_pos)
-    });
-}
-
-/// Handle entity death - check for EntityDeath triggers
-pub(super) fn handle_entity_death(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    entity_id: i64,
-    npc_id: i64,
-    entity_name: &str,
-    timestamp: NaiveDateTime,
-) {
-    // Position constraints apply to the dying entity itself: its position
-    // satisfies both source and target constraints.
-    let death_pos = entity_pos(encounter, entity_id);
-
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::EntityDeath)
-        .iter()
-        .filter(|d| {
-            d.matches_entity_death(get_entities(encounter), npc_id, Some(entity_name))
-                && manager.is_definition_active(d, encounter)
-                && crate::dsl::triggers::matches_position_constraints(
-                    d.trigger.position_constraints(),
-                    death_pos,
-                    death_pos,
-                )
-        })
-        .cloned()
-        .collect();
-
-    for def in matching {
-        manager.start_timer(&def, timestamp, None, None);
-    }
-
-    // A per-caster bar belongs to its caster
-    manager.cancel_caster_timers(entity_id);
-
-    // Check for cancel triggers on entity death
-    let entities = get_entities(encounter);
-    let entity_name_owned = entity_name.to_string();
-    manager.cancel_timers_matching_with_entities(entities, |t, ents| {
-        t.matches_entity_death(ents, npc_id, &entity_name_owned)
-            && crate::dsl::triggers::matches_position_constraints(t.position_constraints(), death_pos, death_pos)
-    });
-}
-
-/// Handle target set - check for TargetSet triggers (e.g., sphere targeting player)
-pub(super) fn handle_target_set(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    source_entity_id: i64,
-    source_npc_id: i64,
-    source_name: IStr,
-    target_id: i64,
-    target_entity_type: EntityType,
-    target_name: IStr,
-    timestamp: NaiveDateTime,
-) {
-    let source_pos = entity_pos(encounter, source_entity_id);
-    let target_pos = entity_pos(encounter, target_id);
-    let source_name_str = crate::context::resolve(source_name);
-    let entities = get_entities(encounter);
-
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::TargetSet)
-        .iter()
-        .filter(|d| {
-            d.matches_target_set(entities, source_npc_id, Some(source_name_str))
-                && manager.is_definition_active(d, encounter)
-                && manager.matches_source_target_filters(
-                    &d.trigger,
-                    entities,
-                    source_entity_id,
-                    EntityType::Npc,
-                    source_name,
-                    source_npc_id,
-                    target_id,
-                    target_entity_type,
-                    target_name,
-                    0,
-                    encounter.pvp_faction_context(),
-                    source_pos,
-                    target_pos,
-                )
-        })
-        .cloned()
-        .collect();
-
-    let ctx = make_context(source_name, target_name);
-    for def in matching {
-        manager.start_timer(&def, timestamp, None, ctx);
-    }
-
-    // Check for cancel triggers on target set
-    let source_name_owned = source_name_str.to_string();
-    manager.cancel_timers_matching_with_entities(entities, |t, ents| {
-        t.matches_target_set(ents, source_npc_id, Some(&source_name_owned))
-    });
-}
-
-/// Handle damage taken - check for DamageTaken triggers (tank busters, raid damage, etc.)
-pub(super) fn handle_damage_taken(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    ability_id: i64,
-    ability_name: IStr,
-    source_id: i64,
-    source_type: EntityType,
-    source_name: IStr,
-    source_npc_id: i64,
-    target_id: i64,
-    target_type: EntityType,
-    target_name: IStr,
-    target_npc_id: i64,
-    timestamp: NaiveDateTime,
-    defense_type_id: i64,
-) {
-    let source_pos = entity_pos(encounter, source_id);
-    let target_pos = entity_pos(encounter, target_id);
-    let ability_id = ability_id as u64;
-    let ability_name_str = crate::context::resolve(ability_name);
-
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::DamageTaken)
-        .iter()
-        .filter(|d| {
-            d.matches_damage_taken(ability_id, Some(ability_name_str), defense_type_id)
-                && manager.is_definition_active(d, encounter)
-                && manager.matches_source_target_filters(
-                    &d.trigger,
-                    get_entities(encounter),
-                    source_id,
-                    source_type,
-                    source_name,
-                    source_npc_id,
-                    target_id,
-                    target_type,
-                    target_name,
-                    target_npc_id,
-                    encounter.pvp_faction_context(),
-                    source_pos,
-                    target_pos,
-                )
-        })
-        .cloned()
-        .collect();
-
-    let ctx = make_context(source_name, target_name);
-    for def in matching {
-        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
-    }
-
-    // Check for cancel triggers on damage taken (entity-filtered)
-    manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.pvp_faction_context(),
-        source_pos,
-        target_pos,
-        |t| t.matches_damage_taken(ability_id, Some(ability_name_str), defense_type_id),
-    );
-}
-
-/// Handle threat modified - check for ThreatModified triggers
-pub(super) fn handle_threat_modified(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    ability_id: i64,
-    ability_name: IStr,
-    source_id: i64,
-    source_type: EntityType,
-    source_name: IStr,
-    source_npc_id: i64,
-    target_id: i64,
-    target_type: EntityType,
-    target_name: IStr,
-    target_npc_id: i64,
-    threat: f32,
-    timestamp: NaiveDateTime,
-) {
-    let source_pos = entity_pos(encounter, source_id);
-    let target_pos = entity_pos(encounter, target_id);
-    let ability_id = ability_id as u64;
-    let ability_name_str = crate::context::resolve(ability_name);
-
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::ThreatModified)
-        .iter()
-        .filter(|d| {
-            d.matches_threat_modified(ability_id, Some(ability_name_str), threat)
-                && manager.is_definition_active(d, encounter)
-                && manager.matches_source_target_filters(
-                    &d.trigger,
-                    get_entities(encounter),
-                    source_id,
-                    source_type,
-                    source_name,
-                    source_npc_id,
-                    target_id,
-                    target_type,
-                    target_name,
-                    target_npc_id,
-                    encounter.pvp_faction_context(),
-                    source_pos,
-                    target_pos,
-                )
-        })
-        .cloned()
-        .collect();
-
-    let ctx = make_context(source_name, target_name);
-    for def in matching {
-        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
-    }
-
-    manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.pvp_faction_context(),
-        source_pos,
-        target_pos,
-        |t| t.matches_threat_modified(ability_id, Some(ability_name_str), threat),
-    );
-}
-
-/// Handle healing taken - check for HealingTaken triggers
-pub(super) fn handle_healing_taken(
-    manager: &mut TimerManager,
-    encounter: &CombatEncounter,
-    ability_id: i64,
-    ability_name: IStr,
-    source_id: i64,
-    source_type: EntityType,
-    source_name: IStr,
-    source_npc_id: i64,
-    target_id: i64,
-    target_type: EntityType,
-    target_name: IStr,
-    target_npc_id: i64,
-    timestamp: NaiveDateTime,
-) {
-    let source_pos = entity_pos(encounter, source_id);
-    let target_pos = entity_pos(encounter, target_id);
-    let ability_id = ability_id as u64;
-    let ability_name_str = crate::context::resolve(ability_name);
-
-    let matching: Vec<_> = manager
-        .definitions_for_kind(TriggerKind::HealingTaken)
-        .iter()
-        .filter(|d| {
-            d.matches_healing_taken(ability_id, Some(ability_name_str))
-                && manager.is_definition_active(d, encounter)
-                && manager.matches_source_target_filters(
-                    &d.trigger,
-                    get_entities(encounter),
-                    source_id,
-                    source_type,
-                    source_name,
-                    source_npc_id,
-                    target_id,
-                    target_type,
-                    target_name,
-                    target_npc_id,
-                    encounter.pvp_faction_context(),
-                    source_pos,
-                    target_pos,
-                )
-        })
-        .cloned()
-        .collect();
-
-    let ctx = make_context(source_name, target_name);
-    for def in matching {
-        manager.start_event_timer(&def, timestamp, source_id, target_id, ctx);
-    }
-
-    // Check for cancel triggers on healing taken (entity-filtered)
-    manager.cancel_timers_matching_with_source_target(
-        get_entities(encounter),
-        source_id,
-        source_type,
-        source_name,
-        source_npc_id,
-        target_id,
-        target_type,
-        target_name,
-        target_npc_id,
-        encounter.pvp_faction_context(),
-        source_pos,
-        target_pos,
-        |t| t.matches_healing_taken(ability_id, Some(ability_name_str)),
-    );
 }
 
 /// Evaluate combat-time-based triggers: CombatStart and TimeElapsed.
@@ -744,13 +276,12 @@ pub(super) fn handle_healing_taken(
 /// `enter_combat_time + threshold` so remaining duration is correct regardless
 /// of when definitions loaded or when this is first evaluated.
 pub(super) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter: &CombatEncounter) {
-    if !manager.in_combat {
+    let lifecycle = &encounter.lifecycle;
+    if lifecycle.state != EncounterState::InCombat {
         return;
     }
-
-    let enc = encounter;
-    let combat_secs = enc.lifecycle.combat_time_secs;
-    let Some(combat_start) = enc.lifecycle.enter_combat_time else {
+    let combat_secs = lifecycle.combat_time_secs;
+    let Some(combat_start) = lifecycle.enter_combat_time else {
         return;
     };
 
@@ -780,17 +311,13 @@ pub(super) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter:
 
 /// Clear all combat-scoped timers and encounter context
 pub(super) fn clear_combat_timers(manager: &mut TimerManager) {
-    manager.in_combat = false;
-    manager.combat_start_time = None;
     manager.active_timers.clear();
     manager.fired_alerts.clear();
-    manager.boss_entity_ids.clear();
     manager.combat_time_started.clear();
     manager.casters.clear();
     if let Some(reactive) = &mut manager.reactive {
         reactive.reset();
     }
-    manager.clear_boss_npc_class_ids();
     // Clear encounter tracking so next encounter triggers fresh initialization
     manager.active_encounter_id = None;
 }

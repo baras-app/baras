@@ -11,9 +11,11 @@
 
 use std::collections::HashSet;
 
-use crate::combat_log::CombatEvent;
+use crate::combat_log::{CombatEvent, EntityType, Position};
+use crate::context::IStr;
 use crate::dsl::EntityDefinition;
 use crate::dsl::{Trigger, TriggerExt};
+use crate::encounter::CombatEncounter;
 use crate::game_data::effect_type_id;
 use crate::timers::matches_source_target_filters;
 
@@ -36,10 +38,38 @@ pub struct FilterContext<'a> {
     pub pvp_factions: Option<std::sync::Arc<crate::encounter::PvpFactionMap>>,
 }
 
-impl FilterContext<'_> {
-    fn position_of(&self, entity_id: i64) -> Option<crate::combat_log::Position> {
+impl<'a> FilterContext<'a> {
+    /// The context as the encounter has it now
+    pub fn of(enc: &'a CombatEncounter, local_player_id: Option<i64>) -> Self {
+        Self {
+            // get(): the index can be stale after boss definitions reload
+            entities: enc
+                .active_boss_idx()
+                .and_then(|idx| enc.boss_definitions().get(idx))
+                .map_or(&[], |def| def.entities.as_slice()),
+            local_player_id,
+            current_target_id: local_player_id.and_then(|id| enc.roster.local_player_target_id(id)),
+            boss_entity_ids: enc.roster.boss_ids(),
+            entity_positions: enc.roster.entity_positions(),
+            pvp_factions: enc.pvp_faction_share(),
+        }
+    }
+
+    pub(crate) fn position_of(&self, entity_id: i64) -> Option<Position> {
         self.entity_positions.get(&entity_id).copied()
     }
+}
+
+/// One side of a signal or event, as source/target filters see it
+#[derive(Debug, Clone, Copy)]
+pub struct Party {
+    pub id: i64,
+    pub entity_type: EntityType,
+    pub name: IStr,
+    /// NPC class/template ID (0 for players/companions)
+    pub npc_id: i64,
+    /// Where it stands, for position constraints (`None` fails them)
+    pub pos: Option<Position>,
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -214,21 +244,21 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
 
                 matches_source_target_filters(
                     trigger,
-                    filter_ctx.entities,
-                    *source_id,
-                    *source_entity_type,
-                    *source_name,
-                    *source_npc_id,
-                    *target_id,
-                    *target_entity_type,
-                    *target_name,
-                    *target_npc_id,
-                    filter_ctx.local_player_id,
-                    filter_ctx.current_target_id,
-                    filter_ctx.boss_entity_ids,
-                    filter_ctx.pvp_factions.as_deref(),
-                    filter_ctx.position_of(*source_id),
-                    filter_ctx.position_of(*target_id),
+                    filter_ctx,
+                    Party {
+                        id: *source_id,
+                        entity_type: *source_entity_type,
+                        name: *source_name,
+                        npc_id: *source_npc_id,
+                        pos: filter_ctx.position_of(*source_id),
+                    },
+                    Party {
+                        id: *target_id,
+                        entity_type: *target_entity_type,
+                        name: *target_name,
+                        npc_id: *target_npc_id,
+                        pos: filter_ctx.position_of(*target_id),
+                    },
                 )
             } else {
                 false
@@ -258,21 +288,21 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
 
                 matches_source_target_filters(
                     trigger,
-                    filter_ctx.entities,
-                    *source_id,
-                    *source_entity_type,
-                    *source_name,
-                    *source_npc_id,
-                    *target_id,
-                    *target_entity_type,
-                    *target_name,
-                    *target_npc_id,
-                    filter_ctx.local_player_id,
-                    filter_ctx.current_target_id,
-                    filter_ctx.boss_entity_ids,
-                    filter_ctx.pvp_factions.as_deref(),
-                    filter_ctx.position_of(*source_id),
-                    filter_ctx.position_of(*target_id),
+                    filter_ctx,
+                    Party {
+                        id: *source_id,
+                        entity_type: *source_entity_type,
+                        name: *source_name,
+                        npc_id: *source_npc_id,
+                        pos: filter_ctx.position_of(*source_id),
+                    },
+                    Party {
+                        id: *target_id,
+                        entity_type: *target_entity_type,
+                        name: *target_name,
+                        npc_id: *target_npc_id,
+                        pos: filter_ctx.position_of(*target_id),
+                    },
                 )
             } else {
                 false
@@ -303,21 +333,21 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
 
                 matches_source_target_filters(
                     trigger,
-                    filter_ctx.entities,
-                    *source_id,
-                    *source_entity_type,
-                    *source_name,
-                    *source_npc_id,
-                    *target_id,
-                    *target_entity_type,
-                    *target_name,
-                    *target_npc_id,
-                    filter_ctx.local_player_id,
-                    filter_ctx.current_target_id,
-                    filter_ctx.boss_entity_ids,
-                    filter_ctx.pvp_factions.as_deref(),
-                    filter_ctx.position_of(*source_id),
-                    filter_ctx.position_of(*target_id),
+                    filter_ctx,
+                    Party {
+                        id: *source_id,
+                        entity_type: *source_entity_type,
+                        name: *source_name,
+                        npc_id: *source_npc_id,
+                        pos: filter_ctx.position_of(*source_id),
+                    },
+                    Party {
+                        id: *target_id,
+                        entity_type: *target_entity_type,
+                        name: *target_name,
+                        npc_id: *target_npc_id,
+                        pos: filter_ctx.position_of(*target_id),
+                    },
                 )
             } else {
                 false
@@ -347,21 +377,21 @@ pub fn check_signal_trigger(trigger: &Trigger, signals: &[GameSignal], filter_ct
                 }
                 matches_source_target_filters(
                     trigger,
-                    filter_ctx.entities,
-                    *source_id,
-                    *source_entity_type,
-                    *source_name,
-                    *source_npc_id,
-                    *target_id,
-                    *target_entity_type,
-                    *target_name,
-                    *target_npc_id,
-                    filter_ctx.local_player_id,
-                    filter_ctx.current_target_id,
-                    filter_ctx.boss_entity_ids,
-                    filter_ctx.pvp_factions.as_deref(),
-                    filter_ctx.position_of(*source_id),
-                    filter_ctx.position_of(*target_id),
+                    filter_ctx,
+                    Party {
+                        id: *source_id,
+                        entity_type: *source_entity_type,
+                        name: *source_name,
+                        npc_id: *source_npc_id,
+                        pos: filter_ctx.position_of(*source_id),
+                    },
+                    Party {
+                        id: *target_id,
+                        entity_type: *target_entity_type,
+                        name: *target_name,
+                        npc_id: *target_npc_id,
+                        pos: filter_ctx.position_of(*target_id),
+                    },
                 )
             } else {
                 false
@@ -498,21 +528,21 @@ fn check_event_filters(trigger: &Trigger, event: &CombatEvent, filter_ctx: Optio
 
     matches_source_target_filters(
         trigger,
-        ctx.entities,
-        event.source_entity.log_id,
-        event.source_entity.entity_type,
-        event.source_entity.name,
-        event.source_entity.class_id,
-        event.target_entity.log_id,
-        event.target_entity.entity_type,
-        event.target_entity.name,
-        event.target_entity.class_id,
-        ctx.local_player_id,
-        ctx.current_target_id,
-        ctx.boss_entity_ids,
-        ctx.pvp_factions.as_deref(),
-        event.source_entity.position,
-        event.target_entity.position,
+        ctx,
+        Party {
+            id: event.source_entity.log_id,
+            entity_type: event.source_entity.entity_type,
+            name: event.source_entity.name,
+            npc_id: event.source_entity.class_id,
+            pos: event.source_entity.position,
+        },
+        Party {
+            id: event.target_entity.log_id,
+            entity_type: event.target_entity.entity_type,
+            name: event.target_entity.name,
+            npc_id: event.target_entity.class_id,
+            pos: event.target_entity.position,
+        },
     )
 }
 
