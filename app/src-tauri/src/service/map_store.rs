@@ -134,7 +134,12 @@ pub fn has_index() -> bool {
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    use std::fmt::Write;
+    let mut hex = String::with_capacity(64);
+    for byte in Sha256::digest(bytes) {
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
 }
 
 /// Whether the file hashes to `sha256`. Each file is hashed once until it changes.
@@ -309,4 +314,17 @@ pub async fn download_images(images: Vec<(String, String)>) -> Result<(), String
         .buffer_unordered(PARALLEL_DOWNLOADS)
         .try_collect::<()>()
         .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sha256_hex;
+
+    #[test]
+    fn sha256_hex_is_lowercase_hex() {
+        assert_eq!(
+            sha256_hex(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
 }

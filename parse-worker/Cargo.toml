@@ -3,6 +3,7 @@ name = "baras-parse-worker"
 version = "0.1.0"
 edition = "2024"
 license.workspace = true
+publish.workspace = true
 
 [[bin]]
 name = "baras-parse-worker"
@@ -12,13 +13,13 @@ path = "src/main.rs"
 # default-features = false drops the `query` feature → no DataFusion in the sidecar
 baras-core = { path = "../core", default-features = false }
 baras-types = { path = "../types" }
-serde_json = "1"
+serde_json = { workspace = true }
 rayon = "1.11"
-encoding_rs = "0.8"
-memchr = "2.7"
-memmap2 = "0.9"
-arrow = { version = "59", default-features = false }
-parquet = { version = "59", default-features = false, features = ["arrow", "lz4"] }
+encoding_rs = { workspace = true }
+memchr = { workspace = true }
+memmap2 = { workspace = true }
+arrow = { workspace = true }
+parquet = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 

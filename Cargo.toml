@@ -3,6 +3,7 @@ resolver = "2"
 members = ["types", "core", "overlay", "app", "app/src-tauri", "validate", "parse-worker", "raid-ocr"]
 
 [workspace.package]
+publish = false
 license = "GPL-3.0-or-later"
 
 # Judgement lints: these flag shapes that are deliberate here.
@@ -46,3 +47,25 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tracing-appender = "0.2"
 rolling-file = "0.2"
+
+# Anything two or more crates use is declared once here, so they cannot drift
+# onto different versions. Crates add the features they need.
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+chrono = "0.4.42"
+tokio = "1.48"
+hashbrown = "0.17"
+dirs = "7"
+png = "0.18"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+reqwest = "0.13"
+arrow = { version = "59", default-features = false }
+parquet = { version = "59", default-features = false, features = ["arrow", "lz4"] }
+encoding_rs = "0.8"
+memchr = "2.7.6"
+memmap2 = "0.9.9"
+ashpd = { version = "0.14", default-features = false, features = ["tokio"] }
+dispatch = "0.2"
+sha2 = "0.11"
+futures-util = { version = "0.3", default-features = false }
