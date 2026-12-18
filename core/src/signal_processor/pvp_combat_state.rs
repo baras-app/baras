@@ -64,7 +64,7 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
     let round_success = || {
         cache
             .current_encounter()
-            .is_none_or(|e| e.arena_outcome != Some(crate::encounter::PvpOutcome::Loss))
+            .is_none_or(|e| e.pvp.arena_outcome != Some(crate::encounter::PvpOutcome::Loss))
     };
 
     // Require damage before honoring a round-end heal: arenas also fire a
@@ -80,7 +80,7 @@ pub fn handle_in_combat_arena(event: &CombatEvent, cache: &mut SessionCache) -> 
         if event.action.action_id == REBIRTH_ABILITY_ID
             && let Some(enc) = cache.current_encounter_mut()
         {
-            enc.pvp_match_end = true;
+            enc.pvp.match_end = true;
             cache.pvp_match_over = true;
         }
         end_pvp_match(cache, &mut signals, timestamp, success, "Arena round ended");
@@ -154,16 +154,16 @@ fn accumulate_match_event(event: &CombatEvent, cache: &mut SessionCache) -> bool
     enc.track_event_line(event.line_number);
 
     // Infer friend/enemy factions from player-to-player damage/healing
-    enc.pvp_factions.observe(event, local_player_id);
+    enc.pvp.factions.observe(event, local_player_id);
 
     if event.effect.effect_id == effect_id::DAMAGE {
         enc.last_damage_time = Some(event.timestamp);
         let target_id = event.target_entity.log_id;
         if event.source_entity.log_id == local_player_id
             && event.target_entity.entity_type == EntityType::Player
-            && enc.pvp_factions.faction_of(target_id, local_player_id) == Some(PvpFaction::Enemy)
+            && enc.pvp.factions.faction_of(target_id, local_player_id) == Some(PvpFaction::Enemy)
         {
-            enc.pvp_score.record_hit(target_id, event.timestamp);
+            enc.pvp.score.record_hit(target_id, event.timestamp);
         }
     } else if event.effect.effect_id == effect_id::EXITCOMBAT {
         // Doesn't end the match, but becomes the backdate anchor when the

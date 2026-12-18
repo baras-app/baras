@@ -401,7 +401,7 @@ pub fn determine_success(encounter: &CombatEncounter) -> bool {
     // Arena rounds are decided by faction deaths: only a friendly-team wipe
     // is a failure; a win or an undetermined round both count as success.
     if encounter.pvp_kind() == Some(PvpAreaKind::Arena) {
-        return encounter.arena_outcome != Some(PvpOutcome::Loss);
+        return encounter.pvp.arena_outcome != Some(PvpOutcome::Loss);
     }
 
     // Check if the ACTIVE boss requires a victory trigger
@@ -576,7 +576,7 @@ pub fn create_encounter_summary(
             // Faction relative to the local player (drives the friendly/enemy
             // overlay split when this summary hydrates CombatData)
             if is_pvp {
-                pm.pvp_faction = encounter.pvp_factions.faction_of(pm.entity_id, local_player_id);
+                pm.pvp_faction = encounter.pvp.factions.faction_of(pm.entity_id, local_player_id);
             }
             pm
         })
@@ -764,10 +764,10 @@ pub fn create_encounter_summary(
         success,
         // Arena rounds surface a tri-state outcome; no team wipe = unknown
         pvp_outcome: (pvp_area_kind(area_id_for_classification) == Some(PvpAreaKind::Arena))
-            .then(|| encounter.arena_outcome.unwrap_or(PvpOutcome::Unknown)),
+            .then(|| encounter.pvp.arena_outcome.unwrap_or(PvpOutcome::Unknown)),
         is_warzone: pvp_area_kind(area_id_for_classification) == Some(PvpAreaKind::Warzone),
-        pvp_match_end: encounter.pvp_match_end,
-        pvp_score: encounter.is_pvp().then(|| encounter.pvp_score.counters()),
+        pvp_match_end: encounter.pvp.match_end,
+        pvp_score: encounter.is_pvp().then(|| encounter.pvp.score.counters()),
         incoming_damage,
         area_name: encounter_area_name,
         area_id: area_id_for_classification,

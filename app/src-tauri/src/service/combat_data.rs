@@ -110,7 +110,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                 // Faction relative to the local player (drives the friendly/enemy
                 // split in metric overlays)
                 if is_pvp {
-                    pm.pvp_faction = encounter.pvp_factions.faction_of(pm.entity_id, player_entity_id);
+                    pm.pvp_faction = encounter.pvp.factions.faction_of(pm.entity_id, player_entity_id);
                 }
                 pm
             })
@@ -127,7 +127,7 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                 .players
                 .values()
                 .filter(|p| {
-                    encounter.pvp_factions.faction_of(p.id, player_entity_id)
+                    encounter.pvp.factions.faction_of(p.id, player_entity_id)
                         == Some(baras_core::encounter::PvpFaction::Enemy)
                 })
                 .collect();
@@ -349,12 +349,12 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
                 let medals = if encounter.state == EncounterState::InCombat {
                     cache.pvp_medals
                 } else {
-                    encounter.pvp_score.medals
+                    encounter.pvp.score.medals
                 };
                 pvp_scorecard(
                     &metrics,
                     player_entity_id,
-                    &encounter.pvp_score,
+                    &encounter.pvp.score,
                     medals,
                     area_id_for_classification,
                     encounter.area_name.as_deref().unwrap_or_default(),
