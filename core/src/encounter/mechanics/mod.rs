@@ -4,6 +4,7 @@
 mod boss_shields;
 mod conditions;
 pub mod counter;
+mod events;
 pub mod phase;
 mod victory;
 
@@ -17,6 +18,7 @@ pub use boss_shields::{activate_shield, check_shield_triggers};
 pub use conditions::{
     evaluate_condition, evaluate_conditions, evaluate_merged_conditions, evaluate_merged_conditions_with_timer_snapshot,
 };
+pub use events::handle_boss_hp_and_phases;
 pub use phase::{refresh_eval_caches, set_phase};
 pub use victory::check_victory_trigger;
 
