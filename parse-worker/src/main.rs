@@ -243,7 +243,7 @@ impl FastEncounterWriter {
         let enc = cache.current_encounter();
         let boss_def = enc.and_then(|e| e.active_boss_definition());
         // Borrow phase reference to avoid cloning on every event
-        let current_phase = enc.and_then(|e| e.current_phase.as_deref());
+        let current_phase = enc.and_then(|e| e.mechanics.current_phase.as_deref());
 
         // Capped at victory_triggered_at (if set) so grace-period events don't
         // inflate MAX(combat_time_secs) beyond the effective encounter end time.
@@ -889,7 +889,7 @@ fn process_and_write_encounters(
         if needs_timer_snapshot {
             let snapshot = timer_manager.timer_remaining_snapshot_at(event.timestamp);
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.update_timer_snapshot(snapshot);
+                enc.mechanics.update_timer_snapshot(snapshot);
             }
         }
 

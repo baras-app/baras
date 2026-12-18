@@ -15,13 +15,13 @@ use chrono::NaiveDateTime;
 use hashbrown::{HashMap, HashSet};
 
 use crate::combat_log::{CombatEvent, EntityType};
-use crate::dsl::PhaseDefinitionExt;
-use crate::dsl::{CounterCondition, CounterDefinition, LoadedBoss};
+use crate::dsl::LoadedBoss;
 use crate::effect_type_id;
 use crate::game_data::{Difficulty, Discipline, PvpAreaKind, defense_type, effect_id, pvp_area_kind};
 
 use super::EncounterState;
 use super::challenges::ChallengeTracker;
+use super::mechanics::{self, MechanicsState};
 use super::metrics::MetricAccumulator;
 use super::pvp::PvpState;
 use super::revives::ReviveTracker;
@@ -52,22 +52,18 @@ pub struct CombatEncounter {
 
     // ─── Boss Definitions (loaded on area enter) ────────────────────────────
     /// Boss definitions for current area (Arc for zero-copy sharing)
-    boss_definitions: Arc<Vec<LoadedBoss>>,
+    pub(in crate::encounter) boss_definitions: Arc<Vec<LoadedBoss>>,
     /// Index into boss_definitions for active boss (if detected)
-    active_boss_idx: Option<usize>,
+    pub(in crate::encounter) active_boss_idx: Option<usize>,
     /// Boss def indices whose encounter_trigger fired but are deferred to fallback timeout.
     /// Used by definitions with both encounter_trigger and encounter_trigger_fallback_secs.
     pub boss_encounter_triggers_pending: HashSet<usize>,
 
-    // ─── Boss State (from BossEncounterState) ───────────────────────────────
-    /// Current phase ID (e.g., "walker_1", "kephess_2", "burn")
-    pub current_phase: Option<String>,
-    /// Previous phase ID (for preceded_by checks)
-    pub previous_phase: Option<String>,
-    /// When the current phase started
-    pub phase_started_at: Option<NaiveDateTime>,
-    /// Counter values
-    pub counters: HashMap<String, u32>,
+    // ─── Mechanics ──────────────────────────────────────────────────────────
+    /// Phase, counters, effect stacks and boss shields of the active definition
+    pub mechanics: MechanicsState,
+
+    // ─── Combat State ───────────────────────────────────────────────────────
     /// Elapsed combat time in seconds
     pub combat_time_secs: f32,
 
@@ -84,8 +80,6 @@ pub struct CombatEncounter {
     // ─── Roster ─────────────────────────────────────────────────────────────
     pub roster: Roster,
 
-    /// Phases in entry order with combat seconds (History tab pull progress)
-    pub phases_seen: Vec<(String, f32)>,
     pub ended_by_reset: bool,
     /// A `single_instance` boss has targeted a player in this encounter (the pull marker)
     pub boss_engaged: bool,
@@ -110,18 +104,6 @@ pub struct CombatEncounter {
     // ─── PvP ────────────────────────────────────────────────────────────────
     pub pvp: PvpState,
 
-    // ─── Boss Shield State ────────────────────────────────────────────────
-    /// Active boss shield state: (npc_log_id, entity_name, shield_def_index) → (remaining, effective_total)
-    /// Keyed by (log_id, entity_name, shield_idx) so that two different entity definitions
-    /// with the same shield slot index (e.g. "Melee Add" slot 0 and "Ranged Add" slot 0)
-    /// have independent shield state and cannot cross-deactivate each other.
-    pub boss_shields: HashMap<(i64, String, usize), (i64, i64)>,
-
-    // ─── Effect Stack Tracking (for effect stack counters) ────────────────
-    /// Per-entity effect stack counts: effect_id → (entity_id → stack_count)
-    /// Used by counters with `track_effect_stacks` config.
-    pub effect_stacks: HashMap<i64, HashMap<i64, u8>>,
-
     // ─── Metrics ────────────────────────────────────────────────────────────
     /// Accumulated damage/healing/etc. data by entity ID
     pub accumulated_data: HashMap<i64, MetricAccumulator>,
@@ -130,28 +112,11 @@ pub struct CombatEncounter {
     /// Challenge metrics for boss encounters
     pub challenges: ChallengeTracker,
 
-    // ─── Timer Snapshot (for timer_time_remaining conditions) ──────────────
-    /// Snapshot of active timer remaining seconds, keyed by definition_id.
-    /// Updated by TimerManager before each signal dispatch cycle and refreshed
-    /// internally during process_expirations so that TimerExpires-triggered
-    /// conditions see up-to-date timer state.
-    /// Updated by TimerManager before each signal dispatch cycle.
-    /// Absent entries mean the timer is not active (treated as 0.0).
-    pub timer_remaining: HashMap<String, f32>,
-
     // ─── Line Number Tracking (for per-encounter Parsely uploads) ────────────
     /// Line number of the first event accumulated for this encounter
     pub first_event_line: Option<u64>,
     /// Line number of the last event accumulated (includes grace period events)
     pub last_event_line: Option<u64>,
-
-    // ─── Per-event Evaluation Caches (phase/counter hot path) ────────────────
-    /// Cached per-phase "evaluate this phase?" mask for the active boss, folding
-    /// the static `enabled` flag and the difficulty gate. Recomputed only when
-    /// the active boss or difficulty changes, avoiding a per-event
-    /// `to_ascii_lowercase` allocation per difficulty-gated phase.
-    phase_eval_mask: Vec<bool>,
-    phase_eval_mask_sig: (Option<usize>, Option<Difficulty>),
 }
 
 impl CombatEncounter {
@@ -171,15 +136,7 @@ impl CombatEncounter {
             active_boss_idx: None,
             boss_encounter_triggers_pending: HashSet::new(),
 
-            // Per-event evaluation caches (rebuilt lazily in refresh_eval_caches)
-            phase_eval_mask: Vec::new(),
-            phase_eval_mask_sig: (None, None),
-
-            // Boss state
-            current_phase: None,
-            previous_phase: None,
-            phase_started_at: None,
-            counters: HashMap::new(),
+            mechanics: MechanicsState::default(),
             combat_time_secs: 0.0,
 
             // Combat state
@@ -189,7 +146,6 @@ impl CombatEncounter {
             last_damage_time: None,
 
             roster: Roster::default(),
-            phases_seen: Vec::new(),
             ended_by_reset: false,
             boss_engaged: false,
             victory_triggered: false,
@@ -200,19 +156,10 @@ impl CombatEncounter {
             grace_actions: Vec::new(),
             pvp: PvpState::default(),
 
-            // Boss shields
-            boss_shields: HashMap::new(),
-
-            // Effect stack tracking
-            effect_stacks: HashMap::new(),
-
             // Metrics
             accumulated_data: HashMap::new(),
             incoming_damage: Default::default(),
             challenges: ChallengeTracker::new(),
-
-            // Timer snapshot
-            timer_remaining: HashMap::new(),
 
             // Line number tracking
             first_event_line: None,
@@ -324,7 +271,7 @@ impl CombatEncounter {
                 return false;
             }
         }
-        boss.victory_conditions.is_empty() || self.evaluate_conditions(&boss.victory_conditions)
+        boss.victory_conditions.is_empty() || mechanics::evaluate_conditions(self, &boss.victory_conditions)
     }
 
     /// Whether the victory trigger fired, counting a `combat_end` branch as
@@ -462,55 +409,9 @@ impl CombatEncounter {
     // Boss Shield Management
     // ═══════════════════════════════════════════════════════════════════════
 
-    /// Activate a boss shield with its difficulty-resolved HP value.
-    /// Keyed by (log_id, entity_name, shield_idx) so that shields on different entity
-    /// definitions with the same slot index remain independent.
-    pub fn activate_shield(&mut self, npc_log_id: i64, entity_name: &str, shield_idx: usize, total: i64) {
-        self.boss_shields
-            .insert((npc_log_id, entity_name.to_string(), shield_idx), (total, total));
-        if let Some(npc) = self.roster.npcs.get_mut(&npc_log_id) {
-            npc.is_displayed = true;
-        }
-    }
-
-    /// Deactivate a specific boss shield by NPC instance and entity definition name.
-    pub fn deactivate_shield(&mut self, npc_log_id: i64, entity_name: &str, shield_idx: usize) {
-        self.boss_shields
-            .remove(&(npc_log_id, entity_name.to_string(), shield_idx));
-    }
-
-    /// Absorb damage across all active shields for a given NPC instance.
-    /// Decrements remaining HP and removes depleted shields.
-    pub fn absorb_shield_damage(&mut self, npc_log_id: i64, amount: i64) {
-        let keys: Vec<(i64, String, usize)> = self
-            .boss_shields
-            .keys()
-            .filter(|(id, _, _)| *id == npc_log_id)
-            .cloned()
-            .collect();
-
-        for key in keys {
-            if let Some((remaining, _total)) = self.boss_shields.get_mut(&key) {
-                *remaining = (*remaining - amount).max(0);
-                if *remaining == 0 {
-                    self.boss_shields.remove(&key);
-                }
-            }
-        }
-    }
-
     // ═══════════════════════════════════════════════════════════════════════
     // Phase Management
     // ═══════════════════════════════════════════════════════════════════════
-
-    /// Set the current phase with timestamp
-    pub fn set_phase(&mut self, phase_id: &str, timestamp: NaiveDateTime) {
-        self.previous_phase = self.current_phase.take();
-        self.current_phase = Some(phase_id.to_string());
-        self.phase_started_at = Some(timestamp);
-        let secs = self.combat_secs_at(timestamp);
-        self.phases_seen.push((phase_id.to_string(), secs));
-    }
 
     /// Seconds since combat started at `timestamp` (0 before EnterCombat).
     pub fn combat_secs_at(&self, timestamp: NaiveDateTime) -> f32 {
@@ -519,287 +420,21 @@ impl CombatEncounter {
             .unwrap_or(0.0)
     }
 
-    /// Get the current phase ID
-    pub fn phase(&self) -> Option<&str> {
-        self.current_phase.as_deref()
-    }
-
-    /// Get how long we've been in the current phase (in seconds)
-    pub fn phase_duration_secs(&self, current_time: NaiveDateTime) -> f32 {
-        self.phase_started_at
-            .map(|start| (current_time - start).num_milliseconds() as f32 / 1000.0)
-            .unwrap_or(0.0)
-    }
-
-    /// Check if currently in a specific phase
-    pub fn is_in_phase(&self, phase_id: &str) -> bool {
-        self.current_phase.as_deref() == Some(phase_id)
-    }
-
-    /// Check if currently in any of the specified phases
-    pub fn is_in_any_phase(&self, phase_ids: &[String]) -> bool {
-        if phase_ids.is_empty() {
-            return true;
-        }
-        if let Some(current) = &self.current_phase {
-            phase_ids.iter().any(|p| p == current)
-        } else {
-            false
-        }
-    }
-
     // ═══════════════════════════════════════════════════════════════════════
     // Counter Management
     // ═══════════════════════════════════════════════════════════════════════
-
-    /// Increment a counter and return the new value
-    pub fn increment_counter(&mut self, counter_id: &str) -> u32 {
-        let count = self.counters.entry(counter_id.to_string()).or_insert(0);
-        *count += 1;
-        *count
-    }
-
-    /// Modify a counter (increment, decrement, or set_value)
-    /// Returns (old_value, new_value)
-    pub fn modify_counter(&mut self, counter_id: &str, decrement: bool, set_value: Option<u32>) -> (u32, u32) {
-        let old_value = self.get_counter(counter_id);
-        let new_value = if let Some(val) = set_value {
-            val
-        } else if decrement {
-            old_value.saturating_sub(1)
-        } else {
-            old_value + 1
-        };
-        self.counters.insert(counter_id.to_string(), new_value);
-        (old_value, new_value)
-    }
-
-    /// Get the current value of a counter
-    pub fn get_counter(&self, counter_id: &str) -> u32 {
-        self.counters.get(counter_id).copied().unwrap_or(0)
-    }
-
-    /// Set a counter to a specific value
-    pub fn set_counter(&mut self, counter_id: &str, value: u32) {
-        self.counters.insert(counter_id.to_string(), value);
-    }
-
-    /// Reset multiple counters to their initial values
-    pub fn reset_counters_to_initial(&mut self, counter_ids: &[String], definitions: &[CounterDefinition]) {
-        for id in counter_ids {
-            let initial = definitions
-                .iter()
-                .find(|d| d.id == *id)
-                .map(|d| d.initial_value)
-                .unwrap_or(0);
-            self.counters.insert(id.clone(), initial);
-        }
-    }
-
-    /// Reset all counters
-    pub fn reset_all_counters(&mut self) {
-        self.counters.clear();
-    }
-
-    /// Check a counter condition
-    pub fn check_counter_condition(&self, cond: &CounterCondition) -> bool {
-        let value = self.get_counter(&cond.counter_id);
-        cond.operator.evaluate(value, cond.value)
-    }
 
     // ═══════════════════════════════════════════════════════════════════════
     // Effect Stack Tracking
     // ═══════════════════════════════════════════════════════════════════════
 
-    /// Update the stack count for an effect on a specific entity.
-    pub fn update_effect_stacks(&mut self, effect_id: i64, entity_id: i64, stacks: u8) {
-        self.effect_stacks
-            .entry(effect_id)
-            .or_default()
-            .insert(entity_id, stacks);
-    }
-
-    /// Remove the stack entry for an effect on a specific entity (effect was removed).
-    pub fn remove_effect_stacks(&mut self, effect_id: i64, entity_id: i64) {
-        if let Some(entities) = self.effect_stacks.get_mut(&effect_id) {
-            entities.remove(&entity_id);
-            if entities.is_empty() {
-                self.effect_stacks.remove(&effect_id);
-            }
-        }
-    }
-
-    /// Get all entities' stack counts for a specific effect.
-    pub fn get_effect_stacks(&self, effect_id: i64) -> Option<&HashMap<i64, u8>> {
-        self.effect_stacks.get(&effect_id)
-    }
-
-    /// Clear all effect stack state (on combat end).
-    pub fn clear_effect_stacks(&mut self) {
-        self.effect_stacks.clear();
-    }
-
     // ═══════════════════════════════════════════════════════════════════════
     // Timer Snapshot (for timer_time_remaining conditions)
     // ═══════════════════════════════════════════════════════════════════════
 
-    /// Replace the timer remaining snapshot with a fresh one.
-    /// Called by the parser before dispatching signals so conditions see current timer state.
-    /// Takes `&self` (not `&mut self`) because this uses interior mutability via RefCell,
-    /// allowing the timer manager to refresh the snapshot mid-processing through the
-    /// immutable `&CombatEncounter` reference provided by the SignalHandler trait.
-    pub fn update_timer_snapshot(&mut self, snapshot: HashMap<String, f32>) {
-        self.timer_remaining = snapshot;
-    }
-
     // ═══════════════════════════════════════════════════════════════════════
     // Condition Evaluation
     // ═══════════════════════════════════════════════════════════════════════
-
-    /// Evaluate a single state condition against current encounter state.
-    pub fn evaluate_condition(&self, condition: &crate::dsl::Condition) -> bool {
-        self.evaluate_condition_with_timer_snapshot(condition, &self.timer_remaining)
-    }
-
-    /// Evaluate a single condition using an overridden timer_remaining snapshot.
-    ///
-    /// This is used by the timer manager during `process_expirations` to evaluate
-    /// conditions against fresh timer state rather than the potentially stale
-    /// snapshot cached on the encounter from before signal dispatch.
-    fn evaluate_condition_with_timer_snapshot(
-        &self,
-        condition: &crate::dsl::Condition,
-        timer_snapshot: &hashbrown::HashMap<String, f32>,
-    ) -> bool {
-        use crate::dsl::Condition;
-        match condition {
-            Condition::PhaseActive { phase_ids } => self.is_in_any_phase(phase_ids),
-
-            Condition::CounterCompare {
-                counter_id,
-                operator,
-                value,
-            } => {
-                let current = self.get_counter(counter_id);
-                operator.evaluate(current, *value)
-            }
-
-            Condition::CounterCompareCounter {
-                counter_id,
-                operator,
-                other_counter_id,
-            } => {
-                let left = self.get_counter(counter_id);
-                let right = self.get_counter(other_counter_id);
-                operator.evaluate(left, right)
-            }
-
-            Condition::TimerTimeRemaining {
-                timer_id,
-                operator,
-                value,
-            } => {
-                // Use the overridden snapshot instead of self.timer_remaining
-                match timer_snapshot.get(timer_id) {
-                    Some(&remaining) => operator.evaluate_f32(remaining, *value),
-                    None => false,
-                }
-            }
-
-            Condition::EntitiesSeen { selector } => {
-                let ids = self.boss_entity_class_ids(selector);
-                self.roster.npcs.values().any(|npc| ids.contains(&npc.class_id))
-            }
-
-            Condition::EntitiesDead { selector } => {
-                let ids = self.boss_entity_class_ids(selector);
-                let mut instances = self
-                    .roster
-                    .npcs
-                    .values()
-                    .filter(|npc| ids.contains(&npc.class_id))
-                    .peekable();
-                instances.peek().is_some() && instances.all(|npc| npc.is_dead || npc.current_hp <= 0)
-            }
-
-            Condition::AllOf { conditions } => conditions
-                .iter()
-                .all(|c| self.evaluate_condition_with_timer_snapshot(c, timer_snapshot)),
-
-            Condition::AnyOf { conditions } => conditions
-                .iter()
-                .any(|c| self.evaluate_condition_with_timer_snapshot(c, timer_snapshot)),
-
-            Condition::Not { condition } => !self.evaluate_condition_with_timer_snapshot(condition, timer_snapshot),
-        }
-    }
-
-    /// NPC class IDs of the active boss's entities with these names.
-    fn boss_entity_class_ids(&self, names: &[String]) -> HashSet<i64> {
-        self.active_boss_definition()
-            .into_iter()
-            .flat_map(|def| def.entities.iter())
-            .filter(|e| names.contains(&e.name))
-            .flat_map(|e| e.ids.iter().copied())
-            .collect()
-    }
-
-    /// Evaluate all conditions (implicitly AND'd). Returns true if all are met.
-    /// An empty conditions list always returns true.
-    pub fn evaluate_conditions(&self, conditions: &[crate::dsl::Condition]) -> bool {
-        conditions.iter().all(|c| self.evaluate_condition(c))
-    }
-
-    /// Evaluate merged conditions: combines new `conditions` field with legacy
-    /// `phases` and `counter_condition` fields for backward compatibility.
-    pub fn evaluate_merged_conditions(
-        &self,
-        conditions: &[crate::dsl::Condition],
-        phases: &[String],
-        counter_condition: Option<&CounterCondition>,
-    ) -> bool {
-        self.evaluate_merged_conditions_with_timer_snapshot(
-            conditions,
-            phases,
-            counter_condition,
-            &self.timer_remaining,
-        )
-    }
-
-    /// Evaluate merged conditions with an overridden timer_remaining snapshot.
-    ///
-    /// Used by the timer manager during `process_expirations` so that
-    /// `TimerTimeRemaining` conditions see up-to-date timer state rather than
-    /// the potentially stale snapshot cached before signal dispatch.
-    pub fn evaluate_merged_conditions_with_timer_snapshot(
-        &self,
-        conditions: &[crate::dsl::Condition],
-        phases: &[String],
-        counter_condition: Option<&CounterCondition>,
-        timer_snapshot: &hashbrown::HashMap<String, f32>,
-    ) -> bool {
-        // Check new-style conditions using overridden timer snapshot
-        if !conditions
-            .iter()
-            .all(|c| self.evaluate_condition_with_timer_snapshot(c, timer_snapshot))
-        {
-            return false;
-        }
-
-        // Check legacy phases
-        if !phases.is_empty() && !self.is_in_any_phase(phases) {
-            return false;
-        }
-
-        // Check legacy counter condition
-        if let Some(cond) = counter_condition
-            && !self.check_counter_condition(cond)
-        {
-            return false;
-        }
-
-        true
-    }
 
     // ═══════════════════════════════════════════════════════════════════════
     // Combat Time
@@ -925,37 +560,6 @@ impl CombatEncounter {
     // ═══════════════════════════════════════════════════════════════════════
     // Entity Filter Context Helpers
     // ═══════════════════════════════════════════════════════════════════════
-
-    /// Whether phase `idx` of the active boss should be evaluated this encounter
-    /// (folds the static `enabled` flag and the difficulty gate, precomputed in
-    /// [`Self::refresh_eval_caches`]). Falls back to `true` if the mask hasn't
-    /// been built for this index yet.
-    pub fn phase_eval_active(&self, idx: usize) -> bool {
-        self.phase_eval_mask.get(idx).copied().unwrap_or(true)
-    }
-
-    /// Refresh per-event evaluation caches (boss IDs + phase difficulty mask).
-    /// Called once per event after Phase 1 handlers (which may add NPCs or set
-    /// the active boss), before any phase/counter trigger evaluation. Both caches
-    /// rebuild only when their inputs actually change.
-    pub fn refresh_eval_caches(&mut self) {
-        self.roster.refresh_boss_ids();
-
-        // Phase eval mask: depends only on the active boss + difficulty.
-        let sig = (self.active_boss_idx, self.difficulty);
-        if sig != self.phase_eval_mask_sig {
-            let mask: Vec<bool> = match self.active_boss_idx {
-                Some(idx) => self.boss_definitions[idx]
-                    .phases
-                    .iter()
-                    .map(|phase| phase.is_active_for(self.difficulty))
-                    .collect(),
-                None => Vec::new(),
-            };
-            self.phase_eval_mask = mask;
-            self.phase_eval_mask_sig = sig;
-        }
-    }
 
     // ═══════════════════════════════════════════════════════════════════════
     // Entity State

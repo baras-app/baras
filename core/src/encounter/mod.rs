@@ -1,5 +1,6 @@
 pub mod challenges;
 pub mod combat;
+pub mod mechanics;
 pub mod metrics;
 pub mod pvp;
 pub mod revives;

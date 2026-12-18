@@ -445,7 +445,7 @@ impl ParsingSession {
             let snapshot = timer_mgr.timer_remaining_snapshot();
             drop(timer_mgr);
             if let Some(enc) = cache.current_encounter_mut() {
-                enc.update_timer_snapshot(snapshot);
+                enc.mechanics.update_timer_snapshot(snapshot);
             }
         }
 
@@ -553,7 +553,7 @@ impl ParsingSession {
             // Run shield triggers against the synthesized timer signals so shields
             // with timer_expires/started/canceled start_trigger or end_trigger fire.
             if let Some(cache) = &mut self.session_cache {
-                self.processor.check_shield_triggers(&new_signals, cache);
+                crate::encounter::mechanics::check_shield_triggers(&new_signals, cache);
             }
 
             // Counter triggers from timer events
