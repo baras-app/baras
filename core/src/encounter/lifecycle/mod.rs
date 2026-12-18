@@ -190,14 +190,15 @@ enum EndReason {
 }
 
 /// End the current pull at `exit_time`: leave combat unless a grace window
-/// already did, emit `CombatEnded` and make a fresh encounter current.
-/// Returns the new encounter's id. The grace time on the cache is the caller's.
+/// already did, emit `CombatEnded` and make a fresh encounter current, which
+/// never inherits a grace window. Returns the new encounter's id.
 fn end_combat(
     cache: &mut SessionCache,
     signals: &mut Vec<GameSignal>,
     exit_time: NaiveDateTime,
     reason: EndReason,
 ) -> u64 {
+    cache.last_combat_exit_time = None;
     let enc = cache.current_encounter_mut();
     match reason {
         EndReason::ReviveTimeout => enc.roster.all_players_dead = true,

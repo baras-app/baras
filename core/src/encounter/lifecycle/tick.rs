@@ -79,7 +79,6 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
                     is_boss_encounter
                 );
 
-                cache.last_combat_exit_time = None;
                 end_combat(cache, &mut signals, revive_time, EndReason::ReviveTimeout);
 
                 return signals;
@@ -100,7 +99,6 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
             match current_state {
                 EncounterState::PostCombat { .. } => {
                     // Grace expired while in PostCombat - finalize the encounter
-                    cache.last_combat_exit_time = None;
                     end_combat(cache, &mut signals, exit_time, EndReason::Exit);
                 }
                 EncounterState::InCombat => {
@@ -130,7 +128,6 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
         let elapsed = now.signed_duration_since(last_activity).num_seconds();
         if elapsed >= COMBAT_TIMEOUT_SECONDS {
             // End combat at last_activity_time (same as event-driven timeout)
-            cache.last_combat_exit_time = None;
             end_combat(cache, &mut signals, last_activity, EndReason::Timeout);
         }
     }
