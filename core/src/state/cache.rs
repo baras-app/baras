@@ -176,7 +176,10 @@ impl SessionCache {
         }
 
         // Trash kills identify the instance: they never respawn without a reset
-        let visit_idx = self.visits.iter().rposition(|v| Some(v.area_id) == encounter.area_id);
+        let visit_idx = self
+            .visits
+            .iter()
+            .rposition(|v| Some(v.area_id) == encounter.ident.area_id);
         if encounter.active_boss_idx().is_none()
             && let Some(idx) = visit_idx
         {
@@ -416,7 +419,9 @@ impl SessionCache {
         } else {
             None
         };
-        encounter.set_difficulty_info(difficulty, difficulty_id, difficulty_name);
+        encounter
+            .ident
+            .set_difficulty_info(difficulty, difficulty_id, difficulty_name);
 
         let area_id = if self.current_area.area_id != 0 {
             Some(self.current_area.area_id)
@@ -429,10 +434,12 @@ impl SessionCache {
             Some(self.current_area.area_name.clone())
         };
         let area_entered_line = self.current_area.entered_at_line;
-        encounter.set_area(area_id, area_name, area_entered_line);
+        encounter.ident.set_area(area_id, area_name, area_entered_line);
 
         // Share boss definitions with the new encounter (Arc clone is cheap)
-        encounter.load_boss_definitions(Arc::clone(&self.boss_definitions));
+        encounter
+            .ident
+            .load_boss_definitions(Arc::clone(&self.boss_definitions));
 
         tracing::info!(
             "[ENCOUNTER] Creating new encounter ID={}, boss_defs={}",
@@ -657,44 +664,8 @@ impl SessionCache {
         if let Some(enc) = self.current_encounter_mut()
             && (force || enc.boss_definitions().is_empty() || enc.state == EncounterState::NotStarted)
         {
-            enc.load_boss_definitions(definitions);
+            enc.ident.load_boss_definitions(definitions);
         }
-    }
-
-    /// Try to detect which boss encounter is active based on an NPC class ID.
-    /// Only matches entities with `triggers_encounter=true` (defaults to `is_boss`).
-    /// This allows non-boss NPCs to trigger encounter detection for areas where
-    /// groups may wipe before reaching the actual boss.
-    pub fn detect_boss_encounter(&mut self, npc_class_id: i64) -> Option<usize> {
-        let enc = self.current_encounter_mut()?;
-
-        // If already tracking a boss, don't switch mid-fight
-        if enc.active_boss_idx().is_some() {
-            return enc.active_boss_idx();
-        }
-
-        // Search definitions for matching trigger entity (skip disabled bosses)
-        for (idx, def) in enc.boss_definitions().iter().enumerate() {
-            if def.enabled && def.encounter_trigger_ids().any(|id| id == npc_class_id) {
-                enc.set_active_boss_idx(Some(idx));
-                return Some(idx);
-            }
-        }
-
-        None
-    }
-
-    /// Activate a boss encounter by definition index (for trigger-based detection).
-    /// Returns true if activated, false if a boss is already active or no encounter exists.
-    pub fn activate_boss_by_idx(&mut self, idx: usize) -> bool {
-        let Some(enc) = self.current_encounter_mut() else {
-            return false;
-        };
-        if enc.active_boss_idx().is_some() {
-            return false;
-        }
-        enc.set_active_boss_idx(Some(idx));
-        true
     }
 
     /// Get the currently active boss encounter definition (if any).

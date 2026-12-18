@@ -567,7 +567,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             match signal {
                 GameSignal::AreaEntered { difficulty_id, .. } => {
                     if let Some(enc) = cache.current_encounter_mut() {
-                        enc.difficulty = baras_core::Difficulty::from_difficulty_id(*difficulty_id);
+                        enc.ident.difficulty = baras_core::Difficulty::from_difficulty_id(*difficulty_id);
                     }
                 }
                 GameSignal::CombatStarted { timestamp, .. } => {
@@ -581,8 +581,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         None, // No difficulty context in validation mode
                     );
                     if let Some(enc) = cache.current_encounter_mut() {
-                        enc.area_id = Some(boss_def.area_id);
-                        enc.area_name = Some(boss_def.area_name.clone());
+                        enc.ident.area_id = Some(boss_def.area_id);
+                        enc.ident.area_name = Some(boss_def.area_name.clone());
                     }
                 }
                 GameSignal::CombatEnded { timestamp, .. } => {

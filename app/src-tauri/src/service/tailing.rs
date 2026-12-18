@@ -293,8 +293,8 @@ impl CombatService {
 
                         if let Some(enc) = cache.current_encounter_mut() {
                             enc.id = parse_result.encounter_count as u64;
-                            enc.set_difficulty(difficulty);
-                            enc.set_area(area_id, area_name, area_entered_line);
+                            enc.ident.set_difficulty(difficulty);
+                            enc.ident.set_area(area_id, area_name, area_entered_line);
                         }
                     } else {
                         // All encounters were finalized

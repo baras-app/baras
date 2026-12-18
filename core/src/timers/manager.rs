@@ -1540,17 +1540,17 @@ impl TimerManager {
         let combat_start = self.model_combat_start(encounter);
         let master = encounter.is_some_and(|enc| {
             matches!(
-                enc.difficulty,
+                enc.ident.difficulty,
                 Some(Difficulty::Master4 | Difficulty::Master8 | Difficulty::Master16)
             )
         });
         let Some(reactive) = &mut self.reactive else { return };
-        reactive.set_difficulty(encounter.and_then(|enc| enc.difficulty));
+        reactive.set_difficulty(encounter.and_then(|enc| enc.ident.difficulty));
         // a changed model moves every bar; otherwise only bars started since the last forecast
         let changed = reactive.observe(signal, combat_start, master);
         // no board on story: nothing there needs it
         let story =
-            encounter.is_some_and(|enc| matches!(enc.difficulty, Some(Difficulty::Story8 | Difficulty::Story16)));
+            encounter.is_some_and(|enc| matches!(enc.ident.difficulty, Some(Difficulty::Story8 | Difficulty::Story16)));
         if changed && self.board_enabled && !story {
             let mut board = reactive
                 .board(signal.timestamp())

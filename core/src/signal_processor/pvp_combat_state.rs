@@ -108,7 +108,7 @@ fn zoned_out(event: &CombatEvent, cache: &SessionCache) -> bool {
     event.effect.type_id == effect_type_id::AREAENTERED
         && cache
             .current_encounter()
-            .and_then(|e| e.area_id)
+            .and_then(|e| e.ident.area_id)
             .is_some_and(|id| id != event.effect.effect_id)
 }
 

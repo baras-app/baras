@@ -11,7 +11,7 @@ use chrono::NaiveDateTime;
 
 use crate::combat_log::CombatEvent;
 use crate::encounter::summary::determine_success;
-use crate::encounter::{EncounterState, roster};
+use crate::encounter::{EncounterState, identification, roster};
 use crate::game_data::{DESERTER_DETECTION_EFFECT_IDS, PvpAreaKind, effect_id, effect_type_id};
 use crate::state::SessionCache;
 
@@ -97,7 +97,9 @@ fn handle_not_started(
         && cache.current_encounter().is_some_and(|e| e.is_pvp());
 
     // Still in combat from leftover adds, so no EnterCombat will come for this pull
-    let boss_pulled = cache.current_encounter().is_some_and(|e| e.detect_boss_pull(event));
+    let boss_pulled = cache
+        .current_encounter()
+        .is_some_and(|e| identification::detect_boss_pull(e, event));
 
     // Combat on the scoreboard screen after the match ended isn't a fight
     let after_pvp_match = cache.pvp_match_over && cache.current_encounter().is_some_and(|e| e.is_pvp());
@@ -105,7 +107,7 @@ fn handle_not_started(
     if (effect_id == effect_id::ENTERCOMBAT || pvp_round_started || boss_pulled) && !after_pvp_match {
         if let Some(enc) = cache.current_encounter_mut() {
             enc.state = EncounterState::InCombat;
-            enc.boss_engaged = boss_pulled;
+            enc.ident.boss_engaged = boss_pulled;
             enc.enter_combat_time = Some(timestamp);
             roster::track_event_entities(enc, event);
             enc.accumulate_data(event, local_player_id);
@@ -143,7 +145,9 @@ fn handle_in_combat(
     // Check for combat timeout
     // Skip timeout for victory-trigger encounters (e.g., Coratanni has long phases with no activity)
     // Uses difficulty-aware check: Trandos on Story/Veteran has no victory trigger, so normal timeout applies
-    let holds_until_victory = cache.current_encounter().is_some_and(|enc| enc.holds_until_victory());
+    let holds_until_victory = cache
+        .current_encounter()
+        .is_some_and(|enc| enc.ident.holds_until_victory());
 
     if !holds_until_victory
         && let Some(enc) = cache.current_encounter()
@@ -199,7 +203,7 @@ fn handle_in_combat(
             // is definitionally a wipe — the only success path is the victory trigger,
             // so if the player is reviving at medcenter it can only mean a wipe.
             let should_end = if is_boss_encounter {
-                enc.is_likely_wipe() || (enc.holds_until_victory() && !enc.victory_triggered)
+                enc.is_likely_wipe() || (enc.ident.holds_until_victory() && !enc.victory_triggered)
             } else {
                 true // Always end trash encounters after revive timeout
             };
@@ -249,11 +253,11 @@ fn handle_in_combat(
     // the running encounter becomes trash and the pull starts at the boss's engage.
     let trash_pull = cache
         .current_encounter()
-        .is_some_and(|enc| enc.detect_pull_during_trash(event));
+        .is_some_and(|enc| identification::detect_pull_during_trash(enc, event));
     let boss_reset = trash_pull
         || cache
             .current_encounter()
-            .is_some_and(|enc| !enc.victory_triggered && enc.detect_boss_reset(event));
+            .is_some_and(|enc| !enc.victory_triggered && identification::detect_boss_reset(enc, event));
     if boss_reset {
         let encounter_id = cache.current_encounter().map(|e| e.id).unwrap_or(0);
         let exit_time = cache
@@ -272,7 +276,7 @@ fn handle_in_combat(
         if let Some(enc) = cache.current_encounter_mut() {
             enc.exit_combat_time = Some(exit_time);
             if trash_pull {
-                enc.demote_to_trash();
+                identification::demote_to_trash(enc);
             } else {
                 enc.ended_by_reset = true;
             }
@@ -288,14 +292,16 @@ fn handle_in_combat(
         });
 
         let new_encounter_id = cache.push_new_encounter();
-        let is_pull = cache.current_encounter().is_some_and(|e| e.detect_boss_pull(event));
+        let is_pull = cache
+            .current_encounter()
+            .is_some_and(|e| identification::detect_boss_pull(e, event));
         if is_pull || event.effect.effect_id == effect_id::DAMAGE {
             // Reset first noticed mid-combat — the re-pull's EnterCombat was
             // already swallowed by the old encounter, so start immediately.
             if let Some(enc) = cache.current_encounter_mut() {
                 enc.state = EncounterState::InCombat;
                 enc.enter_combat_time = Some(timestamp);
-                enc.boss_engaged = is_pull;
+                enc.ident.boss_engaged = is_pull;
                 roster::track_event_entities(enc, event);
                 enc.accumulate_data(event, local_player_id);
                 enc.track_event_line(event.line_number);
@@ -318,10 +324,10 @@ fn handle_in_combat(
     }
 
     if let Some(enc) = cache.current_encounter_mut()
-        && !enc.boss_engaged
-        && enc.detect_boss_pull(event)
+        && !enc.ident.boss_engaged
+        && identification::detect_boss_pull(enc, event)
     {
-        enc.boss_engaged = true;
+        enc.ident.boss_engaged = true;
     }
 
     // OOC revive detected (local player revived without a battle rez)
@@ -383,14 +389,16 @@ fn handle_in_combat(
     // Difficulty-aware: Trandos on Story/Veteran uses normal combat flow
     let should_ignore_exit_combat = cache
         .current_encounter()
-        .is_some_and(|enc| enc.holds_until_victory() && !enc.victory_triggered);
+        .is_some_and(|enc| enc.ident.holds_until_victory() && !enc.victory_triggered);
 
     if effect_id == effect_id::ENTERCOMBAT {
         // Check if this is a victory-trigger encounter
         // These are special long encounters (e.g., Coratanni) where players can legitimately
         // die, medcenter, and run back while the raid continues fighting
         // Difficulty-aware: Trandos on Story/Veteran uses normal combat flow
-        let holds_until_victory = cache.current_encounter().is_some_and(|enc| enc.holds_until_victory());
+        let holds_until_victory = cache
+            .current_encounter()
+            .is_some_and(|enc| enc.ident.holds_until_victory());
 
         let victory_already_triggered = cache.current_encounter().is_some_and(|enc| enc.victory_triggered);
 
@@ -646,7 +654,7 @@ fn trash_combat_over(event: &CombatEvent, cache: &SessionCache) -> bool {
     };
     if enc.active_boss_idx().is_some()
         || !rule.final_kills.contains(&event.target_entity.class_id)
-        || !rule.applies_to(enc.difficulty)
+        || !rule.applies_to(enc.ident.difficulty)
     {
         return false;
     }
@@ -887,7 +895,9 @@ pub fn tick_combat_state(cache: &mut SessionCache, now: NaiveDateTime) -> Vec<Ga
 
     // Check wall-clock timeout
     // Skip timeout for victory-trigger encounters (e.g., Coratanni has long phases with no activity)
-    let holds_until_victory = cache.current_encounter().is_some_and(|enc| enc.holds_until_victory());
+    let holds_until_victory = cache
+        .current_encounter()
+        .is_some_and(|enc| enc.ident.holds_until_victory());
 
     if !holds_until_victory
         && let Some(enc) = cache.current_encounter()

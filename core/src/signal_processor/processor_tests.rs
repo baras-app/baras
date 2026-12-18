@@ -993,7 +993,7 @@ fn test_counter_phase_entered_trigger() {
     if let Some(enc) = cache.current_encounter_mut() {
         enc.state = EncounterState::InCombat;
         enc.enter_combat_time = Some(ts);
-        enc.set_active_boss_idx(Some(0));
+        enc.ident.set_active_boss_idx(Some(0));
         crate::encounter::mechanics::set_phase(enc, "p1", ts);
 
         // Register the add NPC so entity lifecycle can track it
@@ -1252,7 +1252,7 @@ fn test_phase_cascade_in_single_event() {
     if let Some(enc) = cache.current_encounter_mut() {
         enc.state = EncounterState::InCombat;
         enc.enter_combat_time = Some(ts);
-        enc.set_active_boss_idx(Some(0));
+        enc.ident.set_active_boss_idx(Some(0));
         crate::encounter::mechanics::set_phase(enc, "p1", ts);
         enc.roster.npcs.insert(
             ADD_NPC_LOG_ID,
@@ -1482,7 +1482,7 @@ fn test_counter_reaches_enables_phase() {
     if let Some(enc) = cache.current_encounter_mut() {
         enc.state = EncounterState::InCombat;
         enc.enter_combat_time = Some(ts);
-        enc.set_active_boss_idx(Some(0));
+        enc.ident.set_active_boss_idx(Some(0));
         crate::encounter::mechanics::set_phase(enc, "p1", ts);
     }
 
@@ -1704,7 +1704,7 @@ fn test_phase_ended_counter_no_double_increment() {
     if let Some(enc) = cache.current_encounter_mut() {
         enc.state = EncounterState::InCombat;
         enc.enter_combat_time = Some(ts);
-        enc.set_active_boss_idx(Some(0));
+        enc.ident.set_active_boss_idx(Some(0));
         crate::encounter::mechanics::set_phase(enc, "shield", ts);
         enc.roster.npcs.insert(
             BOSS_NPC_LOG_ID,

@@ -31,7 +31,7 @@ pub fn check_shield_triggers(signals: &[GameSignal], cache: &mut SessionCache) {
     let Some(def_idx) = enc.active_boss_idx() else {
         return;
     };
-    let difficulty = enc.difficulty;
+    let difficulty = enc.ident.difficulty;
     let boss_def = &enc.boss_definitions()[def_idx];
     let entities = boss_def.entities.as_slice();
 

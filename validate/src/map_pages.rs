@@ -107,7 +107,7 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
         }
         let (Some(boss), Some(area)) = (
             enc.active_boss_definition(),
-            enc.area_id.and_then(|id| index.area.iter().find(|a| a.id == id)),
+            enc.ident.area_id.and_then(|id| index.area.iter().find(|a| a.id == id)),
         ) else {
             continue;
         };
