@@ -146,10 +146,6 @@ run-app-image *args:
   echo "▶ ${img##*/}"
   exec "$img" {{args}}
 
-# DEPRECATED, drifts from the app's timer pipeline: use the Replay tab's Timers box. Replay a log against a boss definition, e.g. `just validate revan test-log-files/operations/hm_tos_revan.txt`
-validate boss log *args:
-  cargo run --bin baras-validate -- --boss {{boss}} --log {{log}} {{args}}
-
 # Record effect-tracker timelines for every test log as the baseline for `just effects-diff`
 effects-golden defs="core/definitions":
   just _effects-timelines golden {{defs}}
@@ -231,9 +227,6 @@ sync-defs:
   mkdir -p "$DEST"
   find core/definitions/encounters -name '*.toml' -exec cp -t "$DEST" {} +
   echo "✓ Synced $(ls "$DEST"/*.toml | wc -l) encounter definitions"
-
-build-validate-windows:
-  cross build --release -p baras-validate --target x86_64-pc-windows-gnu
 
 # Extract every operation's and PvP zone's replay maps (images + world bounds) from the game client into the maps repository checkout (env: BARAS_MAPS_DIR, SWTOR_EXTRACTOR, SWTOR_ASSETS; needs ImageMagick)
 extract-maps:
