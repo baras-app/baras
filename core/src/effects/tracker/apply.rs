@@ -20,7 +20,7 @@ impl EffectTracker {
         target_npc_id: i64,
         timestamp: NaiveDateTime,
         charges: Option<u8>,
-        encounter: Option<&crate::encounter::CombatEncounter>,
+        encounter: &crate::encounter::CombatEncounter,
     ) {
         // Note: GC is handled by tick() - don't duplicate here to reduce work per signal
 
@@ -218,7 +218,7 @@ impl EffectTracker {
         target_name: IStr,
         target_npc_id: i64,
         timestamp: NaiveDateTime,
-        encounter: Option<&crate::encounter::CombatEncounter>,
+        encounter: &crate::encounter::CombatEncounter,
     ) {
         let local_player_id = self.local_player_id;
 

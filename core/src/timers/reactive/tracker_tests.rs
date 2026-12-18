@@ -89,10 +89,10 @@ fn end_of(manager: &TimerManager) -> Option<NaiveDateTime> {
 fn timer_end_follows_the_model() {
     let mut m = manager(models(json!({}), json!([])));
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(H, 7, 0.0), Some(&enc));
-    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    m.handle_signal(&cast(H, 7, 0.0), &enc);
+    m.handle_signal(&cast(A, 7, 0.0), &enc);
     assert_eq!(end_of(&m), Some(at(33.0))); // 30s cooldown, then the higher-priority H takes 3s
-    m.handle_signal(&cast(9, 7, 20.0), Some(&enc)); // not in the model: changes nothing this far out
+    m.handle_signal(&cast(9, 7, 20.0), &enc); // not in the model: changes nothing this far out
     assert_eq!(end_of(&m), Some(at(33.0)));
 }
 
@@ -100,9 +100,9 @@ fn timer_end_follows_the_model() {
 fn awaited_cast_restarts_the_timer_on_the_new_prediction() {
     let mut m = manager(models(json!({}), json!([])));
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    m.handle_signal(&cast(A, 7, 0.0), &enc);
     // the same timer, restarted by the cast it waited for, now counts to the next one
-    m.handle_signal(&cast(A, 7, 31.0), Some(&enc));
+    m.handle_signal(&cast(A, 7, 31.0), &enc);
     assert_eq!(end_of(&m), Some(at(64.0))); // 31 + 30, then H (never cast, so due) takes its 3s
 }
 
@@ -118,10 +118,10 @@ fn other_triggers_do_not_restart_a_running_timer() {
     m.load_definitions(vec![timer]);
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
     let started = |m: &TimerManager| m.active_timers().first().map(|t| t.started_at);
-    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
-    m.handle_signal(&cast(9, 7, 20.0), Some(&enc)); // a filler that also triggers the timer
+    m.handle_signal(&cast(A, 7, 0.0), &enc);
+    m.handle_signal(&cast(9, 7, 20.0), &enc); // a filler that also triggers the timer
     assert_eq!((started(&m), end_of(&m)), (Some(at(0.0)), Some(at(33.0))));
-    m.handle_signal(&cast(A, 7, 33.0), Some(&enc)); // the awaited cast: a fresh bar to the next one
+    m.handle_signal(&cast(A, 7, 33.0), &enc); // the awaited cast: a fresh bar to the next one
     assert_eq!((started(&m), end_of(&m)), (Some(at(33.0)), Some(at(66.0))));
 }
 
@@ -130,9 +130,9 @@ fn not_possible_cancels() {
     let rules = json!([{"on": {"kind": "cast", "ability": H}, "steps": [{"stage": 3}]}]);
     let mut m = manager(models(json!({"stages": [1]}), rules));
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    m.handle_signal(&cast(A, 7, 0.0), &enc);
     assert!(end_of(&m).is_some());
-    m.handle_signal(&cast(H, 7, 5.0), Some(&enc));
+    m.handle_signal(&cast(H, 7, 5.0), &enc);
     assert!(m.active_timers().iter().all(|t| t.is_dropped()), "shows its X");
     assert!(m.canceled_timer_ids().iter().any(|id| id == "t_a"));
 }
@@ -146,8 +146,8 @@ fn model_removals_are_kept_only_when_recording() {
         if record {
             m = m.with_model_removals();
         }
-        m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
-        m.handle_signal(&cast(H, 7, 5.0), Some(&enc));
+        m.handle_signal(&cast(A, 7, 0.0), &enc);
+        m.handle_signal(&cast(H, 7, 5.0), &enc);
         let expected: Vec<String> = if record { vec!["t_a".into()] } else { Vec::new() };
         assert_eq!(m.take_model_removals(), expected);
         assert!(m.take_model_removals().is_empty());
@@ -159,8 +159,8 @@ fn timer_runs_static_without_a_model_for_the_npc() {
     let mut m = manager(models(json!({}), json!([])));
     m.reactive = None; // unreadable or missing model file
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(H, 7, 0.0), Some(&enc));
-    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    m.handle_signal(&cast(H, 7, 0.0), &enc);
+    m.handle_signal(&cast(A, 7, 0.0), &enc);
     assert_eq!(end_of(&m), Some(at(30.0)));
 }
 
@@ -168,21 +168,21 @@ fn timer_runs_static_without_a_model_for_the_npc() {
 fn events_between_pulls_do_not_feed_the_model() {
     let mut m = manager(models(json!({}), json!([])));
     let pull1 = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(A, 7, 0.0), Some(&pull1));
+    m.handle_signal(&cast(A, 7, 0.0), &pull1);
     m.handle_signal(
         &GameSignal::CombatEnded {
             timestamp: at(50.0),
             encounter_id: 1,
             success: false,
         },
-        Some(&pull1),
+        &pull1,
     );
     // the raid waits: the boss casts H while the next encounter has not started
     let waiting = encounter(2, EncounterState::NotStarted, None);
-    m.handle_signal(&cast(H, 7, 99.0), Some(&waiting));
+    m.handle_signal(&cast(H, 7, 99.0), &waiting);
     assert_eq!(m.reactive.as_ref().unwrap().instance_count(), 0);
     let pull2 = encounter(2, EncounterState::InCombat, Some(at(100.0)));
-    m.handle_signal(&cast(A, 7, 100.0), Some(&pull2));
+    m.handle_signal(&cast(A, 7, 100.0), &pull2);
     assert_eq!(m.reactive.as_ref().unwrap().instance_count(), 1);
     assert_eq!(end_of(&m), Some(at(133.0)));
 }
@@ -276,12 +276,12 @@ fn a_bar_started_on_a_signal_the_model_ignores_still_gets_its_forecast() {
     .trigger;
     m.load_definitions(vec![timer]);
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&effect_on(7, 4242, 0.5), Some(&enc)); // the model starts
+    m.handle_signal(&effect_on(7, 4242, 0.5), &enc); // the model starts
     let mut other = cast(9, 8, 0.6);
     if let GameSignal::AbilityActivated { source_npc_id, .. } = &mut other {
         *source_npc_id = 999; // an NPC without a model
     }
-    m.handle_signal(&other, Some(&enc));
+    m.handle_signal(&other, &enc);
     assert_eq!(end_of(&m), Some(at(3.6))); // A is ready, the never-cast H goes first for its 3s
 }
 
@@ -297,12 +297,12 @@ fn a_first_forecast_never_cancels_a_bar_the_model_has_not_caught_up_with() {
     .trigger;
     m.load_definitions(vec![timer]);
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&effect_on(7, 4242, 0.5), Some(&enc)); // the model starts, stage 1: A not possible
+    m.handle_signal(&effect_on(7, 4242, 0.5), &enc); // the model starts, stage 1: A not possible
     let mut other = cast(9, 8, 0.6);
     if let GameSignal::AbilityActivated { source_npc_id, .. } = &mut other {
         *source_npc_id = 999;
     }
-    m.handle_signal(&other, Some(&enc));
+    m.handle_signal(&other, &enc);
     assert_eq!(end_of(&m), Some(at(30.6)));
 }
 
@@ -316,10 +316,10 @@ fn dynamic_timers_off_runs_model_timers_fixed() {
         ..Default::default()
     });
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(H, 7, 0.0), Some(&enc));
-    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    m.handle_signal(&cast(H, 7, 0.0), &enc);
+    m.handle_signal(&cast(A, 7, 0.0), &enc);
     assert_eq!(end_of(&m), Some(at(30.0)));
-    m.handle_signal(&cast(H, 7, 29.0), Some(&enc)); // would push the model's answer
+    m.handle_signal(&cast(H, 7, 29.0), &enc); // would push the model's answer
     assert_eq!(end_of(&m), Some(at(30.0)));
     assert!(m.active_timers().first().is_some_and(|t| t.shown.is_none()));
 }
@@ -328,8 +328,8 @@ fn dynamic_timers_off_runs_model_timers_fixed() {
 fn a_restarted_bar_runs_its_own_duration_not_the_last_forecast() {
     let mut m = manager(models(json!({}), json!([])));
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(H, 7, 0.0), Some(&enc));
-    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    m.handle_signal(&cast(H, 7, 0.0), &enc);
+    m.handle_signal(&cast(A, 7, 0.0), &enc);
     assert_eq!(end_of(&m), Some(at(33.0))); // the model moved the 30s bar to 33s
     // without the model the restart is a plain refresh: the authored 30s
     m.set_display(baras_types::TimerDisplay {
@@ -337,7 +337,7 @@ fn a_restarted_bar_runs_its_own_duration_not_the_last_forecast() {
         smooth_model_bars: false,
         ..Default::default()
     });
-    m.handle_signal(&cast(A, 7, 31.0), Some(&enc));
+    m.handle_signal(&cast(A, 7, 31.0), &enc);
     assert_eq!(end_of(&m), Some(at(61.0)));
 }
 
@@ -345,7 +345,7 @@ fn a_restarted_bar_runs_its_own_duration_not_the_last_forecast() {
 fn a_cast_from_an_npc_the_model_does_not_know_restarts_the_bar_like_a_fixed_timer() {
     let mut m = manager(models(json!({}), json!([])));
     let enc = encounter(1, EncounterState::InCombat, Some(t0()));
-    m.handle_signal(&cast(A, 7, 0.0), Some(&enc));
+    m.handle_signal(&cast(A, 7, 0.0), &enc);
     let unknown_caster = |secs| match cast(A, 8, secs) {
         GameSignal::AbilityActivated {
             timestamp, ability_id, ..
@@ -364,7 +364,7 @@ fn a_cast_from_an_npc_the_model_does_not_know_restarts_the_bar_like_a_fixed_time
         },
         _ => unreachable!(),
     };
-    m.handle_signal(&unknown_caster(10.0), Some(&enc));
+    m.handle_signal(&unknown_caster(10.0), &enc);
     assert_eq!(m.active_timers().first().map(|t| t.started_at), Some(at(10.0)));
     assert_eq!(end_of(&m), Some(at(40.0)));
 }

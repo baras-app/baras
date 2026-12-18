@@ -23,25 +23,22 @@ fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> 
 }
 
 /// Get the entity roster from the current encounter, or empty slice if none.
-fn entity_pos(encounter: Option<&CombatEncounter>, id: i64) -> Option<crate::combat_log::Position> {
-    encounter.and_then(|e| e.roster.entity_position(id))
+fn entity_pos(encounter: &CombatEncounter, id: i64) -> Option<crate::combat_log::Position> {
+    encounter.roster.entity_position(id)
 }
 
-fn get_entities(encounter: Option<&CombatEncounter>) -> &[EntityDefinition] {
+fn get_entities(encounter: &CombatEncounter) -> &[EntityDefinition] {
     static EMPTY: &[EntityDefinition] = &[];
-    let Some(enc) = encounter else {
+    let Some(idx) = encounter.active_boss_idx() else {
         return EMPTY;
     };
-    let Some(idx) = enc.active_boss_idx() else {
-        return EMPTY;
-    };
-    enc.boss_definitions()[idx].entities.as_slice()
+    encounter.boss_definitions()[idx].entities.as_slice()
 }
 
 /// Handle ability activation
 pub(super) fn handle_ability(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     ability_id: i64,
     ability_name: IStr,
     source_id: i64,
@@ -76,7 +73,7 @@ pub(super) fn handle_ability(
                     target_type,
                     target_name,
                     target_npc_id,
-                    encounter.and_then(|e| e.pvp_faction_context()),
+                    encounter.pvp_faction_context(),
                     source_pos,
                     target_pos,
                 )
@@ -100,7 +97,7 @@ pub(super) fn handle_ability(
         target_type,
         target_name,
         target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
+        encounter.pvp_faction_context(),
         source_pos,
         target_pos,
         |t| t.matches_ability(ability_id, Some(ability_name_str)),
@@ -110,7 +107,7 @@ pub(super) fn handle_ability(
 /// Handle effect applied
 pub(super) fn handle_effect_applied(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     effect_id: i64,
     effect_name: &str,
     source_id: i64,
@@ -145,7 +142,7 @@ pub(super) fn handle_effect_applied(
                     target_type,
                     target_name,
                     target_npc_id,
-                    encounter.and_then(|e| e.pvp_faction_context()),
+                    encounter.pvp_faction_context(),
                     source_pos,
                     target_pos,
                 )
@@ -169,7 +166,7 @@ pub(super) fn handle_effect_applied(
         target_type,
         target_name,
         target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
+        encounter.pvp_faction_context(),
         source_pos,
         target_pos,
         |t| t.matches_effect_applied(effect_id, Some(effect_name)),
@@ -179,7 +176,7 @@ pub(super) fn handle_effect_applied(
 /// Handle effect removed
 pub(super) fn handle_effect_removed(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     effect_id: i64,
     effect_name: &str,
     source_id: i64,
@@ -214,7 +211,7 @@ pub(super) fn handle_effect_removed(
                     target_type,
                     target_name,
                     target_npc_id,
-                    encounter.and_then(|e| e.pvp_faction_context()),
+                    encounter.pvp_faction_context(),
                     source_pos,
                     target_pos,
                 )
@@ -238,7 +235,7 @@ pub(super) fn handle_effect_removed(
         target_type,
         target_name,
         target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
+        encounter.pvp_faction_context(),
         source_pos,
         target_pos,
         |t| t.matches_effect_removed(effect_id, Some(effect_name)),
@@ -248,7 +245,7 @@ pub(super) fn handle_effect_removed(
 /// Handle boss HP change - check for HP threshold triggers
 pub(super) fn handle_boss_hp_change(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     npc_id: i64,
     npc_name: &str,
     previous_hp: f32,
@@ -285,7 +282,7 @@ pub(super) fn handle_boss_hp_change(
 /// Handle phase change - check for PhaseEntered triggers
 pub(super) fn handle_phase_change(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     phase_id: &str,
     timestamp: NaiveDateTime,
 ) {
@@ -307,7 +304,7 @@ pub(super) fn handle_phase_change(
 /// Handle phase ended - check for PhaseEnded triggers
 pub(super) fn handle_phase_ended(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     phase_id: &str,
     timestamp: NaiveDateTime,
 ) {
@@ -332,7 +329,7 @@ pub(super) fn handle_phase_ended(
 /// Called from the PhaseChanged signal handler alongside PhaseEntered/PhaseEnded handlers.
 pub(super) fn handle_any_phase_change(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     timestamp: NaiveDateTime,
 ) {
     let matching: Vec<_> = manager
@@ -353,7 +350,7 @@ pub(super) fn handle_any_phase_change(
 /// Handle counter change - check for CounterReaches and CounterChanges triggers
 pub(super) fn handle_counter_change(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     counter_id: &str,
     old_value: u32,
     new_value: u32,
@@ -393,7 +390,7 @@ pub(super) fn handle_counter_change(
 /// Handle NPC first seen - check for NpcAppears triggers
 pub(super) fn handle_npc_first_seen(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     entity_id: i64,
     npc_id: i64,
     npc_name: &str,
@@ -434,7 +431,7 @@ pub(super) fn handle_npc_first_seen(
 /// Handle entity death - check for EntityDeath triggers
 pub(super) fn handle_entity_death(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     entity_id: i64,
     npc_id: i64,
     entity_name: &str,
@@ -478,7 +475,7 @@ pub(super) fn handle_entity_death(
 /// Handle target set - check for TargetSet triggers (e.g., sphere targeting player)
 pub(super) fn handle_target_set(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     source_entity_id: i64,
     source_npc_id: i64,
     source_name: IStr,
@@ -509,7 +506,7 @@ pub(super) fn handle_target_set(
                     target_entity_type,
                     target_name,
                     0,
-                    encounter.and_then(|e| e.pvp_faction_context()),
+                    encounter.pvp_faction_context(),
                     source_pos,
                     target_pos,
                 )
@@ -532,7 +529,7 @@ pub(super) fn handle_target_set(
 /// Handle damage taken - check for DamageTaken triggers (tank busters, raid damage, etc.)
 pub(super) fn handle_damage_taken(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     ability_id: i64,
     ability_name: IStr,
     source_id: i64,
@@ -568,7 +565,7 @@ pub(super) fn handle_damage_taken(
                     target_type,
                     target_name,
                     target_npc_id,
-                    encounter.and_then(|e| e.pvp_faction_context()),
+                    encounter.pvp_faction_context(),
                     source_pos,
                     target_pos,
                 )
@@ -592,7 +589,7 @@ pub(super) fn handle_damage_taken(
         target_type,
         target_name,
         target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
+        encounter.pvp_faction_context(),
         source_pos,
         target_pos,
         |t| t.matches_damage_taken(ability_id, Some(ability_name_str), defense_type_id),
@@ -602,7 +599,7 @@ pub(super) fn handle_damage_taken(
 /// Handle threat modified - check for ThreatModified triggers
 pub(super) fn handle_threat_modified(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     ability_id: i64,
     ability_name: IStr,
     source_id: i64,
@@ -638,7 +635,7 @@ pub(super) fn handle_threat_modified(
                     target_type,
                     target_name,
                     target_npc_id,
-                    encounter.and_then(|e| e.pvp_faction_context()),
+                    encounter.pvp_faction_context(),
                     source_pos,
                     target_pos,
                 )
@@ -661,7 +658,7 @@ pub(super) fn handle_threat_modified(
         target_type,
         target_name,
         target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
+        encounter.pvp_faction_context(),
         source_pos,
         target_pos,
         |t| t.matches_threat_modified(ability_id, Some(ability_name_str), threat),
@@ -671,7 +668,7 @@ pub(super) fn handle_threat_modified(
 /// Handle healing taken - check for HealingTaken triggers
 pub(super) fn handle_healing_taken(
     manager: &mut TimerManager,
-    encounter: Option<&CombatEncounter>,
+    encounter: &CombatEncounter,
     ability_id: i64,
     ability_name: IStr,
     source_id: i64,
@@ -706,7 +703,7 @@ pub(super) fn handle_healing_taken(
                     target_type,
                     target_name,
                     target_npc_id,
-                    encounter.and_then(|e| e.pvp_faction_context()),
+                    encounter.pvp_faction_context(),
                     source_pos,
                     target_pos,
                 )
@@ -730,7 +727,7 @@ pub(super) fn handle_healing_taken(
         target_type,
         target_name,
         target_npc_id,
-        encounter.and_then(|e| e.pvp_faction_context()),
+        encounter.pvp_faction_context(),
         source_pos,
         target_pos,
         |t| t.matches_healing_taken(ability_id, Some(ability_name_str)),
@@ -746,15 +743,12 @@ pub(super) fn handle_healing_taken(
 /// which ignores already-active timers. Start timestamps are backdated to
 /// `enter_combat_time + threshold` so remaining duration is correct regardless
 /// of when definitions loaded or when this is first evaluated.
-pub(super) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter: Option<&CombatEncounter>) {
+pub(super) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter: &CombatEncounter) {
     if !manager.in_combat {
         return;
     }
 
-    let Some(enc) = encounter else {
-        return;
-    };
-
+    let enc = encounter;
     let combat_secs = enc.lifecycle.combat_time_secs;
     let Some(combat_start) = enc.lifecycle.enter_combat_time else {
         return;

@@ -20,7 +20,7 @@ use crate::signal_processor::{GameSignal, SignalHandler};
 
 use super::active::secs_until;
 use super::countdown_turn::CountdownOwner;
-use super::matching::{is_definition_active, is_definition_active_with_snapshot, matches_source_target_filters};
+use super::matching::{is_definition_active, matches_source_target_filters};
 use super::reactive::{Forecast, ReactiveTracker};
 use super::signal_handlers;
 use super::{ActiveTimer, TimerDefinition, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
@@ -578,7 +578,7 @@ impl TimerManager {
     ///
     /// Uses interpolated game time (game clock + monotonic elapsed) to determine
     /// which timers have expired, avoiding cross-clock comparison with the system clock.
-    pub fn tick(&mut self, encounter: Option<&crate::encounter::CombatEncounter>) {
+    pub fn tick(&mut self, encounter: &crate::encounter::CombatEncounter) {
         if let Some(now) = self.interpolated_game_time() {
             self.tick_at(now, encounter);
         }
@@ -586,7 +586,7 @@ impl TimerManager {
 
     /// Tick at an explicit game time. Live code goes through `tick()`; a replay
     /// on event timestamps steps its own clock between events.
-    pub fn tick_at(&mut self, interp_time: NaiveDateTime, encounter: Option<&crate::encounter::CombatEncounter>) {
+    pub fn tick_at(&mut self, interp_time: NaiveDateTime, encounter: &crate::encounter::CombatEncounter) {
         if let Some(mut ts) = self.last_timestamp {
             if !self.interpolate_game_time {
                 ts = ts.max(interp_time);
@@ -902,7 +902,7 @@ impl TimerManager {
     pub(super) fn is_definition_active(
         &self,
         def: &TimerDefinition,
-        encounter: Option<&crate::encounter::CombatEncounter>,
+        encounter: &crate::encounter::CombatEncounter,
     ) -> bool {
         // Check preference override first - user can disable timers via preferences
         if !self.preferences.is_enabled(def) {
@@ -917,9 +917,9 @@ impl TimerManager {
                 .last_timestamp
                 .unwrap_or_else(|| chrono::Local::now().naive_local());
             let snapshot = self.timer_remaining_snapshot_at(now);
-            is_definition_active_with_snapshot(def, encounter, &snapshot)
+            is_definition_active(def, encounter, Some(&snapshot))
         } else {
-            is_definition_active(def, encounter)
+            is_definition_active(def, encounter, None)
         }
     }
 
@@ -1076,7 +1076,7 @@ impl TimerManager {
         &mut self,
         from: usize,
         current_time: NaiveDateTime,
-        encounter: Option<&crate::encounter::CombatEncounter>,
+        encounter: &crate::encounter::CombatEncounter,
     ) -> usize {
         let mut i = from;
         while i < self.started_this_tick.len() {
@@ -1388,11 +1388,7 @@ impl TimerManager {
     }
 
     /// Process timer expirations, repeats, and chains
-    fn process_expirations(
-        &mut self,
-        current_time: NaiveDateTime,
-        encounter: Option<&crate::encounter::CombatEncounter>,
-    ) {
+    fn process_expirations(&mut self, current_time: NaiveDateTime, encounter: &crate::encounter::CombatEncounter) {
         self.expired_this_tick.clear();
         // shown bars follow the forecast (a hold running out); a dropped one leaves after its X
         self.active_timers.retain(|_, t| !t.drop_done(current_time));
@@ -1521,37 +1517,32 @@ impl TimerManager {
     }
 
     /// When the fight the boss model tracks began; None out of combat (the model sees nothing then)
-    fn model_combat_start(&self, encounter: Option<&crate::encounter::CombatEncounter>) -> Option<NaiveDateTime> {
-        match encounter {
-            Some(enc) => enc
-                .lifecycle
-                .enter_combat_time
-                .filter(|_| enc.lifecycle.state == crate::encounter::EncounterState::InCombat),
-            None => self.combat_start_time.filter(|_| self.in_combat),
-        }
+    fn model_combat_start(&self, encounter: &crate::encounter::CombatEncounter) -> Option<NaiveDateTime> {
+        encounter
+            .lifecycle
+            .enter_combat_time
+            .filter(|_| encounter.lifecycle.state == crate::encounter::EncounterState::InCombat)
     }
 
     /// Feed the signal to the boss models; when a tracked NPC acted, move every running
     /// `wait_for_ability` timer to the model's answer. Runs before expirations, so a timer
     /// whose ability was just cast completes through the normal expiry path.
-    fn apply_forecasts(&mut self, signal: &GameSignal, encounter: Option<&crate::encounter::CombatEncounter>) {
+    fn apply_forecasts(&mut self, signal: &GameSignal, encounter: &crate::encounter::CombatEncounter) {
         if self.reactive.is_none() || !(self.display.dynamic_timers || self.board_enabled) {
             return;
         }
         let combat_start = self.model_combat_start(encounter);
-        let master = encounter.is_some_and(|enc| {
-            matches!(
-                enc.ident.difficulty,
-                Some(Difficulty::Master4 | Difficulty::Master8 | Difficulty::Master16)
-            )
-        });
+        let difficulty = encounter.ident.difficulty;
+        let master = matches!(
+            difficulty,
+            Some(Difficulty::Master4 | Difficulty::Master8 | Difficulty::Master16)
+        );
         let Some(reactive) = &mut self.reactive else { return };
-        reactive.set_difficulty(encounter.and_then(|enc| enc.ident.difficulty));
+        reactive.set_difficulty(difficulty);
         // a changed model moves every bar; otherwise only bars started since the last forecast
         let changed = reactive.observe(signal, combat_start, master);
         // no board on story: nothing there needs it
-        let story =
-            encounter.is_some_and(|enc| matches!(enc.ident.difficulty, Some(Difficulty::Story8 | Difficulty::Story16)));
+        let story = matches!(difficulty, Some(Difficulty::Story8 | Difficulty::Story16));
         if changed && self.board_enabled && !story {
             let mut board = reactive
                 .board(signal.timestamp())
@@ -1792,7 +1783,7 @@ impl TimerManager {
         &mut self,
         canceled_timer_id: &str,
         current_time: NaiveDateTime,
-        encounter: Option<&crate::encounter::CombatEncounter>,
+        encounter: &crate::encounter::CombatEncounter,
     ) {
         let keys_to_start: Vec<_> = self
             .definitions_for_kind(TriggerKind::TimerCanceled)
@@ -1878,7 +1869,7 @@ impl SignalHandler for TimerManager {
     /// After each signal, we drain the per-signal vectors into the batch-level vectors
     /// (`batch_expired`, `batch_started`, `batch_canceled`) so the timer feedback loop
     /// in `parser.rs` can see ALL timer events from the entire batch.
-    fn handle_signals(&mut self, signals: &[GameSignal], encounter: Option<&crate::encounter::CombatEncounter>) {
+    fn handle_signals(&mut self, signals: &[GameSignal], encounter: &crate::encounter::CombatEncounter) {
         self.batch_expired.clear();
         self.batch_started.clear();
         self.batch_canceled.clear();
@@ -1891,7 +1882,7 @@ impl SignalHandler for TimerManager {
         }
     }
 
-    fn handle_signal(&mut self, signal: &GameSignal, encounter: Option<&crate::encounter::CombatEncounter>) {
+    fn handle_signal(&mut self, signal: &GameSignal, encounter: &crate::encounter::CombatEncounter) {
         self.cast_unmodelled = match signal {
             GameSignal::AbilityActivated { source_npc_id, .. } => {
                 self.model_combat_start(encounter).is_none()
@@ -1943,19 +1934,16 @@ impl SignalHandler for TimerManager {
         // If the encounter ID changed, reset timer state. Combat-time triggers
         // (combat_start, time_elapsed) will be picked up naturally by
         // handle_combat_time_triggers on the next evaluation.
-        if let Some(enc) = encounter {
-            let current_enc_id = enc.id;
-            if self.active_encounter_id != Some(current_enc_id) {
-                self.active_timers.clear();
-                self.fired_alerts.clear();
-                self.last_fired.clear();
-                self.combat_time_started.clear();
-                self.active_encounter_id = Some(current_enc_id);
-                if let Some(reactive) = &mut self.reactive {
-                    reactive.reset();
-                }
-                self.board = None;
+        if self.active_encounter_id != Some(encounter.id) {
+            self.active_timers.clear();
+            self.fired_alerts.clear();
+            self.last_fired.clear();
+            self.combat_time_started.clear();
+            self.active_encounter_id = Some(encounter.id);
+            if let Some(reactive) = &mut self.reactive {
+                reactive.reset();
             }
+            self.board = None;
         }
 
         // Clear per-signal tracking vectors. Batch-level accumulation happens in
@@ -1980,9 +1968,7 @@ impl SignalHandler for TimerManager {
                 for &class_id in boss_npc_class_ids {
                     self.boss_npc_class_ids.insert(class_id);
                 }
-                let combat_start = encounter
-                    .and_then(|e| e.lifecycle.enter_combat_time)
-                    .unwrap_or(*timestamp);
+                let combat_start = encounter.lifecycle.enter_combat_time.unwrap_or(*timestamp);
                 self.in_combat = true;
                 self.combat_start_time = Some(combat_start);
             }
