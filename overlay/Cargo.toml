@@ -3,6 +3,7 @@ name = "baras-overlay"
 version = "0.1.0"
 edition = "2024"
 license.workspace = true
+publish.workspace = true
 
 [lints]
 workspace = true
@@ -23,14 +24,14 @@ swash = { workspace = true }
 sys-locale = "0.3"   # System locale detection
 
 # Async runtime
-tokio = { version = "1.48", features = ["sync", "rt", "macros"] }
+tokio = { workspace = true, features = ["sync", "rt", "macros"] }
 
 # Logging
 tracing = { workspace = true }
 
 # Icon loading
-png = "0.18"
-zip = { version = "9", default-features = false, features = ["deflate"] }
+png = { workspace = true }
+zip = { workspace = true }
 
 # Platform: Wayland (Linux)
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
@@ -43,7 +44,7 @@ rustix = { version = "1.0", features = ["fs", "mm"] }
 x11rb = { version = "0.14", features = ["randr", "shape", "shm"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-ashpd = { version = "0.14", default-features = false, features = ["tokio", "screencast"] }
+ashpd = { workspace = true, features = ["screencast"] }
 pipewire = "0.10.1"
 
 # Platform: Windows
@@ -87,5 +88,5 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
 ] }
 
 [dev-dependencies]
-chrono = "0.4.42"
+chrono = { workspace = true }
 tracing-subscriber = { workspace = true }

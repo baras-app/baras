@@ -3,6 +3,7 @@ name = "app-ui"
 version = "0.1.0"
 edition = "2024"
 license.workspace = true
+publish.workspace = true
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [dependencies]
@@ -13,11 +14,11 @@ wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 web-sys = { version = "0.3", features = ["Navigator", "Window", "Document", "Element", "HtmlElement", "KeyboardEvent", "NodeList", "CssStyleDeclaration", "MediaQueryList", "EventTarget", "DomTokenList"] }
 js-sys = "0.3"
-serde = { version = "1", features = ["derive"] }
+serde = { workspace = true }
 serde-wasm-bindgen = "0.6.5"
-serde_json = "1"
+serde_json = { workspace = true }
 gloo-timers = { version = "0.4", features = ["futures"] }
-futures-util = { version = "0.3", default-features = false }
+futures-util = { workspace = true }
 
 [lints]
 workspace = true
