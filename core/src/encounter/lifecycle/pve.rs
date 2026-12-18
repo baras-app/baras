@@ -422,10 +422,7 @@ fn handle_post_combat(
         } else {
             // Outside grace window - finalize previous encounter and start new
             let new_encounter_id = finalize_pending_combat_exit(cache, &mut signals);
-            let enc = cache.current_encounter_mut();
-            enc.lifecycle.state = EncounterState::InCombat;
-            enc.lifecycle.enter_combat_time = Some(timestamp);
-            metrics::accumulate_data(enc, event, local_player_id);
+            start_combat(cache.current_encounter_mut(), event, local_player_id);
             was_accumulated = true;
 
             signals.push(GameSignal::CombatStarted {
