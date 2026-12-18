@@ -394,9 +394,13 @@ fn parse_parsely_response(xml: &str) -> Result<ParselyUploadResponse, String> {
 
     // Extract link from <file> element
     if let Some(link) = extract_xml_element(xml, "file") {
+        let link = reqwest::Url::parse(link.trim())
+            .ok()
+            .filter(|u| u.scheme() == "https" && u.host_str() == Some("parsely.io"))
+            .map(String::from);
         return Ok(ParselyUploadResponse {
             success: true,
-            link: Some(link),
+            link,
             error: None,
         });
     }

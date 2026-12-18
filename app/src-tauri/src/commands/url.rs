@@ -15,6 +15,11 @@ use tauri::command;
 /// On macOS and Windows, this uses tauri-plugin-opener directly.
 #[command]
 pub async fn open_url(url: String) -> Result<(), String> {
+    let url = match reqwest::Url::parse(url.trim()) {
+        Ok(parsed) if matches!(parsed.scheme(), "http" | "https") => String::from(parsed),
+        _ => return Err(format!("Refusing to open a non-web link: {url}")),
+    };
+
     #[cfg(target_os = "linux")]
     {
         // Try XDG Desktop Portal first (works in Flatpak, immutable distros, etc.)
