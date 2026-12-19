@@ -6,7 +6,7 @@ use crate::dsl::{LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::lifecycle::determine_success;
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
-use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry};
+use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry, PhaseType};
 use crate::game_data::{Difficulty, clear_boss_registry, register_defined_entity, register_hp_overlay_entity};
 use crate::history::InstanceLineage;
 use crate::state::info::AreaInfo;
@@ -193,7 +193,7 @@ impl SessionCache {
                 && summary.boss_name.is_some()
                 && let Some(live) = &mut self.lineage
             {
-                live.facts.record_kill(self.current_area.area_id);
+                live.facts.record_kill(summary.encounter_type == PhaseType::Flashpoint);
             }
             self.encounter_history.add(summary);
         }
@@ -321,11 +321,11 @@ impl SessionCache {
                 live.judged = idx;
             }
         }
-        if summaries
+        if let Some(kill) = summaries
             .iter()
-            .any(|s| s.instance_entered.as_ref() == Some(entered) && s.success && s.boss_name.is_some())
+            .find(|s| s.instance_entered.as_ref() == Some(entered) && s.success && s.boss_name.is_some())
         {
-            live.facts.record_kill(area_id);
+            live.facts.record_kill(kill.encounter_type == PhaseType::Flashpoint);
         }
         self.lineage = Some(live);
     }

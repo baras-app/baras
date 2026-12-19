@@ -18,7 +18,6 @@ use baras_types::history::{
 };
 
 use super::catalog::AreaCatalog;
-use crate::dsl::AreaType;
 use super::dummy::dummy_rows;
 use super::identity::{Logged, Rename, resolve};
 use super::meta::LibraryMeta;
@@ -27,6 +26,7 @@ use super::record::PullRecord;
 use super::runs::{BuiltRun, RunSource, apply_meta, build_runs, run_matches};
 use super::store::{HISTORY_VERSION, HistoryHeader, LogHistory, history_file_name};
 use super::{DUMMY_GROUP, difficulty_parts, history_dir};
+use crate::dsl::AreaType;
 use crate::encounter::PhaseType;
 use crate::game_data::{game_version_at, server_name};
 

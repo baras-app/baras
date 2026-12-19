@@ -7,8 +7,6 @@ use hashbrown::HashSet;
 
 use baras_types::history::InstanceVisit;
 
-use crate::game_data::is_flashpoint;
-
 /// What the visits of one instance (or its lockout) have shown so far.
 #[derive(Debug, Clone, Default)]
 pub struct InstanceLineage {
@@ -38,11 +36,11 @@ impl InstanceLineage {
         !(v.bosses.iter().any(|c| self.bosses.contains(c)) || v.trash.iter().any(|c| self.trash.contains(c)))
     }
 
-    /// A boss died in `area_id`. Operations keep their old rule, where a
-    /// kill ties every later visit to the run. A flashpoint run again is a
-    /// new instance, told apart like any reset.
-    pub fn record_kill(&mut self, area_id: i64) {
-        self.locked |= !is_flashpoint(area_id);
+    /// A boss died. Operations keep their old rule, where a kill ties every
+    /// later visit to the run. A 4-player run again is a new instance, told
+    /// apart like any reset.
+    pub fn record_kill(&mut self, is_flashpoint: bool) {
+        self.locked |= !is_flashpoint;
     }
 
     pub fn absorb(&mut self, v: &InstanceVisit) {
