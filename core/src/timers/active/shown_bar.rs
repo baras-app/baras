@@ -4,6 +4,7 @@ use chrono::NaiveDateTime;
 
 use super::super::shown::{BarChange, DROP_LINGER_MS, ShownBar};
 use super::{ActiveTimer, secs_until};
+use crate::context::CueState;
 
 impl ActiveTimer {
     /// A model-driven bar takes the display mode at each (re)start: shown through a `ShownBar` when
@@ -50,8 +51,7 @@ impl ActiveTimer {
                 self.shown_expiry_fired = false;
                 // countdown and offset only when a full one fits again: never a partial repeat
                 if secs_until(self.shown_end(), now) > self.countdown_start.max(self.audio_offset) as f32 {
-                    self.audio_offset_fired = false;
-                    self.countdown_announced = [false; 10];
+                    self.cue = CueState::default();
                     self.countdown_skipped = false;
                 }
             }
@@ -61,13 +61,13 @@ impl ActiveTimer {
 
     /// The offset sound or a countdown number has played
     fn has_cued(&self) -> bool {
-        self.audio_offset_fired || (!self.countdown_skipped && self.countdown_announced.contains(&true))
+        self.cue.sound_fired || (!self.countdown_skipped && self.cue.has_counted())
     }
 
     /// The shown zero plays the sound: on expiry, or the offset sound a jump past its point skipped
     pub(crate) fn zero_plays_audio(&mut self) -> bool {
-        let play = self.audio_enabled && (self.audio_offset == 0 || !self.audio_offset_fired);
-        self.audio_offset_fired = true;
+        let play = self.audio_enabled && (self.audio_offset == 0 || !self.cue.sound_fired);
+        self.cue.sound_fired = true;
         play
     }
 

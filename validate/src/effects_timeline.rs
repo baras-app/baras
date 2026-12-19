@@ -20,7 +20,8 @@ use encoding_rs::WINDOWS_1252;
 use baras_core::boss::{LoadedBoss, build_area_index, load_bosses_from_file};
 use baras_core::combat_log::LogParser;
 use baras_core::context::{DefinitionLoader, ParsingSession, parse_log_filename, resolve};
-use baras_core::effects::{DefinitionSet, EffectAudio, EffectDefinition};
+use baras_core::effects::{DefinitionSet, EffectDefinition};
+use baras_core::timers::Cue;
 
 /// (definition id, source id, target id)
 type Key = (String, i64, i64);
@@ -126,8 +127,8 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<()
         // fixes the order (tick first) so runs are comparable.
         for audio in t.take_audio_at(ts) {
             lines_out.push(match audio {
-                EffectAudio::Countdown { name, seconds, .. } => format!("AUDIO_COUNTDOWN {name:?} {seconds}"),
-                EffectAudio::Sound { name, file } => format!("AUDIO_SOUND {name:?} file={file:?}"),
+                Cue::Countdown { name, seconds, .. } => format!("AUDIO_COUNTDOWN {name:?} {seconds}"),
+                Cue::Alert(sound) => format!("AUDIO_SOUND {:?} file={:?}", sound.text, sound.audio_file),
             });
         }
 

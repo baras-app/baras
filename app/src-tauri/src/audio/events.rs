@@ -22,3 +22,21 @@ pub enum AudioEvent {
     /// Speak arbitrary text
     Speak { text: String },
 }
+
+impl AudioEvent {
+    /// The sound a timer or effect cue makes, if it makes one
+    pub fn of(cue: &baras_core::timers::Cue) -> Option<Self> {
+        use baras_core::timers::Cue;
+        match cue {
+            Cue::Countdown { name, seconds, voice } => Some(Self::Countdown {
+                timer_name: name.clone(),
+                seconds: *seconds,
+                voice_pack: voice.clone(),
+            }),
+            Cue::Alert(alert) => alert.audio_enabled.then(|| Self::Alert {
+                text: alert.text.clone(),
+                custom_sound: alert.audio_file.clone(),
+            }),
+        }
+    }
+}

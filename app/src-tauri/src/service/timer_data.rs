@@ -1,21 +1,17 @@
-//! Timer overlay data with audio events
+//! Timers A / B and Boss Priority overlay data
 
 use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::timers::BossBoard;
-use baras_core::timers::FiredAlert;
 use baras_overlay::icons::IconCache;
 use baras_overlay::{BossPriorityAbility, BossPriorityData, BossPriorityRow, TimerData, TimerEntry};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 
-/// Named bundle returned by `build_timer_data_with_audio`.
+/// Named bundle returned by `build_timer_data`.
 pub(super) struct TimerDataBundle {
     pub(super) timers_a: TimerData,
     pub(super) timers_b: TimerData,
-    pub(super) countdowns: Vec<(String, u8, String)>,
-    pub(super) alerts: Vec<FiredAlert>,
     /// Only when the boss priority overlay is open and the boss has a board
     pub(super) boss_priority: Option<BossPriorityData>,
 }
@@ -26,11 +22,11 @@ fn bar_key(definition_id: &str, instance_id: Option<i64>) -> u64 {
     hasher.finish()
 }
 
-/// Build timer data with audio events (countdowns and alerts).
+/// Build the timer overlays' rows as the player sees them now. Call in combat only.
 ///
 /// Fans out each timer to all of its `display_targets` (TimersA and/or TimersB),
 /// so a single timer can appear on both overlays simultaneously.
-pub(super) async fn build_timer_data_with_audio(
+pub(super) async fn build_timer_data(
     shared: &Arc<SharedState>,
     icon_cache: Option<&Arc<IconCache>>,
     board_active: bool,
@@ -52,37 +48,9 @@ pub(super) async fn build_timer_data_with_audio(
     let session = session_guard.as_ref()?;
     let session = session.read().await;
 
-    // Get active timers from timer manager (Live mode only, mutable for countdown checking)
+    // Live mode only
     let timer_mgr = session.timer_manager()?;
-    let mut timer_mgr = timer_mgr.locked();
-
-    // Always take alerts (even after combat ends, timer expirations need to play)
-    let mut alerts = timer_mgr.take_fired_alerts();
-
-    // Check for audio offset alerts (early warning sounds before timer expires)
-    let offset_alerts = timer_mgr.check_audio_offsets();
-    alerts.extend(offset_alerts);
-
-    // Also get alerts from effect tracker (effect start/end alerts)
-    if let Some(effect_tracker) = session.effect_tracker() {
-        let mut tracker = effect_tracker.locked();
-        alerts.extend(tracker.take_fired_alerts());
-    }
-
-    // If not in combat, return only alerts (no countdown checks)
-    let in_combat = shared.in_combat.load(Ordering::SeqCst);
-    if !in_combat {
-        return Some(TimerDataBundle {
-            timers_a: TimerData::default(),
-            timers_b: TimerData::default(),
-            countdowns: Vec::new(),
-            alerts,
-            boss_priority: None,
-        });
-    }
-
-    // Check for countdowns to announce (uses realtime internally)
-    let countdowns = timer_mgr.check_all_countdowns();
+    let timer_mgr = timer_mgr.locked();
 
     // Compute interpolated game time once for all timers
     let interp_time = timer_mgr.interpolated_game_time();
@@ -152,8 +120,6 @@ pub(super) async fn build_timer_data_with_audio(
     Some(TimerDataBundle {
         timers_a: TimerData { entries: entries_a },
         timers_b: TimerData { entries: entries_b },
-        countdowns,
-        alerts,
         boss_priority,
     })
 }

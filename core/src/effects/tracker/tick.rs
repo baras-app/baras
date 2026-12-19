@@ -50,8 +50,8 @@ impl EffectTracker {
             }
             effect.on_end_alert_fired = true;
             // No file still plays: the audio service speaks the name.
-            let play_audio = effect.audio_enabled && !effect.audio_played && effect.audio_offset == 0;
-            effect.audio_played |= play_audio;
+            let play_audio = effect.audio_enabled && !effect.cue.sound_fired && effect.audio_offset == 0;
+            effect.cue.sound_fired |= play_audio;
             let def = self.definitions.def(key.def);
             let alert = match &def.alert_text {
                 Some(text) if def.alert_on == AlertTrigger::OnExpire => {

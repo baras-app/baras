@@ -18,7 +18,7 @@ use chrono::NaiveDateTime;
 
 use super::log_names::LogNames;
 use super::{DefId, DisplayTarget, EffectDefinition, Lifecycle};
-use crate::context::IStr;
+use crate::context::{CueState, IStr};
 use baras_types::RefreshScope;
 
 /// An active effect instance on a specific entity
@@ -106,11 +106,8 @@ pub struct ActiveEffect {
     pub cooldown_ready_secs: f32,
 
     // ─── Audio ────────────────────────────────────────────────────────────────
-    /// Whether on-apply audio has been played
-    pub audio_played: bool,
-
-    /// Tracks which countdown seconds have been announced (1-10)
-    pub countdown_announced: [bool; 10],
+    /// The countdown numbers said and whether the sound has played
+    pub cue: CueState,
 
     /// Countdown start second (0 = disabled)
     pub countdown_start: u8,
@@ -179,8 +176,7 @@ impl ActiveEffect {
             display_source: false,
             show_target: false,
             cooldown_ready_secs: 0.0,
-            audio_played: false,
-            countdown_announced: [false; 10],
+            cue: CueState::default(),
             countdown_start: 0,
             countdown_voice: String::new(),
             audio_file: None,
@@ -256,8 +252,7 @@ impl ActiveEffect {
         // Reset on-end alert so it can fire again
         self.on_end_alert_fired = false;
         // Reset audio so it fires again on the next expiration/offset
-        self.audio_played = false;
-        self.countdown_announced = [false; 10];
+        self.cue = CueState::default();
     }
 
     /// Refresh only the duration (without updating last_refreshed_at)
@@ -272,8 +267,7 @@ impl ActiveEffect {
         self.lifecycle = Lifecycle::Live;
         self.on_end_alert_fired = false;
         // Reset audio so it fires again on the next expiration/offset
-        self.audio_played = false;
-        self.countdown_announced = [false; 10];
+        self.cue = CueState::default();
     }
 
     /// Update stack count
@@ -337,10 +331,10 @@ impl ActiveEffect {
         }
         self.lifecycle = Lifecycle::Discarded {
             alert_fired: self.on_end_alert_fired,
-            audio_played: self.audio_played,
+            audio_played: self.cue.sound_fired,
         };
         self.on_end_alert_fired = true;
-        self.audio_played = true;
+        self.cue.sound_fired = true;
     }
 
     /// Authoritative removal (game `RemoveEffect`). Re-arms the end alert
@@ -353,7 +347,7 @@ impl ActiveEffect {
         } = self.lifecycle
         {
             self.on_end_alert_fired = alert_fired;
-            self.audio_played = audio_played;
+            self.cue.sound_fired = audio_played;
         }
         self.lifecycle = Lifecycle::Removed;
     }
@@ -478,79 +472,6 @@ impl ActiveEffect {
         // but threshold represents base duration remaining
         let effective_threshold = self.show_at_secs + self.cooldown_ready_secs;
         remaining_total <= effective_threshold
-    }
-
-    /// Check if countdown should be announced (matches timer logic exactly)
-    ///
-    /// Announces N when remaining is in [N, N+0.3) to sync with visual display:
-    /// - remaining 3.8s → no announcement (too early)
-    /// - remaining 3.2s → announces 3 (in window [3.0, 3.3))
-    /// - remaining 2.2s → announces 2
-    ///
-    /// `remaining_base` is the BASE remaining seconds (excludes ready state time),
-    /// computed from interpolated game time.
-    pub fn check_countdown(&mut self, remaining_base: f32) -> Option<u8> {
-        // Don't announce if effect was manually removed
-        if self.is_removed() {
-            return None;
-        }
-
-        if !self.audio_enabled || self.countdown_start == 0 {
-            return None;
-        }
-
-        // Check each second from countdown_start down to 1
-        for seconds in (1..=self.countdown_start.min(10)).rev() {
-            let lower = seconds as f32;
-            let upper = lower + 0.3;
-
-            // Announce when remaining is in [N, N+0.3)
-            if remaining_base >= lower && remaining_base < upper {
-                let index = (seconds - 1) as usize;
-                if !self.countdown_announced[index] {
-                    self.countdown_announced[index] = true;
-                    return Some(seconds);
-                }
-            }
-        }
-        None
-    }
-
-    /// Check if audio should fire at the configured offset (matches timer logic)
-    ///
-    /// Returns true (and marks as fired) when:
-    /// - audio_offset > 0 (offset of 0 means fire on expiration, handled separately)
-    /// - remaining time crossed below the offset threshold
-    /// - hasn't already fired
-    ///
-    /// An effect without an audio file still fires. The audio service speaks the
-    /// name when the cue carries no custom sound.
-    ///
-    /// `remaining_base` is the BASE remaining seconds (excludes ready state time),
-    /// computed from interpolated game time.
-    pub fn check_audio_offset(&mut self, remaining_base: f32) -> bool {
-        // Don't play if effect was manually removed
-        if self.is_removed() {
-            return false;
-        }
-
-        // offset=0 means fire on expiration, not here
-        if self.audio_offset == 0 {
-            return false;
-        }
-
-        // Already fired
-        if self.audio_played {
-            return false;
-        }
-
-        // Fire when we cross into the offset window
-        if remaining_base <= self.audio_offset as f32 && remaining_base > 0.0 {
-            self.audio_played = true;
-            return true;
-        }
-
-        false
     }
 
     // Note: On-end expiration alerts are fired exclusively by EffectTracker::tick(),

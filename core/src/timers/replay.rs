@@ -18,7 +18,7 @@ use baras_types::{
     TimerDisplay,
 };
 
-use super::{TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
+use super::{Cue, TimerDisplayTarget, TimerKey, TimerManager, TimerPreferences};
 use crate::combat_log::LogParser;
 use crate::context::ParsingSession;
 use crate::dsl::LoadedBoss;
@@ -162,19 +162,23 @@ impl Recorder {
             }
         }
 
-        // Sounds are polled as the live service does, off the bar as shown
-        let mut sounds = timers.check_audio_offsets();
-        sounds.extend(timers.fired_alerts().iter().filter(|a| a.audio_enabled).cloned());
-        if !over {
-            let t = self.secs(now).max(0.0);
-            self.out
-                .cues
-                .extend(sounds.into_iter().map(|a| ReplayCue { t, id: a.id }));
-        }
-
-        for alert in timers.take_fired_alerts() {
+        // Cues are polled as the live service does, off the bar as shown
+        for cue in timers.take_cues(false) {
+            let Cue::Alert(alert) = cue else {
+                continue;
+            };
+            if over {
+                continue;
+            }
+            if alert.audio_enabled {
+                let t = self.secs(now).max(0.0);
+                self.out.cues.push(ReplayCue {
+                    t,
+                    id: alert.id.clone(),
+                });
+            }
             // A countdown alert repeats every tick: its timer's bar shows the same
-            if alert.alert_text_enabled && alert.remaining_secs.is_none() && !over {
+            if alert.alert_text_enabled && alert.remaining_secs.is_none() {
                 let t = self.secs(alert.timestamp).max(0.0);
                 self.out.alerts.push(ReplayAlert {
                     t,

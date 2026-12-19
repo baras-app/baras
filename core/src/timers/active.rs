@@ -15,6 +15,7 @@ use std::time::Duration;
 use chrono::NaiveDateTime;
 
 use super::shown::ShownBar;
+use crate::context::CueState;
 use crate::dsl::AudioConfig;
 
 mod shown_bar;
@@ -89,9 +90,8 @@ pub struct ActiveTimer {
     pub show_at_from_pref: bool,
 
     // ─── Audio (countdown tracking) ───────────────────────────────────────
-    /// Tracks which countdown seconds have been announced (1-10)
-    /// Index 0 = 1 second, index 9 = 10 seconds
-    pub(super) countdown_announced: [bool; 10],
+    /// The countdown numbers said and whether the offset sound has played
+    pub(super) cue: CueState,
     /// Another countdown had the turn: this one stays silent for the run, and having spoken
     /// nothing the bar stays free to follow its forecast
     pub(super) countdown_skipped: bool,
@@ -110,9 +110,6 @@ pub struct ActiveTimer {
 
     /// Seconds before expiration to play audio (0 = on expiration)
     pub audio_offset: u8,
-
-    /// Whether the offset audio has been fired
-    pub(super) audio_offset_fired: bool,
 
     /// Which overlays should display this timer (empty = alerts only).
     pub display_targets: Vec<crate::timers::TimerDisplayTarget>,
@@ -197,14 +194,13 @@ impl ActiveTimer {
             show_on_raid_frames,
             show_at_secs,
             show_at_from_pref: false,
-            countdown_announced: [false; 10],
+            cue: CueState::default(),
             countdown_skipped: false,
             countdown_start: audio.countdown_start,
             countdown_voice: audio.countdown_voice.clone().unwrap_or_else(|| "Amy".to_string()),
             audio_enabled: audio.enabled,
             audio_file: audio.file.clone(),
             audio_offset: audio.offset,
-            audio_offset_fired: false,
             display_targets,
             role_hidden,
             shown: None,
@@ -228,8 +224,7 @@ impl ActiveTimer {
         self.duration = self.base_duration;
         self.expires_at = event_timestamp + chrono::Duration::milliseconds(self.duration.as_millis() as i64);
         self.alert_fired = false;
-        self.audio_offset_fired = false;
-        self.countdown_announced = [false; 10];
+        self.cue = CueState::default();
         self.countdown_skipped = false;
         self.shown_expiry_fired = false;
         self.over = false;
@@ -313,66 +308,6 @@ impl ActiveTimer {
     pub fn can_repeat(&self) -> bool {
         self.max_repeats > 0 && self.repeat_count < self.max_repeats
     }
-
-    /// Check for countdown seconds to announce (respects countdown_start setting)
-    ///
-    /// Returns Some(seconds) if we've crossed into the announcement window
-    /// for that second and it hasn't been announced yet.
-    ///
-    /// `remaining` is the pre-computed remaining seconds from the manager's
-    /// interpolated game time (computed once per tick for all timers).
-    ///
-    /// Announces N when remaining is in [N, N+0.3) to sync with visual display:
-    /// - remaining 3.8s → no announcement (too early)
-    /// - remaining 3.2s → announces 3 (in window [3.0, 3.3))
-    /// - remaining 2.2s → announces 2
-    pub fn check_countdown(&mut self, remaining: f32) -> Option<u8> {
-        countdown_due(&mut self.countdown_announced, self.countdown_start, remaining)
-    }
-
-    /// Check if the audio should fire at the configured offset
-    ///
-    /// Returns true (and marks as fired) when:
-    /// - audio_offset > 0 (offset of 0 means fire on expiration, handled separately)
-    /// - remaining time just crossed below the offset threshold
-    /// - hasn't already fired
-    ///
-    /// A timer without an audio file still fires — the audio service falls
-    /// back to TTS when the alert carries no custom sound.
-    ///
-    /// `remaining` is the pre-computed remaining seconds from the manager's
-    /// interpolated game time (computed once per tick for all timers).
-    pub fn check_audio_offset(&mut self, remaining: f32) -> bool {
-        // offset=0 means fire on expiration, not here
-        if self.audio_offset == 0 {
-            return false;
-        }
-
-        // Already fired
-        if self.audio_offset_fired {
-            return false;
-        }
-
-        // Fire when we cross into the offset window
-        if remaining <= self.audio_offset as f32 && remaining > 0.0 {
-            self.audio_offset_fired = true;
-            return true;
-        }
-
-        false
-    }
-}
-
-/// The countdown number due at `remaining` and not yet announced (0 = countdown off)
-pub(super) fn countdown_due(announced: &mut [bool; 10], start: u8, remaining: f32) -> Option<u8> {
-    for seconds in (1..=start.min(10)).rev() {
-        let index = (seconds - 1) as usize;
-        if (seconds as f32..seconds as f32 + 0.3).contains(&remaining) && !announced[index] {
-            announced[index] = true;
-            return Some(seconds);
-        }
-    }
-    None
 }
 
 pub(super) fn secs_until(end: NaiveDateTime, now: NaiveDateTime) -> f32 {

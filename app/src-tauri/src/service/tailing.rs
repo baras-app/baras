@@ -2,15 +2,14 @@
 
 use super::boss_health::build_boss_health_data;
 use super::combat_data::calculate_combat_data;
-use super::effect_data::{build_cooldowns_data, build_dot_tracker_data, build_effects_data, process_effect_audio};
+use super::cues::{dispatch, take_cues};
+use super::effect_data::{build_cooldowns_data, build_dot_tracker_data, build_effects_data};
 use super::operation_timer::secs_since;
 use super::raid_frames::{build_raid_frame_data, promote_provisional_slots};
 use super::signal_handler::CombatSignalHandler;
-use super::timer_data::build_timer_data_with_audio;
+use super::timer_data::build_timer_data;
 use super::{CombatService, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
-use crate::audio::AudioEvent;
 use baras_core::context::{ParsingSession, instance_context, resolve};
-use baras_core::effects::EffectAudio;
 use baras_core::encounter::PhaseType;
 use baras_core::game_data::{Difficulty, Discipline};
 use baras_core::{DisplayTarget, Reader};
@@ -816,29 +815,6 @@ impl CombatService {
                     );
                 }
 
-                // Effect audio: process in live mode
-                // Note: On-end text alerts are handled via tick() -> fired_alerts,
-                // consumed in build_timer_data_with_audio() below.
-                effect_audio_pending = false;
-                if shared.is_live_tailing.load(Ordering::SeqCst) {
-                    let (due, pending) = process_effect_audio(&shared).await;
-                    effect_audio_pending = pending;
-                    for audio in due {
-                        let event = match audio {
-                            EffectAudio::Countdown { name, seconds, voice } => AudioEvent::Countdown {
-                                timer_name: name,
-                                seconds,
-                                voice_pack: voice,
-                            },
-                            EffectAudio::Sound { name, file } => AudioEvent::Alert {
-                                text: name,
-                                custom_sound: file,
-                            },
-                        };
-                        let _ = audio_tx.try_send(event);
-                    }
-                }
-
                 // Boss health: only poll when in combat
                 if boss_active
                     && in_combat
@@ -848,18 +824,27 @@ impl CombatService {
                     warn!("Overlay channel full, dropped boss health update");
                 }
 
-                // Timers + Audio: always poll when in live mode (alerts can fire at combat end)
-                if shared.is_live_tailing.load(Ordering::SeqCst)
-                    && let Some(bundle) = build_timer_data_with_audio(&shared, icon_cache.as_ref(), board_active).await
+                // Cues: always in live mode (alerts can fire at combat end, effects count down out of combat)
+                effect_audio_pending = false;
+                let is_live = shared.is_live_tailing.load(Ordering::SeqCst);
+                if is_live {
+                    let (due, pending) = take_cues(&shared, in_combat).await;
+                    effect_audio_pending = pending;
+                    dispatch(due, stale_alert_cutoff, &audio_tx, &overlay_tx);
+                }
+
+                // Timers A / B and Boss Priority: only in combat
+                if is_live
+                    && in_combat
+                    && (timer_active || board_active)
+                    && let Some(bundle) = build_timer_data(&shared, icon_cache.as_ref(), board_active).await
                 {
-                    if in_combat
-                        && let Some(board) = bundle.boss_priority
+                    if let Some(board) = bundle.boss_priority
                         && overlay_tx.try_send(OverlayUpdate::BossPriorityUpdated(board)).is_err()
                     {
                         warn!("Overlay channel full, dropped boss priority update");
                     }
-                    // Send timer overlay data (only when in combat)
-                    if in_combat && timer_active {
+                    if timer_active {
                         if overlay_tx
                             .try_send(OverlayUpdate::TimersAUpdated(bundle.timers_a))
                             .is_err()
@@ -871,40 +856,6 @@ impl CombatService {
                             .is_err()
                         {
                             warn!("Overlay channel full, dropped timers B update");
-                        }
-                    }
-
-                    // Send countdown audio events (only when in combat)
-                    if in_combat {
-                        for (name, seconds, voice_pack) in bundle.countdowns {
-                            let _ = audio_tx.try_send(AudioEvent::Countdown {
-                                timer_name: name,
-                                seconds,
-                                voice_pack,
-                            });
-                        }
-                    }
-
-                    // Send text alerts to overlay (only those with alert_text_enabled and not stale)
-                    let text_alerts: Vec<_> = bundle
-                        .alerts
-                        .iter()
-                        .filter(|a| a.alert_text_enabled && a.timestamp > stale_alert_cutoff)
-                        .cloned()
-                        .collect();
-                    if !text_alerts.is_empty() && overlay_tx.try_send(OverlayUpdate::AlertsFired(text_alerts)).is_err()
-                    {
-                        warn!("Overlay channel full, dropped timer alerts");
-                    }
-
-                    // Send alert audio events (only if audio_enabled for that alert)
-                    // Skip alerts from before we started tailing (stale encounter recovery)
-                    for alert in bundle.alerts {
-                        if alert.audio_enabled && alert.timestamp > stale_alert_cutoff {
-                            let _ = audio_tx.try_send(AudioEvent::Alert {
-                                text: alert.text,
-                                custom_sound: alert.audio_file,
-                            });
                         }
                     }
                 }

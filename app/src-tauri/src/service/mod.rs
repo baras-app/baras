@@ -12,6 +12,7 @@ mod combat_data;
 pub mod compare;
 mod definitions;
 pub use definitions::TIMER_PREFS_NOTICE;
+mod cues;
 #[cfg(debug_assertions)]
 mod dev_worker;
 mod directory;

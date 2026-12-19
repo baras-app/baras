@@ -9,9 +9,10 @@ use std::collections::HashMap;
 
 use chrono::{Duration, NaiveDateTime};
 
-use super::active::{countdown_due, secs_until};
+use super::active::secs_until;
 use super::countdown_turn::CountdownOwner;
-use super::{ActiveTimer, FiredAlert, TimerKey, TimerManager};
+use super::{ActiveTimer, Cue, FiredAlert, TimerKey, TimerManager};
+use crate::context::CueState;
 
 /// A turn later than the one cued by more than two boss GCDs is a new turn, not a slip
 const SLIP_MS: i64 = (2.0 * baras_types::BOSS_GCD_SECS * 1000.0) as i64;
@@ -25,8 +26,7 @@ pub(super) struct BlockCue {
     cued_turn: Option<NaiveDateTime>,
     /// A pool cast or a long slip asked for a new cue: it arms once a full one fits
     rearm: bool,
-    countdown_announced: [bool; 10],
-    sound_fired: bool,
+    said: CueState,
 }
 
 impl BlockCue {
@@ -36,14 +36,11 @@ impl BlockCue {
             id,
             cued_turn: None,
             rearm: false,
-            countdown_announced: [false; 10],
-            sound_fired: false,
+            said: CueState::default(),
         };
         for t in timers.values().filter(|t| t.block == id) {
-            for (block, bar) in cue.countdown_announced.iter_mut().zip(t.countdown_announced) {
-                *block |= bar;
-            }
-            cue.sound_fired |= t.audio_offset_fired || t.shown_expiry_fired;
+            cue.said.absorb(&t.cue);
+            cue.said.sound_fired |= t.shown_expiry_fired;
         }
         cue
     }
@@ -54,14 +51,13 @@ impl BlockCue {
 
     /// Stay quiet for the rest of this turn's countdown
     pub(super) fn skip_countdown(&mut self) {
-        self.countdown_announced = [true; 10];
+        self.said.skip_countdown();
     }
 
     fn arm(&mut self) {
         self.cued_turn = None;
         self.rearm = false;
-        self.countdown_announced = [false; 10];
-        self.sound_fired = false;
+        self.said = CueState::default();
     }
 }
 
@@ -149,19 +145,16 @@ impl TimerManager {
         let Some(cue) = self.block_cues.iter_mut().find(|c| c.id == id) else {
             return false;
         };
-        let owed = voiced && !cue.sound_fired;
-        cue.sound_fired |= owed;
+        let owed = voiced && !cue.said.sound_fired;
+        cue.said.sound_fired |= owed;
         if owed {
             cue.cued_turn.get_or_insert(now);
         }
         owed
     }
 
-    /// The blocks' countdown numbers due at `now`: the block, its turn, and (name, seconds, voice)
-    pub(super) fn block_countdowns(
-        &mut self,
-        now: NaiveDateTime,
-    ) -> Vec<(CountdownOwner, NaiveDateTime, (String, u8, String))> {
+    /// The blocks' countdown numbers due at `now`: the block, its turn, and the number
+    pub(super) fn block_countdowns(&mut self, now: NaiveDateTime) -> Vec<(CountdownOwner, NaiveDateTime, Cue)> {
         let mut out = Vec::new();
         for cue in &mut self.block_cues {
             let Some(audio) = block_audio(&self.active_timers, cue.id) else {
@@ -171,12 +164,16 @@ impl TimerManager {
                 continue;
             };
             let remaining = secs_until(audio.turn, now);
-            if let Some(secs) = countdown_due(&mut cue.countdown_announced, self.display.block_countdown, remaining) {
+            if let Some(secs) = cue.said.countdown_due(self.display.block_countdown, remaining) {
                 cue.cued_turn.get_or_insert(audio.turn);
                 out.push((
                     CountdownOwner::Block(cue.id),
                     audio.turn,
-                    (self.active_timers[audio.key].name.clone(), secs, voice.to_string()),
+                    Cue::Countdown {
+                        name: self.active_timers[audio.key].name.clone(),
+                        seconds: secs,
+                        voice: voice.to_string(),
+                    },
                 ));
             }
         }
@@ -190,10 +187,10 @@ impl TimerManager {
             let Some(audio) = block_audio(&self.active_timers, cue.id) else {
                 continue;
             };
-            if audio.voice.is_none() || cue.sound_fired || secs_until(audio.turn, now) > 0.0 {
+            if audio.voice.is_none() || cue.said.sound_fired || secs_until(audio.turn, now) > 0.0 {
                 continue;
             }
-            cue.sound_fired = true;
+            cue.said.sound_fired = true;
             cue.cued_turn.get_or_insert(audio.turn);
             let bar = &self.active_timers[audio.key];
             out.push(FiredAlert {
