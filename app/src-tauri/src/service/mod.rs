@@ -40,7 +40,7 @@ pub(crate) use definitions::load_bundled_effects;
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};
 use operation_timer::OP_EXIT_TIMEOUT_SECS;
-pub use operation_timer::{AreaKind, OperationTimerState};
+pub use operation_timer::OperationTimerState;
 pub(crate) use raid_frames::build_raid_frame_data;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -98,10 +98,6 @@ pub enum ServiceCommand {
     StopOperationTimer,
     /// Reset the operation timer (clears all state)
     ResetOperationTimer,
-    /// Update the operation name context (from area entered signal)
-    SetOperationTimerContext {
-        operation_name: Option<String>,
-    },
     /// The local player's character, role or area changed: load the best matching profile
     AutoSwitchProfile {
         context: baras_types::ProfileContext,
@@ -476,10 +472,6 @@ impl CombatService {
                                 let data = self.shared.operation_timer.locked().to_overlay_data();
                                 let _ = self.overlay_tx.try_send(OverlayUpdate::OperationTimerUpdated(data));
                             }
-                        }
-                        ServiceCommand::SetOperationTimerContext { operation_name } => {
-                            let mut timer = self.shared.operation_timer.locked();
-                            timer.operation_name = operation_name;
                         }
                         ServiceCommand::EmitOperationTimerTick => {
                             self.emit_operation_timer_tick();

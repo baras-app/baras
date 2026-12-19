@@ -1,14 +1,15 @@
 //! Signal handler bridging parser signals to the service
 
-use super::operation_timer::{AreaKind, secs_since};
+use super::operation_timer::secs_since;
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, raid_detection};
 use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::context::{ProfileContextTracker, resolve};
+use baras_core::encounter::CombatEncounter;
 use baras_core::game_data::Discipline;
 use baras_core::{GameSignal, SignalHandler};
 use baras_overlay::{BossHealthData, NotesData};
-use baras_types::ProfileContext;
+use baras_types::{InstanceKind, ProfileContext};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tokio::sync::mpsc;
@@ -99,12 +100,60 @@ impl CombatSignalHandler {
         }
     }
 
-    /// Kind of the area the player is currently in, derived from the shared
-    /// area id rather than handler-local state: the shared id is also synced
-    /// from the parse-worker restore, so it stays correct when this handler
-    /// never saw the AreaEntered signal (app attached mid-instance).
-    fn current_area_kind(&self) -> AreaKind {
-        AreaKind::from_area_id(self.shared.current_area_id.load(Ordering::SeqCst))
+    /// Kind of the area the player is in, from the profile context: it is also seeded from the
+    /// parse-worker restore, so it stays right when the app attached mid-instance
+    fn current_area_kind(&mut self) -> InstanceKind {
+        self.tracker().instance().unwrap_or(InstanceKind::OpenWorld)
+    }
+
+    /// Drive the operation timer on entering or leaving an instance. Flashpoints and PvP time
+    /// the whole visit; operations only name and track their instance here, the clock starts on
+    /// the start region or first boss pull and stops on the final kill or the exit timeout.
+    fn on_area_kind_changed(
+        &mut self,
+        prev: InstanceKind,
+        new: InstanceKind,
+        area_id: i64,
+        difficulty_id: i64,
+        name: String,
+    ) {
+        let timed_visit = |k| matches!(k, InstanceKind::Flashpoint | InstanceKind::Pvp);
+        let mut timer = self.shared.operation_timer.locked();
+        let mut tick = false;
+        if new != InstanceKind::OpenWorld {
+            if new == InstanceKind::Operation {
+                // Joining a different instance (other operation and/or difficulty) ends the run
+                let instance = (area_id, difficulty_id);
+                if timer.is_running() && timer.op_instance.is_some_and(|i| i != instance) {
+                    timer.stop_auto();
+                    tick = true;
+                }
+                timer.op_instance = Some(instance);
+                timer.clear_exited();
+            }
+            // Out in the open world the name stays: the overlay still shows whose run it was
+            timer.operation_name = Some(name);
+            if timed_visit(new) {
+                timer.reset();
+            }
+        }
+        if prev == InstanceKind::Operation && new != InstanceKind::Operation {
+            timer.mark_exited();
+        }
+        if timed_visit(prev) && !timed_visit(new) {
+            if timer.is_running() {
+                timer.stop_auto();
+            }
+            tick = true;
+        }
+        if timed_visit(new) && !timer.is_running() && !timer.manually_stopped {
+            timer.start();
+            tick = true;
+        }
+        drop(timer);
+        if tick {
+            let _ = self.cmd_tx.try_send(ServiceCommand::EmitOperationTimerTick);
+        }
     }
 
     /// Auto-start the operation timer from 0 if it isn't running and the user
@@ -191,7 +240,7 @@ impl SignalHandler for CombatSignalHandler {
                     && *success
                 {
                     let area_kind = self.current_area_kind();
-                    if matches!(area_kind, AreaKind::Operation | AreaKind::Flashpoint) {
+                    if matches!(area_kind, InstanceKind::Operation | InstanceKind::Flashpoint) {
                         let mut timer = self.shared.operation_timer.locked();
                         if timer.is_running() {
                             // Use the game-log timestamp to subtract the grace-period lag
@@ -288,11 +337,14 @@ impl SignalHandler for CombatSignalHandler {
                 }
             GameSignal::AreaEntered {
                 area_id,
+                area_name,
                 difficulty_id,
                 timestamp,
                 ..
             } => {
+                let prev_kind = self.current_area_kind();
                 self.tracker().set_area(*area_id, *difficulty_id);
+                let new_kind = self.current_area_kind();
                 // Note: Boss definitions are loaded synchronously in process_event via definition_loader
                 let current = self.shared.current_area_id.load(Ordering::SeqCst);
                 let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
@@ -336,112 +388,12 @@ impl SignalHandler for CombatSignalHandler {
                     // Trigger area definition reload (will send notes or clear them)
                     let _ = self.cmd_tx.try_send(ServiceCommand::ReloadAreaDefinitions(*area_id));
 
-                    // ── Operation timer area-transition logic ────────────────────
-                    // Only in live mode - historical replays should not drive the timer
-                    if is_live {
-                        // `current` is the area id before this transition; it is
-                        // also synced from the parse-worker restore, so this stays
-                        // correct when the entry event was consumed by the worker.
-                        let prev_kind = AreaKind::from_area_id(current);
-                        let new_kind = AreaKind::from_area_id(*area_id);
-
-                        // Determine the display name for this area.
-                        // For non-timed areas (fleet/open world) we don't update the name —
-                        // the previous instance name is preserved on the overlay so the user
-                        // can still see what run the timer belongs to after returning to fleet.
-                        let area_display_name: Option<String> = match new_kind {
-                            AreaKind::Operation => baras_core::game_data::get_operation_name(*area_id)
-                                .map(|s| s.to_string()),
-                            AreaKind::Flashpoint => baras_core::game_data::get_flashpoint_name(*area_id)
-                                .map(|s| s.to_string()),
-                            AreaKind::PvP => Some("PvP".to_string()),
-                            AreaKind::Other => None, // unused below — name preserved
-                        };
-
-                        // Entering a timed area (op/FP/PvP): update the display name.
-                        // For FP/PvP: also reset the timer for a fresh run.
-                        // For Operations: do NOT reset — the timer only changes state on
-                        // first boss pull, final boss kill, explicit user action, joining
-                        // a different instance, or the exit timeout.
-                        if matches!(
-                            new_kind,
-                            AreaKind::Operation | AreaKind::Flashpoint | AreaKind::PvP
-                        ) {
-                            let mut timer = self.shared.operation_timer.locked();
-                            if matches!(new_kind, AreaKind::Operation) {
-                                let instance = (*area_id, *difficulty_id);
-                                // Joining a different instance (other operation and/or
-                                // difficulty) ends the previous run.
-                                if timer.is_running()
-                                    && timer.op_instance.is_some_and(|i| i != instance)
-                                {
-                                    timer.stop_auto();
-                                    let _ = self
-                                        .cmd_tx
-                                        .try_send(ServiceCommand::EmitOperationTimerTick);
-                                }
-                                timer.op_instance = Some(instance);
-                                // Back inside the op area — cancel any pending exit timeout
-                                timer.clear_exited();
-                            }
-                            timer.operation_name = area_display_name.clone();
-                            if new_kind.auto_resets_on_entry() {
-                                timer.reset();
-                            }
-                            drop(timer);
-                        }
-                        // When returning to open world / fleet, do NOT touch operation_name.
-                        // The name stays on the overlay so the user can see which run the
-                        // (now-stopped) timer belongs to.
-
-                        // If leaving an operation area while the timer runs, start the
-                        // exit-timeout countdown (checked in the 1s tick loop). Re-entering
-                        // the same instance cancels it via clear_exited() above.
-                        if matches!(prev_kind, AreaKind::Operation)
-                            && !matches!(new_kind, AreaKind::Operation)
-                        {
-                            let mut timer = self.shared.operation_timer.locked();
-                            timer.mark_exited();
-                        }
-
-                        // If leaving a FP/PvP area, auto-stop the timer.
-                        if matches!(prev_kind, AreaKind::Flashpoint | AreaKind::PvP)
-                            && !matches!(new_kind, AreaKind::Flashpoint | AreaKind::PvP)
-                        {
-                            let mut timer = self.shared.operation_timer.locked();
-                            if timer.is_running() {
-                                timer.stop_auto();
-                            }
-                            drop(timer);
-                            let _ = self.cmd_tx.try_send(ServiceCommand::EmitOperationTimerTick);
-                        }
-
-                        // If entering a FP/PvP area: immediately start the timer
-                        // (requirement 1: no boss pull needed).
-                        if new_kind.auto_starts_on_entry() {
-                            let mut timer = self.shared.operation_timer.locked();
-                            if !timer.is_running() && !timer.manually_stopped {
-                                timer.start();
-                                drop(timer);
-                                let _ = self.cmd_tx.try_send(ServiceCommand::EmitOperationTimerTick);
-                            }
-                        }
-                    }
-
-                    // Legacy context update for operations (kept for backward compatibility;
-                    // the name is now set above in the timer block, but this handles the
-                    // case where live tailing is false at signal time).
-                    if baras_core::game_data::is_operation(*area_id)
-                        && !self.shared.is_live_tailing.load(Ordering::SeqCst)
-                    {
-                        let op_name = baras_core::game_data::get_operation_name(*area_id)
-                            .map(|s| s.to_string());
-                        let _ = self.cmd_tx.try_send(
-                            ServiceCommand::SetOperationTimerContext {
-                                operation_name: op_name,
-                            },
-                        );
-                    }
+                }
+                // The game logs an instance entry twice, without and then with its difficulty,
+                // so a zone-in reads as leaving to the open world and entering: both undo cleanly
+                if is_live && prev_kind != new_kind {
+                    let name = area_display_name(_encounter, *area_id, area_name);
+                    self.on_area_kind_changed(prev_kind, new_kind, *area_id, *difficulty_id, name);
                 }
             }
             GameSignal::BossEncounterDetected {
@@ -475,7 +427,7 @@ impl SignalHandler for CombatSignalHandler {
 
                 // First boss pull: fallback start for operations without a
                 // region-based `timer_start` (or if that region was never logged).
-                if matches!(self.current_area_kind(), AreaKind::Operation) {
+                if matches!(self.current_area_kind(), InstanceKind::Operation) {
                     self.try_auto_start_operation_timer();
                 }
             }
@@ -490,7 +442,7 @@ impl SignalHandler for CombatSignalHandler {
                 // the abandoned instance. Restart it from the new instance's
                 // start line, or zero it until that (or the first boss pull).
                 if self.shared.is_live_tailing.load(Ordering::SeqCst)
-                    && matches!(self.current_area_kind(), AreaKind::Operation)
+                    && matches!(self.current_area_kind(), InstanceKind::Operation)
                 => {
                     let mut timer = self.shared.operation_timer.locked();
                     if timer.is_running() && !timer.manually_started {
@@ -519,4 +471,16 @@ impl SignalHandler for CombatSignalHandler {
             _ => {}
         }
     }
+}
+
+/// The area's name from its loaded definitions (the parser loads them before dispatching
+/// AreaEntered), else as logged. PvP areas all show as "PvP".
+fn area_display_name(encounter: Option<&CombatEncounter>, area_id: i64, logged: &str) -> String {
+    if baras_core::game_data::is_pvp_area(area_id) {
+        return "PvP".to_string();
+    }
+    encounter
+        .and_then(|e| e.boss_definitions().iter().find(|d| d.area_id == area_id))
+        .filter(|d| !d.area_name.is_empty())
+        .map_or_else(|| logged.to_string(), |d| d.area_name.clone())
 }

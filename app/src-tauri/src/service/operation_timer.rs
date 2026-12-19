@@ -8,44 +8,6 @@ use tauri::Emitter;
 // Operation Timer State
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The type of area the player is currently in, for operation timer routing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AreaKind {
-    Operation,
-    Flashpoint,
-    PvP,
-    Other,
-}
-
-impl AreaKind {
-    /// Classify an area_id into an AreaKind.
-    pub fn from_area_id(area_id: i64) -> Self {
-        if baras_core::game_data::is_operation(area_id) {
-            AreaKind::Operation
-        } else if baras_core::game_data::is_flashpoint(area_id) {
-            AreaKind::Flashpoint
-        } else if baras_core::game_data::is_pvp_area(area_id) {
-            AreaKind::PvP
-        } else {
-            AreaKind::Other
-        }
-    }
-
-    /// Whether this area type should have the timer auto-start immediately on entry
-    /// (as opposed to operations which wait for boss pull).
-    pub fn auto_starts_on_entry(self) -> bool {
-        matches!(self, AreaKind::Flashpoint | AreaKind::PvP)
-    }
-
-    /// Whether this area type should auto-reset the timer when entered.
-    /// Operations are excluded: the operation timer must not be driven by area
-    /// changes — it starts on first boss pull (or manual start) and stops only
-    /// when the final boss is defeated (or manual stop).
-    pub fn auto_resets_on_entry(self) -> bool {
-        matches!(self, AreaKind::Flashpoint | AreaKind::PvP)
-    }
-}
-
 /// Longest run a log timestamp may put on the clock: guards against a misdated log.
 const MAX_RUN_OFFSET_SECS: u64 = 4 * 3600;
 

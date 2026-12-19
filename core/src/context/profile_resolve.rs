@@ -1,6 +1,6 @@
 //! Pick the overlay profile for the player's current context
 
-use crate::game_data::{Difficulty, difficulty_id, pvp_area_kind};
+use crate::game_data::{Difficulty, pvp_area_kind};
 use baras_types::{InstanceKind, OverlayProfile, ProfileContext};
 use std::cmp::Reverse;
 
@@ -19,10 +19,6 @@ pub fn instance_context(area_id: i64, difficulty_id: i64) -> (InstanceKind, Opti
     if pvp_area_kind(area_id).is_some() {
         return (InstanceKind::Pvp, None);
     }
-    // Story flashpoints are missing from `Difficulty`; they are still flashpoints
-    if difficulty_id == difficulty_id::STORY_4 {
-        return (InstanceKind::Flashpoint, Some(4));
-    }
     match Difficulty::from_difficulty_id(difficulty_id).map(|d| d.group_size()) {
         Some(4) => (InstanceKind::Flashpoint, Some(4)),
         Some(size) => (InstanceKind::Operation, Some(size)),
@@ -33,7 +29,7 @@ pub fn instance_context(area_id: i64, difficulty_id: i64) -> (InstanceKind, Opti
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game_data::{Role, pvp_area_ids};
+    use crate::game_data::{Role, difficulty_id, pvp_area_ids};
     use baras_types::{OverlaySettings, ProfileMatch};
 
     fn profile(name: &str, rule: ProfileMatch) -> OverlayProfile {
@@ -192,6 +188,10 @@ mod tests {
         assert_eq!(instance_context(warzone, 0), (InstanceKind::Pvp, None));
         assert_eq!(
             instance_context(1, difficulty_id::MASTER_4),
+            (InstanceKind::Flashpoint, Some(4))
+        );
+        assert_eq!(
+            instance_context(1, difficulty_id::STORY_4),
             (InstanceKind::Flashpoint, Some(4))
         );
         assert_eq!(
