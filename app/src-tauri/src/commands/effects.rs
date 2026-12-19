@@ -553,7 +553,7 @@ fn get_icon_name_mapping(app_handle: &AppHandle) -> Option<&Mutex<HashMap<u64, S
                     .nth(2)
                     .map(|p| p.to_path_buf())
                     .unwrap_or_else(|| PathBuf::from("."))
-                    .join("icons")
+                    .join("assets/icons")
             });
 
         let csv_path = icons_dir.join("icons.csv");
@@ -605,7 +605,7 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
                 .nth(2)
                 .map(|p| p.to_path_buf())
                 .unwrap_or_else(|| PathBuf::from("."))
-                .join("icons")
+                .join("assets/icons")
         });
 
     // Extract all PNGs from the zip archive on first call

@@ -49,7 +49,7 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, out: &Path) -> Result<()
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .unwrap()
-            .join("core/definitions")
+            .join("definitions")
     });
 
     let mut defs = DefinitionSet::new();

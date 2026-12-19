@@ -1,4 +1,4 @@
-//! Builds `core/definitions/encounters/timer_history.json`: every shipped version of each bundled
+//! Builds `definitions/encounters/timer_history.json`: every shipped version of each bundled
 //! boss timer, read from all release tags plus the working tree. Run with `just timer-history`.
 
 use std::path::Path;
@@ -7,7 +7,7 @@ use std::process::Command;
 use baras_core::boss::BossConfig;
 use baras_core::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
 
-const DEFS: &str = "core/definitions";
+const DEFS: &str = "definitions";
 
 fn git(args: &[&str]) -> String {
     let out = Command::new("git").args(args).output().expect("git");

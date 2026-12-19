@@ -1,4 +1,4 @@
-//! Defensive cooldowns, generated from data/defensive_cooldowns.txt plus each
+//! Defensive cooldowns, generated from assets/game-data/defensive_cooldowns.txt plus each
 //! ID's Republic mirror: the abilities pressed and the effects they give.
 
 use super::base_ability_id;

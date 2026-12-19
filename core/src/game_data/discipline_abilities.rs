@@ -2,8 +2,8 @@
 //! Used to infer disciplines for players that never emit DisciplineChanged
 //! events (e.g., enemy players in PvP).
 //!
-//! Generated at build time from data/ability_data.csv (`disciplines` column)
-//! and data/discipline_ids.csv.
+//! Generated at build time from assets/game-data/ability_data.csv (`disciplines` column)
+//! and assets/game-data/discipline_ids.csv.
 
 use super::base_ability_id;
 

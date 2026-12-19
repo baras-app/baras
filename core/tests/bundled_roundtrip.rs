@@ -21,7 +21,7 @@ fn toml_files(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 fn dump() -> String {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("definitions/encounters");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../definitions/encounters");
     let mut files = Vec::new();
     toml_files(&root, &mut files);
     files.sort();

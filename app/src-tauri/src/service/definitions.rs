@@ -212,7 +212,7 @@ impl CombatService {
                     .nth(2)
                     .map(|p| p.to_path_buf())
                     .unwrap_or_else(|| PathBuf::from("."))
-                    .join("icons")
+                    .join("assets/icons")
             });
 
         debug!(path = ?icons_dir, "Looking for icons");

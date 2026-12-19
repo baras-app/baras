@@ -53,7 +53,7 @@ pub fn correct_apply_charges(effect_id: i64, charges: u8) -> u8 {
     }
 }
 
-// In-combat resurrection abilities of the player classes (`its_revive` in data/ability_data.csv).
+// In-combat resurrection abilities of the player classes (`its_revive` in assets/game-data/ability_data.csv).
 // Used to distinguish battle rez (combat continues) from OOC revive (combat should end).
 include!(concat!(env!("OUT_DIR"), "/battle_rez_abilities.rs"));
 

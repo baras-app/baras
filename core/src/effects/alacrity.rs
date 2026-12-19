@@ -1,6 +1,6 @@
 //! Tracks alacrity-increasing buffs on the local player.
 //!
-//! When one of the known buffs (see `data/alacrity_abilities.csv`) is applied
+//! When one of the known buffs (see `assets/game-data/alacrity_abilities.csv`) is applied
 //! to the local player, its bonus is added on top of the configured baseline
 //! alacrity when the effect tracker computes durations for new entries.
 //! Only new entries are affected — existing entries are not recomputed.

@@ -12,7 +12,7 @@ pub const NO_SOUND: &str = "none";
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// A grouped set of available sound files for the audio picker UI.
-/// `folder` is the bundled subdirectory under `core/definitions/`, also used
+/// `folder` is the bundled subdirectory under `assets/`, also used
 /// as the persisted prefix (e.g. `"sounds/Alert.mp3"`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SoundCategory {

@@ -1,6 +1,6 @@
 //! Names for abilities and effects the game shows none for (boss mechanics,
-//! hidden helpers), generated from the internal names in data/ability_data.csv
-//! and data/effect_data.csv.
+//! hidden helpers), generated from the internal names in assets/game-data/ability_data.csv
+//! and assets/game-data/effect_data.csv.
 
 use super::base_ability_id;
 
