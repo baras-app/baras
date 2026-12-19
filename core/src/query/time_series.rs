@@ -1,7 +1,6 @@
 //! Time series queries (DPS, HPS, DTPS over time).
 
 use super::*;
-use crate::game_data::is_boss;
 
 /// Configuration for time series queries.
 struct TimeSeriesConfig<'a> {
@@ -348,10 +347,7 @@ impl EncounterQuery<'_> {
             GroupMetric::BossDamage => (
                 "source",
                 "dmg_amount",
-                format!(
-                    "AND source_id != target_id AND target_class_id IN ({})",
-                    self.boss_class_ids(&tr_filter).await?
-                ),
+                "AND source_id != target_id AND target_is_boss".to_string(),
             ),
             GroupMetric::Healing => ("source", "heal_effective", String::new()),
             GroupMetric::HealingTaken => ("target", "heal_effective", String::new()),
@@ -452,26 +448,6 @@ impl EncounterQuery<'_> {
             bucket_secs,
             series,
         })
-    }
-
-    /// Class IDs of the bosses hit in the range, classified like the live boss
-    /// DPS metric, as an SQL list (`-1` when none, so the list is never empty)
-    async fn boss_class_ids(&self, tr_filter: &str) -> Result<String, String> {
-        let batches = self
-            .sql(&format!(
-                "SELECT DISTINCT target_class_id FROM events WHERE dmg_amount > 0 {tr_filter}"
-            ))
-            .await?;
-        let mut ids = vec!["-1".to_string()];
-        for batch in &batches {
-            ids.extend(
-                col_i64(batch, 0)?
-                    .into_iter()
-                    .filter(|&c| is_boss(c))
-                    .map(|c| c.to_string()),
-            );
-        }
-        Ok(ids.join(","))
     }
 
     /// Threat with each player's running total floored at 0, so a drop only

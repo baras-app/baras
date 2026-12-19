@@ -8,7 +8,7 @@ mod writer;
 
 pub use error::StorageError;
 
-pub use writer::{EncounterWriter, EventMetadata, EventRow};
+pub use writer::{EncounterWriter, EventMetadata, EventRow, target_is_boss};
 
 use std::path::{Path, PathBuf};
 
