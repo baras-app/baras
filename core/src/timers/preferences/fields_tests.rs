@@ -1,4 +1,4 @@
-use super::preference_fields::reset_cosmetic;
+use super::fields::reset_cosmetic;
 use super::{TimerPreference, TimerPreferences};
 use crate::dsl::{BossTimerDefinition, BossTimerDefinitionExt};
 

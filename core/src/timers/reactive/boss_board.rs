@@ -7,9 +7,9 @@ use std::sync::Arc;
 use baras_types::BoardAbility;
 use chrono::NaiveDateTime;
 
-use super::TimerDefinition;
-use super::reactive::Board;
+use super::Board;
 use crate::game_data::model_ability_name;
+use crate::timers::TimerDefinition;
 
 /// The board in seconds since `start` (the combat's start)
 #[derive(Debug, Clone, PartialEq)]
@@ -34,7 +34,7 @@ impl BossBoard {
     /// cast, or makes a cast that is no row (the bite after its immobilize, a scripted phase cast), the
     /// previous countdown and its bar stay: a late cast holds at zero instead of the bar jumping back.
     /// A cancel restarts it at `now` (raiders see the cast bar break in game)
-    pub(super) fn keep_next(&mut self, previous: Option<&BossBoard>, now: f64) {
+    pub(in crate::timers) fn keep_next(&mut self, previous: Option<&BossBoard>, now: f64) {
         let Some(prev) = previous.filter(|p| p.next.is_some()) else {
             return;
         };
@@ -71,7 +71,7 @@ pub struct BossBoardRow {
 
 /// Named from game data; colored like the boss timer its cast starts (the first by id), so the board
 /// matches Timers A/B and follows the user's color edits
-pub(super) fn label(
+pub(in crate::timers) fn label(
     start: NaiveDateTime,
     board: Board,
     definitions: &HashMap<String, Arc<TimerDefinition>>,
@@ -96,7 +96,7 @@ pub(super) fn label(
     });
     // only what the boss can cast in this phase: the rest shows once it comes back. In downtime (none)
     // every row, which the overlay hides unless the user turned Hide During Downtime off
-    let usable = |row: &super::reactive::BoardRow| row.usable && row.off_cooldown.is_finite();
+    let usable = |row: &super::BoardRow| row.usable && row.off_cooldown.is_finite();
     let downtime = !board.rows.iter().any(usable);
     let mut rows: Vec<BossBoardRow> = board
         .rows

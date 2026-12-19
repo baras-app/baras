@@ -1,10 +1,20 @@
 //! Timer preferences - user-specific overrides for timer presentation
 //!
 //! Preferences cover everything a player can set without changing how a timer works: visibility,
-//! role filter, audio, and the cosmetic fields in [`super::preference_fields`] (color, icon, sound,
+//! role filter, audio, and the cosmetic fields in [`fields`] (color, icon, sound,
 //! countdown, alert text, lead-in, overlay). They apply on top of whatever the bundled definition
 //! is, so timer fixes reach every player and their setup carries over. Anything structural
 //! (triggers, durations, windows) still lives on the definition.
+
+mod fields;
+pub mod history;
+
+#[cfg(test)]
+mod fields_tests;
+#[cfg(test)]
+mod history_tests;
+
+pub use fields::{COSMETIC_FIELDS, TimerLook, reset_cosmetic};
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -86,7 +96,7 @@ pub struct TimerPreference {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub show_at_secs: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub display_targets: Option<Vec<super::TimerDisplayTarget>>,
+    pub display_targets: Option<Vec<crate::timers::TimerDisplayTarget>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_text: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -300,7 +310,7 @@ fn normalize_key_part(s: &str) -> String {
     s.to_lowercase().replace(' ', "_")
 }
 
-use super::TimerDefinition;
+use crate::timers::TimerDefinition;
 
 impl TimerPreferences {
     /// Generate the preference key for a timer definition

@@ -14,13 +14,17 @@ use std::time::Duration;
 
 use chrono::NaiveDateTime;
 
-use super::shown::ShownBar;
 use crate::context::CueState;
 use crate::dsl::AudioConfig;
 
+mod shown;
 mod shown_bar;
 mod trigger_context;
 
+#[cfg(test)]
+mod shown_tests;
+
+pub use shown::{BarChange, ShownBar};
 pub use trigger_context::TriggerContext;
 
 /// An active timer instance

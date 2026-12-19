@@ -4,8 +4,9 @@
 //! model. Optional definition values are stored with an explicit "none": an empty string for text,
 //! `0` for the icon and `0.0` for the alert countdown, so clearing a value is not read as unset.
 
-use super::{TimerDefinition, TimerDisplayTarget, TimerPreference, TimerPreferences};
+use super::{TimerPreference, TimerPreferences};
 use crate::dsl::BossTimerDefinition;
+use crate::timers::{TimerDefinition, TimerDisplayTarget};
 
 /// Preference field names, as serialized and as the editor reports them
 pub const COSMETIC_FIELDS: [&str; 13] = [

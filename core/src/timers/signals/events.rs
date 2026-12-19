@@ -13,14 +13,14 @@ impl TimerEvents {
         self.expired.is_empty() && self.started.is_empty() && self.canceled.is_empty()
     }
 
-    pub(super) fn clear(&mut self) {
+    pub(in crate::timers) fn clear(&mut self) {
         self.expired.clear();
         self.started.clear();
         self.canceled.clear();
     }
 
     /// Move everything out of `other` onto the end of this
-    pub(super) fn drain_from(&mut self, other: &mut Self) {
+    pub(in crate::timers) fn drain_from(&mut self, other: &mut Self) {
         self.expired.append(&mut other.expired);
         self.started.append(&mut other.started);
         self.canceled.append(&mut other.canceled);

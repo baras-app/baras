@@ -2,7 +2,7 @@
 
 use chrono::NaiveDateTime;
 
-use super::super::shown::{BarChange, DROP_LINGER_MS, ShownBar};
+use super::shown::{BarChange, DROP_LINGER_MS, ShownBar};
 use super::{ActiveTimer, secs_until};
 use crate::context::CueState;
 

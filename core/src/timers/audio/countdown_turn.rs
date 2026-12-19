@@ -2,10 +2,10 @@
 
 use chrono::{Duration, NaiveDateTime};
 
-use super::TimerKey;
+use crate::timers::TimerKey;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum CountdownOwner {
+pub(in crate::timers) enum CountdownOwner {
     Bar(TimerKey),
     Block(u8),
 }
@@ -14,14 +14,14 @@ pub(super) enum CountdownOwner {
 /// countdown may follow a second behind it); one whose bar went away gives up
 /// the turn after two seconds of silence.
 #[derive(Debug, Default)]
-pub(super) struct CountdownTurn {
+pub(in crate::timers) struct CountdownTurn {
     running: Option<(CountdownOwner, u8, NaiveDateTime)>,
 }
 
 impl CountdownTurn {
     /// Whether `owner` may speak `secs` at `now`. A countdown that is turned
     /// away must stay silent for the rest of its run.
-    pub(super) fn admit(&mut self, owner: &CountdownOwner, secs: u8, now: NaiveDateTime) -> bool {
+    pub(in crate::timers) fn admit(&mut self, owner: &CountdownOwner, secs: u8, now: NaiveDateTime) -> bool {
         if let Some((holder, last, said_at)) = &self.running {
             let hold = Duration::milliseconds(if *last > 1 { 2000 } else { 700 });
             if holder != owner && now - *said_at < hold {

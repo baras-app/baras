@@ -18,10 +18,10 @@ use crate::game_data::{Difficulty, Discipline, Role};
 use crate::signal_processor::{GameSignal, SignalHandler};
 
 use super::active::secs_until;
-use super::cues::format_alert_text;
-use super::matching::is_definition_active;
+use super::audio::cues::format_alert_text;
 use super::reactive::{Forecast, ReactiveTracker};
-use super::signal_handlers;
+use super::signals::handlers as signal_handlers;
+use super::signals::matching::is_definition_active;
 use super::{ActiveTimer, TimerDefinition, TimerEvents, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
 use crate::signal_processor::trigger_eval::FilterContext;
 
@@ -80,8 +80,8 @@ pub struct TimerManager {
     pub(super) blocks: Vec<u8>,
     last_block: u8,
     /// The audio of each block on show
-    pub(super) block_cues: Vec<super::block_cue::BlockCue>,
-    pub(super) countdown_turn: super::countdown_turn::CountdownTurn,
+    pub(super) block_cues: Vec<super::audio::block_cue::BlockCue>,
+    pub(super) countdown_turn: super::audio::countdown_turn::CountdownTurn,
 
     /// How model-driven bars are shown; read when a bar starts
     pub(super) display: baras_types::TimerDisplay,
@@ -1059,7 +1059,7 @@ impl TimerManager {
         if changed && self.board_enabled && !story {
             let mut board = reactive
                 .board(signal.timestamp())
-                .map(|(start, board)| super::boss_board::label(start, board, &self.definitions));
+                .map(|(start, board)| super::reactive::label_board(start, board, &self.definitions));
             if let Some(board) = board.as_mut() {
                 let now = (signal.timestamp() - board.start).num_milliseconds() as f64 / 1000.0;
                 board.keep_next(self.board.as_ref(), now);
