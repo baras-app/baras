@@ -392,7 +392,7 @@ impl SignalHandler for CombatSignalHandler {
                 // The game logs an instance entry twice, without and then with its difficulty,
                 // so a zone-in reads as leaving to the open world and entering: both undo cleanly
                 if is_live && prev_kind != new_kind {
-                    let name = area_display_name(_encounter, *area_id, area_name);
+                    let name = area_display_name(encounter, *area_id, area_name);
                     self.on_area_kind_changed(prev_kind, new_kind, *area_id, *difficulty_id, name);
                 }
             }
@@ -470,12 +470,14 @@ impl SignalHandler for CombatSignalHandler {
 
 /// The area's name from its loaded definitions (the parser loads them before dispatching
 /// AreaEntered), else as logged. PvP areas all show as "PvP".
-fn area_display_name(encounter: Option<&CombatEncounter>, area_id: i64, logged: &str) -> String {
+fn area_display_name(encounter: &CombatEncounter, area_id: i64, logged: &str) -> String {
     if baras_core::game_data::is_pvp_area(area_id) {
         return "PvP".to_string();
     }
     encounter
-        .and_then(|e| e.boss_definitions().iter().find(|d| d.area_id == area_id))
+        .boss_definitions()
+        .iter()
+        .find(|d| d.area_id == area_id)
         .filter(|d| !d.area_name.is_empty())
         .map_or_else(|| logged.to_string(), |d| d.area_name.clone())
 }
