@@ -3,7 +3,7 @@
 
 use super::off_gcd::player_off_gcd;
 use super::*;
-use crate::game_data::{effect_id, is_boss, is_long_cooldown, is_off_gcd};
+use crate::game_data::{effect_id, is_long_cooldown, is_off_gcd};
 
 /// A boss ability whose casts are usually closer than this is left off the timeline
 const SPAM_GAP_SECS: f32 = 10.0;
@@ -73,6 +73,7 @@ impl EncounterQuery<'_> {
             effect_id::ABILITYACTIVATE,
             window.sql_filter()
         );
+        let boss_classes = self.boss_class_ids().await?;
         let (mut players, mut bosses) = (Vec::new(), Vec::new());
         for batch in &self.sql(&sql).await? {
             let times = col_f32(batch, 0)?;
@@ -84,7 +85,7 @@ impl EncounterQuery<'_> {
             for i in 0..times.len() {
                 let rows = match kinds[i].as_str() {
                     "Player" if is_off_gcd(ids[i]) || is_long_cooldown(ids[i]) => &mut players,
-                    "Npc" if is_boss(classes[i]) => &mut bosses,
+                    "Npc" if boss_classes.contains(&classes[i]) => &mut bosses,
                     _ => continue,
                 };
                 push(

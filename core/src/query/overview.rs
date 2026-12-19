@@ -5,7 +5,6 @@ use std::collections::HashMap;
 use super::*;
 use crate::encounter::{PvpFaction, PvpFactionTracker};
 use crate::game_data::{CLEANSE_ABILITIES, INTERRUPT_ABILITIES, defense_type, effect_id, effect_type_id};
-use crate::is_boss;
 
 fn id_list(ids: &phf::Set<i64>) -> String {
     ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
@@ -275,23 +274,20 @@ impl EncounterQuery<'_> {
             ))
             .await?;
 
-        // Damage into bosses, classified like the live boss DPS metric
+        // Damage into bosses, classified when the event was parsed (like the live boss DPS metric)
         let boss_batches = self
             .sql(&format!(
-                "SELECT source_name, target_class_id, SUM(dmg_amount) FROM events \
-                 WHERE dmg_amount > 0 AND source_id != target_id {time_filter} \
-                 GROUP BY source_name, target_class_id"
+                "SELECT source_name, CAST(SUM(dmg_amount) AS DOUBLE) FROM events \
+                 WHERE dmg_amount > 0 AND source_id != target_id AND target_is_boss {time_filter} \
+                 GROUP BY source_name"
             ))
             .await?;
         let mut boss_damage: HashMap<String, f64> = HashMap::new();
         for batch in &boss_batches {
             let names = col_strings(batch, 0)?;
-            let class_ids = col_i64(batch, 1)?;
-            let totals = col_f64(batch, 2)?;
+            let totals = col_f64(batch, 1)?;
             for i in 0..batch.num_rows() {
-                if is_boss(class_ids[i]) {
-                    *boss_damage.entry(names[i].clone()).or_default() += totals[i];
-                }
+                *boss_damage.entry(names[i].clone()).or_default() += totals[i];
             }
         }
         let pct = |part: f64, whole: f64| if whole > 0.0 { part * 100.0 / whole } else { 0.0 };

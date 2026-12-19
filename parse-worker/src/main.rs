@@ -28,7 +28,7 @@ use baras_core::dsl::{build_area_index, load_area_bosses, load_area_config};
 use baras_core::encounter::mechanics::react_to_timer_events;
 use baras_core::signal_processor::{EventProcessor, GameSignal, SignalHandler};
 use baras_core::state::{ParseWorkerOutput, SessionCache};
-use baras_core::storage::encounter_filename;
+use baras_core::storage::{encounter_filename, target_is_boss};
 use baras_core::timers::TimerManager;
 use encoding_rs::WINDOWS_1252;
 use memchr::memchr_iter;
@@ -67,6 +67,7 @@ struct FastEncounterWriter {
     target_name: StringBuilder,
     target_class_id: Int64Builder,
     target_entity_type: StringBuilder,
+    target_is_boss: BooleanBuilder,
     target_hp: Int32Builder,
     target_max_hp: Int32Builder,
     target_x: Float32Builder,
@@ -133,6 +134,7 @@ impl FastEncounterWriter {
             target_name: StringBuilder::with_capacity(capacity, capacity * 16),
             target_class_id: Int64Builder::with_capacity(capacity),
             target_entity_type: StringBuilder::with_capacity(capacity, capacity * 8),
+            target_is_boss: BooleanBuilder::with_capacity(capacity),
             target_hp: Int32Builder::with_capacity(capacity),
             target_max_hp: Int32Builder::with_capacity(capacity),
             target_x: Float32Builder::with_capacity(capacity),
@@ -200,6 +202,7 @@ impl FastEncounterWriter {
         self.target_class_id.append_value(event.target_entity.class_id);
         self.target_entity_type
             .append_value(entity_type_str(&event.target_entity.entity_type));
+        self.target_is_boss.append_value(target_is_boss(event));
         self.target_hp.append_value(event.target_entity.health.0);
         self.target_max_hp.append_value(event.target_entity.health.1);
         let tgt_pos = event.target_entity.position;
@@ -355,6 +358,7 @@ impl FastEncounterWriter {
             Arc::new(self.target_name.finish()),
             Arc::new(self.target_class_id.finish()),
             Arc::new(self.target_entity_type.finish()),
+            Arc::new(self.target_is_boss.finish()),
             Arc::new(self.target_hp.finish()),
             Arc::new(self.target_max_hp.finish()),
             Arc::new(self.target_x.finish()),
@@ -424,6 +428,7 @@ impl FastEncounterWriter {
             Field::new("target_name", DataType::Utf8, false),
             Field::new("target_class_id", DataType::Int64, false),
             Field::new("target_entity_type", DataType::Utf8, false),
+            Field::new("target_is_boss", DataType::Boolean, false),
             Field::new("target_hp", DataType::Int32, false),
             Field::new("target_max_hp", DataType::Int32, false),
             Field::new("target_x", DataType::Float32, true),
