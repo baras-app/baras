@@ -597,6 +597,7 @@ button.char-gear.active img,
   gap: 0.5em;
   background: none;
   border: none;
+  box-shadow: none;
   padding: 0;
   font: inherit;
   color: var(--text-primary);
@@ -623,6 +624,8 @@ button.char-gear.active img,
 .matrix-char-roles {
   display: flex;
   gap: 3px;
+  /* The icon height, kept when no role is geared */
+  min-height: 14px;
 }
 
 .matrix-char-roles img {
