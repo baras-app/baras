@@ -5,7 +5,7 @@
 use chrono::NaiveDateTime;
 
 use super::countdown_turn::CountdownOwner;
-use super::{ActiveTimer, FiredAlert, TimerKey, TimerManager, TriggerContext};
+use super::{ActiveTimer, Cue, FiredAlert, TimerKey, TimerManager, TriggerContext};
 
 /// Alert text with the trigger's source, target and caster number filled in
 pub(super) fn format_alert_text(text: &str, ctx: Option<&TriggerContext>) -> String {
@@ -54,12 +54,20 @@ impl ActiveTimer {
 }
 
 impl TimerManager {
-    /// The countdown numbers due now, as (timer name, seconds, voice pack), marked
-    /// as announced so they never repeat
-    pub fn check_all_countdowns(&mut self) -> Vec<(String, u8, String)> {
-        let Some(interp_time) = self.interpolated_game_time() else {
-            return Vec::new();
+    /// Everything to play or show now: the alerts fired since the last call and the
+    /// sounds due at their offset, then with `countdowns` the numbers due. Each comes once.
+    pub fn take_cues(&mut self, countdowns: bool) -> Vec<Cue> {
+        let mut alerts = self.take_fired_alerts();
+        let Some(now) = self.interpolated_game_time() else {
+            return alerts.into_iter().map(Cue::Alert).collect();
         };
+        alerts.extend(self.offset_sounds(now));
+        let numbers = if countdowns { self.countdowns(now) } else { Vec::new() };
+        numbers.into_iter().chain(alerts.into_iter().map(Cue::Alert)).collect()
+    }
+
+    /// The countdown numbers due at `interp_time`, marked as said so they never repeat
+    fn countdowns(&mut self, interp_time: NaiveDateTime) -> Vec<Cue> {
         // a bar in a block is silent: its block counts down for it
         let mut due: Vec<_> = self
             .active_timers
@@ -67,11 +75,15 @@ impl TimerManager {
             .filter(|(_, timer)| timer.speaks())
             .filter_map(|(key, timer)| {
                 let remaining = timer.shown_remaining_secs(interp_time);
-                let secs = timer.check_countdown(remaining)?;
+                let secs = timer.cue.countdown_due(timer.countdown_start, remaining)?;
                 Some((
                     CountdownOwner::Bar(key.clone()),
                     timer.shown_end(),
-                    (timer.name.clone(), secs, timer.countdown_voice.clone()),
+                    Cue::Countdown {
+                        name: timer.name.clone(),
+                        seconds: secs,
+                        voice: timer.countdown_voice.clone(),
+                    },
                 ))
             })
             .collect();
@@ -80,7 +92,10 @@ impl TimerManager {
         due.sort_by_key(|(owner, end, _)| (matches!(owner, CountdownOwner::Bar(_)), *end));
         let mut countdowns = Vec::new();
         for (owner, _, number) in due {
-            if self.countdown_turn.admit(&owner, number.1, interp_time) {
+            let Cue::Countdown { seconds, .. } = number else {
+                continue;
+            };
+            if self.countdown_turn.admit(&owner, seconds, interp_time) {
                 countdowns.push(number);
                 continue;
             }
@@ -88,7 +103,7 @@ impl TimerManager {
             match owner {
                 CountdownOwner::Bar(key) => {
                     if let Some(timer) = self.active_timers.get_mut(&key) {
-                        timer.countdown_announced = [true; 10];
+                        timer.cue.skip_countdown();
                         timer.countdown_skipped = true;
                     }
                 }
@@ -102,18 +117,15 @@ impl TimerManager {
         countdowns
     }
 
-    /// Sounds due now for timers whose shown remaining time crossed their audio
-    /// offset (the early warning before zero), then the blocks' sounds
-    pub fn check_audio_offsets(&mut self) -> Vec<FiredAlert> {
-        let Some(interp_time) = self.interpolated_game_time() else {
-            return Vec::new();
-        };
+    /// Sounds for timers whose shown remaining time crossed their audio offset
+    /// (the early warning before zero), then the blocks' sounds
+    fn offset_sounds(&mut self, interp_time: NaiveDateTime) -> Vec<FiredAlert> {
         let mut alerts: Vec<FiredAlert> = self
             .active_timers
             .values_mut()
             .filter_map(|timer| {
                 let remaining = timer.shown_remaining_secs(interp_time);
-                (timer.speaks() && timer.check_audio_offset(remaining)).then(|| FiredAlert {
+                (timer.speaks() && timer.cue.offset_due(timer.audio_offset, remaining)).then(|| FiredAlert {
                     audio_enabled: true,
                     audio_file: timer.audio_file.clone(),
                     ..timer.alert(format_alert_text(&timer.name, None), interp_time)

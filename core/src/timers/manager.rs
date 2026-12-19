@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use chrono::NaiveDateTime;
 
-use crate::context::GameClock;
+use crate::context::{FiredAlert, GameClock};
 use crate::dsl::BossTimerDefinitionExt;
 use crate::dsl::LoadedBoss;
 use crate::game_data::{Difficulty, Discipline, Role};
@@ -36,27 +36,6 @@ const BLOCK_TURN_MS: i64 = 1500;
 const BLOCK_RELEASE_MS: i64 = 6000;
 
 // EncounterContext removed: context now read directly from CombatEncounter
-
-/// A fired alert (ephemeral notification, not a countdown timer)
-#[derive(Debug, Clone)]
-pub struct FiredAlert {
-    pub id: String,
-    pub name: String,
-    pub text: String,
-    pub color: Option<[u8; 4]>,
-    pub timestamp: NaiveDateTime,
-    /// Whether this alert should display text in the overlay
-    pub alert_text_enabled: bool,
-    /// Whether audio is enabled for this alert
-    pub audio_enabled: bool,
-    /// Optional custom audio file for this alert (relative path)
-    pub audio_file: Option<String>,
-    /// Optional ability ID for icon display in the alerts overlay
-    pub icon_ability_id: Option<u64>,
-    /// For live-updating countdown alerts: seconds until this alert should
-    /// be auto-suppressed by the overlay (no fade). `None` for normal alerts.
-    pub remaining_secs: Option<f32>,
-}
 
 /// Manages ability cooldown and buff timers.
 /// Reacts to signals to start, pause, and reset timers.
@@ -626,11 +605,6 @@ impl TimerManager {
     /// Call this after processing signals to capture ephemeral notifications.
     pub fn take_fired_alerts(&mut self) -> Vec<FiredAlert> {
         std::mem::take(&mut self.fired_alerts)
-    }
-
-    /// Peek at fired alerts without clearing (for validation/debugging)
-    pub fn fired_alerts(&self) -> &[FiredAlert] {
-        &self.fired_alerts
     }
 
     /// What happened to timers during the last `handle_signal` call

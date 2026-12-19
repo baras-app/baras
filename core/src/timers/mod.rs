@@ -43,12 +43,13 @@ mod preference_fields_tests;
 #[cfg(test)]
 mod shown_tests;
 
+pub use crate::context::{Cue, FiredAlert};
 pub use active::{ActiveTimer, TimerKey, TriggerContext};
 pub use boss_board::{BossBoard, BossBoardRow};
 pub use definition::{TimerConfig, TimerDefinition, TimerDisplayTarget, TimerTrigger};
 pub use error::TimerError;
 pub use events::TimerEvents;
-pub use manager::{FiredAlert, TimerManager};
+pub use manager::TimerManager;
 pub use matching::matches_source_target_filters;
 pub use preference_fields::{COSMETIC_FIELDS, TimerLook, reset_cosmetic};
 pub use preferences::{

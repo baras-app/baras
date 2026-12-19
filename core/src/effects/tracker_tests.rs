@@ -323,13 +323,11 @@ fn test_effect_offset_without_file_speaks_the_name() {
     assert!(early.is_empty(), "remaining 4s is still outside a 3s offset");
 
     let due = tracker.take_audio_at(ts + chrono::Duration::milliseconds(7500));
-    assert_eq!(
-        due,
-        vec![super::EffectAudio::Sound {
-            name: "Kolto Residue".to_string(),
-            file: None,
-        }]
-    );
+    let [crate::context::Cue::Alert(sound)] = &due[..] else {
+        panic!("one sound, got {due:?}");
+    };
+    assert!(sound.audio_enabled && !sound.alert_text_enabled);
+    assert_eq!((sound.text.as_str(), sound.audio_file.clone()), ("Kolto Residue", None));
     assert!(
         tracker
             .take_audio_at(ts + chrono::Duration::milliseconds(7600))
@@ -366,12 +364,13 @@ fn test_effect_offset_keeps_a_configured_file() {
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
 
     let due = tracker.take_audio_at(ts + chrono::Duration::seconds(8));
+    let [crate::context::Cue::Alert(sound)] = &due[..] else {
+        panic!("one sound, got {due:?}");
+    };
+    assert!(sound.audio_enabled && !sound.alert_text_enabled);
     assert_eq!(
-        due,
-        vec![super::EffectAudio::Sound {
-            name: "Beep".to_string(),
-            file: Some("sounds/Alert.mp3".to_string()),
-        }]
+        (sound.text.as_str(), sound.audio_file.clone()),
+        ("Beep", Some("sounds/Alert.mp3".to_string()))
     );
 }
 

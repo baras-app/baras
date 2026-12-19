@@ -87,8 +87,7 @@ impl ActiveEffect {
         // elapsed time into the denominator and shrank the bar on every proc.
 
         if adj.refill_duration || adj.adjust_duration_secs > 0.0 {
-            self.audio_played = false;
-            self.countdown_announced = [false; 10];
+            self.cue = Default::default();
             self.on_end_alert_fired = false;
         }
         if revive && final_expires > adj.at {

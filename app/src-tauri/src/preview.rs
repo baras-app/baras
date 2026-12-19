@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use baras_core::OverlayHealthEntry;
+use baras_core::context::CueState;
 use baras_core::dsl::Placeholders;
 use baras_overlay::icons::IconCache;
 use baras_overlay::{
@@ -414,7 +415,6 @@ pub async fn start(
     }
 
     let text = preview.text.clone();
-    let start_remaining = preview.start_remaining;
     let id = {
         let mut slot = shared.preview.locked();
         let id = slot.as_ref().map_or(1, |p| p.id.wrapping_add(1));
@@ -423,8 +423,7 @@ pub async fn start(
     };
 
     tauri::async_runtime::spawn(async move {
-        // Starting here (not above) keeps countdown numbers beyond the duration silent
-        let mut prev_remaining = start_remaining;
+        let mut said = CueState::default();
         loop {
             // Snapshot under the lock; a newer preview (different id) supersedes this one
             let (current, superseded) = {
@@ -443,8 +442,7 @@ pub async fn start(
                 && !superseded
             {
                 let remaining = current.as_ref().map_or(0.0, |p| p.remaining_secs());
-                play_due_audio(&audio_tx, audio, &text, start_remaining, prev_remaining, remaining);
-                prev_remaining = remaining;
+                play_due_audio(&audio_tx, audio, &text, &mut said, remaining);
             }
 
             if let Some(tx) = &alert_tx
@@ -482,32 +480,18 @@ pub async fn start(
     Ok(missing)
 }
 
-/// Fire the audio cues whose trigger point lies in `(remaining, prev_remaining]`,
-/// mirroring the live timer/effect audio rules.
-fn play_due_audio(
-    audio_tx: &AudioSender,
-    audio: &PreviewAudio,
-    text: &str,
-    start_remaining: f32,
-    prev_remaining: f32,
-    remaining: f32,
-) {
-    let crossed = |at: f32| prev_remaining > at && remaining <= at;
-
-    // Voice countdown announces N as remaining enters [N, N+0.3)
-    for seconds in 1..=audio.countdown_start {
-        if crossed(seconds as f32 + 0.3) {
-            let _ = audio_tx.try_send(AudioEvent::Countdown {
-                timer_name: text.to_string(),
-                seconds,
-                voice_pack: audio.countdown_voice.clone().unwrap_or_else(|| "Amy".to_string()),
-            });
-        }
+/// Play what is due at `remaining`, by the live timer and effect rules
+fn play_due_audio(audio_tx: &AudioSender, audio: &PreviewAudio, text: &str, said: &mut CueState, remaining: f32) {
+    if let Some(seconds) = said.countdown_due(audio.countdown_start, remaining) {
+        let _ = audio_tx.try_send(AudioEvent::Countdown {
+            timer_name: text.to_string(),
+            seconds,
+            voice_pack: audio.countdown_voice.clone().unwrap_or_else(|| "Amy".to_string()),
+        });
     }
-
-    // Sound plays `offset` seconds before expiry (0 = on expiry), or right away when
-    // the offset is longer than the duration
-    if crossed((audio.offset as f32).min(start_remaining - TICK.as_secs_f32())) {
+    // At its offset before the end, or at the end without one
+    let at_end = remaining <= 0.0 && !std::mem::replace(&mut said.sound_fired, true);
+    if said.offset_due(audio.offset, remaining) || at_end {
         let _ = audio_tx.try_send(AudioEvent::Alert {
             text: text.to_string(),
             custom_sound: audio.file.clone(),

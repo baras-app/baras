@@ -2,6 +2,7 @@ mod area_index;
 mod background_tasks;
 mod config;
 mod config_migrate;
+mod cue;
 pub mod environment;
 mod error;
 mod failed_scans;
@@ -16,6 +17,7 @@ mod profile_resolve;
 pub mod profile_store;
 pub mod watcher;
 
+pub use cue::{Cue, CueState, FiredAlert};
 pub use error::{ConfigError, WatcherError};
 pub use failed_scans::FailedScans;
 pub use game_clock::GameClock;
