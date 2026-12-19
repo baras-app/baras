@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use baras_types::{ReplayData, ReplayEntity, ReplayEntityKind, ReplayTrack};
 
 use super::*;
-use crate::game_data::{effect_id, is_boss, npc_radius};
+use crate::game_data::{effect_id, npc_radius};
 
 /// Observations closer together than this collapse into the latest one
 const SAMPLE_SECS: f32 = 0.25;
@@ -40,7 +40,7 @@ impl Builder {
                 name: name.to_string(),
                 kind,
                 class_id,
-                is_boss: kind == ReplayEntityKind::Npc && is_boss(class_id),
+                is_boss: false,
                 radius: if kind == ReplayEntityKind::Npc {
                     npc_radius(class_id)
                 } else {
@@ -274,9 +274,11 @@ impl EncounterQuery<'_> {
                 }
             })
         });
+        let boss_classes = self.boss_class_ids().await?;
         let entities: Vec<ReplayEntity> = builders
             .into_iter()
             .map(|mut b| {
+                b.entity.is_boss = b.entity.kind == ReplayEntityKind::Npc && boss_classes.contains(&b.entity.class_id);
                 if let Some(start) = b.died_at.take() {
                     b.entity.dead.push((start, duration));
                 }

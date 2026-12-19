@@ -41,6 +41,7 @@ pub struct EventRow {
     pub target_name: String,
     pub target_class_id: i64,
     pub target_entity_type: &'static str,
+    pub target_is_boss: bool,
     pub target_hp: i32,
     pub target_max_hp: i32,
     pub target_pos: Option<Position>,
@@ -109,6 +110,7 @@ impl EventRow {
             target_name: resolve(event.target_entity.name).to_string(),
             target_class_id: event.target_entity.class_id,
             target_entity_type: entity_type_str(&event.target_entity.entity_type),
+            target_is_boss: target_is_boss(event),
             target_hp: event.target_entity.health.0,
             target_max_hp: event.target_entity.health.1,
             target_pos: event.target_entity.position,
@@ -157,6 +159,13 @@ impl EventRow {
 }
 
 /// Convert EntityType enum to string for storage
+/// Boss classification of the event's target, taken while the event is processed:
+/// the loaded definitions then belong to the event's own area, which a later
+/// query can't know (the boss registry follows the live session's area).
+pub fn target_is_boss(event: &CombatEvent) -> bool {
+    event.target_entity.class_id != 0 && crate::game_data::is_boss(event.target_entity.class_id)
+}
+
 fn entity_type_str(entity_type: &crate::combat_log::EntityType) -> &'static str {
     use crate::combat_log::EntityType;
     match entity_type {
@@ -304,6 +313,7 @@ impl EncounterWriter {
             Field::new("target_name", DataType::Utf8, false),
             Field::new("target_class_id", DataType::Int64, false),
             Field::new("target_entity_type", DataType::Utf8, false),
+            Field::new("target_is_boss", DataType::Boolean, false),
             Field::new("target_hp", DataType::Int32, false),
             Field::new("target_max_hp", DataType::Int32, false),
             Field::new("target_x", DataType::Float32, true),
@@ -402,6 +412,7 @@ impl EncounterWriter {
         let mut target_name = StringBuilder::with_capacity(len, len * 20);
         let mut target_class_id = Int64Builder::with_capacity(len);
         let mut target_entity_type = StringBuilder::with_capacity(len, len * 10);
+        let mut target_is_boss = BooleanBuilder::with_capacity(len);
         let mut target_hp = Int32Builder::with_capacity(len);
         let mut target_max_hp = Int32Builder::with_capacity(len);
         let mut target_x = Float32Builder::with_capacity(len);
@@ -477,6 +488,7 @@ impl EncounterWriter {
             target_name.append_value(&row.target_name);
             target_class_id.append_value(row.target_class_id);
             target_entity_type.append_value(row.target_entity_type);
+            target_is_boss.append_value(row.target_is_boss);
             target_hp.append_value(row.target_hp);
             target_max_hp.append_value(row.target_max_hp);
             target_x.append_option(row.target_pos.map(|p| p.x));
@@ -604,6 +616,7 @@ impl EncounterWriter {
             Arc::new(target_name.finish()),
             Arc::new(target_class_id.finish()),
             Arc::new(target_entity_type.finish()),
+            Arc::new(target_is_boss.finish()),
             Arc::new(target_hp.finish()),
             Arc::new(target_max_hp.finish()),
             Arc::new(target_x.finish()),
