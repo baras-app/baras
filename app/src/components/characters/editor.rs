@@ -6,8 +6,8 @@ use std::collections::BTreeMap;
 use dioxus::prelude::*;
 
 use baras_types::characters::{
-    CHARACTER_NOTE_MAX, CLASSES, CREW_SKILLS, CharacterRecord, CharacterRow, Faction, IconLabel, Lockout, ManualLock,
-    OperationRef, TimerCount,
+    CHARACTER_NOTE_MAX, CLASSES, CREW_SKILLS, CharacterRecord, CharacterRow, Faction, IconLabel, Lockout, MAX_CLASSES,
+    ManualLock, OperationRef, TimerCount,
 };
 
 use crate::api;
@@ -17,6 +17,8 @@ use crate::components::{NumberInput, ToastSeverity, use_toast};
 use super::lockouts::{tier_short, until};
 
 const SERVER_OPTIONS: &str = "character-server-options";
+/// Select value that switches the guild field to typing a new name
+const NEW_GUILD: &str = "__new_guild__";
 const OPERATION_OPTIONS: &str = "character-operation-options";
 const TIERS: &[(&str, &str)] = &[
     ("Story", "Story Mode"),
@@ -85,6 +87,8 @@ fn set_slot(v: &mut Vec<String>, i: usize, value: String) {
 pub fn CharacterEditor(
     target: EditTarget,
     servers: Vec<String>,
+    /// Guilds already entered on other characters
+    guilds: Vec<String>,
     operations: Vec<OperationRef>,
     /// Operations with a timed run, for the timers section
     timer_operations: Vec<OperationRef>,
@@ -97,6 +101,10 @@ pub fn CharacterEditor(
     let mut rec = use_signal(|| target.record.clone());
     let mut faction = use_signal(|| target.record.faction);
     let key = target.previous_key.clone();
+    // A pick list of the guilds already entered; typing only for a new one
+    let has_guilds = !guilds.is_empty();
+    let mut guild_typing =
+        use_signal(|| !has_guilds || !(target.record.guild.is_empty() || guilds.contains(&target.record.guild)));
     let is_new = key.is_none();
     let manual: Vec<Lockout> = target.lockouts.iter().filter(|l| l.manual).cloned().collect();
     let mut lock_op = use_signal(String::new);
@@ -148,7 +156,11 @@ pub fn CharacterEditor(
         }
     };
 
-    // Assigned styles, else the ones the logs showed
+    // The selects show the logged styles until the user picks; an untouched
+    // record keeps `classes` empty, so it goes on following the logs
+    let mut styles_picked = use_signal(|| !target.record.classes.is_empty());
+    let logged: Vec<String> = target.classes.iter().take(MAX_CLASSES).cloned().collect();
+    let shown = if styles_picked() { rec.read().classes.clone() } else { logged.clone() };
     let mut styles: Vec<String> = rec.read().classes.iter().filter(|c| !c.is_empty()).cloned().collect();
     if styles.is_empty() {
         styles = target.classes.clone();
@@ -183,15 +195,48 @@ pub fn CharacterEditor(
                     }
                     div { class: "form-row",
                         label { "Guild" }
-                        input { r#type: "text", value: "{rec.read().guild}", oninput: move |e| rec.write().guild = e.value() }
+                        if guild_typing() {
+                            input {
+                                r#type: "text",
+                                value: "{rec.read().guild}",
+                                autofocus: has_guilds,
+                                oninput: move |e| rec.write().guild = e.value(),
+                                // Left empty: back to the list
+                                onblur: move |_| if has_guilds && rec.read().guild.trim().is_empty() { guild_typing.set(false) },
+                            }
+                        } else {
+                            select {
+                                onchange: move |e| if e.value() == NEW_GUILD {
+                                    rec.write().guild.clear();
+                                    guild_typing.set(true);
+                                } else {
+                                    rec.write().guild = e.value();
+                                },
+                                option { value: "", selected: rec.read().guild.is_empty(), "None" }
+                                for g in guilds.iter() { option { value: "{g}", selected: rec.read().guild == *g, "{g}" } }
+                                option { value: NEW_GUILD, "New Guild…" }
+                            }
+                        }
                     }
                     div { class: "form-row span-2",
-                        label { "Combat Styles" span { class: "hint", " · leave empty to follow your logs" } }
+                        label { "Combat Styles" }
                         div { class: "character-slots",
-                            for i in 0..2usize {
-                                select { onchange: move |e| set_slot(&mut rec.write().classes, i, e.value()),
-                                    option { value: "", "—" }
-                                    for c in CLASSES.iter() { option { value: "{c}", selected: slot(&rec.read().classes, i) == *c, "{c}" } }
+                            for i in 0..MAX_CLASSES {
+                                {
+                                    let logged = logged.clone();
+                                    rsx! {
+                                        select {
+                                            onchange: move |e| {
+                                                if !styles_picked() {
+                                                    rec.write().classes = logged.clone();
+                                                    styles_picked.set(true);
+                                                }
+                                                set_slot(&mut rec.write().classes, i, e.value());
+                                            },
+                                            option { value: "", "—" }
+                                            for c in CLASSES.iter() { option { value: "{c}", selected: slot(&shown, i) == *c, "{c}" } }
+                                        }
+                                    }
                                 }
                             }
                         }

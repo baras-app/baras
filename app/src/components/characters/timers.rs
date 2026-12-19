@@ -93,11 +93,10 @@ pub fn TimerMatrix(
                                             FactionIcon { faction: row.faction }
                                             span { class: "matrix-char-text",
                                                 span { class: "matrix-char-name", "{row.name}" }
-                                                if !row.geared_roles.is_empty() {
-                                                    span { class: "matrix-char-roles",
-                                                        for r in row.roles.iter().filter(|r| row.geared_roles.contains(&r.name)) {
-                                                            if let Some(icon) = get_role_icon(&r.icon) { img { src: *icon, alt: "{r.name}", title: "{r.name}" } }
-                                                        }
+                                                // Always there, so every row is the same height
+                                                span { class: "matrix-char-roles",
+                                                    for r in row.roles.iter().filter(|r| row.geared_roles.contains(&r.name)) {
+                                                        if let Some(icon) = get_role_icon(&r.icon) { img { src: *icon, alt: "{r.name}", title: "{r.name}" } }
                                                     }
                                                 }
                                             }
