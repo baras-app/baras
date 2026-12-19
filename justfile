@@ -113,6 +113,10 @@ test:
 deny:
   cargo deny check
 
+# Create and drop an overlay N times and print memory growth (catches teardown leaks)
+soak cycles="200":
+  cargo run --release -q -p baras-overlay --example soak -- {{cycles}}
+
 # Delete build artifacts not touched in the last two weeks (target/ grows without bound otherwise)
 sweep:
   cargo sweep --time 14
