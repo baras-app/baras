@@ -312,6 +312,7 @@ pub fn CharactersPanel(state: Signal<UiSessionState>) -> Element {
                 CharacterEditor {
                     target,
                     servers: data.servers.clone(),
+                    guilds: data.rows.iter().map(|r| r.guild.clone()).filter(|g| !g.is_empty()).collect::<std::collections::BTreeSet<_>>().into_iter().collect(),
                     operations: data.operations.clone(),
                     timer_operations: data.timer_operations.clone(),
                     class_disciplines: data.class_disciplines.clone(),
