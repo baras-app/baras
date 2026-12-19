@@ -137,7 +137,9 @@ impl<'a> OpenRun<'a> {
         self.rows.push((src, r));
         self.add_src(src);
         self.last_ms = self.last_ms.max(end_ms(r));
-        self.facts.has_kill |= r.success;
+        if r.success {
+            self.facts.record_kill(r.area_id);
+        }
         self.closed = is_final_kill(r, catalog);
         if self.closed {
             self.kill_end = Some(end_ms(r));
