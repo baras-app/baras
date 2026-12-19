@@ -7,18 +7,15 @@ mod defensive_cooldowns;
 mod discipline;
 mod discipline_abilities;
 mod effects;
-mod flashpoint_bosses;
 mod flashpoints;
 mod internal_names;
 mod interrupt_abilities;
-mod lair_bosses;
 mod long_cooldowns;
 mod mirror_abilities;
 mod npc_radius;
 mod off_gcd_abilities;
 mod patches;
 mod pvp_instance;
-mod raid_bosses;
 mod raid_debuffs;
 mod raids;
 mod shield_absorbs;
@@ -30,9 +27,7 @@ pub use attack_types::ATTACK_TYPES;
 pub use boss_registry::{
     clear_boss_registry, defined_is_boss, lookup_registered_name, register_defined_entity, register_hp_overlay_entity,
 };
-pub use bosses::{
-    BossInfo, ContentType, Difficulty, difficulty_id, get_boss_ids, is_boss, lookup_area_content_type, lookup_boss,
-};
+pub use bosses::{BossInfo, ContentType, Difficulty, difficulty_id, is_boss, lookup_boss};
 pub use channel_abilities::{cast_secs, channel_proc, channel_proc_effects, channel_secs, channel_ticks};
 pub use defensive_cooldowns::{is_defensive_ability, is_defensive_effect};
 pub use discipline::{Class, Discipline, DisciplineFilter, Role};
