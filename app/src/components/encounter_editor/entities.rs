@@ -105,50 +105,47 @@ pub fn EntitiesTab(
                     let entities_for_create = entities.clone();
                     let entities_for_paste = entities.clone();
                     rsx! {
-                        PasteItemButton {
-                            kind: "entity",
-                            boss: bwp.clone(),
-                            on_status,
-                            on_pasted: move |item| if let EncounterItem::Entity(pasted) = item {
-                                let pasted_key = pasted.name.clone();
-                                let mut current = entities_for_paste.clone();
-                                current.push(pasted);
-                                on_change.call(current);
-                                expanded_entity.set(Some(pasted_key));
-                            },
-                        }
-                        InlineNameCreator {
-                            button_label: "+ New Entity",
-                            placeholder: "Entity name...",
-                            on_create: move |name: String| {
-                                let entities_clone = entities_for_create.clone();
-                                let boss_id = bwp.boss.id.clone();
-                                let file_path = bwp.file_path.clone();
-                                let entity = default_entity(name);
-                                let item = EncounterItem::Entity(entity);
-                                spawn(async move {
-                                    match api::create_encounter_item(&boss_id, &file_path, &item).await {
-                                        Ok(EncounterItem::Entity(created)) => {
-                                            let created_name = created.name.clone();
-                                            let mut current = entities_clone;
-                                            current.push(created);
-                                            on_change.call(current);
-                                            expanded_entity.set(Some(created_name));
-                                            on_status.call(("Created".to_string(), false));
+                        div { class: "flex items-center gap-sm",
+                            PasteItemButton {
+                                kind: "entity",
+                                boss: bwp.clone(),
+                                on_status,
+                                on_pasted: move |item| if let EncounterItem::Entity(pasted) = item {
+                                    let pasted_key = pasted.name.clone();
+                                    let mut current = entities_for_paste.clone();
+                                    current.push(pasted);
+                                    on_change.call(current);
+                                    expanded_entity.set(Some(pasted_key));
+                                },
+                            }
+                            InlineNameCreator {
+                                button_label: "+ New Entity",
+                                placeholder: "Entity name...",
+                                on_create: move |name: String| {
+                                    let entities_clone = entities_for_create.clone();
+                                    let boss_id = bwp.boss.id.clone();
+                                    let file_path = bwp.file_path.clone();
+                                    let entity = default_entity(name);
+                                    let item = EncounterItem::Entity(entity);
+                                    spawn(async move {
+                                        match api::create_encounter_item(&boss_id, &file_path, &item).await {
+                                            Ok(EncounterItem::Entity(created)) => {
+                                                let created_name = created.name.clone();
+                                                let mut current = entities_clone;
+                                                current.push(created);
+                                                on_change.call(current);
+                                                expanded_entity.set(Some(created_name));
+                                                on_status.call(("Created".to_string(), false));
+                                            }
+                                            Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
+                                            Err(e) => on_status.call((e, true)),
                                         }
-                                        Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
-                                        Err(e) => on_status.call((e, true)),
-                                    }
-                                });
+                                    });
+                                }
                             }
                         }
                     }
                 }
-            }
-
-            // Help text
-            div { class: "text-xs text-muted mb-sm",
-                "Add NPCs to the entity roster by game ids. Entity roster names can be used as selectors for source/target filter conditions."
             }
 
             // Entity list

@@ -113,41 +113,43 @@ pub fn PhasesTab(
                     let phases_for_create = phases.clone();
                     let phases_for_paste = phases.clone();
                     rsx! {
-                        PasteItemButton {
-                            kind: "phase",
-                            boss: bwp.clone(),
-                            on_status,
-                            on_pasted: move |item| if let EncounterItem::Phase(pasted) = item {
-                                let pasted_key = pasted.id.clone();
-                                let mut current = phases_for_paste.clone();
-                                current.push(pasted);
-                                on_change.call(current);
-                                expanded_phase.set(Some(pasted_key));
-                            },
-                        }
-                        InlineNameCreator {
-                            button_label: "+ New Phase",
-                            placeholder: "Phase name...",
-                            on_create: move |name: String| {
-                                let phases_clone = phases_for_create.clone();
-                                let boss_id = bwp.boss.id.clone();
-                                let file_path = bwp.file_path.clone();
-                                let phase = default_phase(name);
-                                let item = EncounterItem::Phase(phase);
-                                spawn(async move {
-                                    match api::create_encounter_item(&boss_id, &file_path, &item).await {
-                                        Ok(EncounterItem::Phase(created)) => {
-                                            let created_id = created.id.clone();
-                                            let mut current = phases_clone;
-                                            current.push(created);
-                                            on_change.call(current);
-                                            expanded_phase.set(Some(created_id));
-                                            on_status.call(("Created".to_string(), false));
+                        div { class: "flex items-center gap-sm",
+                            PasteItemButton {
+                                kind: "phase",
+                                boss: bwp.clone(),
+                                on_status,
+                                on_pasted: move |item| if let EncounterItem::Phase(pasted) = item {
+                                    let pasted_key = pasted.id.clone();
+                                    let mut current = phases_for_paste.clone();
+                                    current.push(pasted);
+                                    on_change.call(current);
+                                    expanded_phase.set(Some(pasted_key));
+                                },
+                            }
+                            InlineNameCreator {
+                                button_label: "+ New Phase",
+                                placeholder: "Phase name...",
+                                on_create: move |name: String| {
+                                    let phases_clone = phases_for_create.clone();
+                                    let boss_id = bwp.boss.id.clone();
+                                    let file_path = bwp.file_path.clone();
+                                    let phase = default_phase(name);
+                                    let item = EncounterItem::Phase(phase);
+                                    spawn(async move {
+                                        match api::create_encounter_item(&boss_id, &file_path, &item).await {
+                                            Ok(EncounterItem::Phase(created)) => {
+                                                let created_id = created.id.clone();
+                                                let mut current = phases_clone;
+                                                current.push(created);
+                                                on_change.call(current);
+                                                expanded_phase.set(Some(created_id));
+                                                on_status.call(("Created".to_string(), false));
+                                            }
+                                            Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
+                                            Err(e) => on_status.call((e, true)),
                                         }
-                                        Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
-                                        Err(e) => on_status.call((e, true)),
-                                    }
-                                });
+                                    });
+                                }
                             }
                         }
                     }

@@ -137,41 +137,43 @@ pub fn CountersTab(
                     let counters_for_create = counters.clone();
                     let counters_for_paste = counters.clone();
                     rsx! {
-                        PasteItemButton {
-                            kind: "counter",
-                            boss: bwp.clone(),
-                            on_status,
-                            on_pasted: move |item| if let EncounterItem::Counter(pasted) = item {
-                                let pasted_key = pasted.id.clone();
-                                let mut current = counters_for_paste.clone();
-                                current.push(pasted);
-                                on_change.call(current);
-                                expanded_counter.set(Some(pasted_key));
-                            },
-                        }
-                        InlineNameCreator {
-                            button_label: "+ New Counter",
-                            placeholder: "Counter name...",
-                            on_create: move |name: String| {
-                                let counters_clone = counters_for_create.clone();
-                                let boss_id = bwp.boss.id.clone();
-                                let file_path = bwp.file_path.clone();
-                                let counter = default_counter(name);
-                                let item = EncounterItem::Counter(counter);
-                                spawn(async move {
-                                    match api::create_encounter_item(&boss_id, &file_path, &item).await {
-                                        Ok(EncounterItem::Counter(created)) => {
-                                            let created_id = created.id.clone();
-                                            let mut current = counters_clone;
-                                            current.push(created);
-                                            on_change.call(current);
-                                            expanded_counter.set(Some(created_id));
-                                            on_status.call(("Created".to_string(), false));
+                        div { class: "flex items-center gap-sm",
+                            PasteItemButton {
+                                kind: "counter",
+                                boss: bwp.clone(),
+                                on_status,
+                                on_pasted: move |item| if let EncounterItem::Counter(pasted) = item {
+                                    let pasted_key = pasted.id.clone();
+                                    let mut current = counters_for_paste.clone();
+                                    current.push(pasted);
+                                    on_change.call(current);
+                                    expanded_counter.set(Some(pasted_key));
+                                },
+                            }
+                            InlineNameCreator {
+                                button_label: "+ New Counter",
+                                placeholder: "Counter name...",
+                                on_create: move |name: String| {
+                                    let counters_clone = counters_for_create.clone();
+                                    let boss_id = bwp.boss.id.clone();
+                                    let file_path = bwp.file_path.clone();
+                                    let counter = default_counter(name);
+                                    let item = EncounterItem::Counter(counter);
+                                    spawn(async move {
+                                        match api::create_encounter_item(&boss_id, &file_path, &item).await {
+                                            Ok(EncounterItem::Counter(created)) => {
+                                                let created_id = created.id.clone();
+                                                let mut current = counters_clone;
+                                                current.push(created);
+                                                on_change.call(current);
+                                                expanded_counter.set(Some(created_id));
+                                                on_status.call(("Created".to_string(), false));
+                                            }
+                                            Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
+                                            Err(e) => on_status.call((e, true)),
                                         }
-                                        Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
-                                        Err(e) => on_status.call((e, true)),
-                                    }
-                                });
+                                    });
+                                }
                             }
                         }
                     }
