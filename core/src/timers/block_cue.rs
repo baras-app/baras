@@ -197,16 +197,9 @@ impl TimerManager {
             cue.cued_turn.get_or_insert(audio.turn);
             let bar = &self.active_timers[audio.key];
             out.push(FiredAlert {
-                id: bar.definition_id.clone(),
-                name: bar.name.clone(),
-                text: String::new(),
-                color: Some(bar.color),
-                timestamp: now,
-                alert_text_enabled: false,
                 audio_enabled: true,
                 audio_file: Some(self.display.block_sound.clone()),
-                icon_ability_id: bar.icon_ability_id,
-                remaining_secs: None,
+                ..bar.alert(String::new(), now)
             });
         }
         out

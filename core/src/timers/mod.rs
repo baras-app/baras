@@ -20,6 +20,7 @@ mod active;
 mod block_cue;
 mod boss_board;
 mod countdown_turn;
+mod cues;
 mod definition;
 mod error;
 mod events;
