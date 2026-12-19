@@ -3,5 +3,5 @@ The encounter and effect definitions in `encounters/` and `effects/` are part of
 (`LICENSES/CC-BY-SA-4.0.txt` at the repository root). Reuse requires attribution to BARAS and distribution under the
 same license.
 
-The audio in `sounds/` and `mechanic-sounds/` and the game data in `absorbs.json` are third-party assets and are not
-covered by this license. See `NOTICE.md` at the repository root.
+The audio, icons and game data in `assets/` at the repository root are third-party assets and are not covered by this
+license. See `NOTICE.md` at the repository root.

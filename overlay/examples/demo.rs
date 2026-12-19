@@ -338,9 +338,13 @@ fn replay(args: &[String]) -> Result<(), baras_overlay::PlatformError> {
     } else {
         None
     };
-    let icons = baras_overlay::icons::IconCache::new(Path::new("icons/icons.csv"), Path::new("icons/icons.zip"), 200)
-        .map_err(|e| println!("no icons: {e}"))
-        .ok();
+    let icons = baras_overlay::icons::IconCache::new(
+        Path::new("assets/icons/icons.csv"),
+        Path::new("assets/icons/icons.zip"),
+        200,
+    )
+    .map_err(|e| println!("no icons: {e}"))
+    .ok();
     println!("board snapshots: {}", out.board.len());
     // what the bar shows at `t`: seconds left, or None while hidden
     let left = |timer: &ReplayTimer, t: f32| {

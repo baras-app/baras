@@ -254,8 +254,8 @@ impl CombatService {
         let user_sounds_dir = baras_core::paths::config_dir()
             .map(|p| p.join("sounds"))
             .unwrap_or_else(|| PathBuf::from("."));
-        let bundled_definitions_dir = crate::audio::resolve_bundled_definitions_dir(&app_handle);
-        let audio_service = AudioService::new(audio_rx, shared.clone(), user_sounds_dir, bundled_definitions_dir);
+        let bundled_sounds_dir = crate::audio::resolve_bundled_sounds_dir(&app_handle);
+        let audio_service = AudioService::new(audio_rx, shared.clone(), user_sounds_dir, bundled_sounds_dir);
         tauri::async_runtime::spawn(audio_service.run());
 
         // Initialize icon cache for ability icons

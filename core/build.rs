@@ -30,26 +30,20 @@ fn main() {
     generate_npc_radii(&out_dir);
     generate_shields(&out_dir);
 
-    println!("cargo:rerun-if-changed=data/pvp_areas.csv");
-    println!("cargo:rerun-if-changed=data/off_gcd_extra.txt");
-    println!("cargo:rerun-if-changed=data/channel_procs.csv");
-    println!("cargo:rerun-if-changed=data/conditional_off_gcd.txt");
-    println!("cargo:rerun-if-changed=data/defensive_cooldowns.txt");
-    println!("cargo:rerun-if-changed=data/attack_types.csv");
-    println!("cargo:rerun-if-changed=data/alacrity_abilities.csv");
-    println!("cargo:rerun-if-changed=data/discipline_ids.csv");
-    println!("cargo:rerun-if-changed=data/raid_debuff_disciplines.csv");
-    println!("cargo:rerun-if-changed=data/ability_data.csv");
-    println!("cargo:rerun-if-changed=data/effect_data.csv");
-    println!("cargo:rerun-if-changed=data/npc_radius.csv");
-    println!("cargo:rerun-if-changed=data/shield_static.csv");
-    println!("cargo:rerun-if-changed=data/standard_rating.csv");
+    println!("cargo:rerun-if-changed={GAME_DATA}");
+}
+
+/// Datamined CSVs and curated lists, shared by the whole workspace
+const GAME_DATA: &str = "../assets/game-data";
+
+fn read_game_data(file: &str) -> String {
+    fs::read_to_string(Path::new(GAME_DATA).join(file)).unwrap_or_else(|e| panic!("{GAME_DATA}/{file}: {e}"))
 }
 
 /// Off-GCD abilities: no `ablGlobalCooldownTime` in the game data, plus the IDs in
-/// data/off_gcd_extra.txt for what the extractor does not reach (adrenals, medpacs, mounts).
+/// off_gcd_extra.txt for what the extractor does not reach (adrenals, medpacs, mounts).
 fn generate_off_gcd_set(out_dir: &str) {
-    let extra = fs::read_to_string("data/off_gcd_extra.txt").expect("failed to read off_gcd_extra.txt");
+    let extra = read_game_data("off_gcd_extra.txt");
     let ids = ability_rows()
         .iter()
         .filter(|f| f[5].is_empty())
@@ -57,17 +51,17 @@ fn generate_off_gcd_set(out_dir: &str) {
         .chain(extra.lines().filter_map(|l| l.trim().parse().ok()))
         .collect();
     write_id_set(out_dir, "off_gcd_abilities.rs", "OFF_GCD_ABILITIES", ids);
-    let conditional = fs::read_to_string("data/conditional_off_gcd.txt").expect("data/conditional_off_gcd.txt");
+    let conditional = read_game_data("conditional_off_gcd.txt");
     let ids = conditional.lines().filter_map(|l| l.trim().parse().ok()).collect();
     write_id_set(out_dir, "conditional_off_gcd.rs", "CONDITIONAL_OFF_GCD", ids);
 }
 
 /// Class abilities whose cooldown is at least `LONG_COOLDOWN_SECS`, plus the
-/// consumables of data/off_gcd_extra.txt (adrenals, medpacs): the presses
+/// consumables of game-data/off_gcd_extra.txt (adrenals, medpacs): the presses
 /// Compare lines up as cooldowns.
 fn generate_long_cooldown_set(out_dir: &str) {
     const LONG_COOLDOWN_SECS: f32 = 30.0;
-    let extra = fs::read_to_string("data/off_gcd_extra.txt").expect("failed to read off_gcd_extra.txt");
+    let extra = read_game_data("off_gcd_extra.txt");
     let ids = ability_rows()
         .iter()
         .filter(|f| is_player_class(&f[0]))
@@ -82,11 +76,11 @@ fn generate_long_cooldown_set(out_dir: &str) {
     write_id_set(out_dir, "long_cooldown_abilities.rs", "LONG_COOLDOWN_ABILITIES", ids);
 }
 
-/// Rows of data/ability_data.csv, header skipped.
+/// Rows of game-data/ability_data.csv, header skipped.
 /// Columns: fqn(0), global_combat_id(1), name(2), ablGlobalCooldownTime(5), mirror_fqn(6),
 /// is_interrupt(8), its_revive(10), channel_time(17), cooldown(18), disciplines(20), channel_ticks(21).
 fn ability_rows() -> Vec<Vec<String>> {
-    let csv = fs::read_to_string("data/ability_data.csv").expect("failed to read ability_data.csv");
+    let csv = read_game_data("ability_data.csv");
     csv.trim_start_matches('\u{feff}')
         .lines()
         .skip(1)
@@ -110,10 +104,10 @@ fn write_id_set(out_dir: &str, file_name: &str, static_name: &str, mut ids: Vec<
     writeln!(file, "pub static {static_name}: phf::Set<i64> = {};", builder.build()).unwrap();
 }
 
-/// PvP instance area ids by kind, from `data/pvp_areas.csv` (`id,kind,slug,name`).
+/// PvP instance area ids by kind, from `game-data/pvp_areas.csv` (`id,kind,slug,name`).
 /// The map extractor reads the same file for the areas to extract.
 fn generate_pvp_areas(out_dir: &str) {
-    let csv = fs::read_to_string("data/pvp_areas.csv").expect("failed to read pvp_areas.csv");
+    let csv = read_game_data("pvp_areas.csv");
     let rows: Vec<(i64, &str)> = csv
         .lines()
         .skip(1)
@@ -137,10 +131,10 @@ fn generate_pvp_areas(out_dir: &str) {
     }
 }
 
-/// NPC id → hit radius in meters, from `data/npc_radius.csv` (`npc_id,radius_m,spec`).
+/// NPC id → hit radius in meters, from `game-data/npc_radius.csv` (`npc_id,radius_m,spec`).
 /// The file only lists NPCs that differ from the 1 m default.
 fn generate_npc_radii(out_dir: &str) {
-    let csv = fs::read_to_string("data/npc_radius.csv").expect("failed to read npc_radius.csv");
+    let csv = read_game_data("npc_radius.csv");
     let mut builder = phf_codegen::Map::new();
     for line in csv.lines().skip(1) {
         let mut cols = line.split(',');
@@ -203,7 +197,7 @@ fn generate_channel_times_map(out_dir: &str) {
 
     // Channels a consumed proc shortens: ability → (proc effect id, ticks),
     // each line also entered for the mirror class's ability and proc
-    let procs = fs::read_to_string("data/channel_procs.csv").expect("data/channel_procs.csv");
+    let procs = read_game_data("channel_procs.csv");
     let mirrors = mirror_entries();
     let mirror = |id: i64| mirrors.get(&id).map_or(id, |m| m.0);
     let mut entries = BTreeMap::new();
@@ -284,7 +278,7 @@ fn generate_internal_names_map(out_dir: &str) {
             entries.insert(id, readable_name(&f[0]));
         }
     }
-    let csv = fs::read_to_string("data/effect_data.csv").expect("failed to read effect_data.csv");
+    let csv = read_game_data("effect_data.csv");
     for f in csv
         .trim_start_matches('\u{feff}')
         .lines()
@@ -327,7 +321,7 @@ fn generate_internal_names_map(out_dir: &str) {
 /// those: the full ability list would add every NPC in the game to the binary
 fn generate_model_ability_names(out_dir: &str) {
     let mut ids = BTreeSet::new();
-    let mut dirs = vec![Path::new("definitions/encounters").to_path_buf()];
+    let mut dirs = vec![Path::new("../definitions/encounters").to_path_buf()];
     while let Some(dir) = dirs.pop() {
         println!("cargo:rerun-if-changed={}", dir.display());
         for entry in fs::read_dir(&dir).into_iter().flatten().flatten() {
@@ -393,7 +387,7 @@ fn generate_battle_rez_set(out_dir: &str) {
 }
 
 fn generate_attack_types_map(out_dir: &str) {
-    let csv = fs::read_to_string("data/attack_types.csv").expect("failed to read attack_types.csv");
+    let csv = read_game_data("attack_types.csv");
 
     // BTreeMap for deterministic output (sorted by key)
     let mut entries = BTreeMap::new();
@@ -431,7 +425,7 @@ fn generate_attack_types_map(out_dir: &str) {
 }
 
 fn generate_alacrity_buffs_map(out_dir: &str) {
-    let csv = fs::read_to_string("data/alacrity_abilities.csv").expect("failed to read alacrity_abilities.csv");
+    let csv = read_game_data("alacrity_abilities.csv");
 
     // BTreeMap for deterministic output (sorted by key)
     let mut entries = BTreeMap::new();
@@ -476,9 +470,9 @@ fn generate_alacrity_buffs_map(out_dir: &str) {
 }
 
 /// Ability ID → bitmask of the disciplines that have it (`disciplines` column), with
-/// bit i standing for row i of data/discipline_ids.csv.
+/// bit i standing for row i of game-data/discipline_ids.csv.
 fn generate_discipline_abilities_map(out_dir: &str) {
-    let ids = fs::read_to_string("data/discipline_ids.csv").expect("failed to read discipline_ids.csv");
+    let ids = read_game_data("discipline_ids.csv");
     let disciplines: Vec<(&str, i64)> = ids
         .lines()
         .skip(1)
@@ -575,7 +569,7 @@ fn mirror_entries() -> BTreeMap<i64, (i64, String, bool)> {
 
     // Named effects log under their own ID. One the mirror ability has no
     // counterpart for maps to itself, so it is not renamed after the ability.
-    let csv = fs::read_to_string("data/effect_data.csv").expect("failed to read effect_data.csv");
+    let csv = read_game_data("effect_data.csv");
     let effects: Vec<Vec<String>> = csv
         .trim_start_matches('\u{feff}')
         .lines()
@@ -632,10 +626,10 @@ fn generate_mirror_abilities_map(out_dir: &str, entries: &BTreeMap<i64, (i64, St
     .unwrap();
 }
 
-/// Abilities and effects of data/defensive_cooldowns.txt (lines of
+/// Abilities and effects of game-data/defensive_cooldowns.txt (lines of
 /// `<ability or -> : <effects>`, `#` comments) and their Republic mirrors.
 fn generate_defensive_cooldown_sets(out_dir: &str, mirrors: &BTreeMap<i64, (i64, String, bool)>) {
-    let list = fs::read_to_string("data/defensive_cooldowns.txt").expect("failed to read defensive_cooldowns.txt");
+    let list = read_game_data("defensive_cooldowns.txt");
     let with_mirrors = |ids: &str| -> Vec<i64> {
         ids.split_whitespace()
             .filter_map(|id| id.parse::<i64>().ok())
@@ -682,7 +676,7 @@ fn generate_raid_debuffs_map(out_dir: &str) {
         ("debuff.ranged_and_melee_damage_reduced", "Weakened"),
         ("debuff.accuracy_reduced_stacks_by_tag", "Unsteady"),
     ];
-    let csv = fs::read_to_string("data/effect_data.csv").expect("failed to read effect_data.csv");
+    let csv = read_game_data("effect_data.csv");
     let mut entries: BTreeMap<i64, &str> = BTreeMap::new();
     for line in csv.trim_start_matches('\u{feff}').lines().skip(1) {
         let f = split_csv_line(line);
@@ -719,7 +713,7 @@ fn generate_raid_debuffs_map(out_dir: &str) {
     // which discipline's version of an ability applies a debuff depends on
     // talents, so scripts/raid_debuff_disciplines.py keeps the pairs the game
     // data allows and real logs confirm.
-    let ids = fs::read_to_string("data/discipline_ids.csv").expect("failed to read discipline_ids.csv");
+    let ids = read_game_data("discipline_ids.csv");
     let guids: BTreeMap<&str, &str> = ids
         .lines()
         .skip(1)
@@ -728,8 +722,7 @@ fn generate_raid_debuffs_map(out_dir: &str) {
             Some((f.next()?, f.next()?.trim()))
         })
         .collect();
-    let pairs =
-        fs::read_to_string("data/raid_debuff_disciplines.csv").expect("failed to read raid_debuff_disciplines.csv");
+    let pairs = read_game_data("raid_debuff_disciplines.csv");
     // A misspelled debuff would match nothing below and drop its rows silently
     for (debuff, _) in pairs.lines().skip(1).filter_map(|l| l.trim().split_once(',')) {
         assert!(
@@ -766,7 +759,7 @@ fn generate_taunt_effects_map(out_dir: &str) {
         "sonic_missile",
         "sonic_round",
     ];
-    let csv = fs::read_to_string("data/effect_data.csv").expect("failed to read effect_data.csv");
+    let csv = read_game_data("effect_data.csv");
     let mut entries: BTreeMap<i64, bool> = BTreeMap::new();
     for line in csv.trim_start_matches('\u{feff}').lines().skip(1) {
         let f = split_csv_line(line);
@@ -794,14 +787,14 @@ fn generate_taunt_effects_map(out_dir: &str) {
 }
 
 /// Shield absorb tables from effect_data.csv:
-/// - `SHIELDS`: exact effect IDs, plus data/shield_static.csv for shields the datamined
+/// - `SHIELDS`: exact effect IDs, plus game-data/shield_static.csv for shields the datamined
 ///   data misses (current data wins on a shared ID)
 /// - `SHIELD_BASES`: base ability IDs of unnamed absorb effects
 /// - `SHIELD_ABILITY_NAMED_EFFECTS`: other named effects of those abilities, excluded from the base lookup
-/// - `STANDARD_RATING`: data/standard_rating.csv as `(item_rating, value)` sorted by rating
+/// - `STANDARD_RATING`: game-data/standard_rating.csv as `(item_rating, value)` sorted by rating
 fn generate_shields(out_dir: &str) {
     let base = |id: i64| id & !0xFFFF_FFFF;
-    let csv = fs::read_to_string("data/effect_data.csv").expect("failed to read effect_data.csv");
+    let csv = read_game_data("effect_data.csv");
     let mut lines = csv.trim_start_matches('\u{feff}').lines();
     let header = split_csv_line(lines.next().expect("effect_data.csv is empty"));
     let col = |name: &str| {
@@ -854,7 +847,7 @@ fn generate_shields(out_dir: &str) {
             bases.entry(base(id)).or_insert(value);
         }
     }
-    let extra = fs::read_to_string("data/shield_static.csv").expect("failed to read shield_static.csv");
+    let extra = read_game_data("shield_static.csv");
     for line in extra.lines().skip(1) {
         let f: Vec<&str> = line.split(',').collect();
         let Some(Ok(id)) = f.first().map(|s| s.parse::<i64>()) else {
@@ -897,7 +890,7 @@ fn generate_shields(out_dir: &str) {
     .unwrap();
 
     // Standard rating per item rating (scripts/extract_standard_rating.py), sorted by rating
-    let csv = fs::read_to_string("data/standard_rating.csv").expect("failed to read standard_rating.csv");
+    let csv = read_game_data("standard_rating.csv");
     let mut ratings: Vec<(u16, f32)> = csv
         .lines()
         .skip(1)

@@ -147,11 +147,11 @@ run-app-image *args:
   exec "$img" {{args}}
 
 # Record effect-tracker timelines for every test log as the baseline for `just effects-diff`
-effects-golden defs="core/definitions":
+effects-golden defs="definitions":
   just _effects-timelines golden {{defs}}
 
 # Replay every test log and diff the effect-tracker timelines against `just effects-golden`
-effects-diff defs="core/definitions":
+effects-diff defs="definitions":
   #!/usr/bin/env bash
   set -euo pipefail
   just _effects-timelines current {{defs}}
@@ -168,7 +168,7 @@ _effects-timelines kind defs:
     'n=$(echo "{}" | sed "s|^test-log-files/||; s|/|__|g"); target/release/baras-validate -l "{}" -d "{{defs}}" --effects-timeline "'"$out"'/$n" 2>"'"$out"'/$n.coverage" </dev/null'
   echo "✓ $(ls "$out" | grep -vc coverage) timelines in $out"
 
-# Rebuild core/definitions/encounters/timer_history.json (every shipped version of each boss timer, all tags)
+# Rebuild definitions/encounters/timer_history.json (every shipped version of each boss timer, all tags)
 timer-history:
   cargo run -q -p baras-validate --bin timer_history
 
@@ -225,7 +225,7 @@ sync-defs:
   set -euo pipefail
   DEST="target/debug/definitions/encounters"
   mkdir -p "$DEST"
-  find core/definitions/encounters -name '*.toml' -exec cp -t "$DEST" {} +
+  find definitions/encounters -name '*.toml' -exec cp -t "$DEST" {} +
   echo "✓ Synced $(ls "$DEST"/*.toml | wc -l) encounter definitions"
 
 # Extract every operation's and PvP zone's replay maps (images + world bounds) from the game client into the maps repository checkout (env: BARAS_MAPS_DIR, SWTOR_EXTRACTOR, SWTOR_ASSETS; needs ImageMagick)
@@ -240,16 +240,16 @@ extract-maps:
   command -v magick >/dev/null || { echo "ImageMagick (magick) not found"; exit 1; }
   [[ -f "{{maps_repo}}/extract_maps.py" ]] || { echo "No maps repository checkout at {{maps_repo}} (git clone git@github.com:baras-app/baras-maps.git)"; exit 1; }
   "$PY" "{{maps_repo}}/extract_maps.py" --assets "$ASSETS" --extractor "$EXTRACTOR" \
-    --encounters "{{justfile_directory()}}/core/definitions/encounters/operations" \
-    --areas "{{justfile_directory()}}/core/data/pvp_areas.csv"
+    --encounters "{{justfile_directory()}}/definitions/encounters/operations" \
+    --areas "{{justfile_directory()}}/assets/game-data/pvp_areas.csv"
 
 # Bake the map pages each boss is fought on into the operation definitions, from the logs in test-log-files/operations (env: BARAS_MAPS_DIR)
 bake-boss-maps:
   cargo build -q --release -p baras-validate
   python3 scripts/bake_boss_map_pages.py --validate target/release/baras-validate --index "{{maps_repo}}/pages.v2.toml" \
-    --encounters core/definitions/encounters/operations --logs test-log-files/operations
+    --encounters definitions/encounters/operations --logs test-log-files/operations
 
-# Run the SWTOR ability extractor and copy ability_data.csv, effect_data.csv + npc_radius.csv into core/data (env: SWTOR_EXTRACTOR, SWTOR_ASSETS; args pass to main.py, e.g. --no-npc)
+# Run the SWTOR ability extractor and copy ability_data.csv, effect_data.csv + npc_radius.csv into assets/game-data (env: SWTOR_EXTRACTOR, SWTOR_ASSETS; args pass to main.py, e.g. --no-npc)
 extract-abilities *args:
   #!/usr/bin/env bash
   set -euo pipefail
@@ -261,10 +261,10 @@ extract-abilities *args:
   (cd "$EXTRACTOR" && "$PY" main.py --assets "$ASSETS" {{args}})
   for f in ability_data effect_data npc_radius; do
     [[ -f "$EXTRACTOR/data/extracted/$f.csv" ]] || continue  # npc_radius is skipped by --no-npc
-    cp "$EXTRACTOR/data/extracted/$f.csv" "{{justfile_directory()}}/core/data/$f.csv"
-    echo "✓ core/data/$f.csv updated ($(($(wc -l < "{{justfile_directory()}}/core/data/$f.csv") - 1)) rows)"
+    cp "$EXTRACTOR/data/extracted/$f.csv" "{{justfile_directory()}}/assets/game-data/$f.csv"
+    echo "✓ assets/game-data/$f.csv updated ($(($(wc -l < "{{justfile_directory()}}/assets/game-data/$f.csv") - 1)) rows)"
   done
 
-# Sync bundled definitions with Parsely's metadata snapshot (core/data/parsely_metadata.json): --fetch refreshes it, --slugs / --boss-damage pick what to sync, --write applies
+# Sync bundled definitions with Parsely's metadata snapshot (assets/game-data/parsely_metadata.json): --fetch refreshes it, --slugs / --boss-damage pick what to sync, --write applies
 parsely-sync *args:
   python3 -I scripts/parsely_sync.py {{args}}

@@ -2,7 +2,7 @@
 //!
 //! Sound references in timer/effect configs may take three forms:
 //! - Folder-relative: `"mechanic-sounds/Acid Deluge.mp3"` — looked up under
-//!   `core/definitions/<folder>/<file>` (and, for `sounds/`, also under the
+//!   the bundled sounds root `<folder>/<file>` (and, for `sounds/`, also under the
 //!   user's `~/.config/baras/sounds/`).
 //! - Bare filename (legacy): `"Alert.mp3"` — resolved against the General
 //!   sounds folder (user dir → bundled `sounds/`).
@@ -13,20 +13,20 @@ use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
 
-/// Resolve the bundled `core/definitions/` directory.
+/// Resolve the bundled sounds root, the parent of `sounds/` and `mechanic-sounds/`.
 ///
-/// Prefers the source tree when present: in dev it is always complete, so
+/// Prefers the source tree's `assets/` when present: in dev it is always complete, so
 /// folders not yet listed in `tauri.conf.json` `resources` (and therefore
 /// absent from the copied resource dir) still resolve. In release the source
 /// path does not exist on the user's machine, so fall back to bundled
-/// resources.
-pub fn resolve_bundled_definitions_dir(app: &AppHandle) -> PathBuf {
+/// resources, which keep the sounds under `definitions/`.
+pub fn resolve_bundled_sounds_dir(app: &AppHandle) -> PathBuf {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
         .nth(2)
         .map(|p| p.to_path_buf())
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("core/definitions");
+        .join("assets");
 
     if source.join("sounds").is_dir() {
         return source;
@@ -42,7 +42,7 @@ pub fn resolve_bundled_definitions_dir(app: &AppHandle) -> PathBuf {
 /// Resolve a sound file reference to an absolute on-disk path.
 ///
 /// Returns `Some(path)` only if the file exists.
-pub fn resolve_sound_path(file_ref: &str, user_sounds_dir: &Path, bundled_definitions_dir: &Path) -> Option<PathBuf> {
+pub fn resolve_sound_path(file_ref: &str, user_sounds_dir: &Path, bundled_sounds_dir: &Path) -> Option<PathBuf> {
     if file_ref.is_empty() {
         return None;
     }
@@ -64,6 +64,6 @@ pub fn resolve_sound_path(file_ref: &str, user_sounds_dir: &Path, bundled_defini
         }
     }
 
-    let bundled = bundled_definitions_dir.join(folder).join(name);
+    let bundled = bundled_sounds_dir.join(folder).join(name);
     bundled.exists().then_some(bundled)
 }

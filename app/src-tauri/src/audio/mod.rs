@@ -9,6 +9,6 @@ mod playback;
 mod service;
 
 pub use events::AudioEvent;
-pub use path::{resolve_bundled_definitions_dir, resolve_sound_path};
+pub use path::{resolve_bundled_sounds_dir, resolve_sound_path};
 pub use playback::play_file;
 pub use service::{AudioSender, AudioService, create_audio_channel};

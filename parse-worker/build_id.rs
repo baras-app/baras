@@ -7,7 +7,7 @@ const DEV_BUILD_INPUTS: &[&str] = &[
     "Cargo.lock",
     "core/Cargo.toml",
     "core/build.rs",
-    "core/data",
+    "assets/game-data",
     "core/src",
     "types/Cargo.toml",
     "types/src",
