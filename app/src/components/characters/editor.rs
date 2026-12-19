@@ -160,7 +160,11 @@ pub fn CharacterEditor(
     // record keeps `classes` empty, so it goes on following the logs
     let mut styles_picked = use_signal(|| !target.record.classes.is_empty());
     let logged: Vec<String> = target.classes.iter().take(MAX_CLASSES).cloned().collect();
-    let shown = if styles_picked() { rec.read().classes.clone() } else { logged.clone() };
+    let shown = if styles_picked() {
+        rec.read().classes.clone()
+    } else {
+        logged.clone()
+    };
     let mut styles: Vec<String> = rec.read().classes.iter().filter(|c| !c.is_empty()).cloned().collect();
     if styles.is_empty() {
         styles = target.classes.clone();
