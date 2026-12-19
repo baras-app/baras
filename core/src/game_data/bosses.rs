@@ -149,11 +149,7 @@ impl Difficulty {
 #[derive(Debug, Clone)]
 pub struct BossInfo {
     pub content_type: ContentType,
-    pub operation: &'static str,
     pub boss: &'static str,
-    pub difficulty: Option<Difficulty>,
-    /// True if this entity's death marks the encounter as complete
-    pub is_kill_target: bool,
 }
 
 /// Boss info for an open-world boss or the training dummy
