@@ -1,86 +1,22 @@
-//! Boss and Encounter identification data
+//! Boss identification for content without encounter definitions
 //!
-//! Provides lookup from entity IDs to boss/encounter information.
-//! Data sourced from Orbs SWTOR Combat Parser.
-//!
-//! **Deprecated as a reference: a fallback only.** The encounter definitions
-//! (TOML DSL, `is_boss` entities and their ids) are the source of truth for
-//! which NPCs are bosses and what a fight is called. This table is kept so
-//! that something still works if the definitions fail to load, and it is not
-//! maintained: it misses ids (each Dread Master has its own id in the Dread
-//! Council). New code reads the definitions; existing callers move to them
-//! over time. Not `#[deprecated]` so the build stays warning-free.
+//! The encounter definitions (TOML DSL, `is_boss` entities and their ids) are
+//! the source of truth for every operation, flashpoint, uprising and lair. This
+//! table only covers what has no definitions: open-world bosses and the
+//! training dummy. Data sourced from Orbs SWTOR Combat Parser.
 
 use hashbrown::HashMap;
 use std::sync::LazyLock;
 
-use super::flashpoint_bosses::FLASHPOINT_BOSS_DATA;
-use super::lair_bosses::LAIR_BOSS_DATA;
-use super::raid_bosses::RAID_BOSS_DATA;
 use super::world_bosses::WORLD_BOSS_DATA;
 
-/// Lazy-initialized lookup table combining all boss data
-static BOSS_LOOKUP: LazyLock<HashMap<i64, BossInfo>> = LazyLock::new(|| {
-    let total = RAID_BOSS_DATA.len() + LAIR_BOSS_DATA.len() + FLASHPOINT_BOSS_DATA.len() + WORLD_BOSS_DATA.len();
-    let mut map = HashMap::with_capacity(total);
-    for (id, info) in RAID_BOSS_DATA.iter() {
-        map.insert(*id, info.clone());
-    }
-    for (id, info) in LAIR_BOSS_DATA.iter() {
-        map.insert(*id, info.clone());
-    }
-    for (id, info) in FLASHPOINT_BOSS_DATA.iter() {
-        map.insert(*id, info.clone());
-    }
-    for (id, info) in WORLD_BOSS_DATA.iter() {
-        map.insert(*id, info.clone());
-    }
-    map
-});
-
-/// Lazy-initialized lookup of area/operation names → content type
-static AREA_CONTENT_LOOKUP: LazyLock<HashMap<&'static str, ContentType>> = LazyLock::new(|| {
-    let mut map = HashMap::new();
-    for (_, info) in RAID_BOSS_DATA.iter() {
-        // Skip training dummy - "Parsing" isn't a real area
-        if info.content_type != ContentType::TrainingDummy {
-            map.insert(info.operation, info.content_type);
-        }
-    }
-    for (_, info) in LAIR_BOSS_DATA.iter() {
-        map.insert(info.operation, info.content_type);
-    }
-    for (_, info) in FLASHPOINT_BOSS_DATA.iter() {
-        map.insert(info.operation, info.content_type);
-    }
-    for (_, info) in WORLD_BOSS_DATA.iter() {
-        // Skip training dummy - "Parsing" isn't a real area
-        if info.content_type != ContentType::TrainingDummy {
-            map.insert(info.operation, info.content_type);
-        }
-    }
-    map
-});
+static BOSS_LOOKUP: LazyLock<HashMap<i64, BossInfo>> =
+    LazyLock::new(|| WORLD_BOSS_DATA.iter().map(|(id, info)| (*id, info.clone())).collect());
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ContentType {
-    Operation,
-    Flashpoint,
-    LairBoss,
     TrainingDummy,
     OpenWorld,
-}
-
-impl From<crate::dsl::AreaType> for ContentType {
-    fn from(area_type: crate::dsl::AreaType) -> Self {
-        match area_type {
-            crate::dsl::AreaType::Operation => ContentType::Operation,
-            crate::dsl::AreaType::Flashpoint | crate::dsl::AreaType::Uprising => ContentType::Flashpoint,
-            crate::dsl::AreaType::LairBoss => ContentType::LairBoss,
-            crate::dsl::AreaType::TrainingDummy => ContentType::TrainingDummy,
-            crate::dsl::AreaType::OpenWorld => ContentType::OpenWorld,
-        }
-    }
 }
 
 /// Game difficulty IDs (language-independent)
@@ -217,8 +153,7 @@ pub struct BossInfo {
     pub is_kill_target: bool,
 }
 
-/// Lookup boss info by entity ID. Fallback only, see the module docs:
-/// use the encounter definitions first.
+/// Boss info for an open-world boss or the training dummy
 pub fn lookup_boss(entity_id: i64) -> Option<&'static BossInfo> {
     BOSS_LOOKUP.get(&entity_id)
 }
@@ -240,21 +175,6 @@ fn boss_by_precedence(defined: Option<bool>, definitions_loaded: bool, hardcoded
     } else {
         hardcoded
     }
-}
-
-/// Get all boss IDs for a specific operation and boss name
-pub fn get_boss_ids(operation: &str, boss: &str) -> Vec<i64> {
-    BOSS_LOOKUP
-        .iter()
-        .filter(|(_, info)| info.operation == operation && info.boss == boss)
-        .map(|(id, _)| *id)
-        .collect()
-}
-
-/// Lookup content type by area/operation name
-/// Returns Some(ContentType) if the area is a known operation/flashpoint/lair
-pub fn lookup_area_content_type(area_name: &str) -> Option<ContentType> {
-    AREA_CONTENT_LOOKUP.get(area_name).copied()
 }
 
 #[cfg(test)]
