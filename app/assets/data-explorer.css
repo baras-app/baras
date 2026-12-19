@@ -903,6 +903,12 @@
   color: var(--text-primary);
 }
 
+.npc-boss-icon {
+  color: var(--text-gold);
+  font-size: 0.6875rem;
+  margin-right: var(--space-xs);
+}
+
 .npc-seen-time {
   color: var(--text-tertiary);
   font-size: 0.75rem;

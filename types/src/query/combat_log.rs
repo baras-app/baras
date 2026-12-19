@@ -13,6 +13,9 @@ pub struct NpcHealthRow {
     pub max_hp: i64,
     pub final_hp: i64,
     pub final_hp_pct: f32,
+    /// A boss of the fight's definition, as classified at parse time
+    #[serde(default)]
+    pub is_boss: bool,
 }
 
 /// A single row in the combat log viewer.

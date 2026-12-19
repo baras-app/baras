@@ -470,7 +470,7 @@ impl EncounterQuery<'_> {
     }
 
     /// Query final health state of all NPC instances in the encounter.
-    /// Partitions by target_id (unique instance), sorted by max_hp DESC, limited to 36.
+    /// Partitions by target_id (unique instance), bosses first, then by max_hp DESC.
     /// Only rows with a combat time are considered (matches the combat log view).
     /// TargetSet/TargetCleared/RemoveEffect rows are ignored: they can't change HP,
     /// and a boss reset emits them at full HP right as the encounter ends.
@@ -491,7 +491,7 @@ impl EncounterQuery<'_> {
             .sql(&format!(
                 r#"
             WITH first_hp AS (
-                SELECT target_id, target_name, target_max_hp,
+                SELECT target_id, target_name, target_max_hp, target_is_boss,
                        ROW_NUMBER() OVER (PARTITION BY target_id ORDER BY line_number ASC) as rn
                 FROM events
                 WHERE target_entity_type = 'Npc' AND target_max_hp > 0
@@ -524,13 +524,14 @@ impl EncounterQuery<'_> {
                    CAST(COALESCE(fs.first_seen_secs, 0) AS FLOAT) as first_seen_secs,
                    CAST(d.death_time_secs AS FLOAT) as death_time_secs,
                    CAST(lh.target_hp AS BIGINT) as final_hp,
-                   CAST(fh.target_max_hp AS BIGINT) as max_hp
+                   CAST(fh.target_max_hp AS BIGINT) as max_hp,
+                   fh.target_is_boss
             FROM first_hp fh
             JOIN last_hp lh ON fh.target_id = lh.target_id AND lh.rn = 1
             LEFT JOIN first_seen fs ON fh.target_id = fs.target_id
             LEFT JOIN deaths d ON fh.target_id = d.target_id
             WHERE fh.rn = 1
-            ORDER BY fh.target_max_hp DESC, fh.target_name ASC
+            ORDER BY fh.target_is_boss DESC, fh.target_max_hp DESC, fh.target_name ASC
             "#,
                 targetset = effect_id::TARGETSET,
                 targetcleared = effect_id::TARGETCLEARED,
@@ -564,6 +565,7 @@ impl EncounterQuery<'_> {
             let death_times = col_opt_f32(batch, 2)?;
             let hps = col_i64(batch, 3)?;
             let max_hps = col_i64(batch, 4)?;
+            let bosses = col_bool(batch, 5)?;
 
             for i in 0..batch.num_rows() {
                 let max_hp = max_hps[i];
@@ -581,6 +583,7 @@ impl EncounterQuery<'_> {
                     max_hp,
                     final_hp,
                     final_hp_pct: pct,
+                    is_boss: bosses[i],
                 });
             }
         }
