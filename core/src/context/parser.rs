@@ -655,6 +655,14 @@ impl ParsingSession {
         }
     }
 
+    pub fn set_effects_opened_at(&self, last_line: NaiveDateTime, age: chrono::Duration) {
+        if let Some(tracker) = &self.effect_tracker
+            && let Ok(mut tracker) = tracker.lock()
+        {
+            tracker.set_opened_at(last_line, age);
+        }
+    }
+
     /// Update timer definitions (e.g., after config reload). No-op in Historical mode.
     pub fn set_timer_definitions(&self, definitions: Vec<TimerDefinition>) {
         if let Some(timer_mgr) = &self.timer_manager

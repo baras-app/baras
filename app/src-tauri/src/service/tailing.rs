@@ -577,6 +577,18 @@ impl CombatService {
                 .unwrap_or(chrono::NaiveDateTime::MIN)
         };
 
+        // The file's last line is as old as the file's last write: without this
+        // the lines replayed below would count as happening now, and effects
+        // from a session that ended hours ago would show as active.
+        if stale_alert_cutoff != chrono::NaiveDateTime::MIN
+            && let Ok(age) = std::fs::metadata(&path)
+                .and_then(|m| m.modified())
+                .map(|t| t.elapsed().unwrap_or_default())
+            && let Ok(age) = chrono::Duration::from_std(age)
+        {
+            session.read().await.set_effects_opened_at(stale_alert_cutoff, age);
+        }
+
         // Spawn the tail task to watch for new lines
         // The tail loop is "immortal" - it only exits via task abort or initialization failure
         let path_for_logging = path.clone();
