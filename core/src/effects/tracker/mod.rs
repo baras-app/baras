@@ -45,6 +45,9 @@ use pending::{AoeRefreshCollecting, PendingAoeRefresh, PendingDotRefresh};
 /// An authoritative `EffectRemoved` signal always removes immediately, bypassing this.
 const TIMER_EXPIRY_GRACE_MS: i64 = 8000;
 
+/// A log untouched for this long when opened is a session that is over
+const SESSION_TIMEOUT: chrono::Duration = chrono::Duration::minutes(20);
+
 /// Info about a newly registered target (for raid frame registration)
 #[derive(Debug, Clone)]
 pub struct NewTargetInfo {
@@ -66,6 +69,14 @@ pub struct EffectTracker {
 
     /// Game time, interpolated between log lines
     clock: GameClock,
+
+    /// Game time when a log already on disk was opened; effects that ended
+    /// by then are dropped without an end alert
+    opened_at: Option<NaiveDateTime>,
+
+    /// Last line of a log opened after its session timed out; effects with no
+    /// duration last seen by then are dropped with it
+    session_ended_at: Option<NaiveDateTime>,
 
     /// Local player ID (set from session cache during signal dispatch)
     local_player_id: Option<i64>,
@@ -141,6 +152,8 @@ impl EffectTracker {
             definitions,
             active_effects: HashMap::new(),
             clock: GameClock::default(),
+            opened_at: None,
+            session_ended_at: None,
             local_player_id: None,
             local_player_discipline: None,
             player_disciplines: HashMap::new(),
@@ -173,6 +186,14 @@ impl EffectTracker {
     /// Set the duration bias adjustment (ms, may be negative) for duration calculations
     pub fn set_latency(&mut self, latency_ms: i16) {
         self.latency_ms = latency_ms;
+    }
+    /// A log opened from disk: the game time now is its last line plus the time
+    /// since it was written (`age`). Lines read from before it are in the past.
+    pub fn set_opened_at(&mut self, last_line: NaiveDateTime, age: chrono::Duration) {
+        let now = last_line + age;
+        self.clock.advance(now);
+        self.opened_at = Some(now);
+        self.session_ended_at = (age > SESSION_TIMEOUT).then_some(last_line);
     }
     /// Baseline alacrity plus any temporary alacrity buffs active at `at` (log time), in percent.
     fn total_alacrity(&self, at: NaiveDateTime) -> f32 {

@@ -20,7 +20,16 @@ impl EffectTracker {
             return;
         };
 
+        let (opened_at, session_ended_at) = (self.opened_at, self.session_ended_at);
         for (key, effect) in self.active_effects.iter_mut() {
+            let stale = match effect.expires_at {
+                Some(at) => Some(at) <= opened_at,
+                None => Some(effect.last_refreshed_at) <= session_ended_at,
+            };
+            if stale {
+                effect.discard();
+                continue;
+            }
             // Handle duration-expired effects.
             // Timer expiry is a heuristic — the in-game effect may outlast our estimate.
             // Instead of immediately removing, mark as timer_expired so the effect stays
