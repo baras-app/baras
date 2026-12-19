@@ -18,7 +18,6 @@ use baras_core::query::{
     GroupMetric, GroupTimeSeries, HpPoint, NpcHealthRow, PlayerDeath, QueryContextGuard, RaidDebuffReport,
     RaidOverviewRow, RecapPull, ReplayData, SortDirection, ThreatReport, TimeRange, TimeSeriesPoint,
 };
-use baras_types::ReplayEntityKind;
 use baras_types::history::{
     ArchiveMoveReport, CleanupPlan, CleanupReport, ContentTag, HistoryStatus, LibraryRow, LogStatus, OpenOutcome,
     ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
@@ -1369,18 +1368,6 @@ impl ServiceHandle {
                 .find(|s| s.encounter_id == idx as u64)
         {
             apply_replay_icons(&mut data, summary);
-            // The definition's bosses too: the built-in list misses NPCs that only
-            // a joint fight uses (each Dread Master has its own id in the Council)
-            if let Some(name) = &summary.boss_name
-                && let Some(boss) = session
-                    .load_area_definitions(summary.area_id)
-                    .and_then(|defs| defs.into_iter().find(|b| &b.name == name))
-            {
-                let ids: Vec<i64> = boss.boss_npc_ids().collect();
-                for entity in data.entities.iter_mut().filter(|e| e.kind == ReplayEntityKind::Npc) {
-                    entity.is_boss |= ids.contains(&entity.class_id);
-                }
-            }
         }
         Ok(data)
     }
