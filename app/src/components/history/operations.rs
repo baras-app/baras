@@ -162,13 +162,13 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
     let known_tags = tags.to_vec();
     // The clears summary fills the main pane while no area or run is open
     let summary_open = current_area.is_none() && (open_area.is_none() || area_runs.is_empty());
-    // Operations / Flashpoints, each split by operation
+    // Operations / Flashpoints / Uprisings, each split by operation
     let groups: Vec<(usize, Vec<(&str, Vec<&RunSummary>)>)> = (0..super::CONTENT_GROUPS.len())
         .map(|g| {
             let in_group: Vec<&RunSummary> = visible
                 .iter()
                 .copied()
-                .filter(|r| super::content_group(!r.is_flashpoint, r.is_flashpoint) == g)
+                .filter(|r| super::content_group(!r.is_flashpoint, r.is_flashpoint, r.is_uprising) == g)
                 .collect();
             (g, group_by_operation(&in_group))
         })

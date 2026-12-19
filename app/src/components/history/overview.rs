@@ -144,7 +144,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
             search.is_empty() || n.boss.to_lowercase().contains(&search) || n.operation.to_lowercase().contains(&search)
         })
         .collect();
-    // Operations / Flashpoints / Other, each an operation → boss tree
+    // Operations / Flashpoints / Uprisings / Other, each an operation → boss tree
     let groups: Vec<(usize, Vec<(&str, Vec<&BossNode>)>)> = (0..super::CONTENT_GROUPS.len())
         .map(|g| {
             (
@@ -152,7 +152,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                 group_by_operation(
                     hits.iter()
                         .copied()
-                        .filter(|n| super::content_group(n.is_operation, n.is_flashpoint) == g),
+                        .filter(|n| super::content_group(n.is_operation, n.is_flashpoint, n.is_uprising) == g),
                 ),
             )
         })

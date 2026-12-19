@@ -137,6 +137,9 @@ pub struct BossNode {
     /// World boss in a lair area (an operation by content kind)
     #[serde(default)]
     pub is_lair: bool,
+    /// Uprising area (a flashpoint by content kind)
+    #[serde(default)]
+    pub is_uprising: bool,
     /// Release order among operations and lairs; `None` for anything else
     #[serde(default)]
     pub release: Option<u16>,

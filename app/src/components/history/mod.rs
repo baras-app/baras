@@ -351,24 +351,27 @@ fn SidebarHeader(state: Signal<UiSessionState>, icon: &'static str, title: &'sta
 }
 
 /// Sidebar top level, in display order
-pub(super) const CONTENT_GROUPS: [(&str, &str); 3] = [
+pub(super) const CONTENT_GROUPS: [(&str, &str); 4] = [
     ("Operations", "fa-solid fa-dungeon"),
     ("Flashpoints", "fa-solid fa-route"),
+    ("Uprisings", "fa-solid fa-hand-fist"),
     ("Other", "fa-solid fa-ellipsis"),
 ];
 
 /// Index into `CONTENT_GROUPS`
-pub(super) fn content_group(is_operation: bool, is_flashpoint: bool) -> usize {
+pub(super) fn content_group(is_operation: bool, is_flashpoint: bool, is_uprising: bool) -> usize {
     if is_operation {
         0
+    } else if is_uprising {
+        2
     } else if is_flashpoint {
         1
     } else {
-        2
+        3
     }
 }
 
-/// Top-level sidebar header (Operations / Flashpoints / Other); open by default
+/// Top-level sidebar header (Operations / Flashpoints / Uprisings / Other); open by default
 #[component]
 fn ContentGroupHeader(group: usize, count: usize, closed: Signal<std::collections::HashSet<usize>>) -> Element {
     let (title, icon) = CONTENT_GROUPS[group];
