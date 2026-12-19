@@ -331,6 +331,7 @@ impl PullIndex {
                             is_operation,
                             is_flashpoint,
                             is_lair: area.is_some_and(|a| a.area_type == AreaType::LairBoss),
+                            is_uprising: area.is_some_and(|a| a.area_type == AreaType::Uprising),
                             release: crate::game_data::release_rank(area_id).map(|i| i as u16),
                             operation_name: area.map(|a| a.name.clone()),
                             tier_pulls,
