@@ -21,9 +21,9 @@ use windows::Win32::Devices::Display::{
 };
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC,
-    EnumDisplayMonitors, GetCurrentObject, GetDC, GetMonitorInfoW, HBITMAP, HDC, HMONITOR, MONITORINFOEXW, OBJ_BITMAP,
-    ReleaseDC, SelectObject, SetDIBits,
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject,
+    EnumDisplayMonitors, GetDC, GetMonitorInfoW, HBITMAP, HDC, HMONITOR, MONITORINFOEXW, ReleaseDC, SelectObject,
+    SetDIBits,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
@@ -282,6 +282,8 @@ pub fn get_all_monitors() -> Vec<MonitorInfo> {
 pub struct WindowsOverlay {
     hwnd: HWND,
     hdc_mem: HDC,
+    /// Owned by us: `DeleteDC` does not free the bitmap selected into it
+    hbitmap: HBITMAP,
     width: u32,
     height: u32,
     x: i32,
@@ -363,9 +365,7 @@ impl WindowsOverlay {
         unsafe {
             let hdc_screen = GetDC(None);
 
-            if !self.hdc_mem.is_invalid() {
-                let _ = DeleteDC(self.hdc_mem);
-            }
+            self.release_dib_section();
 
             self.hdc_mem = CreateCompatibleDC(Some(hdc_screen));
             if self.hdc_mem.is_invalid() {
@@ -387,11 +387,12 @@ impl WindowsOverlay {
             };
 
             let mut bits: *mut std::ffi::c_void = ptr::null_mut();
-            let hbitmap = CreateDIBSection(Some(hdc_screen), &bmi, DIB_RGB_COLORS, &mut bits, None, 0)
-                .map_err(|e| PlatformError::BufferError(format!("CreateDIBSection failed: {}", e)))?;
-
-            SelectObject(self.hdc_mem, hbitmap.into());
+            let created = CreateDIBSection(Some(hdc_screen), &bmi, DIB_RGB_COLORS, &mut bits, None, 0);
             ReleaseDC(None, hdc_screen);
+            self.hbitmap =
+                created.map_err(|e| PlatformError::BufferError(format!("CreateDIBSection failed: {}", e)))?;
+
+            SelectObject(self.hdc_mem, self.hbitmap.into());
 
             // Resize pixel buffers
             let size = (self.width * self.height * 4) as usize;
@@ -400,6 +401,21 @@ impl WindowsOverlay {
             self.content_dirty = true;
         }
         Ok(())
+    }
+
+    /// Frees the memory DC, then its bitmap (a bitmap still selected into a DC
+    /// cannot be deleted).
+    fn release_dib_section(&mut self) {
+        unsafe {
+            if !self.hdc_mem.is_invalid() {
+                let _ = DeleteDC(self.hdc_mem);
+                self.hdc_mem = HDC::default();
+            }
+            if !self.hbitmap.is_invalid() {
+                let _ = DeleteObject(self.hbitmap.into());
+                self.hbitmap = HBITMAP::default();
+            }
+        }
     }
 
     fn update_layered_window(&mut self) {
@@ -427,12 +443,9 @@ impl WindowsOverlay {
 
             super::copy_rgba_as_bgra(&self.pixel_data, &mut self.bgra_buffer);
 
-            // Get the bitmap handle from the DC
-            let hgdiobj = GetCurrentObject(self.hdc_mem, OBJ_BITMAP);
-            let hbitmap = HBITMAP(hgdiobj.0);
             SetDIBits(
                 Some(self.hdc_mem),
-                hbitmap,
+                self.hbitmap,
                 0,
                 self.height,
                 self.bgra_buffer.as_ptr() as *const _,
@@ -628,6 +641,7 @@ impl OverlayPlatform for WindowsOverlay {
         let mut overlay = Self {
             hwnd,
             hdc_mem: HDC::default(),
+            hbitmap: HBITMAP::default(),
             width: config.width,
             height: config.height,
             x: abs_x,
@@ -993,11 +1007,8 @@ impl OverlayPlatform for WindowsOverlay {
 impl Drop for WindowsOverlay {
     fn drop(&mut self) {
         overlay_log!("HWND={:?}: Drop called - cleaning up overlay", self.hwnd);
+        self.release_dib_section();
         unsafe {
-            if !self.hdc_mem.is_invalid() {
-                overlay_log!("  Deleting memory DC");
-                let _ = DeleteDC(self.hdc_mem);
-            }
             if !self.hwnd.is_invalid() {
                 overlay_log!("  Destroying window");
                 let _ = DestroyWindow(self.hwnd);
