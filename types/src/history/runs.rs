@@ -71,10 +71,14 @@ pub struct InstanceVisit {
     /// the log's last combat end. Empty in history written before it existed.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub left: String,
-    /// Class ids of NPCs killed outside boss encounters. Trash does not
-    /// respawn, so the same class dying in a later visit means a reset.
+    /// Class ids of NPCs killed outside boss encounters. The same class
+    /// dying again in a later visit can mean a reset (see `InstanceLineage`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub trash: Vec<i64>,
+    /// Class ids of the NPCs of killed bosses. A killed boss never comes
+    /// back, so one dying again in a later visit means a reset.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bosses: Vec<i64>,
 }
 
 impl InstanceVisit {

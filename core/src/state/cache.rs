@@ -3,6 +3,7 @@ use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
 use crate::dsl::{LoadedBoss, OperationTimerStart, TrashCombatEnd};
+use crate::encounter::lifecycle::determine_success;
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
 use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry};
@@ -147,23 +148,26 @@ impl SessionCache {
             return;
         }
 
-        // Trash kills identify the instance: they never respawn without a reset
+        // Kills identify the instance: trash and a killed boss never come
+        // back without a reset (a wiped boss does; adds are shared between fights)
         let visit_idx = self
             .visits
             .iter()
             .rposition(|v| Some(v.area_id) == encounter.ident.area_id);
-        if encounter.active_boss_idx().is_none()
+        let is_boss = encounter.active_boss_idx().is_some();
+        if (!is_boss || determine_success(encounter))
             && let Some(idx) = visit_idx
         {
             let visit = &mut self.visits[idx];
+            let killed = if is_boss { &mut visit.bosses } else { &mut visit.trash };
             for npc in encounter
                 .roster
                 .npcs
                 .values()
-                .filter(|n| n.is_dead && n.entity_type == EntityType::Npc)
+                .filter(|n| n.is_dead && n.entity_type == EntityType::Npc && n.is_boss == is_boss)
             {
-                if !visit.trash.contains(&npc.class_id) {
-                    visit.trash.push(npc.class_id);
+                if !killed.contains(&npc.class_id) {
+                    killed.push(npc.class_id);
                 }
             }
         }
@@ -189,7 +193,7 @@ impl SessionCache {
                 && summary.boss_name.is_some()
                 && let Some(live) = &mut self.lineage
             {
-                live.facts.has_kill = true;
+                live.facts.record_kill(self.current_area.area_id);
             }
             self.encounter_history.add(summary);
         }
@@ -209,6 +213,17 @@ impl SessionCache {
             Some(live) if visits[live.judged].area_id == visit.area_id => {
                 if live.judged != idx {
                     let evidence = visit.prefix != 0 && live.facts.prefix != 0;
+                    // Only newer NPCs on the same process and nothing dead yet:
+                    // a reset would show as something dying again, so wait for it
+                    if evidence
+                        && visits[live.judged].difficulty_id == visit.difficulty_id
+                        && visit.prefix == live.facts.prefix
+                        && visit.min_ctr > live.facts.max_ctr
+                        && visit.trash.is_empty()
+                        && visit.bosses.is_empty()
+                    {
+                        return;
+                    }
                     if evidence
                         && (visits[live.judged].difficulty_id != visit.difficulty_id
                             || !live.facts.continues(visit, true))
@@ -306,9 +321,12 @@ impl SessionCache {
                 live.judged = idx;
             }
         }
-        live.facts.has_kill = summaries
+        if summaries
             .iter()
-            .any(|s| s.instance_entered.as_ref() == Some(entered) && s.success && s.boss_name.is_some());
+            .any(|s| s.instance_entered.as_ref() == Some(entered) && s.success && s.boss_name.is_some())
+        {
+            live.facts.record_kill(area_id);
+        }
         self.lineage = Some(live);
     }
 
