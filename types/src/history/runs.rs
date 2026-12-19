@@ -192,6 +192,9 @@ pub struct RunSummary {
     pub area_id: i64,
     #[serde(default)]
     pub is_flashpoint: bool,
+    /// Uprising area (a flashpoint by content kind)
+    #[serde(default)]
+    pub is_uprising: bool,
     /// Difficulty as logged, e.g. "8 Player Master"
     pub difficulty: String,
     /// "Story" | "Veteran" | "Master" | ""
