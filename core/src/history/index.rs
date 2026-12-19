@@ -18,6 +18,7 @@ use baras_types::history::{
 };
 
 use super::catalog::AreaCatalog;
+use crate::dsl::AreaType;
 use super::dummy::dummy_rows;
 use super::identity::{Logged, Rename, resolve};
 use super::meta::LibraryMeta;
@@ -319,6 +320,7 @@ impl PullIndex {
             .into_iter()
             .map(
                 |((operation, boss), (pulls, kills, area_id, is_operation, is_flashpoint, tier_pulls))| {
+                    let area = catalog.area(area_id);
                     (
                         order(area_id, boss),
                         BossNode {
@@ -328,9 +330,9 @@ impl PullIndex {
                             kills,
                             is_operation,
                             is_flashpoint,
-                            is_lair: crate::game_data::is_world_boss(area_id),
+                            is_lair: area.is_some_and(|a| a.area_type == AreaType::LairBoss),
                             release: crate::game_data::release_rank(area_id).map(|i| i as u16),
-                            operation_name: crate::game_data::get_operation_name(area_id).map(str::to_string),
+                            operation_name: area.map(|a| a.name.clone()),
                             tier_pulls,
                         },
                     )
