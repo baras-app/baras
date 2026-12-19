@@ -99,41 +99,43 @@ pub fn ChallengesTab(
                     let challenges_for_create = challenges.clone();
                     let challenges_for_paste = challenges.clone();
                     rsx! {
-                        PasteItemButton {
-                            kind: "challenge",
-                            boss: bwp.clone(),
-                            on_status,
-                            on_pasted: move |item| if let EncounterItem::Challenge(pasted) = item {
-                                let pasted_key = pasted.id.clone();
-                                let mut current = challenges_for_paste.clone();
-                                current.push(pasted);
-                                on_change.call(current);
-                                expanded_challenge.set(Some(pasted_key));
-                            },
-                        }
-                        InlineNameCreator {
-                            button_label: "+ New Challenge",
-                            placeholder: "Challenge name...",
-                            on_create: move |name: String| {
-                                let challenges_clone = challenges_for_create.clone();
-                                let boss_id = bwp.boss.id.clone();
-                                let file_path = bwp.file_path.clone();
-                                let challenge = default_challenge(name);
-                                let item = EncounterItem::Challenge(challenge);
-                                spawn(async move {
-                                    match api::create_encounter_item(&boss_id, &file_path, &item).await {
-                                        Ok(EncounterItem::Challenge(created)) => {
-                                            let created_id = created.id.clone();
-                                            let mut current = challenges_clone;
-                                            current.push(created);
-                                            on_change.call(current);
-                                            expanded_challenge.set(Some(created_id));
-                                            on_status.call(("Created".to_string(), false));
+                        div { class: "flex items-center gap-sm",
+                            PasteItemButton {
+                                kind: "challenge",
+                                boss: bwp.clone(),
+                                on_status,
+                                on_pasted: move |item| if let EncounterItem::Challenge(pasted) = item {
+                                    let pasted_key = pasted.id.clone();
+                                    let mut current = challenges_for_paste.clone();
+                                    current.push(pasted);
+                                    on_change.call(current);
+                                    expanded_challenge.set(Some(pasted_key));
+                                },
+                            }
+                            InlineNameCreator {
+                                button_label: "+ New Challenge",
+                                placeholder: "Challenge name...",
+                                on_create: move |name: String| {
+                                    let challenges_clone = challenges_for_create.clone();
+                                    let boss_id = bwp.boss.id.clone();
+                                    let file_path = bwp.file_path.clone();
+                                    let challenge = default_challenge(name);
+                                    let item = EncounterItem::Challenge(challenge);
+                                    spawn(async move {
+                                        match api::create_encounter_item(&boss_id, &file_path, &item).await {
+                                            Ok(EncounterItem::Challenge(created)) => {
+                                                let created_id = created.id.clone();
+                                                let mut current = challenges_clone;
+                                                current.push(created);
+                                                on_change.call(current);
+                                                expanded_challenge.set(Some(created_id));
+                                                on_status.call(("Created".to_string(), false));
+                                            }
+                                            Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
+                                            Err(e) => on_status.call((e, true)),
                                         }
-                                        Ok(_) => on_status.call(("Unexpected response type".to_string(), true)),
-                                        Err(e) => on_status.call((e, true)),
-                                    }
-                                });
+                                    });
+                                }
                             }
                         }
                     }
