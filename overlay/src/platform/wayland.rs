@@ -633,10 +633,11 @@ impl WaylandState {
         }
     }
 
-    fn create_shm_buffer(&mut self, qh: &QueueHandle<WaylandState>) {
-        let shm = match &self.shm {
-            Some(s) => s,
-            None => return,
+    /// An error leaves no buffer, so the overlay shows nothing instead of
+    /// aborting the app (release builds abort on panic)
+    fn create_shm_buffer(&mut self, qh: &QueueHandle<WaylandState>) -> Result<(), PlatformError> {
+        let Some(shm) = &self.shm else {
+            return Ok(());
         };
 
         // Clean up old buffer first
@@ -653,9 +654,11 @@ impl WaylandState {
         let size = (stride * self.height) as usize;
 
         // Create anonymous shared memory
-        let fd = memfd_create(c"baras-overlay-buffer", MemfdFlags::CLOEXEC).expect("Failed to create memfd");
+        let fd = memfd_create(c"baras-overlay-buffer", MemfdFlags::CLOEXEC)
+            .map_err(|e| PlatformError::BufferError(format!("memfd_create failed: {e}")))?;
 
-        rustix::fs::ftruncate(&fd, size as u64).expect("Failed to set memfd size");
+        rustix::fs::ftruncate(&fd, size as u64)
+            .map_err(|e| PlatformError::BufferError(format!("ftruncate failed: {e}")))?;
 
         // Memory map it
         let ptr = unsafe {
@@ -667,7 +670,7 @@ impl WaylandState {
                 fd.as_fd(),
                 0,
             )
-            .expect("Failed to mmap")
+            .map_err(|e| PlatformError::BufferError(format!("mmap failed: {e}")))?
         };
 
         self.shm_data = Some(ShmBuffer {
@@ -688,6 +691,7 @@ impl WaylandState {
         ));
         // The buffer keeps the memory alive; an undestroyed pool leaks it in the compositor on every resize
         pool.destroy();
+        Ok(())
     }
 
     fn copy_pixels_to_shm(&mut self) {
@@ -707,6 +711,38 @@ impl WaylandState {
             surface.attach(Some(buffer), 0, 0);
             surface.damage_buffer(0, 0, self.width as i32, self.height as i32);
             surface.commit();
+        }
+    }
+}
+
+// Hiding all overlays drops every one of them, so whatever is not released here
+// leaks once per overlay on every show/hide toggle
+impl Drop for WaylandOverlay {
+    fn drop(&mut self) {
+        let state = &mut self.state;
+        if let Some(layer) = state.layer_surface.take() {
+            layer.destroy();
+        }
+        if let Some(surface) = state.surface.take() {
+            surface.destroy();
+        }
+        if let Some(buffer) = state.buffer.take() {
+            buffer.destroy();
+        }
+        if let Some(rel_pointer) = state.relative_pointer.take() {
+            rel_pointer.destroy();
+        }
+        if let Some(device) = state.cursor_shape_device.take() {
+            device.destroy();
+        }
+        if let Some(pointer) = state.pointer.take() {
+            pointer.release();
+        }
+        let _ = self.connection.flush();
+        if let Some(shm) = state.shm_data.take() {
+            unsafe {
+                rustix::mm::munmap(shm.ptr as *mut _, shm.size).ok();
+            }
         }
     }
 }
@@ -828,7 +864,9 @@ impl WaylandOverlay {
         self.state.configured = false;
 
         // Recreate the buffer for the new surface
-        self.state.create_shm_buffer(&self.qh);
+        if let Err(error) = self.state.create_shm_buffer(&self.qh) {
+            tracing::error!(%error, "Rebind could not create a buffer");
+        }
 
         // Dispatch to get the configure event
         let _ = self.event_queue.roundtrip(&mut self.state);
@@ -1024,6 +1062,7 @@ impl OverlayPlatform for WaylandOverlay {
         if config.click_through {
             let region = compositor.create_region(&qh, ());
             surface.set_input_region(Some(&region));
+            region.destroy();
         }
 
         // Configure layer surface with output-relative coordinates
@@ -1056,7 +1095,7 @@ impl OverlayPlatform for WaylandOverlay {
         state.layer_surface = Some(layer_surface);
 
         // Create shared memory buffer
-        state.create_shm_buffer(&qh);
+        state.create_shm_buffer(&qh)?;
 
         let mut overlay = Self {
             config,
@@ -1067,12 +1106,19 @@ impl OverlayPlatform for WaylandOverlay {
         };
 
         // Wait for the initial configure event before returning
-        // This is required by the layer-shell protocol
+        // This is required by the layer-shell protocol. The compositor may close
+        // the surface instead (its output went away): waiting on would hang this
+        // thread, and with it the manager joining it on hide
         while !overlay.state.configured {
             overlay
                 .event_queue
                 .blocking_dispatch(&mut overlay.state)
                 .map_err(|e| PlatformError::ConnectionFailed(e.to_string()))?;
+            if !overlay.state.running {
+                return Err(PlatformError::Other(
+                    "Compositor closed the layer surface before configuring it".into(),
+                ));
+            }
         }
 
         Ok(overlay)
@@ -1140,7 +1186,9 @@ impl OverlayPlatform for WaylandOverlay {
         self.state.pixel_data.resize(pixel_count * 4, 0);
 
         // Recreate shm buffer
-        self.state.create_shm_buffer(&self.qh);
+        if let Err(error) = self.state.create_shm_buffer(&self.qh) {
+            tracing::error!(%error, width, height, "Resize could not create a buffer");
+        }
 
         if let Some(layer_surface) = &self.state.layer_surface {
             layer_surface.set_size(width, height);
@@ -1153,6 +1201,7 @@ impl OverlayPlatform for WaylandOverlay {
             let region = compositor.create_region(&self.qh, ());
             region.add(0, 0, width as i32, height as i32);
             surface.set_input_region(Some(&region));
+            region.destroy();
         }
 
         if let Some(surface) = &self.state.surface {
@@ -1171,6 +1220,7 @@ impl OverlayPlatform for WaylandOverlay {
                 region.add(0, 0, self.state.width as i32, self.state.height as i32);
             }
             surface.set_input_region(Some(&region));
+            region.destroy();
             surface.commit();
         }
 
