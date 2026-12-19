@@ -18,7 +18,7 @@ impl SignalHandler for EffectTracker {
         // This ensures secondary targets have time to arrive across multiple batches,
         // while still finalizing promptly once the window has elapsed.
         if let Some(ref collecting) = self.aoe_collecting
-            && let Some(current_time) = self.current_game_time
+            && let Some(current_time) = self.clock.anchor()
         {
             let elapsed_ms = (current_time - collecting.anchor_timestamp).num_milliseconds();
             if elapsed_ms > 10 {
@@ -28,7 +28,7 @@ impl SignalHandler for EffectTracker {
     }
 
     fn handle_signal(&mut self, signal: &GameSignal, encounter: &crate::encounter::CombatEncounter) {
-        self.advance_game_time_anchor(signal.timestamp());
+        self.clock.advance(signal.timestamp());
         match signal {
             GameSignal::EffectApplied {
                 effect_id,

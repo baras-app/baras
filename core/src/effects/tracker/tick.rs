@@ -16,7 +16,7 @@ impl EffectTracker {
     /// Tick at an explicit game time. Live code goes through `tick()`; replay
     /// tools pass log time so results don't depend on wall-clock speed.
     pub fn tick_at(&mut self, interp_time: NaiveDateTime) {
-        let Some(current_time) = self.current_game_time else {
+        let Some(current_time) = self.clock.anchor() else {
             return;
         };
 
