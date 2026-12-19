@@ -193,19 +193,13 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                    .collect()
                            };
 
-                           // Sort: unique NPCs first (by max_hp desc), then grouped NPCs (by max_hp desc)
-                           groups.sort_by(|a, b| {
-                               let a_unique = a.1.len() == 1;
-                               let b_unique = b.1.len() == 1;
-                               match (a_unique, b_unique) {
-                                   (true, false) => std::cmp::Ordering::Less,
-                                   (false, true) => std::cmp::Ordering::Greater,
-                                   _ => {
-                                       let a_max = a.1.iter().map(|n| n.max_hp).max().unwrap_or(0);
-                                       let b_max = b.1.iter().map(|n| n.max_hp).max().unwrap_or(0);
-                                       b_max.cmp(&a_max)
-                                   }
-                               }
+                           // Sort: bosses first, then unique NPCs, then grouped NPCs; each by max_hp desc
+                           groups.sort_by_key(|(_, members)| {
+                               (
+                                   !members.iter().any(|n| n.is_boss),
+                                   members.len() != 1,
+                                   std::cmp::Reverse(members.iter().map(|n| n.max_hp).max().unwrap_or(0)),
+                               )
                            });
 
                            let npc_count: usize = groups.iter().map(|(_, v)| v.len()).sum();
@@ -244,6 +238,9 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                                                        rsx! {
                                                                            tr { class: "npc-row {hp_class}",
                                                                                td {
+                                                                                   if npc.is_boss {
+                                                                                       i { class: "fa-solid fa-crown npc-boss-icon", title: "Boss" }
+                                                                                   }
                                                                                    span { class: "npc-name", "{npc.name}" }
                                                                                    span { class: "npc-seen-time", " @{seen_str}" }
                                                                                    if let Some(ref dt) = death_str {
@@ -298,6 +295,9 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                                                                },
                                                                                td { colspan: "4",
                                                                                    i { class: "npc-group-chevron {chevron_class}" }
+                                                                                   if members.iter().any(|n| n.is_boss) {
+                                                                                       i { class: "fa-solid fa-crown npc-boss-icon", title: "Boss" }
+                                                                                   }
                                                                                    span { class: "npc-name", "{name}" }
                                                                                    span { class: "npc-group-count",
                                                                                        if all_dead {
