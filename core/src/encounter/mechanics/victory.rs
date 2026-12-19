@@ -17,17 +17,7 @@ pub fn check_victory_trigger(event: &CombatEvent, signals: &[GameSignal], cache:
     };
 
     // Build filter context for source/target checking
-    let boss_ids = enc.roster.boss_entity_ids();
-    let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-    let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
-    let filter_ctx = trigger_eval::FilterContext {
-        entities: &boss_def.entities,
-        local_player_id,
-        current_target_id,
-        boss_entity_ids: boss_ids.as_ref(),
-        entity_positions: enc.roster.entity_positions(),
-        pvp_factions: enc.pvp_faction_share(),
-    };
+    let filter_ctx = trigger_eval::FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
 
     // Check if trigger matches (needs immutable borrow)
     let trigger_fired = if let Some(ref trigger) = boss_def.victory_trigger {

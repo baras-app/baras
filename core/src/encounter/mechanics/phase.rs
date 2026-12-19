@@ -142,17 +142,7 @@ pub fn check_ability_phase_transitions(
         }
 
         // Build filter context for source/target checking
-        let boss_ids = enc.roster.boss_entity_ids();
-        let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-        let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
-        let filter_ctx = FilterContext {
-            entities: &def.entities,
-            local_player_id,
-            current_target_id,
-            boss_entity_ids: boss_ids.as_ref(),
-            entity_positions: enc.roster.entity_positions(),
-            pvp_factions: enc.pvp_faction_share(),
-        };
+        let filter_ctx = FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
 
         let mut found = None;
         for (idx, phase) in def.phases.iter().enumerate() {
@@ -224,17 +214,7 @@ pub fn check_entity_phase_transitions(
         }
 
         // Build filter context for signal-based trigger evaluation
-        let boss_ids = enc.roster.boss_entity_ids();
-        let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-        let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
-        let filter_ctx = FilterContext {
-            entities: &def.entities,
-            local_player_id,
-            current_target_id,
-            boss_entity_ids: boss_ids.as_ref(),
-            entity_positions: enc.roster.entity_positions(),
-            pvp_factions: enc.pvp_faction_share(),
-        };
+        let filter_ctx = FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
 
         let mut found = None;
         for (idx, phase) in def.phases.iter().enumerate() {
@@ -510,17 +490,7 @@ pub fn check_phase_end_triggers(
     };
 
     // Build filter context for source/target checking
-    let boss_ids = enc.roster.boss_entity_ids();
-    let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-    let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
-    let filter_ctx = FilterContext {
-        entities: &def.entities,
-        local_player_id,
-        current_target_id,
-        boss_entity_ids: boss_ids.as_ref(),
-        entity_positions: enc.roster.entity_positions(),
-        pvp_factions: enc.pvp_faction_share(),
-    };
+    let filter_ctx = FilterContext::of(enc, Some(cache.player.id).filter(|&id| id != 0));
 
     // Check ability/effect-based triggers (from CombatEvent)
     if trigger_eval::check_event_trigger(end_trigger, event, Some(&filter_ctx)) {
