@@ -36,7 +36,8 @@ pub mod difficulty_id {
 /// Difficulty mode
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Difficulty {
-    // 4-man (Flashpoints)
+    // 4-man (Flashpoints, Uprisings)
+    Story4,
     Veteran4,
     Master4,
     // 8-man
@@ -53,7 +54,7 @@ impl Difficulty {
     /// Returns the group size (4, 8, or 16)
     pub fn group_size(&self) -> u8 {
         match self {
-            Difficulty::Veteran4 | Difficulty::Master4 => 4,
+            Difficulty::Story4 | Difficulty::Veteran4 | Difficulty::Master4 => 4,
             Difficulty::Story8 | Difficulty::Veteran8 | Difficulty::Master8 => 8,
             Difficulty::Story16 | Difficulty::Veteran16 | Difficulty::Master16 => 16,
         }
@@ -68,6 +69,7 @@ impl Difficulty {
             difficulty_id::VETERAN_16 => Some(Difficulty::Veteran16),
             difficulty_id::MASTER_8 => Some(Difficulty::Master8),
             difficulty_id::MASTER_16 => Some(Difficulty::Master16),
+            difficulty_id::STORY_4 => Some(Difficulty::Story4),
             difficulty_id::VETERAN_4 => Some(Difficulty::Veteran4),
             difficulty_id::MASTER_4 => Some(Difficulty::Master4),
             _ => None,
@@ -77,6 +79,7 @@ impl Difficulty {
     /// Short display label: tier + group size (e.g., "Master 8")
     pub fn short_label(&self) -> &'static str {
         match self {
+            Difficulty::Story4 => "Story 4",
             Difficulty::Veteran4 => "Veteran 4",
             Difficulty::Master4 => "Master 4",
             Difficulty::Story8 => "Story 8",
@@ -101,7 +104,7 @@ impl Difficulty {
     /// Config key for TOML serialization (e.g., "veteran", "master", "story")
     pub fn config_key(&self) -> &'static str {
         match self {
-            Difficulty::Story8 | Difficulty::Story16 => "story",
+            Difficulty::Story4 | Difficulty::Story8 | Difficulty::Story16 => "story",
             Difficulty::Veteran4 | Difficulty::Veteran8 | Difficulty::Veteran16 => "veteran",
             Difficulty::Master4 | Difficulty::Master8 | Difficulty::Master16 => "master",
         }

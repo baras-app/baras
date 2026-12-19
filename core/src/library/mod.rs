@@ -108,7 +108,7 @@ fn area_tag(area: &FileAreaEntry) -> ContentTag {
         Some(Difficulty::Story8 | Difficulty::Story16) => ContentTag::StoryOps,
         Some(Difficulty::Veteran8 | Difficulty::Veteran16) => ContentTag::VeteranOps,
         Some(Difficulty::Master8 | Difficulty::Master16) => ContentTag::MasterOps,
-        None => ContentTag::Other,
+        Some(Difficulty::Story4) | None => ContentTag::Other,
     }
 }
 

@@ -36,6 +36,11 @@ impl ProfileContextTracker {
         self.area = Some(instance_context(area_id, difficulty_id));
     }
 
+    /// Kind of the area last entered (or restored)
+    pub fn instance(&self) -> Option<InstanceKind> {
+        self.area.map(|(kind, _)| kind)
+    }
+
     /// Start from a context restored from the parse worker, which already asked for its switch
     pub fn seed(&mut self, ctx: ProfileContext) {
         self.character = Some(ctx.character.clone());

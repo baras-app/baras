@@ -152,7 +152,7 @@ impl CdTiers {
             Difficulty::Veteran16 => self.veteran_16,
             Difficulty::Master8 => self.master_8,
             Difficulty::Master16 => self.master_16,
-            Difficulty::Veteran4 | Difficulty::Master4 => None,
+            Difficulty::Story4 | Difficulty::Veteran4 | Difficulty::Master4 => None,
         }
     }
 }

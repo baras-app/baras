@@ -1,11 +1,12 @@
 //! Area changes and the operation timer start
 
 use crate::combat_log::{CombatEvent, EntityType};
-use crate::context::resolve;
+use crate::context::{instance_context, resolve};
 use crate::encounter::EncounterState;
 use crate::game_data::{Difficulty, effect_type_id};
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
+use baras_types::InstanceKind;
 
 /// Handle AreaEntered events.
 pub fn handle_area_transition(event: &CombatEvent, cache: &mut SessionCache, out: &mut Vec<GameSignal>) {
@@ -23,9 +24,9 @@ pub fn handle_area_transition(event: &CombatEvent, cache: &mut SessionCache, out
     update_area_from_event(event, cache);
     cache.pvp_match_over = false;
 
-    // Flashpoint run clocks start on entry rather than at the first pull
-    // (the game logs entry twice; the first line carries no difficulty)
-    if event.effect.difficulty_id != 0 && crate::game_data::is_flashpoint(event.effect.effect_id) {
+    // 4-player run clocks start on entry rather than at the first pull
+    // (the game logs entry twice; only the second line carries the difficulty)
+    if instance_context(event.effect.effect_id, event.effect.difficulty_id).0 == InstanceKind::Flashpoint {
         cache.record_timer_start(event.timestamp);
     }
     // The game logs an instance's entry twice; only the line carrying the difficulty opens a visit
