@@ -18,7 +18,7 @@ use crate::game_data::{Difficulty, Discipline, Role};
 use crate::signal_processor::{GameSignal, SignalHandler};
 
 use super::active::secs_until;
-use super::countdown_turn::CountdownOwner;
+use super::cues::format_alert_text;
 use super::matching::is_definition_active;
 use super::reactive::{Forecast, ReactiveTracker};
 use super::signal_handlers;
@@ -102,7 +102,7 @@ pub struct TimerManager {
     last_block: u8,
     /// The audio of each block on show
     pub(super) block_cues: Vec<super::block_cue::BlockCue>,
-    countdown_turn: super::countdown_turn::CountdownTurn,
+    pub(super) countdown_turn: super::countdown_turn::CountdownTurn,
 
     /// How model-driven bars are shown; read when a bar starts
     pub(super) display: baras_types::TimerDisplay,
@@ -290,19 +290,6 @@ impl TimerManager {
         }
 
         hasher.finish()
-    }
-
-    fn format_alert_text(&self, text: &str, ctx: Option<&TriggerContext>) -> String {
-        match ctx {
-            Some(ctx) => ctx.format(text),
-            None => crate::dsl::Placeholders {
-                source: Some(""),
-                target: Some(""),
-                n: Some(""),
-                ..Default::default()
-            }
-            .format(text),
-        }
     }
 
     /// Load timer definitions
@@ -635,117 +622,6 @@ impl TimerManager {
             .collect()
     }
 
-    /// Check all active timers for countdown announcements
-    ///
-    /// Returns a list of (timer_name, seconds, voice_pack) for each countdown that should be announced.
-    /// This mutates the timers to mark countdowns as announced so they won't repeat.
-    /// Uses interpolated game time for accurate audio synchronization without clock skew.
-    /// Skips timers with audio_enabled=false.
-    pub fn check_all_countdowns(&mut self) -> Vec<(String, u8, String)> {
-        let Some(interp_time) = self.interpolated_game_time() else {
-            return Vec::new();
-        };
-        // a bar in a block is silent: its block counts down for it
-        let mut due: Vec<_> = self
-            .active_timers
-            .iter_mut()
-            .filter(|(_, timer)| !timer.role_hidden && timer.audio_enabled && !timer.is_dropped() && timer.block == 0)
-            .filter_map(|(key, timer)| {
-                let remaining = timer.shown_remaining_secs(interp_time);
-                let secs = timer.check_countdown(remaining)?;
-                Some((
-                    CountdownOwner::Bar(key.clone()),
-                    timer.shown_end(),
-                    (timer.name.clone(), secs, timer.countdown_voice.clone()),
-                ))
-            })
-            .collect();
-        due.extend(self.block_countdowns(interp_time));
-        // One countdown at a time. Starting together, a block goes first, then the soonest bar
-        due.sort_by_key(|(owner, end, _)| (matches!(owner, CountdownOwner::Bar(_)), *end));
-        let mut countdowns = Vec::new();
-        for (owner, _, number) in due {
-            if self.countdown_turn.admit(&owner, number.1, interp_time) {
-                countdowns.push(number);
-                continue;
-            }
-            // turned away: it stays out of this run instead of joining in halfway
-            match owner {
-                CountdownOwner::Bar(key) => {
-                    if let Some(timer) = self.active_timers.get_mut(&key) {
-                        timer.countdown_announced = [true; 10];
-                        timer.countdown_skipped = true;
-                    }
-                }
-                CountdownOwner::Block(id) => {
-                    if let Some(cue) = self.block_cues.iter_mut().find(|c| c.is_block(id)) {
-                        cue.skip_countdown();
-                    }
-                }
-            }
-        }
-        countdowns
-    }
-
-    /// Check all active timers for audio offset triggers
-    ///
-    /// Returns FiredAlerts for timers where remaining time crossed below audio_offset.
-    /// This is for "early warning" sounds that play before the timer expires.
-    /// Uses interpolated game time for accurate timing without clock skew.
-    /// Skips timers with audio_enabled=false.
-    pub fn check_audio_offsets(&mut self) -> Vec<FiredAlert> {
-        let Some(interp_time) = self.interpolated_game_time() else {
-            return Vec::new();
-        };
-
-        // Collect timer data first (can't call format_alert_text while iterating mutably)
-        let triggered: Vec<_> = self
-            .active_timers
-            .values_mut()
-            .filter_map(|timer| {
-                let remaining = timer.shown_remaining_secs(interp_time);
-                if !timer.role_hidden
-                    && timer.audio_enabled
-                    && !timer.is_dropped()
-                    && timer.block == 0
-                    && timer.check_audio_offset(remaining)
-                {
-                    Some((
-                        timer.definition_id.clone(),
-                        timer.name.clone(),
-                        timer.color,
-                        timer.audio_file.clone(),
-                        timer.icon_ability_id,
-                    ))
-                } else {
-                    None
-                }
-            })
-            .collect();
-
-        // Now format with elapsed time
-        let mut alerts: Vec<FiredAlert> = triggered
-            .into_iter()
-            .map(|(id, name, color, audio_file, icon_ability_id)| {
-                let text = self.format_alert_text(&name, None);
-                FiredAlert {
-                    id,
-                    name,
-                    text,
-                    color: Some(color),
-                    timestamp: interp_time,
-                    alert_text_enabled: false,
-                    audio_enabled: true,
-                    audio_file,
-                    icon_ability_id,
-                    remaining_secs: None,
-                }
-            })
-            .collect();
-        alerts.extend(self.block_sounds(interp_time));
-        alerts
-    }
-
     /// Take all fired alerts, clearing the internal buffer.
     /// Call this after processing signals to capture ephemeral notifications.
     pub fn take_fired_alerts(&mut self) -> Vec<FiredAlert> {
@@ -844,7 +720,7 @@ impl TimerManager {
         // Fire start alert if needed (instant alerts always fire, or alert_on == OnApply)
         if should_alert_on_start {
             let raw_text = look.alert_text.as_deref().unwrap_or(&look.name);
-            let text = self.format_alert_text(raw_text, trigger_context.as_ref());
+            let text = format_alert_text(raw_text, trigger_context.as_ref());
             // For instant alerts, audio fires with the alert since there's no timer lifecycle.
             // For regular timers, audio fires independently via offset/countdown/expiration,
             // so we don't attach it here — AlertOn only controls the text alert overlay.
@@ -909,7 +785,7 @@ impl TimerManager {
         let alert_on_expire = matches!(look.alert_on, baras_types::AlertTrigger::OnExpire);
         let mut timer = ActiveTimer::new(
             def.id.clone(),
-            self.format_alert_text(&look.name, trigger_context.as_ref()),
+            format_alert_text(&look.name, trigger_context.as_ref()),
             target_id,
             timestamp,
             Duration::from_secs_f32(def.duration_secs),
@@ -1077,86 +953,6 @@ impl TimerManager {
         }
     }
 
-    /// Emit a fresh FiredAlert each tick for any active timer whose
-    /// remaining time is inside its configured countdown window. The alert
-    /// carries the timer's definition id so the alerts overlay can dedupe
-    /// and replace the entry in-place rather than stacking.
-    fn process_countdown_alerts(&mut self, current_time: NaiveDateTime) {
-        for timer in self.active_timers.values() {
-            // a bar held at "~0" has counted down already: no repeating "(0.0)"
-            if timer.role_hidden || timer.is_dropped() || timer.is_held(current_time) {
-                continue;
-            }
-            let Some(window) = timer.alert_countdown_secs else {
-                continue;
-            };
-            if window <= 0.0 {
-                continue;
-            }
-            // to the zero of the bar as shown
-            let remaining = timer.shown_remaining_secs(current_time);
-            if remaining > window {
-                continue;
-            }
-
-            let raw_name = timer.alert_text.as_deref().unwrap_or(&timer.name);
-            let formatted = self.format_alert_text(raw_name, timer.trigger_context.as_ref());
-            let text = format!("{} ({:.1})", formatted, remaining);
-            self.fired_alerts.push(FiredAlert {
-                id: timer.definition_id.clone(),
-                name: timer.name.clone(),
-                text,
-                color: Some(timer.color),
-                timestamp: current_time,
-                alert_text_enabled: true,
-                audio_enabled: false,
-                audio_file: None,
-                icon_ability_id: timer.icon_ability_id,
-                remaining_secs: Some(remaining),
-            });
-        }
-    }
-
-    /// A shown model-driven bar reached its zero: its expiry cue (sound, alert) plays now, as the player
-    /// sees it, and its real expiry stays silent
-    fn cue_shown_bars(&mut self, now: NaiveDateTime) {
-        let due: Vec<TimerKey> = self
-            .active_timers
-            .iter()
-            .filter(|(_, t)| {
-                t.shown.is_some() && !t.shown_expiry_fired && !t.role_hidden && !t.is_dropped() && now >= t.shown_end()
-            })
-            .map(|(key, _)| key.clone())
-            .collect();
-        for key in due {
-            let Some(t) = self.active_timers.get_mut(&key) else {
-                continue;
-            };
-            // a bar in a block is silent: its block plays the sound
-            let audio = t.zero_plays_audio() && t.block == 0;
-            let t = &self.active_timers[&key];
-            if audio || t.alert_on_expire {
-                let alert = FiredAlert {
-                    id: t.definition_id.clone(),
-                    name: t.name.clone(),
-                    text: self
-                        .format_alert_text(t.alert_text.as_deref().unwrap_or(&t.name), t.trigger_context.as_ref()),
-                    color: Some(t.color),
-                    timestamp: now,
-                    alert_text_enabled: t.alert_on_expire,
-                    audio_enabled: audio,
-                    audio_file: t.audio_file.clone(),
-                    icon_ability_id: t.icon_ability_id,
-                    remaining_secs: None,
-                };
-                self.fired_alerts.push(alert);
-            }
-            if let Some(t) = self.active_timers.get_mut(&key) {
-                t.shown_expiry_fired = true;
-            }
-        }
-    }
-
     /// Process timer expirations, repeats, and chains
     fn process_expirations(&mut self, current_time: NaiveDateTime, encounter: &crate::encounter::CombatEncounter) {
         self.signal_events.expired.clear();
@@ -1197,7 +993,6 @@ impl TimerManager {
                 // Fire expiration alert if:
                 // 1. Audio is enabled with offset=0 (sound on expire; no file = TTS), OR
                 // 2. alert_on_expire is true (alert text notification on expire)
-                let has_chain = timer.triggers_timer.is_some();
                 // already cued at its shown zero (a model-driven bar held as "~0")
                 let cued = timer.shown_expiry_fired;
                 // a raw bar in a block reached its zero uncast: the block plays its sound now, the bar is gone
@@ -1215,38 +1010,15 @@ impl TimerManager {
                 let should_fire_expire_alert = !cued && !timer.role_hidden && timer.alert_on_expire;
 
                 if should_fire_audio || should_fire_expire_alert {
-                    let raw_text = timer.alert_text.as_deref().unwrap_or(&timer.name);
-                    let text = self.format_alert_text(raw_text, timer.trigger_context.as_ref());
-                    // Move fields from timer since we own it and are done with it (unless chaining)
-                    let (id, name, mut audio_file) = if has_chain {
-                        // Need to clone since timer is still used for chain
-                        (
-                            timer.definition_id.clone(),
-                            timer.name.clone(),
-                            timer.audio_file.clone(),
-                        )
-                    } else {
-                        // Can move since timer is not used after this
-                        (
-                            std::mem::take(&mut timer.definition_id),
-                            std::mem::take(&mut timer.name),
-                            timer.audio_file.take(),
-                        )
-                    };
-                    if block_sound {
-                        audio_file = Some(self.display.block_sound.clone());
-                    }
                     self.fired_alerts.push(FiredAlert {
-                        id,
-                        name,
-                        text,
-                        color: Some(timer.color),
-                        timestamp: current_time,
                         alert_text_enabled: should_fire_expire_alert,
                         audio_enabled: should_fire_audio,
-                        audio_file,
-                        icon_ability_id: timer.icon_ability_id,
-                        remaining_secs: None,
+                        audio_file: if block_sound {
+                            Some(self.display.block_sound.clone())
+                        } else {
+                            timer.audio_file.clone()
+                        },
+                        ..timer.alert(timer.alert_line(), current_time)
                     });
                 }
                 // Prepare chain to next timer (take ownership of triggers_timer)
@@ -1416,7 +1188,7 @@ impl TimerManager {
                 alert.audio_file = Some(self.display.block_sound.clone());
             }
             if alert.audio_enabled || alert.alert_text_enabled {
-                alert.text = self.format_alert_text(&alert.text, context.as_ref());
+                alert.text = format_alert_text(&alert.text, context.as_ref());
                 self.fired_alerts.push(alert);
             }
         }
