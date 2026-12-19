@@ -723,6 +723,7 @@ id = "vunsilla_akossa"
 parsely_slug = "the-last-daughter"
 name = "Vunsilla Akossa"
 difficulties = ["story", "veteran"]
+is_final_boss = true
 
 [[boss.entities]]
 name = "Vunsilla Akossa"
