@@ -357,6 +357,48 @@ fn test_effect_expiration_without_file_speaks_the_name() {
 }
 
 #[test]
+fn test_effects_from_an_old_log_are_dropped_quietly() {
+    let untimed = |effect: u64| Trigger::EffectApplied {
+        effects: vec![EffectSelector::Id(effect)],
+        source: EntityFilter::Any,
+        target: EntityFilter::Any,
+        position: vec![],
+    };
+    let last_line = now() - chrono::Duration::hours(2);
+    let open = |age_mins: i64| {
+        let mut tracker = make_tracker(vec![
+            voiced_effect("Static Barrier", 10.0, 0, None),
+            EffectDefinition {
+                trigger: untimed(777),
+                ..voiced_effect("Long Cooldown", 600.0, 0, None)
+            },
+            make_effect("guard", "Guard", untimed(888), None),
+        ]);
+        tracker.set_opened_at(last_line, chrono::Duration::minutes(age_mins));
+        for id in [12345, 777, 888] {
+            tracker.handle_signal(&effect_applied_signal(id, last_line), &idle());
+        }
+        tracker.tick();
+        tracker
+    };
+
+    // Reopened within the session: the 10s effect is gone, Guard stays
+    let mut tracker = open(4);
+    assert_eq!(tracker.active_effects().count(), 2);
+    let now = tracker.interpolated_game_time().unwrap();
+    let left = tracker.active_effects().find_map(|e| e.remaining_secs(now)).unwrap();
+    assert!((359.0..=360.0).contains(&left), "4 of 10 minutes are gone, got {left}");
+    assert!(
+        tracker.take_fired_alerts().is_empty(),
+        "no expiration audio for a stale effect"
+    );
+
+    // Session timed out: effects with no duration go too
+    let tracker = open(21);
+    assert_eq!(tracker.active_effects().count(), 0);
+}
+
+#[test]
 fn test_effect_offset_keeps_a_configured_file() {
     let def = voiced_effect("Beep", 10.0, 2, Some("sounds/Alert.mp3"));
     let mut tracker = make_tracker(vec![def]);
