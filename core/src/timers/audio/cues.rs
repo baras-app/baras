@@ -5,10 +5,10 @@
 use chrono::NaiveDateTime;
 
 use super::countdown_turn::CountdownOwner;
-use super::{ActiveTimer, Cue, FiredAlert, TimerKey, TimerManager, TriggerContext};
+use crate::timers::{ActiveTimer, Cue, FiredAlert, TimerKey, TimerManager, TriggerContext};
 
 /// Alert text with the trigger's source, target and caster number filled in
-pub(super) fn format_alert_text(text: &str, ctx: Option<&TriggerContext>) -> String {
+pub(in crate::timers) fn format_alert_text(text: &str, ctx: Option<&TriggerContext>) -> String {
     match ctx {
         Some(ctx) => ctx.format(text),
         None => crate::dsl::Placeholders {
@@ -24,12 +24,12 @@ pub(super) fn format_alert_text(text: &str, ctx: Option<&TriggerContext>) -> Str
 impl ActiveTimer {
     /// Whether this bar makes its own sounds: audio on, shown to the player's
     /// role, still running, and not in a block
-    pub(super) fn speaks(&self) -> bool {
+    pub(in crate::timers) fn speaks(&self) -> bool {
         !self.role_hidden && self.audio_enabled && !self.is_dropped() && self.block == 0
     }
 
     /// Its alert text (its name without one), filled in from its trigger
-    pub(super) fn alert_line(&self) -> String {
+    pub(in crate::timers) fn alert_line(&self) -> String {
         format_alert_text(
             self.alert_text.as_deref().unwrap_or(&self.name),
             self.trigger_context.as_ref(),
@@ -37,7 +37,7 @@ impl ActiveTimer {
     }
 
     /// An alert for this timer that shows and plays nothing yet: callers turn on what applies
-    pub(super) fn alert(&self, text: String, timestamp: NaiveDateTime) -> FiredAlert {
+    pub(in crate::timers) fn alert(&self, text: String, timestamp: NaiveDateTime) -> FiredAlert {
         FiredAlert {
             id: self.definition_id.clone(),
             name: self.name.clone(),
@@ -139,7 +139,7 @@ impl TimerManager {
     /// A fresh alert each tick for every timer inside its countdown window. It
     /// carries the timer's definition id, so the alerts overlay replaces the
     /// entry in place instead of stacking.
-    pub(super) fn process_countdown_alerts(&mut self, current_time: NaiveDateTime) {
+    pub(in crate::timers) fn process_countdown_alerts(&mut self, current_time: NaiveDateTime) {
         for timer in self.active_timers.values() {
             // a bar held at "~0" has counted down already: no repeating "(0.0)"
             if timer.role_hidden || timer.is_dropped() || timer.is_held(current_time) {
@@ -163,7 +163,7 @@ impl TimerManager {
 
     /// A shown model-driven bar reached its zero: its expiry cue (sound, alert) plays now, as the player
     /// sees it, and its real expiry stays silent
-    pub(super) fn cue_shown_bars(&mut self, now: NaiveDateTime) {
+    pub(in crate::timers) fn cue_shown_bars(&mut self, now: NaiveDateTime) {
         let due: Vec<TimerKey> = self
             .active_timers
             .iter()

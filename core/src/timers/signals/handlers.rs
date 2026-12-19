@@ -12,7 +12,7 @@ use crate::signal_processor::GameSignal;
 use crate::signal_processor::trigger_eval::Party;
 
 use super::matching::matches_source_target_filters;
-use super::{TimerManager, TimerTrigger, TriggerContext};
+use crate::timers::{TimerManager, TimerTrigger, TriggerContext};
 
 fn make_context(source_name: IStr, target_name: IStr) -> Option<TriggerContext> {
     let named = |name| !resolve(name).is_empty();
@@ -74,7 +74,7 @@ fn on_trigger(
 // ─── Per signal ──────────────────────────────────────────────────────────────
 
 /// Start and cancel the timers this signal's own triggers ask for
-pub(super) fn handle(manager: &mut TimerManager, encounter: &CombatEncounter, signal: &GameSignal) {
+pub(in crate::timers) fn handle(manager: &mut TimerManager, encounter: &CombatEncounter, signal: &GameSignal) {
     use TriggerKind as K;
     let entities = get_entities(encounter);
     match signal {
@@ -275,7 +275,7 @@ pub(super) fn handle(manager: &mut TimerManager, encounter: &CombatEncounter, si
 /// which ignores already-active timers. Start timestamps are backdated to
 /// `enter_combat_time + threshold` so remaining duration is correct regardless
 /// of when definitions loaded or when this is first evaluated.
-pub(super) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter: &CombatEncounter) {
+pub(in crate::timers) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter: &CombatEncounter) {
     let lifecycle = &encounter.lifecycle;
     if lifecycle.state != EncounterState::InCombat {
         return;
@@ -310,7 +310,7 @@ pub(super) fn handle_combat_time_triggers(manager: &mut TimerManager, encounter:
 }
 
 /// Clear all combat-scoped timers and encounter context
-pub(super) fn clear_combat_timers(manager: &mut TimerManager) {
+pub(in crate::timers) fn clear_combat_timers(manager: &mut TimerManager) {
     manager.active_timers.clear();
     manager.fired_alerts.clear();
     manager.combat_time_started.clear();

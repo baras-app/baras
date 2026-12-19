@@ -8,7 +8,7 @@ use crate::dsl::{EntityFilter, Trigger};
 use crate::encounter::{CombatEncounter, mechanics};
 use crate::signal_processor::trigger_eval::{FilterContext, Party};
 
-use super::TimerDefinition;
+use crate::timers::TimerDefinition;
 
 /// Check if a trigger's position constraints and source/target filters pass.
 /// Used by timers, phases, victory triggers, and counters.
@@ -37,7 +37,7 @@ pub fn matches_source_target_filters(trigger: &Trigger, ctx: &FilterContext, sou
 /// Check if a timer definition is active for the encounter. `fresh_snapshot`, when
 /// given, answers `TimerTimeRemaining` conditions instead of the snapshot cached
 /// on the encounter, which is stale while timers expire mid-processing.
-pub(super) fn is_definition_active(
+pub(in crate::timers) fn is_definition_active(
     def: &TimerDefinition,
     enc: &CombatEncounter,
     fresh_snapshot: Option<&hashbrown::HashMap<String, f32>>,

@@ -1,63 +1,44 @@
-//! Timer system
+//! Boss and ability timers: `TimerManager` owns the running timers, each concern
+//! in its own folder with the logic that drives it
 //!
-//! This module provides:
-//! - **Definitions**: Templates that describe timers (loaded from TOML)
-//! - **Active instances**: Runtime state of currently running timers
-//! - **Manager**: Signal handler that manages timer lifecycle
-//!
-//! # Timer Types
-//!
-//! Timers can be triggered by various game events:
-//! - Combat start (boss enrage timers)
-//! - Ability casts (cooldown tracking)
-//! - Effect applications/removals
-//! - Boss HP thresholds
-//! - Other timers expiring (chaining)
+//! | Problem with | Look in |
+//! |---|---|
+//! | A sound, countdown number or alert text | `audio/` |
+//! | A timer starting, canceling or not matching its trigger | `signals/`, then `manager.rs` |
+//! | A running bar: its time left, refresh, the held "~0" bar | `active/` |
+//! | Dynamic (boss model) forecasts, the Boss Priority board | `reactive/` |
+//! | Player overrides and what counts as an edit | `preferences/` |
+//! | What a timer definition can hold | `definition.rs` |
+//! | The Replay tab | `replay.rs` |
 
 use tracing;
 
 mod active;
-mod block_cue;
-mod boss_board;
-mod countdown_turn;
-mod cues;
+mod audio;
 mod definition;
 mod error;
-mod events;
-pub mod history;
 mod manager;
-mod matching;
-mod preference_fields;
 mod preferences;
 pub mod reactive;
 mod replay;
-mod shown;
-mod signal_handlers;
+mod signals;
 
-#[cfg(test)]
-mod history_tests;
 #[cfg(test)]
 mod manager_tests;
-#[cfg(test)]
-mod preference_fields_tests;
-#[cfg(test)]
-mod shown_tests;
 
 pub use crate::context::{Cue, FiredAlert};
-pub use active::{ActiveTimer, TimerKey, TriggerContext};
-pub use boss_board::{BossBoard, BossBoardRow};
+pub use active::{ActiveTimer, BarChange, ShownBar, TimerKey, TriggerContext};
 pub use definition::{TimerConfig, TimerDefinition, TimerDisplayTarget, TimerTrigger};
 pub use error::TimerError;
-pub use events::TimerEvents;
 pub use manager::TimerManager;
-pub use matching::matches_source_target_filters;
-pub use preference_fields::{COSMETIC_FIELDS, TimerLook, reset_cosmetic};
+pub use preferences::history;
 pub use preferences::{
-    CounterPreference, PhasePreference, PreferencesError, TimerPreference, TimerPreferences, boss_counter_key,
-    boss_phase_key, boss_timer_key, standalone_timer_key,
+    COSMETIC_FIELDS, CounterPreference, PhasePreference, PreferencesError, TimerLook, TimerPreference,
+    TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key, reset_cosmetic, standalone_timer_key,
 };
+pub use reactive::{BossBoard, BossBoardRow};
 pub use replay::{ReplayLines, replay_timers};
-pub use shown::{BarChange, ShownBar};
+pub use signals::{TimerEvents, matches_source_target_filters};
 
 use std::path::Path;
 
