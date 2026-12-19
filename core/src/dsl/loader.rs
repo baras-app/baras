@@ -918,7 +918,7 @@ area_type = "operation"
             }
         }
 
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("definitions");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../definitions");
         let (mut encounters, mut effects) = (Vec::new(), Vec::new());
         collect(&root.join("encounters"), &mut encounters);
         collect(&root.join("effects"), &mut effects);

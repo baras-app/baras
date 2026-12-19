@@ -286,7 +286,7 @@ mod timer_start_tests {
 
     fn timer_start(file: &str) -> OperationTimerStart {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("definitions/encounters/operations")
+            .join("../definitions/encounters/operations")
             .join(file);
         crate::dsl::load_area_config(&path)
             .expect("parse")

@@ -12,7 +12,7 @@ use super::{EventProcessor, GameSignal};
 /// (start time, success) of every Pylons encounter that ended in the fixture
 fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let defs = load_bosses_from_file(&root.join("definitions/encounters/operations/eternity_vault.toml")).unwrap();
+    let defs = load_bosses_from_file(&root.join("../definitions/encounters/operations/eternity_vault.toml")).unwrap();
     let bytes = std::fs::read(root.join("../test-log-files/fixtures").join(fixture)).unwrap();
     let content = String::from_utf8_lossy(&bytes);
 

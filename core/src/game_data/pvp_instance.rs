@@ -9,7 +9,7 @@ pub enum PvpAreaKind {
     Arena,
 }
 
-// `WARZONE_AREA_IDS` and `ARENA_AREA_IDS`, generated from `data/pvp_areas.csv`
+// `WARZONE_AREA_IDS` and `ARENA_AREA_IDS`, generated from `assets/game-data/pvp_areas.csv`
 include!(concat!(env!("OUT_DIR"), "/pvp_areas.rs"));
 
 /// Every PvP instance id (for indexes that otherwise only know defined areas)

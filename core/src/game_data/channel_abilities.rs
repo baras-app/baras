@@ -1,6 +1,6 @@
 //! Base cast and channel times and channel tick counts, generated from
-//! data/ability_data.csv (`cast_time`, `channel_time`, `channel_ticks`), and
-//! proc-shortened channels from data/channel_procs.csv.
+//! assets/game-data/ability_data.csv (`cast_time`, `channel_time`, `channel_ticks`), and
+//! proc-shortened channels from assets/game-data/channel_procs.csv.
 
 use super::base_ability_id;
 
@@ -24,7 +24,7 @@ pub fn channel_ticks(ability_id: i64) -> Option<u8> {
 }
 
 /// A proc that, consumed when the channel is pressed, shortens it to fewer
-/// ticks (data/channel_procs.csv): (proc effect id, ticks). Mirror-class
+/// ticks (assets/game-data/channel_procs.csv): (proc effect id, ticks). Mirror-class
 /// abilities are entered at build time
 pub fn channel_proc(ability_id: i64) -> Option<(i64, u8)> {
     CHANNEL_PROCS
@@ -33,7 +33,7 @@ pub fn channel_proc(ability_id: i64) -> Option<(i64, u8)> {
         .copied()
 }
 
-/// Every proc effect id in data/channel_procs.csv
+/// Every proc effect id in assets/game-data/channel_procs.csv
 pub fn channel_proc_effects() -> impl Iterator<Item = i64> {
     CHANNEL_PROCS.values().map(|(proc_id, _)| *proc_id)
 }

@@ -1,4 +1,4 @@
-//! NPC hit radii, generated from data/npc_radius.csv. The game measures range to
+//! NPC hit radii, generated from assets/game-data/npc_radius.csv. The game measures range to
 //! the edge of this circle around an NPC, not to the centre the log reports.
 
 include!(concat!(env!("OUT_DIR"), "/npc_radius.rs"));

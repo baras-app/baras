@@ -24,9 +24,8 @@ pub struct AudioService {
     /// Path to user custom sounds directory (overrides bundled for the General category)
     user_sounds_dir: PathBuf,
 
-    /// Path to bundled `core/definitions/` directory — parent of `sounds/`,
-    /// `mechanic-sounds/`, etc.
-    bundled_definitions_dir: PathBuf,
+    /// Bundled sounds root: parent of `sounds/` and `mechanic-sounds/`
+    bundled_sounds_dir: PathBuf,
 
     /// TTS engine (None if initialization failed or unavailable on platform)
     #[cfg(not(target_os = "linux"))]
@@ -36,13 +35,12 @@ pub struct AudioService {
 impl AudioService {
     /// Create a new audio service.
     ///
-    /// `bundled_definitions_dir` is the `core/definitions/` root (parent of
-    /// `sounds/` and `mechanic-sounds/`).
+    /// `bundled_sounds_dir` is the parent of `sounds/` and `mechanic-sounds/`.
     pub fn new(
         event_rx: mpsc::Receiver<AudioEvent>,
         shared: Arc<SharedState>,
         user_sounds_dir: PathBuf,
-        bundled_definitions_dir: PathBuf,
+        bundled_sounds_dir: PathBuf,
     ) -> Self {
         #[cfg(not(target_os = "linux"))]
         let tts = {
@@ -60,7 +58,7 @@ impl AudioService {
             event_rx,
             shared,
             user_sounds_dir,
-            bundled_definitions_dir,
+            bundled_sounds_dir,
             #[cfg(not(target_os = "linux"))]
             tts,
         }
@@ -146,7 +144,7 @@ impl AudioService {
     fn play_countdown_voice(&self, voice: &str, seconds: u8, volume: u8) -> bool {
         let filename = format!("{}.mp3", seconds);
         let user_path = self.user_sounds_dir.join(voice).join(&filename);
-        let bundled_path = self.bundled_definitions_dir.join("sounds").join(voice).join(&filename);
+        let bundled_path = self.bundled_sounds_dir.join("sounds").join(voice).join(&filename);
 
         let path = if user_path.exists() {
             user_path
@@ -163,8 +161,7 @@ impl AudioService {
     /// Play a custom sound file. Accepts folder-relative refs, legacy bare
     /// filenames, or absolute paths — see [`super::resolve_sound_path`].
     fn play_custom_sound(&self, filename: &str, volume: u8) {
-        let Some(path) = super::resolve_sound_path(filename, &self.user_sounds_dir, &self.bundled_definitions_dir)
-        else {
+        let Some(path) = super::resolve_sound_path(filename, &self.user_sounds_dir, &self.bundled_sounds_dir) else {
             return;
         };
 

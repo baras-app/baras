@@ -1,8 +1,8 @@
 //! Republic ⇄ Imperial mirror-class ability pairs, keyed by ability ID, and
 //! the pairs of their named effects, keyed by effect ID.
 //!
-//! Generated at build time from data/ability_data.csv (`mirror_fqn` column)
-//! and data/effect_data.csv. The map is symmetric: both halves of a pair are
+//! Generated at build time from assets/game-data/ability_data.csv (`mirror_fqn` column)
+//! and assets/game-data/effect_data.csv. The map is symmetric: both halves of a pair are
 //! present as keys. An ID missing here may still be a variant of a mirrored
 //! ability: look up its `base_ability_id` next.
 

@@ -8,7 +8,7 @@ use super::DefinitionConfig;
 
 #[test]
 fn bundled_effect_files_parse() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("definitions/effects");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../definitions/effects");
     let mut seen: HashMap<String, String> = HashMap::new();
     for entry in std::fs::read_dir(&dir).expect("definitions/effects exists") {
         let path = entry.unwrap().path();

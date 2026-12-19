@@ -62,7 +62,7 @@ fn main() -> Result<(), PlatformError> {
     };
     let overlay = TimerOverlay::new(window(390, 240), config, "Timers")?;
 
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../icons");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets/icons");
     let csv = dir.join("icons.csv");
     let cache = IconCache::new(&csv, &dir.join("icons.zip"), BARS.len()).expect("icons");
     let text = std::fs::read_to_string(&csv).expect("icons.csv");

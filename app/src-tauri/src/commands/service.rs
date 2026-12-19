@@ -9,7 +9,7 @@ use baras_core::EncounterSummary;
 use baras_core::context::{AppConfig, AppConfigExt, OverlayAppearanceConfig};
 use baras_types::SoundCategory;
 
-use crate::audio::{AudioEvent, AudioSender, resolve_bundled_definitions_dir, resolve_sound_path};
+use crate::audio::{AudioEvent, AudioSender, resolve_bundled_sounds_dir, resolve_sound_path};
 use crate::overlay::{MetricType, OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::{LogFileInfo, ServiceHandle, SessionInfo};
 use crate::state::MutexExt;
@@ -105,7 +105,7 @@ pub async fn preview_sound(
     let user_sounds_dir = baras_core::paths::config_dir()
         .map(|p| p.join("sounds"))
         .unwrap_or_else(|| PathBuf::from("."));
-    let bundled_root = resolve_bundled_definitions_dir(&app);
+    let bundled_root = resolve_bundled_sounds_dir(&app);
 
     let path = resolve_sound_path(&filename, &user_sounds_dir, &bundled_root)
         .ok_or_else(|| format!("Sound file not found: {}", filename))?;
@@ -154,7 +154,7 @@ pub async fn list_sound_files(app: tauri::AppHandle) -> Result<Vec<SoundCategory
         }
     }
 
-    let bundled_root = resolve_bundled_definitions_dir(&app);
+    let bundled_root = resolve_bundled_sounds_dir(&app);
     let user_sounds_dir = baras_core::paths::config_dir()
         .map(|p| p.join("sounds"))
         .unwrap_or_else(|| PathBuf::from("."));

@@ -59,7 +59,7 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .unwrap()
-            .join("core/definitions")
+            .join("definitions")
     });
     let mut images = PageImages::new(index.parent().unwrap_or(Path::new(".")).join("maps"));
     let index: Index = toml::from_str(&std::fs::read_to_string(index)?)?;

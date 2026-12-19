@@ -1,6 +1,6 @@
 //! Run the timer preference migration on a config dir, from the repo root:
 //! `cargo run -p baras-validate --bin migrate_timer_prefs -- <config dir> [--dry-run]`.
-//! The bundled definitions and timer history come from `core/definitions/encounters`.
+//! The bundled definitions and timer history come from `definitions/encounters`.
 
 use std::path::{Path, PathBuf};
 
@@ -14,7 +14,7 @@ fn main() {
         std::process::exit(2);
     };
     let dry_run = args.iter().any(|a| a == "--dry-run");
-    let bundled = Path::new("core/definitions/encounters");
+    let bundled = Path::new("definitions/encounters");
     let history = TimerHistory::load(&bundled.join(TIMER_HISTORY_FILE)).expect("timer history");
     let report = migrate_timer_preferences(
         bundled,

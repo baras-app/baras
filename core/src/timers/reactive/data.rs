@@ -431,7 +431,8 @@ mod tests {
 
     #[test]
     fn shipped_xrr3_model_loads() {
-        let toml = Path::new(env!("CARGO_MANIFEST_DIR")).join("definitions/encounters/operations/eternity_vault.toml");
+        let toml =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../definitions/encounters/operations/eternity_vault.toml");
         let models = load_area_models(&model_path_for(&toml)).unwrap();
         assert!(models.len() >= 4);
         let npc = &models[&2034573252755456];

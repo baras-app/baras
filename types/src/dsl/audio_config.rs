@@ -9,7 +9,7 @@ pub struct AudioConfig {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub enabled: bool,
 
-    /// Audio file to play. Folder-relative under `core/definitions/`
+    /// Audio file to play. Folder-relative under `assets/`
     /// (e.g. `"sounds/Alert.mp3"`, `"mechanic-sounds/Acid Deluge.mp3"`).
     /// A bare filename (no `/`) is resolved against the General `sounds/`
     /// folder for backward compatibility; an absolute path is used verbatim.

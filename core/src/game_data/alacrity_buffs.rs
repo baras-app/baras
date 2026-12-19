@@ -1,4 +1,4 @@
-/// An alacrity-increasing buff effect, generated from `data/alacrity_abilities.csv`.
+/// An alacrity-increasing buff effect, generated from `assets/game-data/alacrity_abilities.csv`.
 #[derive(Debug)]
 pub struct AlacrityBuff {
     /// Alacrity increase as a decimal (0.1 = 10%).

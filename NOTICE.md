@@ -10,7 +10,7 @@ those releases remain available under MIT.
 
 ## Encounter and effect definitions
 
-The hand-written definitions in `core/definitions/encounters/` and `core/definitions/effects/` are licensed under
+The hand-written definitions in `definitions/encounters/` and `definitions/effects/` are licensed under
 Creative Commons Attribution-ShareAlike 4.0 ([LICENSES/CC-BY-SA-4.0.txt](LICENSES/CC-BY-SA-4.0.txt)).
 Reuse requires attribution to BARAS and distribution under the same license.
 
@@ -24,10 +24,10 @@ and/or Lucasfilm Ltd., included for identification and interoperability only:
 
 - Class, discipline, faction and role icons: `overlay/assets/class/`, `overlay/assets/discipline/`,
   `overlay/assets/role/`, `app/assets/icons/class/`, `app/assets/icons/discipline/`, `app/assets/icons/faction/`
-- Datamined game data: `core/data/`, `core/definitions/absorbs.json`, and the game data values embedded in
+- Datamined game data: `assets/game-data/` and the game data values embedded in
   `core/src/game_data/` (the generating code is BARAS source)
 
-**Audio** in `core/definitions/sounds/` and `core/definitions/mechanic-sounds/`:
+**Audio** in `assets/sounds/` and `assets/mechanic-sounds/`:
 
 - Text-to-speech voice clips, created by Keetsune and provided to BARAS with permission
 - Star Wars film audio clips, property of Lucasfilm Ltd.

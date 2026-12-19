@@ -8,7 +8,7 @@ use crate::dsl::{BossEncounterDefinition, LoadedBoss};
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-/// The Civil War (Alderaan), from `core/data/pvp_areas.csv`
+/// The Civil War (Alderaan), from `assets/game-data/pvp_areas.csv`
 const WARZONE_AREA_ID: i64 = 137438956902;
 
 fn t(s: &str) -> NaiveDateTime {

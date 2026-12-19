@@ -198,7 +198,7 @@ fn each_instance_has_its_own_model() {
 
 #[test]
 fn no_dynamic_timers_means_no_tracker() {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("definitions/encounters/operations");
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../definitions/encounters/operations");
     let mut boss = BossEncounterDefinition {
         id: "b".into(),
         name: "B".into(),

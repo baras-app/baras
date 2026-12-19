@@ -66,16 +66,16 @@
       "app"
     ],
     "resources": {
-      "../../core/definitions/effects/*": "definitions/effects/",
-      "../../core/definitions/encounters/**/*": "definitions/encounters/",
-      "../../core/definitions/sounds/*.mp3": "definitions/sounds/",
-      "../../core/definitions/sounds/*.wav": "definitions/sounds/",
-      "../../core/definitions/sounds/Amy/*": "definitions/sounds/Amy/",
-      "../../core/definitions/sounds/Jim/*": "definitions/sounds/Jim/",
-      "../../core/definitions/sounds/Nerevar/*": "definitions/sounds/Nerevar/",
-      "../../core/definitions/sounds/Yolo/*": "definitions/sounds/Yolo/",
-      "../../core/definitions/mechanic-sounds/*.mp3": "definitions/mechanic-sounds/",
-      "../../icons/*": "icons/"
+      "../../definitions/effects/*": "definitions/effects/",
+      "../../definitions/encounters/**/*": "definitions/encounters/",
+      "../../assets/sounds/*.mp3": "definitions/sounds/",
+      "../../assets/sounds/*.wav": "definitions/sounds/",
+      "../../assets/sounds/Amy/*": "definitions/sounds/Amy/",
+      "../../assets/sounds/Jim/*": "definitions/sounds/Jim/",
+      "../../assets/sounds/Nerevar/*": "definitions/sounds/Nerevar/",
+      "../../assets/sounds/Yolo/*": "definitions/sounds/Yolo/",
+      "../../assets/mechanic-sounds/*.mp3": "definitions/mechanic-sounds/",
+      "../../assets/icons/*": "icons/"
     },
     "icon": [
       "icons/32x32.png",
