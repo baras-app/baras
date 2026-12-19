@@ -1,6 +1,7 @@
 [area]
 name = "Hive of the Mountain Queen"
 id = 945872057669593
+area_type = "lair_boss"
 
 [[boss]]
 id = "mutated_geonosian_queen"

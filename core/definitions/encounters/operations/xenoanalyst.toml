@@ -1,7 +1,7 @@
 [area]
 name = "Gray Secant"
 area_id = 137438993300
-area_type = "operation"
+area_type = "lair_boss"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss: Xenoanalyst II

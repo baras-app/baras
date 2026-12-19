@@ -1,13 +1,12 @@
 [area]
 name = "Colossal Monolith"
 area_id = 3541801830973440
-area_type = "operation"
+area_type = "lair_boss"
 
 [[boss]]
 id = "monolith"
 parsely_slug = "colossal-monolith"
 name = "Colosssal Monolith"
-area_type = "operation"
 difficulties = ["story", "veteran"]
 
 [[boss.entities]]

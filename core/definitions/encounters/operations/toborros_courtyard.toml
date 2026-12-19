@@ -1,14 +1,13 @@
 [area]
 name = "Toborro's Courtyard"
 area_id = 137438993312
-area_type = "operation"
+area_type = "lair_boss"
 
 # ─── Golden Fury ───────────────────────────────────────────────────
 [[boss]]
 id = "golden_fury"
 parsely_slug = "golden-fury"
 name = "Golden Fury"
-area_type = "operation"
 difficulties = ["story", "veteran"]
 is_final_boss = true
 

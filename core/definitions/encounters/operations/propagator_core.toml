@@ -1,7 +1,7 @@
 [area]
 name = "Relentless Replication"
 area_id = 945872057669657
-area_type = "operation"
+area_type = "lair_boss"
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Boss: Propagator Core XR-53

@@ -1,6 +1,7 @@
 [area]
 name = "Lair of the Eyeless"
 id = 137438993438
+area_type = "lair_boss"
 
 [[boss]]
 id = "eyeless"
