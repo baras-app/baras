@@ -138,7 +138,7 @@ impl<'a> OpenRun<'a> {
         self.add_src(src);
         self.last_ms = self.last_ms.max(end_ms(r));
         if r.success {
-            self.facts.record_kill(r.area_id);
+            self.facts.record_kill(r.is_flashpoint);
         }
         self.closed = is_final_kill(r, catalog);
         if self.closed {
