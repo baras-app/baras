@@ -7,10 +7,11 @@ use tracing;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use chrono::NaiveDateTime;
 
+use crate::context::GameClock;
 use crate::dsl::BossTimerDefinitionExt;
 use crate::dsl::LoadedBoss;
 use crate::game_data::{Difficulty, Discipline, Role};
@@ -116,22 +117,12 @@ pub struct TimerManager {
     /// combat): a refreshable model-driven bar restarts on it like a fixed timer
     cast_unmodelled: bool,
 
-    /// Game-time anchor: the highest game time we've seen (monotonic).
-    /// Updated via `advance_game_time_anchor()` which ensures this never
-    /// moves backward.
-    last_timestamp: Option<NaiveDateTime>,
-
-    /// Monotonic instant when `last_timestamp` was last anchored.
-    /// Together with `last_timestamp`, forms a game-time anchor for interpolation.
-    last_timestamp_instant: Option<Instant>,
+    /// Game time, interpolated between log lines when live
+    clock: GameClock,
 
     /// Latest log line time: what the boss model knows. Shown bars hold and end on it, never on the
     /// interpolated clock, which runs ahead of lines the game writes late (replay and live agree)
     known_time: Option<NaiveDateTime>,
-
-    /// Whether game time is interpolated with the wall clock between events.
-    /// Disabled for historical replay, where game time is the event timestamp.
-    interpolate_game_time: bool,
 
     /// Whether timers outside the local player's role are hidden
     filter_roles: bool,
@@ -167,7 +158,7 @@ impl TimerManager {
     /// Drive game time purely from event timestamps (no wall-clock reads per
     /// signal). For historical replay, where events arrive far faster than real time.
     pub fn without_game_time_interpolation(mut self) -> Self {
-        self.interpolate_game_time = false;
+        self.clock = GameClock::on_event_time();
         self
     }
 
@@ -225,10 +216,8 @@ impl TimerManager {
                 smooth_model_bars: false,
                 ..Default::default()
             },
-            last_timestamp: None,
+            clock: GameClock::default(),
             known_time: None,
-            last_timestamp_instant: None,
-            interpolate_game_time: true,
             filter_roles: true,
             local_player_id: None,
             current_role: None,
@@ -562,11 +551,10 @@ impl TimerManager {
     /// Tick at an explicit game time. Live code goes through `tick()`; a replay
     /// on event timestamps steps its own clock between events.
     pub fn tick_at(&mut self, interp_time: NaiveDateTime, encounter: &crate::encounter::CombatEncounter) {
-        if let Some(mut ts) = self.last_timestamp {
-            if !self.interpolate_game_time {
-                ts = ts.max(interp_time);
-                self.last_timestamp = Some(ts);
-            }
+        if self.clock.anchor().is_some() && !self.clock.is_interpolated() {
+            self.clock.advance(interp_time);
+        }
+        if let Some(ts) = self.clock.anchor() {
             // Clear per-signal and batch vectors (tick is a standalone entry point)
             self.signal_events.clear();
             self.batch_events.clear();
@@ -603,48 +591,9 @@ impl TimerManager {
         self.definitions.get(id).map(|def| def.duration_secs)
     }
 
-    /// Compute an interpolated game time for smooth display between log events.
-    ///
-    /// Takes the last game timestamp we received and advances it by the wall time
-    /// elapsed since we received it. This stays in SWTOR's clock domain (no cross-clock
-    /// comparison) and provides smooth countdown between log events.
-    ///
-    /// Returns `None` if no game timestamp has been received yet.
+    /// Game time now, carried forward from the last log line; `None` before the first
     pub fn interpolated_game_time(&self) -> Option<NaiveDateTime> {
-        let game_time = self.last_timestamp?;
-        if !self.interpolate_game_time {
-            return Some(game_time);
-        }
-        let received_at = self.last_timestamp_instant?;
-        let elapsed = received_at.elapsed();
-        Some(game_time + chrono::Duration::milliseconds(elapsed.as_millis() as i64))
-    }
-
-    /// Advance the game-time anchor to at least `event_timestamp`.
-    ///
-    /// Uses a monotonic high-water-mark: the new anchor is
-    /// `max(event_timestamp, current_interpolated_time)`. This prevents
-    /// interpolated game time from jumping backward when a batch of events
-    /// arrives, and naturally absorbs processing latency.
-    fn advance_game_time_anchor(&mut self, event_timestamp: NaiveDateTime) {
-        if !self.interpolate_game_time {
-            self.last_timestamp = self.last_timestamp.max(Some(event_timestamp));
-            return;
-        }
-        let now = Instant::now();
-        let anchor_time = match (self.last_timestamp, self.last_timestamp_instant) {
-            (Some(gt), Some(inst)) => {
-                let interp = gt + chrono::Duration::milliseconds(inst.elapsed().as_millis() as i64);
-                if event_timestamp > interp {
-                    event_timestamp
-                } else {
-                    interp
-                }
-            }
-            _ => event_timestamp,
-        };
-        self.last_timestamp = Some(anchor_time);
-        self.last_timestamp_instant = Some(now);
+        self.clock.now()
     }
 
     /// Build a snapshot of timer remaining seconds keyed by definition_id.
@@ -656,21 +605,9 @@ impl TimerManager {
     /// Uses interpolated game time for accurate remaining values that account for
     /// processing delay without comparing SWTOR's clock to the system clock.
     pub fn timer_remaining_snapshot(&self) -> hashbrown::HashMap<String, f32> {
-        let game_time = self.interpolated_game_time();
-        let mut snapshot = hashbrown::HashMap::new();
-        if let Some(game_time) = game_time {
-            // a canceled bar still showing its X is not running
-            for timer in self.active_timers.values().filter(|t| !t.is_dropped()) {
-                let remaining = timer.remaining_secs(game_time);
-                if remaining > 0.0 {
-                    let entry = snapshot.entry(timer.definition_id.clone()).or_insert(0.0f32);
-                    if remaining > *entry {
-                        *entry = remaining;
-                    }
-                }
-            }
-        }
-        snapshot
+        self.interpolated_game_time()
+            .map(|now| self.timer_remaining_snapshot_at(now))
+            .unwrap_or_default()
     }
 
     /// Build a timer remaining snapshot using an explicit game time.
@@ -854,7 +791,8 @@ impl TimerManager {
         // encounter's cached snapshot (which may be stale mid-processing).
         if def.conditions.iter().any(|c| c.uses_timer_time_remaining()) {
             let now = self
-                .last_timestamp
+                .clock
+                .anchor()
                 .unwrap_or_else(|| chrono::Local::now().naive_local());
             let snapshot = self.timer_remaining_snapshot_at(now);
             is_definition_active(def, encounter, Some(&snapshot))
@@ -1101,7 +1039,7 @@ impl TimerManager {
     /// then leaves. Any bar with `show_cancelled` off goes at once; one already
     /// showing its X is not canceled again
     fn cancel_active(&mut self, key: TimerKey) {
-        let now = self.last_timestamp;
+        let now = self.clock.anchor();
         let show_x = self.display.show_cancelled;
         match self.active_timers.get_mut(&key) {
             None => return,
@@ -1659,7 +1597,7 @@ impl SignalHandler for TimerManager {
         }
 
         let ts = signal.timestamp();
-        self.advance_game_time_anchor(ts);
+        self.clock.advance(ts);
         self.known_time = self.known_time.max(Some(ts));
 
         // ─── Encounter change detection ────────────────────────────────────────
@@ -1691,10 +1629,10 @@ impl SignalHandler for TimerManager {
         self.apply_forecasts(signal, encounter);
 
         // Process expirations after handling signal
-        if let Some(ts) = self.last_timestamp {
+        if let Some(ts) = self.clock.anchor() {
             self.process_expirations(ts, encounter);
         }
-        if let Some(ts) = self.last_timestamp {
+        if let Some(ts) = self.clock.anchor() {
             self.follow_chains(ts, ts, encounter);
         }
     }

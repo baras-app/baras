@@ -5,12 +5,12 @@
 //! that can be fed to overlay renderers.
 
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
-use crate::context::IStr;
+use crate::context::{GameClock, IStr};
 use crate::encounter::{CombatEncounter, PvpFaction};
 use crate::game_data::{Discipline, DisciplineFilter};
 use crate::signal_processor::{GameSignal, SignalHandler};
@@ -64,15 +64,8 @@ pub struct EffectTracker {
     /// Currently active effects
     active_effects: HashMap<EffectKey, ActiveEffect>,
 
-    /// Game-time anchor: the highest game time we've seen (monotonic).
-    /// Updated via `advance_game_time_anchor()` which ensures this never
-    /// moves backward — it takes the max of the new event timestamp and
-    /// the current interpolated time.
-    current_game_time: Option<NaiveDateTime>,
-
-    /// Monotonic instant when `current_game_time` was last anchored.
-    /// Together with `current_game_time`, forms a game-time anchor for interpolation.
-    current_game_time_instant: Option<Instant>,
+    /// Game time, interpolated between log lines
+    clock: GameClock,
 
     /// Local player ID (set from session cache during signal dispatch)
     local_player_id: Option<i64>,
@@ -147,8 +140,7 @@ impl EffectTracker {
         Self {
             definitions,
             active_effects: HashMap::new(),
-            current_game_time: None,
-            current_game_time_instant: None,
+            clock: GameClock::default(),
             local_player_id: None,
             local_player_discipline: None,
             player_disciplines: HashMap::new(),
@@ -282,45 +274,11 @@ impl EffectTracker {
 
         self.definitions = definitions;
     }
-    /// Compute an interpolated game time for smooth display between log events.
-    ///
-    /// Takes the last game timestamp we received and advances it by the wall time
-    /// elapsed since we received it. This stays in SWTOR's clock domain (no cross-clock
-    /// comparison) and provides smooth countdown between log events.
-    ///
-    /// Returns `None` if no game timestamp has been received yet.
+    /// Game time now, carried forward from the last log line; `None` before the first
     pub fn interpolated_game_time(&self) -> Option<NaiveDateTime> {
-        let game_time = self.current_game_time?;
-        let received_at = self.current_game_time_instant?;
-        let elapsed = received_at.elapsed();
-        Some(game_time + chrono::Duration::milliseconds(elapsed.as_millis() as i64))
+        self.clock.now()
     }
-    /// Advance the game-time anchor to at least `event_timestamp`.
-    ///
-    /// Uses a monotonic high-water-mark: the new anchor is
-    /// `max(event_timestamp, current_interpolated_time)`. This ensures:
-    /// - Interpolated game time never jumps backward (no visible "jump" in
-    ///   remaining time when a batch of events arrives).
-    /// - Processing latency is naturally absorbed: between events the
-    ///   interpolation advances past event timestamps by roughly the I/O
-    ///   delay, and the `max()` preserves that advancement.
-    fn advance_game_time_anchor(&mut self, event_timestamp: NaiveDateTime) {
-        let now = Instant::now();
-        let anchor_time = match (self.current_game_time, self.current_game_time_instant) {
-            (Some(gt), Some(inst)) => {
-                let interp = gt + chrono::Duration::milliseconds(inst.elapsed().as_millis() as i64);
-                // Never move the anchor backward
-                if event_timestamp > interp {
-                    event_timestamp
-                } else {
-                    interp
-                }
-            }
-            _ => event_timestamp,
-        };
-        self.current_game_time = Some(anchor_time);
-        self.current_game_time_instant = Some(now);
-    }
+
     /// Drain the queue of targets for raid frame registration attempts.
     /// Called by the service - the registry handles duplicate rejection.
     pub fn take_new_targets(&mut self) -> Vec<NewTargetInfo> {
