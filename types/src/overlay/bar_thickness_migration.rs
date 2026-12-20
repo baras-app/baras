@@ -1,33 +1,44 @@
 //! One-time fold of the old metric Bar Thickness into each overlay's scale.
 
 use super::kind::MetricType;
-use super::settings::OverlaySettings;
+use super::settings::{METRIC_STYLE_KEY, OverlaySettings};
 
 impl OverlaySettings {
     /// Thickness multiplied the bar height on top of the scale. Each metric
     /// overlay (and Challenges) that had one other than 100% gets it multiplied
     /// into its scale, and its font scale divided by it, so bars and row text
-    /// keep their size; titles and padding follow the new scale.
+    /// keep their size; titles and padding follow the new scale. The global
+    /// thickness divides the metric layer's font scale; only an overlay with
+    /// its own thickness or font scale gets its own.
     /// Idempotent: the legacy fields are consumed and never written back.
     pub(super) fn migrate_bar_thickness(&mut self) {
-        let global = self.legacy_metric_bar_thickness.take();
+        let clamp = |t: f32| t.clamp(0.3, 2.0);
+        let global = clamp(self.legacy_metric_bar_thickness.take().unwrap_or(1.0));
         for a in self.default_appearances.values_mut() {
             a.overrides.legacy_bar_thickness = None;
+        }
+        let global_font = self.frame_style.font_scale;
+        if global != 1.0 {
+            let layer = self.frame_overrides.entry(METRIC_STYLE_KEY.to_string()).or_default();
+            layer.font_scale = Some((global_font / global).clamp(0.3, 3.0));
         }
         for key in MetricType::keys().chain(["challenges"]) {
             let own = self
                 .appearances
                 .get_mut(key)
-                .and_then(|a| a.overrides.legacy_bar_thickness.take());
-            let thickness = own.or(global).unwrap_or(1.0).clamp(0.3, 2.0);
-            if thickness == 1.0 {
-                continue;
-            }
-            if let Some(scale) = self.list_scale(key) {
+                .and_then(|a| a.overrides.legacy_bar_thickness.take())
+                .map(clamp);
+            let thickness = own.unwrap_or(global);
+            if thickness != 1.0
+                && let Some(scale) = self.list_scale(key)
+            {
                 self.set_list_scale(key, scale * thickness);
             }
-            let font_scale = (self.frame_style_for(key).font_scale / thickness).clamp(0.3, 3.0);
-            self.frame_overrides.entry(key.to_string()).or_default().font_scale = Some(font_scale);
+            let own_font = self.frame_overrides.get(key).and_then(|o| o.font_scale);
+            if own_font.is_some() || thickness != global {
+                let font_scale = (own_font.unwrap_or(global_font) / thickness).clamp(0.3, 3.0);
+                self.frame_overrides.entry(key.to_string()).or_default().font_scale = Some(font_scale);
+            }
         }
     }
 }
@@ -59,6 +70,9 @@ scaling_factor = 1.0
         assert_eq!(s.scales["tps"], 1.0);
         assert!((s.frame_style_for("dps").font_scale - 1.0 / 1.5).abs() < 1e-6);
         assert_eq!(s.frame_style_for("tps").font_scale, 1.0);
+        // The global thickness lives in the metric layer, not on every overlay
+        assert!(!s.frame_overrides.contains_key("dps"));
+        assert_eq!(s.frame_style_for("timers_a").font_scale, 1.0);
 
         // Legacy fields are never written back, so a second load changes nothing
         let saved = toml::to_string(&s).unwrap();
@@ -80,6 +94,6 @@ scaling_factor = 1.0
         let before = plain.clone();
         plain.migrate_legacy();
         assert_eq!(plain.scales, before.scales);
-        assert!(plain.frame_overrides.is_empty());
+        assert_eq!(plain.frame_overrides, before.frame_overrides);
     }
 }

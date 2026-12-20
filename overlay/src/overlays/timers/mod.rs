@@ -224,9 +224,8 @@ impl TimerOverlay {
             entry.format_time(self.european_number_format)
         };
 
-        let gradient = self.config.bar_gradient;
-        let mut bar = ProgressBar::for_list(&self.frame, &entry.name, entry.progress(), bar_color, gradient)
-            .with_right_text(time);
+        let mut bar =
+            ProgressBar::for_list(&self.frame, &entry.name, entry.progress(), bar_color).with_right_text(time);
         if entry.dropped {
             // held still and dimmed, the X where its time was
             let mut dimmed = text_color;

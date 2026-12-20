@@ -6,7 +6,7 @@ use tiny_skia::Color;
 use crate::class_icons::{Role, get_discipline_icon, get_role_colored_class_icon, get_white_class_icon};
 use crate::frame::OverlayFrame;
 use crate::name_cover::NameAlias;
-use crate::widgets::{ProgressBar, colors, draw_icon_placeholder};
+use crate::widgets::{ProgressBar, draw_icon_placeholder};
 
 /// Look shared by every player's bar in a list
 #[derive(Debug, Clone, Copy)]
@@ -18,10 +18,6 @@ pub struct PlayerBars {
     pub radius: f32,
     pub font_size: f32,
     pub icon_mode: ClassIconMode,
-    /// Track behind the fill
-    pub show_background: bool,
-    pub gradient: bool,
-    pub gradient_intensity: f32,
     /// Players drawn so far per role (tank, healer, damage, unknown), which
     /// number the names in the streaming mirror
     pub role_counts: [u8; 4],
@@ -81,14 +77,10 @@ impl PlayerBars {
             .with_label_offset(label_offset)
             .with_fill_color(player.color)
             .with_text_color(frame.text_color())
-            .with_gradient(self.gradient)
-            .with_gradient_intensity(self.gradient_intensity);
+            .with_gradient(true);
         bar.center_text = player.center_text.clone();
         bar.right_text = player.right_text.clone();
         bar.bold_text = player.is_local;
-        if !self.show_background {
-            bar.bg_color = colors::transparent();
-        }
         if let Some((fraction, color)) = player.split {
             bar = bar.with_split(fraction);
             bar.split_color = color;

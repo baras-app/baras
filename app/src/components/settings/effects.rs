@@ -6,6 +6,7 @@ use crate::components::Slider;
 use crate::types::{EffectsConfig, EffectsLayout, OverlaySettings};
 
 use super::draft::SettingsDraft;
+use super::frame_style::{FrameOverrideRow, FrameRow};
 use super::page::Page;
 use super::widgets::{BorderRows, Check, DynamicBackground, NumberRow, OwnRow, SelectRow};
 
@@ -101,7 +102,7 @@ pub fn EffectsTab(
                 DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
                 // Bars only: icons have no gradient or outline
                 if cfg.layout == EffectsLayout::Bar {
-                    Check { label: "Gradient Bars", checked: cfg.bar_gradient, on_change: set(|c, v| c.bar_gradient = v) }
+                    FrameOverrideRow { draft, tab_key: tab, row: FrameRow::Gradient }
                     BorderRows {
                         show: cfg.show_border,
                         color: cfg.border_color,

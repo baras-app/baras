@@ -5,10 +5,11 @@ use dioxus::prelude::*;
 
 use crate::components::Slider;
 use crate::types::{ClassColorConfig, ClassIconMode, Color, OverlayAppearanceConfig};
-use baras_types::{MAX_BAR_GAP, MAX_BAR_RADIUS};
+use baras_types::{MAX_BAR_GAP, MAX_BAR_RADIUS, METRIC_STYLE_KEY};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
-use super::widgets::{Check, ColorRow, DynamicBackground, Group, Override, PercentSlider, Section, SelectRow};
+use super::frame_style::{FontOverrideRow, FrameOverrideRow, FrameRow, TextColorRow, WINDOW_ROWS};
+use super::widgets::{Check, ColorRow, DynamicBackground, Group, Override, Section, SelectRow};
 
 /// The eight class colors: label and field
 const CLASS_COLORS: [(&str, fn(&mut ClassColorConfig) -> &mut Color); 8] = [
@@ -46,23 +47,35 @@ fn icon_mode_from(key: &str) -> ClassIconMode {
 pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
     let s = draft.current();
     let mut class_colors = s.class_colors.clone();
+    // The metric style layer edits like an overlay's own overrides
+    let layer = use_signal(|| METRIC_STYLE_KEY.to_string());
 
     rsx! {
         div { class: "settings-section",
             h4 { "Metric Overlays" }
-            p { class: "hint", "Options shared by all metric overlays and Challenges." }
+            p { class: "hint",
+                "Shared by all metric overlays and Challenges. Overrides the Global entries. Individual overlays can still be set on their own page."
+            }
+            Section { group: Group::Look,
+                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::FontScale }
+                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::Opacity }
+                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::ContentOpacity }
+                TextColorRow { draft, overlay: METRIC_STYLE_KEY }
+                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::Gradient }
+                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::Shine }
+                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarTrack }
+                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarOutline }
+                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarOutlineColor }
+                details { class: "collapsible",
+                    summary { class: "collapsible-summary", "Window" }
+                    for row in WINDOW_ROWS {
+                        FrameOverrideRow { draft, tab_key: layer, row }
+                    }
+                    FontOverrideRow { draft, tab_key: layer }
+                }
+            }
             Section { group: Group::Background,
                 DynamicBackground { checked: s.metric_dynamic_background, on_change: move |v| draft.edit(|s| s.metric_dynamic_background = v) }
-                Check { label: "Show Background Bar", checked: s.metric_show_background_bar, on_change: move |v| draft.edit(|s| s.metric_show_background_bar = v) }
-                PercentSlider { label: "Gradient Intensity", value: s.metric_gradient_intensity, min: 0.0, max: 60.0, step: 2.0, on_change: move |v| draft.edit(|s| s.metric_gradient_intensity = v) }
-                Slider {
-                    label: "Content Opacity",
-                    value: s.metric_content_opacity.unwrap_or(s.frame_style.content_opacity) as f64,
-                    min: 0.0,
-                    max: 255.0,
-                    tooltip: "How solid the bars and icons are on metric overlays and Challenges. Text stays solid.",
-                    on_change: move |v: f64| draft.edit(|s| s.metric_content_opacity = Some(v.round() as u8)),
-                }
                 Slider {
                     label: "Bar Corner Radius",
                     value: s.metric_bar_radius as f64,
@@ -104,8 +117,6 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
 #[derive(Clone, Copy, PartialEq)]
 pub enum MetricRow {
     DynamicBackground,
-    BackgroundBar,
-    Gradient,
     Radius,
     Spacing,
     StackFromBottom,
@@ -145,27 +156,6 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
                 DynamicBackground {
                     checked: m.dynamic_background,
                     on_change: move |v| edit_appearance(draft, &tab_key(), |a| a.overrides.dynamic_background = Some(v)),
-                }
-            },
-        ),
-        MetricRow::BackgroundBar => (
-            o.show_background_bar.is_some(),
-            |a| a.overrides.show_background_bar = None,
-            check("Show Background Bar", m.show_background_bar, |a, v| {
-                a.overrides.show_background_bar = v
-            }),
-        ),
-        MetricRow::Gradient => (
-            o.gradient_intensity.is_some(),
-            |a| a.overrides.gradient_intensity = None,
-            rsx! {
-                PercentSlider {
-                    label: "Gradient Intensity",
-                    value: m.gradient_intensity,
-                    min: 0.0,
-                    max: 60.0,
-                    step: 2.0,
-                    on_change: move |v| edit_appearance(draft, &tab_key(), |a| a.overrides.gradient_intensity = Some(v)),
                 }
             },
         ),

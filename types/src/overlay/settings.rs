@@ -63,7 +63,7 @@ pub struct OverlaySettings {
     #[serde(default = "default_overlay_font_family")]
     pub overlay_font_family: String,
     /// Window chrome applied to every overlay unless overridden
-    #[serde(default)]
+    #[serde(default = "unmigrated_frame_style")]
     pub frame_style: FrameStyle,
     /// Per-overlay chrome and font overrides, keyed like `positions`
     #[serde(default)]
@@ -95,21 +95,18 @@ pub struct OverlaySettings {
     /// Pre-`FrameStyle::font_scale` value of the metric overlays; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "metric_font_scale")]
     pub legacy_metric_font_scale: Option<f32>,
-    /// How strongly metric bar fills darken toward their trailing edge when the
-    /// single-color gradient is enabled. 0.0 = flat color, ~0.32 = default,
-    /// higher = more aggressive dark→light fade.
-    #[serde(default = "default_gradient_intensity")]
-    pub metric_gradient_intensity: f32,
+    /// Pre-`FrameStyle::bar_gradient` metric value; read once by `migrate_bar_gradient`
+    #[serde(default, skip_serializing, rename = "metric_gradient_intensity")]
+    pub legacy_metric_gradient_intensity: Option<f32>,
     /// When true, metric overlay backgrounds shrink to fit content
     #[serde(default)]
     pub metric_dynamic_background: bool,
-    /// When true, show gray background bar behind each player's fill bar
-    #[serde(default)]
-    pub metric_show_background_bar: bool,
-    /// Content opacity of every metric overlay; `None` follows the global
-    /// window style. An overlay's own frame override still wins
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metric_content_opacity: Option<u8>,
+    /// Pre-`FrameStyle::bar_track` metric toggle; read once by `migrate_bar_track`
+    #[serde(default, skip_serializing, rename = "metric_show_background_bar")]
+    pub legacy_metric_show_background_bar: Option<bool>,
+    /// Pre-`METRIC_STYLE_KEY` content opacity of the metric overlays; read once by `migrate_legacy`
+    #[serde(default, skip_serializing, rename = "metric_content_opacity")]
+    pub legacy_metric_content_opacity: Option<u8>,
     #[serde(default)]
     pub class_icon_mode: ClassIconMode,
     #[serde(default)]
@@ -215,10 +212,18 @@ fn default_overlay_font_family() -> String {
     "Inter".to_string()
 }
 
-/// Default metric bar gradient intensity. Must match
-/// `baras_overlay::widgets::progress_bar::GRADIENT_DARKEN`.
-pub(crate) fn default_gradient_intensity() -> f32 {
-    0.32
+/// `frame_overrides` key of the style layer shared by the metric overlays and
+/// Challenges: between the global style and an overlay's own overrides
+pub const METRIC_STYLE_KEY: &str = "metrics";
+
+/// A config without a window style predates `FrameStyle::bar_gradient` too
+fn unmigrated_frame_style() -> FrameStyle {
+    FrameStyle {
+        bar_gradient: crate::frame_style::unmigrated_bar_gradient(),
+        bar_outline_color: None,
+        legacy_bar_track_tint: Some(false),
+        ..FrameStyle::default()
+    }
 }
 
 impl Default for OverlaySettings {
@@ -239,7 +244,14 @@ impl Default for OverlaySettings {
             enabled: HashMap::new(),
             overlay_font_family: default_overlay_font_family(),
             frame_style: FrameStyle::default(),
-            frame_overrides: HashMap::new(),
+            // Metric bars start without a track
+            frame_overrides: HashMap::from([(
+                METRIC_STYLE_KEY.to_string(),
+                FrameStyleOverride {
+                    bar_track: Some(crate::BarTrack::None),
+                    ..Default::default()
+                },
+            )]),
             scales: OverlayType::all()
                 .filter(|kind| legacy_base_size(*kind).is_some())
                 .map(|kind| (kind.config_key().to_string(), 1.0))
@@ -252,10 +264,10 @@ impl Default for OverlaySettings {
             legacy_metric_bar_spacing: None,
             metric_bar_radius: default_bar_radius(),
             legacy_metric_font_scale: None,
-            metric_gradient_intensity: 0.32,
+            legacy_metric_gradient_intensity: None,
             metric_dynamic_background: false,
-            metric_show_background_bar: false,
-            metric_content_opacity: None,
+            legacy_metric_show_background_bar: None,
+            legacy_metric_content_opacity: None,
             class_icon_mode: ClassIconMode::Class,
             default_appearances: HashMap::new(),
             class_colors: ClassColorConfig::default(),
@@ -493,7 +505,7 @@ impl OverlaySettings {
         let overrides = MetricOverrides {
             legacy_font_scale: legacy.font_scale,
             dynamic_background: differs(legacy.dynamic_background, self.metric_dynamic_background),
-            show_background_bar: differs(legacy.show_background_bar, self.metric_show_background_bar),
+            legacy_show_background_bar: legacy.show_background_bar,
             ..Default::default()
         };
         let a = self
@@ -504,7 +516,7 @@ impl OverlaySettings {
         a.bar_color = legacy.default_bar_color.unwrap_or(a.bar_color);
         a.show_footer = legacy.show_footer.unwrap_or(a.show_footer);
         a.show_duration = legacy.show_duration.unwrap_or(a.show_duration);
-        a.bar_gradient = legacy.bar_gradient.unwrap_or(a.bar_gradient);
+        a.legacy_bar_gradient = legacy.bar_gradient.or(a.legacy_bar_gradient);
         a.bar_gap = legacy.bar_gap.filter(|&g| g != self.metric_bar_gap);
         a.overrides = overrides;
     }
@@ -520,6 +532,20 @@ impl OverlaySettings {
         self.migrate_text_color();
         self.migrate_font_scale();
         self.migrate_bar_thickness();
+        if let Some(opacity) = self.legacy_metric_content_opacity.take() {
+            let layer = self.frame_overrides.entry(METRIC_STYLE_KEY.to_string()).or_default();
+            layer.content_opacity = layer.content_opacity.or(Some(opacity));
+        }
+        self.migrate_bar_gradient();
+        self.migrate_bar_track();
+        self.migrate_max_entries();
+        // The bar outline drew in the border color until it had its own
+        if self.frame_style.bar_outline_color.is_none() {
+            self.frame_style.bar_outline_color = Some(self.frame_style.border_color);
+            for o in self.frame_overrides.values_mut() {
+                o.bar_outline_color = o.bar_outline_color.or(o.border_color);
+            }
+        }
         for effects in [&mut self.effects_a, &mut self.effects_b, &mut self.effects_c] {
             effects.migrate_layout();
         }
@@ -582,30 +608,48 @@ impl OverlaySettings {
             stack_from_bottom: o.stack_from_bottom.unwrap_or(self.metric_stack_from_bottom),
             class_icon_mode: o.class_icon_mode.unwrap_or(self.class_icon_mode),
             dynamic_background: o.dynamic_background.unwrap_or(self.metric_dynamic_background),
-            show_background_bar: o.show_background_bar.unwrap_or(self.metric_show_background_bar),
-            gradient_intensity: o.gradient_intensity.unwrap_or(self.metric_gradient_intensity),
         }
     }
 
-    /// Global style, then the metric overlays' shared content opacity, then the overlay's own overrides
+    /// The overlay's own overrides, then the metric layer's (metric overlays
+    /// and Challenges), then the global style. `METRIC_STYLE_KEY` resolves the layer itself
     pub fn frame_style_for(&self, overlay_type: &str) -> FrameStyle {
-        let mut style = self.frame_style;
-        if let Some(opacity) = self.metric_content_opacity
-            && (MetricType::from_config_key(overlay_type).is_some() || overlay_type == "challenges")
-        {
-            style.content_opacity = opacity;
-        }
-        match self.frame_overrides.get(overlay_type) {
-            Some(o) => style.with_override(o),
-            None => style,
+        self.style_layers(overlay_type)
+            .rev()
+            .fold(self.frame_style, |style, o| style.with_override(o))
+    }
+
+    /// Whether an overlay sets any value it would otherwise take from Global
+    /// or the metric layer
+    pub fn has_overrides(&self, overlay_type: &str) -> bool {
+        self.frame_overrides.get(overlay_type).is_some_and(|o| !o.is_empty())
+            || self
+                .appearances
+                .get(overlay_type)
+                .is_some_and(|a| !a.overrides.is_empty() || a.bar_radius.is_some() || a.bar_gap.is_some())
+    }
+
+    /// Every overlay follows Global and the metric layer again; the layer stays
+    pub fn clear_overrides(&mut self) {
+        self.frame_overrides.retain(|key, _| key == METRIC_STYLE_KEY);
+        for a in self.appearances.values_mut() {
+            a.overrides = MetricOverrides::default();
+            a.bar_radius = None;
+            a.bar_gap = None;
         }
     }
 
     pub fn font_family_for(&self, overlay_type: &str) -> &str {
-        self.frame_overrides
-            .get(overlay_type)
-            .and_then(|o| o.font_family.as_deref())
+        self.style_layers(overlay_type)
+            .find_map(|o| o.font_family.as_deref())
             .unwrap_or(&self.overlay_font_family)
+    }
+
+    /// The overrides an overlay draws with, the one that wins first
+    fn style_layers(&self, overlay_type: &str) -> impl DoubleEndedIterator<Item = &FrameStyleOverride> {
+        let metric = MetricType::from_config_key(overlay_type).is_some() || overlay_type == "challenges";
+        let layer = metric.then(|| self.frame_overrides.get(METRIC_STYLE_KEY)).flatten();
+        self.frame_overrides.get(overlay_type).into_iter().chain(layer)
     }
 
     pub fn is_enabled(&self, overlay_type: &str) -> bool {
@@ -627,6 +671,7 @@ impl OverlaySettings {
 #[cfg(test)]
 mod challenge_style_tests {
     use super::*;
+    use crate::BarTrack;
 
     const OLD: &str = r#"
 [challenge_overlay]
@@ -655,10 +700,11 @@ stack_from_end = true
         let a = &s.appearances["challenges"];
         assert_eq!(s.frame_style_for("challenges").text_color, [200, 200, 200, 255]);
         assert_eq!(a.bar_color, [180, 50, 50, 255]);
-        assert!(!a.show_footer && a.show_duration && !a.bar_gradient);
+        assert!(!a.show_footer && a.show_duration);
+        assert_eq!(s.frame_style_for("challenges").bar_gradient, 0.0);
         assert_eq!(a.bar_gap, Some(6.0));
         // Only values that differ from the global metric options become overrides
-        assert_eq!(a.overrides.show_background_bar, Some(true));
+        assert_eq!(s.frame_style_for("challenges").bar_track, BarTrack::Dark);
         assert_eq!(a.overrides.dynamic_background, None);
         assert_eq!(s.frame_style_for("challenges").font_scale, 1.0);
 

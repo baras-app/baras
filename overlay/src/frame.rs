@@ -180,7 +180,8 @@ impl OverlayFrame {
     /// Width and color of the outline drawn around bars, if any
     pub fn bar_outline(&self) -> Option<(f32, Color)> {
         let width = self.style.bar_outline.clamp(0.0, MAX_BORDER_WIDTH);
-        (width > 0.0).then(|| (width, color_from_rgba(self.style.border_color)))
+        let color = self.style.bar_outline_color.unwrap_or(self.style.border_color);
+        (width > 0.0).then(|| (width, color_from_rgba(color)))
     }
 
     /// Corner radius of bars inside the overlay, at base size (unscaled)

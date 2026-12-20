@@ -195,7 +195,7 @@ pub(super) fn DynamicBackground(checked: bool, on_change: EventHandler<bool>) ->
     rsx! {
         Check {
             label: "Dynamic Background",
-            tooltip: "Shrink the background to fit what is shown instead of filling the whole window",
+            tooltip: "Background fits displayed content",
             checked,
             on_change,
         }
@@ -203,6 +203,16 @@ pub(super) fn DynamicBackground(checked: bool, on_change: EventHandler<bool>) ->
 }
 
 /// A factor edited as a percentage: 0.2 shows as 20%
+/// An opacity stored as 0-255, as the share `PercentSlider` shows
+pub(super) fn alpha_share(alpha: u8) -> f32 {
+    f32::from(alpha) / 255.0
+}
+
+/// `PercentSlider`'s share back to a 0-255 opacity
+pub(super) fn alpha_byte(share: f32) -> u8 {
+    (share * 255.0).round() as u8
+}
+
 #[component]
 pub(super) fn PercentSlider(
     label: &'static str,
@@ -249,12 +259,12 @@ pub(super) fn Override(custom: bool, on_reset: EventHandler<()>, children: Eleme
             if custom {
                 button {
                     class: "override-reset",
-                    title: "Follow the Global value again",
+                    title: "Follow the shared value again",
                     onclick: move |_| on_reset.call(()),
                     i { class: "fa-solid fa-rotate-left" }
                 }
             } else {
-                span { class: "override-reset override-global", title: "Same as your other overlays. Change it here to make only this one different.",
+                span { class: "override-reset override-global", title: "Following Global Style",
                     i { class: "fa-solid fa-globe" }
                 }
             }

@@ -30,7 +30,7 @@ pub use commands::*;
 pub use config::*;
 pub use display::*;
 pub use dsl::*;
-pub use frame_style::{FrameStyle, FrameStyleOverride};
+pub use frame_style::{BarTrack, FrameStyle, FrameStyleOverride};
 pub use overlay::*;
 pub use query::*;
 pub use role::Role;

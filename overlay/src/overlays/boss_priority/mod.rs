@@ -185,7 +185,7 @@ fn draw_countdown(
     let progress = data.progress();
     ProgressBar::new("", if config.drain { 1.0 - progress } else { progress })
         .with_fill_color(color_from_rgba(config.countdown_color))
-        .with_gradient(config.bar_gradient)
+        .with_gradient(true)
         .render(frame, padding, y, width, cast_height, font_size, radius);
     let outline = if canceled {
         cancel_color
@@ -298,7 +298,7 @@ fn draw_row(
         None => 0.0,
     };
     let fill_color = color_from_rgba(fill_color);
-    ProgressBar::for_list(frame, &row.ability.name, progress, fill_color, config.bar_gradient)
+    ProgressBar::for_list(frame, &row.ability.name, progress, fill_color)
         .with_text_color(text_color)
         .with_right_text(status)
         .with_label_offset(label_offset)

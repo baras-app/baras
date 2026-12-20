@@ -1,5 +1,6 @@
 //! Progress bar widget for displaying metrics
 #![allow(clippy::too_many_arguments)]
+use baras_types::frame_style::{BarTrack, MAX_BAR_GRADIENT};
 use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
@@ -73,9 +74,6 @@ pub fn draw_icon_placeholder(frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h
 const TRACK_DARKEN: f32 = 0.45;
 const TRACK_ALPHA: f32 = 1.0;
 
-/// How much the trailing edge of a gradient fill is darkened relative to the base
-/// color, used as the default when no explicit intensity is set.
-pub const GRADIENT_DARKEN: f32 = 0.32;
 /// Shallower darkening for the secondary (overdrawn) segment of a split bar, so
 /// the boss/adds boundary is a gentle step rather than a hard shadow where the
 /// primary's bright edge meets the secondary's dark edge.
@@ -111,12 +109,9 @@ pub struct ProgressBar {
     pub label_offset: f32,
     /// Whether to render text in bold (default: false)
     pub bold_text: bool,
-    /// Fade the fill from `fill_color` (left) to a darkened version (right),
-    /// spanning the filled portion. Details-style single-color gradient.
+    /// Fade the fill from a darkened `fill_color` (left) to itself (right), by
+    /// the frame style's `bar_gradient`. Set by overlays whose bars offer it
     pub gradient: bool,
-    /// How strongly the gradient darkens the leading edge (0.0 = flat).
-    /// Defaults to `GRADIENT_DARKEN`.
-    pub gradient_intensity: f32,
     /// Outlined zone from the left edge: (share of the bar, share of one GCD cell, outline color)
     pub window: Option<(f32, f32, Color)>,
     /// An X in this color where the right text goes (a timer's time left)
@@ -143,7 +138,6 @@ impl ProgressBar {
             label_offset: 0.0,
             bold_text: false,
             gradient: false,
-            gradient_intensity: GRADIENT_DARKEN,
             window: None,
             cross: None,
             name_alias: None,
@@ -152,29 +146,17 @@ impl ProgressBar {
     }
 
     /// The bar of a list row: bold text in the overlay's text color
-    pub fn for_list(
-        frame: &OverlayFrame,
-        label: impl Into<String>,
-        progress: f32,
-        color: Color,
-        gradient: bool,
-    ) -> Self {
+    pub fn for_list(frame: &OverlayFrame, label: impl Into<String>, progress: f32, color: Color) -> Self {
         Self::new(label, progress)
             .with_fill_color(color)
             .with_text_color(frame.text_color())
             .with_bold_text()
-            .with_gradient(gradient)
+            .with_gradient(true)
     }
 
-    /// Enable a single-color gradient fill (base color fading to a darker shade)
+    /// Draw the frame style's gradient on this bar
     pub fn with_gradient(mut self, gradient: bool) -> Self {
         self.gradient = gradient;
-        self
-    }
-
-    /// Override how strongly the gradient darkens the leading edge (0.0 = flat).
-    pub fn with_gradient_intensity(mut self, intensity: f32) -> Self {
-        self.gradient_intensity = intensity.clamp(0.0, 1.0);
         self
     }
 
@@ -249,7 +231,8 @@ impl ProgressBar {
     /// Draw a fill segment, applying the single-color gradient when enabled.
     /// The gradient spans the rect's own width.
     fn draw_fill(&self, frame: &mut OverlayFrame, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
-        self.draw_fill_span(frame, x, y, w, h, radius, color, x, x + w, self.gradient_intensity);
+        let darken = frame.style().bar_gradient.clamp(0.0, MAX_BAR_GRADIENT);
+        self.draw_fill_span(frame, x, y, w, h, radius, color, x, x + w, darken);
     }
 
     /// Draw a fill segment whose gradient spans `[grad_x0, grad_x1]` rather than
@@ -269,7 +252,7 @@ impl ProgressBar {
         grad_x1: f32,
         darken: f32,
     ) {
-        if self.gradient {
+        if self.gradient && frame.style().bar_gradient > 0.0 {
             frame.fill_rounded_rect_gradient(
                 x,
                 y,
@@ -301,16 +284,18 @@ impl ProgressBar {
         let style_fill = frame.bar_color();
         let fill_color = style_fill.unwrap_or(self.fill_color);
 
-        // Draw background: a dark shade of the fill when the style tints tracks
-        let track_tint = frame.style().bar_track_tint;
-        let bg_color = if track_tint {
-            let mut track = darken_color(fill_color, TRACK_DARKEN);
-            track.set_alpha(TRACK_ALPHA);
-            track
-        } else {
-            self.bg_color
-        };
-        frame.fill_rounded_rect(x, y, width, height, radius, bg_color);
+        // Draw the track: none, the bar's own dark one, or a dark shade of the fill
+        let track = frame.style().bar_track;
+        let track_tint = track == BarTrack::Tinted;
+        match track {
+            BarTrack::None => {}
+            BarTrack::Dark => frame.fill_rounded_rect(x, y, width, height, radius, self.bg_color),
+            BarTrack::Tinted => {
+                let mut tinted = darken_color(fill_color, TRACK_DARKEN);
+                tinted.set_alpha(TRACK_ALPHA);
+                frame.fill_rounded_rect(x, y, width, height, radius, tinted);
+            }
+        }
 
         // Draw fill (with optional split for primary/secondary visualization)
         let fill_width = width * self.progress;

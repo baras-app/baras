@@ -1,15 +1,17 @@
 //! Window style (background, opacity, border, corners, font, text color): the global values and
 //! one overlay's overrides of them.
 
-use baras_types::frame_style::{MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
-use baras_types::{FrameStyleOverride, MAX_LIST_SCALE, MIN_LIST_SCALE, StylePreset};
+use baras_types::frame_style::{MAX_BAR_GRADIENT, MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
+use baras_types::{BarTrack, FrameStyleOverride, MAX_LIST_SCALE, MIN_LIST_SCALE, StylePreset};
 use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::Slider;
 
 use super::draft::SettingsDraft;
-use super::widgets::{Check, ColorRow, FontScale, Override, OwnRow, PercentSlider, Row};
+use super::widgets::{
+    Check, ColorRow, FontScale, Override, OwnRow, PercentSlider, Row, SelectRow, alpha_byte, alpha_share,
+};
 
 /// Starting color when one bar color is switched on
 const DEFAULT_BAR_COLOR: [u8; 4] = [78, 136, 172, 255];
@@ -27,7 +29,10 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
 
     rsx! {
         div { class: "settings-section",
-            h4 { "Window Style" }
+            h4 {
+                i { class: "fa-solid fa-globe" }
+                " Global Overlay Style"
+            }
             div { class: "setting-row", "data-tip": "style-presets",
                 label {
                     "Preset"
@@ -49,10 +54,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
             }
             p { class: "hint", "A preset only previews until you save; Discard puts everything back." }
             div { class: "setting-row",
-                label {
-                    "Overlay Font"
-                    span { class: "settings-check-note", " applies immediately" }
-                }
+                label { "Overlay Font" }
                 select {
                     value: "{current_settings.overlay_font_family}",
                     onchange: move |e: Event<FormData>| {
@@ -77,20 +79,22 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     }
                 }
             }
-            Slider {
+            PercentSlider {
                 label: "Background Opacity",
-                value: style.opacity as f64,
+                value: alpha_share(style.opacity),
                 min: 0.0,
-                max: 255.0,
-                on_change: move |v: f64| draft.edit(|s| s.frame_style.opacity = v.round() as u8),
+                max: 100.0,
+                step: 1.0,
+                on_change: move |v| draft.edit(|s| s.frame_style.opacity = alpha_byte(v)),
             }
-            Slider {
+            PercentSlider {
                 label: "Content Opacity",
-                value: style.content_opacity as f64,
+                value: alpha_share(style.content_opacity),
                 min: 0.0,
-                max: 255.0,
-                tooltip: "How solid the bars and icons are. Text stays solid. Metric overlays have their own under Metric Overlays.",
-                on_change: move |v: f64| draft.edit(|s| s.frame_style.content_opacity = v.round() as u8),
+                max: 100.0,
+                step: 1.0,
+                tooltip: "How solid the bars and icons are. Text stays solid.",
+                on_change: move |v| draft.edit(|s| s.frame_style.content_opacity = alpha_byte(v)),
             }
             ColorRow { label: "Background Color", value: style.background_color, on_change: move |v| draft.edit(|s| s.frame_style.background_color = v) }
             ColorRow { label: "Text Color", value: style.text_color, on_change: move |v| draft.edit(|s| s.frame_style.text_color = v) }
@@ -133,7 +137,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                 ColorRow {
                     label: "Border Color",
                     value: style.border_color,
-                    disabled: style.border_width == 0.0 && style.border_glow == 0.0 && style.bar_outline == 0.0,
+                    disabled: style.border_width == 0.0 && style.border_glow == 0.0,
                     on_change: move |v| draft.edit(|s| s.frame_style.border_color = v),
                 }
                 Slider {
@@ -160,6 +164,12 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     suffix: "px",
                     on_change: move |v: f64| draft.edit(|s| s.frame_style.bar_outline = v as f32),
                 }
+                ColorRow {
+                    label: "Outline Color",
+                    value: style.bar_outline_color.unwrap_or(style.border_color),
+                    disabled: style.bar_outline == 0.0,
+                    on_change: move |v| draft.edit(|s| s.frame_style.bar_outline_color = Some(v)),
+                }
                 Check {
                     label: "One Bar Color",
                     checked: style.bar_color.is_some(),
@@ -169,11 +179,14 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                 if let Some(color) = style.bar_color {
                     ColorRow { label: "Bar Color", value: color, on_change: move |v| draft.edit(|s| s.frame_style.bar_color = Some(v)) }
                 }
-                Check {
-                    label: "Tinted Bar Track",
-                    checked: style.bar_track_tint,
-                    tooltip: "Draw the empty part of each bar as a dark shade of its color",
-                    on_change: move |on: bool| draft.edit(|s| s.frame_style.bar_track_tint = on),
+                BarTrackRow { value: style.bar_track, on_change: move |v| draft.edit(|s| s.frame_style.bar_track = v) }
+                PercentSlider {
+                    label: "Gradient",
+                    value: style.bar_gradient,
+                    min: 0.0,
+                    max: (MAX_BAR_GRADIENT * 100.0) as f64,
+                    step: 2.0,
+                    on_change: move |v| draft.edit(|s| s.frame_style.bar_gradient = v),
                 }
                 Slider {
                     label: "Bar Shine",
@@ -244,6 +257,10 @@ pub enum FrameRow {
     BorderGlow,
     Shading,
     BarOutline,
+    BarOutlineColor,
+    Gradient,
+    Shine,
+    BarTrack,
 }
 
 /// Background, corners and border of the window
@@ -276,12 +293,13 @@ pub fn FrameOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Fram
     };
     let byte = move |label, value: u8, set: fn(&mut FrameStyleOverride, Option<u8>)| {
         rsx! {
-            Slider {
+            PercentSlider {
                 label,
-                value: value as f64,
+                value: alpha_share(value),
                 min: 0.0,
-                max: 255.0,
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| set(o, Some(v.round() as u8))),
+                max: 100.0,
+                step: 1.0,
+                on_change: move |v| edit_override(draft, &tab_key(), |o| set(o, Some(alpha_byte(v)))),
             }
         }
     };
@@ -369,6 +387,49 @@ pub fn FrameOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Fram
                 }
             },
         ),
+        FrameRow::Gradient => (
+            o.bar_gradient.is_some(),
+            |o| o.bar_gradient = None,
+            rsx! {
+                PercentSlider {
+                    label: "Gradient",
+                    value: style.bar_gradient,
+                    min: 0.0,
+                    max: (MAX_BAR_GRADIENT * 100.0) as f64,
+                    step: 2.0,
+                    on_change: move |v| edit_override(draft, &tab_key(), |o| o.bar_gradient = Some(v)),
+                }
+            },
+        ),
+        FrameRow::BarOutlineColor => (
+            o.bar_outline_color.is_some(),
+            |o| o.bar_outline_color = None,
+            color(
+                "Outline Color",
+                style.bar_outline_color.unwrap_or(style.border_color),
+                |o, v| o.bar_outline_color = v,
+            ),
+        ),
+        FrameRow::Shine => (
+            o.bar_shine.is_some(),
+            |o| o.bar_shine = None,
+            rsx! {
+                PercentSlider {
+                    label: "Bar Shine",
+                    value: style.bar_shine,
+                    min: 0.0,
+                    max: 100.0,
+                    on_change: move |v| edit_override(draft, &tab_key(), |o| o.bar_shine = Some(v)),
+                }
+            },
+        ),
+        FrameRow::BarTrack => (
+            o.bar_track.is_some(),
+            |o| o.bar_track = None,
+            rsx! {
+                BarTrackRow { value: style.bar_track, on_change: move |v| edit_override(draft, &tab_key(), |o| o.bar_track = Some(v)) }
+            },
+        ),
         FrameRow::BarOutline => (
             o.bar_outline.is_some(),
             |o| o.bar_outline = None,
@@ -430,6 +491,31 @@ pub fn FontOverrideRow(draft: SettingsDraft, tab_key: Signal<String>) -> Element
                     }
                 }
             }
+        }
+    }
+}
+
+/// The empty part of each bar
+#[component]
+fn BarTrackRow(value: BarTrack, on_change: EventHandler<BarTrack>) -> Element {
+    let key = match value {
+        BarTrack::None => "none",
+        BarTrack::Dark => "dark",
+        BarTrack::Tinted => "tinted",
+    };
+    rsx! {
+        SelectRow {
+            label: "Bar Track",
+            tooltip: "The empty part of each bar. Tinted is a dark shade of the bar's color.",
+            value: key.to_string(),
+            options: vec![("none", "None"), ("dark", "Dark"), ("tinted", "Tinted")],
+            on_change: move |v: String| {
+                on_change.call(match v.as_str() {
+                    "dark" => BarTrack::Dark,
+                    "tinted" => BarTrack::Tinted,
+                    _ => BarTrack::None,
+                })
+            },
         }
     }
 }

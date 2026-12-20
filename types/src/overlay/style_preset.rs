@@ -4,12 +4,12 @@
 //! (which Default puts back).
 
 use super::kind::MetricType;
-use super::settings::{OverlaySettings, default_gradient_intensity};
+use super::settings::OverlaySettings;
 use crate::Color;
 use crate::appearance::overlay_colors::{self, WHITE};
 use crate::appearance::{ClassIconMode, OverlayAppearanceConfig};
 use crate::appearance::{default_bar_gap, default_bar_radius};
-use crate::frame_style::FrameStyle;
+use crate::frame_style::{BarTrack, FrameStyle};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StylePreset {
@@ -44,7 +44,7 @@ struct Look {
     bar_outline: f32,
     metric_radius: f32,
     metric_gap: f32,
-    metric_gradient: f32,
+    bar_gradient: f32,
     track_tint: bool,
     shine: f32,
     title_centered: bool,
@@ -88,7 +88,7 @@ impl StylePreset {
                 bar_outline: d.bar_outline,
                 metric_radius: default_bar_radius(),
                 metric_gap: default_bar_gap(),
-                metric_gradient: default_gradient_intensity(),
+                bar_gradient: d.bar_gradient,
                 track_tint: false,
                 shine: 0.0,
                 title_centered: false,
@@ -109,7 +109,7 @@ impl StylePreset {
                 bar_outline: 1.0,
                 metric_radius: 3.0,
                 metric_gap: 2.0,
-                metric_gradient: 0.2,
+                bar_gradient: 0.2,
                 track_tint: false,
                 shine: 0.0,
                 title_centered: true,
@@ -130,7 +130,7 @@ impl StylePreset {
                 bar_outline: 0.0,
                 metric_radius: 0.0,
                 metric_gap: 1.0,
-                metric_gradient: 0.0,
+                bar_gradient: 0.0,
                 track_tint: true,
                 shine: 0.0,
                 title_centered: true,
@@ -151,7 +151,7 @@ impl StylePreset {
                 bar_outline: 1.0,
                 metric_radius: 6.0,
                 metric_gap: 3.0,
-                metric_gradient: 0.2,
+                bar_gradient: 0.2,
                 track_tint: false,
                 shine: 0.0,
                 title_centered: false,
@@ -172,7 +172,7 @@ impl StylePreset {
                 bar_outline: 0.0,
                 metric_radius: 0.0,
                 metric_gap: 2.0,
-                metric_gradient: 0.0,
+                bar_gradient: 0.0,
                 track_tint: false,
                 shine: 0.0,
                 title_centered: false,
@@ -188,6 +188,7 @@ impl StylePreset {
             opacity: l.opacity,
             content_opacity: l.content_opacity,
             border_color: l.border,
+            bar_outline_color: Some(l.border),
             border_width: l.border_width,
             corner_radius: l.window_radius,
             element_radius: l.element_radius,
@@ -195,8 +196,10 @@ impl StylePreset {
             border_glow: l.border_glow,
             bar_outline: l.bar_outline,
             bar_color: l.bar,
-            bar_track_tint: l.track_tint,
+            bar_track: if l.track_tint { BarTrack::Tinted } else { BarTrack::None },
+            legacy_bar_track_tint: None,
             bar_shine: l.shine,
+            bar_gradient: l.bar_gradient,
             title_centered: l.title_centered,
             title_band: l.title_band,
             text_color: l.text,
@@ -205,7 +208,6 @@ impl StylePreset {
         };
         s.metric_bar_radius = l.metric_radius;
         s.metric_bar_gap = l.metric_gap;
-        s.metric_gradient_intensity = l.metric_gradient;
         match self {
             Self::Default => {
                 s.class_icon_mode = ClassIconMode::Discipline;

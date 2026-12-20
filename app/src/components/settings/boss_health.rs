@@ -6,6 +6,7 @@ use crate::components::Slider;
 use crate::types::{BossHealthConfig, IconPosition};
 
 use super::draft::SettingsDraft;
+use super::frame_style::{FrameOverrideRow, FrameRow};
 use super::page::Page;
 use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, OwnRow, SelectRow};
 
@@ -44,37 +45,50 @@ pub fn BossHealthTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                     }
                 }
                 OwnRow {
-                    Slider {
-                        label: "Icon Scale",
-                        value: (cfg.icon_scale * 100.0) as i32 as f64,
-                        min: 50.0,
-                        max: 200.0,
-                        step: 10.0,
-                        suffix: "%",
-                        disabled: !cfg.show_icons,
-                        on_change: move |v: f64| draft.edit(|s| s.boss_health.icon_scale = (v as f32 / 100.0).clamp(0.5, 2.0)),
-                    }
-                }
-                OwnRow {
                     SelectRow {
-                        label: "Icon Position",
-                        value: match cfg.icon_position {
-                            IconPosition::Top => "top",
-                            IconPosition::Left => "left",
-                            IconPosition::Right => "right",
-                            IconPosition::Bottom => "bottom",
+                        label: "Effect Icons",
+                        value: match (cfg.show_icons, cfg.icon_position) {
+                            (false, _) => "none",
+                            (_, IconPosition::Top) => "top",
+                            (_, IconPosition::Left) => "left",
+                            (_, IconPosition::Right) => "right",
+                            (_, IconPosition::Bottom) => "bottom",
                         }.to_string(),
-                        options: vec![("top", "Top"), ("bottom", "Bottom"), ("left", "Left (4 Slots)"), ("right", "Right (4 Slots)")],
-                        disabled: !cfg.show_icons,
+                        options: vec![
+                            ("none", "None"),
+                            ("top", "Top"),
+                            ("bottom", "Bottom"),
+                            ("left", "Left (4 Slots)"),
+                            ("right", "Right (4 Slots)"),
+                        ],
                         on_change: move |v: String| {
                             let pos = match v.as_str() {
-                                "top" => IconPosition::Top,
-                                "left" => IconPosition::Left,
-                                "right" => IconPosition::Right,
-                                _ => IconPosition::Bottom,
+                                "none" => None,
+                                "top" => Some(IconPosition::Top),
+                                "left" => Some(IconPosition::Left),
+                                "right" => Some(IconPosition::Right),
+                                _ => Some(IconPosition::Bottom),
                             };
-                            draft.edit(|s| s.boss_health.icon_position = pos);
+                            draft.edit(|s| {
+                                s.boss_health.show_icons = pos.is_some();
+                                if let Some(pos) = pos {
+                                    s.boss_health.icon_position = pos;
+                                }
+                            });
                         },
+                    }
+                }
+                if cfg.show_icons {
+                    OwnRow {
+                        Slider {
+                            label: "Icon Scale",
+                            value: (cfg.icon_scale * 100.0) as i32 as f64,
+                            min: 50.0,
+                            max: 200.0,
+                            step: 10.0,
+                            suffix: "%",
+                            on_change: move |v: f64| draft.edit(|s| s.boss_health.icon_scale = (v as f32 / 100.0).clamp(0.5, 2.0)),
+                        }
                     }
                 }
             },
@@ -83,7 +97,6 @@ pub fn BossHealthTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                 Check { label: "Show HP Value", checked: cfg.show_hp_value, on_change: set(|c, v| c.show_hp_value = v) }
                 Check { label: "Show HP Markers", checked: cfg.show_hp_markers, on_change: set(|c, v| c.show_hp_markers = v) }
                 Check { label: "Show Shields", checked: cfg.show_shield, on_change: set(|c, v| c.show_shield = v) }
-                Check { label: "Show Effect Icons", checked: cfg.show_icons, on_change: set(|c, v| c.show_icons = v) }
                 Check { label: "Clear After Combat", checked: cfg.clear_after_combat, on_change: set(|c, v| c.clear_after_combat = v) }
             },
             look: rsx! {
@@ -91,7 +104,7 @@ pub fn BossHealthTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                 OwnRow {
                     ColorRow { label: "Bar Color", value: cfg.bar_color, on_change: move |v| draft.edit(|s| s.boss_health.bar_color = v) }
                 }
-                Check { label: "Gradient Bars", checked: cfg.bar_gradient, on_change: set(|c, v| c.bar_gradient = v) }
+                FrameOverrideRow { draft, tab_key: tab, row: FrameRow::Gradient }
                 BorderRows {
                     show: cfg.show_border,
                     color: cfg.border_color,

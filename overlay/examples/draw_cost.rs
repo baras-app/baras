@@ -56,10 +56,7 @@ fn window(width: u32, height: u32) -> OverlayConfig {
 }
 
 fn main() -> Result<(), PlatformError> {
-    let config = TimerOverlayConfig {
-        bar_gradient: true,
-        ..Default::default()
-    };
+    let config = TimerOverlayConfig::default();
     let overlay = TimerOverlay::new(window(390, 240), config, "Timers")?;
 
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets/icons");
@@ -94,16 +91,11 @@ fn main() -> Result<(), PlatformError> {
     let overlay = MetricOverlay::new(
         window(260, 270),
         "DPS",
-        OverlayAppearanceConfig {
-            bar_gradient: true,
-            ..Default::default()
-        },
+        OverlayAppearanceConfig::default(),
         true,
         false,
         ClassIconMode::Class,
         false,
-        false,
-        0.32,
     )?;
     let classes = ["sorcerer.png", "juggernaut.png", "operative.png", "sniper.png"];
     measure("metrics", overlay, |t| {

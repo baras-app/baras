@@ -7,8 +7,9 @@ use crate::types::OverlayAppearanceConfig;
 use baras_types::metric_template::{MetricVar, PRESETS};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
+use super::frame_style::{FrameOverrideRow, FrameRow};
 use super::page::Page;
-use super::widgets::{Check, ColorRow, NumberRow, OwnRow, Row, SelectRow};
+use super::widgets::{Check, ColorRow, OwnRow, Row, SelectRow};
 
 /// Preset dropdown value when the template matches none of `PRESETS`
 const CUSTOM: &str = "custom";
@@ -41,7 +42,6 @@ pub fn MetricTab(
         let tab = tab_key.clone();
         move |v| edit_appearance(draft, &tab, |a| f(a, v))
     };
-    let tab_max = tab_key.clone();
     let (tab_template, tab_preset) = (tab_key.clone(), tab_key.clone());
     // Custom picked on this tab: keep the template field open even while it matches a preset
     let mut custom_for: Signal<Option<String>> = use_signal(|| None);
@@ -56,29 +56,12 @@ pub fn MetricTab(
     let color_mode = if a.use_class_color { "class" } else { "one" };
     let tab_color = tab_key.clone();
 
-    let fit = settings.metric_rows_that_fit(&tab_key, &a);
-
     rsx! {
         Page {
             draft,
             tab_key: tab,
             on_open_global,
             top: rsx! {
-                OwnRow {
-                    NumberRow {
-                        label: "Max Displayed",
-                        tooltip: "The most rows shown. Fewer show when the window is too short for them.",
-                        value: a.max_entries as f64,
-                        min: 1.0,
-                        max: 16.0,
-                        on_change: move |v: f64| edit_appearance(draft, &tab_max, |a| a.max_entries = v as u8),
-                    }
-                }
-                if let Some(fit) = fit.filter(|fit| *fit < a.max_entries as usize) {
-                    p { class: "hint",
-                        "{fit} rows displayed. Change Scale or resize the window to display more."
-                    }
-                }
                 Check {
                     label: "Always Show Yourself",
                     tooltip: "When you are cut from the list, you take the last row, with your rank",
@@ -158,7 +141,7 @@ pub fn MetricTab(
                 if draft.current().frame_style.bar_color.is_some() {
                     p { class: "hint", "One Bar Color is on in the Global tab, so this color and class colors are not used." }
                 }
-                Check { label: "Gradient Bars", checked: a.bar_gradient, on_change: check(|a, v| a.bar_gradient = v) }
+                FrameOverrideRow { draft, tab_key: tab, row: FrameRow::Gradient }
             },
         }
     }

@@ -71,9 +71,8 @@ impl MetricSizes {
 }
 
 impl OverlaySettings {
-    /// Rows one metric overlay's saved window holds with appearance `a`, capped
-    /// by its `max_entries`; `None` for other overlays
-    pub fn metric_rows_that_fit(&self, key: &str, a: &OverlayAppearanceConfig) -> Option<usize> {
+    /// Sizes, edge margin and bar gap one metric overlay draws with
+    fn metric_geometry(&self, key: &str, a: &OverlayAppearanceConfig) -> Option<(MetricSizes, f32, f32)> {
         MetricType::from_config_key(key)?;
         let style = self.frame_style_for(key);
         let sizes = MetricSizes::new(
@@ -84,12 +83,60 @@ impl OverlaySettings {
         );
         let edge_margin = EDGE_MARGIN + style.border_width.clamp(0.0, MAX_BORDER_WIDTH);
         let gap = a.bar_gap.unwrap_or(self.metric_bar_gap).clamp(0.0, MAX_BAR_GAP);
-        let height = self.get_position(key).height as f32;
-        Some(rows_that_fit(
-            sizes.available_height(height, edge_margin),
-            sizes.bar_height,
-            gap,
-            a.max_entries as usize,
-        ))
+        Some((sizes, edge_margin, gap))
+    }
+
+    /// Metric overlays once had a row limit (Max Displayed) below what their
+    /// window held. Such a window shrinks to the limit, so the overlay shows
+    /// the same rows now that its window alone sets them.
+    /// Idempotent: the legacy field is consumed and never written back.
+    pub(super) fn migrate_max_entries(&mut self) {
+        for a in self.default_appearances.values_mut() {
+            a.legacy_max_entries = None;
+        }
+        for key in MetricType::keys() {
+            let Some(a) = self.appearances.get_mut(key) else {
+                continue;
+            };
+            let Some(max) = a.legacy_max_entries.take() else {
+                continue;
+            };
+            let (max, a) = (max as usize, a.clone());
+            let Some((sizes, edge_margin, gap)) = self.metric_geometry(key, &a) else {
+                continue;
+            };
+            let Some(position) = self.positions.get_mut(key) else {
+                continue;
+            };
+            let available = sizes.available_height(position.height as f32, edge_margin);
+            if rows_that_fit(available, sizes.bar_height, gap, usize::MAX) > max {
+                let rows = max.max(1) as f32;
+                let bars = rows * sizes.bar_height + (rows - 1.0) * gap;
+                let chrome = position.height as f32 - available;
+                position.height = (chrome + bars).ceil() as u32;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tall_window_shrinks_to_its_old_row_limit() {
+        let old = "[scales]\ndps = 1.0\nhps = 1.0\n[positions.dps]\nx = 0\ny = 0\nwidth = 280\nheight = 900\nmonitor_id = \"m\"\n[positions.hps]\nx = 0\ny = 0\nwidth = 280\nheight = 200\nmonitor_id = \"m\"\n[appearances.dps]\nmax_entries = 8\n[appearances.hps]\nmax_entries = 8\n";
+        let mut s: OverlaySettings = toml::from_str(old).unwrap();
+        s.migrate_legacy();
+        let fits = |s: &OverlaySettings, key: &str| {
+            let a = s.appearances[key].clone();
+            let (sizes, edge, gap) = s.metric_geometry(key, &a).unwrap();
+            let available = sizes.available_height(s.positions[key].height as f32, edge);
+            rows_that_fit(available, sizes.bar_height, gap, usize::MAX)
+        };
+        assert_eq!(fits(&s, "dps"), 8);
+        // Already holding fewer than its limit: untouched
+        assert_eq!(s.positions["hps"].height, 200);
+        assert!(!toml::to_string(&s).unwrap().contains("max_entries"));
     }
 }

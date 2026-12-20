@@ -277,9 +277,6 @@ impl ChallengeOverlay {
             radius: sizes.radius,
             font_size: sizes.bar_font_size(),
             icon_mode: self.options.class_icon_mode,
-            show_background: self.options.show_background_bar,
-            gradient: self.appearance.bar_gradient,
-            gradient_intensity: self.options.gradient_intensity,
             role_counts: [0; 4],
         };
         let mut y_cursor = y + sizes.title_height();

@@ -165,20 +165,6 @@ pub fn SettingsPanel(
             });
         }
     });
-    // Locking the overlays saves the dragged window sizes: pull them in so
-    // size-dependent hints (rows that fit) follow. Skips the first run
-    let mut was_moving = use_hook(|| CopyValue::new(move_mode()));
-    use_effect(move || {
-        let moving = move_mode();
-        if *was_moving.peek() && !moving {
-            spawn(async move {
-                if let Some(config) = api::get_config().await {
-                    draft.sync_positions(config.overlay_settings);
-                }
-            });
-        }
-        was_moving.set(moving);
-    });
     let mut toast = use_toast();
 
     let tab = selected_tab();
@@ -206,10 +192,7 @@ pub fn SettingsPanel(
                 config.overlay_settings.metric_stack_from_bottom = new_settings.metric_stack_from_bottom;
                 config.overlay_settings.metric_bar_gap = new_settings.metric_bar_gap;
                 config.overlay_settings.metric_bar_radius = new_settings.metric_bar_radius;
-                config.overlay_settings.metric_gradient_intensity = new_settings.metric_gradient_intensity;
                 config.overlay_settings.metric_dynamic_background = new_settings.metric_dynamic_background;
-                config.overlay_settings.metric_show_background_bar = new_settings.metric_show_background_bar;
-                config.overlay_settings.metric_content_opacity = new_settings.metric_content_opacity;
                 config.overlay_settings.class_icon_mode = new_settings.class_icon_mode;
                 config.overlay_settings.class_colors = new_settings.class_colors.clone();
                 config.overlay_settings.raid_overlay = new_settings.raid_overlay.clone();
@@ -255,10 +238,7 @@ pub fn SettingsPanel(
 
     // Footer and leave prompt: drop the edits and put the overlays back as saved
     let discard = move |_| {
-        // Positions in the draft may be newer than `settings` (synced after a drag)
-        let current = draft.current();
         draft.replace(settings());
-        draft.sync_positions(current);
         spawn(async move {
             api::refresh_overlay_settings().await;
         });

@@ -78,9 +78,9 @@ pub struct BossHealthConfig {
     /// Color of the per-HP-bar border outline
     #[serde(default = "default_overlay_border_color")]
     pub border_color: Color,
-    /// Fade each bar's fill from its color (left) to a darkened version (right).
-    #[serde(default)]
-    pub bar_gradient: bool,
+    /// Pre-`FrameStyle::bar_gradient` toggle; read once by `migrate_bar_gradient`
+    #[serde(default, skip_serializing, rename = "bar_gradient")]
+    pub legacy_bar_gradient: Option<bool>,
 }
 
 fn default_boss_bar_color() -> Color {
@@ -111,7 +111,7 @@ impl Default for BossHealthConfig {
             clear_after_combat: true,
             show_border: true,
             border_color: default_overlay_border_color(),
-            bar_gradient: false,
+            legacy_bar_gradient: None,
         }
     }
 }

@@ -52,10 +52,9 @@ pub struct EffectsConfig {
     /// Color of the per-entry border outline (bar layout only)
     #[serde(default = "default_overlay_border_color")]
     pub border_color: Color,
-    /// Fade each bar's fill from its color (left) to a darkened version (right).
-    /// Bar layout only.
-    #[serde(default)]
-    pub bar_gradient: bool,
+    /// Pre-`FrameStyle::bar_gradient` toggle; read once by `migrate_bar_gradient`
+    #[serde(default, skip_serializing, rename = "bar_gradient")]
+    pub legacy_bar_gradient: Option<bool>,
 }
 
 /// Layout direction for effects display
@@ -107,7 +106,7 @@ impl Default for EffectsConfig {
             stack_from_bottom: false,
             show_border: true,
             border_color: default_overlay_border_color(),
-            bar_gradient: false,
+            legacy_bar_gradient: None,
         }
     }
 }
@@ -152,10 +151,9 @@ pub struct CooldownTrackerConfig {
     /// Color of the per-entry border outline (bar layout only)
     #[serde(default = "default_overlay_border_color")]
     pub border_color: Color,
-    /// Fade each bar's fill from its color (left) to a darkened version (right).
-    /// Bar layout only.
-    #[serde(default)]
-    pub bar_gradient: bool,
+    /// Pre-`FrameStyle::bar_gradient` toggle; read once by `migrate_bar_gradient`
+    #[serde(default, skip_serializing, rename = "bar_gradient")]
+    pub legacy_bar_gradient: Option<bool>,
 }
 
 fn default_max_cooldowns() -> u8 {
@@ -176,7 +174,7 @@ impl Default for CooldownTrackerConfig {
             stack_from_bottom: false,
             show_border: true,
             border_color: default_overlay_border_color(),
-            bar_gradient: false,
+            legacy_bar_gradient: None,
         }
     }
 }
@@ -232,10 +230,9 @@ pub struct DotTrackerConfig {
     /// Color of the per-entry border outline (bar layout only)
     #[serde(default = "default_overlay_border_color")]
     pub border_color: Color,
-    /// Fade each bar's fill from its color (left) to a darkened version (right).
-    /// Bar layout only.
-    #[serde(default)]
-    pub bar_gradient: bool,
+    /// Pre-`FrameStyle::bar_gradient` toggle; read once by `migrate_bar_gradient`
+    #[serde(default, skip_serializing, rename = "bar_gradient")]
+    pub legacy_bar_gradient: Option<bool>,
 }
 
 fn default_max_targets() -> u8 {
@@ -262,7 +259,7 @@ impl Default for DotTrackerConfig {
             layout_bar: false,
             show_border: true,
             border_color: default_overlay_border_color(),
-            bar_gradient: false,
+            legacy_bar_gradient: None,
         }
     }
 }

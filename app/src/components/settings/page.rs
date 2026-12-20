@@ -66,6 +66,8 @@ fn fold_changed(s: &OverlaySettings, key: &str, shared: Shared) -> usize {
         o.content_opacity.is_some(),
         shared.element_radius && o.element_radius.is_some(),
         o.bar_outline.is_some(),
+        o.bar_outline_color.is_some(),
+        o.bar_shine.is_some(),
         o.background_color.is_some(),
         o.corner_radius.is_some(),
         o.border_width.is_some(),
@@ -73,10 +75,9 @@ fn fold_changed(s: &OverlaySettings, key: &str, shared: Shared) -> usize {
         o.border_glow.is_some(),
         o.background_gradient.is_some(),
         o.font_family.is_some(),
-        shared.metric && a.bar_gradient && a.overrides.gradient_intensity.is_some(),
         shared.metric && a.bar_radius.is_some(),
         shared.metric && a.bar_gap.is_some(),
-        shared.metric && a.overrides.show_background_bar.is_some(),
+        shared.metric && o.bar_track.is_some(),
         shared.list_rows && a.overrides.show_empty_bars.is_some(),
         shared.metric && a.overrides.class_icon_mode.is_some(),
     ]
@@ -137,12 +138,9 @@ pub(super) fn Page(
                     }
                     FrameOverrideRow { draft, tab_key, row: FrameRow::ContentOpacity }
                     if shared.metric {
-                        if appearance_for(&s, &key).bar_gradient {
-                            MetricOverrideRow { draft, tab_key, row: MetricRow::Gradient }
-                        }
                         MetricOverrideRow { draft, tab_key, row: MetricRow::Radius }
                         MetricOverrideRow { draft, tab_key, row: MetricRow::Spacing }
-                        MetricOverrideRow { draft, tab_key, row: MetricRow::BackgroundBar }
+                        FrameOverrideRow { draft, tab_key, row: FrameRow::BarTrack }
                         if shared.list_rows {
                             MetricOverrideRow { draft, tab_key, row: MetricRow::ShowEmptyBars }
                         }
@@ -151,7 +149,9 @@ pub(super) fn Page(
                     if shared.element_radius {
                         FrameOverrideRow { draft, tab_key, row: FrameRow::ElementRadius }
                     }
+                    FrameOverrideRow { draft, tab_key, row: FrameRow::Shine }
                     FrameOverrideRow { draft, tab_key, row: FrameRow::BarOutline }
+                    FrameOverrideRow { draft, tab_key, row: FrameRow::BarOutlineColor }
                     for row in WINDOW_ROWS {
                         FrameOverrideRow { draft, tab_key, row }
                     }

@@ -57,7 +57,7 @@ impl BossEntry<'_> {
         frame.fill_rounded_rect(x, bar_y, width, layout.unit_height(), radius, colors::effect_bar_bg());
         ProgressBar::new("", self.progress)
             .with_fill_color(color_from_rgba(config.bar_color))
-            .with_gradient(config.bar_gradient)
+            .with_gradient(true)
             .render(frame, x, bar_y, width, bar_height, layout.font_size, radius);
 
         if let Some((percent, _)) = self.marker.filter(|_| config.show_hp_markers) {
