@@ -7,7 +7,7 @@
 mod data;
 mod samples;
 
-use baras_types::AbilityCastOverlayConfig;
+use baras_types::{ABILITY_CAST_ICON_SIZE, AbilityCastOverlayConfig};
 use std::collections::VecDeque;
 
 pub use data::{AbilityCastData, AbilityCastEntry};
@@ -56,7 +56,7 @@ impl AbilityCastOverlay {
     }
 
     fn icon_size(&self) -> f32 {
-        self.frame.scaled(self.config.icon_size as f32)
+        self.frame.scaled(ABILITY_CAST_ICON_SIZE)
     }
 
     fn font_size(&self) -> f32 {

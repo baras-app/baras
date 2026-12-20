@@ -2,7 +2,6 @@
 
 use dioxus::prelude::*;
 
-use crate::components::Slider;
 use crate::types::{EffectsConfig, EffectsLayout, OverlaySettings};
 
 use super::draft::SettingsDraft;
@@ -53,16 +52,6 @@ pub fn EffectsTab(
             tab_key: tab,
             on_open_global,
             top: rsx! {
-                OwnRow {
-                    Slider {
-                        label: "Icon/Bar Size",
-                        value: cfg.icon_size as f64,
-                        min: 16.0,
-                        max: 128.0,
-                        suffix: "px",
-                        on_change: move |v: f64| draft.edit(|s| group.config_mut(s).icon_size = (v as u8).clamp(16, 128)),
-                    }
-                }
                 OwnRow {
                     SelectRow {
                         label: "Layout",

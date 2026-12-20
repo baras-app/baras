@@ -1,6 +1,6 @@
 //! Overlay profiles and combined overlay settings
 
-use crate::appearance::{MAX_BAR_GAP, default_bar_gap, default_bar_radius, unmigrated_bar_gap};
+use crate::appearance::{MAX_BAR_GAP, default_bar_gap, unmigrated_bar_gap};
 use crate::serde_defaults::default_true;
 use crate::{
     AbilityCastOverlayConfig, AlertsOverlayConfig, BossHealthConfig, BossPriorityOverlayConfig, ChallengeOverlayConfig,
@@ -88,10 +88,9 @@ pub struct OverlaySettings {
     /// Pre-`metric_bar_gap` gap as a fraction of bar height; read once by `migrate_legacy`
     #[serde(default, skip_serializing, rename = "metric_bar_spacing")]
     pub legacy_metric_bar_spacing: Option<f32>,
-    /// Corner radius of metric bars in pixels at base size; overlays may
-    /// override it with `OverlayAppearanceConfig::bar_radius`
-    #[serde(default = "default_bar_radius")]
-    pub metric_bar_radius: f32,
+    /// Pre-`FrameStyle::element_radius` metric bar radius; read once by `migrate_bar_radius`
+    #[serde(default, skip_serializing, rename = "metric_bar_radius")]
+    pub legacy_metric_bar_radius: Option<f32>,
     /// Pre-`FrameStyle::font_scale` value of the metric overlays; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "metric_font_scale")]
     pub legacy_metric_font_scale: Option<f32>,
@@ -205,6 +204,12 @@ pub struct OverlaySettings {
     pub class_colors: ClassColorConfig,
 }
 
+/// Whether an overlay draws with the metric style layer between its own
+/// overrides and Global: the metric overlays and Challenges
+pub fn uses_metric_layer(overlay_type: &str) -> bool {
+    MetricType::from_config_key(overlay_type).is_some() || overlay_type == "challenges"
+}
+
 /// Default overlay font family. Must match `baras_overlay::DEFAULT_FONT_FAMILY`
 /// (the bundled Inter face); kept as a literal here since `baras-types` is the
 /// lowest crate and cannot depend on `baras-overlay`.
@@ -255,8 +260,7 @@ impl Default for OverlaySettings {
             scales: OverlayType::all()
                 .filter(|kind| legacy_base_size(*kind).is_some())
                 .map(|kind| (kind.config_key().to_string(), 1.0))
-                // The size Personal Stats had in its default 280px window
-                .chain([("personal".to_string(), 1.4)])
+                .chain([("personal".to_string(), 1.0)])
                 .collect(),
             personal_overlay: PersonalOverlayConfig::default(),
             metric_show_empty_bars: true,
@@ -264,7 +268,7 @@ impl Default for OverlaySettings {
             legacy_metric_bar_thickness: None,
             metric_bar_gap: default_bar_gap(),
             legacy_metric_bar_spacing: None,
-            metric_bar_radius: default_bar_radius(),
+            legacy_metric_bar_radius: None,
             legacy_metric_font_scale: None,
             legacy_metric_gradient_intensity: None,
             metric_dynamic_background: false,
@@ -349,14 +353,14 @@ fn legacy_base_size(kind: OverlayType) -> Option<(f32, f32)> {
 fn default_origin(overlay_type: &str) -> (i32, i32) {
     match overlay_type {
         "dps" | "edps" | "bossdps" => (50, 50),
-        "hps" | "ehps" => (50, 280),
-        "tps" => (50, 510),
-        "incoming_damage" => (50, 740),
+        "hps" | "ehps" => (50, 310),
+        "tps" => (50, 570),
+        "incoming_damage" => (50, 830),
         "dtps" => (350, 50),
-        "abs" => (350, 280),
-        "apm" => (350, 510),
-        "interrupts" => (350, 740),
-        "personal" => (350, 510),
+        "abs" => (350, 310),
+        "apm" => (350, 570),
+        "interrupts" => (350, 830),
+        "personal" => (1250, 470),
         "raid" => (650, 50),
         "boss_health" => (650, 280),
         "timers_a" => (650, 510),
@@ -371,7 +375,7 @@ fn default_origin(overlay_type: &str) -> (i32, i32) {
         "dot_tracker" => (50, 650),
         "notes" => (950, 550),
         "combat_time" => (400, 100),
-        "operation_timer" => (400, 160),
+        "operation_timer" => (400, 200),
         "enemy_frames" => (900, 200),
         "ability_cast" => (50, 800),
         "pvp_scorecard" => (350, 620),
@@ -389,9 +393,28 @@ impl OverlaySettings {
                 y,
                 ..OverlayPositionConfig::default()
             };
+            if MetricType::from_config_key(overlay_type).is_some() {
+                // Eight players and the total at 100%
+                return OverlayPositionConfig { height: 240, ..default };
+            }
             match overlay_type {
-                // Tall enough for the default stat rows at the default width
-                "personal" => OverlayPositionConfig { height: 240, ..default },
+                // The default stat rows at 100%
+                "personal" => OverlayPositionConfig {
+                    width: 200,
+                    height: 175,
+                    ..default
+                },
+                // Readouts fill their window
+                "combat_time" => OverlayPositionConfig {
+                    width: 160,
+                    height: 80,
+                    ..default
+                },
+                "operation_timer" => OverlayPositionConfig {
+                    width: 180,
+                    height: 80,
+                    ..default
+                },
                 // its base size: a short bar over seven rows
                 "boss_priority" => OverlayPositionConfig {
                     width: 240,
@@ -420,7 +443,7 @@ impl OverlaySettings {
     /// window size produced under the old window-driven model.
     pub fn list_scale(&self, overlay_type: &str) -> Option<f32> {
         let kind = OverlayType::from_config_key(overlay_type)?;
-        let pos = self.get_position(overlay_type);
+        let pos = self.legacy_position(overlay_type);
         let legacy = match kind {
             // Its text followed the window width alone: 100% at 200px
             OverlayType::Personal => pos.width as f32 / 200.0,
@@ -430,6 +453,23 @@ impl OverlaySettings {
             }
         };
         Some(self.scales.get(overlay_type).copied().unwrap_or(legacy))
+    }
+
+    /// The saved window, or the default one from before scales were stored:
+    /// what an overlay was drawn in when its size still came from the window
+    fn legacy_position(&self, overlay_type: &str) -> OverlayPositionConfig {
+        self.positions.get(overlay_type).cloned().unwrap_or(match overlay_type {
+            "personal" => OverlayPositionConfig {
+                height: 240,
+                ..Default::default()
+            },
+            "boss_priority" => OverlayPositionConfig {
+                width: 240,
+                height: 210,
+                ..Default::default()
+            },
+            _ => OverlayPositionConfig::default(),
+        })
     }
 
     pub fn set_list_scale(&mut self, overlay_type: &str, scale: f32) {
@@ -544,6 +584,7 @@ impl OverlaySettings {
         self.migrate_text_color();
         self.migrate_font_scale();
         self.migrate_bar_thickness();
+        self.migrate_bar_radius();
         self.migrate_challenge_scale();
         if let Some(opacity) = self.legacy_metric_content_opacity.take() {
             let layer = self.frame_overrides.entry(METRIC_STYLE_KEY.to_string()).or_default();
@@ -562,6 +603,8 @@ impl OverlaySettings {
         for effects in [&mut self.effects_a, &mut self.effects_b, &mut self.effects_c] {
             effects.migrate_layout();
         }
+        // After the layout: icon layouts sized their text by the icon
+        self.migrate_icon_size();
         for a in self
             .appearances
             .values_mut()
@@ -639,7 +682,7 @@ impl OverlaySettings {
             || self
                 .appearances
                 .get(overlay_type)
-                .is_some_and(|a| !a.overrides.is_empty() || a.bar_radius.is_some() || a.bar_gap.is_some())
+                .is_some_and(|a| !a.overrides.is_empty() || a.bar_gap.is_some())
     }
 
     /// Every overlay follows Global and the metric layer again; the layer stays
@@ -647,7 +690,6 @@ impl OverlaySettings {
         self.frame_overrides.retain(|key, _| key == METRIC_STYLE_KEY);
         for a in self.appearances.values_mut() {
             a.overrides = MetricOverrides::default();
-            a.bar_radius = None;
             a.bar_gap = None;
         }
     }
@@ -660,8 +702,9 @@ impl OverlaySettings {
 
     /// The overrides an overlay draws with, the one that wins first
     fn style_layers(&self, overlay_type: &str) -> impl DoubleEndedIterator<Item = &FrameStyleOverride> {
-        let metric = MetricType::from_config_key(overlay_type).is_some() || overlay_type == "challenges";
-        let layer = metric.then(|| self.frame_overrides.get(METRIC_STYLE_KEY)).flatten();
+        let layer = uses_metric_layer(overlay_type)
+            .then(|| self.frame_overrides.get(METRIC_STYLE_KEY))
+            .flatten();
         self.frame_overrides.get(overlay_type).into_iter().chain(layer)
     }
 
@@ -754,7 +797,6 @@ layout_bar = true
 [effects_b]
 layout_vertical = true
 layout_bar = false
-icon_size = 40
 
 [effects_c]
 layout_vertical = false
@@ -768,7 +810,6 @@ layout_bar = false
         let layouts = |s: &OverlaySettings| [s.effects_a.layout, s.effects_b.layout, s.effects_c.layout];
         let expected = [EffectsLayout::Bar, EffectsLayout::Vertical, EffectsLayout::Horizontal];
         assert_eq!(layouts(&s), expected);
-        assert_eq!(s.effects_b.icon_size, 40);
 
         // The checkboxes are never written back, and the layout survives a second load
         let saved = toml::to_string(&s).unwrap();
@@ -815,9 +856,8 @@ mod scale_tests {
     /// keep the size each overlay was drawn at
     #[test]
     fn only_new_setups_start_at_full_scale() {
-        // Personal Stats keeps the size of its old default window instead
         let fresh = OverlaySettings::default();
-        assert!(fresh.scales.iter().all(|(k, s)| *s == 1.0 || k == "personal"));
+        assert!(fresh.scales.values().all(|s| *s == 1.0));
 
         let mut old: OverlaySettings =
             toml::from_str("[positions.alerts]\nx = 0\ny = 0\nwidth = 440\nheight = 240\n").unwrap();
@@ -841,9 +881,7 @@ mod personal_scale_tests {
         let mut s: OverlaySettings = toml::from_str(old).unwrap();
         s.migrate_legacy();
         assert_eq!(s.scales.get("personal"), Some(&1.5));
-        // A fresh setup matches the old default window
-        let fresh = OverlaySettings::default();
-        let width = fresh.get_position("personal").width as f32;
-        assert_eq!(fresh.list_scale("personal"), Some(width / 200.0));
+        // A fresh setup starts at 100%
+        assert_eq!(OverlaySettings::default().list_scale("personal"), Some(1.0));
     }
 }

@@ -59,8 +59,8 @@ pub fn get_appearance_for_type(settings: &OverlaySettings, overlay_type: MetricT
     })
 }
 
-/// An overlay's metric appearance with spacing and radius resolved: the
-/// overlay only ever sees those, not whether they follow the global value
+/// An overlay's metric appearance with spacing resolved: the
+/// overlay only ever sees the gap, not whether it follows the global value
 pub fn resolved_appearance(
     settings: &OverlaySettings,
     key: &str,
@@ -68,6 +68,5 @@ pub fn resolved_appearance(
 ) -> OverlayAppearanceConfig {
     let mut appearance = settings.appearances.get(key).cloned().unwrap_or_else(default);
     appearance.bar_gap.get_or_insert(settings.metric_bar_gap);
-    appearance.bar_radius.get_or_insert(settings.metric_bar_radius);
     appearance
 }

@@ -6,7 +6,7 @@
 mod data;
 mod samples;
 
-use baras_types::CooldownTrackerConfig;
+use baras_types::{CooldownTrackerConfig, EFFECTS_ICON_SIZE};
 
 pub use data::{CooldownData, CooldownEntry};
 use samples::sample_cooldowns;
@@ -172,7 +172,7 @@ impl CooldownOverlay {
     }
 
     fn row_height(&self) -> f32 {
-        let icon_size = self.frame.scaled(self.config.icon_size as f32);
+        let icon_size = self.frame.scaled(EFFECTS_ICON_SIZE);
         if self.config.layout_bar {
             IconBarRow::height_around(icon_size, self.frame.scale_factor())
         } else {

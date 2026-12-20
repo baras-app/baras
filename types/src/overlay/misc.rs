@@ -83,9 +83,9 @@ pub struct AbilityCastOverlayConfig {
     /// Seconds after which a cast is removed from the list
     #[serde(default = "default_ability_cast_prune_secs")]
     pub prune_secs: f32,
-    /// Icon edge size in pixels (16 - 128)
-    #[serde(default = "default_ability_cast_icon_size")]
-    pub icon_size: u8,
+    /// Pre-Scale icon size in pixels; read once by `migrate_icon_size`
+    #[serde(default, skip_serializing, rename = "icon_size")]
+    pub legacy_icon_size: Option<u8>,
     /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
@@ -104,15 +104,14 @@ pub struct AbilityCastOverlayConfig {
 fn default_ability_cast_prune_secs() -> f32 {
     10.0
 }
-fn default_ability_cast_icon_size() -> u8 {
-    24
-}
+/// Icon size of the Ability Cast overlay at 100% scale
+pub const ABILITY_CAST_ICON_SIZE: f32 = 24.0;
 
 impl Default for AbilityCastOverlayConfig {
     fn default() -> Self {
         Self {
             prune_secs: default_ability_cast_prune_secs(),
-            icon_size: default_ability_cast_icon_size(),
+            legacy_icon_size: None,
             legacy_font_scale: None,
             legacy_font_color: None,
             dynamic_background: false,

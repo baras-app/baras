@@ -1,6 +1,7 @@
 //! Per-overlay configuration
 
 mod bar_gradient_migration;
+mod bar_radius_migration;
 mod bar_thickness_migration;
 mod bar_track_migration;
 mod behavior;
@@ -12,6 +13,7 @@ mod challenge_layout;
 mod contents;
 mod effects;
 mod font_scale_migration;
+mod icon_size_migration;
 mod kind;
 mod metric_layout;
 mod misc;

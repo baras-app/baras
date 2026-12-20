@@ -178,6 +178,9 @@ pub struct OverlayAppearanceConfig {
     /// The local player takes the last row, with their rank, when cut from the list
     #[serde(default)]
     pub always_show_self: bool,
+    /// Each row's place before the name ("1. Name")
+    #[serde(default)]
+    pub show_rank: bool,
     /// Text beside each player's name; see `metric_template`
     #[serde(default = "default_metric_template")]
     pub template: String,
@@ -204,10 +207,9 @@ pub struct OverlayAppearanceConfig {
     /// Pre-`bar_gap` override as a fraction of bar height; read once by `migrate_legacy`
     #[serde(default, skip_serializing, rename = "bar_spacing")]
     pub legacy_bar_spacing: Option<f32>,
-    /// Corner radius of each bar in pixels at base size (0 = square).
-    /// `None` follows `OverlaySettings::metric_bar_radius`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub bar_radius: Option<f32>,
+    /// Pre-`FrameStyleOverride::element_radius` override; read once by `migrate_bar_radius`
+    #[serde(default, skip_serializing, rename = "bar_radius")]
+    pub legacy_bar_radius: Option<f32>,
     /// Oldest per-overlay spacing fraction; read once by `migrate_legacy`
     #[serde(default, skip_serializing, rename = "bar_spacing_ratio")]
     pub legacy_bar_spacing_ratio: Option<f32>,
@@ -273,12 +275,6 @@ pub(crate) fn unmigrated_bar_gap() -> f32 {
     -1.0
 }
 
-pub const MAX_BAR_RADIUS: f32 = 16.0;
-
-pub(crate) fn default_bar_radius() -> f32 {
-    2.0
-}
-
 fn default_bar_color() -> Color {
     overlay_colors::DPS
 }
@@ -293,6 +289,7 @@ impl Default for OverlayAppearanceConfig {
             bar_color: overlay_colors::DPS,
             legacy_max_entries: None,
             always_show_self: false,
+            show_rank: false,
             template: default_metric_template(),
             legacy_show_total: None,
             legacy_show_per_second: None,
@@ -302,7 +299,7 @@ impl Default for OverlayAppearanceConfig {
             legacy_bar_gradient: None,
             bar_gap: None,
             legacy_bar_spacing: None,
-            bar_radius: None,
+            legacy_bar_radius: None,
             legacy_bar_spacing_ratio: None,
             overrides: MetricOverrides::default(),
         }
