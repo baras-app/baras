@@ -3,31 +3,25 @@
 use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
-use super::frame_style::TextColorRow;
-use super::widgets::{Check, DynamicBackground, Group, ResetRow, Section};
+use super::page::Page;
+use super::widgets::{Check, DynamicBackground};
 
 #[component]
-pub fn OperationTimerTab(draft: SettingsDraft, actions: Element) -> Element {
+pub fn OperationTimerTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
     let s = draft.current();
     let cfg = s.operation_timer.clone();
 
     rsx! {
-        div { class: "settings-section",
-            Section { group: Group::Background,
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.operation_timer.dynamic_background = v) }
-            }
-            Section { group: Group::Content,
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            show: rsx! {
                 Check { label: "Show Title", checked: cfg.show_title, on_change: move |v| draft.edit(|s| s.operation_timer.show_title = v) }
-            }
-            Section { group: Group::Text,
-                TextColorRow { draft, overlay: "operation_timer" }
-            }
-            ResetRow {
-                on_reset: move |_| draft.edit(|s| {
-                    s.operation_timer = Default::default();
-                }),
-                actions,
-            }
+            },
+            look: rsx! {
+                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.operation_timer.dynamic_background = v) }
+            },
         }
     }
 }

@@ -974,9 +974,10 @@ button {
   outline: none;
 }
 
-/* The base input padding scales with the viewport; toggles must not inherit it */
+/* Toggles and sliders must not inherit the base input padding: it shortens a slider's thumb travel */
 input[type="checkbox"],
-input[type="radio"] {
+input[type="radio"],
+input[type="range"] {
   padding: 0;
   box-shadow: none;
 }
@@ -2131,8 +2132,8 @@ button:active:not(:disabled),
   color: var(--text-heading);
 }
 
-/* Overlay tab sections, always in this order: Background & Bars, Layout,
-   Content, Text */
+/* Groups inside a card. An overlay tab: untitled size and layout rows, Show,
+   then Look ending in its fold */
 .settings-group + .settings-group {
   margin-top: 1em;
   padding-top: 0.75em;
@@ -2240,8 +2241,7 @@ details[open] .collapsible-summary::before {
   cursor: default;
 }
 
-.placeholder-group,
-.override-group {
+.placeholder-group {
   margin: 0.75em 0 0.25em;
   font-size: 0.72em;
   font-weight: 600;
@@ -2529,23 +2529,15 @@ details[open] .collapsible-summary::before {
   border-radius: 2px;
 }
 
-/* Reset row - centered button */
-.reset-row {
-  justify-content: flex-end;
-  gap: 0.5em;
-  margin-top: 1em;
-  padding-top: 0.75em;
-  border-top: 1px solid rgba(var(--fg-rgb), 0.1);
-}
-
-/* First on its tab: stays in view over the scrolling options */
-.settings-panel .reset-row-pinned {
+/* Reset Style and Reset Position: stay in view over the scrolling options */
+.settings-panel .reset-row {
   position: sticky;
   top: 0;
   z-index: 1;
+  justify-content: flex-end;
+  gap: 0.5em;
   margin: 0;
   padding: var(--space-sm) 0;
-  border-top: none;
   background: var(--bg-drawer);
 }
 

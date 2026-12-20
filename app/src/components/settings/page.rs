@@ -1,4 +1,4 @@
-//! The page of an overlay tab laid out by purpose: one card read in the order
+//! The page of every overlay tab: one card read in the order
 //! an overlay is set up (size and layout, what it shows, how it looks). A tab
 //! supplies only its own rows; the rows shared with the Global tab are placed
 //! here, so they are the same on every page.
@@ -13,19 +13,58 @@ use super::frame_style::{FontOverrideRow, FrameOverrideRow, FrameRow, ScaleRow, 
 use super::metrics_global::{MetricOverrideRow, MetricRow};
 use super::widgets::{Group, Section};
 
-/// Tabs built on `Page`; the shell draws their reset row and no separate overrides block
-pub(super) fn is_by_purpose(key: &str) -> bool {
-    matches!(
-        OverlayType::from_config_key(key),
-        Some(OverlayType::Metric(_) | OverlayType::EffectsA | OverlayType::EffectsB | OverlayType::EffectsC)
-    )
+/// What the shell places for one overlay kind
+#[derive(Clone, Copy)]
+struct Shared {
+    font_scale: bool,
+    /// Follows the shared metric options (metric overlays and Challenges)
+    metric: bool,
+    /// Metric rows of a player list; Challenge cards stack their own way and list only contributors
+    list_rows: bool,
+    /// Bars follow Element Corner Radius; metric bars have Bar Corner Radius alone
+    element_radius: bool,
+    /// A plain Font Color row in the fold. Personal and PvP Scorecard pair theirs
+    /// with a label color under Look; the rest have no text color of their own
+    font_color: bool,
+}
+
+impl Shared {
+    fn of(key: &str) -> Self {
+        use OverlayType::*;
+        let kind = OverlayType::from_config_key(key);
+        let list_rows = matches!(kind, Some(Metric(_)));
+        Self {
+            font_scale: kind.is_some_and(|kind| kind.has_font_scale()),
+            metric: list_rows || kind == Some(Challenges),
+            list_rows,
+            element_radius: !list_rows,
+            font_color: matches!(
+                kind,
+                Some(
+                    Metric(_)
+                        | Challenges
+                        | TimersA
+                        | TimersB
+                        | DotTracker
+                        | AbilityCast
+                        | BossPriority
+                        | CombatTime
+                        | OperationTimer
+                        | Notes
+                )
+            ),
+        }
+    }
 }
 
 /// How many of the rows inside the fold this overlay has changed from Global
-fn fold_changed(s: &OverlaySettings, key: &str, is_metric: bool) -> usize {
+fn fold_changed(s: &OverlaySettings, key: &str, shared: Shared) -> usize {
     let o = s.frame_overrides.get(key).cloned().unwrap_or_default();
-    let frame = [
+    let a = appearance_for(s, key);
+    [
+        shared.font_color && o.text_color.is_some(),
         o.content_opacity.is_some(),
+        shared.element_radius && o.element_radius.is_some(),
         o.bar_outline.is_some(),
         o.background_color.is_some(),
         o.corner_radius.is_some(),
@@ -34,26 +73,20 @@ fn fold_changed(s: &OverlaySettings, key: &str, is_metric: bool) -> usize {
         o.border_glow.is_some(),
         o.background_gradient.is_some(),
         o.font_family.is_some(),
-    ];
-    let a = appearance_for(s, key);
-    let own = if is_metric {
-        vec![
-            o.text_color.is_some(),
-            a.bar_gradient && a.overrides.gradient_intensity.is_some(),
-            a.bar_radius.is_some(),
-            a.bar_gap.is_some(),
-            a.overrides.show_background_bar.is_some(),
-            a.overrides.show_empty_bars.is_some(),
-            a.overrides.class_icon_mode.is_some(),
-        ]
-    } else {
-        vec![o.element_radius.is_some()]
-    };
-    frame.into_iter().chain(own).filter(|changed| *changed).count()
+        shared.metric && a.bar_gradient && a.overrides.gradient_intensity.is_some(),
+        shared.metric && a.bar_radius.is_some(),
+        shared.metric && a.bar_gap.is_some(),
+        shared.metric && a.overrides.show_background_bar.is_some(),
+        shared.list_rows && a.overrides.show_empty_bars.is_some(),
+        shared.metric && a.overrides.class_icon_mode.is_some(),
+    ]
+    .into_iter()
+    .filter(|changed| *changed)
+    .count()
 }
 
-/// `top`, `show` and `look` are the tab's own rows for the three groups;
-/// `look_after` are its own rows that follow Background Opacity
+/// `top`, `show` and `look` are the tab's own rows for the three groups. In `look`
+/// a tab lists its own Dynamic Background first: it follows Background Opacity
 #[component]
 pub(super) fn Page(
     draft: SettingsDraft,
@@ -62,26 +95,23 @@ pub(super) fn Page(
     top: Option<Element>,
     show: Option<Element>,
     look: Option<Element>,
-    look_after: Option<Element>,
 ) -> Element {
     let s = draft.current();
     let key = tab_key();
-    let kind = OverlayType::from_config_key(&key);
-    let is_metric = matches!(kind, Some(OverlayType::Metric(_)));
-    let has_font_scale = kind.is_some_and(|kind| kind.has_font_scale());
-    let has_top = top.is_some() || has_font_scale || is_metric || s.list_scale(&key).is_some();
-    let changed = fold_changed(&s, &key, is_metric);
+    let shared = Shared::of(&key);
+    let has_top = top.is_some() || shared.font_scale || shared.list_rows || s.list_scale(&key).is_some();
+    let changed = fold_changed(&s, &key, shared);
 
     rsx! {
         div { class: "settings-section",
             if has_top {
                 div { class: "settings-group",
                     ScaleRow { draft, tab_key }
-                    if has_font_scale {
+                    if shared.font_scale {
                         FrameOverrideRow { draft, tab_key, row: FrameRow::FontScale }
                     }
                     {top}
-                    if is_metric {
+                    if shared.list_rows {
                         MetricOverrideRow { draft, tab_key, row: MetricRow::StackFromBottom }
                     }
                 }
@@ -90,33 +120,35 @@ pub(super) fn Page(
                 Section { group: Group::Show, {show} }
             }
             Section { group: Group::Look,
-                {look}
                 FrameOverrideRow { draft, tab_key, row: FrameRow::Opacity }
-                if is_metric {
+                if shared.metric {
                     MetricOverrideRow { draft, tab_key, row: MetricRow::DynamicBackground }
                 }
-                {look_after}
+                {look}
                 details { class: "collapsible",
                     summary { class: "collapsible-summary",
-                        "More Style for This Overlay Only"
+                        "More Style"
                         if changed > 0 {
                             span { class: "settings-check-note", "{changed} changed" }
                         }
                     }
-                    if is_metric {
+                    if shared.font_color {
                         TextColorRow { draft, overlay: key.clone() }
                     }
                     FrameOverrideRow { draft, tab_key, row: FrameRow::ContentOpacity }
-                    if is_metric {
+                    if shared.metric {
                         if appearance_for(&s, &key).bar_gradient {
                             MetricOverrideRow { draft, tab_key, row: MetricRow::Gradient }
                         }
                         MetricOverrideRow { draft, tab_key, row: MetricRow::Radius }
                         MetricOverrideRow { draft, tab_key, row: MetricRow::Spacing }
                         MetricOverrideRow { draft, tab_key, row: MetricRow::BackgroundBar }
-                        MetricOverrideRow { draft, tab_key, row: MetricRow::ShowEmptyBars }
+                        if shared.list_rows {
+                            MetricOverrideRow { draft, tab_key, row: MetricRow::ShowEmptyBars }
+                        }
                         MetricOverrideRow { draft, tab_key, row: MetricRow::IconType }
-                    } else {
+                    }
+                    if shared.element_radius {
                         FrameOverrideRow { draft, tab_key, row: FrameRow::ElementRadius }
                     }
                     FrameOverrideRow { draft, tab_key, row: FrameRow::BarOutline }

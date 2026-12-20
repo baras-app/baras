@@ -5,36 +5,34 @@ use dioxus::prelude::*;
 use crate::components::Slider;
 
 use super::draft::SettingsDraft;
-use super::frame_style::TextColorRow;
-use super::widgets::{DynamicBackground, Group, ResetRow, Section};
+use super::page::Page;
+use super::widgets::{DynamicBackground, OwnRow};
 
 #[component]
-pub fn NotesTab(draft: SettingsDraft, actions: Element) -> Element {
+pub fn NotesTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
     let s = draft.current();
     let cfg = s.notes_overlay.clone();
 
     rsx! {
-        div { class: "settings-section",
-            Section { group: Group::Background,
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.notes_overlay.dynamic_background = v) }
-            }
-            Section { group: Group::Text,
-                Slider {
-                    label: "Font Size",
-                    value: cfg.font_size as f64,
-                    min: 6.0,
-                    max: 24.0,
-                    suffix: "px",
-                    on_change: move |v: f64| draft.edit(|s| s.notes_overlay.font_size = (v as u8).clamp(6, 24)),
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            top: rsx! {
+                OwnRow {
+                    Slider {
+                        label: "Font Size",
+                        value: cfg.font_size as f64,
+                        min: 6.0,
+                        max: 24.0,
+                        suffix: "px",
+                        on_change: move |v: f64| draft.edit(|s| s.notes_overlay.font_size = (v as u8).clamp(6, 24)),
+                    }
                 }
-                TextColorRow { draft, overlay: "notes" }
-            }
-            ResetRow {
-                on_reset: move |_| draft.edit(|s| {
-                    s.notes_overlay = Default::default();
-                }),
-                actions,
-            }
+            },
+            look: rsx! {
+                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.notes_overlay.dynamic_background = v) }
+            },
         }
     }
 }

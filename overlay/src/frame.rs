@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 use tiny_skia::Color;
 
 /// Flat margin list overlays keep inside the window border
-const EDGE_MARGIN: f32 = 2.0;
+use baras_types::EDGE_MARGIN;
 
 /// Heavy-outline text at or above this size (px) gets a second outline ring
 const HEAVY_TEXT_THICK_OUTLINE_SIZE: f32 = 14.0;

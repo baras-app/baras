@@ -5,11 +5,7 @@ use std::sync::{Arc, OnceLock};
 use crate::class_icons::Role;
 use crate::icons::IconData;
 
-/// Rows of `row` height with `gap` between them that fit `available`, in 1..=cap
-pub(crate) fn rows_that_fit(available: f32, row: f32, gap: f32, cap: usize) -> usize {
-    let fit = ((available + gap) / (row + gap)).floor().max(0.0) as usize;
-    fit.clamp(1, cap.max(1))
-}
+pub(crate) use baras_types::rows_that_fit;
 
 /// (name, share of top value, class, discipline, role)
 pub(crate) const SAMPLE_PLAYERS: [(&str, f32, &str, &str, Role); 8] = [

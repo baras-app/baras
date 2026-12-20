@@ -4,22 +4,24 @@ use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{Check, ColorRow, DynamicBackground, Group, Override, ResetRow, Section};
+use super::page::Page;
+use super::widgets::{Check, ColorRow, DynamicBackground, Override};
 
 #[component]
-pub fn PvpScorecardTab(draft: SettingsDraft, actions: Element) -> Element {
+pub fn PvpScorecardTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
     let s = draft.current();
     let cfg = s.pvp_scorecard.clone();
 
     rsx! {
-        div { class: "settings-section",
-            Section { group: Group::Background,
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.pvp_scorecard.dynamic_background = v) }
-            }
-            Section { group: Group::Content,
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            show: rsx! {
                 Check { label: "Show Title", checked: cfg.show_title, on_change: move |v| draft.edit(|s| s.pvp_scorecard.show_title = v) }
-            }
-            Section { group: Group::Text,
+            },
+            look: rsx! {
+                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.pvp_scorecard.dynamic_background = v) }
                 TextColorRow { draft, overlay: "pvp_scorecard", label: "Value Color" }
                 Override {
                     custom: cfg.label_color.is_some(),
@@ -30,13 +32,7 @@ pub fn PvpScorecardTab(draft: SettingsDraft, actions: Element) -> Element {
                         on_change: move |v| draft.edit(|s| s.pvp_scorecard.label_color = Some(v)),
                     }
                 }
-            }
-            ResetRow {
-                on_reset: move |_| draft.edit(|s| {
-                    s.pvp_scorecard = Default::default();
-                }),
-                actions,
-            }
+            },
         }
     }
 }

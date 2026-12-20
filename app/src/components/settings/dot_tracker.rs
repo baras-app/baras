@@ -6,86 +6,73 @@ use crate::components::Slider;
 use crate::types::DotTrackerConfig;
 
 use super::draft::SettingsDraft;
-use super::frame_style::TextColorRow;
-use super::widgets::{BorderRows, Check, DynamicBackground, Group, NumberRow, ResetRow, Section, SelectRow};
+use super::page::Page;
+use super::widgets::{BorderRows, Check, DynamicBackground, NumberRow, OwnRow, SelectRow};
 
 #[component]
-pub fn DotTrackerTab(draft: SettingsDraft, actions: Element) -> Element {
+pub fn DotTrackerTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
     let s = draft.current();
     let cfg = s.dot_tracker.clone();
     let set = move |f: fn(&mut DotTrackerConfig, bool)| move |v: bool| draft.edit(|s| f(&mut s.dot_tracker, v));
 
     rsx! {
-        div { class: "settings-section",
-            Section { group: Group::Background,
-                DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
-                Check {
-                    label: "Gradient Bars",
-                    note: "(bar layout)",
-                    checked: cfg.bar_gradient,
-                    disabled: !cfg.layout_bar,
-                    on_change: set(|c, v| c.bar_gradient = v),
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            top: rsx! {
+                OwnRow {
+                    Slider {
+                        label: "Icon/Bar Size",
+                        value: cfg.icon_size as f64,
+                        min: 12.0,
+                        max: 48.0,
+                        suffix: "px",
+                        on_change: move |v: f64| draft.edit(|s| s.dot_tracker.icon_size = (v as u8).clamp(12, 48)),
+                    }
                 }
-                BorderRows {
-                    show: cfg.show_border,
-                    color: cfg.border_color,
-                    note: "(bar layout)",
-                    disabled: !cfg.layout_bar,
-                    on_show: set(|c, v| c.show_border = v),
-                    on_color: move |v| draft.edit(|s| s.dot_tracker.border_color = v),
+                OwnRow {
+                    NumberRow {
+                        label: "Max Targets",
+                        value: cfg.max_targets as f64,
+                        min: 1.0,
+                        max: 10.0,
+                        on_change: move |v: f64| draft.edit(|s| s.dot_tracker.max_targets = (v as u8).clamp(1, 10)),
+                    }
                 }
-            }
-            Section { group: Group::Layout,
-                Slider {
-                    label: "Icon/Bar Size",
-                    value: cfg.icon_size as f64,
-                    min: 12.0,
-                    max: 48.0,
-                    suffix: "px",
-                    on_change: move |v: f64| draft.edit(|s| s.dot_tracker.icon_size = (v as u8).clamp(12, 48)),
-                }
-                NumberRow {
-                    label: "Max Targets",
-                    value: cfg.max_targets as f64,
-                    min: 1.0,
-                    max: 10.0,
-                    on_change: move |v: f64| draft.edit(|s| s.dot_tracker.max_targets = (v as u8).clamp(1, 10)),
-                }
-                SelectRow {
-                    label: "Layout",
-                    value: if cfg.layout_bar { "bars" } else { "icons" },
-                    options: vec![("icons", "Icons"), ("bars", "Bars")],
-                    on_change: move |v: String| draft.edit(|s| s.dot_tracker.layout_bar = v == "bars"),
+                OwnRow {
+                    SelectRow {
+                        label: "Layout",
+                        value: if cfg.layout_bar { "bars" } else { "icons" },
+                        options: vec![("icons", "Icons"), ("bars", "Bars")],
+                        on_change: move |v: String| draft.edit(|s| s.dot_tracker.layout_bar = v == "bars"),
+                    }
                 }
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
-                Check {
-                    label: "Right-Align Icons",
-                    note: "(icon layout)",
-                    checked: cfg.right_align_icons,
-                    disabled: cfg.layout_bar,
-                    on_change: set(|c, v| c.right_align_icons = v),
+                if !cfg.layout_bar {
+                    Check { label: "Right-Align Icons", checked: cfg.right_align_icons, on_change: set(|c, v| c.right_align_icons = v) }
                 }
-            }
-            Section { group: Group::Content,
+            },
+            show: rsx! {
                 Check { label: "Show Header", checked: cfg.show_header, on_change: set(|c, v| c.show_header = v) }
-                Check {
-                    label: "Show Effect Names",
-                    note: "(bar layout)",
-                    checked: cfg.show_effect_names,
-                    disabled: !cfg.layout_bar,
-                    on_change: set(|c, v| c.show_effect_names = v),
+                if cfg.layout_bar {
+                    Check { label: "Show Effect Names", checked: cfg.show_effect_names, on_change: set(|c, v| c.show_effect_names = v) }
                 }
                 Check { label: "Show Countdown", checked: cfg.show_countdown, on_change: set(|c, v| c.show_countdown = v) }
-            }
-            Section { group: Group::Text,
-                TextColorRow { draft, overlay: "dot_tracker" }
-            }
-            ResetRow {
-                on_reset: move |_| draft.edit(|s| {
-                    s.dot_tracker = DotTrackerConfig::default();
-                }),
-                actions,
-            }
+            },
+            look: rsx! {
+                DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
+                // Bars only: icons have no gradient or outline
+                if cfg.layout_bar {
+                    Check { label: "Gradient Bars", checked: cfg.bar_gradient, on_change: set(|c, v| c.bar_gradient = v) }
+                    BorderRows {
+                        show: cfg.show_border,
+                        color: cfg.border_color,
+                        on_show: set(|c, v| c.show_border = v),
+                        on_color: move |v| draft.edit(|s| s.dot_tracker.border_color = v),
+                    }
+                }
+            },
         }
     }
 }

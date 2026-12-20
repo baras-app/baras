@@ -3,38 +3,31 @@
 use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
-use super::frame_style::TextColorRow;
-use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, Group, ResetRow, Section, SelectRow};
+use super::page::Page;
+use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, OwnRow, SelectRow};
 
 #[component]
-pub fn BossPriorityTab(draft: SettingsDraft, actions: Element) -> Element {
+pub fn BossPriorityTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
     let cfg = draft.current().boss_priority.clone();
     let direction = if cfg.drain { "drain" } else { "fill" };
 
     rsx! {
-        div { class: "settings-section",
-            Section { group: Group::Background,
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.boss_priority.dynamic_background = v) }
-                Check { label: "Gradient Bars", checked: cfg.bar_gradient, on_change: move |v| draft.edit(|s| s.boss_priority.bar_gradient = v) }
-                ColorRow { label: "Countdown Bar Color", value: cfg.countdown_color, on_change: move |v| draft.edit(|s| s.boss_priority.countdown_color = v) }
-                ColorRow { label: "Highlight Color", value: cfg.highlight_color, on_change: move |v| draft.edit(|s| s.boss_priority.highlight_color = v) }
-                BorderRows {
-                    show: cfg.show_border,
-                    color: cfg.border_color,
-                    on_show: move |v| draft.edit(|s| s.boss_priority.show_border = v),
-                    on_color: move |v| draft.edit(|s| s.boss_priority.border_color = v),
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            top: rsx! {
+                OwnRow {
+                    SelectRow {
+                        label: "Countdown Bar",
+                        tooltip: "Fill: the bar grows until the boss's next major cast. Drain: it empties toward the cast, like a timer bar.",
+                        value: direction.to_string(),
+                        options: vec![("fill", "Fill"), ("drain", "Drain")],
+                        on_change: move |v: String| draft.edit(|s| s.boss_priority.drain = v == "drain"),
+                    }
                 }
-            }
-            Section { group: Group::Layout,
-                SelectRow {
-                    label: "Countdown Bar",
-                    tooltip: "Fill: the bar grows until the boss's next major cast. Drain: it empties toward the cast, like a timer bar.",
-                    value: direction.to_string(),
-                    options: vec![("fill", "Fill"), ("drain", "Drain")],
-                    on_change: move |v: String| draft.edit(|s| s.boss_priority.drain = v == "drain"),
-                }
-            }
-            Section { group: Group::Content,
+            },
+            show: rsx! {
                 Check {
                     label: "Show Ability List",
                     tooltip: "Lists the boss's abilities and cooldowns under the countdown bar.",
@@ -47,16 +40,23 @@ pub fn BossPriorityTab(draft: SettingsDraft, actions: Element) -> Element {
                     checked: cfg.hide_in_downtime,
                     on_change: move |v| draft.edit(|s| s.boss_priority.hide_in_downtime = v),
                 }
-            }
-            Section { group: Group::Text,
-                TextColorRow { draft, overlay: "boss_priority" }
-            }
-            ResetRow {
-                on_reset: move |_| draft.edit(|s| {
-                    s.boss_priority = Default::default();
-                }),
-                actions,
-            }
+            },
+            look: rsx! {
+                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.boss_priority.dynamic_background = v) }
+                Check { label: "Gradient Bars", checked: cfg.bar_gradient, on_change: move |v| draft.edit(|s| s.boss_priority.bar_gradient = v) }
+                OwnRow {
+                    ColorRow { label: "Countdown Bar Color", value: cfg.countdown_color, on_change: move |v| draft.edit(|s| s.boss_priority.countdown_color = v) }
+                }
+                OwnRow {
+                    ColorRow { label: "Highlight Color", value: cfg.highlight_color, on_change: move |v| draft.edit(|s| s.boss_priority.highlight_color = v) }
+                }
+                BorderRows {
+                    show: cfg.show_border,
+                    color: cfg.border_color,
+                    on_show: move |v| draft.edit(|s| s.boss_priority.show_border = v),
+                    on_color: move |v| draft.edit(|s| s.boss_priority.border_color = v),
+                }
+            },
         }
     }
 }

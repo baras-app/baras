@@ -7,8 +7,8 @@ use crate::components::Slider;
 use crate::types::{LeadIn, OverlaySettings, TimerOverlayConfig};
 
 use super::draft::SettingsDraft;
-use super::frame_style::TextColorRow;
-use super::widgets::{BorderRows, Check, DynamicBackground, Group, ResetRow, Section, SelectRow};
+use super::page::Page;
+use super::widgets::{BorderRows, Check, DynamicBackground, OwnRow, SelectRow};
 
 /// "Within" starts here when picked
 const DEFAULT_WITHIN_SECS: u16 = 15;
@@ -28,13 +28,6 @@ impl TimerGroup {
         }
     }
 
-    fn key(self) -> &'static str {
-        match self {
-            Self::A => "timers_a",
-            Self::B => "timers_b",
-        }
-    }
-
     fn config_mut(self, s: &mut OverlaySettings) -> &mut TimerOverlayConfig {
         match self {
             Self::A => &mut s.timers_a_overlay,
@@ -44,14 +37,73 @@ impl TimerGroup {
 }
 
 #[component]
-pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> Element {
+pub fn TimersTab(
+    draft: SettingsDraft,
+    group: TimerGroup,
+    tab: Signal<String>,
+    on_open_global: EventHandler<()>,
+) -> Element {
     let current_settings = draft.current();
     let cfg = group.config(&current_settings).clone();
     let set = move |f: fn(&mut TimerOverlayConfig, bool)| move |v: bool| draft.edit(|s| f(group.config_mut(s), v));
 
     rsx! {
-        div { class: "settings-section",
-            Section { group: Group::Background,
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            top: rsx! {
+                Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
+            },
+            show: rsx! {
+                OwnRow {
+                    SelectRow {
+                        label: "Bar Lead-in",
+                        tooltip: "How early bars appear. A lead-in set in the Encounter Builder wins.",
+                        value: match cfg.lead_in {
+                            LeadIn::AsDesigned => "designed",
+                            LeadIn::ShowAll => "all",
+                            LeadIn::Within(_) => "within",
+                        }.to_string(),
+                        options: vec![("designed", "As Designed"), ("all", "Show All"), ("within", "Within…")],
+                        on_change: move |v: String| draft.edit(|s| {
+                            group.config_mut(s).lead_in = match v.as_str() {
+                                "all" => LeadIn::ShowAll,
+                                "within" => LeadIn::Within(DEFAULT_WITHIN_SECS),
+                                _ => LeadIn::AsDesigned,
+                            }
+                        }),
+                    }
+                }
+                if let LeadIn::Within(secs) = cfg.lead_in {
+                    OwnRow {
+                        Slider {
+                            label: "Show Within",
+                            tooltip: "Bars appear this long before zero.",
+                            value: secs as f64,
+                            min: 5.0,
+                            max: 60.0,
+                            step: 5.0,
+                            suffix: "s",
+                            on_change: move |v: f64| draft.edit(|s| group.config_mut(s).lead_in = LeadIn::Within(v as u16)),
+                        }
+                    }
+                }
+                if TIMER_FLASH_ENABLED {
+                    OwnRow {
+                        Slider {
+                            label: "Flash at",
+                            tooltip: "Flash a timer at this many seconds left. 0 is off. Needs Animations.",
+                            value: cfg.emphasize_under_secs as f64,
+                            min: 0.0,
+                            max: MAX_TIMER_EMPHASIS_SECS as f64,
+                            suffix: "s",
+                            on_change: move |v: f64| draft.edit(|s| group.config_mut(s).emphasize_under_secs = v as f32),
+                        }
+                    }
+                }
+            },
+            look: rsx! {
                 DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
                 Check { label: "Gradient Bars", checked: cfg.bar_gradient, on_change: set(|c, v| c.bar_gradient = v) }
                 BorderRows {
@@ -60,63 +112,7 @@ pub fn TimersTab(draft: SettingsDraft, group: TimerGroup, actions: Element) -> E
                     on_show: set(|c, v| c.show_border = v),
                     on_color: move |v| draft.edit(|s| group.config_mut(s).border_color = v),
                 }
-            }
-            Section { group: Group::Layout,
-                Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
-            }
-            Section { group: Group::Content,
-                SelectRow {
-                    label: "Bar Lead-in",
-                    tooltip: "How early bars appear. A lead-in set in the Encounter Builder wins.",
-                    value: match cfg.lead_in {
-                        LeadIn::AsDesigned => "designed",
-                        LeadIn::ShowAll => "all",
-                        LeadIn::Within(_) => "within",
-                    }.to_string(),
-                    options: vec![("designed", "As Designed"), ("all", "Show All"), ("within", "Within…")],
-                    on_change: move |v: String| draft.edit(|s| {
-                        group.config_mut(s).lead_in = match v.as_str() {
-                            "all" => LeadIn::ShowAll,
-                            "within" => LeadIn::Within(DEFAULT_WITHIN_SECS),
-                            _ => LeadIn::AsDesigned,
-                        }
-                    }),
-                }
-                if let LeadIn::Within(secs) = cfg.lead_in {
-                    Slider {
-                        label: "Show Within",
-                        tooltip: "Bars appear this long before zero.",
-                        value: secs as f64,
-                        min: 5.0,
-                        max: 60.0,
-                        step: 5.0,
-                        suffix: "s",
-                        on_change: move |v: f64| draft.edit(|s| group.config_mut(s).lead_in = LeadIn::Within(v as u16)),
-                    }
-                }
-            }
-            if TIMER_FLASH_ENABLED {
-                Section { group: Group::Content,
-                    Slider {
-                        label: "Flash at",
-                        tooltip: "Flash a timer at this many seconds left. 0 is off. Needs Animations.",
-                        value: cfg.emphasize_under_secs as f64,
-                        min: 0.0,
-                        max: MAX_TIMER_EMPHASIS_SECS as f64,
-                        suffix: "s",
-                        on_change: move |v: f64| draft.edit(|s| group.config_mut(s).emphasize_under_secs = v as f32),
-                    }
-                }
-            }
-            Section { group: Group::Text,
-                TextColorRow { draft, overlay: group.key() }
-            }
-            ResetRow {
-                on_reset: move |_| draft.edit(|s| {
-                    *group.config_mut(s) = TimerOverlayConfig::default();
-                }),
-                actions,
-            }
+            },
         }
     }
 }
