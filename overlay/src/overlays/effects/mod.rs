@@ -87,7 +87,7 @@ impl EffectsOverlay {
         }
         let live = std::mem::take(&mut self.data.effects);
         if in_move_mode && live.is_empty() {
-            self.render_layout(&sample_effects(self.sample_count()));
+            self.render_layout(&sample_effects(self.capacity()));
         } else {
             self.render_layout(&live);
         }
@@ -122,7 +122,7 @@ impl EffectsOverlay {
     /// Height of the name and source/target text under the horizontal icons
     fn below_icon_height(&self, effects: &[EffectEntry]) -> f32 {
         let font_size = self.font_size();
-        let mut visible = effects.iter().take(self.config.max_display as usize);
+        let mut visible = effects.iter().take(self.capacity());
         let mut height = 0.0;
         if self.config.show_effect_names {
             height += font_size * NAME_BELOW_SCALE + BELOW_GAP;
@@ -145,7 +145,7 @@ impl EffectsOverlay {
     }
 
     /// Entries that fit the window at the current scale
-    fn sample_count(&self) -> usize {
+    fn capacity(&self) -> usize {
         let (available, size) = match self.config.layout {
             EffectsLayout::Horizontal => {
                 let width = self.frame.content_width();
@@ -156,13 +156,13 @@ impl EffectsOverlay {
                 (height, self.row_height(&[]))
             }
         };
-        rows_that_fit(available, size, SPACING, self.config.max_display as usize)
+        rows_that_fit(available, size, SPACING, usize::MAX)
     }
 
     fn render_layout(&mut self, effects: &[EffectEntry]) {
         // Skip render if nothing visible changed (but always render at least once)
-        let max_display = self.config.max_display as usize;
-        let visible = effects.iter().take(max_display);
+        let capacity = self.capacity();
+        let visible = effects.iter().take(capacity);
         let moving_pixels = match self.config.layout {
             EffectsLayout::Bar => self.frame.content_width(),
             _ => self.icon_size(),
@@ -189,7 +189,7 @@ impl EffectsOverlay {
         let mut y_cursor = self.layout(&self.title).begin(&mut self.frame, rows_height);
         let mut x_cursor = self.frame.edge_margin();
         let icon_size = self.icon_size();
-        for effect in effects.iter().take(max_display) {
+        for effect in effects.iter().take(capacity) {
             match layout {
                 EffectsLayout::Horizontal => {
                     self.draw_icon(effect, x_cursor, y_cursor, icon_size);

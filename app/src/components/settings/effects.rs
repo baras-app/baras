@@ -8,7 +8,7 @@ use crate::types::{EffectsConfig, EffectsLayout, OverlaySettings};
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameOverrideRow, FrameRow};
 use super::page::Page;
-use super::widgets::{BorderRows, Check, DynamicBackground, NumberRow, OwnRow, SelectRow};
+use super::widgets::{BorderRows, Check, DynamicBackground, OwnRow, SelectRow};
 
 /// Which of the effects overlays this tab edits
 #[derive(Clone, Copy, PartialEq)]
@@ -61,15 +61,6 @@ pub fn EffectsTab(
                         max: 128.0,
                         suffix: "px",
                         on_change: move |v: f64| draft.edit(|s| group.config_mut(s).icon_size = (v as u8).clamp(16, 128)),
-                    }
-                }
-                OwnRow {
-                    NumberRow {
-                        label: "Max Displayed",
-                        value: cfg.max_display as f64,
-                        min: 1.0,
-                        max: 16.0,
-                        on_change: move |v: f64| draft.edit(|s| group.config_mut(s).max_display = (v as u8).clamp(1, 16)),
                     }
                 }
                 OwnRow {

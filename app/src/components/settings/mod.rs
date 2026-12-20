@@ -403,7 +403,6 @@ pub fn SettingsPanel(
 
             div { class: "settings-content",
                 if showing_overlays {
-                    h4 { class: "overlay-options-title", "{overlay_label(&tab)} Options" }
                     ContentsLine { tab_key: tab.clone(), ui_state }
                 }
                 {pinned_reset}

@@ -38,7 +38,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     "Preset"
                     span {
                         class: "help-icon",
-                        title: "Sets the window style, text color and metric bar shape for every overlay. Default and StarParse also set metric bar colors and icons, and StarParse sets the metric row text. Overlays with their own style keep it.",
+                        title: "Sets the window style, font color and metric bar shape for every overlay. Default and StarParse also set metric bar colors and icons, and StarParse sets the metric row text. Overlays with their own style keep it.",
                         "?"
                     }
                 }
@@ -97,7 +97,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                 on_change: move |v| draft.edit(|s| s.frame_style.content_opacity = alpha_byte(v)),
             }
             ColorRow { label: "Background Color", value: style.background_color, on_change: move |v| draft.edit(|s| s.frame_style.background_color = v) }
-            ColorRow { label: "Text Color", value: style.text_color, on_change: move |v| draft.edit(|s| s.frame_style.text_color = v) }
+            ColorRow { label: "Font Color", value: style.text_color, on_change: move |v| draft.edit(|s| s.frame_style.text_color = v) }
             PercentSlider {
                 label: "Font Scale",
                 value: style.font_scale,

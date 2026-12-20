@@ -80,9 +80,6 @@ impl Default for CombatTimeOverlayConfig {
 /// Configuration for the recently-cast abilities overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AbilityCastOverlayConfig {
-    /// Maximum number of casts to display
-    #[serde(default = "default_ability_cast_max_display")]
-    pub max_display: u8,
     /// Seconds after which a cast is removed from the list
     #[serde(default = "default_ability_cast_prune_secs")]
     pub prune_secs: f32,
@@ -104,9 +101,6 @@ pub struct AbilityCastOverlayConfig {
     pub stack_from_bottom: bool,
 }
 
-fn default_ability_cast_max_display() -> u8 {
-    8
-}
 fn default_ability_cast_prune_secs() -> f32 {
     10.0
 }
@@ -117,7 +111,6 @@ fn default_ability_cast_icon_size() -> u8 {
 impl Default for AbilityCastOverlayConfig {
     fn default() -> Self {
         Self {
-            max_display: default_ability_cast_max_display(),
             prune_secs: default_ability_cast_prune_secs(),
             icon_size: default_ability_cast_icon_size(),
             legacy_font_scale: None,

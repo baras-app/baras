@@ -21,15 +21,6 @@ pub fn AbilityCastTab(draft: SettingsDraft, tab: Signal<String>, on_open_global:
             top: rsx! {
                 OwnRow {
                     Slider {
-                        label: "Max Displayed",
-                        value: cfg.max_display as f64,
-                        min: 1.0,
-                        max: 30.0,
-                        on_change: move |v: f64| draft.edit(|s| s.ability_cast.max_display = (v as u8).clamp(1, 30)),
-                    }
-                }
-                OwnRow {
-                    Slider {
                         label: "Icon Size",
                         value: cfg.icon_size as f64,
                         min: 16.0,

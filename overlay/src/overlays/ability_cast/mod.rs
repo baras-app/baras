@@ -72,8 +72,16 @@ impl AbilityCastOverlay {
         ListLayout::untitled(self.config.stack_from_bottom, self.config.dynamic_background)
     }
 
+    /// Casts that fit the window
+    fn capacity(&self) -> usize {
+        let available = self.layout().available_height(&self.frame);
+        rows_that_fit(available, self.row_height(), ROW_SPACING, usize::MAX)
+    }
+
+    /// Keep what the window holds
     fn truncate(&mut self) {
-        self.entries.truncate(self.config.max_display as usize);
+        let capacity = self.capacity();
+        self.entries.truncate(capacity);
     }
 
     /// Prepend new casts (newest first)
@@ -98,13 +106,12 @@ impl AbilityCastOverlay {
 
     pub fn render(&mut self) {
         self.prune_expired();
+        // The window may have shrunk since the casts came in
+        self.truncate();
 
         let live = std::mem::take(&mut self.entries);
         if live.is_empty() && self.frame.is_in_move_mode() {
-            let available = self.layout().available_height(&self.frame);
-            let max_display = self.config.max_display as usize;
-            let count = rows_that_fit(available, self.row_height(), ROW_SPACING, max_display);
-            self.render_rows(&sample_casts(count));
+            self.render_rows(&sample_casts(self.capacity()));
         } else {
             self.render_rows(&live);
         }

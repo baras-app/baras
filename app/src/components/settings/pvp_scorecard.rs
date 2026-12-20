@@ -22,12 +22,12 @@ pub fn PvpScorecardTab(draft: SettingsDraft, tab: Signal<String>, on_open_global
             },
             look: rsx! {
                 DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.pvp_scorecard.dynamic_background = v) }
-                TextColorRow { draft, overlay: "pvp_scorecard", label: "Value Color" }
+                TextColorRow { draft, overlay: "pvp_scorecard", label: "Value Font Color" }
                 Override {
                     custom: cfg.label_color.is_some(),
                     on_reset: move |_| draft.edit(|s| s.pvp_scorecard.label_color = None),
                     ColorRow {
-                        label: "Label Color",
+                        label: "Label Font Color",
                         value: cfg.label_color.unwrap_or(s.frame_style_for("pvp_scorecard").text_color),
                         on_change: move |v| draft.edit(|s| s.pvp_scorecard.label_color = Some(v)),
                     }

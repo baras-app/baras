@@ -6,7 +6,7 @@ use crate::components::Slider;
 
 use super::draft::SettingsDraft;
 use super::page::Page;
-use super::widgets::{Check, DynamicBackground, OwnRow, Row};
+use super::widgets::{Check, DynamicBackground, OwnRow};
 
 #[component]
 pub fn AlertsTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -27,22 +27,6 @@ pub fn AlertsTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: Even
                         max: 24.0,
                         suffix: "px",
                         on_change: move |v: f64| draft.edit(|s| s.alerts_overlay.font_size = (v as u8).clamp(8, 24)),
-                    }
-                }
-                OwnRow {
-                    Row { label: "Max Displayed",
-                        select {
-                            class: "input-inline",
-                            value: "{cfg.max_display}",
-                            onchange: move |e: Event<FormData>| {
-                                if let Ok(val) = e.value().parse::<u8>() {
-                                    draft.edit(|s| s.alerts_overlay.max_display = val.clamp(1, 10));
-                                }
-                            },
-                            for n in 1..=10u8 {
-                                option { value: "{n}", selected: cfg.max_display == n, "{n}" }
-                            }
-                        }
                     }
                 }
             },
