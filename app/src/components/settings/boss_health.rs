@@ -24,7 +24,7 @@ pub fn BossHealthTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
             top: rsx! {
                 OwnRow {
                     Slider {
-                        label: "Bosses Sized to Fit",
+                        label: "Sized to Fit",
                         tooltip: "Bars are sized to fit this many. More than this and they shrink.",
                         value: cfg.visible_bosses as f64,
                         min: 1.0,

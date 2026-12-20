@@ -156,7 +156,7 @@ impl CooldownOverlay {
         }
         let live = std::mem::take(&mut self.data.entries);
         if in_move_mode && live.is_empty() {
-            self.render_layout(&sample_cooldowns(self.sample_count()));
+            self.render_layout(&sample_cooldowns(self.capacity()));
         } else {
             self.render_layout(&live);
         }
@@ -192,17 +192,16 @@ impl CooldownOverlay {
     }
 
     /// Entries that fit the window at the current scale
-    fn sample_count(&self) -> usize {
+    fn capacity(&self) -> usize {
         let available = self.layout().available_height(&self.frame);
-        let max_display = self.config.max_display as usize;
-        rows_that_fit(available, self.row_height(), BASE_ROW_SPACING, max_display)
+        rows_that_fit(available, self.row_height(), BASE_ROW_SPACING, usize::MAX)
     }
 
     fn render_layout(&mut self, entries: &[CooldownEntry]) {
         // Skip render if nothing visible changed (but always render at least once,
         // and keep drawing while a ready pulse plays)
-        let max_display = self.config.max_display as usize;
-        let visible = entries.iter().take(max_display);
+        let capacity = self.capacity();
+        let visible = entries.iter().take(capacity);
         let moving_pixels = if self.config.layout_bar {
             self.frame.content_width()
         } else {
@@ -223,7 +222,7 @@ impl CooldownOverlay {
         self.last_rendered = state;
 
         let mut y_cursor = self.layout().begin(&mut self.frame, rows_height);
-        for entry in entries.iter().take(max_display) {
+        for entry in entries.iter().take(capacity) {
             if self.config.layout_bar {
                 self.draw_bar(entry, y_cursor, row_height);
             } else {

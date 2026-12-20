@@ -20,7 +20,7 @@ pub fn EnemyFramesTab(draft: SettingsDraft, tab: Signal<String>, on_open_global:
             top: rsx! {
                 OwnRow {
                     Slider {
-                        label: "Frame Scale",
+                        label: "Scale",
                         value: s.enemy_frames.scale as f64,
                         min: 0.5,
                         max: 2.0,

@@ -74,11 +74,9 @@ impl AlertsOverlay {
             // Prepend new alerts (newest at top)
             self.entries.insert(0, alert);
         }
-        // Trim to max display count
-        let max = self.config.max_display as usize;
-        if self.entries.len() > max {
-            self.entries.truncate(max);
-        }
+        // Keep what the window holds
+        let capacity = self.capacity();
+        self.entries.truncate(capacity);
     }
 
     /// Remove expired alerts
@@ -87,26 +85,43 @@ impl AlertsOverlay {
         self.entries.retain(|e| !e.is_expired(fade_duration));
     }
 
-    /// Render the overlay
-    pub fn render(&mut self) {
-        self.prune_expired();
-
+    /// Font size, line height and spacing of one alert
+    fn line_metrics(&self) -> (f32, f32, f32) {
         let font_size = self.frame.scaled(self.config.font_size as f32);
         // Follow the font so large alerts don't run into each other
         let line_height = self.frame.scaled(BASE_LINE_HEIGHT).max(font_size * LINE_HEIGHT_FACTOR);
         let spacing = (font_size * ENTRY_SPACING_FACTOR).max(2.0);
-        let max_display = self.config.max_display as usize;
-        let layout = ListLayout::untitled(false, self.config.dynamic_background);
+        (font_size, line_height, spacing)
+    }
 
-        let samples = (self.entries.is_empty() && self.frame.is_in_move_mode()).then(|| {
-            let available = layout.available_height(&self.frame);
-            sample_alerts(rows_that_fit(available, line_height, spacing, max_display))
-        });
+    fn layout(&self) -> ListLayout<'static> {
+        ListLayout::untitled(false, self.config.dynamic_background)
+    }
+
+    /// Alerts that fit the window
+    fn capacity(&self) -> usize {
+        let (_, line_height, spacing) = self.line_metrics();
+        rows_that_fit(
+            self.layout().available_height(&self.frame),
+            line_height,
+            spacing,
+            usize::MAX,
+        )
+    }
+
+    /// Render the overlay
+    pub fn render(&mut self) {
+        self.prune_expired();
+
+        let (font_size, line_height, spacing) = self.line_metrics();
+        let capacity = self.capacity();
+        let samples = (self.entries.is_empty() && self.frame.is_in_move_mode()).then(|| sample_alerts(capacity));
         let entries = samples.as_ref().unwrap_or(&self.entries);
-        let count = entries.len().min(max_display);
+        let count = entries.len().min(capacity);
 
+        let layout = self.layout();
         let mut y_cursor = layout.begin(&mut self.frame, stacked_height(count, line_height, spacing));
-        for entry in entries.iter().take(max_display) {
+        for entry in entries.iter().take(capacity) {
             draw_alert(&mut self.frame, &self.config, entry, y_cursor, font_size);
             y_cursor += line_height + spacing;
         }

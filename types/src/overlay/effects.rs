@@ -15,9 +15,6 @@ pub struct EffectsConfig {
     /// Icon size in pixels
     #[serde(default = "default_icon_size")]
     pub icon_size: u8,
-    /// Maximum effects to display
-    #[serde(default = "default_max_buffs")]
-    pub max_display: u8,
     #[serde(default)]
     pub layout: EffectsLayout,
     /// Pre-`layout` checkboxes; read once by `migrate_layout`
@@ -85,15 +82,11 @@ impl EffectsConfig {
 fn default_icon_size() -> u8 {
     32
 }
-fn default_max_buffs() -> u8 {
-    8
-}
 
 impl Default for EffectsConfig {
     fn default() -> Self {
         Self {
             icon_size: 32,
-            max_display: 8,
             layout: EffectsLayout::Horizontal,
             legacy_layout_vertical: None,
             legacy_layout_bar: None,
@@ -121,9 +114,6 @@ pub struct CooldownTrackerConfig {
     /// Icon size in pixels
     #[serde(default = "default_icon_size")]
     pub icon_size: u8,
-    /// Maximum cooldowns to display
-    #[serde(default = "default_max_cooldowns")]
-    pub max_display: u8,
     /// Show ability names
     #[serde(default = "default_true")]
     pub show_ability_names: bool,
@@ -156,15 +146,10 @@ pub struct CooldownTrackerConfig {
     pub legacy_bar_gradient: Option<bool>,
 }
 
-fn default_max_cooldowns() -> u8 {
-    10
-}
-
 impl Default for CooldownTrackerConfig {
     fn default() -> Self {
         Self {
             icon_size: 32,
-            max_display: 10,
             show_ability_names: true,
             sort_by_remaining: true,
             show_header: false,
