@@ -312,15 +312,9 @@ impl CooldownOverlay {
         let flash = self.ready_pulses.flash(entry.key());
         let bar_color = lighten_color(color_from_rgba(entry.color), READY_FLASH_LIGHTEN * flash);
         let text_color = self.frame.text_color();
-        let bar = ProgressBar::for_list(
-            &self.frame,
-            label,
-            entry.progress(),
-            bar_color,
-            self.config.bar_gradient,
-        )
-        .with_right_text(entry.format_time(self.european_number_format))
-        .with_right_text_color(entry.time_color(text_color));
+        let bar = ProgressBar::for_list(&self.frame, label, entry.progress(), bar_color)
+            .with_right_text(entry.format_time(self.european_number_format))
+            .with_right_text_color(entry.time_color(text_color));
         row.render(&mut self.frame, y, icon, false, &bar);
 
         // Over the border, so the ready highlight wins

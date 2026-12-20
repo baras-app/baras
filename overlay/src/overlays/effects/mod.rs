@@ -342,7 +342,7 @@ impl EffectsOverlay {
         } else {
             (color_from_rgba(effect.color), effect.progress())
         };
-        let mut bar = ProgressBar::for_list(&self.frame, label, progress, bar_color, self.config.bar_gradient);
+        let mut bar = ProgressBar::for_list(&self.frame, label, progress, bar_color);
         if let Some(mut right) = self.time_text(effect) {
             if let Some(budget) = effect.format_budget() {
                 right.push_str(&format!(" ({budget})"));

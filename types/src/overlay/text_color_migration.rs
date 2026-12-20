@@ -94,7 +94,7 @@ mod tests {
         assert_eq!(s.frame_style.text_color, GOLD);
         assert_eq!(s.frame_style_for("ability_cast").text_color, [1, 2, 3, 255]);
         assert_eq!(s.frame_style_for("dps").text_color, GOLD);
-        assert_eq!(s.frame_overrides.len(), 1);
+        assert_eq!(s.frame_overrides.values().filter(|o| o.text_color.is_some()).count(), 1);
         assert_eq!(s.personal_overlay.label_color, None);
         assert_eq!(s.pvp_scorecard.label_color, Some([9, 9, 9, 255]));
 
@@ -115,7 +115,7 @@ mod tests {
         s.migrate_legacy();
         assert_eq!(s.frame_style.text_color, WHITE);
         assert_eq!(s.frame_style_for("boss_health").text_color, [200, 0, 0, 255]);
-        assert_eq!(s.frame_overrides.len(), 1);
+        assert_eq!(s.frame_overrides.values().filter(|o| o.text_color.is_some()).count(), 1);
     }
 
     #[test]
@@ -123,6 +123,6 @@ mod tests {
         let mut s = OverlaySettings::default();
         s.migrate_legacy();
         assert_eq!(s.frame_style.text_color, WHITE);
-        assert!(s.frame_overrides.is_empty());
+        assert_eq!(s.frame_overrides, OverlaySettings::default().frame_overrides);
     }
 }

@@ -60,10 +60,7 @@ fn run_pair<O: Overlay, P: Overlay>(
 }
 
 fn metric(players: u32) -> Result<(), baras_overlay::PlatformError> {
-    let appearance = OverlayAppearanceConfig {
-        bar_gradient: true,
-        ..Default::default()
-    };
+    let appearance = OverlayAppearanceConfig::default();
     let mut overlay = MetricOverlay::new(
         window("baras-dps-metric", 280, 60 + 22 * players),
         "DPS Meter",
@@ -72,8 +69,6 @@ fn metric(players: u32) -> Result<(), baras_overlay::PlatformError> {
         false,
         ClassIconMode::Class,
         true,
-        false,
-        0.32,
     )?;
     let entries = (0..players)
         .map(|i| {
@@ -173,10 +168,7 @@ fn raid() -> Result<(), baras_overlay::PlatformError> {
 }
 
 fn timers() -> Result<(), baras_overlay::PlatformError> {
-    let config = TimerOverlayConfig {
-        bar_gradient: true,
-        ..Default::default()
-    };
+    let config = TimerOverlayConfig::default();
     let overlay = TimerOverlay::new(window("baras-timers", 240, 210), config, "Timers")?;
     let mechanics: [(&str, f32, [u8; 4]); 5] = [
         ("Doom", 30.0, [255, 180, 50, 255]),
@@ -313,10 +305,7 @@ fn replay(args: &[String]) -> Result<(), baras_overlay::PlatformError> {
     let speed: f32 = a.get(7).and_then(|v| v.parse().ok()).unwrap_or(1.0);
     let length = out.timers.iter().map(|t| t.stop).fold(0.0, f32::max);
 
-    let config = TimerOverlayConfig {
-        bar_gradient: true,
-        ..Default::default()
-    };
+    let config = TimerOverlayConfig::default();
     let overlay = TimerOverlay::new(
         OverlayConfig {
             click_through: true, // locked, as in a fight: no move-mode frame

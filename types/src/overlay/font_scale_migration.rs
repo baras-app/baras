@@ -130,6 +130,6 @@ show_target = true
         let mut s: OverlaySettings = toml::from_str("[frame_style]\nfont_scale = 1.4\n").unwrap();
         s.migrate_legacy();
         assert_eq!(s.frame_style.font_scale, 1.4);
-        assert!(s.frame_overrides.is_empty());
+        assert!(s.frame_overrides.values().all(|o| o.font_scale.is_none()));
     }
 }

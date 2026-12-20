@@ -111,13 +111,6 @@ impl SettingsDraft {
         patch.apply(&mut settings.write());
     }
 
-    /// Take window positions saved by the backend (overlays dragged) without
-    /// dirtying the draft: saves never write positions from it
-    pub fn sync_positions(&self, from: OverlaySettings) {
-        let mut settings = self.settings;
-        settings.write().positions = from.positions;
-    }
-
     /// Unmount cleanup (leaving the Overlays page): stop any pending preview;
     /// true when unsaved edits were previewed and need reverting. try_: the
     /// panel's signals may already be torn down

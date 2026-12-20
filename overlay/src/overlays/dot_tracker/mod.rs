@@ -283,7 +283,7 @@ impl DotTrackerOverlay {
             }
 
             let color = color_from_rgba(dot.color);
-            let mut bar = ProgressBar::for_list(&self.frame, label, dot.progress(), color, self.config.bar_gradient);
+            let mut bar = ProgressBar::for_list(&self.frame, label, dot.progress(), color);
             if self.config.show_countdown {
                 bar = bar.with_right_text(dot.format_time(self.european_number_format));
             }

@@ -172,8 +172,9 @@ pub struct OverlayAppearanceConfig {
     pub legacy_font_color: Option<Color>,
     #[serde(default = "default_bar_color")]
     pub bar_color: Color,
-    #[serde(default = "default_max_entries")]
-    pub max_entries: u8,
+    /// Pre-window-height row limit; read once by `migrate_max_entries`
+    #[serde(default, skip_serializing, rename = "max_entries")]
+    pub legacy_max_entries: Option<u8>,
     /// The local player takes the last row, with their rank, when cut from the list
     #[serde(default)]
     pub always_show_self: bool,
@@ -193,11 +194,9 @@ pub struct OverlayAppearanceConfig {
     /// Falls back to `bar_color` when class is unknown.
     #[serde(default)]
     pub use_class_color: bool,
-    /// Fade each bar's fill from its base color (left) to a darkened version
-    /// (right), spanning the filled portion. Details-style single-color gradient.
-    /// Enabled by default for metric overlays.
-    #[serde(default = "default_true")]
-    pub bar_gradient: bool,
+    /// Pre-`FrameStyle::bar_gradient` toggle; read once by `migrate_bar_gradient`
+    #[serde(default, skip_serializing, rename = "bar_gradient")]
+    pub legacy_bar_gradient: Option<bool>,
     /// Vertical gap between bars in pixels, unscaled (0 = connected).
     /// `None` follows `OverlaySettings::metric_bar_gap`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -235,10 +234,12 @@ pub struct MetricOverrides {
     pub legacy_font_scale: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dynamic_background: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub show_background_bar: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub gradient_intensity: Option<f32>,
+    /// Pre-`FrameStyleOverride::bar_track` value; read once by `migrate_bar_track`
+    #[serde(skip_serializing, rename = "show_background_bar")]
+    pub legacy_show_background_bar: Option<bool>,
+    /// Pre-`FrameStyleOverride::bar_gradient` value; read once by `migrate_bar_gradient`
+    #[serde(skip_serializing, rename = "gradient_intensity")]
+    pub legacy_gradient_intensity: Option<f32>,
 }
 
 impl MetricOverrides {
@@ -254,8 +255,6 @@ pub struct MetricOptions {
     pub stack_from_bottom: bool,
     pub class_icon_mode: ClassIconMode,
     pub dynamic_background: bool,
-    pub show_background_bar: bool,
-    pub gradient_intensity: f32,
 }
 
 fn default_metric_template() -> String {
@@ -283,9 +282,6 @@ pub(crate) fn default_bar_radius() -> f32 {
 fn default_bar_color() -> Color {
     overlay_colors::DPS
 }
-fn default_max_entries() -> u8 {
-    16
-}
 
 impl Default for OverlayAppearanceConfig {
     fn default() -> Self {
@@ -295,7 +291,7 @@ impl Default for OverlayAppearanceConfig {
             show_class_icons: true,
             legacy_font_color: None,
             bar_color: overlay_colors::DPS,
-            max_entries: 16,
+            legacy_max_entries: None,
             always_show_self: false,
             template: default_metric_template(),
             legacy_show_total: None,
@@ -303,7 +299,7 @@ impl Default for OverlayAppearanceConfig {
             show_percent: true,
             show_duration: true,
             use_class_color: false,
-            bar_gradient: true,
+            legacy_bar_gradient: None,
             bar_gap: None,
             legacy_bar_spacing: None,
             bar_radius: None,

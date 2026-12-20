@@ -34,12 +34,8 @@ pub struct MetricOverlay {
     show_empty_bars: bool,
     stack_from_bottom: bool,
     icon_mode: ClassIconMode,
-    /// Global gradient darkening intensity for metric bars (0.0 - 1.0)
-    gradient_intensity: f32,
     /// Global dynamic background setting for metrics
     dynamic_background: bool,
-    /// Show gray background bar behind each player's fill bar
-    show_background_bar: bool,
     /// Use European number formatting (swap `.` and `,`)
     european_number_format: bool,
     /// Color bars by class archetype color when true
@@ -64,8 +60,6 @@ impl MetricOverlay {
         stack_from_bottom: bool,
         icon_mode: ClassIconMode,
         dynamic_background: bool,
-        show_background_bar: bool,
-        gradient_intensity: f32,
     ) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(config)?;
         frame.set_label(title);
@@ -79,9 +73,7 @@ impl MetricOverlay {
             show_empty_bars,
             stack_from_bottom,
             icon_mode,
-            gradient_intensity: gradient_intensity.clamp(0.0, 1.0),
             dynamic_background,
-            show_background_bar,
             european_number_format: false,
             use_class_color: false,
             class_colors: ClassColorConfig::default(),
@@ -111,19 +103,9 @@ impl MetricOverlay {
         self.icon_mode = mode;
     }
 
-    /// Update gradient darkening intensity (clamped to 0.0-1.0)
-    pub fn set_gradient_intensity(&mut self, intensity: f32) {
-        self.gradient_intensity = intensity.clamp(0.0, 1.0);
-    }
-
     /// Update dynamic background setting
     pub fn set_dynamic_background(&mut self, dynamic: bool) {
         self.dynamic_background = dynamic;
-    }
-
-    /// Update show background bar setting
-    pub fn set_show_background_bar(&mut self, show: bool) {
-        self.show_background_bar = show;
     }
 
     /// Update the metric entries
@@ -151,15 +133,14 @@ impl MetricOverlay {
         self.appearance.bar_gap.unwrap_or(4.0).clamp(0.0, MAX_BAR_GAP)
     }
 
-    /// Rows that fit the window, capped by `max_entries`; `divided` leaves
-    /// room for the line between factions
+    /// Rows that fit the window; `divided` leaves room for the line between factions
     fn capacity(&self, sizes: &MetricSizes, divided: bool) -> usize {
         let divider = if divided { sizes.divider_height } else { 0.0 };
         rows_that_fit(
             sizes.available_height(self.frame.height() as f32, self.frame.edge_margin()) - divider,
             sizes.bar_height,
             self.bar_gap(),
-            self.appearance.max_entries as usize,
+            usize::MAX,
         )
     }
 
@@ -185,19 +166,20 @@ impl MetricOverlay {
         rows.into_iter().map(|i| &entries[i]).collect()
     }
 
-    /// Render the metric; in move mode with nothing live to show, samples stand in
+    /// Render the metric; in move mode samples fill the rows the settings show
     pub fn render(&mut self) {
         let live = std::mem::take(&mut self.entries);
-        if self.frame.is_in_move_mode() && !live.iter().any(|e| self.is_shown(e)) {
+        if self.frame.is_in_move_mode() {
             let sizes = self.sizes(self.frame.scale_factor());
-            self.render_layout(&sample_metrics(self.capacity(&sizes, false)));
+            self.render_layout(&sample_metrics(self.capacity(&sizes, false)), true);
         } else {
-            self.render_layout(&live);
+            self.render_layout(&live, false);
         }
         self.entries = live;
     }
 
-    fn render_layout(&mut self, entries: &[MetricEntry]) {
+    /// `numbered`: every row shows its place (move-mode samples, so the row count reads at a glance)
+    fn render_layout(&mut self, entries: &[MetricEntry], numbered: bool) {
         let scale = self.frame.scale_factor();
         let sizes = self.sizes(scale);
         let visible = self.visible(entries, &sizes);
@@ -240,7 +222,7 @@ impl MetricOverlay {
             Cow::Borrowed(&self.template)
         };
         let eu = self.european_number_format;
-        // Group sums cover every friendly player, shown or cut by `max_entries`
+        // Group sums cover every friendly player, shown or cut by the window
         // (enemy rows would inflate the group total in PvP)
         let friendly = || entries.iter().filter(|e| !e.is_enemy);
         let rate_sum: i64 = friendly().map(|e| e.value).sum();
@@ -261,9 +243,6 @@ impl MetricOverlay {
             radius: self.appearance.bar_radius.unwrap_or(4.0).clamp(0.0, MAX_BAR_RADIUS) * scale,
             font_size,
             icon_mode: self.icon_mode,
-            show_background: self.show_background_bar,
-            gradient: self.appearance.bar_gradient,
-            gradient_intensity: self.gradient_intensity,
             role_counts: [0; 4],
         };
         for (i, entry) in visible.iter().enumerate() {
@@ -277,7 +256,11 @@ impl MetricOverlay {
                 |segments: &[Segment]| (!segments.is_empty()).then(|| metric_template::render(segments, value));
             let player = PlayerBar {
                 name: &entry.name,
-                rank: pinned_rank.filter(|_| entry.is_local),
+                rank: if numbered {
+                    Some(i + 1)
+                } else {
+                    pinned_rank.filter(|_| entry.is_local)
+                },
                 role: entry.role,
                 class_icon: entry.class_icon.as_deref(),
                 discipline_icon: entry.discipline_icon.as_deref(),
@@ -381,9 +364,7 @@ impl Overlay for MetricOverlay {
             show_icons,
             dynamic_bg,
             european,
-            show_bg_bar,
             class_colors,
-            gradient_intensity,
         ) = config
         {
             self.use_class_color = appearance.use_class_color;
@@ -393,9 +374,7 @@ impl Overlay for MetricOverlay {
             self.set_icon_mode(show_icons);
             self.set_dynamic_background(dynamic_bg);
             self.european_number_format = european;
-            self.set_show_background_bar(show_bg_bar);
             self.class_colors = class_colors;
-            self.set_gradient_intensity(gradient_intensity);
         }
     }
 

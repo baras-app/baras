@@ -22,7 +22,9 @@ pub struct BossPriorityOverlayConfig {
     #[serde(default = "default_true")]
     pub show_border: bool,
     pub border_color: Color,
-    pub bar_gradient: bool,
+    /// Pre-`FrameStyle::bar_gradient` toggle; read once by `migrate_bar_gradient`
+    #[serde(default, skip_serializing, rename = "bar_gradient")]
+    pub legacy_bar_gradient: Option<bool>,
     /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
@@ -40,7 +42,7 @@ impl Default for BossPriorityOverlayConfig {
             highlight_color: [255, 210, 90, 255],
             show_border: true,
             border_color: [150, 150, 150, 160],
-            bar_gradient: false,
+            legacy_bar_gradient: None,
             legacy_font_scale: None,
             dynamic_background: false,
         }

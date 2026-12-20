@@ -14,30 +14,31 @@ use super::metrics_global::MetricsGlobalSection;
 pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType>) -> Element {
     let s = draft.current();
     let overridden: Vec<OverlayType> = OverlayType::all()
-        .filter(|kind| s.frame_overrides.get(kind.config_key()).is_some_and(|o| !o.is_empty()))
+        .filter(|kind| s.has_overrides(kind.config_key()))
         .collect();
-    let one = overridden.len() == 1;
+    let count = match overridden.len() {
+        1 => "1 Overlay Has Its Own Style".to_string(),
+        n => format!("{n} Overlays Have Their Own Style"),
+    };
 
     rsx! {
         h4 { class: "overlay-options-title", "Overlay Defaults" }
         p { class: "hint", "Applies to all overlays. Override any of it on an overlay's own tab." }
         if !overridden.is_empty() {
-            p { class: "hint",
-                for (i, kind) in overridden.into_iter().enumerate() {
-                    if i > 0 {
-                        ", "
+            details { class: "collapsible",
+                summary { class: "collapsible-summary", "{count}" }
+                p { class: "hint",
+                    for (i, kind) in overridden.into_iter().enumerate() {
+                        if i > 0 {
+                            ", "
+                        }
+                        button { class: "link-btn", onclick: move |_| on_open_overlay.call(kind), "{kind.label()}" }
                     }
-                    button { class: "link-btn", onclick: move |_| on_open_overlay.call(kind), "{kind.label()}" }
-                }
-                if one {
-                    " has individual style settings applied. "
-                } else {
-                    " have individual style settings applied. "
                 }
                 button {
-                    class: "link-btn",
-                    title: "Remove every overlay's own style so all of them follow Global again",
-                    onclick: move |_| draft.edit(|s| s.frame_overrides.clear()),
+                    class: "btn btn-small",
+                    title: "Remove every overlay's own style so all of them follow Global again. The Metric Overlays style below stays",
+                    onclick: move |_| draft.edit(|s| s.clear_overrides()),
                     "Clear Overrides"
                 }
             }

@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use crate::types::ChallengeLayout;
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
+use super::frame_style::{FrameOverrideRow, FrameRow};
 use super::page::Page;
 use super::widgets::{Check, ColorRow, OwnRow, Row, SelectRow};
 
@@ -96,7 +97,7 @@ pub fn ChallengesTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                     ColorRow { label: "Bar Color", value: a.bar_color, on_change: move |v| edit_appearance(draft, KEY, |a| a.bar_color = v) }
                 }
                 Check { label: "Color Bars by Class", checked: a.use_class_color, on_change: move |v| edit_appearance(draft, KEY, |a| a.use_class_color = v) }
-                Check { label: "Gradient Bars", checked: a.bar_gradient, on_change: move |v| edit_appearance(draft, KEY, |a| a.bar_gradient = v) }
+                FrameOverrideRow { draft, tab_key: tab, row: FrameRow::Gradient }
             },
         }
     }

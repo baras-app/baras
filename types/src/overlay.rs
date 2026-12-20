@@ -1,6 +1,8 @@
 //! Per-overlay configuration
 
+mod bar_gradient_migration;
 mod bar_thickness_migration;
+mod bar_track_migration;
 mod behavior;
 mod boss_health;
 mod boss_priority;

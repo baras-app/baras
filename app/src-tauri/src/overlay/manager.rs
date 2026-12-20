@@ -297,9 +297,7 @@ impl OverlayManager {
                     m.class_icon_mode,
                     m.dynamic_background,
                     eu,
-                    m.show_background_bar,
                     settings.class_colors.clone(),
-                    m.gradient_intensity,
                 )
             }
             OverlayType::Personal => {
