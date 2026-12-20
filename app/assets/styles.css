@@ -2195,7 +2195,7 @@ details[open] .collapsible-summary::before {
 }
 
 /* Per-overlay override of a global option: the option's own row, then a reset
-   button. Rows following Global are muted until edited */
+   button, or a globe while the row follows Global */
 .override-row {
   display: flex;
   align-items: center;
@@ -2206,14 +2206,6 @@ details[open] .collapsible-summary::before {
   flex: 1;
   min-width: 0;
   transition: opacity var(--transition-normal);
-}
-
-.override-row:not(.custom) > :first-child {
-  opacity: 0.6;
-}
-
-.override-row:not(.custom):hover > :first-child {
-  opacity: 0.85;
 }
 
 .override-row.custom > :first-child {
@@ -2256,6 +2248,26 @@ details[open] .collapsible-summary::before {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-heading);
+}
+
+/* Between a card's own options and the ones it shares with Global */
+.settings-panel .settings-group > .override-group {
+  margin-top: var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: 1px solid rgba(var(--fg-rgb), 0.08);
+}
+
+.settings-panel .settings-group > h4 + .override-group {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.settings-panel .override-group > .settings-check-note {
+  margin-left: var(--space-sm);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 /* Inline text link inside a hint */
@@ -2314,6 +2326,22 @@ details[open] .collapsible-summary::before {
 .settings-panel .settings-section > .collapsible > .collapsible-summary {
   font-weight: 600;
   color: var(--text-primary);
+}
+
+/* A fold inside a card ("More", "Class Colors"): set off from the rows above it */
+.settings-panel .settings-group > .collapsible {
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: 1px solid rgba(var(--fg-rgb), 0.08);
+}
+
+.settings-panel .settings-group > .collapsible > .collapsible-summary {
+  font-weight: 600;
+  color: var(--swtor-blue);
+}
+
+.settings-panel .settings-group > .collapsible > .collapsible-summary:hover {
+  color: var(--swtor-blue-bright);
 }
 
 .settings-panel .setting-row :is(select, input.template-input) {
@@ -2528,6 +2556,17 @@ details[open] .collapsible-summary::before {
   margin-top: 1em;
   padding-top: 0.75em;
   border-top: 1px solid rgba(var(--fg-rgb), 0.1);
+}
+
+/* First on its tab: stays in view over the scrolling options */
+.settings-panel .reset-row-pinned {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-sm) 0;
+  border-top: none;
+  background: var(--bg-drawer);
 }
 
 .btn-reset {

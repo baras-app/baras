@@ -33,10 +33,8 @@ mod widgets;
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::components::slider::Slider;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::{MetricType, OverlaySettings, OverlayType, UiSessionState};
-use baras_types::{MAX_LIST_SCALE, MIN_LIST_SCALE};
 
 use ability_cast::AbilityCastTab;
 use alerts::AlertsTab;
@@ -52,7 +50,7 @@ pub use draft::use_profile_switch_guard;
 use draft::use_settings_draft;
 use effects::{EffectsGroup, EffectsTab};
 use enemy_frames::EnemyFramesTab;
-use frame_style::CommonOverrideRows;
+use frame_style::{CommonOverrideRows, ScaleRow};
 use global::{BehaviorTab, GlobalTab};
 use metric::MetricTab;
 use notes::NotesTab;
@@ -173,6 +171,8 @@ pub fn SettingsPanel(
     let tab = selected_tab();
     // Challenges draw metric bars, so they follow the shared metric options too
     let is_metric_tab = tab == "challenges" || MetricType::all().iter().any(|t| t.config_key() == tab);
+    // These tabs place every option, shared ones included, under what it changes
+    let by_purpose = MetricType::all().iter().any(|t| t.config_key() == tab);
     let showing_overlays = section() == SettingsSection::Overlays;
     let overlay_groups = overlay_groups();
     // Captured by the footer's reset button
@@ -195,7 +195,6 @@ pub fn SettingsPanel(
                 config.overlay_settings.personal_overlay = new_settings.personal_overlay.clone();
                 config.overlay_settings.metric_show_empty_bars = new_settings.metric_show_empty_bars;
                 config.overlay_settings.metric_stack_from_bottom = new_settings.metric_stack_from_bottom;
-                config.overlay_settings.metric_scaling_factor = new_settings.metric_scaling_factor;
                 config.overlay_settings.metric_bar_gap = new_settings.metric_bar_gap;
                 config.overlay_settings.metric_bar_radius = new_settings.metric_bar_radius;
                 config.overlay_settings.metric_gradient_intensity = new_settings.metric_gradient_intensity;
@@ -327,7 +326,7 @@ pub fn SettingsPanel(
             "pvp_scorecard" => rsx! { PvpScorecardTab { draft, actions: reset_position } },
             "raid" => rsx! { RaidTab { draft, actions: reset_position } },
             "personal" => rsx! { PersonalTab { draft, actions: reset_position } },
-            _ => rsx! { MetricTab { draft, tab_key: tab.clone(), actions: reset_position } },
+            _ => rsx! { MetricTab { draft, tab_key: tab.clone(), tab: selected_tab, actions: reset_position } },
         },
     };
 
@@ -373,14 +372,14 @@ pub fn SettingsPanel(
                 }
                 // Why edits may not be visible on the overlay right now
                 if !overlays_enabled.read().contains(&tab) {
-                    p { class: "hint hint-warning",
+                    p { class: "hint",
                         i { class: "fa-solid fa-circle-info" }
-                        "This overlay is off. Turn it on to preview changes."
+                        " This overlay is off. Turn it on to preview changes."
                     }
                 } else if !move_mode() {
-                    p { class: "hint hint-warning",
+                    p { class: "hint",
                         i { class: "fa-solid fa-circle-info" }
-                        "Out of combat, unlock overlays to preview changes."
+                        " Out of combat, unlock overlays to preview changes."
                     }
                 }
             }
@@ -389,27 +388,15 @@ pub fn SettingsPanel(
                 if showing_overlays {
                     h4 { class: "overlay-options-title", "{overlay_label(&tab)} Options" }
                     ContentsLine { tab_key: tab.clone(), ui_state }
+                }
+                if showing_overlays && !by_purpose {
                     div { class: "settings-section",
-                        if let Some(scale) = draft.current().list_scale(&tab) {
-                            // Same columns as the rows below: an empty icon slot
-                            div { class: "override-row custom",
-                                Slider {
-                                    label: "Scale",
-                                    value: (scale * 100.0).round() as f64,
-                                    min: (MIN_LIST_SCALE * 100.0) as f64,
-                                    max: (MAX_LIST_SCALE * 100.0) as f64,
-                                    suffix: "%",
-                                    tooltip: "Size of rows, icons and text. The window size only sets how much fits.",
-                                    on_change: move |v: f64| draft.edit(|s| s.set_list_scale(&selected_tab(), v as f32 / 100.0)),
-                                }
-                                span { class: "override-reset override-global" }
-                            }
-                        }
+                        ScaleRow { draft, tab_key: selected_tab }
                         CommonOverrideRows { draft, tab_key: selected_tab }
                     }
                 }
                 {tab_content}
-                if showing_overlays {
+                if showing_overlays && !by_purpose {
                     OverridesSection {
                         draft,
                         tab_key: selected_tab,

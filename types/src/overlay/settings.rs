@@ -1,7 +1,7 @@
 //! Overlay profiles and combined overlay settings
 
 use crate::appearance::{MAX_BAR_GAP, default_bar_gap, default_bar_radius, unmigrated_bar_gap};
-use crate::serde_defaults::{default_scaling_factor, default_true};
+use crate::serde_defaults::default_true;
 use crate::{
     AbilityCastOverlayConfig, AlertsOverlayConfig, BossHealthConfig, BossPriorityOverlayConfig, ChallengeOverlayConfig,
     ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsConfig,
@@ -78,8 +78,9 @@ pub struct OverlaySettings {
     pub metric_show_empty_bars: bool,
     #[serde(default)]
     pub metric_stack_from_bottom: bool,
-    #[serde(default = "default_scaling_factor")]
-    pub metric_scaling_factor: f32,
+    /// Pre-scale-only bar thickness of the metric overlays; read once by `migrate_bar_thickness`
+    #[serde(default, skip_serializing, rename = "metric_scaling_factor")]
+    pub legacy_metric_bar_thickness: Option<f32>,
     /// Gap between metric bars in pixels, unscaled; overlays may override it
     /// with `OverlayAppearanceConfig::bar_gap`
     #[serde(default = "unmigrated_bar_gap")]
@@ -246,7 +247,7 @@ impl Default for OverlaySettings {
             personal_overlay: PersonalOverlayConfig::default(),
             metric_show_empty_bars: true,
             metric_stack_from_bottom: false,
-            metric_scaling_factor: 1.0,
+            legacy_metric_bar_thickness: None,
             metric_bar_gap: default_bar_gap(),
             legacy_metric_bar_spacing: None,
             metric_bar_radius: default_bar_radius(),
@@ -450,9 +451,10 @@ impl OverlaySettings {
         }
 
         let ratio = self.legacy_metric_bar_spacing.take().unwrap_or(0.2);
+        let global_thickness = self.legacy_metric_bar_thickness.unwrap_or(1.0);
         let migrate = self.metric_bar_gap < 0.0;
         if migrate {
-            self.metric_bar_gap = gap(ratio, self.metric_scaling_factor, 1.0);
+            self.metric_bar_gap = gap(ratio, global_thickness, 1.0);
         }
         for key in MetricType::keys() {
             let a = self.appearances.get_mut(key);
@@ -463,8 +465,8 @@ impl OverlaySettings {
             let thickness = self
                 .appearances
                 .get(key)
-                .and_then(|a| a.overrides.scaling_factor)
-                .unwrap_or(self.metric_scaling_factor);
+                .and_then(|a| a.overrides.legacy_bar_thickness)
+                .unwrap_or(global_thickness);
             let scale = match self.positions.contains_key(key) {
                 true => self.list_scale(key).unwrap_or(1.0),
                 false => 1.0,
@@ -517,6 +519,7 @@ impl OverlaySettings {
         self.migrate_challenge_style();
         self.migrate_text_color();
         self.migrate_font_scale();
+        self.migrate_bar_thickness();
         for effects in [&mut self.effects_a, &mut self.effects_b, &mut self.effects_c] {
             effects.migrate_layout();
         }
@@ -577,7 +580,6 @@ impl OverlaySettings {
         MetricOptions {
             show_empty_bars: o.show_empty_bars.unwrap_or(self.metric_show_empty_bars),
             stack_from_bottom: o.stack_from_bottom.unwrap_or(self.metric_stack_from_bottom),
-            scaling_factor: o.scaling_factor.unwrap_or(self.metric_scaling_factor),
             class_icon_mode: o.class_icon_mode.unwrap_or(self.class_icon_mode),
             dynamic_background: o.dynamic_background.unwrap_or(self.metric_dynamic_background),
             show_background_bar: o.show_background_bar.unwrap_or(self.metric_show_background_bar),

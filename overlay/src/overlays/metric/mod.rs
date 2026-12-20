@@ -28,11 +28,9 @@ use crate::widgets::{
 /// Base layout values (at 100% scale)
 const BASE_BAR_HEIGHT: f32 = 20.0;
 const BASE_BAR_SPACING: f32 = 4.0;
-const MIN_BAR_HEIGHT_ABSOLUTE: f32 = 16.0; // Absolute minimum bar height (not scaled)
-const MIN_BAR_SPACING_ABSOLUTE: f32 = 2.0; // Absolute minimum spacing (not scaled)
 const BASE_FONT_SIZE: f32 = 14.0;
 
-/// Heights and font sizes at one scale, before bars are compressed
+/// Heights and font sizes at one scale
 struct Sizes {
     title_font_size: f32,
     title_height: f32,
@@ -55,7 +53,6 @@ pub struct MetricOverlay {
     template: MetricTemplate,
     show_empty_bars: bool,
     stack_from_bottom: bool,
-    scaling_factor: f32,
     icon_mode: ClassIconMode,
     /// Global gradient darkening intensity for metric bars (0.0 - 1.0)
     gradient_intensity: f32,
@@ -85,7 +82,6 @@ impl MetricOverlay {
         appearance: OverlayAppearanceConfig,
         show_empty_bars: bool,
         stack_from_bottom: bool,
-        scaling_factor: f32,
         icon_mode: ClassIconMode,
         dynamic_background: bool,
         show_background_bar: bool,
@@ -102,7 +98,6 @@ impl MetricOverlay {
             appearance,
             show_empty_bars,
             stack_from_bottom,
-            scaling_factor: scaling_factor.clamp(0.3, 2.0),
             icon_mode,
             gradient_intensity: gradient_intensity.clamp(0.0, 1.0),
             dynamic_background,
@@ -129,11 +124,6 @@ impl MetricOverlay {
     /// Update stack from bottom setting
     pub fn set_stack_from_bottom(&mut self, stack: bool) {
         self.stack_from_bottom = stack;
-    }
-
-    /// Update scaling factor (clamped to 0.3-2.0)
-    pub fn set_scaling_factor(&mut self, factor: f32) {
-        self.scaling_factor = factor.clamp(0.3, 2.0);
     }
 
     /// Update icon display mode
@@ -166,7 +156,7 @@ impl MetricOverlay {
         self.title = title.to_string();
     }
 
-    /// The title ignores the font scale and the bar size setting
+    /// The title ignores the font scale
     fn sizes(&self, scale: f32) -> Sizes {
         let spacing = BASE_BAR_SPACING * scale;
         let title_font_size = BASE_FONT_SIZE * scale;
@@ -180,7 +170,7 @@ impl MetricOverlay {
             title_font_size,
             title_height: Header::space(self.appearance.show_header, title_font_size, spacing, scale),
             font_size,
-            bar_height: BASE_BAR_HEIGHT * self.scaling_factor * scale,
+            bar_height: BASE_BAR_HEIGHT * scale,
             spacing,
             divider_height: spacing * 2.0 + DIVIDER_THICKNESS,
             footer_height,
@@ -193,47 +183,21 @@ impl MetricOverlay {
         self.appearance.bar_gap.unwrap_or(4.0).clamp(0.0, MAX_BAR_GAP)
     }
 
-    /// How far the whole layout (title, bars, footer) must shrink to fit the
-    /// window at the user's scale; 1.0 when it already fits. Stops where bars
-    /// would drop under their minimum height, leaving the rest to bar compression.
-    fn fit_to_window(&self, count: usize, divided: bool) -> f32 {
-        let scale = self.frame.scale_factor();
-        if count == 0 || scale <= 0.0 {
-            return 1.0;
-        }
-        // Every term is linear in the scale
-        let total = |scale: f32| {
-            let sizes = self.sizes(scale);
-            let divider = if divided { sizes.divider_height } else { 0.0 };
-            let bars = stacked_height(count, sizes.bar_height, self.bar_gap()) + divider;
-            self.frame.edge_margin() * 2.0 + sizes.title_height + bars + sizes.footer_height
-        };
-        let height = self.frame.height() as f32;
-        if total(scale) <= height {
-            return 1.0;
-        }
-        let flat = total(0.0);
-        let per_scale = total(1.0) - flat;
-        let min_scale = MIN_BAR_HEIGHT_ABSOLUTE / self.sizes(1.0).bar_height;
-        let fitted = ((height - flat) / per_scale).max(min_scale);
-        (fitted / scale).min(1.0)
-    }
-
     /// Height the window leaves for bars; the footer's place is always kept, so
     /// bars don't shift when it appears
     fn available_height(&self, sizes: &Sizes) -> f32 {
         self.frame.height() as f32 - self.frame.edge_margin() * 2.0 - sizes.title_height - sizes.footer_height
     }
 
-    /// Rows that fit the window at the un-shrunk row size, capped by `max_entries`
-    fn sample_count(&self) -> usize {
-        let sizes = self.sizes(self.frame.scale_factor());
-        let max_entries = self.appearance.max_entries as usize;
+    /// Rows that fit the window, capped by `max_entries`; `divided` leaves
+    /// room for the line between factions
+    fn capacity(&self, sizes: &Sizes, divided: bool) -> usize {
+        let divider = if divided { sizes.divider_height } else { 0.0 };
         rows_that_fit(
-            self.available_height(&sizes),
+            self.available_height(sizes) - divider,
             sizes.bar_height,
             self.bar_gap(),
-            max_entries,
+            self.appearance.max_entries as usize,
         )
     }
 
@@ -241,31 +205,30 @@ impl MetricOverlay {
         self.show_empty_bars || entry.value != 0
     }
 
-    /// The `max_entries` highest values in their original order: entries are
-    /// sorted friendly then enemy, so just taking the first ones would let
-    /// friendlies fill the list before any enemy appears
-    fn visible<'a>(&self, entries: &'a [MetricEntry]) -> Vec<&'a MetricEntry> {
-        let max_entries = self.appearance.max_entries as usize;
-        let mut visible: Vec<usize> = (0..entries.len()).filter(|&i| self.is_shown(&entries[i])).collect();
-        if visible.len() > max_entries {
-            visible.select_nth_unstable_by_key(max_entries - 1, |&i| std::cmp::Reverse(entries[i].value));
-            if self.appearance.always_show_self
-                && let Some(&own) = visible[max_entries..].iter().find(|&&i| entries[i].is_local)
-            {
-                visible[max_entries - 1] = own;
-            }
-            visible.truncate(max_entries);
-            visible.sort_unstable();
+    /// The rows the window has room for; see `select_rows`
+    fn visible<'a>(&self, entries: &'a [MetricEntry], sizes: &Sizes) -> Vec<&'a MetricEntry> {
+        let select = |divided| {
+            select_rows(
+                entries,
+                self.capacity(sizes, divided),
+                self.appearance.always_show_self,
+                |e| self.is_shown(e),
+            )
+        };
+        let mut rows = select(false);
+        // Both factions shown: the divider takes room too
+        if rows.iter().any(|&i| entries[i].is_enemy) && rows.iter().any(|&i| !entries[i].is_enemy) {
+            rows = select(true);
         }
-        visible.into_iter().map(|i| &entries[i]).collect()
+        rows.into_iter().map(|i| &entries[i]).collect()
     }
 
     /// Render the metric; in move mode with nothing live to show, samples stand in
     pub fn render(&mut self) {
-        self.frame.set_fit(1.0);
         let live = std::mem::take(&mut self.entries);
         if self.frame.is_in_move_mode() && !live.iter().any(|e| self.is_shown(e)) {
-            self.render_layout(&sample_metrics(self.sample_count()));
+            let sizes = self.sizes(self.frame.scale_factor());
+            self.render_layout(&sample_metrics(self.capacity(&sizes, false)));
         } else {
             self.render_layout(&live);
         }
@@ -273,31 +236,16 @@ impl MetricOverlay {
     }
 
     fn render_layout(&mut self, entries: &[MetricEntry]) {
-        let visible = self.visible(entries);
+        let scale = self.frame.scale_factor();
+        let sizes = self.sizes(scale);
+        let visible = self.visible(entries, &sizes);
         let count = visible.len();
         // Friendly players come first, so one line separates the factions
         let divider_before = visible.iter().position(|e| e.is_enemy).filter(|&i| i > 0);
-        self.frame.set_fit(self.fit_to_window(count, divider_before.is_some()));
-
-        let scale = self.frame.scale_factor();
-        let sizes = self.sizes(scale);
-        let available = self.available_height(&sizes);
         let divider_height = divider_before.map_or(0.0, |_| sizes.divider_height);
 
-        // Bars and gaps compress together when they still don't fit
-        let (mut bar_height, mut bar_gap) = (sizes.bar_height, self.bar_gap());
-        let mut font_size = sizes.font_size - 2.0 * scale;
-        let ideal = stacked_height(count, bar_height, bar_gap);
-        if count > 0 && ideal + divider_height > available {
-            let compression = (available - divider_height).max(0.0) / ideal;
-            // An absolute minimum, to handle extreme aspect ratios
-            bar_height = (bar_height * compression).max(MIN_BAR_HEIGHT_ABSOLUTE);
-            // Never widen a gap under compression (0 stays connected)
-            bar_gap = (bar_gap * compression).max(bar_gap.min(MIN_BAR_SPACING_ABSOLUTE));
-            if bar_height < sizes.bar_height {
-                font_size = (font_size * bar_height / sizes.bar_height).max(10.0);
-            }
-        }
+        let (bar_height, bar_gap) = (sizes.bar_height, self.bar_gap());
+        let font_size = sizes.font_size - 2.0 * scale;
         let bars_height = stacked_height(count, bar_height, bar_gap) + divider_height;
 
         // A total of nothing is noise: the footer waits for data
@@ -335,6 +283,14 @@ impl MetricOverlay {
         let friendly = || entries.iter().filter(|e| !e.is_enemy);
         let rate_sum: i64 = friendly().map(|e| e.value).sum();
         let max_value = visible.iter().map(|e| e.value).fold(1, i64::max);
+        // The local player's real place, when rows above them are cut
+        let pinned_rank = visible.iter().find(|e| e.is_local).and_then(|own| {
+            let rank = 1 + entries
+                .iter()
+                .filter(|e| self.is_shown(e) && e.value > own.value)
+                .count();
+            (rank > count).then_some(rank)
+        });
 
         let mut bars = PlayerBars {
             x: padding,
@@ -359,7 +315,7 @@ impl MetricOverlay {
                 |segments: &[Segment]| (!segments.is_empty()).then(|| metric_template::render(segments, value));
             let player = PlayerBar {
                 name: &entry.name,
-                rank: None,
+                rank: pinned_rank.filter(|_| entry.is_local),
                 role: entry.role,
                 class_icon: entry.class_icon.as_deref(),
                 discipline_icon: entry.discipline_icon.as_deref(),
@@ -404,6 +360,28 @@ impl MetricOverlay {
     }
 }
 
+/// The `capacity` highest shown values, in their original order: entries are
+/// sorted friendly then enemy, so just taking the first ones would let
+/// friendlies fill the list before any enemy appears. With `always_show_self`
+/// the local player takes the lowest row when outside
+fn select_rows(
+    entries: &[MetricEntry],
+    capacity: usize,
+    always_show_self: bool,
+    is_shown: impl Fn(&MetricEntry) -> bool,
+) -> Vec<usize> {
+    let mut rows: Vec<usize> = (0..entries.len()).filter(|&i| is_shown(&entries[i])).collect();
+    if capacity > 0 && rows.len() > capacity {
+        rows.select_nth_unstable_by_key(capacity - 1, |&i| std::cmp::Reverse(entries[i].value));
+        if always_show_self && let Some(&own) = rows[capacity..].iter().find(|&&i| entries[i].is_local) {
+            rows[capacity - 1] = own;
+        }
+        rows.truncate(capacity);
+        rows.sort_unstable();
+    }
+    rows
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Overlay Trait Implementation
 // ─────────────────────────────────────────────────────────────────────────────
@@ -438,7 +416,6 @@ impl Overlay for MetricOverlay {
             appearance,
             show_empty,
             stack_bottom,
-            scale,
             show_icons,
             dynamic_bg,
             european,
@@ -451,7 +428,6 @@ impl Overlay for MetricOverlay {
             self.set_appearance(appearance);
             self.set_show_empty_bars(show_empty);
             self.set_stack_from_bottom(stack_bottom);
-            self.set_scaling_factor(scale);
             self.set_icon_mode(show_icons);
             self.set_dynamic_background(dynamic_bg);
             self.european_number_format = european;
@@ -471,5 +447,29 @@ impl Overlay for MetricOverlay {
 
     fn frame_mut(&mut self) -> &mut OverlayFrame {
         &mut self.frame
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `count` players with values `count..=1`, one of them the local player
+    fn sample_entries(count: usize, local_index: usize) -> Vec<MetricEntry> {
+        (0..count)
+            .map(|i| {
+                let mut entry = MetricEntry::new(format!("P{i}"), (count - i) as i64, count as i64);
+                entry.is_local = i == local_index;
+                entry
+            })
+            .collect()
+    }
+
+    #[test]
+    fn rows_past_the_window_drop_lowest_but_keep_self() {
+        let entries = sample_entries(16, 11);
+        assert_eq!(select_rows(&entries, 8, true, |_| true), vec![0, 1, 2, 3, 4, 5, 6, 11]);
+        assert_eq!(select_rows(&entries, 8, false, |_| true), (0..8).collect::<Vec<_>>());
+        assert_eq!(select_rows(&entries, 20, true, |_| true).len(), 16);
     }
 }

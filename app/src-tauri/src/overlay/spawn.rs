@@ -619,7 +619,6 @@ pub fn spawn_overlay(kind: OverlayType, settings: &OverlaySettings) -> PendingOv
                     appearance,
                     m.show_empty_bars,
                     m.stack_from_bottom,
-                    m.scaling_factor,
                     m.class_icon_mode,
                     m.dynamic_background,
                     m.show_background_bar,
