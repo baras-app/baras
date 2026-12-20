@@ -100,7 +100,6 @@ fn main() -> Result<(), PlatformError> {
         },
         true,
         false,
-        1.0,
         ClassIconMode::Class,
         false,
         false,

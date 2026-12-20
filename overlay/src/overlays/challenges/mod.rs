@@ -151,7 +151,7 @@ impl ChallengeOverlay {
             title_font_size: BASE_HEADER_FONT_SIZE * font_scale,
             duration_font_size: BASE_DURATION_FONT_SIZE * font_scale,
             font_size: BASE_FONT_SIZE * font_scale,
-            bar_height: BASE_BAR_HEIGHT * self.options.scaling_factor.clamp(0.3, 2.0) * scale,
+            bar_height: BASE_BAR_HEIGHT * scale,
             // Flat pixels, not scaled. 0 = connected
             spacing: self.appearance.bar_gap.unwrap_or(2.0).clamp(0.0, MAX_BAR_GAP),
             radius: self.appearance.bar_radius.unwrap_or(2.0).clamp(0.0, MAX_BAR_RADIUS) * scale,

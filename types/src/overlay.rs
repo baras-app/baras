@@ -1,5 +1,6 @@
 //! Per-overlay configuration
 
+mod bar_thickness_migration;
 mod behavior;
 mod boss_health;
 mod boss_priority;

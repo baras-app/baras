@@ -2,14 +2,14 @@
 //! one overlay's overrides of them.
 
 use baras_types::frame_style::{MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
-use baras_types::{FrameStyleOverride, OverlayType, StylePreset};
+use baras_types::{FrameStyleOverride, MAX_LIST_SCALE, MIN_LIST_SCALE, OverlayType, StylePreset};
 use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::Slider;
 
 use super::draft::SettingsDraft;
-use super::widgets::{Check, ColorRow, FontScale, Override, PercentSlider, Row};
+use super::widgets::{Check, ColorRow, FontScale, Override, OwnRow, PercentSlider, Row};
 
 /// Starting color when one bar color is switched on
 const DEFAULT_BAR_COLOR: [u8; 4] = [78, 136, 172, 255];
@@ -230,55 +230,189 @@ pub fn TextColorRow(
     }
 }
 
-/// The style options most often set per overlay, shown at the top of every overlay
-/// tab. Each follows the Global tab until changed here.
+/// One style option an overlay may override; each follows the Global tab until changed
+#[derive(Clone, Copy, PartialEq)]
+pub enum FrameRow {
+    FontScale,
+    Opacity,
+    ContentOpacity,
+    BackgroundColor,
+    WindowRadius,
+    ElementRadius,
+    BorderWidth,
+    BorderColor,
+    BorderGlow,
+    Shading,
+    BarOutline,
+}
+
+/// The rows at the top of every overlay tab that is not laid out by purpose
+const COMMON_ROWS: [FrameRow; 3] = [FrameRow::FontScale, FrameRow::Opacity, FrameRow::ContentOpacity];
+
+/// Background, corners and border of the window
+pub const WINDOW_ROWS: [FrameRow; 6] = [
+    FrameRow::BackgroundColor,
+    FrameRow::WindowRadius,
+    FrameRow::BorderWidth,
+    FrameRow::BorderColor,
+    FrameRow::BorderGlow,
+    FrameRow::Shading,
+];
+
 #[component]
-pub fn CommonOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
+pub fn FrameOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: FrameRow) -> Element {
     let s = draft.current();
     let key = tab_key();
     let o = s.frame_overrides.get(&key).cloned().unwrap_or_default();
     let style = s.frame_style_for(&key);
+    let px = move |label, value: f32, max: f32, set: fn(&mut FrameStyleOverride, Option<f32>)| {
+        rsx! {
+            Slider {
+                label,
+                value: value as f64,
+                min: 0.0,
+                max: max as f64,
+                suffix: "px",
+                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| set(o, Some(v as f32))),
+            }
+        }
+    };
+    let byte = move |label, value: u8, set: fn(&mut FrameStyleOverride, Option<u8>)| {
+        rsx! {
+            Slider {
+                label,
+                value: value as f64,
+                min: 0.0,
+                max: 255.0,
+                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| set(o, Some(v.round() as u8))),
+            }
+        }
+    };
+    let color = move |label, value, set: fn(&mut FrameStyleOverride, Option<crate::types::Color>)| {
+        rsx! {
+            ColorRow { label, value, on_change: move |v| edit_override(draft, &tab_key(), |o| set(o, Some(v))) }
+        }
+    };
+    // Whether the overlay has its own value, how to drop it, and the control
+    let (custom, reset, control): (bool, fn(&mut FrameStyleOverride), Element) = match row {
+        FrameRow::FontScale => (
+            o.font_scale.is_some(),
+            |o| o.font_scale = None,
+            rsx! {
+                FontScale { value: style.font_scale, on_change: move |v| edit_override(draft, &tab_key(), |o| o.font_scale = Some(v)) }
+            },
+        ),
+        FrameRow::Opacity => (
+            o.opacity.is_some(),
+            |o| o.opacity = None,
+            byte("Background Opacity", style.opacity, |o, v| o.opacity = v),
+        ),
+        FrameRow::ContentOpacity => (
+            o.content_opacity.is_some(),
+            |o| o.content_opacity = None,
+            byte("Content Opacity", style.content_opacity, |o, v| o.content_opacity = v),
+        ),
+        FrameRow::BackgroundColor => (
+            o.background_color.is_some(),
+            |o| o.background_color = None,
+            color("Background Color", style.background_color, |o, v| {
+                o.background_color = v
+            }),
+        ),
+        FrameRow::WindowRadius => (
+            o.corner_radius.is_some(),
+            |o| o.corner_radius = None,
+            px(
+                "Window Corner Radius",
+                style.corner_radius,
+                MAX_CORNER_RADIUS,
+                |o, v| o.corner_radius = v,
+            ),
+        ),
+        FrameRow::ElementRadius => (
+            o.element_radius.is_some(),
+            |o| o.element_radius = None,
+            px(
+                "Element Corner Radius",
+                style.element_radius,
+                MAX_CORNER_RADIUS,
+                |o, v| o.element_radius = v,
+            ),
+        ),
+        FrameRow::BorderWidth => (
+            o.border_width.is_some(),
+            |o| o.border_width = None,
+            px("Border Width", style.border_width, MAX_BORDER_WIDTH, |o, v| {
+                o.border_width = v
+            }),
+        ),
+        FrameRow::BorderColor => (
+            o.border_color.is_some(),
+            |o| o.border_color = None,
+            color("Border Color", style.border_color, |o, v| o.border_color = v),
+        ),
+        FrameRow::BorderGlow => (
+            o.border_glow.is_some(),
+            |o| o.border_glow = None,
+            px("Border Glow", style.border_glow, MAX_BORDER_GLOW, |o, v| {
+                o.border_glow = v
+            }),
+        ),
+        FrameRow::Shading => (
+            o.background_gradient.is_some(),
+            |o| o.background_gradient = None,
+            rsx! {
+                PercentSlider {
+                    label: "Background Shading",
+                    value: style.background_gradient,
+                    min: 0.0,
+                    max: 100.0,
+                    step: 1.0,
+                    on_change: move |v| edit_override(draft, &tab_key(), |o| o.background_gradient = Some(v)),
+                }
+            },
+        ),
+        FrameRow::BarOutline => (
+            o.bar_outline.is_some(),
+            |o| o.bar_outline = None,
+            px("Bar Outline", style.bar_outline, MAX_BORDER_WIDTH, |o, v| {
+                o.bar_outline = v
+            }),
+        ),
+    };
 
     rsx! {
-        if OverlayType::from_config_key(&key).is_some_and(|kind| kind.has_font_scale()) {
-            Override {
-                custom: o.font_scale.is_some(),
-                on_reset: move |_| edit_override(draft, &tab_key(), |o| o.font_scale = None),
-                FontScale { value: style.font_scale, on_change: move |v| edit_override(draft, &tab_key(), |o| o.font_scale = Some(v)) }
-            }
-        }
-        Override {
-            custom: o.opacity.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.opacity = None),
+        Override { custom, on_reset: move |_| edit_override(draft, &tab_key(), reset), {control} }
+    }
+}
+
+/// A list overlay's scale; its window size only sets how much fits
+#[component]
+pub fn ScaleRow(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
+    let Some(scale) = draft.current().list_scale(&tab_key()) else {
+        return rsx! {};
+    };
+    rsx! {
+        OwnRow {
             Slider {
-                label: "Background Opacity",
-                value: style.opacity as f64,
-                min: 0.0,
-                max: 255.0,
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.opacity = Some(v.round() as u8)),
-            }
-        }
-        Override {
-            custom: o.content_opacity.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.content_opacity = None),
-            Slider {
-                label: "Content Opacity",
-                value: style.content_opacity as f64,
-                min: 0.0,
-                max: 255.0,
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.content_opacity = Some(v.round() as u8)),
+                label: "Scale",
+                value: (scale * 100.0).round() as f64,
+                min: (MIN_LIST_SCALE * 100.0) as f64,
+                max: (MAX_LIST_SCALE * 100.0) as f64,
+                suffix: "%",
+                tooltip: "Size of rows, icons and text. The window size only sets how much fits.",
+                on_change: move |v: f64| draft.edit(|s| s.set_list_scale(&tab_key(), v as f32 / 100.0)),
             }
         }
     }
 }
 
-/// One overlay's window style overrides, as rows of the overrides section
+/// An overlay's font: the global one until changed here
 #[component]
-pub fn FrameOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
+pub fn FontOverrideRow(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
     let s = draft.current();
     let key = tab_key();
-    let o = s.frame_overrides.get(&key).cloned().unwrap_or_default();
-    let style = s.frame_style_for(&key);
+    let custom = s.frame_overrides.get(&key).is_some_and(|o| o.font_family.is_some());
     let font = s.font_family_for(&key).to_string();
 
     let mut system_fonts: Signal<Vec<String>> = use_signal(Vec::new);
@@ -288,97 +422,7 @@ pub fn FrameOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Eleme
 
     rsx! {
         Override {
-            custom: o.background_color.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.background_color = None),
-            ColorRow {
-                label: "Background Color",
-                value: style.background_color,
-                on_change: move |v| edit_override(draft, &tab_key(), |o| o.background_color = Some(v)),
-            }
-        }
-        Override {
-            custom: o.corner_radius.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.corner_radius = None),
-            Slider {
-                label: "Window Corner Radius",
-                value: style.corner_radius as f64,
-                min: 0.0,
-                max: MAX_CORNER_RADIUS as f64,
-                suffix: "px",
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.corner_radius = Some(v as f32)),
-            }
-        }
-        Override {
-            custom: o.element_radius.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.element_radius = None),
-            Slider {
-                label: "Element Corner Radius",
-                value: style.element_radius as f64,
-                min: 0.0,
-                max: MAX_CORNER_RADIUS as f64,
-                suffix: "px",
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.element_radius = Some(v as f32)),
-            }
-        }
-        Override {
-            custom: o.border_width.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.border_width = None),
-            Slider {
-                label: "Border Width",
-                value: style.border_width as f64,
-                min: 0.0,
-                max: MAX_BORDER_WIDTH as f64,
-                suffix: "px",
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.border_width = Some(v as f32)),
-            }
-        }
-        Override {
-            custom: o.border_color.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.border_color = None),
-            ColorRow {
-                label: "Border Color",
-                value: style.border_color,
-                on_change: move |v| edit_override(draft, &tab_key(), |o| o.border_color = Some(v)),
-            }
-        }
-        Override {
-            custom: o.border_glow.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.border_glow = None),
-            Slider {
-                label: "Border Glow",
-                value: style.border_glow as f64,
-                min: 0.0,
-                max: MAX_BORDER_GLOW as f64,
-                suffix: "px",
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.border_glow = Some(v as f32)),
-            }
-        }
-        Override {
-            custom: o.background_gradient.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.background_gradient = None),
-            Slider {
-                label: "Background Shading",
-                value: (style.background_gradient * 100.0) as f64,
-                min: 0.0,
-                max: 100.0,
-                suffix: "%",
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.background_gradient = Some(v as f32 / 100.0)),
-            }
-        }
-        Override {
-            custom: o.bar_outline.is_some(),
-            on_reset: move |_| edit_override(draft, &tab_key(), |o| o.bar_outline = None),
-            Slider {
-                label: "Bar Outline",
-                value: style.bar_outline as f64,
-                min: 0.0,
-                max: MAX_BORDER_WIDTH as f64,
-                suffix: "px",
-                on_change: move |v: f64| edit_override(draft, &tab_key(), |o| o.bar_outline = Some(v as f32)),
-            }
-        }
-        Override {
-            custom: o.font_family.is_some(),
+            custom,
             on_reset: move |_| edit_override(draft, &tab_key(), |o| o.font_family = None),
             Row { label: "Font",
                 select {
@@ -390,5 +434,29 @@ pub fn FrameOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Eleme
                 }
             }
         }
+    }
+}
+
+/// The style options most often set per overlay, shown at the top of an overlay tab
+#[component]
+pub fn CommonOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
+    let has_font_scale = OverlayType::from_config_key(&tab_key()).is_some_and(|kind| kind.has_font_scale());
+    rsx! {
+        for row in COMMON_ROWS.into_iter().filter(|row| has_font_scale || *row != FrameRow::FontScale) {
+            FrameOverrideRow { draft, tab_key, row }
+        }
+    }
+}
+
+/// One overlay's window style overrides, as rows of the overrides section
+#[component]
+pub fn FrameOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
+    rsx! {
+        for row in WINDOW_ROWS {
+            FrameOverrideRow { draft, tab_key, row }
+        }
+        FrameOverrideRow { draft, tab_key, row: FrameRow::ElementRadius }
+        FrameOverrideRow { draft, tab_key, row: FrameRow::BarOutline }
+        FontOverrideRow { draft, tab_key }
     }
 }

@@ -45,6 +45,15 @@ pub(super) enum Group {
     Content,
     /// Font size or scale, font colors
     Text,
+    // Tabs laid out by purpose use these four instead
+    /// Scale, text size, how many rows
+    Size,
+    /// Background, border, corners
+    Window,
+    /// Color, gradient, shape of the bars
+    Bars,
+    /// What each row shows and how rows stack
+    Rows,
 }
 
 impl Group {
@@ -54,6 +63,10 @@ impl Group {
             Self::Layout => "Layout",
             Self::Content => "Content",
             Self::Text => "Text",
+            Self::Size => "Size",
+            Self::Window => "Window",
+            Self::Bars => "Bars",
+            Self::Rows => "Rows",
         }
     }
 }
@@ -267,6 +280,30 @@ pub(super) fn Override(custom: bool, on_reset: EventHandler<()>, children: Eleme
     }
 }
 
+/// Divides a card on a by-purpose tab: the overlay's own options above, the
+/// ones it shares with the Global tab below
+#[component]
+pub(super) fn SharedStyle() -> Element {
+    rsx! {
+        h5 { class: "override-group",
+            i { class: "fa-solid fa-globe" }
+            " Shared Style"
+            span { class: "settings-check-note", "follows Global until changed" }
+        }
+    }
+}
+
+/// A row with no Global value, in the columns of the `Override` rows around it
+#[component]
+pub(super) fn OwnRow(children: Element) -> Element {
+    rsx! {
+        div { class: "override-row custom",
+            {children}
+            span { class: "override-reset override-global" }
+        }
+    }
+}
+
 /// Show Border and its color (the color is disabled while the border is off)
 #[component]
 pub(super) fn BorderRows(
@@ -287,11 +324,12 @@ pub(super) fn BorderRows(
     }
 }
 
-/// Bottom of every tab: Reset Style plus the tab's own actions
+/// Reset Style plus the tab's own actions: at the bottom of a tab, or `pinned`
+/// to the top of the scrolling page when it is the tab's first element
 #[component]
-pub(super) fn ResetRow(on_reset: EventHandler<()>, actions: Element) -> Element {
+pub(super) fn ResetRow(on_reset: EventHandler<()>, actions: Element, #[props(default)] pinned: bool) -> Element {
     rsx! {
-        div { class: "setting-row reset-row",
+        div { class: if pinned { "setting-row reset-row reset-row-pinned" } else { "setting-row reset-row" },
             button { class: "btn btn-reset", onclick: move |_| on_reset.call(()),
                 i { class: "fa-solid fa-rotate-left" }
                 span { " Reset Style" }

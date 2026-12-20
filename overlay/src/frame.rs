@@ -44,8 +44,6 @@ pub struct OverlayFrame {
     alpha_override: Option<u8>,
     style: FrameStyle,
     scale: FrameScale,
-    /// Shrink applied on top of the scale so content fits the window (≤ 1)
-    fit: f32,
     /// Optional label shown in move mode to identify the overlay
     label: Option<String>,
     steppers: Vec<Stepper>,
@@ -93,7 +91,6 @@ impl OverlayFrame {
             alpha_override: None,
             style: FrameStyle::default(),
             scale,
-            fit: 1.0,
             label: None,
             steppers: Vec::new(),
             stepper_layout: None,
@@ -237,16 +234,11 @@ impl OverlayFrame {
         std::mem::take(&mut self.pending_steps)
     }
 
-    /// Shrink every scaled value by `fit` (1.0 = none) until set again
-    pub fn set_fit(&mut self, fit: f32) {
-        self.fit = fit;
-    }
-
-    /// The fixed scale times the fit shrink, or the geometric mean of the
+    /// The fixed scale, or the geometric mean of the
     /// window's width and height ratios vs the base size
     pub fn scale_factor(&self) -> f32 {
         match self.scale {
-            FrameScale::Fixed(scale) => scale * self.fit,
+            FrameScale::Fixed(scale) => scale,
             FrameScale::Window {
                 base_width,
                 base_height,

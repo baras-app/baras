@@ -70,7 +70,6 @@ fn metric(players: u32) -> Result<(), baras_overlay::PlatformError> {
         appearance,
         true,
         false,
-        1.0,
         ClassIconMode::Class,
         true,
         false,

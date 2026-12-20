@@ -174,7 +174,7 @@ pub struct OverlayAppearanceConfig {
     pub bar_color: Color,
     #[serde(default = "default_max_entries")]
     pub max_entries: u8,
-    /// The local player takes the last row when `max_entries` would cut them
+    /// The local player takes the last row, with their rank, when cut from the list
     #[serde(default)]
     pub always_show_self: bool,
     /// Text beside each player's name; see `metric_template`
@@ -225,8 +225,9 @@ pub struct MetricOverrides {
     pub show_empty_bars: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stack_from_bottom: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub scaling_factor: Option<f32>,
+    /// Pre-scale-only bar thickness; read once by `migrate_bar_thickness`
+    #[serde(skip_serializing, rename = "scaling_factor")]
+    pub legacy_bar_thickness: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub class_icon_mode: Option<ClassIconMode>,
     /// Pre-`FrameStyleOverride::font_scale` value; read once by `migrate_font_scale`
@@ -251,7 +252,6 @@ impl MetricOverrides {
 pub struct MetricOptions {
     pub show_empty_bars: bool,
     pub stack_from_bottom: bool,
-    pub scaling_factor: f32,
     pub class_icon_mode: ClassIconMode,
     pub dynamic_background: bool,
     pub show_background_bar: bool,
