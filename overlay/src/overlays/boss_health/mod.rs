@@ -11,11 +11,11 @@ mod samples;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use baras_core::OverlayHealthEntry;
-use baras_types::{BossHealthConfig, formatting};
+use baras_types::{BossHealthConfig, bosses_that_fit, formatting};
 
 pub use data::{BossEffectIcon, BossHealthData};
 use entry::{BossEntry, EntryIcons, Shield};
-use layout::{BASE_HEIGHT, BASE_WIDTH, EntryLayout, MAX_SUPPORTED_BOSSES};
+use layout::EntryLayout;
 use samples::sample_entries;
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData};
@@ -37,7 +37,7 @@ pub struct BossHealthOverlay {
 impl BossHealthOverlay {
     /// Create a new boss health overlay
     pub fn new(window_config: OverlayConfig, config: BossHealthConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::window_scaled(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Boss Health");
 
         Ok(Self {
@@ -61,15 +61,16 @@ impl BossHealthOverlay {
 
     /// Render the overlay
     pub fn render(&mut self) {
-        // Move mode always shows samples, as many as the window is sized for
+        let scale = self.frame.scale_factor();
+        let window = (self.frame.width() as f32, self.frame.height() as f32);
+        // Move mode always shows samples, as many as fit at full size
         let entries = if self.frame.is_in_move_mode() {
-            sample_entries((self.config.visible_bosses as usize).clamp(1, MAX_SUPPORTED_BOSSES))
+            sample_entries(bosses_that_fit(&self.config, scale, window.1))
         } else {
             live_entries(&self.data, self.european_number_format)
         };
 
-        let window = (self.frame.width() as f32, self.frame.height() as f32);
-        let layout = EntryLayout::new(&self.config, self.frame.font_scale(), window, entries.len());
+        let layout = EntryLayout::new(&self.config, scale, self.frame.font_scale(), window, entries.len());
         let content_height = match stacked_height(entries.len(), layout.entry_height(), layout.spacing) {
             0.0 => 0.0,
             height => height + layout.padding * 2.0,
@@ -109,7 +110,6 @@ fn live_entries(data: &BossHealthData, european: bool) -> Vec<BossEntry<'_>> {
     data.entries
         .iter()
         .filter(|e| e.percent() > 0.0 && !e.is_pushed())
-        .take(MAX_SUPPORTED_BOSSES)
         .map(|entry| BossEntry {
             name: &entry.name,
             progress: entry.percent() / 100.0,

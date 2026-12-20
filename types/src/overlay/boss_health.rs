@@ -1,7 +1,7 @@
 //! Boss health overlay
 
 use crate::overlay::timers::default_overlay_border_color;
-use crate::serde_defaults::{default_scaling_factor, default_true};
+use crate::serde_defaults::default_true;
 use crate::{Color, overlay_colors};
 use serde::{Deserialize, Serialize};
 
@@ -54,18 +54,9 @@ pub struct BossHealthConfig {
     /// Pre-`FrameStyle::font_scale` value; read once by `migrate_font_scale`
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    /// Scale multiplier for the lower (gutter) bar: scales its text and,
-    /// more gently, the bar height itself (0.5 - 2.0)
-    #[serde(default = "default_scaling_factor", alias = "target_scale")]
-    pub lower_bar_scale: f32,
-    /// Scale multiplier for the boss-effect icons (0.5 - 2.0)
-    #[serde(default = "default_scaling_factor")]
-    pub icon_scale: f32,
-    /// How many bosses the window is sized for (1 - 7): entries render at
-    /// window_height / visible_bosses and only compress when more bosses
-    /// than this are alive
-    #[serde(default = "default_visible_bosses")]
-    pub visible_bosses: u32,
+    /// Pre-scale Sized to Fit; read once by `migrate_boss_health_scale`
+    #[serde(default, skip_serializing, rename = "visible_bosses")]
+    pub legacy_visible_bosses: Option<u32>,
     /// When true, background shrinks to fit content instead of filling the window
     #[serde(default)]
     pub dynamic_background: bool,
@@ -87,10 +78,6 @@ fn default_boss_bar_color() -> Color {
     overlay_colors::BOSS_BAR
 }
 
-fn default_visible_bosses() -> u32 {
-    4
-}
-
 impl Default for BossHealthConfig {
     fn default() -> Self {
         Self {
@@ -104,9 +91,7 @@ impl Default for BossHealthConfig {
             show_icons: false,
             icon_position: IconPosition::Bottom,
             legacy_font_scale: None,
-            lower_bar_scale: 1.0,
-            icon_scale: 1.0,
-            visible_bosses: 4,
+            legacy_visible_bosses: None,
             dynamic_background: false,
             clear_after_combat: true,
             show_border: true,

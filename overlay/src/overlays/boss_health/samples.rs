@@ -19,6 +19,7 @@ const SAMPLE_BOSSES: [(&str, f32, &str, &str); 7] = [
 pub(super) fn sample_entries(count: usize) -> Vec<BossEntry<'static>> {
     SAMPLE_BOSSES
         .iter()
+        .cycle()
         .take(count)
         .map(|&(name, progress, health, percent)| BossEntry {
             name,
