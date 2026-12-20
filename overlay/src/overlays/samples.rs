@@ -35,3 +35,11 @@ pub(crate) fn sample_icon() -> IconData {
     })
     .clone()
 }
+
+/// Source/target label of sample entry `i`, cycling through none, source,
+/// target and both so move mode shows every look: (source, target,
+/// display_source, show_target)
+pub(crate) fn sample_entity(i: usize) -> (String, String, bool, bool) {
+    let name = |offset: usize| SAMPLE_PLAYERS[(i + offset) % SAMPLE_PLAYERS.len()].0.to_string();
+    (name(0), name(1), matches!(i % 4, 1 | 3), matches!(i % 4, 2 | 3))
+}

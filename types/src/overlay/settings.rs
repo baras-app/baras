@@ -255,6 +255,8 @@ impl Default for OverlaySettings {
             scales: OverlayType::all()
                 .filter(|kind| legacy_base_size(*kind).is_some())
                 .map(|kind| (kind.config_key().to_string(), 1.0))
+                // The size Personal Stats had in its default 280px window
+                .chain([("personal".to_string(), 1.4)])
                 .collect(),
             personal_overlay: PersonalOverlayConfig::default(),
             metric_show_empty_bars: true,
@@ -322,8 +324,9 @@ pub const MIN_LIST_SCALE: f32 = 0.25;
 pub const MAX_LIST_SCALE: f32 = 4.0;
 
 /// Window size at which a list overlay rendered at 100% while it still scaled
-/// with its window, `None` for overlays that still do. Only converts setups
-/// saved before scales were stored, so the values must never change.
+/// with its window, `None` for overlays that still do (and Personal Stats,
+/// which followed width only; see `list_scale`). Only converts setups saved
+/// before scales were stored, so the values must never change.
 fn legacy_base_size(kind: OverlayType) -> Option<(f32, f32)> {
     Some(match kind {
         OverlayType::Metric(_) | OverlayType::DotTracker => (280.0, 200.0),
@@ -416,11 +419,17 @@ impl OverlaySettings {
     /// their window. An overlay without a stored scale gets the one its saved
     /// window size produced under the old window-driven model.
     pub fn list_scale(&self, overlay_type: &str) -> Option<f32> {
-        let (base_w, base_h) = legacy_base_size(OverlayType::from_config_key(overlay_type)?)?;
-        Some(self.scales.get(overlay_type).copied().unwrap_or_else(|| {
-            let pos = self.get_position(overlay_type);
-            ((pos.width as f32 / base_w) * (pos.height as f32 / base_h)).sqrt()
-        }))
+        let kind = OverlayType::from_config_key(overlay_type)?;
+        let pos = self.get_position(overlay_type);
+        let legacy = match kind {
+            // Its text followed the window width alone: 100% at 200px
+            OverlayType::Personal => pos.width as f32 / 200.0,
+            _ => {
+                let (base_w, base_h) = legacy_base_size(kind)?;
+                ((pos.width as f32 / base_w) * (pos.height as f32 / base_h)).sqrt()
+            }
+        };
+        Some(self.scales.get(overlay_type).copied().unwrap_or(legacy))
     }
 
     pub fn set_list_scale(&mut self, overlay_type: &str, scale: f32) {
@@ -535,6 +544,7 @@ impl OverlaySettings {
         self.migrate_text_color();
         self.migrate_font_scale();
         self.migrate_bar_thickness();
+        self.migrate_challenge_scale();
         if let Some(opacity) = self.legacy_metric_content_opacity.take() {
             let layer = self.frame_overrides.entry(METRIC_STYLE_KEY.to_string()).or_default();
             layer.content_opacity = layer.content_opacity.or(Some(opacity));
@@ -699,7 +709,7 @@ stack_from_end = true
         s.migrate_legacy();
 
         let c = &s.challenge_overlay;
-        assert_eq!((c.max_display, c.visible_challenges, c.stack_from_end), (3, 2, true));
+        assert_eq!((c.cards, c.stack_from_end), (2, true));
         let a = &s.appearances["challenges"];
         assert_eq!(s.frame_style_for("challenges").text_color, [200, 200, 200, 255]);
         assert_eq!(a.bar_color, [180, 50, 50, 255]);
@@ -805,7 +815,9 @@ mod scale_tests {
     /// keep the size each overlay was drawn at
     #[test]
     fn only_new_setups_start_at_full_scale() {
-        assert!(OverlaySettings::default().scales.values().all(|s| *s == 1.0));
+        // Personal Stats keeps the size of its old default window instead
+        let fresh = OverlaySettings::default();
+        assert!(fresh.scales.iter().all(|(k, s)| *s == 1.0 || k == "personal"));
 
         let mut old: OverlaySettings =
             toml::from_str("[positions.alerts]\nx = 0\ny = 0\nwidth = 440\nheight = 240\n").unwrap();
@@ -816,5 +828,22 @@ mod scale_tests {
             let unmoved = old.list_scale(key).unwrap();
             assert!((unmoved - scale).abs() < 0.001, "{key} {unmoved}");
         }
+    }
+}
+
+#[cfg(test)]
+mod personal_scale_tests {
+    use super::*;
+
+    #[test]
+    fn personal_stats_keep_the_size_their_width_gave() {
+        let old = "[positions.personal]\nx = 0\ny = 0\nwidth = 300\nheight = 600\nmonitor_id = \"m\"\n";
+        let mut s: OverlaySettings = toml::from_str(old).unwrap();
+        s.migrate_legacy();
+        assert_eq!(s.scales.get("personal"), Some(&1.5));
+        // A fresh setup matches the old default window
+        let fresh = OverlaySettings::default();
+        let width = fresh.get_position("personal").width as f32;
+        assert_eq!(fresh.list_scale("personal"), Some(width / 200.0));
     }
 }

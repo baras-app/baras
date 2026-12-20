@@ -7,10 +7,11 @@ use crate::types::ChallengeLayout;
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
 use super::frame_style::{FrameOverrideRow, FrameRow};
 use super::page::Page;
-use super::widgets::{Check, ColorRow, OwnRow, Row, SelectRow};
+use super::widgets::{Check, ColorRow, OwnRow, SelectRow};
 
 /// Config key; also the key of its bar style in the shared metric appearances
 const KEY: &str = "challenges";
+const CARD_COUNTS: [&str; 8] = ["1", "2", "3", "4", "5", "6", "7", "8"];
 
 #[component]
 pub fn ChallengesTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -43,35 +44,16 @@ pub fn ChallengesTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                     }
                 }
                 OwnRow {
-                    Row { label: "Max Displayed",
-                        select {
-                            value: "{cfg.max_display}",
-                            onchange: move |e: Event<FormData>| {
-                                if let Ok(val) = e.value().parse::<u8>() {
-                                    draft.edit(|s| s.challenge_overlay.max_display = val.clamp(1, 8));
-                                }
-                            },
-                            for n in 1..=8u8 {
-                                option { value: "{n}", selected: cfg.max_display == n, "{n}" }
+                    SelectRow {
+                        label: "Cards",
+                        tooltip: "Move mode shows this many full cards, so you can size the window to fit them.",
+                        value: cfg.cards.to_string(),
+                        options: CARD_COUNTS.iter().map(|n| (*n, *n)).collect::<Vec<_>>(),
+                        on_change: move |v: String| {
+                            if let Ok(n) = v.parse::<u8>() {
+                                draft.edit(|s| s.challenge_overlay.cards = n.clamp(1, 8));
                             }
-                        }
-                    }
-                }
-                OwnRow {
-                    Row {
-                        label: "Sized to Fit",
-                        tooltip: "Cards are sized to fit this many. More than this and they shrink.",
-                        select {
-                            onchange: move |e: Event<FormData>| {
-                                if let Ok(val) = e.value().parse::<u8>() {
-                                    draft.edit(|s| s.challenge_overlay.visible_challenges = val.min(8));
-                                }
-                            },
-                            option { value: "0", selected: cfg.visible_challenges == 0, "Auto (Fill Window)" }
-                            for n in 1..=8u8 {
-                                option { value: "{n}", selected: cfg.visible_challenges == n, "{n}" }
-                            }
-                        }
+                        },
                     }
                 }
                 OwnRow {

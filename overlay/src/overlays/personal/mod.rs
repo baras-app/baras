@@ -19,10 +19,6 @@ use crate::widgets::{CompoundRow, LabeledValue, TextRow, TextRows, TextRowsStyle
 use tiny_skia::Color;
 use values::{StatRow, category_color, pull_count_len};
 
-/// Base dimensions for scaling calculations (text scales with width only;
-/// BASE_HEIGHT only feeds the frame's default scale_factor)
-const BASE_WIDTH: f32 = 200.0;
-const BASE_HEIGHT: f32 = 180.0;
 const BASE_FONT_SIZE: f32 = 13.0;
 const BASE_LINE_HEIGHT: f32 = 18.0;
 const BASE_PADDING: f32 = 8.0;
@@ -42,7 +38,7 @@ pub struct PersonalOverlay {
 impl PersonalOverlay {
     /// Create a new personal overlay
     pub fn new(window_config: OverlayConfig, config: PersonalOverlayConfig) -> Result<Self, PlatformError> {
-        let mut frame = OverlayFrame::window_scaled(window_config, BASE_WIDTH, BASE_HEIGHT)?;
+        let mut frame = OverlayFrame::new(window_config)?;
         frame.set_label("Personal Stats");
 
         Ok(Self {
@@ -101,9 +97,7 @@ impl PersonalOverlay {
 
     /// Render the overlay
     pub fn render(&mut self) {
-        // Width-only scaling: rows are laid out horizontally, so a taller
-        // window adds rows of room, not bigger text.
-        let scale = self.frame.width() as f32 / BASE_WIDTH;
+        let scale = self.frame.scale_factor();
         let style = TextRowsStyle {
             padding: BASE_PADDING * scale,
             font_size: BASE_FONT_SIZE * self.frame.font_scale() * scale * ROW_FONT_RATIO,

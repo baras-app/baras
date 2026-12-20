@@ -260,7 +260,7 @@ pub const TIPS: &[Tip] = &[
     ),
     overlays(
         "challenge-sizing",
-        "Some fights run several challenges at once. Set **Sized to Fit** and **Max Displayed** in the Challenges overlay settings to **reserve space** for them: cards keep one fixed size instead of stretching, shrinking or getting cut off, and move mode shows how a full overlay will look.",
+        "Some fights run several challenges at once. Set **Cards** in the Challenges overlay settings to **reserve space** for them: move mode shows that many full cards, so you can size the window to hold them. Cards keep their size and only shrink when more are running than fit.",
         None,
         Some("overlay-challenges"),
     ),
