@@ -38,7 +38,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     "Preset"
                     span {
                         class: "help-icon",
-                        title: "Sets the window style, font color and metric bar shape for every overlay. Default and StarParse also set metric bar colors and icons, and StarParse sets the metric row text. Overlays with their own style keep it.",
+                        title: "Sets the window style, font color and metric bar shape for every overlay. Default, StarParse and Details also set metric bar colors and icons, and StarParse and Details set the metric row text. Overlays with their own style keep it.",
                         "?"
                     }
                 }

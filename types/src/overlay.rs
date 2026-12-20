@@ -5,6 +5,7 @@ mod bar_thickness_migration;
 mod bar_track_migration;
 mod behavior;
 mod boss_health;
+mod boss_health_layout;
 mod boss_priority;
 mod challenge;
 mod contents;
@@ -25,6 +26,7 @@ mod timers;
 
 pub use behavior::OverlayBehavior;
 pub use boss_health::*;
+pub use boss_health_layout::{BOSS_ENTRY_SPACING, BOSS_PADDING, BossRows, ICON_ROW_GAP, bosses_that_fit, is_icon_row};
 pub use boss_priority::BossPriorityOverlayConfig;
 pub use challenge::*;
 pub use contents::*;

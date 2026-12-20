@@ -202,7 +202,7 @@ pub const TIPS: &[Tip] = &[
     ),
     overlays(
         "style-presets",
-        "Want to try out a fresh style? Or maybe a familiar one? BARAS has **5 presets** to get you started, including ones inspired by **StarParse** and **Parsec**!",
+        "Want to try out a fresh style? Or maybe a familiar one? BARAS has **6 presets** to get you started, including ones inspired by **StarParse**, **Parsec** and **Details!**.",
         Some(SettingsSection::Global),
         Some("style-presets"),
     ),

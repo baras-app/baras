@@ -327,6 +327,8 @@ pub const MAX_LIST_SCALE: f32 = 4.0;
 fn legacy_base_size(kind: OverlayType) -> Option<(f32, f32)> {
     Some(match kind {
         OverlayType::Metric(_) | OverlayType::DotTracker => (280.0, 200.0),
+        // Always stored by `migrate_boss_health_scale`, so never derived from this
+        OverlayType::BossHealth => (250.0, 100.0),
         OverlayType::TimersA | OverlayType::TimersB => (220.0, 150.0),
         OverlayType::Alerts => (220.0, 120.0),
         OverlayType::Challenges => (320.0, 400.0),
@@ -526,6 +528,7 @@ impl OverlaySettings {
     /// into templates; freeze list overlay scales.
     /// Idempotent: the legacy fields are consumed and never written back.
     pub fn migrate_legacy(&mut self) {
+        self.migrate_boss_health_scale();
         self.freeze_list_scales();
         self.migrate_bar_gaps();
         self.migrate_challenge_style();

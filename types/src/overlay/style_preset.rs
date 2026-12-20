@@ -1,7 +1,7 @@
 //! One-click looks: the global window style (text color included) and metric
-//! bar shape together. Per-overlay overrides are left untouched; only Default
-//! and StarParse set metric bar colors and icons, and StarParse the row text
-//! (which Default puts back).
+//! bar shape together. Per-overlay overrides are left untouched; only Default,
+//! StarParse and Details set metric bar colors and icons, and StarParse and
+//! Details the row text (which Default puts back).
 
 use super::kind::MetricType;
 use super::settings::OverlaySettings;
@@ -19,6 +19,8 @@ pub enum StylePreset {
     Parsec,
     /// Dark slate panel with square, solid bars packed tight
     StarParse,
+    /// Near-black panel with a title band and flat class colored bars, Details! style
+    Details,
     /// See-through panel with outlined, rounded bars
     Glass,
     /// No background, border or bar shading
@@ -52,10 +54,11 @@ struct Look {
 }
 
 impl StylePreset {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Default,
         Self::Parsec,
         Self::StarParse,
+        Self::Details,
         Self::Glass,
         Self::Transparent,
     ];
@@ -65,6 +68,7 @@ impl StylePreset {
             Self::Default => "Default",
             Self::Parsec => "Parsec",
             Self::StarParse => "StarParse",
+            Self::Details => "Details",
             Self::Glass => "Glass",
             Self::Transparent => "Transparent",
         }
@@ -134,6 +138,27 @@ impl StylePreset {
                 track_tint: true,
                 shine: 0.0,
                 title_centered: true,
+                title_band: true,
+            },
+            Self::Details => Look {
+                text: WHITE,
+                bar: None,
+                background: [10, 10, 12, 255],
+                opacity: 190,
+                content_opacity: 255,
+                border: [0, 0, 0, 255],
+                border_width: 0.0,
+                border_glow: 0.0,
+                background_gradient: 0.0,
+                window_radius: 0.0,
+                element_radius: 0.0,
+                bar_outline: 0.0,
+                metric_radius: 0.0,
+                metric_gap: 1.0,
+                bar_gradient: 0.35,
+                track_tint: false,
+                shine: 0.0,
+                title_centered: false,
                 title_band: true,
             },
             Self::Glass => Look {
@@ -215,8 +240,8 @@ impl StylePreset {
                     let a = metric_appearance(s, key);
                     a.use_class_color = true;
                     a.bar_color = overlay_colors::for_key(key);
-                    // Undo StarParse's row text; a template the user wrote is left alone
-                    if a.template == STARPARSE_TEMPLATE {
+                    // Undo a preset's row text; a template the user wrote is left alone
+                    if [STARPARSE_TEMPLATE, DETAILS_TEMPLATE].contains(&a.template.as_str()) {
                         a.template = OverlayAppearanceConfig::default_for_type(key).template;
                     }
                 }
@@ -230,6 +255,15 @@ impl StylePreset {
                     a.template = STARPARSE_TEMPLATE.to_string();
                 }
             }
+            Self::Details => {
+                s.class_icon_mode = ClassIconMode::Discipline;
+                for key in MetricType::keys() {
+                    let a = metric_appearance(s, key);
+                    a.use_class_color = true;
+                    a.bar_color = overlay_colors::for_key(key);
+                    a.template = DETAILS_TEMPLATE.to_string();
+                }
+            }
             _ => {}
         }
     }
@@ -237,6 +271,9 @@ impl StylePreset {
 
 /// StarParse's row text: the total, then the rate
 const STARPARSE_TEMPLATE: &str = "{total} | {rate}";
+
+/// Details!' row text: the total, then the rate and share in brackets
+const DETAILS_TEMPLATE: &str = "{total} ({rate}, {pct})";
 
 /// StarParse's meter colors: red damage, green healing, purple damage taken
 fn starparse_color(key: &str) -> Color {
