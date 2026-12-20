@@ -56,6 +56,8 @@ pub fn MetricTab(
     let color_mode = if a.use_class_color { "class" } else { "one" };
     let tab_color = tab_key.clone();
 
+    let fit = settings.metric_rows_that_fit(&tab_key, &a);
+
     rsx! {
         Page {
             draft,
@@ -70,6 +72,11 @@ pub fn MetricTab(
                         min: 1.0,
                         max: 16.0,
                         on_change: move |v: f64| edit_appearance(draft, &tab_max, |a| a.max_entries = v as u8),
+                    }
+                }
+                if let Some(fit) = fit.filter(|fit| *fit < a.max_entries as usize) {
+                    p { class: "hint",
+                        "{fit} rows displayed. Change Scale or resize the window to display more."
                     }
                 }
                 Check {

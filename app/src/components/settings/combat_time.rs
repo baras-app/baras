@@ -3,32 +3,26 @@
 use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
-use super::frame_style::TextColorRow;
-use super::widgets::{Check, DynamicBackground, Group, ResetRow, Section};
+use super::page::Page;
+use super::widgets::{Check, DynamicBackground};
 
 #[component]
-pub fn CombatTimeTab(draft: SettingsDraft, actions: Element) -> Element {
+pub fn CombatTimeTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
     let s = draft.current();
     let cfg = s.combat_time.clone();
 
     rsx! {
-        div { class: "settings-section",
-            Section { group: Group::Background,
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.combat_time.dynamic_background = v) }
-            }
-            Section { group: Group::Content,
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            show: rsx! {
                 Check { label: "Show Title", checked: cfg.show_title, on_change: move |v| draft.edit(|s| s.combat_time.show_title = v) }
                 Check { label: "Clear After Combat", checked: cfg.clear_after_combat, on_change: move |v| draft.edit(|s| s.combat_time.clear_after_combat = v) }
-            }
-            Section { group: Group::Text,
-                TextColorRow { draft, overlay: "combat_time" }
-            }
-            ResetRow {
-                on_reset: move |_| draft.edit(|s| {
-                    s.combat_time = Default::default();
-                }),
-                actions,
-            }
+            },
+            look: rsx! {
+                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.combat_time.dynamic_background = v) }
+            },
         }
     }
 }

@@ -1,9 +1,11 @@
 //! Building blocks shared by the overlay settings tabs.
 //!
-//! Every tab is laid out from the same sections in the same order
-//! (`Group`), and every value row ends in the same fixed unit column, so
-//! number boxes, color swatches and dropdowns line up whether or not the
-//! row has a unit.
+//! Every overlay tab is one `Page` (`page.rs`): an untitled size and layout
+//! group, then Show, then Look, ending in a fold of the style it shares with
+//! the Global tab. Every value row ends in the same fixed unit column, so
+//! number boxes, color swatches and dropdowns line up whether or not the row
+//! has a unit; a tab wraps its own value rows in `OwnRow` to line them up
+//! with the shared (`Override`) rows.
 
 use dioxus::prelude::*;
 
@@ -33,23 +35,18 @@ pub(super) fn TabButton(
 // Sections
 // ─────────────────────────────────────────────────────────────────────────
 
-/// The sections an overlay tab may have. Tabs render the ones they need in
-/// this order: Background & Bars, Layout, Content, Text.
+/// Titled groups of rows inside a card
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Group {
-    /// Dynamic background, bar color/gradient, borders
-    Background,
-    /// Size, count, direction, stacking, spacing, bar or icon mode
-    Layout,
+    // An overlay tab (`page.rs`), under its untitled size and layout group
     /// Which parts are shown; timing and clearing
-    Content,
-    /// Font size or scale, font colors
-    Text,
-    // Tabs laid out by purpose (`page.rs`) use these two under an untitled size and layout group
-    /// Which parts are shown
     Show,
-    /// Colors, background, borders
+    /// Background, colors, borders
     Look,
+    // Metric Overlays on the Global tab
+    Background,
+    Layout,
+    Content,
 }
 
 impl Group {
@@ -58,7 +55,6 @@ impl Group {
             Self::Background => "Background & Bars",
             Self::Layout => "Layout",
             Self::Content => "Content",
-            Self::Text => "Text",
             Self::Show => "Show",
             Self::Look => "Look",
         }
@@ -105,11 +101,7 @@ pub(super) fn Row(
 pub(super) fn Check(
     label: &'static str,
     checked: bool,
-    #[props(default = false)] disabled: bool,
     #[props(default = "")] tooltip: &'static str,
-    /// Muted note after the label, e.g. "(bar layout)"
-    #[props(default = "")]
-    note: &'static str,
     on_change: EventHandler<bool>,
 ) -> Element {
     rsx! {
@@ -117,13 +109,9 @@ pub(super) fn Check(
             input {
                 r#type: "checkbox",
                 checked,
-                disabled,
                 onchange: move |e: Event<FormData>| on_change.call(e.checked()),
             }
             "{label}"
-            if !note.is_empty() {
-                span { class: "settings-check-note", "{note}" }
-            }
             if !tooltip.is_empty() {
                 span { class: "help-icon", title: "{tooltip}", "?" }
             }
@@ -290,36 +278,22 @@ pub(super) fn OwnRow(children: Element) -> Element {
 pub(super) fn BorderRows(
     show: bool,
     color: Color,
-    /// Note on the checkbox when it only applies in one mode, e.g. "(bar layout)"
-    #[props(default = "")]
-    note: &'static str,
-    /// Both rows off, e.g. outside bar layout
-    #[props(default = false)]
-    disabled: bool,
-    /// On a by-purpose tab: the color lines up with the `Override` rows
-    #[props(default)]
-    own: bool,
     on_show: EventHandler<bool>,
     on_color: EventHandler<Color>,
 ) -> Element {
     rsx! {
-        Check { label: "Show Border", checked: show, note, disabled, on_change: on_show }
-        if own {
-            OwnRow {
-                ColorRow { label: "Border Color", value: color, disabled: disabled || !show, on_change: on_color }
-            }
-        } else {
-            ColorRow { label: "Border Color", value: color, disabled: disabled || !show, on_change: on_color }
+        Check { label: "Show Border", checked: show, on_change: on_show }
+        OwnRow {
+            ColorRow { label: "Border Color", value: color, disabled: !show, on_change: on_color }
         }
     }
 }
 
-/// Reset Style plus the tab's own actions: at the bottom of a tab, or `pinned`
-/// to the top of the scrolling page when it is the tab's first element
+/// Reset Style and Reset Position, pinned over the scrolling page
 #[component]
-pub(super) fn ResetRow(on_reset: EventHandler<()>, actions: Element, #[props(default)] pinned: bool) -> Element {
+pub(super) fn ResetRow(on_reset: EventHandler<()>, actions: Element) -> Element {
     rsx! {
-        div { class: if pinned { "setting-row reset-row reset-row-pinned" } else { "setting-row reset-row" },
+        div { class: "setting-row reset-row",
             button { class: "btn btn-reset", onclick: move |_| on_reset.call(()),
                 i { class: "fa-solid fa-rotate-left" }
                 span { " Reset Style" }

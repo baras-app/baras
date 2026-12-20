@@ -5,14 +5,14 @@ use dioxus::prelude::*;
 use crate::types::ChallengeLayout;
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
-use super::frame_style::TextColorRow;
-use super::widgets::{Check, ColorRow, Group, ResetRow, Row, Section, SelectRow};
+use super::page::Page;
+use super::widgets::{Check, ColorRow, OwnRow, Row, SelectRow};
 
 /// Config key; also the key of its bar style in the shared metric appearances
 const KEY: &str = "challenges";
 
 #[component]
-pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
+pub fn ChallengesTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
     let s = draft.current();
     let cfg = s.challenge_overlay.clone();
     let a = appearance_for(&s, KEY);
@@ -26,82 +26,78 @@ pub fn ChallengesTab(draft: SettingsDraft, actions: Element) -> Element {
     };
 
     rsx! {
-        div { class: "settings-section",
-            Section { group: Group::Background,
-                ColorRow { label: "Bar Color", value: a.bar_color, on_change: move |v| edit_appearance(draft, KEY, |a| a.bar_color = v) }
-                Check { label: "Color Bars by Class", checked: a.use_class_color, on_change: move |v| edit_appearance(draft, KEY, |a| a.use_class_color = v) }
-                Check { label: "Gradient Bars", checked: a.bar_gradient, on_change: move |v| edit_appearance(draft, KEY, |a| a.bar_gradient = v) }
-            }
-            Section { group: Group::Layout,
-                SelectRow {
-                    label: "Direction",
-                    value: direction,
-                    options: vec![("vertical", "Vertical (Stacked)"), ("horizontal", "Horizontal (Side-by-Side)")],
-                    on_change: move |v: String| draft.edit(|s| {
-                        s.challenge_overlay.layout = if v == "horizontal" { ChallengeLayout::Horizontal } else { ChallengeLayout::Vertical };
-                    }),
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            top: rsx! {
+                OwnRow {
+                    SelectRow {
+                        label: "Direction",
+                        value: direction,
+                        options: vec![("vertical", "Vertical (Stacked)"), ("horizontal", "Horizontal (Side-by-Side)")],
+                        on_change: move |v: String| draft.edit(|s| {
+                            s.challenge_overlay.layout = if v == "horizontal" { ChallengeLayout::Horizontal } else { ChallengeLayout::Vertical };
+                        }),
+                    }
                 }
-                Row { label: "Max Displayed",
-                    select {
-                        value: "{cfg.max_display}",
-                        onchange: move |e: Event<FormData>| {
-                            if let Ok(val) = e.value().parse::<u8>() {
-                                draft.edit(|s| s.challenge_overlay.max_display = val.clamp(1, 8));
+                OwnRow {
+                    Row { label: "Max Displayed",
+                        select {
+                            value: "{cfg.max_display}",
+                            onchange: move |e: Event<FormData>| {
+                                if let Ok(val) = e.value().parse::<u8>() {
+                                    draft.edit(|s| s.challenge_overlay.max_display = val.clamp(1, 8));
+                                }
+                            },
+                            for n in 1..=8u8 {
+                                option { value: "{n}", selected: cfg.max_display == n, "{n}" }
                             }
-                        },
-                        for n in 1..=8u8 {
-                            option { value: "{n}", selected: cfg.max_display == n, "{n}" }
                         }
                     }
                 }
-                Row {
-                    label: "Sized to Fit",
-                    tooltip: "Cards are sized to fit this many. More than this and they shrink.",
-                    select {
-                        onchange: move |e: Event<FormData>| {
-                            if let Ok(val) = e.value().parse::<u8>() {
-                                draft.edit(|s| s.challenge_overlay.visible_challenges = val.min(8));
+                OwnRow {
+                    Row {
+                        label: "Sized to Fit",
+                        tooltip: "Cards are sized to fit this many. More than this and they shrink.",
+                        select {
+                            onchange: move |e: Event<FormData>| {
+                                if let Ok(val) = e.value().parse::<u8>() {
+                                    draft.edit(|s| s.challenge_overlay.visible_challenges = val.min(8));
+                                }
+                            },
+                            option { value: "0", selected: cfg.visible_challenges == 0, "Auto (Fill Window)" }
+                            for n in 1..=8u8 {
+                                option { value: "{n}", selected: cfg.visible_challenges == n, "{n}" }
                             }
-                        },
-                        option { value: "0", selected: cfg.visible_challenges == 0, "Auto (Fill Window)" }
-                        for n in 1..=8u8 {
-                            option { value: "{n}", selected: cfg.visible_challenges == n, "{n}" }
                         }
                     }
                 }
-                SelectRow {
-                    label: "Stack From",
-                    tooltip: "Which edge challenge cards are anchored to when they don't fill the window.",
-                    value: stack_from,
-                    options: stack_options,
-                    on_change: move |v: String| draft.edit(|s| s.challenge_overlay.stack_from_end = v == "end"),
+                OwnRow {
+                    SelectRow {
+                        label: "Stack From",
+                        tooltip: "Which edge challenge cards are anchored to when they don't fill the window.",
+                        value: stack_from,
+                        options: stack_options,
+                        on_change: move |v: String| draft.edit(|s| s.challenge_overlay.stack_from_end = v == "end"),
+                    }
                 }
-            }
-            Section { group: Group::Content,
+            },
+            show: rsx! {
                 Check { label: "Show Footer", checked: a.show_footer, on_change: move |v| edit_appearance(draft, KEY, |a| a.show_footer = v) }
                 Check { label: "Show Duration", checked: a.show_duration, on_change: move |v| edit_appearance(draft, KEY, |a| a.show_duration = v) }
-            }
-            Section { group: Group::Text,
-                TextColorRow { draft, overlay: KEY }
-            }
-            ResetRow {
-                // Like the metric tabs: the global overrides are not this tab's style, so they survive
-                on_reset: move |_| draft.edit(|s| {
-                    s.challenge_overlay = Default::default();
-                    let mut default = crate::types::OverlayAppearanceConfig::default_for_type(KEY);
-                    if let Some(current) = s.appearances.get(KEY) {
-                        default.overrides = current.overrides;
-                        default.bar_gap = current.bar_gap;
-                        default.bar_radius = current.bar_radius;
-                    }
-                    s.appearances.insert(KEY.to_string(), default);
-                }),
-                actions,
-            }
-            p { class: "hint",
-                i { class: "fa-solid fa-info-circle" }
-                " Per-challenge settings (columns, color, enabled) are configured in the Encounter Builder."
-            }
+                p { class: "hint",
+                    i { class: "fa-solid fa-info-circle" }
+                    " Per-challenge settings (columns, color, enabled) are configured in the Encounter Builder."
+                }
+            },
+            look: rsx! {
+                OwnRow {
+                    ColorRow { label: "Bar Color", value: a.bar_color, on_change: move |v| edit_appearance(draft, KEY, |a| a.bar_color = v) }
+                }
+                Check { label: "Color Bars by Class", checked: a.use_class_color, on_change: move |v| edit_appearance(draft, KEY, |a| a.use_class_color = v) }
+                Check { label: "Gradient Bars", checked: a.bar_gradient, on_change: move |v| edit_appearance(draft, KEY, |a| a.bar_gradient = v) }
+            },
         }
     }
 }

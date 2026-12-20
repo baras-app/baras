@@ -3,36 +3,39 @@
 use dioxus::prelude::*;
 
 use crate::components::Slider;
-use crate::types::{PersonalOverlayConfig, PersonalStat};
+use crate::types::PersonalStat;
 
 use super::draft::SettingsDraft;
 use super::frame_style::TextColorRow;
-use super::widgets::{Check, ColorRow, DynamicBackground, Group, Override, ResetRow, Section};
+use super::page::Page;
+use super::widgets::{Check, ColorRow, DynamicBackground, Override, OwnRow};
 
 #[component]
-pub fn PersonalTab(draft: SettingsDraft, actions: Element) -> Element {
+pub fn PersonalTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
     let s = draft.current();
     let cfg = s.personal_overlay.clone();
     let visible_stats = cfg.visible_stats.clone();
     let stat_count = visible_stats.len();
 
     rsx! {
-        div { class: "settings-section",
-            Section { group: Group::Background,
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.personal_overlay.dynamic_background = v) }
-            }
-            Section { group: Group::Layout,
-                Slider {
-                    label: "Line Spacing",
-                    value: (cfg.line_spacing * 100.0) as i32 as f64,
-                    min: 70.0,
-                    max: 150.0,
-                    step: 10.0,
-                    suffix: "%",
-                    on_change: move |v: f64| draft.edit(|s| s.personal_overlay.line_spacing = (v as f32 / 100.0).clamp(0.7, 1.5)),
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            top: rsx! {
+                OwnRow {
+                    Slider {
+                        label: "Line Spacing",
+                        value: (cfg.line_spacing * 100.0) as i32 as f64,
+                        min: 70.0,
+                        max: 150.0,
+                        step: 10.0,
+                        suffix: "%",
+                        on_change: move |v: f64| draft.edit(|s| s.personal_overlay.line_spacing = (v as f32 / 100.0).clamp(0.7, 1.5)),
+                    }
                 }
-            }
-            Section { group: Group::Content,
+            },
+            show: rsx! {
                 p { class: "hint", "Displayed stats:" }
                 div { class: "stat-order-list",
                     for (idx, stat) in visible_stats.into_iter().enumerate() {
@@ -104,8 +107,9 @@ pub fn PersonalTab(draft: SettingsDraft, actions: Element) -> Element {
                     }
                 }
                 Check { label: "Hide Empty Values", checked: cfg.hide_empty_values, on_change: move |v| draft.edit(|s| s.personal_overlay.hide_empty_values = v) }
-            }
-            Section { group: Group::Text,
+            },
+            look: rsx! {
+                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.personal_overlay.dynamic_background = v) }
                 TextColorRow { draft, overlay: "personal", label: "Value Font Color" }
                 Override {
                     custom: cfg.label_color.is_some(),
@@ -117,13 +121,7 @@ pub fn PersonalTab(draft: SettingsDraft, actions: Element) -> Element {
                     }
                 }
                 Check { label: "Auto-color Values", checked: cfg.auto_color_values, on_change: move |v| draft.edit(|s| s.personal_overlay.auto_color_values = v) }
-            }
-            ResetRow {
-                on_reset: move |_| draft.edit(|s| {
-                    s.personal_overlay = PersonalOverlayConfig::default();
-                }),
-                actions,
-            }
+            },
         }
     }
 }

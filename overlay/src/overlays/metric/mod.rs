@@ -8,7 +8,7 @@ mod values;
 
 use baras_core::context::OverlayAppearanceConfig;
 use baras_types::metric_template::{self, MetricTemplate, Segment};
-use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS};
+use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricSizes};
 use std::borrow::Cow;
 use tiny_skia::Color;
 
@@ -21,27 +21,7 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
-use crate::widgets::{
-    DIVIDER_THICKNESS, Footer, Header, ListLayout, PlayerBar, PlayerBars, colors, draw_divider, stacked_height,
-};
-
-/// Base layout values (at 100% scale)
-const BASE_BAR_HEIGHT: f32 = 20.0;
-const BASE_BAR_SPACING: f32 = 4.0;
-const BASE_FONT_SIZE: f32 = 14.0;
-
-/// Heights and font sizes at one scale
-struct Sizes {
-    title_font_size: f32,
-    title_height: f32,
-    font_size: f32,
-    bar_height: f32,
-    /// Around the separators of title, footer and factions, whatever the bar gap
-    spacing: f32,
-    /// Line between friendly and enemy players
-    divider_height: f32,
-    footer_height: f32,
-}
+use crate::widgets::{Footer, ListLayout, PlayerBar, PlayerBars, colors, draw_divider, stacked_height};
 
 /// A specialized DPS/HPS metric overlay
 pub struct MetricOverlay {
@@ -156,25 +136,13 @@ impl MetricOverlay {
         self.title = title.to_string();
     }
 
-    /// The title ignores the font scale
-    fn sizes(&self, scale: f32) -> Sizes {
-        let spacing = BASE_BAR_SPACING * scale;
-        let title_font_size = BASE_FONT_SIZE * scale;
-        let font_size = BASE_FONT_SIZE * self.frame.font_scale() * scale;
-        let footer_height = if self.appearance.show_footer {
-            2.0 + spacing + font_size + 6.0 * scale
-        } else {
-            0.0
-        };
-        Sizes {
-            title_font_size,
-            title_height: Header::space(self.appearance.show_header, title_font_size, spacing, scale),
-            font_size,
-            bar_height: BASE_BAR_HEIGHT * scale,
-            spacing,
-            divider_height: spacing * 2.0 + DIVIDER_THICKNESS,
-            footer_height,
-        }
+    fn sizes(&self, scale: f32) -> MetricSizes {
+        MetricSizes::new(
+            scale,
+            self.frame.font_scale(),
+            self.appearance.show_header,
+            self.appearance.show_footer,
+        )
     }
 
     /// Gap between bars in flat pixels: never scaled, so growing the overlay
@@ -183,18 +151,12 @@ impl MetricOverlay {
         self.appearance.bar_gap.unwrap_or(4.0).clamp(0.0, MAX_BAR_GAP)
     }
 
-    /// Height the window leaves for bars; the footer's place is always kept, so
-    /// bars don't shift when it appears
-    fn available_height(&self, sizes: &Sizes) -> f32 {
-        self.frame.height() as f32 - self.frame.edge_margin() * 2.0 - sizes.title_height - sizes.footer_height
-    }
-
     /// Rows that fit the window, capped by `max_entries`; `divided` leaves
     /// room for the line between factions
-    fn capacity(&self, sizes: &Sizes, divided: bool) -> usize {
+    fn capacity(&self, sizes: &MetricSizes, divided: bool) -> usize {
         let divider = if divided { sizes.divider_height } else { 0.0 };
         rows_that_fit(
-            self.available_height(sizes) - divider,
+            sizes.available_height(self.frame.height() as f32, self.frame.edge_margin()) - divider,
             sizes.bar_height,
             self.bar_gap(),
             self.appearance.max_entries as usize,
@@ -206,7 +168,7 @@ impl MetricOverlay {
     }
 
     /// The rows the window has room for; see `select_rows`
-    fn visible<'a>(&self, entries: &'a [MetricEntry], sizes: &Sizes) -> Vec<&'a MetricEntry> {
+    fn visible<'a>(&self, entries: &'a [MetricEntry], sizes: &MetricSizes) -> Vec<&'a MetricEntry> {
         let select = |divided| {
             select_rows(
                 entries,

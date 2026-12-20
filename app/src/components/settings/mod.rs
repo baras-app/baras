@@ -21,7 +21,6 @@ mod metric;
 mod metrics_global;
 mod notes;
 mod operation_timer;
-mod overrides;
 mod page;
 mod personal;
 mod profile_auto_switch;
@@ -52,12 +51,10 @@ pub use draft::use_profile_switch_guard;
 use draft::use_settings_draft;
 use effects::{EffectsGroup, EffectsTab};
 use enemy_frames::EnemyFramesTab;
-use frame_style::{CommonOverrideRows, ScaleRow};
 use global::{BehaviorTab, GlobalTab};
 use metric::MetricTab;
 use notes::NotesTab;
 use operation_timer::OperationTimerTab;
-use overrides::OverridesSection;
 use personal::PersonalTab;
 use profiles::ProfilesSection;
 use pvp_scorecard::PvpScorecardTab;
@@ -168,13 +165,23 @@ pub fn SettingsPanel(
             });
         }
     });
+    // Locking the overlays saves the dragged window sizes: pull them in so
+    // size-dependent hints (rows that fit) follow. Skips the first run
+    let mut was_moving = use_hook(|| CopyValue::new(move_mode()));
+    use_effect(move || {
+        let moving = move_mode();
+        if *was_moving.peek() && !moving {
+            spawn(async move {
+                if let Some(config) = api::get_config().await {
+                    draft.sync_positions(config.overlay_settings);
+                }
+            });
+        }
+        was_moving.set(moving);
+    });
     let mut toast = use_toast();
 
     let tab = selected_tab();
-    // Challenges draw metric bars, so they follow the shared metric options too
-    let is_metric_tab = tab == "challenges" || MetricType::all().iter().any(|t| t.config_key() == tab);
-    // These tabs place every option, shared ones included, under what it changes
-    let by_purpose = page::is_by_purpose(&tab);
     let showing_overlays = section() == SettingsSection::Overlays;
     let overlay_groups = overlay_groups();
     // Captured by the footer's reset button
@@ -248,7 +255,10 @@ pub fn SettingsPanel(
 
     // Footer and leave prompt: drop the edits and put the overlays back as saved
     let discard = move |_| {
+        // Positions in the draft may be newer than `settings` (synced after a drag)
+        let current = draft.current();
         draft.replace(settings());
+        draft.sync_positions(current);
         spawn(async move {
             api::refresh_overlay_settings().await;
         });
@@ -264,7 +274,7 @@ pub fn SettingsPanel(
         None => String::new(),
     };
 
-    // Sits beside each overlay tab's style reset
+    // Sits beside the style reset
     let reset_position = rsx! {
         button {
             class: "btn btn-reset",
@@ -285,13 +295,12 @@ pub fn SettingsPanel(
         }
     };
 
-    // By-purpose tabs: one reset for the whole page, pinned above the cards
-    let pinned_reset = (showing_overlays && by_purpose).then(|| {
+    // One reset for the whole page, pinned above it
+    let pinned_reset = showing_overlays.then(|| {
         rsx! {
             ResetRow {
                 on_reset: move |_| draft.edit(|s| reset::reset_style(s, &style_key)),
-                actions: reset_position.clone(),
-                pinned: true,
+                actions: reset_position,
             }
         }
     });
@@ -320,9 +329,13 @@ pub fn SettingsPanel(
         SettingsSection::Behavior => rsx! { BehaviorTab { draft } },
         SettingsSection::Contents => rsx! { ContentsTab { ui_state } },
         SettingsSection::Overlays => match tab.as_str() {
-            "boss_health" => rsx! { BossHealthTab { draft, actions: reset_position } },
-            "timers_a" => rsx! { TimersTab { draft, group: TimerGroup::A, actions: reset_position } },
-            "timers_b" => rsx! { TimersTab { draft, group: TimerGroup::B, actions: reset_position } },
+            "boss_health" => rsx! { BossHealthTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "timers_a" => {
+                rsx! { TimersTab { draft, group: TimerGroup::A, tab: selected_tab, on_open_global: open_global } }
+            }
+            "timers_b" => {
+                rsx! { TimersTab { draft, group: TimerGroup::B, tab: selected_tab, on_open_global: open_global } }
+            }
             "effects_a" => {
                 rsx! { EffectsTab { draft, group: EffectsGroup::A, tab: selected_tab, on_open_global: open_global } }
             }
@@ -332,20 +345,24 @@ pub fn SettingsPanel(
             "effects_c" => {
                 rsx! { EffectsTab { draft, group: EffectsGroup::C, tab: selected_tab, on_open_global: open_global } }
             }
-            "cooldowns" => rsx! { CooldownsTab { draft, group: CooldownGroup::A, actions: reset_position } },
-            "cooldowns_b" => rsx! { CooldownsTab { draft, group: CooldownGroup::B, actions: reset_position } },
-            "dot_tracker" => rsx! { DotTrackerTab { draft, actions: reset_position } },
-            "notes" => rsx! { NotesTab { draft, actions: reset_position } },
-            "combat_time" => rsx! { CombatTimeTab { draft, actions: reset_position } },
-            "boss_priority" => rsx! { BossPriorityTab { draft, actions: reset_position } },
-            "ability_cast" => rsx! { AbilityCastTab { draft, actions: reset_position } },
-            "operation_timer" => rsx! { OperationTimerTab { draft, actions: reset_position } },
-            "challenges" => rsx! { ChallengesTab { draft, actions: reset_position } },
-            "alerts" => rsx! { AlertsTab { draft, actions: reset_position } },
-            "enemy_frames" => rsx! { EnemyFramesTab { draft, actions: reset_position } },
-            "pvp_scorecard" => rsx! { PvpScorecardTab { draft, actions: reset_position } },
-            "raid" => rsx! { RaidTab { draft, actions: reset_position } },
-            "personal" => rsx! { PersonalTab { draft, actions: reset_position } },
+            "cooldowns" => {
+                rsx! { CooldownsTab { draft, group: CooldownGroup::A, tab: selected_tab, on_open_global: open_global } }
+            }
+            "cooldowns_b" => {
+                rsx! { CooldownsTab { draft, group: CooldownGroup::B, tab: selected_tab, on_open_global: open_global } }
+            }
+            "dot_tracker" => rsx! { DotTrackerTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "notes" => rsx! { NotesTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "combat_time" => rsx! { CombatTimeTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "boss_priority" => rsx! { BossPriorityTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "ability_cast" => rsx! { AbilityCastTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "operation_timer" => rsx! { OperationTimerTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "challenges" => rsx! { ChallengesTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "alerts" => rsx! { AlertsTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "enemy_frames" => rsx! { EnemyFramesTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "pvp_scorecard" => rsx! { PvpScorecardTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "raid" => rsx! { RaidTab { draft, tab: selected_tab, on_open_global: open_global } },
+            "personal" => rsx! { PersonalTab { draft, tab: selected_tab, on_open_global: open_global } },
             _ => rsx! { MetricTab { draft, tab_key: tab.clone(), tab: selected_tab, on_open_global: open_global } },
         },
     };
@@ -409,22 +426,8 @@ pub fn SettingsPanel(
                     h4 { class: "overlay-options-title", "{overlay_label(&tab)} Options" }
                     ContentsLine { tab_key: tab.clone(), ui_state }
                 }
-                if showing_overlays && !by_purpose {
-                    div { class: "settings-section",
-                        ScaleRow { draft, tab_key: selected_tab }
-                        CommonOverrideRows { draft, tab_key: selected_tab }
-                    }
-                }
                 {pinned_reset}
                 {tab_content}
-                if showing_overlays && !by_purpose {
-                    OverridesSection {
-                        draft,
-                        tab_key: selected_tab,
-                        is_metric: is_metric_tab,
-                        on_open_global: move |_| section.set(SettingsSection::Global),
-                    }
-                }
             }
 
             // Style edits are the only thing left to save (toggles and moves save

@@ -223,24 +223,3 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
         Override { custom, on_reset: move |_| edit_appearance(draft, &tab_key(), reset), {control} }
     }
 }
-
-/// One metric overlay's overrides of the options above, as rows of the overrides section
-#[component]
-pub fn MetricOverrideRows(draft: SettingsDraft, tab_key: Signal<String>, list_rows: bool) -> Element {
-    use MetricRow::*;
-    let rows = [
-        DynamicBackground,
-        BackgroundBar,
-        Gradient,
-        Radius,
-        Spacing,
-        StackFromBottom,
-        ShowEmptyBars,
-        IconType,
-    ];
-    rsx! {
-        for row in rows.into_iter().filter(|row| list_rows || !matches!(row, StackFromBottom | ShowEmptyBars)) {
-            MetricOverrideRow { draft, tab_key, row }
-        }
-    }
-}

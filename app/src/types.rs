@@ -14,7 +14,6 @@ pub use baras_types::{
     AbilityNaming,
     AbilitySelector,
     // Config types
-    AlertsOverlayConfig,
     AppConfig,
     BossHealthConfig,
     ChallengeColumns,
@@ -49,7 +48,6 @@ pub use baras_types::{
     OverlaySettings,
     OverlayStepPatch,
     OverlayType,
-    PersonalOverlayConfig,
     PersonalStat,
     PositionAxis,
     PositionConstraint,

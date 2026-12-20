@@ -24,7 +24,7 @@ pub fn draw_separator(frame: &mut OverlayFrame, x: f32, y: f32, width: f32, colo
 }
 
 /// Thickness of [`draw_divider`], not scaled
-pub const DIVIDER_THICKNESS: f32 = 2.0;
+pub use baras_types::DIVIDER_THICKNESS;
 
 /// A line between groups of rows
 pub fn draw_divider(frame: &mut OverlayFrame, x: f32, y: f32, width: f32) {
@@ -134,7 +134,7 @@ impl Header {
     /// Total height a header uses (title + separator + trailing gap).
     /// Layout code reserves this up front; `render` returns `y + height`.
     pub fn height(font_size: f32, spacing: f32, scale: f32) -> f32 {
-        font_size + spacing + 2.0 + spacing + 4.0 * scale
+        baras_types::header_height(font_size, spacing, scale)
     }
 
     /// `height` when the header is shown, 0 otherwise

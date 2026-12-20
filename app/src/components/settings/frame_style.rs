@@ -2,7 +2,7 @@
 //! one overlay's overrides of them.
 
 use baras_types::frame_style::{MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
-use baras_types::{FrameStyleOverride, MAX_LIST_SCALE, MIN_LIST_SCALE, OverlayType, StylePreset};
+use baras_types::{FrameStyleOverride, MAX_LIST_SCALE, MIN_LIST_SCALE, StylePreset};
 use dioxus::prelude::*;
 
 use crate::api;
@@ -246,9 +246,6 @@ pub enum FrameRow {
     BarOutline,
 }
 
-/// The rows at the top of every overlay tab that is not laid out by purpose
-const COMMON_ROWS: [FrameRow; 3] = [FrameRow::FontScale, FrameRow::Opacity, FrameRow::ContentOpacity];
-
 /// Background, corners and border of the window
 pub const WINDOW_ROWS: [FrameRow; 6] = [
     FrameRow::BackgroundColor,
@@ -434,29 +431,5 @@ pub fn FontOverrideRow(draft: SettingsDraft, tab_key: Signal<String>) -> Element
                 }
             }
         }
-    }
-}
-
-/// The style options most often set per overlay, shown at the top of an overlay tab
-#[component]
-pub fn CommonOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
-    let has_font_scale = OverlayType::from_config_key(&tab_key()).is_some_and(|kind| kind.has_font_scale());
-    rsx! {
-        for row in COMMON_ROWS.into_iter().filter(|row| has_font_scale || *row != FrameRow::FontScale) {
-            FrameOverrideRow { draft, tab_key, row }
-        }
-    }
-}
-
-/// One overlay's window style overrides, as rows of the overrides section
-#[component]
-pub fn FrameOverrideRows(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
-    rsx! {
-        for row in WINDOW_ROWS {
-            FrameOverrideRow { draft, tab_key, row }
-        }
-        FrameOverrideRow { draft, tab_key, row: FrameRow::ElementRadius }
-        FrameOverrideRow { draft, tab_key, row: FrameRow::BarOutline }
-        FontOverrideRow { draft, tab_key }
     }
 }

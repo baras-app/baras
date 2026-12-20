@@ -97,7 +97,7 @@ pub fn EffectsTab(
                 Check { label: "Show Effect Names", checked: cfg.show_effect_names, on_change: set(|c, v| c.show_effect_names = v) }
                 Check { label: "Emphasize Effect Charges", checked: cfg.stack_priority, on_change: set(|c, v| c.stack_priority = v) }
             },
-            look_after: rsx! {
+            look: rsx! {
                 DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
                 // Bars only: icons have no gradient or outline
                 if cfg.layout == EffectsLayout::Bar {
@@ -105,7 +105,6 @@ pub fn EffectsTab(
                     BorderRows {
                         show: cfg.show_border,
                         color: cfg.border_color,
-                        own: true,
                         on_show: set(|c, v| c.show_border = v),
                         on_color: move |v| draft.edit(|s| group.config_mut(s).border_color = v),
                     }

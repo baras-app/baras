@@ -6,7 +6,8 @@ use crate::components::Slider;
 use crate::types::{CooldownTrackerConfig, OverlaySettings};
 
 use super::draft::SettingsDraft;
-use super::widgets::{BorderRows, Check, DynamicBackground, Group, NumberRow, ResetRow, Section, SelectRow};
+use super::page::Page;
+use super::widgets::{BorderRows, Check, DynamicBackground, NumberRow, OwnRow, SelectRow};
 
 /// Which of the cooldown overlays this tab edits
 #[derive(Clone, Copy, PartialEq)]
@@ -32,66 +33,69 @@ impl CooldownGroup {
 }
 
 #[component]
-pub fn CooldownsTab(draft: SettingsDraft, group: CooldownGroup, actions: Element) -> Element {
+pub fn CooldownsTab(
+    draft: SettingsDraft,
+    group: CooldownGroup,
+    tab: Signal<String>,
+    on_open_global: EventHandler<()>,
+) -> Element {
     let current_settings = draft.current();
     let cfg = group.config(&current_settings).clone();
     let set = move |f: fn(&mut CooldownTrackerConfig, bool)| move |v: bool| draft.edit(|s| f(group.config_mut(s), v));
 
     rsx! {
-        div { class: "settings-section",
-            Section { group: Group::Background,
-                DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
-                Check {
-                    label: "Gradient Bars",
-                    note: "(bar layout)",
-                    checked: cfg.bar_gradient,
-                    disabled: !cfg.layout_bar,
-                    on_change: set(|c, v| c.bar_gradient = v),
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            top: rsx! {
+                OwnRow {
+                    Slider {
+                        label: "Icon/Bar Size",
+                        value: cfg.icon_size as f64,
+                        min: 16.0,
+                        max: 128.0,
+                        suffix: "px",
+                        on_change: move |v: f64| draft.edit(|s| group.config_mut(s).icon_size = (v as u8).clamp(16, 128)),
+                    }
                 }
-                BorderRows {
-                    show: cfg.show_border,
-                    color: cfg.border_color,
-                    note: "(bar layout)",
-                    disabled: !cfg.layout_bar,
-                    on_show: set(|c, v| c.show_border = v),
-                    on_color: move |v| draft.edit(|s| group.config_mut(s).border_color = v),
+                OwnRow {
+                    NumberRow {
+                        label: "Max Displayed",
+                        value: cfg.max_display as f64,
+                        min: 1.0,
+                        max: 20.0,
+                        on_change: move |v: f64| draft.edit(|s| group.config_mut(s).max_display = (v as u8).clamp(1, 20)),
+                    }
                 }
-            }
-            Section { group: Group::Layout,
-                Slider {
-                    label: "Icon/Bar Size",
-                    value: cfg.icon_size as f64,
-                    min: 16.0,
-                    max: 128.0,
-                    suffix: "px",
-                    on_change: move |v: f64| draft.edit(|s| group.config_mut(s).icon_size = (v as u8).clamp(16, 128)),
-                }
-                NumberRow {
-                    label: "Max Displayed",
-                    value: cfg.max_display as f64,
-                    min: 1.0,
-                    max: 20.0,
-                    on_change: move |v: f64| draft.edit(|s| group.config_mut(s).max_display = (v as u8).clamp(1, 20)),
-                }
-                SelectRow {
-                    label: "Layout",
-                    value: if cfg.layout_bar { "bars" } else { "icons" },
-                    options: vec![("icons", "Icons"), ("bars", "Bars")],
-                    on_change: move |v: String| draft.edit(|s| group.config_mut(s).layout_bar = v == "bars"),
+                OwnRow {
+                    SelectRow {
+                        label: "Layout",
+                        value: if cfg.layout_bar { "bars" } else { "icons" },
+                        options: vec![("icons", "Icons"), ("bars", "Bars")],
+                        on_change: move |v: String| draft.edit(|s| group.config_mut(s).layout_bar = v == "bars"),
+                    }
                 }
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
-            }
-            Section { group: Group::Content,
+            },
+            show: rsx! {
                 Check { label: "Show Header", checked: cfg.show_header, on_change: set(|c, v| c.show_header = v) }
                 Check { label: "Show Ability Names", checked: cfg.show_ability_names, on_change: set(|c, v| c.show_ability_names = v) }
                 Check { label: "Sort by Remaining Time", checked: cfg.sort_by_remaining, on_change: set(|c, v| c.sort_by_remaining = v) }
-            }
-            ResetRow {
-                on_reset: move |_| draft.edit(|s| {
-                    *group.config_mut(s) = CooldownTrackerConfig::default();
-                }),
-                actions,
-            }
+            },
+            look: rsx! {
+                DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
+                // Bars only: icons have no gradient or outline
+                if cfg.layout_bar {
+                    Check { label: "Gradient Bars", checked: cfg.bar_gradient, on_change: set(|c, v| c.bar_gradient = v) }
+                    BorderRows {
+                        show: cfg.show_border,
+                        color: cfg.border_color,
+                        on_show: set(|c, v| c.show_border = v),
+                        on_color: move |v| draft.edit(|s| group.config_mut(s).border_color = v),
+                    }
+                }
+            },
         }
     }
 }
