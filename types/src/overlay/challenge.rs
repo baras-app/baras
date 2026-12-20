@@ -43,18 +43,16 @@ pub enum ChallengeColumns {
 /// `metric_*` options.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChallengeOverlayConfig {
-    /// Maximum challenges to display
-    #[serde(default = "default_max_challenges")]
-    pub max_display: u8,
     /// Layout direction for challenge cards
     #[serde(default)]
     pub layout: ChallengeLayout,
-    /// How many challenge cards the window is sized for. 0 = auto (cards
-    /// fill the window). When set, each card takes 1/N of the window width
-    /// (horizontal layout) or height (vertical) and only compresses when
-    /// more than N challenges are visible.
-    #[serde(default)]
-    pub visible_challenges: u8,
+    /// Full cards move mode shows (1 - 8), so the window can be sized for
+    /// that many; cards keep their scale either way
+    #[serde(default = "default_cards")]
+    pub cards: u8,
+    /// Pre-`cards` Sized to Fit, 0 = auto; read once by `migrate_challenge_scale`
+    #[serde(default, skip_serializing, rename = "visible_challenges")]
+    pub legacy_visible_challenges: Option<u8>,
     /// Anchor cards to the far edge of the stacking axis: right edge in
     /// horizontal layout, bottom edge in vertical.
     #[serde(default)]
@@ -81,16 +79,16 @@ pub struct LegacyChallengeStyle {
     pub bar_spacing_ratio: Option<f32>,
 }
 
-fn default_max_challenges() -> u8 {
-    4
+fn default_cards() -> u8 {
+    2
 }
 
 impl Default for ChallengeOverlayConfig {
     fn default() -> Self {
         Self {
-            max_display: 4,
             layout: ChallengeLayout::Vertical,
-            visible_challenges: 0,
+            cards: default_cards(),
+            legacy_visible_challenges: None,
             stack_from_end: false,
             legacy: LegacyChallengeStyle::default(),
         }

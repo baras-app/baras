@@ -20,74 +20,21 @@ use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, lighten_color, stacked_height};
-use baras_types::{ClassColorConfig, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricOptions, formatting};
+use baras_types::{
+    CARD_MAX_PLAYERS, CARD_SPACING, CHALLENGE_NATURAL_WIDTH, CardSizes, ClassColorConfig, MAX_BAR_GAP, MAX_BAR_RADIUS,
+    MetricOptions, formatting,
+};
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// Layout Constants
-// ═══════════════════════════════════════════════════════════════════════════════
+/// Smallest squeeze, so cards stay readable when more are running than fit
+const MIN_SHRINK: f32 = 0.5;
 
-/// Card area width at 100% scale that fonts are sized for; narrower cards shrink them
-const NATURAL_WIDTH: f32 = 320.0;
-const CARD_SPACING: f32 = 8.0;
-const BASE_BAR_HEIGHT: f32 = 18.0;
-const BASE_FONT_SIZE: f32 = 13.0;
-const BASE_HEADER_FONT_SIZE: f32 = 12.0;
-const BASE_DURATION_FONT_SIZE: f32 = 10.0; // Smaller than header
-
-const MAX_PLAYERS: usize = 8;
-/// Most cards the window can be divided for
-const MAX_SLOTS: usize = 8;
-
-/// Sizes inside a card
-#[derive(Debug, Clone, Copy)]
-struct CardSizes {
-    scale: f32,
-    title_font_size: f32,
-    duration_font_size: f32,
-    font_size: f32,
-    bar_height: f32,
-    /// Gap after every bar, also used around the title's line and the footer
-    spacing: f32,
-    radius: f32,
-    show_footer: bool,
+/// A card's height at these sizes
+fn card_height(sizes: &CardSizes, challenge: &ChallengeEntry) -> f32 {
+    sizes.card_height(challenge.by_player.len())
 }
 
-impl CardSizes {
-    /// Bars and footer are slightly smaller than the configured font
-    fn bar_font_size(&self) -> f32 {
-        self.font_size - 2.0
-    }
-
-    fn title_height(&self) -> f32 {
-        Header::height(self.title_font_size, self.spacing, self.scale)
-    }
-
-    fn card_height(&self, challenge: &ChallengeEntry) -> f32 {
-        let players = challenge.by_player.len().min(MAX_PLAYERS);
-        let footer = if self.show_footer {
-            self.bar_font_size() + self.spacing
-        } else {
-            0.0
-        };
-        self.title_height() + players as f32 * (self.bar_height + self.spacing) + footer
-    }
-
-    fn tallest_card(&self, challenges: &[&ChallengeEntry]) -> f32 {
-        challenges.iter().map(|c| self.card_height(c)).fold(0.0, f32::max)
-    }
-
-    /// Bars grow with the window height; fonts are also limited by the card width
-    fn grown(self, bars: f32, fonts: f32) -> Self {
-        Self {
-            title_font_size: self.title_font_size * fonts,
-            duration_font_size: self.duration_font_size * fonts,
-            font_size: self.font_size * fonts,
-            bar_height: self.bar_height * bars,
-            spacing: self.spacing * bars,
-            radius: self.radius * bars,
-            ..self
-        }
-    }
+fn tallest_card(sizes: &CardSizes, challenges: &[&ChallengeEntry]) -> f32 {
+    challenges.iter().map(|c| card_height(sizes, c)).fold(0.0, f32::max)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -130,86 +77,65 @@ impl ChallengeOverlay {
         self.config = config;
     }
 
-    /// Card slots reserved by the config, 0 = auto
-    fn reserved_slots(&self) -> usize {
-        (self.config.visible_challenges as usize).min(MAX_SLOTS)
-    }
-
-    /// Number of card slots the window is divided into: the reserved count
-    /// when configured, growing only when more challenges than that are
-    /// visible (which compresses cards, like the boss HP overlay).
-    fn slot_count(&self, num_visible: usize) -> usize {
-        self.reserved_slots().max(num_visible).max(1)
-    }
-
-    /// Sizes at the user's scale, before they follow the window
+    /// Sizes at the user's scale
     fn base_sizes(&self) -> CardSizes {
-        let scale = self.frame.scale_factor();
-        let font_scale = self.frame.font_scale() * scale;
-        CardSizes {
-            scale,
-            title_font_size: BASE_HEADER_FONT_SIZE * font_scale,
-            duration_font_size: BASE_DURATION_FONT_SIZE * font_scale,
-            font_size: BASE_FONT_SIZE * font_scale,
-            bar_height: BASE_BAR_HEIGHT * scale,
+        CardSizes::new(
+            self.frame.scale_factor(),
+            self.frame.font_scale(),
             // Flat pixels, not scaled. 0 = connected
-            spacing: self.appearance.bar_gap.unwrap_or(2.0).clamp(0.0, MAX_BAR_GAP),
-            radius: self.appearance.bar_radius.unwrap_or(2.0).clamp(0.0, MAX_BAR_RADIUS) * scale,
-            show_footer: self.appearance.show_footer,
-        }
+            self.appearance.bar_gap.unwrap_or(2.0).clamp(0.0, MAX_BAR_GAP),
+            self.appearance.bar_radius.unwrap_or(2.0).clamp(0.0, MAX_BAR_RADIUS),
+            self.appearance.show_footer,
+        )
     }
 
-    /// Width of every card: the whole window, or one slot of it side by side,
-    /// so a lone card keeps its share instead of stretching
-    fn card_width(&self, slots: usize) -> f32 {
+    /// Width of every card: the whole window stacked; side by side the
+    /// card's own width, narrowed only when they would overflow the window
+    fn card_width(&self, count: usize) -> f32 {
         let area = self.frame.content_width();
         match self.config.layout {
             ChallengeLayout::Vertical => area,
-            ChallengeLayout::Horizontal => (area - CARD_SPACING * (slots - 1) as f32) / slots as f32,
+            ChallengeLayout::Horizontal => {
+                let count = count.max(1) as f32;
+                let share = (area - CARD_SPACING * (count - 1.0)) / count;
+                self.frame.scaled(CHALLENGE_NATURAL_WIDTH).min(share)
+            }
         }
     }
 
-    /// Sizes that make the tallest card fill its slot of the window
-    fn sizes(&self, challenges: &[&ChallengeEntry], slots: usize, card_width: f32) -> CardSizes {
+    /// Sizes at the user's scale, shrunk when the cards overflow the window
+    fn sizes(&self, challenges: &[&ChallengeEntry], card_width: f32) -> CardSizes {
         let sizes = self.base_sizes();
         if challenges.is_empty() {
             return sizes;
         }
         let padding = self.frame.edge_margin();
-        let rows = match self.config.layout {
-            ChallengeLayout::Vertical => slots,
-            ChallengeLayout::Horizontal => 1,
+        let cards = match self.config.layout {
+            ChallengeLayout::Vertical => {
+                let heights: f32 = challenges.iter().map(|c| card_height(&sizes, c)).sum();
+                heights + (challenges.len() - 1) as f32 * CARD_SPACING
+            }
+            ChallengeLayout::Horizontal => tallest_card(&sizes, challenges),
         };
-        let natural_height = stacked_height(rows, sizes.tallest_card(challenges), CARD_SPACING) + padding * 2.0;
+        let shrink = ((self.frame.height() as f32 - padding * 2.0) / cards).clamp(MIN_SHRINK, 1.0);
 
-        // With reserved slots, allow more up-scaling than auto mode so a
-        // card genuinely fills its 1/N share of the window instead of
-        // stopping short and leaving whitespace.
-        let max_growth = if self.reserved_slots() > 0 { 2.5 } else { 1.8 };
-        let growth = (self.frame.height() as f32 / natural_height).clamp(0.8, max_growth);
-
-        // Horizontal slots are narrow, and height-driven scaling alone makes
-        // the bar text (name / value / percent) collide and truncate. The 1.5
-        // slack keeps full-width vertical cards at their familiar sizing.
-        let natural_width = (self.frame.scaled(NATURAL_WIDTH) - padding * 2.0).max(1.0);
-        let font_growth = growth.min((card_width / natural_width * 1.5).max(0.5));
-        sizes.grown(growth, font_growth)
+        // Narrow side-by-side cards make the bar text (name / value / percent)
+        // collide and truncate. The 1.5 slack keeps full-width cards at their sizing.
+        let natural_width = (self.frame.scaled(CHALLENGE_NATURAL_WIDTH) - padding * 2.0).max(1.0);
+        let font_shrink = shrink.min((card_width / natural_width * 1.5).max(0.5));
+        sizes.shrunk(shrink, font_shrink)
     }
 
     pub fn render_overlay(&mut self) {
-        let max_display = self.config.max_display as usize;
-        // Move mode shows one sample per reserved slot, so the user sees the
-        // true card size and where the slots sit
-        let samples = self.frame.is_in_move_mode().then(|| {
-            sample_challenges(match self.reserved_slots() {
-                0 => max_display.clamp(1, 2),
-                reserved => reserved,
-            })
-        });
+        // Move mode shows the full cards the window is meant to hold
+        let samples = self
+            .frame
+            .is_in_move_mode()
+            .then(|| sample_challenges(self.config.cards.clamp(1, 8) as usize));
         let live = std::mem::take(&mut self.data.entries);
         let challenges: Vec<&ChallengeEntry> = match &samples {
             Some(samples) => samples.iter().collect(),
-            None => live.iter().filter(|c| c.enabled).take(max_display).collect(),
+            None => live.iter().filter(|c| c.enabled).collect(),
         };
         self.render_cards(&challenges);
         self.data.entries = live;
@@ -217,17 +143,16 @@ impl ChallengeOverlay {
 
     fn render_cards(&mut self, challenges: &[&ChallengeEntry]) {
         let count = challenges.len();
-        let slots = self.slot_count(count);
-        let card_width = self.card_width(slots);
-        let sizes = self.sizes(challenges, slots, card_width);
+        let card_width = self.card_width(count);
+        let sizes = self.sizes(challenges, card_width);
 
         let padding = self.frame.edge_margin();
         let cards_height = match self.config.layout {
             ChallengeLayout::Vertical => {
-                let cards: f32 = challenges.iter().map(|c| sizes.card_height(c)).sum();
+                let cards: f32 = challenges.iter().map(|c| card_height(&sizes, c)).sum();
                 cards + count.saturating_sub(1) as f32 * CARD_SPACING
             }
-            ChallengeLayout::Horizontal => sizes.tallest_card(challenges),
+            ChallengeLayout::Horizontal => tallest_card(&sizes, challenges),
         };
         let content_height = match cards_height {
             0.0 => 0.0,
@@ -255,7 +180,7 @@ impl ChallengeOverlay {
         for challenge in challenges {
             self.draw_card(challenge, x_cursor, y_cursor, card_width, &sizes);
             match self.config.layout {
-                ChallengeLayout::Vertical => y_cursor += sizes.card_height(challenge) + CARD_SPACING,
+                ChallengeLayout::Vertical => y_cursor += card_height(&sizes, challenge) + CARD_SPACING,
                 ChallengeLayout::Horizontal => x_cursor += card_width + CARD_SPACING,
             }
         }
@@ -333,7 +258,7 @@ impl ChallengeOverlay {
 fn shown_players(by_player: &[PlayerContribution]) -> Vec<(usize, &PlayerContribution)> {
     // Sorted by value, so position is rank
     let mut ranked = (1..).zip(by_player);
-    let mut players: Vec<_> = ranked.by_ref().take(MAX_PLAYERS).collect();
+    let mut players: Vec<_> = ranked.by_ref().take(CARD_MAX_PLAYERS).collect();
     if let Some(own) = ranked.find(|(_, p)| p.is_local)
         && let Some(last) = players.last_mut()
     {
