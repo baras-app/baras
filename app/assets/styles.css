@@ -2250,26 +2250,6 @@ details[open] .collapsible-summary::before {
   color: var(--text-heading);
 }
 
-/* Between a card's own options and the ones it shares with Global */
-.settings-panel .settings-group > .override-group {
-  margin-top: var(--space-md);
-  padding-top: var(--space-sm);
-  border-top: 1px solid rgba(var(--fg-rgb), 0.08);
-}
-
-.settings-panel .settings-group > h4 + .override-group {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
-}
-
-.settings-panel .override-group > .settings-check-note {
-  margin-left: var(--space-sm);
-  font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
 /* Inline text link inside a hint */
 .link-btn {
   display: inline;

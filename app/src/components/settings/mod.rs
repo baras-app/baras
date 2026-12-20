@@ -22,11 +22,13 @@ mod metrics_global;
 mod notes;
 mod operation_timer;
 mod overrides;
+mod page;
 mod personal;
 mod profile_auto_switch;
 mod profiles;
 mod pvp_scorecard;
 mod raid;
+mod reset;
 mod timers;
 mod widgets;
 
@@ -61,7 +63,7 @@ use profiles::ProfilesSection;
 use pvp_scorecard::PvpScorecardTab;
 use raid::RaidTab;
 use timers::{TimerGroup, TimersTab};
-use widgets::TabButton;
+use widgets::{ResetRow, TabButton};
 
 /// Top-level drawer tabs
 #[derive(Clone, Copy, PartialEq)]
@@ -172,11 +174,11 @@ pub fn SettingsPanel(
     // Challenges draw metric bars, so they follow the shared metric options too
     let is_metric_tab = tab == "challenges" || MetricType::all().iter().any(|t| t.config_key() == tab);
     // These tabs place every option, shared ones included, under what it changes
-    let by_purpose = MetricType::all().iter().any(|t| t.config_key() == tab);
+    let by_purpose = page::is_by_purpose(&tab);
     let showing_overlays = section() == SettingsSection::Overlays;
     let overlay_groups = overlay_groups();
     // Captured by the footer's reset button
-    let reset_key = tab.clone();
+    let (reset_key, style_key) = (tab.clone(), tab.clone());
     let reset_label = overlay_label(&tab);
 
     // Save settings to backend
@@ -283,6 +285,18 @@ pub fn SettingsPanel(
         }
     };
 
+    // By-purpose tabs: one reset for the whole page, pinned above the cards
+    let pinned_reset = (showing_overlays && by_purpose).then(|| {
+        rsx! {
+            ResetRow {
+                on_reset: move |_| draft.edit(|s| reset::reset_style(s, &style_key)),
+                actions: reset_position.clone(),
+                pinned: true,
+            }
+        }
+    });
+
+    let open_global = move |_| section.set(SettingsSection::Global);
     let tab_content = match section() {
         SettingsSection::Profiles => rsx! {
             ProfilesSection {
@@ -309,9 +323,15 @@ pub fn SettingsPanel(
             "boss_health" => rsx! { BossHealthTab { draft, actions: reset_position } },
             "timers_a" => rsx! { TimersTab { draft, group: TimerGroup::A, actions: reset_position } },
             "timers_b" => rsx! { TimersTab { draft, group: TimerGroup::B, actions: reset_position } },
-            "effects_a" => rsx! { EffectsTab { draft, group: EffectsGroup::A, actions: reset_position } },
-            "effects_b" => rsx! { EffectsTab { draft, group: EffectsGroup::B, actions: reset_position } },
-            "effects_c" => rsx! { EffectsTab { draft, group: EffectsGroup::C, actions: reset_position } },
+            "effects_a" => {
+                rsx! { EffectsTab { draft, group: EffectsGroup::A, tab: selected_tab, on_open_global: open_global } }
+            }
+            "effects_b" => {
+                rsx! { EffectsTab { draft, group: EffectsGroup::B, tab: selected_tab, on_open_global: open_global } }
+            }
+            "effects_c" => {
+                rsx! { EffectsTab { draft, group: EffectsGroup::C, tab: selected_tab, on_open_global: open_global } }
+            }
             "cooldowns" => rsx! { CooldownsTab { draft, group: CooldownGroup::A, actions: reset_position } },
             "cooldowns_b" => rsx! { CooldownsTab { draft, group: CooldownGroup::B, actions: reset_position } },
             "dot_tracker" => rsx! { DotTrackerTab { draft, actions: reset_position } },
@@ -326,7 +346,7 @@ pub fn SettingsPanel(
             "pvp_scorecard" => rsx! { PvpScorecardTab { draft, actions: reset_position } },
             "raid" => rsx! { RaidTab { draft, actions: reset_position } },
             "personal" => rsx! { PersonalTab { draft, actions: reset_position } },
-            _ => rsx! { MetricTab { draft, tab_key: tab.clone(), tab: selected_tab, actions: reset_position } },
+            _ => rsx! { MetricTab { draft, tab_key: tab.clone(), tab: selected_tab, on_open_global: open_global } },
         },
     };
 
@@ -395,6 +415,7 @@ pub fn SettingsPanel(
                         CommonOverrideRows { draft, tab_key: selected_tab }
                     }
                 }
+                {pinned_reset}
                 {tab_content}
                 if showing_overlays && !by_purpose {
                     OverridesSection {

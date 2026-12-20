@@ -45,15 +45,11 @@ pub(super) enum Group {
     Content,
     /// Font size or scale, font colors
     Text,
-    // Tabs laid out by purpose use these four instead
-    /// Scale, text size, how many rows
-    Size,
-    /// Background, border, corners
-    Window,
-    /// Color, gradient, shape of the bars
-    Bars,
-    /// What each row shows and how rows stack
-    Rows,
+    // Tabs laid out by purpose (`page.rs`) use these two under an untitled size and layout group
+    /// Which parts are shown
+    Show,
+    /// Colors, background, borders
+    Look,
 }
 
 impl Group {
@@ -63,10 +59,8 @@ impl Group {
             Self::Layout => "Layout",
             Self::Content => "Content",
             Self::Text => "Text",
-            Self::Size => "Size",
-            Self::Window => "Window",
-            Self::Bars => "Bars",
-            Self::Rows => "Rows",
+            Self::Show => "Show",
+            Self::Look => "Look",
         }
     }
 }
@@ -272,23 +266,10 @@ pub(super) fn Override(custom: bool, on_reset: EventHandler<()>, children: Eleme
                     i { class: "fa-solid fa-rotate-left" }
                 }
             } else {
-                span { class: "override-reset override-global", title: "Follows the Global tab",
+                span { class: "override-reset override-global", title: "Same as your other overlays. Change it here to make only this one different.",
                     i { class: "fa-solid fa-globe" }
                 }
             }
-        }
-    }
-}
-
-/// Divides a card on a by-purpose tab: the overlay's own options above, the
-/// ones it shares with the Global tab below
-#[component]
-pub(super) fn SharedStyle() -> Element {
-    rsx! {
-        h5 { class: "override-group",
-            i { class: "fa-solid fa-globe" }
-            " Shared Style"
-            span { class: "settings-check-note", "follows Global until changed" }
         }
     }
 }
@@ -315,12 +296,21 @@ pub(super) fn BorderRows(
     /// Both rows off, e.g. outside bar layout
     #[props(default = false)]
     disabled: bool,
+    /// On a by-purpose tab: the color lines up with the `Override` rows
+    #[props(default)]
+    own: bool,
     on_show: EventHandler<bool>,
     on_color: EventHandler<Color>,
 ) -> Element {
     rsx! {
         Check { label: "Show Border", checked: show, note, disabled, on_change: on_show }
-        ColorRow { label: "Border Color", value: color, disabled: disabled || !show, on_change: on_color }
+        if own {
+            OwnRow {
+                ColorRow { label: "Border Color", value: color, disabled: disabled || !show, on_change: on_color }
+            }
+        } else {
+            ColorRow { label: "Border Color", value: color, disabled: disabled || !show, on_change: on_color }
+        }
     }
 }
 
