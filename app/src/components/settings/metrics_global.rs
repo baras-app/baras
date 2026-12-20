@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 
 use crate::components::Slider;
 use crate::types::{ClassColorConfig, ClassIconMode, Color, OverlayAppearanceConfig};
-use baras_types::{MAX_BAR_GAP, MAX_BAR_RADIUS, METRIC_STYLE_KEY};
+use baras_types::{MAX_BAR_GAP, METRIC_STYLE_KEY};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
 use super::frame_style::{FontOverrideRow, FrameOverrideRow, FrameRow, TextColorRow, WINDOW_ROWS};
@@ -63,6 +63,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
                 TextColorRow { draft, overlay: METRIC_STYLE_KEY }
                 FrameOverrideRow { draft, tab_key: layer, row: FrameRow::Gradient }
                 FrameOverrideRow { draft, tab_key: layer, row: FrameRow::Shine }
+                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarRadius }
                 FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarTrack }
                 FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarOutline }
                 FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarOutlineColor }
@@ -76,14 +77,6 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
             }
             Section { group: Group::Background,
                 DynamicBackground { checked: s.metric_dynamic_background, on_change: move |v| draft.edit(|s| s.metric_dynamic_background = v) }
-                Slider {
-                    label: "Bar Corner Radius",
-                    value: s.metric_bar_radius as f64,
-                    min: 0.0,
-                    max: MAX_BAR_RADIUS as f64,
-                    suffix: "px",
-                    on_change: move |v: f64| draft.edit(|s| s.metric_bar_radius = v as f32),
-                }
                 details { class: "collapsible",
                     summary { class: "collapsible-summary", "Class Colors" }
                     p { class: "hint", "The same for every overlay; no per-overlay override." }
@@ -117,7 +110,6 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
 #[derive(Clone, Copy, PartialEq)]
 pub enum MetricRow {
     DynamicBackground,
-    Radius,
     Spacing,
     StackFromBottom,
     ShowEmptyBars,
@@ -158,16 +150,6 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
                     on_change: move |v| edit_appearance(draft, &tab_key(), |a| a.overrides.dynamic_background = Some(v)),
                 }
             },
-        ),
-        MetricRow::Radius => (
-            a.bar_radius.is_some(),
-            |a| a.bar_radius = None,
-            px(
-                "Bar Corner Radius",
-                a.bar_radius.unwrap_or(s.metric_bar_radius),
-                MAX_BAR_RADIUS,
-                |a, v| a.bar_radius = v,
-            ),
         ),
         MetricRow::Spacing => (
             a.bar_gap.is_some(),
@@ -210,6 +192,6 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
     };
 
     rsx! {
-        Override { custom, on_reset: move |_| edit_appearance(draft, &tab_key(), reset), {control} }
+        Override { custom, metric: true, on_reset: move |_| edit_appearance(draft, &tab_key(), reset), {control} }
     }
 }

@@ -1,14 +1,16 @@
 //! One-click looks: the global window style (text color included) and metric
 //! bar shape together. Per-overlay overrides are left untouched; only Default,
 //! StarParse and Details set metric bar colors and icons, and StarParse and
-//! Details the row text (which Default puts back).
+//! Details the row text (which Default puts back). Details also turns on Show
+//! Rank, which Default and StarParse turn off. A preset also clears the metric
+//! layer's bar values and sets every Bar Border (on only for Default).
 
 use super::kind::MetricType;
-use super::settings::OverlaySettings;
+use super::settings::{METRIC_STYLE_KEY, OverlaySettings};
 use crate::Color;
+use crate::appearance::default_bar_gap;
 use crate::appearance::overlay_colors::{self, WHITE};
 use crate::appearance::{ClassIconMode, OverlayAppearanceConfig};
-use crate::appearance::{default_bar_gap, default_bar_radius};
 use crate::frame_style::{BarTrack, FrameStyle};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,7 +46,6 @@ struct Look {
     window_radius: f32,
     element_radius: f32,
     bar_outline: f32,
-    metric_radius: f32,
     metric_gap: f32,
     bar_gradient: f32,
     track_tint: bool,
@@ -90,7 +91,6 @@ impl StylePreset {
                 window_radius: d.corner_radius,
                 element_radius: d.element_radius,
                 bar_outline: d.bar_outline,
-                metric_radius: default_bar_radius(),
                 metric_gap: default_bar_gap(),
                 bar_gradient: d.bar_gradient,
                 track_tint: false,
@@ -111,7 +111,6 @@ impl StylePreset {
                 window_radius: 4.0,
                 element_radius: 3.0,
                 bar_outline: 1.0,
-                metric_radius: 3.0,
                 metric_gap: 2.0,
                 bar_gradient: 0.2,
                 track_tint: false,
@@ -132,7 +131,6 @@ impl StylePreset {
                 window_radius: 0.0,
                 element_radius: 0.0,
                 bar_outline: 0.0,
-                metric_radius: 0.0,
                 metric_gap: 1.0,
                 bar_gradient: 0.0,
                 track_tint: true,
@@ -143,8 +141,8 @@ impl StylePreset {
             Self::Details => Look {
                 text: WHITE,
                 bar: None,
-                background: [10, 10, 12, 255],
-                opacity: 190,
+                background: [26, 26, 28, 255],
+                opacity: 215,
                 content_opacity: 255,
                 border: [0, 0, 0, 255],
                 border_width: 0.0,
@@ -153,11 +151,10 @@ impl StylePreset {
                 window_radius: 0.0,
                 element_radius: 0.0,
                 bar_outline: 0.0,
-                metric_radius: 0.0,
                 metric_gap: 1.0,
-                bar_gradient: 0.35,
+                bar_gradient: 0.12,
                 track_tint: false,
-                shine: 0.0,
+                shine: 0.3,
                 title_centered: false,
                 title_band: true,
             },
@@ -174,7 +171,6 @@ impl StylePreset {
                 window_radius: 10.0,
                 element_radius: 6.0,
                 bar_outline: 1.0,
-                metric_radius: 6.0,
                 metric_gap: 3.0,
                 bar_gradient: 0.2,
                 track_tint: false,
@@ -195,7 +191,6 @@ impl StylePreset {
                 window_radius: 0.0,
                 element_radius: 0.0,
                 bar_outline: 0.0,
-                metric_radius: 0.0,
                 metric_gap: 2.0,
                 bar_gradient: 0.0,
                 track_tint: false,
@@ -231,7 +226,29 @@ impl StylePreset {
             // Presets restyle; text size stays the user's
             font_scale: s.frame_style.font_scale,
         };
-        s.metric_bar_radius = l.metric_radius;
+        // The metric layer's bar values would hide the preset's on the meters
+        if let Some(layer) = s.frame_overrides.get_mut(METRIC_STYLE_KEY) {
+            layer.element_radius = None;
+            layer.bar_track = None;
+            layer.bar_gradient = None;
+            layer.bar_shine = None;
+            layer.bar_outline = None;
+            layer.bar_outline_color = None;
+        }
+        // Bar Border outlines icon and bar together, on top of the preset's Bar
+        // Outline; only Default keeps it, as a new install has it
+        let row_border = self == Self::Default;
+        s.boss_health.show_border = row_border;
+        for t in [&mut s.timers_a_overlay, &mut s.timers_b_overlay] {
+            t.show_border = row_border;
+        }
+        for e in [&mut s.effects_a, &mut s.effects_b, &mut s.effects_c] {
+            e.show_border = row_border;
+        }
+        for c in [&mut s.cooldown_tracker, &mut s.cooldown_tracker_b] {
+            c.show_border = row_border;
+        }
+        s.dot_tracker.show_border = row_border;
         s.metric_bar_gap = l.metric_gap;
         match self {
             Self::Default => {
@@ -240,6 +257,7 @@ impl StylePreset {
                     let a = metric_appearance(s, key);
                     a.use_class_color = true;
                     a.bar_color = overlay_colors::for_key(key);
+                    a.show_rank = false;
                     // Undo a preset's row text; a template the user wrote is left alone
                     if [STARPARSE_TEMPLATE, DETAILS_TEMPLATE].contains(&a.template.as_str()) {
                         a.template = OverlayAppearanceConfig::default_for_type(key).template;
@@ -252,6 +270,7 @@ impl StylePreset {
                     let a = metric_appearance(s, key);
                     a.use_class_color = false;
                     a.bar_color = starparse_color(key);
+                    a.show_rank = false;
                     a.template = STARPARSE_TEMPLATE.to_string();
                 }
             }
@@ -262,6 +281,7 @@ impl StylePreset {
                     a.use_class_color = true;
                     a.bar_color = overlay_colors::for_key(key);
                     a.template = DETAILS_TEMPLATE.to_string();
+                    a.show_rank = true;
                 }
             }
             _ => {}
@@ -272,8 +292,8 @@ impl StylePreset {
 /// StarParse's row text: the total, then the rate
 const STARPARSE_TEMPLATE: &str = "{total} | {rate}";
 
-/// Details!' row text: the total, then the rate and share in brackets
-const DETAILS_TEMPLATE: &str = "{total} ({rate}, {pct})";
+/// Details!' row text cut to the rate and share, which fit a narrow meter
+const DETAILS_TEMPLATE: &str = "{rate} ({pct})";
 
 /// StarParse's meter colors: red damage, green healing, purple damage taken
 fn starparse_color(key: &str) -> Color {

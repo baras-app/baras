@@ -46,8 +46,8 @@ pub struct FrameStyle {
     pub border_width: f32,
     /// Corner radius at the overlay's base size (scales with the window)
     pub corner_radius: f32,
-    /// Corner radius of the bars inside element overlays (boss HP, timers,
-    /// effects/cooldowns/DoTs bar mode) at base size
+    /// Corner radius of the bars inside every overlay (meters, boss HP,
+    /// timers, effects/cooldowns/DoTs bar mode) at base size
     pub element_radius: f32,
     /// Vertical background shading (0.0 = flat): lighter top, darker bottom
     pub background_gradient: f32,

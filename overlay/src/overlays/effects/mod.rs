@@ -7,7 +7,7 @@
 mod data;
 mod samples;
 
-use baras_types::{EffectsConfig, EffectsLayout};
+use baras_types::{EFFECTS_ICON_SIZE, EffectsConfig, EffectsLayout};
 
 pub use data::{EffectEntry, EffectsData};
 use samples::sample_effects;
@@ -101,13 +101,13 @@ impl EffectsOverlay {
     fn font_size(&self) -> f32 {
         let base = match self.config.layout {
             EffectsLayout::Bar => BASE_BAR_FONT_SIZE,
-            EffectsLayout::Horizontal | EffectsLayout::Vertical => self.config.icon_size as f32 * ICON_FONT_RATIO,
+            EffectsLayout::Horizontal | EffectsLayout::Vertical => EFFECTS_ICON_SIZE * ICON_FONT_RATIO,
         };
         self.frame.font_size(base)
     }
 
     fn icon_size(&self) -> f32 {
-        self.frame.scaled(self.config.icon_size as f32)
+        self.frame.scaled(EFFECTS_ICON_SIZE)
     }
 
     /// Height of one entry; every entry of the horizontal layout shares one row

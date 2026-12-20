@@ -19,16 +19,6 @@ pub fn AbilityCastTab(draft: SettingsDraft, tab: Signal<String>, on_open_global:
             tab_key: tab,
             on_open_global,
             top: rsx! {
-                OwnRow {
-                    Slider {
-                        label: "Icon Size",
-                        value: cfg.icon_size as f64,
-                        min: 16.0,
-                        max: 128.0,
-                        suffix: "px",
-                        on_change: move |v: f64| draft.edit(|s| s.ability_cast.icon_size = (v as u8).clamp(16, 128)),
-                    }
-                }
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: move |v| draft.edit(|s| s.ability_cast.stack_from_bottom = v) }
             },
             show: rsx! {

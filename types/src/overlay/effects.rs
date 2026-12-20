@@ -12,9 +12,9 @@ use serde::{Deserialize, Serialize};
 /// Configuration for the Effects A, B and C overlays
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EffectsConfig {
-    /// Icon size in pixels
-    #[serde(default = "default_icon_size")]
-    pub icon_size: u8,
+    /// Pre-Scale icon size in pixels; read once by `migrate_icon_size`
+    #[serde(default, skip_serializing, rename = "icon_size")]
+    pub legacy_icon_size: Option<u8>,
     #[serde(default)]
     pub layout: EffectsLayout,
     /// Pre-`layout` checkboxes; read once by `migrate_layout`
@@ -79,14 +79,15 @@ impl EffectsConfig {
     }
 }
 
-fn default_icon_size() -> u8 {
-    32
-}
+/// Icon size of Effects A/B/C and the cooldown trackers at 100% scale
+pub const EFFECTS_ICON_SIZE: f32 = 32.0;
+/// Icon size of the DOT tracker at 100% scale
+pub const DOT_ICON_SIZE: f32 = 20.0;
 
 impl Default for EffectsConfig {
     fn default() -> Self {
         Self {
-            icon_size: 32,
+            legacy_icon_size: None,
             layout: EffectsLayout::Horizontal,
             legacy_layout_vertical: None,
             legacy_layout_bar: None,
@@ -111,9 +112,9 @@ impl Default for EffectsConfig {
 /// Configuration for the cooldown tracker overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CooldownTrackerConfig {
-    /// Icon size in pixels
-    #[serde(default = "default_icon_size")]
-    pub icon_size: u8,
+    /// Pre-Scale icon size in pixels; read once by `migrate_icon_size`
+    #[serde(default, skip_serializing, rename = "icon_size")]
+    pub legacy_icon_size: Option<u8>,
     /// Show ability names
     #[serde(default = "default_true")]
     pub show_ability_names: bool,
@@ -149,7 +150,7 @@ pub struct CooldownTrackerConfig {
 impl Default for CooldownTrackerConfig {
     fn default() -> Self {
         Self {
-            icon_size: 32,
+            legacy_icon_size: None,
             show_ability_names: true,
             sort_by_remaining: true,
             show_header: false,
@@ -171,9 +172,9 @@ impl Default for CooldownTrackerConfig {
 /// Configuration for the multi-target DOT tracker overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DotTrackerConfig {
-    /// Icon size in pixels
-    #[serde(default = "default_small_icon")]
-    pub icon_size: u8,
+    /// Pre-Scale icon size in pixels; read once by `migrate_icon_size`
+    #[serde(default, skip_serializing, rename = "icon_size")]
+    pub legacy_icon_size: Option<u8>,
     /// Font color for target names
     /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
@@ -217,14 +218,10 @@ pub struct DotTrackerConfig {
     pub legacy_bar_gradient: Option<bool>,
 }
 
-fn default_small_icon() -> u8 {
-    20
-}
-
 impl Default for DotTrackerConfig {
     fn default() -> Self {
         Self {
-            icon_size: 20,
+            legacy_icon_size: None,
             legacy_font_color: None,
             show_effect_names: false,
             show_source_name: false,

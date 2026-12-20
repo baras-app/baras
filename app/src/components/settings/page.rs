@@ -21,8 +21,6 @@ struct Shared {
     metric: bool,
     /// Metric rows of a player list; Challenge cards stack their own way and list only contributors
     list_rows: bool,
-    /// Bars follow Element Corner Radius; metric bars have Bar Corner Radius alone
-    element_radius: bool,
     /// A plain Font Color row in the fold. Personal and PvP Scorecard pair theirs
     /// with a label color under Look; the rest have no text color of their own
     font_color: bool,
@@ -37,7 +35,6 @@ impl Shared {
             font_scale: kind.is_some_and(|kind| kind.has_font_scale()),
             metric: list_rows || kind == Some(Challenges),
             list_rows,
-            element_radius: !list_rows,
             font_color: matches!(
                 kind,
                 Some(
@@ -64,7 +61,7 @@ fn fold_changed(s: &OverlaySettings, key: &str, shared: Shared) -> usize {
     [
         shared.font_color && o.text_color.is_some(),
         o.content_opacity.is_some(),
-        shared.element_radius && o.element_radius.is_some(),
+        o.element_radius.is_some(),
         o.bar_outline.is_some(),
         o.bar_outline_color.is_some(),
         o.bar_shine.is_some(),
@@ -75,11 +72,9 @@ fn fold_changed(s: &OverlaySettings, key: &str, shared: Shared) -> usize {
         o.border_glow.is_some(),
         o.background_gradient.is_some(),
         o.font_family.is_some(),
-        shared.metric && a.bar_radius.is_some(),
         shared.metric && a.bar_gap.is_some(),
         shared.metric && o.bar_track.is_some(),
         shared.list_rows && a.overrides.show_empty_bars.is_some(),
-        shared.metric && a.overrides.class_icon_mode.is_some(),
     ]
     .into_iter()
     .filter(|changed| *changed)
@@ -117,8 +112,13 @@ pub(super) fn Page(
                     }
                 }
             }
-            if show.is_some() {
-                Section { group: Group::Show, {show} }
+            if show.is_some() || shared.metric {
+                Section { group: Group::Show,
+                    {show}
+                    if shared.metric {
+                        MetricOverrideRow { draft, tab_key, row: MetricRow::IconType }
+                    }
+                }
             }
             Section { group: Group::Look,
                 FrameOverrideRow { draft, tab_key, row: FrameRow::Opacity }
@@ -137,17 +137,13 @@ pub(super) fn Page(
                         TextColorRow { draft, overlay: key.clone() }
                     }
                     FrameOverrideRow { draft, tab_key, row: FrameRow::ContentOpacity }
+                    FrameOverrideRow { draft, tab_key, row: FrameRow::BarRadius }
                     if shared.metric {
-                        MetricOverrideRow { draft, tab_key, row: MetricRow::Radius }
                         MetricOverrideRow { draft, tab_key, row: MetricRow::Spacing }
                         FrameOverrideRow { draft, tab_key, row: FrameRow::BarTrack }
                         if shared.list_rows {
                             MetricOverrideRow { draft, tab_key, row: MetricRow::ShowEmptyBars }
                         }
-                        MetricOverrideRow { draft, tab_key, row: MetricRow::IconType }
-                    }
-                    if shared.element_radius {
-                        FrameOverrideRow { draft, tab_key, row: FrameRow::ElementRadius }
                     }
                     FrameOverrideRow { draft, tab_key, row: FrameRow::Shine }
                     FrameOverrideRow { draft, tab_key, row: FrameRow::BarOutline }

@@ -52,7 +52,7 @@ pub(super) enum Group {
 impl Group {
     fn title(self) -> &'static str {
         match self {
-            Self::Background => "Background & Bars",
+            Self::Background => "Background & Colors",
             Self::Layout => "Layout",
             Self::Content => "Content",
             Self::Show => "Show",
@@ -250,9 +250,19 @@ pub(super) fn FontScale(value: f32, #[props(default = false)] disabled: bool, on
 // ─────────────────────────────────────────────────────────────────────────
 
 /// One overridable option. Editing the control sets this overlay's own value;
-/// a globe marks a row that follows Global, a reset button one that was changed.
+/// a globe marks a row that follows Global (a chart one that follows Metric
+/// Overlays, when `metric`), a reset button one that was changed.
 #[component]
-pub(super) fn Override(custom: bool, on_reset: EventHandler<()>, children: Element) -> Element {
+pub(super) fn Override(
+    custom: bool,
+    #[props(default = false)] metric: bool,
+    on_reset: EventHandler<()>,
+    children: Element,
+) -> Element {
+    let (icon, follows) = match metric {
+        true => ("fa-solid fa-chart-simple", "Following Metric Overlays"),
+        false => ("fa-solid fa-globe", "Following Global Style"),
+    };
     rsx! {
         div { class: if custom { "override-row custom" } else { "override-row" },
             {children}
@@ -264,8 +274,8 @@ pub(super) fn Override(custom: bool, on_reset: EventHandler<()>, children: Eleme
                     i { class: "fa-solid fa-rotate-left" }
                 }
             } else {
-                span { class: "override-reset override-global", title: "Following Global Style",
-                    i { class: "fa-solid fa-globe" }
+                span { class: "override-reset override-global", title: follows,
+                    i { class: icon }
                 }
             }
         }
@@ -283,18 +293,20 @@ pub(super) fn OwnRow(children: Element) -> Element {
     }
 }
 
-/// Show Border and its color (the color is disabled while the border is off)
+/// Bar Border and its color (the color is disabled while the border is off)
 #[component]
 pub(super) fn BorderRows(
+    #[props(default = "Bar Border")] label: &'static str,
+    #[props(default = "Bar Border Color")] color_label: &'static str,
     show: bool,
     color: Color,
     on_show: EventHandler<bool>,
     on_color: EventHandler<Color>,
 ) -> Element {
     rsx! {
-        Check { label: "Show Border", checked: show, on_change: on_show }
+        Check { label, checked: show, on_change: on_show }
         OwnRow {
-            ColorRow { label: "Border Color", value: color, disabled: !show, on_change: on_color }
+            ColorRow { label: color_label, value: color, disabled: !show, on_change: on_color }
         }
     }
 }

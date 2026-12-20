@@ -7,7 +7,7 @@
 mod data;
 mod samples;
 
-use baras_types::DotTrackerConfig;
+use baras_types::{DOT_ICON_SIZE, DotTrackerConfig};
 
 pub use data::{DotEntry, DotTarget, DotTrackerData};
 use samples::sample_targets;
@@ -107,7 +107,7 @@ impl DotTrackerOverlay {
     }
 
     fn icon_size(&self) -> f32 {
-        self.frame.scaled(self.config.icon_size as f32)
+        self.frame.scaled(DOT_ICON_SIZE)
     }
 
     fn bar_height(&self) -> f32 {

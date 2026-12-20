@@ -8,7 +8,7 @@ mod values;
 
 use baras_core::context::OverlayAppearanceConfig;
 use baras_types::metric_template::{self, MetricTemplate, Segment};
-use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_BAR_RADIUS, MetricSizes};
+use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MetricSizes};
 use std::borrow::Cow;
 use tiny_skia::Color;
 
@@ -173,12 +173,13 @@ impl MetricOverlay {
             let sizes = self.sizes(self.frame.scale_factor());
             self.render_layout(&sample_metrics(self.capacity(&sizes, false)), true);
         } else {
-            self.render_layout(&live, false);
+            self.render_layout(&live, self.appearance.show_rank);
         }
         self.entries = live;
     }
 
-    /// `numbered`: every row shows its place (move-mode samples, so the row count reads at a glance)
+    /// `numbered`: every row shows its place within its faction (Show Rank, and move-mode
+    /// samples so the row count reads at a glance)
     fn render_layout(&mut self, entries: &[MetricEntry], numbered: bool) {
         let scale = self.frame.scale_factor();
         let sizes = self.sizes(scale);
@@ -240,7 +241,7 @@ impl MetricOverlay {
             x: padding,
             width,
             height: bar_height,
-            radius: self.appearance.bar_radius.unwrap_or(4.0).clamp(0.0, MAX_BAR_RADIUS) * scale,
+            radius: self.frame.bar_radius(),
             font_size,
             icon_mode: self.icon_mode,
             role_counts: [0; 4],
@@ -257,7 +258,7 @@ impl MetricOverlay {
             let player = PlayerBar {
                 name: &entry.name,
                 rank: if numbered {
-                    Some(i + 1)
+                    Some(divider_before.filter(|&d| i >= d).map_or(i, |d| i - d) + 1)
                 } else {
                     pinned_rank.filter(|_| entry.is_local)
                 },

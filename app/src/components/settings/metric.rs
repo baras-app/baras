@@ -68,6 +68,12 @@ pub fn MetricTab(
                     checked: a.always_show_self,
                     on_change: check(|a, v| a.always_show_self = v),
                 }
+                Check {
+                    label: "Show Rank",
+                    tooltip: "Number each row by its place, like \"1. Name\"",
+                    checked: a.show_rank,
+                    on_change: check(|a, v| a.show_rank = v),
+                }
             },
             show: rsx! {
                 OwnRow {

@@ -2,7 +2,9 @@
 //! one overlay's overrides of them.
 
 use baras_types::frame_style::{MAX_BAR_GRADIENT, MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
-use baras_types::{BarTrack, FrameStyleOverride, MAX_LIST_SCALE, MIN_LIST_SCALE, StylePreset};
+use baras_types::{
+    BarTrack, FrameStyleOverride, MAX_LIST_SCALE, METRIC_STYLE_KEY, MIN_LIST_SCALE, StylePreset, uses_metric_layer,
+};
 use dioxus::prelude::*;
 
 use crate::api;
@@ -38,7 +40,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     "Preset"
                     span {
                         class: "help-icon",
-                        title: "Sets the window style, font color and metric bar shape for every overlay. Default, StarParse and Details also set metric bar colors and icons, and StarParse and Details set the metric row text. Overlays with their own style keep it.",
+                        title: "Sets the window style, font color and metric bar shape for every overlay. Default, StarParse and Details also set metric bar colors and icons, StarParse and Details set the metric row text, and Details numbers the rows. It also resets the bar settings under Metric Overlays and turns each overlay's Bar Border off (Default turns it on). Overlays with their own style keep it.",
                         "?"
                     }
                 }
@@ -118,15 +120,6 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     on_change: move |v: f64| draft.edit(|s| s.frame_style.corner_radius = v as f32),
                 }
                 Slider {
-                    label: "Element Corner Radius",
-                    value: style.element_radius as f64,
-                    min: 0.0,
-                    max: MAX_CORNER_RADIUS as f64,
-                    suffix: "px",
-                    tooltip: "Corners of timer bars, boss health and bar-mode effects. Metric bars use Bar Corner Radius under Metric Overlays.",
-                    on_change: move |v: f64| draft.edit(|s| s.frame_style.element_radius = v as f32),
-                }
-                Slider {
                     label: "Border Width",
                     value: style.border_width as f64,
                     min: 0.0,
@@ -157,6 +150,15 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     on_change: move |v: f64| draft.edit(|s| s.frame_style.background_gradient = v as f32 / 100.0),
                 }
                 Slider {
+                    label: "Bar Corner Radius",
+                    value: style.element_radius as f64,
+                    min: 0.0,
+                    max: MAX_CORNER_RADIUS as f64,
+                    suffix: "px",
+                    tooltip: "Corners of every bar: meters, timers, boss health and bar-mode effects. Metric Overlays can set their own.",
+                    on_change: move |v: f64| draft.edit(|s| s.frame_style.element_radius = v as f32),
+                }
+                Slider {
                     label: "Bar Outline",
                     value: style.bar_outline as f64,
                     min: 0.0,
@@ -181,7 +183,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                 }
                 BarTrackRow { value: style.bar_track, on_change: move |v| draft.edit(|s| s.frame_style.bar_track = v) }
                 PercentSlider {
-                    label: "Gradient",
+                    label: "Bar Gradient",
                     value: style.bar_gradient,
                     min: 0.0,
                     max: (MAX_BAR_GRADIENT * 100.0) as f64,
@@ -237,6 +239,7 @@ pub fn TextColorRow(
     rsx! {
         Override {
             custom,
+            metric: uses_metric_layer(&overlay),
             on_reset: move |_| edit_override(draft, &reset_key, |o| o.text_color = None),
             ColorRow { label, value, on_change: move |v| edit_override(draft, &overlay, |o| o.text_color = Some(v)) }
         }
@@ -251,7 +254,7 @@ pub enum FrameRow {
     ContentOpacity,
     BackgroundColor,
     WindowRadius,
-    ElementRadius,
+    BarRadius,
     BorderWidth,
     BorderColor,
     BorderGlow,
@@ -308,6 +311,12 @@ pub fn FrameOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Fram
             ColorRow { label, value, on_change: move |v| edit_override(draft, &tab_key(), |o| set(o, Some(v))) }
         }
     };
+    // Under Bar Color on an overlay page; among the window rows in Metric Overlays
+    let gradient_label = if tab_key() == METRIC_STYLE_KEY {
+        "Bar Gradient"
+    } else {
+        "Gradient"
+    };
     // Whether the overlay has its own value, how to drop it, and the control
     let (custom, reset, control): (bool, fn(&mut FrameStyleOverride), Element) = match row {
         FrameRow::FontScale => (
@@ -344,15 +353,12 @@ pub fn FrameOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Fram
                 |o, v| o.corner_radius = v,
             ),
         ),
-        FrameRow::ElementRadius => (
+        FrameRow::BarRadius => (
             o.element_radius.is_some(),
             |o| o.element_radius = None,
-            px(
-                "Element Corner Radius",
-                style.element_radius,
-                MAX_CORNER_RADIUS,
-                |o, v| o.element_radius = v,
-            ),
+            px("Bar Corner Radius", style.element_radius, MAX_CORNER_RADIUS, |o, v| {
+                o.element_radius = v
+            }),
         ),
         FrameRow::BorderWidth => (
             o.border_width.is_some(),
@@ -392,7 +398,7 @@ pub fn FrameOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Fram
             |o| o.bar_gradient = None,
             rsx! {
                 PercentSlider {
-                    label: "Gradient",
+                    label: gradient_label,
                     value: style.bar_gradient,
                     min: 0.0,
                     max: (MAX_BAR_GRADIENT * 100.0) as f64,
@@ -440,7 +446,12 @@ pub fn FrameOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Fram
     };
 
     rsx! {
-        Override { custom, on_reset: move |_| edit_override(draft, &tab_key(), reset), {control} }
+        Override {
+            custom,
+            metric: uses_metric_layer(&tab_key()),
+            on_reset: move |_| edit_override(draft, &tab_key(), reset),
+            {control}
+        }
     }
 }
 
@@ -458,7 +469,7 @@ pub fn ScaleRow(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
                 min: (MIN_LIST_SCALE * 100.0) as f64,
                 max: (MAX_LIST_SCALE * 100.0) as f64,
                 suffix: "%",
-                tooltip: "Size of rows, icons and text. The window size only sets how much fits.",
+                tooltip: "Size of rows, icons and text. For thinner bars with the same text, lower Scale and raise Font Scale. The window size only sets how many rows fit.",
                 on_change: move |v: f64| draft.edit(|s| s.set_list_scale(&tab_key(), v as f32 / 100.0)),
             }
         }
@@ -481,6 +492,7 @@ pub fn FontOverrideRow(draft: SettingsDraft, tab_key: Signal<String>) -> Element
     rsx! {
         Override {
             custom,
+            metric: uses_metric_layer(&key),
             on_reset: move |_| edit_override(draft, &tab_key(), |o| o.font_family = None),
             Row { label: "Font",
                 select {

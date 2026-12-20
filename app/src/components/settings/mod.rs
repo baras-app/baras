@@ -191,7 +191,6 @@ pub fn SettingsPanel(
                 config.overlay_settings.metric_show_empty_bars = new_settings.metric_show_empty_bars;
                 config.overlay_settings.metric_stack_from_bottom = new_settings.metric_stack_from_bottom;
                 config.overlay_settings.metric_bar_gap = new_settings.metric_bar_gap;
-                config.overlay_settings.metric_bar_radius = new_settings.metric_bar_radius;
                 config.overlay_settings.metric_dynamic_background = new_settings.metric_dynamic_background;
                 config.overlay_settings.class_icon_mode = new_settings.class_icon_mode;
                 config.overlay_settings.class_colors = new_settings.class_colors.clone();

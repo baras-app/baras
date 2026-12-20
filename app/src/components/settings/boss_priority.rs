@@ -52,6 +52,8 @@ pub fn BossPriorityTab(draft: SettingsDraft, tab: Signal<String>, on_open_global
                     ColorRow { label: "Highlight Color", value: cfg.highlight_color, on_change: move |v| draft.edit(|s| s.boss_priority.highlight_color = v) }
                 }
                 BorderRows {
+                    label: "Group Border",
+                    color_label: "Group Border Color",
                     show: cfg.show_border,
                     color: cfg.border_color,
                     on_show: move |v| draft.edit(|s| s.boss_priority.show_border = v),

@@ -21,8 +21,8 @@ use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::color_from_rgba;
 use crate::widgets::{Footer, Header, PlayerBar, PlayerBars, lighten_color, stacked_height};
 use baras_types::{
-    CARD_MAX_PLAYERS, CARD_SPACING, CHALLENGE_NATURAL_WIDTH, CardSizes, ClassColorConfig, MAX_BAR_GAP, MAX_BAR_RADIUS,
-    MetricOptions, formatting,
+    CARD_MAX_PLAYERS, CARD_SPACING, CHALLENGE_NATURAL_WIDTH, CardSizes, ClassColorConfig, MAX_BAR_GAP, MetricOptions,
+    formatting,
 };
 
 /// Smallest squeeze, so cards stay readable when more are running than fit
@@ -84,7 +84,7 @@ impl ChallengeOverlay {
             self.frame.font_scale(),
             // Flat pixels, not scaled. 0 = connected
             self.appearance.bar_gap.unwrap_or(2.0).clamp(0.0, MAX_BAR_GAP),
-            self.appearance.bar_radius.unwrap_or(2.0).clamp(0.0, MAX_BAR_RADIUS),
+            self.frame.element_radius(),
             self.appearance.show_footer,
         )
     }

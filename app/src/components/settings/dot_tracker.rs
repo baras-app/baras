@@ -2,7 +2,6 @@
 
 use dioxus::prelude::*;
 
-use crate::components::Slider;
 use crate::types::DotTrackerConfig;
 
 use super::draft::SettingsDraft;
@@ -22,16 +21,6 @@ pub fn DotTrackerTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
             tab_key: tab,
             on_open_global,
             top: rsx! {
-                OwnRow {
-                    Slider {
-                        label: "Icon/Bar Size",
-                        value: cfg.icon_size as f64,
-                        min: 12.0,
-                        max: 48.0,
-                        suffix: "px",
-                        on_change: move |v: f64| draft.edit(|s| s.dot_tracker.icon_size = (v as u8).clamp(12, 48)),
-                    }
-                }
                 OwnRow {
                     SelectRow {
                         label: "Layout",
