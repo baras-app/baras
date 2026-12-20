@@ -171,15 +171,14 @@ impl MetricOverlay {
         let live = std::mem::take(&mut self.entries);
         if self.frame.is_in_move_mode() {
             let sizes = self.sizes(self.frame.scale_factor());
-            self.render_layout(&sample_metrics(self.capacity(&sizes, false)), true);
+            self.render_layout(&sample_metrics(self.capacity(&sizes, false)), self.appearance.show_rank);
         } else {
             self.render_layout(&live, self.appearance.show_rank);
         }
         self.entries = live;
     }
 
-    /// `numbered`: every row shows its place within its faction (Show Rank, and move-mode
-    /// samples so the row count reads at a glance)
+    /// `numbered`: every row shows its place within its faction (Show Rank)
     fn render_layout(&mut self, entries: &[MetricEntry], numbered: bool) {
         let scale = self.frame.scale_factor();
         let sizes = self.sizes(scale);
