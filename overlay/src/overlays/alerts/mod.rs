@@ -115,7 +115,7 @@ impl AlertsOverlay {
 
         let (font_size, line_height, spacing) = self.line_metrics();
         let capacity = self.capacity();
-        let samples = (self.entries.is_empty() && self.frame.is_in_move_mode()).then(|| sample_alerts(capacity));
+        let samples = self.frame.is_in_move_mode().then(|| sample_alerts(capacity));
         let entries = samples.as_ref().unwrap_or(&self.entries);
         let count = entries.len().min(capacity);
 

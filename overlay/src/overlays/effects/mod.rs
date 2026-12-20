@@ -78,7 +78,7 @@ impl EffectsOverlay {
         self.data = data;
     }
 
-    /// Render the overlay; in move mode with nothing live to show, samples stand in
+    /// Render the overlay; in move mode samples fill the window
     pub fn render(&mut self) {
         let in_move_mode = self.frame.is_in_move_mode();
         if in_move_mode {
@@ -86,7 +86,7 @@ impl EffectsOverlay {
             self.last_rendered.clear();
         }
         let live = std::mem::take(&mut self.data.effects);
-        if in_move_mode && live.is_empty() {
+        if in_move_mode {
             self.render_layout(&sample_effects(self.capacity()));
         } else {
             self.render_layout(&live);

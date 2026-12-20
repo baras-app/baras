@@ -95,13 +95,13 @@ impl TimerOverlay {
         self.data = data;
     }
 
-    /// Flashes follow the screen: only bars within `max_display` count, so one
+    /// Flashes follow the screen: only bars the window shows count, so one
     /// still hidden flashes when it appears. One flash at a time, on the soonest
     /// bar to arrive; any other arriving with or during it never flashes
     fn start_flashes(&mut self) {
         let under = self.config.emphasize_under_secs;
-        let max_display = self.config.max_display as usize;
-        let shown = || self.data.entries.iter().take(max_display);
+        let capacity = self.capacity();
+        let shown = || self.data.entries.iter().take(capacity);
         self.in_last_secs
             .retain(|key| shown().any(|e| e.key == *key && e.remaining_secs <= under + FLASH_REARM_SECS));
         let mut soonest: Option<&TimerEntry> = None;
@@ -123,7 +123,7 @@ impl TimerOverlay {
     pub fn render(&mut self) {
         self.flashes.prune();
 
-        // Sort entries soonest-first so max_display retains the most urgent
+        // Sort entries soonest-first so the window keeps the most urgent
         // timers; rendering order is reversed below when stacking from bottom.
         if self.config.sort_by_remaining {
             sort_entries(&mut self.data.entries);
@@ -134,11 +134,8 @@ impl TimerOverlay {
         self.start_flashes();
 
         let live = std::mem::take(&mut self.data.entries);
-        if live.is_empty() && self.frame.is_in_move_mode() {
-            let available = self.layout().available_height(&self.frame);
-            let max_display = self.config.max_display as usize;
-            let count = rows_that_fit(available, self.bar_height(), ENTRY_SPACING, max_display);
-            self.render_rows(&sample_timers(count));
+        if self.frame.is_in_move_mode() {
+            self.render_rows(&sample_timers(self.capacity()));
         } else {
             self.render_rows(&live);
         }
@@ -157,10 +154,16 @@ impl TimerOverlay {
         ListLayout::untitled(self.config.stack_from_bottom, self.config.dynamic_background)
     }
 
+    /// Bars that fit the window
+    fn capacity(&self) -> usize {
+        let available = self.layout().available_height(&self.frame);
+        rows_that_fit(available, self.bar_height(), ENTRY_SPACING, usize::MAX)
+    }
+
     fn render_rows(&mut self, entries: &[TimerEntry]) {
         // When stacking from bottom, render the visible window in reverse so
         // the soonest-to-expire entry sits at the bottom (closest to the eye).
-        let mut visible: Vec<&TimerEntry> = entries.iter().take(self.config.max_display as usize).collect();
+        let mut visible: Vec<&TimerEntry> = entries.iter().take(self.capacity()).collect();
         if self.config.stack_from_bottom {
             visible.reverse();
         }

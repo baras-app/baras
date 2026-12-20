@@ -67,7 +67,7 @@ impl DotTrackerOverlay {
         self.data = data;
     }
 
-    /// Render the overlay; in move mode with nothing live to show, samples stand in
+    /// Render the overlay; in move mode samples fill the window
     pub fn render(&mut self) {
         let in_move_mode = self.frame.is_in_move_mode();
         if in_move_mode {
@@ -75,7 +75,7 @@ impl DotTrackerOverlay {
             self.last_rendered.clear();
         }
         let live = std::mem::take(&mut self.data.targets);
-        if in_move_mode && live.is_empty() {
+        if in_move_mode {
             self.render_layout(&self.sample_targets());
         } else {
             self.render_layout(&live);
@@ -151,22 +151,41 @@ impl DotTrackerOverlay {
             self.layout().available_height(&self.frame),
             self.target_height(dots),
             self.target_spacing(),
-            self.config.max_targets as usize,
+            usize::MAX,
         );
         sample_targets(targets, dots)
     }
 
+    /// Targets with dots, in order, as many as the window holds (one at least)
+    fn fitting<'a>(&self, targets: &'a [DotTarget]) -> Vec<&'a DotTarget> {
+        let available = self.layout().available_height(&self.frame);
+        let spacing = self.target_spacing();
+        let mut used: Option<f32> = None;
+        targets
+            .iter()
+            .filter(|t| !t.dots.is_empty())
+            .take_while(|t| {
+                let height = self.target_height(t.dots.len());
+                let next = used.map_or(height, |used| used + spacing + height);
+                let fits = used.is_none() || next <= available;
+                if fits {
+                    used = Some(next);
+                }
+                fits
+            })
+            .collect()
+    }
+
     fn render_layout(&mut self, targets: &[DotTarget]) {
         // Skip render if nothing visible changed (but always render at least once)
-        let max_targets = self.config.max_targets as usize;
-        let has_dots = |t: &&DotTarget| !t.dots.is_empty();
-        let visible = targets.iter().take(max_targets).filter(has_dots);
+        let visible = self.fitting(targets);
         let moving_pixels = if self.config.layout_bar {
             self.frame.content_width()
         } else {
             self.icon_size()
         };
         let state: Vec<(i64, Vec<(u64, u32)>)> = visible
+            .iter()
             .map(|t| {
                 let time = |d: &DotEntry| visible_time(d.remaining_secs, d.total_secs, moving_pixels);
                 let dots = t.dots.iter().map(|d| (d.effect_id, time(d)));
@@ -183,7 +202,7 @@ impl DotTrackerOverlay {
         self.last_rendered = state;
 
         let mut y_cursor = self.layout().begin(&mut self.frame, rows_height);
-        for target in targets.iter().take(max_targets).filter(has_dots) {
+        for target in visible {
             if self.config.layout_bar {
                 self.draw_bars(target, y_cursor);
             } else {

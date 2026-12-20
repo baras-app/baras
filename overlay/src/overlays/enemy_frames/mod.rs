@@ -68,9 +68,8 @@ impl EnemyFramesOverlay {
     }
 
     pub fn render(&mut self) {
-        // Move mode with no live data: show placeholder frames so the user can
-        // position/size the overlay outside a match
-        let sampling = self.data.frames.is_empty() && self.frame.is_in_move_mode();
+        // Move mode shows placeholder frames so the user can position and size the overlay
+        let sampling = self.frame.is_in_move_mode();
         let samples = sampling.then(placeholder_frames);
         let enemies = samples.as_ref().unwrap_or(&self.data.frames);
         if enemies.is_empty() {

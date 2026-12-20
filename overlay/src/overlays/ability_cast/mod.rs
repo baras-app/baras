@@ -110,7 +110,7 @@ impl AbilityCastOverlay {
         self.truncate();
 
         let live = std::mem::take(&mut self.entries);
-        if live.is_empty() && self.frame.is_in_move_mode() {
+        if self.frame.is_in_move_mode() {
             self.render_rows(&sample_casts(self.capacity()));
         } else {
             self.render_rows(&live);
