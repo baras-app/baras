@@ -69,10 +69,9 @@ impl NotesOverlay {
         self.lines.clear();
     }
 
-    /// Render the overlay; in move mode with no note set, a sample stands in
+    /// Render the overlay; in move mode a sample stands in
     pub fn render(&mut self) {
-        let is_empty = self.data.text.is_empty() && self.data.boss_name.is_empty();
-        if is_empty && self.frame.is_in_move_mode() {
+        if self.frame.is_in_move_mode() {
             self.render_layout(SAMPLE_BOSS, &parse_lines(SAMPLE_TEXT));
             return;
         }

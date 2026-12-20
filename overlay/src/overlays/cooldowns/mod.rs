@@ -141,7 +141,7 @@ impl CooldownOverlay {
             .retain(|e| !(e.is_in_ready_state && e.remaining_secs <= 0.0 && done.contains(&e.key())));
     }
 
-    /// Render the overlay; in move mode with nothing live to show, samples stand in
+    /// Render the overlay; in move mode samples fill the window
     pub fn render(&mut self) {
         // A pulse that just ended left its last frame on screen: repaint it away
         if self.ready_pulses.prune() {
@@ -155,7 +155,7 @@ impl CooldownOverlay {
             self.last_rendered.clear();
         }
         let live = std::mem::take(&mut self.data.entries);
-        if in_move_mode && live.is_empty() {
+        if in_move_mode {
             self.render_layout(&sample_cooldowns(self.capacity()));
         } else {
             self.render_layout(&live);

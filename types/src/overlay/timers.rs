@@ -18,9 +18,6 @@ pub struct TimerOverlayConfig {
     /// Pre-`FrameStyle::text_color` value; read once by `migrate_text_color`
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
-    /// Maximum number of timers to display
-    #[serde(default = "default_max_timers")]
-    pub max_display: u8,
     /// Sort by remaining time (vs. activation order)
     #[serde(default = "default_true")]
     pub sort_by_remaining: bool,
@@ -88,9 +85,6 @@ fn default_emphasize_under_secs() -> f32 {
 fn default_timer_bar_color() -> Color {
     [100, 180, 220, 255]
 }
-fn default_max_timers() -> u8 {
-    10
-}
 fn default_timer_border_color() -> Color {
     default_overlay_border_color()
 }
@@ -104,7 +98,6 @@ impl Default for TimerOverlayConfig {
         Self {
             default_bar_color: default_timer_bar_color(),
             legacy_font_color: None,
-            max_display: 10,
             sort_by_remaining: true,
             legacy_font_scale: None,
             dynamic_background: false,

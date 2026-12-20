@@ -117,7 +117,7 @@ impl BossPriorityOverlay {
     }
 
     pub fn render(&mut self) {
-        let sample = (self.data.rows.is_empty() && self.frame.is_in_move_mode()).then(sample);
+        let sample = self.frame.is_in_move_mode().then(sample);
         let Self { frame, config, data } = self;
         let data = sample.as_ref().unwrap_or(data);
 

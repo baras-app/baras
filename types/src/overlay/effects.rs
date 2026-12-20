@@ -171,9 +171,6 @@ impl Default for CooldownTrackerConfig {
 /// Configuration for the multi-target DOT tracker overlay
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DotTrackerConfig {
-    /// Maximum targets to track simultaneously
-    #[serde(default = "default_max_targets")]
-    pub max_targets: u8,
     /// Icon size in pixels
     #[serde(default = "default_small_icon")]
     pub icon_size: u8,
@@ -220,9 +217,6 @@ pub struct DotTrackerConfig {
     pub legacy_bar_gradient: Option<bool>,
 }
 
-fn default_max_targets() -> u8 {
-    6
-}
 fn default_small_icon() -> u8 {
     20
 }
@@ -230,7 +224,6 @@ fn default_small_icon() -> u8 {
 impl Default for DotTrackerConfig {
     fn default() -> Self {
         Self {
-            max_targets: 6,
             icon_size: 20,
             legacy_font_color: None,
             show_effect_names: false,

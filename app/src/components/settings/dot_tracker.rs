@@ -8,7 +8,7 @@ use crate::types::DotTrackerConfig;
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameOverrideRow, FrameRow};
 use super::page::Page;
-use super::widgets::{BorderRows, Check, DynamicBackground, NumberRow, OwnRow, SelectRow};
+use super::widgets::{BorderRows, Check, DynamicBackground, OwnRow, SelectRow};
 
 #[component]
 pub fn DotTrackerTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -30,15 +30,6 @@ pub fn DotTrackerTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                         max: 48.0,
                         suffix: "px",
                         on_change: move |v: f64| draft.edit(|s| s.dot_tracker.icon_size = (v as u8).clamp(12, 48)),
-                    }
-                }
-                OwnRow {
-                    NumberRow {
-                        label: "Max Targets",
-                        value: cfg.max_targets as f64,
-                        min: 1.0,
-                        max: 10.0,
-                        on_change: move |v: f64| draft.edit(|s| s.dot_tracker.max_targets = (v as u8).clamp(1, 10)),
                     }
                 }
                 OwnRow {
