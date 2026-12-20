@@ -1,6 +1,5 @@
 //! Settings tab shared by every metric overlay (DPS, HPS, ...), keyed by its config key.
-//! Laid out by purpose: the overlay's own options and its overrides of the Global tab
-//! sit together under what they change.
+//! Lists the overlay's own options; `Page` places the ones shared with the Global tab.
 
 use dioxus::prelude::*;
 
@@ -8,9 +7,8 @@ use crate::types::OverlayAppearanceConfig;
 use baras_types::metric_template::{MetricVar, PRESETS};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
-use super::frame_style::{FontOverrideRow, FrameOverrideRow, FrameRow, ScaleRow, TextColorRow, WINDOW_ROWS};
-use super::metrics_global::{MetricOverrideRow, MetricRow};
-use super::widgets::{Check, ColorRow, Group, NumberRow, OwnRow, ResetRow, Row, Section, SelectRow, SharedStyle};
+use super::page::Page;
+use super::widgets::{Check, ColorRow, NumberRow, OwnRow, Row, SelectRow};
 
 /// Preset dropdown value when the template matches none of `PRESETS`
 const CUSTOM: &str = "custom";
@@ -27,7 +25,12 @@ fn own_placeholder_group(tab_key: &str) -> &'static str {
 }
 
 #[component]
-pub fn MetricTab(draft: SettingsDraft, tab_key: String, tab: Signal<String>, actions: Element) -> Element {
+pub fn MetricTab(
+    draft: SettingsDraft,
+    tab_key: String,
+    tab: Signal<String>,
+    on_open_global: EventHandler<()>,
+) -> Element {
     let settings = draft.current();
     let a = appearance_for(&settings, &tab_key);
     let check = |f: fn(&mut OverlayAppearanceConfig, bool)| {
@@ -38,7 +41,7 @@ pub fn MetricTab(draft: SettingsDraft, tab_key: String, tab: Signal<String>, act
         let tab = tab_key.clone();
         move |v| edit_appearance(draft, &tab, |a| f(a, v))
     };
-    let (tab_max, tab_reset) = (tab_key.clone(), tab_key.clone());
+    let tab_max = tab_key.clone();
     let (tab_template, tab_preset) = (tab_key.clone(), tab_key.clone());
     // Custom picked on this tab: keep the template field open even while it matches a preset
     let mut custom_for: Signal<Option<String>> = use_signal(|| None);
@@ -54,23 +57,11 @@ pub fn MetricTab(draft: SettingsDraft, tab_key: String, tab: Signal<String>, act
     let tab_color = tab_key.clone();
 
     rsx! {
-        ResetRow {
-            // The global overrides are not this tab's style, so they survive
-            on_reset: move |_| draft.edit(|s| {
-                let mut default = s.default_appearances.get(&tab_reset).cloned().unwrap_or_default();
-                if let Some(current) = s.appearances.get(&tab_reset) {
-                    default.overrides = current.overrides;
-                    default.bar_gap = current.bar_gap;
-                    default.bar_radius = current.bar_radius;
-                }
-                s.appearances.insert(tab_reset.clone(), default);
-            }),
-            actions,
-            pinned: true,
-        }
-        div { class: "settings-section",
-            Section { group: Group::Size,
-                ScaleRow { draft, tab_key: tab }
+        Page {
+            draft,
+            tab_key: tab,
+            on_open_global,
+            top: rsx! {
                 OwnRow {
                     NumberRow {
                         label: "Max Displayed",
@@ -87,59 +78,8 @@ pub fn MetricTab(draft: SettingsDraft, tab_key: String, tab: Signal<String>, act
                     checked: a.always_show_self,
                     on_change: check(|a, v| a.always_show_self = v),
                 }
-                SharedStyle {}
-                FrameOverrideRow { draft, tab_key: tab, row: FrameRow::FontScale }
-            }
-        }
-        div { class: "settings-section",
-            Section { group: Group::Window,
-                SharedStyle {}
-                FrameOverrideRow { draft, tab_key: tab, row: FrameRow::Opacity }
-                MetricOverrideRow { draft, tab_key: tab, row: MetricRow::DynamicBackground }
-                details { class: "collapsible",
-                    summary { class: "collapsible-summary", "More" }
-                    for row in WINDOW_ROWS {
-                        FrameOverrideRow { draft, tab_key: tab, row }
-                    }
-                }
-            }
-        }
-        div { class: "settings-section",
-            Section { group: Group::Bars,
-                OwnRow {
-                    SelectRow {
-                        label: "Bar Color",
-                        value: color_mode.to_string(),
-                        options: vec![("class", "Class Colors"), ("one", "One Color")],
-                        on_change: move |v: String| edit_appearance(draft, &tab_color, |a| a.use_class_color = v == "class"),
-                    }
-                }
-                if !a.use_class_color {
-                    OwnRow {
-                        ColorRow { label: "Color", value: a.bar_color, on_change: color(|a, v| a.bar_color = v) }
-                    }
-                }
-                if draft.current().frame_style.bar_color.is_some() {
-                    p { class: "hint", "One Bar Color is on in the Global tab, so this color and class colors are not used." }
-                }
-                Check { label: "Gradient Bars", checked: a.bar_gradient, on_change: check(|a, v| a.bar_gradient = v) }
-                SharedStyle {}
-                if a.bar_gradient {
-                    MetricOverrideRow { draft, tab_key: tab, row: MetricRow::Gradient }
-                }
-                MetricOverrideRow { draft, tab_key: tab, row: MetricRow::Radius }
-                MetricOverrideRow { draft, tab_key: tab, row: MetricRow::Spacing }
-                FrameOverrideRow { draft, tab_key: tab, row: FrameRow::ContentOpacity }
-                details { class: "collapsible",
-                    summary { class: "collapsible-summary", "More" }
-                    FrameOverrideRow { draft, tab_key: tab, row: FrameRow::BarOutline }
-                    MetricOverrideRow { draft, tab_key: tab, row: MetricRow::BackgroundBar }
-                    MetricOverrideRow { draft, tab_key: tab, row: MetricRow::IconType }
-                }
-            }
-        }
-        div { class: "settings-section",
-            Section { group: Group::Rows,
+            },
+            show: rsx! {
                 OwnRow {
                     SelectRow {
                         label: "Row Text",
@@ -193,15 +133,26 @@ pub fn MetricTab(draft: SettingsDraft, tab_key: String, tab: Signal<String>, act
                 }
                 Check { label: "Show Header", checked: a.show_header, on_change: check(|a, v| a.show_header = v) }
                 Check { label: "Show Footer", checked: a.show_footer, on_change: check(|a, v| a.show_footer = v) }
-                SharedStyle {}
-                TextColorRow { draft, overlay: tab_key.clone() }
-                MetricOverrideRow { draft, tab_key: tab, row: MetricRow::StackFromBottom }
-                details { class: "collapsible",
-                    summary { class: "collapsible-summary", "More" }
-                    MetricOverrideRow { draft, tab_key: tab, row: MetricRow::ShowEmptyBars }
-                    FontOverrideRow { draft, tab_key: tab }
+            },
+            look: rsx! {
+                OwnRow {
+                    SelectRow {
+                        label: "Bar Color",
+                        value: color_mode.to_string(),
+                        options: vec![("class", "Class Colors"), ("one", "One Color")],
+                        on_change: move |v: String| edit_appearance(draft, &tab_color, |a| a.use_class_color = v == "class"),
+                    }
                 }
-            }
+                if !a.use_class_color {
+                    OwnRow {
+                        ColorRow { label: "Color", value: a.bar_color, on_change: color(|a, v| a.bar_color = v) }
+                    }
+                }
+                if draft.current().frame_style.bar_color.is_some() {
+                    p { class: "hint", "One Bar Color is on in the Global tab, so this color and class colors are not used." }
+                }
+                Check { label: "Gradient Bars", checked: a.bar_gradient, on_change: check(|a, v| a.bar_gradient = v) }
+            },
         }
     }
 }
