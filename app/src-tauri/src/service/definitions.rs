@@ -1,10 +1,10 @@
 //! Area, boss, timer and effect definition loading
 
-use super::{CombatService, OverlayUpdate};
+use super::{CombatService, OverlayUpdate, ServiceHandle};
 use crate::state::{MutexExt, SharedState};
 use baras_core::DefinitionSet;
 use baras_core::boss::LoadedBoss;
-use baras_core::context::{AppConfigExt, DefinitionLoader, ParsingSession, resolve};
+use baras_core::context::{DefinitionLoader, resolve};
 use baras_core::effects::UserEffects;
 use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
@@ -132,31 +132,41 @@ impl CombatService {
 
     /// Switch to the alacrity saved for the local player's discipline. Live
     /// only: opening an old log must not change the user's settings.
-    pub(super) async fn apply_alacrity_preset(&self, session: &ParsingSession) {
+    pub(super) async fn apply_alacrity_preset(&self) {
         if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
             return;
         }
-        let Some(cache) = session.session_cache.as_ref().filter(|c| c.player_initialized) else {
+        let Some(session) = self.shared.session.read().await.clone() else {
             return;
         };
-        let mut config = self.shared.config.write().await;
-        let Some(value) = baras_types::AlacrityPreset::find(
-            &config.alacrity_presets,
-            &cache.player.discipline_name,
-            resolve(cache.player.name),
-        )
-        .map(|p| p.alacrity_percent)
-        .filter(|v| *v != config.alacrity_percent) else {
+        let Some((discipline, player)) = session.read().await.session_cache.as_ref().and_then(|cache| {
+            let player = &cache.player;
+            cache
+                .player_initialized
+                .then(|| (player.discipline_name.clone(), resolve(player.name).to_string()))
+        }) else {
             return;
         };
-        config.alacrity_percent = value;
-        if let Err(e) = config.clone().save() {
-            error!(error = %e, "Failed to save configuration");
+        // The config change sets the effect tracker's alacrity
+        let applied = self
+            .app_handle
+            .state::<ServiceHandle>()
+            .edit_config(|config| {
+                let value = baras_types::AlacrityPreset::find(&config.alacrity_presets, &discipline, &player)
+                    .map(|p| p.alacrity_percent)
+                    .filter(|v| *v != config.alacrity_percent);
+                config.alacrity_percent = value.unwrap_or(config.alacrity_percent);
+                Ok(value)
+            })
+            .await;
+        match applied {
+            Ok(Some(value)) => {
+                info!(value, %discipline, "Applied saved alacrity");
+                let _ = self.app_handle.emit("alacrity-auto-set", value);
+            }
+            Err(e) => error!(error = %e, "Failed to save the alacrity preset"),
+            Ok(None) => {}
         }
-        drop(config);
-        session.set_effect_alacrity(value);
-        info!(value, discipline = %cache.player.discipline_name, "Applied saved alacrity");
-        let _ = self.app_handle.emit("alacrity-auto-set", value);
     }
 
     /// Run the one-time timer preference migration; a history that cannot be read skips it whole.

@@ -81,7 +81,7 @@ pub fn write_config(path: &Path, cfg: &AppConfig) -> Result<(), ConfigError> {
 pub trait AppConfigExt {
     fn load() -> Self;
     fn load_with_defaults() -> Self;
-    fn save(self) -> Result<(), ConfigError>;
+    fn save(&mut self) -> Result<(), ConfigError>;
     /// Write `config.toml` and the active profile's file, each only when its bytes changed
     fn save_to(&mut self, config_path: &Path, profiles_dir: &Path) -> Result<(), ConfigError>;
     /// Write every profile whose file differs from memory
@@ -194,7 +194,7 @@ impl AppConfigExt for AppConfig {
         AppConfig::with_log_directory(default_log_directory())
     }
 
-    fn save(mut self) -> Result<(), ConfigError> {
+    fn save(&mut self) -> Result<(), ConfigError> {
         let path = crate::paths::config_file().map_err(ConfigError::Save)?;
         let dir = crate::paths::profiles_dir().map_err(ConfigError::Save)?;
         self.save_to(&path, &dir)?;

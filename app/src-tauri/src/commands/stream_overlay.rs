@@ -35,9 +35,9 @@ pub async fn set_web_overlay_enabled(
         server.stop().await;
     }
 
-    let mut config = service.config().await;
-    config.web_overlay_enabled = enabled;
-    service.update_config(config).await?;
+    service
+        .set_config(|config| config.web_overlay_enabled = enabled)
+        .await?;
 
     Ok(WEB_OVERLAY_URL.to_string())
 }

@@ -5,12 +5,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use baras_core::context::{AppConfigExt, LogAreaCache};
+use baras_core::context::LogAreaCache;
 use baras_core::library::{archive_path, default_archive_path, move_archives, set_archive_dir, validate_archive_dir};
 use baras_types::history::ArchiveMoveReport;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
-use super::cleanup;
+use super::{ServiceHandle, cleanup};
 use crate::state::SharedState;
 
 /// Holds `archive_busy` for one archive move or cleanup run, so the two
@@ -63,18 +63,23 @@ pub async fn change_folder(
     // The new folder and the move's source are saved together: a quit or
     // crash mid-move resumes from `from` at the next startup
     set_archive_dir(new.as_deref().map(PathBuf::from));
-    let saved = {
-        let mut config = shared.config.write().await;
-        config.archive_directory = new;
-        config.archive_move_from = Some(from.to_string_lossy().into_owned());
-        config.clone().save()
-    };
+    let handle = app.state::<ServiceHandle>();
+    let move_from = from.to_string_lossy().into_owned();
+    let saved = handle
+        .set_config(|config| {
+            config.archive_directory = new;
+            config.archive_move_from = Some(move_from);
+        })
+        .await;
     if let Err(e) = saved {
         set_archive_dir(previous.as_deref().map(PathBuf::from));
-        let mut config = shared.config.write().await;
-        config.archive_directory = previous;
-        config.archive_move_from = None;
-        return Err(format!("Failed to save the archive folder: {e}"));
+        let _ = handle
+            .set_config(|config| {
+                config.archive_directory = previous;
+                config.archive_move_from = None;
+            })
+            .await;
+        return Err(e);
     }
     tracing::info!(from = %from.display(), to = %to.display(), "Moving archive folder");
     run_move(shared, app, from, to).await
@@ -143,14 +148,13 @@ async fn run_move(
         }
     }
     let pending = pending_after(&report);
-    {
-        let mut config = shared.config.write().await;
-        if config.archive_move_from != pending {
-            config.archive_move_from = pending;
-            if let Err(e) = config.clone().save() {
-                tracing::warn!(error = %e, "Failed to record archive move state");
-            }
-        }
+    // The move is done either way: the report matters more than a failed save
+    let saved = app
+        .state::<ServiceHandle>()
+        .set_config(|config| config.archive_move_from = pending)
+        .await;
+    if let Err(e) = saved {
+        tracing::warn!(error = %e, "Failed to record archive move state");
     }
     let _ = app.emit("log-files-changed", ());
     tracing::info!(

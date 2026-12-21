@@ -416,11 +416,7 @@ impl CombatService {
                                 self.emit_operation_timer_tick();
                             }
                         }
-                        ServiceCommand::ApplyAlacrityPreset => {
-                            if let Some(session) = self.shared.session.read().await.as_ref() {
-                                self.apply_alacrity_preset(&*session.read().await).await;
-                            }
-                        }
+                        ServiceCommand::ApplyAlacrityPreset => self.apply_alacrity_preset().await,
                         ServiceCommand::AutoSwitchProfile { context } => {
                             // Only auto-switch profiles during live tailing — historical
                             // file playback should never change the user's active profile.
@@ -428,23 +424,22 @@ impl CombatService {
                                 debug!(?context, "Ignoring profile auto-switch (not live tailing)");
                                 continue;
                             }
-                            // Remember the context across restarts; a switch saves it with the profile
-                            let mut config = self.shared.config.write().await;
-                            let changed = config.last_profile_context.as_ref() != Some(&context);
-                            config.last_profile_context = Some(context.clone());
-                            let target = baras_core::context::resolve_profile(&config.profiles, &context)
-                                .filter(|name| config.active_profile_name.as_deref() != Some(*name))
-                                .map(str::to_string);
-                            let unswitched = (changed && target.is_none()).then(|| config.clone());
-                            drop(config);
-                            if let Some(config) = unswitched
-                                && let Err(e) = config.save()
-                            {
-                                warn!("Failed to save the profile context: {e}");
-                            }
+                            // Remember the context across restarts
+                            let service_handle = self.app_handle.state::<ServiceHandle>();
+                            let target = service_handle
+                                .edit_config(|config| {
+                                    config.last_profile_context = Some(context.clone());
+                                    Ok(baras_core::context::resolve_profile(&config.profiles, &context)
+                                        .filter(|name| config.active_profile_name.as_deref() != Some(*name))
+                                        .map(str::to_string))
+                                })
+                                .await
+                                .unwrap_or_else(|e| {
+                                    warn!("Failed to save the profile context: {e}");
+                                    None
+                                });
                             if let Some(profile_name) = target {
                                 let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
-                                let service_handle = self.app_handle.state::<ServiceHandle>();
                                 match crate::commands::apply_profile(&profile_name, &service_handle, &overlay_state).await {
                                     Ok(()) => {
                                         info!(?context, "Auto-switched to profile '{profile_name}'");

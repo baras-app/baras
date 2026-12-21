@@ -1,6 +1,6 @@
 //! Game environments (Live, PTS, …): list, add, switch. Switching restarts the app.
 
-use baras_core::context::{AppConfigExt, environment};
+use baras_core::context::environment;
 use baras_core::paths;
 use baras_types::GameEnvironments;
 use tauri::{AppHandle, State};
@@ -33,12 +33,13 @@ pub fn add_game_environment(name: String) -> Result<(), String> {
 #[tauri::command]
 pub async fn delete_game_environment(name: String, handle: State<'_, ServiceHandle>) -> Result<(), String> {
     environment::delete(&name)?;
-    let mut config = handle.shared.config.write().await;
-    if config.game_environment.as_deref() == Some(name.as_str()) {
-        config.game_environment = None;
-        config.clone().save().map_err(|e| e.to_string())?;
-    }
-    Ok(())
+    handle
+        .set_config(|config| {
+            if config.game_environment.as_deref() == Some(name.as_str()) {
+                config.game_environment = None;
+            }
+        })
+        .await
 }
 
 /// Save the choice and restart into it; None = Live. False when the app can't restart
@@ -57,10 +58,7 @@ pub async fn switch_game_environment(
     {
         return Err(format!("No environment named {n}"));
     }
-    let mut config = handle.shared.config.read().await.clone();
-    config.game_environment = name;
-    *handle.shared.config.write().await = config.clone();
-    config.save().map_err(|e| e.to_string())?;
+    handle.set_config(|config| config.game_environment = name).await?;
     if cfg!(debug_assertions) {
         return Ok(false);
     }
