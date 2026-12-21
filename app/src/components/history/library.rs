@@ -4,6 +4,8 @@ use std::collections::HashSet;
 
 use dioxus::prelude::*;
 
+use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
+
 use baras_types::history::{BackfillEvent, CleanupEvent, ContentTag, HistoryStatus, LibraryRow, LogStatus};
 
 use wasm_bindgen::JsCast;
@@ -170,21 +172,15 @@ pub fn LibraryTab(
     });
 
     // Filters live in the session state so a tab switch keeps them
-    let mut search = use_signal(|| state.read().history.library_search.clone());
-    let mut tags = use_signal(|| state.read().history.library_tags.clone());
-    let mut favorites_only = use_signal(|| state.read().history.library_favorites);
+    let history = state.history();
+    let mut search = history.library_search();
+    let mut tags = history.library_tags();
+    let mut favorites_only = history.library_favorites();
     // Empty = both
     let mut locations = use_signal(Vec::<String>::new);
     let mut scan_only = use_signal(|| false);
     // None for every day
     let mut day_range: Signal<Option<super::heatmap::DayRange>> = use_signal(|| None);
-    let mut state = state;
-    use_effect(move || {
-        let mut s = state.write();
-        s.history.library_search = search.read().clone();
-        s.history.library_tags = tags.read().clone();
-        s.history.library_favorites = *favorites_only.read();
-    });
 
     let rows_read = rows.read();
     let all: &[LibraryRow] = rows_read.as_deref().unwrap_or(&[]);

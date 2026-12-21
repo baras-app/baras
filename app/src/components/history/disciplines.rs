@@ -77,7 +77,11 @@ pub(super) fn summarize(rows: &[PullRow]) -> Vec<DisciplineStats> {
 }
 
 #[component]
-pub(super) fn DisciplineTable(stats: Vec<DisciplineStats>, mut filter: Signal<PullFilter>, european: bool) -> Element {
+pub(super) fn DisciplineTable(
+    stats: Vec<DisciplineStats>,
+    mut filter: WriteSignal<PullFilter>,
+    european: bool,
+) -> Element {
     let dur = |n: Option<i64>| n.map(formatting::format_duration).unwrap_or_else(|| "-".into());
     let total: u32 = stats.iter().map(|d| d.pulls).sum();
     let fmt = move |n: Option<i64>| {

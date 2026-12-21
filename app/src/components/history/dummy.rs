@@ -2,6 +2,8 @@
 
 use dioxus::prelude::*;
 
+use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
+
 use baras_types::formatting;
 use baras_types::history::{BackfillEvent, DummyRow, keeps, live_patches};
 use baras_types::percentile_label;
@@ -177,7 +179,7 @@ pub fn DummyTab(european: bool, backfill: Backfill, state: crate::types::Ui) -> 
     let loaded = parses.read().is_some();
     let f = filter.read().clone();
     // No patch picked: the live one, unless the setting is off
-    let live = state.read().history.filter.live_patch;
+    let live = state.history().filter().read().live_patch;
     let matching = DummyFilter {
         versions: if live && f.versions.is_empty() {
             live_patches(all.iter().map(|r| r.game_version.as_str()))

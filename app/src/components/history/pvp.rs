@@ -2,6 +2,8 @@
 
 use dioxus::prelude::*;
 
+use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
+
 use baras_types::history::{BackfillEvent, PvpMatchRow, keeps, live_patches};
 
 use super::Backfill;
@@ -91,7 +93,10 @@ fn distinct<'a>(it: impl Iterator<Item = &'a str>) -> Vec<String> {
 #[component]
 pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
     let mut toast = use_toast();
-    let mut state = state;
+    let history = state.history();
+    let mut pvp_full_only = history.pvp_full_only();
+    let mut pvp_min_secs = history.pvp_min_secs();
+    let live_patch = use_memo(move || history.filter().read().live_patch);
     let mut arena = use_signal(|| true);
     let mut filter = use_signal(PvpFilter::default);
     let paged = use_paged("pvp");
@@ -108,15 +113,14 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
     // Every match the filters keep, hidden ones too (the table lists those on request)
     let filtered = use_memo(move || {
         let is_arena = arena();
-        let history = &state.read().history;
         // An arena is whole once either side has its two rounds; warzones have no such signal
-        let full_only = is_arena && history.pvp_full_only;
+        let full_only = is_arena && pvp_full_only();
         // Arena matches are short by nature; the floor is for warzones the game cut short
-        let min_secs = if is_arena { 0 } else { i64::from(history.pvp_min_secs) };
+        let min_secs = if is_arena { 0 } else { i64::from(pvp_min_secs()) };
         let mut f = filter.read().clone();
         let all = matches.read();
         // No patch picked: the live one, unless the setting is off
-        if history.filter.live_patch && f.versions.is_empty() {
+        if live_patch() && f.versions.is_empty() {
             f.versions = live_patches(all.iter().flatten().map(|r| r.game_version.as_str()));
         }
         all.iter()
@@ -153,9 +157,8 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
     let loaded = all_read.is_some();
     let is_arena = arena();
     let f = filter.read().clone();
-    let history = state.read().history.clone();
-    let full_only = is_arena && history.pvp_full_only;
-    let min_secs = history.pvp_min_secs;
+    let full_only = is_arena && pvp_full_only();
+    let min_secs = pvp_min_secs();
     // The mode scopes everything, filters narrow within it
     let pool: Vec<&PvpMatchRow> = all.iter().filter(|r| r.arena == is_arena).collect();
     let characters = distinct(pool.iter().map(|r| r.character.as_str()));
@@ -274,7 +277,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
                 PatchSelect {
                     versions: versions.clone(),
                     picked: f.versions.clone(),
-                    live: history.filter.live_patch,
+                    live: live_patch(),
                     on_change: move |v| pick(|f| &mut f.versions, v),
                 }
                 MultiSelect {
@@ -299,7 +302,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
                         class: "history-switch",
                         checked: full_only,
                         on_change: move |checked: bool| {
-                            state.write().history.pvp_full_only = checked;
+                            pvp_full_only.set(checked);
                             paged.show_all("");
                             spawn(async move {
                                 if let Err(err) = api::patch_config(|cfg| cfg.pvp_full_matches_only = checked).await {
@@ -319,7 +322,7 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
                             value: "{min_secs}",
                             onchange: move |e| {
                                 let secs = e.value().trim().parse::<u32>().unwrap_or(0);
-                                state.write().history.pvp_min_secs = secs;
+                                pvp_min_secs.set(secs);
                                 paged.show_all("");
                                 spawn(async move {
                                     if let Err(err) = api::patch_config(|cfg| cfg.pvp_min_match_secs = secs).await {

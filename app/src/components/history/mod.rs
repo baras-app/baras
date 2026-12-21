@@ -30,7 +30,9 @@ mod toolbar;
 
 use dioxus::prelude::*;
 
-use baras_types::history::{BackfillEvent, CleanupEvent, HistoryStatus, HistorySubTab, PullFilter};
+use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
+
+use baras_types::history::{BackfillEvent, CleanupEvent, HistoryStatus, HistorySubTab};
 
 use crate::api;
 use crate::components::toast::ToastManager;
@@ -106,11 +108,7 @@ impl Backfill {
 pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
     let mut toast = use_toast();
 
-    let filter: Signal<PullFilter> = use_signal(|| props.state.read().history.filter.clone());
-    let mut state = props.state;
-    use_effect(move || {
-        state.write().history.filter = filter.read().clone();
-    });
+    let filter = props.state.history().filter();
 
     // Tauri callbacks run outside the Dioxus runtime, so the listener only
     // writes the signal; the toast happens in the effect below.
@@ -310,15 +308,13 @@ fn ScanBar(backfill: Backfill, status: Resource<HistoryStatus>) -> Element {
 /// Folded state shared by Boss Statistics and Raid Summaries, kept for the session
 #[component]
 fn SidebarHeader(state: Ui, icon: &'static str, title: &'static str) -> Element {
+    let mut collapsed = state.history().sidebar_collapsed();
     rsx! {
         crate::components::sidebar_header::SidebarHeader {
             icon,
             title,
-            collapsed: state.read().history.sidebar_collapsed,
-            on_toggle: move |_| {
-                let mut s = state.write();
-                s.history.sidebar_collapsed = !s.history.sidebar_collapsed;
-            },
+            collapsed: collapsed(),
+            on_toggle: move |_| collapsed.toggle(),
         }
     }
 }

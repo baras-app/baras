@@ -11,7 +11,7 @@ pub(super) fn BossSplash(
     bosses: Vec<BossNode>,
     selected: WriteSignal<Option<(String, String)>>,
     expanded: WriteSignal<HashSet<String>>,
-    filter: Signal<PullFilter>,
+    filter: WriteSignal<PullFilter>,
 ) -> Element {
     // Operations by release; unknown areas last (stable sort keeps name order)
     let mut ops = super::overview::group_by_operation(bosses.iter().filter(|n| n.is_operation && !n.is_lair));

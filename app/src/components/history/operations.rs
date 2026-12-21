@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
+
 use baras_types::history::{BackfillEvent, PullFilter, RunSummary};
 
 use super::Backfill;
@@ -20,7 +22,7 @@ const OPS_MAIN: &str = "hist-ops-main";
 pub struct OperationsProps {
     pub european: bool,
     pub state: Ui,
-    pub filter: Signal<PullFilter>,
+    pub filter: WriteSignal<PullFilter>,
     pub backfill: Backfill,
     pub scan_bar: Element,
 }
@@ -81,17 +83,11 @@ fn effective(selected: Option<RunKey>, runs: &[&RunSummary]) -> Option<RunKey> {
 pub fn OperationsTab(props: OperationsProps) -> Element {
     let mut filter = props.filter;
     let mut toast = use_toast();
-    let mut selected = use_signal(|| props.state.read().history.selected_run.clone());
-    let mut search = use_signal(|| props.state.read().history.run_search.clone());
-    let mut area = use_signal(|| props.state.read().history.run_area.clone());
+    let history = props.state.history();
+    let mut selected = history.selected_run();
+    let mut search = history.run_search();
+    let mut area = history.run_area();
     let mut recent = use_signal(|| RECENT);
-    let mut state = props.state;
-    use_effect(move || {
-        let mut s = state.write();
-        s.history.selected_run = selected.read().clone();
-        s.history.run_search = search.read().clone();
-        s.history.run_area = area.read().clone();
-    });
 
     let mut list = use_resource(move || {
         let f = filter.read().clone();
@@ -168,7 +164,7 @@ pub fn OperationsTab(props: OperationsProps) -> Element {
         !loading && (current.is_none() || detail.read().is_some()),
     );
 
-    let collapsed = props.state.read().history.sidebar_collapsed;
+    let collapsed = history.sidebar_collapsed()();
     rsx! {
         super::StatsViews { state: props.state,
             if !visible.is_empty() {

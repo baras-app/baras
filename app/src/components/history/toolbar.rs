@@ -24,7 +24,7 @@ const TIERS: [(&str, &str, &str); 3] = [
 const SIZES: [(&str, &str); 2] = [("8", "fa-solid fa-user-group"), ("16", "fa-solid fa-people-group")];
 
 #[component]
-pub fn SubsetChips(filter: Signal<PullFilter>) -> Element {
+pub fn SubsetChips(filter: WriteSignal<PullFilter>) -> Element {
     let f = filter.read();
     let tier = TIERS.iter().find(|(t, _, _)| *t == f.tier);
     let size = SIZES.iter().find(|(s, _)| *s == f.group_size);
@@ -135,7 +135,7 @@ fn active_count(f: &PullFilter, runs: bool) -> usize {
 
 /// `runs`: Raid Summaries, where the role played is meaningless across a night and "kills only" means fully cleared runs
 #[component]
-pub fn HistoryToolbar(filter: Signal<PullFilter>, runs: bool) -> Element {
+pub fn HistoryToolbar(filter: WriteSignal<PullFilter>, runs: bool) -> Element {
     let mut toast = use_toast();
     // Option lists are unfiltered, so they only need fetching once per mount
     let options = use_resource(move || async move {

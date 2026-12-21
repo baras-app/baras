@@ -25,7 +25,7 @@ const OV_TABLE: &str = "hist-ov-table";
 pub struct OverviewProps {
     pub european: bool,
     pub state: Ui,
-    pub filter: Signal<PullFilter>,
+    pub filter: WriteSignal<PullFilter>,
     pub backfill: Backfill,
 }
 
@@ -242,7 +242,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
             .unwrap_or_else(|| "-".into())
     };
 
-    let collapsed = props.state.read().history.sidebar_collapsed;
+    let collapsed = history.sidebar_collapsed()();
     rsx! {
         div { class: "pull-history-body",
             aside { class: if collapsed { "explorer-sidebar collapsed" } else { "explorer-sidebar" },
