@@ -423,7 +423,7 @@ pub fn ParselyUploadModal() -> Element {
             {
                 let guild_log_enabled = guild_configured && !req.no_guild;
                 rsx! {
-                    div { class: "parsely-upload-guild-log", style: "text-align: left;",
+                    div { class: "text-left",
                         label {
                             class: if guild_log_enabled { "checkbox-option" } else { "checkbox-option disabled" },
                             input {

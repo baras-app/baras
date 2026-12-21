@@ -1090,9 +1090,8 @@ pub fn App() -> Element {
                     ErrorBoundary {
                         handle_error: |_errors: ErrorContext| {
                             rsx! {
-                                div { class: "error-boundary-fallback",
-                                    style: "display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; color: var(--text-secondary, #999);",
-                                    i { class: "fa-solid fa-triangle-exclamation", style: "font-size: 2rem;" }
+                                div { class: "empty-state",
+                                    div { class: "empty-state-icon", i { class: "fa-solid fa-triangle-exclamation" } }
                                     p { "Something went wrong." }
                                     button {
                                         class: "btn",

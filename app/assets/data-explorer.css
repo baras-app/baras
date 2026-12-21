@@ -1634,6 +1634,10 @@
   stroke-width: 1;
 }
 
+.spark-area { fill: color-mix(in srgb, var(--color-success) 12%, transparent); }
+.spark-line { stroke: var(--color-success); }
+.spark-death { stroke: var(--swtor-red); }
+
 .recap-tables-head,
 .recap-ledger-head {
   display: flex;

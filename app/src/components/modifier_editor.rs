@@ -173,8 +173,7 @@ struct TriggerTypeSelectProps {
 fn TriggerTypeSelect(props: TriggerTypeSelectProps) -> Element {
     rsx! {
         select {
-            class: "select-inline",
-            style: "flex: 1;",
+            class: "select-inline flex-1",
             value: "{props.current.label()}",
             onchange: move |e: Event<FormData>| {
                 if let Some(t) = ModifierTriggerType::from_label(&e.value()) {
@@ -240,7 +239,7 @@ pub fn ModifierListEditor(props: ModifierListEditorProps) -> Element {
                 }
             },
             if modifiers.is_empty() {
-                div { class: "text-muted text-sm", style: "padding: 4px 0;",
+                div { class: "text-muted text-sm py-xs",
                     "No modifiers configured. Add one to reactively adjust this effect's duration when events occur."
                 }
             }

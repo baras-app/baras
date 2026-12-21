@@ -483,11 +483,11 @@ fn hp_sparkline(r: &DeathRecap) -> Element {
                         vector_effect: "non-scaling-stroke",
                     }
                 }
-                polygon { points: "{area_pts}", style: "fill: color-mix(in srgb, var(--color-success) 12%, transparent)" }
+                polygon { class: "spark-area", points: "{area_pts}" }
                 polyline {
+                    class: "spark-line",
                     points: "{line_pts}",
                     fill: "none",
-                    style: "stroke: var(--color-success)",
                     stroke_width: "2",
                 }
                 line {
@@ -495,7 +495,7 @@ fn hp_sparkline(r: &DeathRecap) -> Element {
                     y1: "{death_top}",
                     x2: "{death_x}",
                     y2: "{SPARK_H}",
-                    style: "stroke: var(--swtor-red)",
+                    class: "spark-death",
                     stroke_width: "1.5",
                 }
             }

@@ -280,7 +280,7 @@ pub(super) fn DummyParseView(encounter_idx: u32, player: DummyPlayer, chart: Ele
                                     for a in gcd.abilities.iter() {
                                         tr { key: "{a.ability_id}",
                                             class: if pin == Some(a.ability_id) { "selected" },
-                                            style: "cursor: pointer;",
+                                            class: "cursor-pointer",
                                             onclick: {
                                                 let id = a.ability_id;
                                                 move |_| pinned.set(if pinned() == Some(id) { None } else { Some(id) })

@@ -359,8 +359,7 @@ pub(crate) fn RefreshAbilitiesEditor(
                                 "Min Stacks"
                                 input {
                                     r#type: "number",
-                                    class: "input-inline",
-                                    style: "width: 4rem;",
+                                    class: "input-inline w-xs",
                                     min: "0",
                                     placeholder: "any",
                                     value: min_stacks.map(|m| m.to_string()).unwrap_or_default(),
