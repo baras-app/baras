@@ -209,6 +209,12 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     tooltip: "Put overlay titles on a darker strip instead of over an underline",
                     on_change: move |on: bool| draft.edit(|s| s.frame_style.title_band = on),
                 }
+                Check {
+                    label: "Text Outline",
+                    checked: style.text_outline,
+                    tooltip: "Draw a hard dark outline around overlay text instead of a soft shadow",
+                    on_change: move |on: bool| draft.edit(|s| s.frame_style.text_outline = on),
+                }
             }
         }
     }

@@ -517,9 +517,20 @@ impl OverlayFrame {
         bold: bool,
         italic: bool,
     ) {
-        let outline = Outline {
-            rings: 1,
-            alpha: colors::TEXT_SHADOW_ALPHA,
+        let outline = if self.style.text_outline {
+            Outline {
+                rings: if font_size >= HEAVY_TEXT_THICK_OUTLINE_SIZE {
+                    2
+                } else {
+                    1
+                },
+                alpha: colors::HEAVY_OUTLINE_ALPHA,
+            }
+        } else {
+            Outline {
+                rings: 1,
+                alpha: colors::TEXT_SHADOW_ALPHA,
+            }
         };
         self.window
             .draw_text_outlined(text, x, y, font_size, color, bold, italic, outline);

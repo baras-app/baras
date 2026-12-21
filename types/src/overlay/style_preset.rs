@@ -52,6 +52,7 @@ struct Look {
     shine: f32,
     title_centered: bool,
     title_band: bool,
+    text_outline: bool,
 }
 
 impl StylePreset {
@@ -97,6 +98,7 @@ impl StylePreset {
                 shine: 0.0,
                 title_centered: false,
                 title_band: false,
+                text_outline: false,
             },
             Self::Parsec => Look {
                 text: GOLD,
@@ -117,6 +119,7 @@ impl StylePreset {
                 shine: 0.0,
                 title_centered: true,
                 title_band: false,
+                text_outline: false,
             },
             Self::StarParse => Look {
                 text: WHITE,
@@ -137,12 +140,13 @@ impl StylePreset {
                 shine: 0.0,
                 title_centered: true,
                 title_band: true,
+                text_outline: false,
             },
             Self::Details => Look {
                 text: WHITE,
                 bar: None,
                 background: [26, 26, 28, 255],
-                opacity: 215,
+                opacity: d.opacity,
                 content_opacity: 255,
                 border: [0, 0, 0, 255],
                 border_width: 0.0,
@@ -157,6 +161,7 @@ impl StylePreset {
                 shine: 0.3,
                 title_centered: false,
                 title_band: true,
+                text_outline: true,
             },
             Self::Glass => Look {
                 text: WHITE,
@@ -177,6 +182,7 @@ impl StylePreset {
                 shine: 0.0,
                 title_centered: false,
                 title_band: false,
+                text_outline: false,
             },
             Self::Transparent => Look {
                 text: WHITE,
@@ -197,6 +203,7 @@ impl StylePreset {
                 shine: 0.0,
                 title_centered: false,
                 title_band: false,
+                text_outline: false,
             },
         }
     }
@@ -222,8 +229,9 @@ impl StylePreset {
             bar_gradient: l.bar_gradient,
             title_centered: l.title_centered,
             title_band: l.title_band,
+            text_outline: l.text_outline,
             text_color: l.text,
-            // Presets restyle; text size stays the user's
+            // Presets restyle; text size stays the user's (Details sets its own below)
             font_scale: s.frame_style.font_scale,
         };
         // The metric layer's bar values would hide the preset's on the meters
@@ -250,6 +258,15 @@ impl StylePreset {
         }
         s.dot_tracker.show_border = row_border;
         s.metric_bar_gap = l.metric_gap;
+        // Details brings its condensed font, sized up to fill the bars; any
+        // other preset takes both back off
+        if self == Self::Details {
+            s.overlay_font_family = DETAILS_FONT.to_string();
+            s.frame_style.font_scale = DETAILS_FONT_SCALE;
+        } else if s.overlay_font_family == DETAILS_FONT {
+            s.overlay_font_family = OverlaySettings::default().overlay_font_family;
+            s.frame_style.font_scale = FrameStyle::default().font_scale;
+        }
         match self {
             Self::Default => {
                 s.class_icon_mode = ClassIconMode::Discipline;
@@ -291,6 +308,11 @@ impl StylePreset {
 
 /// StarParse's row text: the total, then the rate
 const STARPARSE_TEMPLATE: &str = "{total} | {rate}";
+
+/// Bundled condensed face standing in for Details!' own font
+const DETAILS_FONT: &str = "Barlow Condensed";
+/// The condensed face reads small at the default size
+const DETAILS_FONT_SCALE: f32 = 1.35;
 
 /// Details!' row text cut to the rate and share, which fit a narrow meter
 const DETAILS_TEMPLATE: &str = "{rate} ({pct})";
