@@ -314,4 +314,3 @@ pub(super) fn BorderRows(
         }
     }
 }
-

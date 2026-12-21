@@ -1,11 +1,11 @@
 use dioxus::prelude::*;
 
 use crate::components::ability_icon::use_icon_url;
+use crate::components::alert_sound_card::{self, AlertSound};
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{
     CheckField, Deprecated, Field, NoteField, NumberField, PickField, TextField, TogglePill,
 };
-use crate::components::alert_sound_card::{self, AlertSound};
 use crate::types::{BossTimerDefinition, TimerDisplayTarget};
 use crate::utils::parse_hex_color;
 

@@ -25,8 +25,20 @@ struct LogColumn {
     width: f64,
 }
 
-const fn col(name: &'static str, label: &'static str, title: &'static str, sort: Option<CombatLogSortColumn>, width: f64) -> LogColumn {
-    LogColumn { name, label, title, sort, width }
+const fn col(
+    name: &'static str,
+    label: &'static str,
+    title: &'static str,
+    sort: Option<CombatLogSortColumn>,
+    width: f64,
+) -> LogColumn {
+    LogColumn {
+        name,
+        label,
+        title,
+        sort,
+        width,
+    }
 }
 
 static COLUMNS: [LogColumn; 12] = [
@@ -37,9 +49,27 @@ static COLUMNS: [LogColumn; 12] = [
     col("ability", "Ability", "", Some(CombatLogSortColumn::Ability), 200.0),
     col("effect", "Effect", "", Some(CombatLogSortColumn::Effect), 200.0),
     col("value", "Value", "", Some(CombatLogSortColumn::Value), 70.0),
-    col("absorbed", "Abs", "Absorbed by shields", Some(CombatLogSortColumn::Absorbed), 70.0),
-    col("overheal", "Over", "Overheal", Some(CombatLogSortColumn::Overheal), 70.0),
-    col("mitigation", "Mit", "Mitigation: miss, dodge, parry, shield, resist, immune", None, 60.0),
+    col(
+        "absorbed",
+        "Abs",
+        "Absorbed by shields",
+        Some(CombatLogSortColumn::Absorbed),
+        70.0,
+    ),
+    col(
+        "overheal",
+        "Over",
+        "Overheal",
+        Some(CombatLogSortColumn::Overheal),
+        70.0,
+    ),
+    col(
+        "mitigation",
+        "Mit",
+        "Mitigation: miss, dodge, parry, shield, resist, immune",
+        None,
+        60.0,
+    ),
     col("dmg-type", "Dmg", "Damage type", None, 65.0),
     col("threat", "Threat", "", Some(CombatLogSortColumn::Threat), 70.0),
 ];
@@ -362,7 +392,11 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let mut col_widths = use_signal(|| std::array::from_fn::<f64, 12, _>(|i| COLUMNS[i].width * scale));
     let width_vars = use_memo(move || {
         let widths = col_widths.read();
-        COLUMNS.iter().zip(widths.iter()).map(|(c, w)| format!("--w-{}: {w}px;", c.name)).collect::<String>()
+        COLUMNS
+            .iter()
+            .zip(widths.iter())
+            .map(|(c, w)| format!("--w-{}: {w}px;", c.name))
+            .collect::<String>()
     });
     // Column, pointer x and column width at the drag start
     let mut resizing = use_signal(|| None::<(usize, f64, f64)>);

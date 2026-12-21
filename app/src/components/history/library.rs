@@ -8,7 +8,6 @@ use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
 
 use baras_types::history::{BackfillEvent, CleanupEvent, ContentTag, HistoryStatus, LibraryRow, LogStatus};
 
-
 use super::Backfill;
 use super::library_cleanup::LibraryActions;
 use super::library_meta::{LogNoteCell, LogTagsCell, TAG_OPTIONS};

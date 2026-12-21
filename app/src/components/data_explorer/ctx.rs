@@ -9,9 +9,9 @@ use crate::api::{
     NpcHealthRow, PlayerDeath, RaidOverviewRow, TimeRange,
 };
 use crate::components::encounter_types::EncounterSummary;
+use crate::components::sort::SortState;
 use crate::components::{ItemRatings, provide_item_ratings};
 use crate::state::{DataExplorerStateStoreExt, Feed, UiSessionStateStoreExt};
-use crate::components::sort::SortState;
 use crate::types::{CombatLogSessionState, EnemyViewsState, SortColumn, Ui, UsageSortColumn, ViewMode};
 use baras_types::{OverviewColumn, OverviewLayouts, ReplayMapStatus};
 
@@ -263,7 +263,13 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
 
     let grouped_abilities = use_memo(move || {
         let mode = *breakdown_mode.read();
-        group_abilities(&abilities.read(), sort.key(), sort.is_desc(), mode, &ability_filter.read())
+        group_abilities(
+            &abilities.read(),
+            sort.key(),
+            sort.is_desc(),
+            mode,
+            &ability_filter.read(),
+        )
     });
 
     // Item ratings after player names: the shown pull's own snapshot

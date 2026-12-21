@@ -294,7 +294,11 @@ pub(super) fn group_abilities(
         };
         match col {
             SortColumn::Target => {
-                if desc { cmp.reverse() } else { cmp }
+                if desc {
+                    cmp.reverse()
+                } else {
+                    cmp
+                }
             }
             _ => cmp.reverse(),
         }

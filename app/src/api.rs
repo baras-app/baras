@@ -321,11 +321,17 @@ pub async fn toggle_visibility(currently_visible: bool) -> bool {
 }
 
 pub async fn toggle_move_mode() -> Result<bool, String> {
-    try_invoke("toggle_move_mode", JsValue::NULL).await?.as_bool().ok_or_else(|| "Unexpected response".to_string())
+    try_invoke("toggle_move_mode", JsValue::NULL)
+        .await?
+        .as_bool()
+        .ok_or_else(|| "Unexpected response".to_string())
 }
 
 pub async fn toggle_raid_rearrange() -> Result<bool, String> {
-    try_invoke("toggle_raid_rearrange", JsValue::NULL).await?.as_bool().ok_or_else(|| "Unexpected response".to_string())
+    try_invoke("toggle_raid_rearrange", JsValue::NULL)
+        .await?
+        .as_bool()
+        .ok_or_else(|| "Unexpected response".to_string())
 }
 
 pub async fn refresh_overlay_settings() -> bool {

@@ -93,7 +93,11 @@ fn table_head(sort: SortState<SortColumn>, cols: TableCols) -> Element {
         is_outgoing_tab,
         ..
     } = cols;
-    let first_col = if show_breakdown_col { SortColumn::Target } else { SortColumn::Ability };
+    let first_col = if show_breakdown_col {
+        SortColumn::Target
+    } else {
+        SortColumn::Ability
+    };
 
     rsx! {
         thead {
