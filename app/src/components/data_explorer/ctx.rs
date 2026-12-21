@@ -11,7 +11,7 @@ use crate::api::{
 use crate::components::encounter_types::EncounterSummary;
 use crate::components::sort::SortState;
 use crate::components::{ItemRatings, provide_item_ratings};
-use crate::state::{DataExplorerStateStoreExt, Feed, UiSessionStateStoreExt};
+use crate::state::{DataExplorerStateStoreExt, Feed, UiSessionStateStoreExt, use_session};
 use crate::types::{CombatLogSessionState, EnemyViewsState, SortColumn, Ui, UsageSortColumn, ViewMode};
 use baras_types::{OverviewColumn, OverviewLayouts, ReplayMapStatus};
 
@@ -81,7 +81,7 @@ pub(super) struct ExplorerCtx {
     pub combat_log_state: WriteSignal<CombatLogSessionState>,
     pub time_range: WriteSignal<TimeRange>,
     pub prev_encounter: Signal<Option<u32>>,
-    pub local_player_name: Signal<Option<String>>,
+    pub local_player_name: Memo<Option<String>>,
     pub abilities: Signal<Vec<AbilityBreakdown>>,
     pub entities: Signal<Vec<EntityBreakdown>>,
     pub entity_dmg_totals: Signal<HashMap<String, f64>>,
@@ -180,7 +180,8 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
 
     let prev_encounter = use_signal(|| None::<u32>);
 
-    let local_player_name = use_signal(|| None::<String>);
+    let session = use_session().info;
+    let local_player_name = use_memo(move || session.read().as_ref().and_then(|i| i.player_name.clone()));
 
     let abilities = use_signal(Vec::<AbilityBreakdown>::new);
     let entities = use_signal(Vec::<EntityBreakdown>::new);

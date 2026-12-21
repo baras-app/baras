@@ -10,7 +10,6 @@ use crate::types::ViewMode;
 
 /// They react to selection changes whatever view is shown; the call order is the effects' registration order
 pub(super) fn use_loaders(ctx: ExplorerCtx) {
-    use_local_player_name(ctx);
     use_recap_reset(ctx);
     use_replay_maps(ctx);
     use_encounter_list(ctx);
@@ -24,15 +23,6 @@ pub(super) fn use_loaders(ctx: ExplorerCtx) {
     use_detailed_loader(ctx);
     use_ability_reload(ctx);
     use_dt_summary(ctx);
-}
-
-fn use_local_player_name(ctx: ExplorerCtx) {
-    let mut local_player_name = ctx.local_player_name;
-    use_future(move || async move {
-        if let Some(info) = api::get_session_info().await {
-            let _ = local_player_name.try_write().map(|mut w| *w = info.player_name);
-        }
-    });
 }
 
 // Asked again only when the number of kills changes
