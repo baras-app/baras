@@ -11,7 +11,6 @@
 //! | What a timer definition can hold | `definition.rs` |
 //! | The Replay tab | `replay.rs` |
 
-
 mod active;
 mod audio;
 mod definition;

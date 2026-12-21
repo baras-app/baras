@@ -62,9 +62,6 @@ pub struct ActiveTimer {
     /// Maximum repeats allowed (from definition)
     pub max_repeats: u8,
 
-    /// Whether the alert has been fired for this timer instance
-    pub alert_fired: bool,
-
     /// Whether to fire an alert when the timer expires (from alert_on == OnExpire)
     pub alert_on_expire: bool,
 
@@ -188,7 +185,6 @@ impl ActiveTimer {
             base_duration: duration,
             repeat_count: 0,
             max_repeats,
-            alert_fired: false,
             alert_on_expire,
             alert_text,
             alert_countdown_secs,
@@ -227,7 +223,6 @@ impl ActiveTimer {
         self.started_at = event_timestamp;
         self.duration = self.base_duration;
         self.expires_at = event_timestamp + chrono::Duration::milliseconds(self.duration.as_millis() as i64);
-        self.alert_fired = false;
         self.cue = CueState::default();
         self.countdown_skipped = false;
         self.shown_expiry_fired = false;
@@ -291,21 +286,6 @@ impl ActiveTimer {
     /// The bar is on screen with `remaining` seconds left under a lead-in of `show_at_secs` (0 = always)
     pub fn is_visible_at(remaining: f32, show_at_secs: f32) -> bool {
         show_at_secs <= 0.0 || remaining <= show_at_secs
-    }
-
-    /// Check if timer is within alert threshold and alert hasn't fired yet
-    pub fn should_alert(&self, current_game_time: NaiveDateTime, threshold_secs: f32) -> bool {
-        if self.alert_fired {
-            return false;
-        }
-
-        let remaining = self.remaining_secs(current_game_time);
-        remaining <= threshold_secs && remaining > 0.0
-    }
-
-    /// Mark alert as fired
-    pub fn fire_alert(&mut self) {
-        self.alert_fired = true;
     }
 
     /// Check if this timer can repeat
