@@ -7,12 +7,11 @@ use baras_types::history::{
     PlayerSpec, PullRow, RunBoss, RunDetail, RunPlayer, RunSummary, Totals, TrashFight, difficulty_parts,
 };
 
-use super::catalog::AreaCatalog;
-use super::record::PullRecord;
-use super::runs::end_ms;
-use super::time::iso_of;
-use super::trash::TrashRecord;
+use super::end_ms;
 use crate::game_data::Discipline;
+use crate::history::catalog::AreaCatalog;
+use crate::history::store::{PullRecord, TrashRecord};
+use crate::history::time::iso_of;
 
 #[derive(Default)]
 struct Acc {
@@ -56,7 +55,7 @@ fn run_trash<'a>(run: &RunSummary, window: Option<(i64, i64)>, trash: &[&'a Tras
 
 /// `records` and `trash` are the full records of every log the run touches;
 /// only those belonging to the run are read.
-pub(super) fn run_detail(
+pub(in crate::history) fn run_detail(
     run: RunSummary,
     rows: Vec<PullRow>,
     records: &[&PullRecord],

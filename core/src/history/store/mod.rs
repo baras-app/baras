@@ -6,6 +6,12 @@
 //! records which log bytes produced it; `is_current` is the "already done"
 //! check that lets a backfill skip a file without spawning a worker.
 
+mod challenge;
+#[cfg(test)]
+mod challenge_tests;
+mod record;
+mod trash;
+
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -14,12 +20,17 @@ use serde::{Deserialize, Serialize};
 
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 
-use super::record::PullRecord;
-use super::trash::{TrashRecord, trash_records};
 use super::{history_dir, is_recordable};
 use crate::context::parse_log_filename;
 use crate::encounter::summary::EncounterSummary;
 use crate::state::ipc::WorkerPlayerDiscipline;
+use trash::trash_records;
+
+pub use challenge::ChallengeLine;
+pub use record::{PullRecord, RosterLine};
+#[cfg(test)]
+pub use trash::TrashLine;
+pub use trash::TrashRecord;
 
 /// Bump whenever `PullRecord` gains a field that old files cannot default
 /// sensibly. Files below this version are "stale" and need a re-scan.

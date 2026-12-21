@@ -1,12 +1,35 @@
-//! One window of a per-occurrence challenge in a pull record, and the log
-//! owner's view of a challenge line
+//! A pull's challenge lines with their per-occurrence windows, and the log
+//! owner's view of one
 
 use serde::{Deserialize, Serialize};
 
 use baras_types::history::{BestOccurrence, PullChallenge, challenge_is_neutral};
 
-use super::record::ChallengeLine;
 use crate::encounter::challenges::occurrence_summary::ChallengeOccurrenceSummary;
+use crate::encounter::summary::ChallengeSummary;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChallengeLine {
+    pub name: String,
+    pub metric: String,
+    pub total_value: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_second: Option<f32>,
+    /// `(entity_id, value)` sorted by value desc
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub by_player: Vec<(i64, i64)>,
+    /// 0 in files written before v13
+    #[serde(default)]
+    pub duration_secs: f32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub occurrences: Vec<OccurrenceLine>,
+    /// Off for call-out challenges, kept out of the personal bests
+    #[serde(
+        default = "crate::serde_defaults::default_true",
+        skip_serializing_if = "crate::serde_defaults::is_true"
+    )]
+    pub personal_best: bool,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OccurrenceLine {
@@ -87,5 +110,20 @@ impl ChallengeLine {
             best_single,
             neutral: challenge_is_neutral(&self.metric),
         })
+    }
+}
+
+impl From<&ChallengeSummary> for ChallengeLine {
+    fn from(c: &ChallengeSummary) -> Self {
+        Self {
+            name: c.name.clone(),
+            metric: c.metric.clone(),
+            total_value: c.total_value,
+            per_second: c.per_second,
+            by_player: c.by_player.iter().map(|p| (p.entity_id, p.value)).collect(),
+            duration_secs: c.duration_secs,
+            occurrences: c.occurrences.iter().map(OccurrenceLine::from).collect(),
+            personal_best: c.personal_best,
+        }
     }
 }

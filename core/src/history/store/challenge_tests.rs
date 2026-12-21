@@ -1,6 +1,6 @@
 use baras_types::history::BestOccurrence;
 
-use super::record::ChallengeLine;
+use super::ChallengeLine;
 
 const OWNER: i64 = 7;
 

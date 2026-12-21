@@ -10,11 +10,11 @@ use serde::{Deserialize, Serialize};
 use baras_types::PvpFaction;
 use baras_types::history::{PullDeath, PullEnd, PullProgress, Totals};
 
-use super::occurrence_line::OccurrenceLine;
-use super::time::start_ms_of;
-use crate::encounter::summary::{ChallengeSummary, EncounterSummary};
+use super::ChallengeLine;
+use crate::encounter::summary::EncounterSummary;
 use crate::encounter::{PhaseType, PvpOutcome};
 use crate::game_data::Discipline;
+use crate::history::time::start_ms_of;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PullRecord {
@@ -71,7 +71,7 @@ pub struct PullRecord {
 
 /// A player's discipline as the row types show it
 #[derive(Default)]
-pub(super) struct SpecLabels {
+pub struct SpecLabels {
     pub discipline: Option<String>,
     pub role: Option<String>,
     pub role_icon: Option<String>,
@@ -79,7 +79,7 @@ pub(super) struct SpecLabels {
 }
 
 impl RosterLine {
-    pub(super) fn spec_labels(&self) -> SpecLabels {
+    pub(crate) fn spec_labels(&self) -> SpecLabels {
         let d = self.discipline;
         SpecLabels {
             discipline: self.discipline_name.clone(),
@@ -121,29 +121,6 @@ pub struct RosterLine {
     /// Whole-pull totals (zero in history before version 9)
     #[serde(default)]
     pub totals: Totals,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ChallengeLine {
-    pub name: String,
-    pub metric: String,
-    pub total_value: i64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub per_second: Option<f32>,
-    /// `(entity_id, value)` sorted by value desc
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub by_player: Vec<(i64, i64)>,
-    /// 0 in files written before v13
-    #[serde(default)]
-    pub duration_secs: f32,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub occurrences: Vec<OccurrenceLine>,
-    /// Off for call-out challenges, kept out of the personal bests
-    #[serde(
-        default = "crate::serde_defaults::default_true",
-        skip_serializing_if = "crate::serde_defaults::is_true"
-    )]
-    pub personal_best: bool,
 }
 
 impl From<&EncounterSummary> for PullRecord {
@@ -203,21 +180,6 @@ impl From<&EncounterSummary> for PullRecord {
             is_warzone: s.is_warzone,
             pvp_match_end: s.pvp_match_end,
             dummy_hp: s.dummy_hp,
-        }
-    }
-}
-
-impl From<&ChallengeSummary> for ChallengeLine {
-    fn from(c: &ChallengeSummary) -> Self {
-        Self {
-            name: c.name.clone(),
-            metric: c.metric.clone(),
-            total_value: c.total_value,
-            per_second: c.per_second,
-            by_player: c.by_player.iter().map(|p| (p.entity_id, p.value)).collect(),
-            duration_secs: c.duration_secs,
-            occurrences: c.occurrences.iter().map(OccurrenceLine::from).collect(),
-            personal_best: c.personal_best,
         }
     }
 }

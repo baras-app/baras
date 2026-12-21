@@ -5,10 +5,10 @@ use serde::{Deserialize, Serialize};
 
 use baras_types::history::Totals;
 
-use super::is_recordable;
-use super::time::start_ms_of;
 use crate::encounter::summary::EncounterSummary;
 use crate::encounter::{PhaseType, metrics::PlayerMetrics};
+use crate::history::is_recordable;
+use crate::history::time::start_ms_of;
 
 /// Safety valve on one log's trash records; the first ones are kept
 pub(super) const MAX_TRASH: usize = 2000;
