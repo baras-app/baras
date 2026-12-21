@@ -290,8 +290,10 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
 
     // A new effect is a local draft until its first save
     let on_create = move |name: String| {
-        draft_effect.set(Some(default_effect(name)));
-        expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));
+        guard.confirm(move |_| {
+            draft_effect.set(Some(default_effect(name.clone())));
+            expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));
+        });
     };
 
     let on_save_draft = move |mut effect: EffectListItem| {

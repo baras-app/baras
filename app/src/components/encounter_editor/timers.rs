@@ -107,11 +107,10 @@ pub fn TimersTab(
 
     let all_hidden = timers.iter().all(|t| t.roles.is_empty());
     let (bwp_bulk, timers_for_bulk) = (boss_with_path.clone(), timers.clone());
-    let (bwp_create, timers_for_create) = (boss_with_path.clone(), timers.clone());
     let timers_for_paste = timers.clone();
     let (bwp_draft, timers_for_draft) = (boss_with_path.clone(), timers.clone());
 
-    // A copy opens as an unsaved draft, so its ID can be set before it is created
+    // A new timer or copy opens as an unsaved draft, so its ID can be set before it is created
     let on_duplicate = move |timer: BossTimerDefinition| {
         guard.confirm(move |_| {
             draft_timer.set(Some(BossTimerDefinition {
@@ -197,23 +196,9 @@ pub fn TimersTab(
                         button_label: "+ New Timer",
                         placeholder: "Timer name...",
                         on_create: move |name: String| {
-                            let timers_clone = timers_for_create.clone();
-                            let boss_id = bwp_create.boss.id.clone();
-                            let file_path = bwp_create.file_path.clone();
-                            let item = EncounterItem::Timer(default_timer(name));
-                            spawn(async move {
-                                match api::create_encounter_item(&boss_id, &file_path, &item).await {
-                                    Ok(EncounterItem::Timer(created)) => {
-                                        let created_id = created.id.clone();
-                                        let mut current = timers_clone;
-                                        current.push(created);
-                                        on_change.call(current);
-                                        expanded_timer.set(Some(created_id));
-                                        toast.show("Created", ToastSeverity::Success);
-                                    }
-                                    Ok(_) => toast.show("Unexpected response type", ToastSeverity::Normal),
-                                    Err(e) => toast.show(e, ToastSeverity::Normal),
-                                }
+                            guard.confirm(move |_| {
+                                draft_timer.set(Some(default_timer(name.clone())));
+                                expanded_timer.set(Some(DRAFT_TIMER_ID.to_string()));
                             });
                         }
                     }
