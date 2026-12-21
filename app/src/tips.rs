@@ -7,7 +7,7 @@
 use baras_types::TipState;
 use dioxus::prelude::*;
 
-use crate::components::SettingsSection;
+use crate::components::{ALL_OVERLAYS_KEY, SettingsSection};
 use crate::types::MainTab;
 
 #[derive(Clone, Copy)]
@@ -25,6 +25,8 @@ pub struct Target {
     pub view: Option<&'static str>,
     /// Overlay settings panel section to open (Overlays tab)
     pub section: Option<SettingsSection>,
+    /// Overlay selector entry to pick on the Style section
+    pub overlay: Option<&'static str>,
     /// `data-tip` value of the element to scroll to and highlight
     pub anchor: Option<&'static str>,
 }
@@ -41,6 +43,7 @@ const fn page(id: &'static str, text: &'static str, tab: MainTab, anchor: Option
         tab,
         view: None,
         section: None,
+        overlay: None,
         anchor,
     };
     Tip {
@@ -55,6 +58,7 @@ const fn view(id: &'static str, text: &'static str, view: &'static str, anchor: 
         tab: MainTab::DataExplorer,
         view: Some(view),
         section: None,
+        overlay: None,
         anchor,
     };
     Tip {
@@ -74,6 +78,7 @@ const fn overlays(
         tab: MainTab::Overlays,
         view: None,
         section,
+        overlay: None,
         anchor,
     };
     Tip {
@@ -107,12 +112,6 @@ pub const TIPS: &[Tip] = &[
         None,
     ),
     overlays(
-        "overlay-own-style",
-        "One overlay can look different from the rest: open its settings with the gear and expand **Global Style Overrides** for its own background, border and font.",
-        Some(SettingsSection::Overlays),
-        None,
-    ),
-    overlays(
         "metric-row-text",
         "A meter's **Row Text** decides what shows beside each name. Pick **Custom** to write your own, such as `{total} | {rate} ({pct})`.",
         Some(SettingsSection::Overlays),
@@ -135,12 +134,6 @@ pub const TIPS: &[Tip] = &[
         "Where an effect shows is **your choice**: any effect can go on Effects A, B or C, either Cooldowns overlay, the DOT Tracker or Raid Frames, from its **Overlays** field in the Effects tab.",
         Some(SettingsSection::Contents),
         None,
-    ),
-    overlays(
-        "effect-bar-mode",
-        "Effects, Cooldowns and DOT Tracker overlays can show **bars** instead of icons: turn on **Bar Mode** in that overlay's settings.",
-        None,
-        Some("overlay-effects_a"),
     ),
     view(
         "overview-columns",
@@ -200,12 +193,17 @@ pub const TIPS: &[Tip] = &[
         MainTab::LogManagement,
         Some("log-rules-button"),
     ),
-    overlays(
-        "style-presets",
-        "Want to try out a fresh style? Or maybe a familiar one? BARAS has **6 presets** to get you started, including ones inspired by **StarParse**, **Parsec** and **Details!**.",
-        Some(SettingsSection::Global),
-        Some("style-presets"),
-    ),
+    Tip {
+        id: "style-presets",
+        text: "Want to try out a fresh style? Or maybe a familiar one? BARAS has **6 presets** to get you started, including ones inspired by **StarParse**, **Parsec** and **Details!**.",
+        target: Some(Target {
+            tab: MainTab::Overlays,
+            view: None,
+            section: Some(SettingsSection::Overlays),
+            overlay: Some(ALL_OVERLAYS_KEY),
+            anchor: Some("style-presets"),
+        }),
+    },
     overlays(
         "overlay-profiles",
         "**Overlay profiles** save whole layouts, say one for raiding and one for PvP, and can switch on their own by character, instance, group size or role.",

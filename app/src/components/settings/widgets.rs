@@ -2,7 +2,7 @@
 //!
 //! Every overlay tab is one `Page` (`page.rs`): an untitled size and layout
 //! group, then Show, then Look, ending in a fold of the style it shares with
-//! the Global tab. Every value row ends in the same fixed unit column, so
+//! All Overlays. Every value row ends in the same fixed unit column, so
 //! number boxes, color swatches and dropdowns line up whether or not the row
 //! has a unit; a tab wraps its own value rows in `OwnRow` to line them up
 //! with the shared (`Override`) rows.
@@ -43,7 +43,7 @@ pub(super) enum Group {
     Show,
     /// Background, colors, borders
     Look,
-    // Metric Overlays on the Global tab
+    // All Metrics
     Background,
     Layout,
     Content,
@@ -202,7 +202,6 @@ pub(super) fn DynamicBackground(checked: bool, on_change: EventHandler<bool>) ->
     }
 }
 
-/// A factor edited as a percentage: 0.2 shows as 20%
 /// An opacity stored as 0-255, as the share `PercentSlider` shows
 pub(super) fn alpha_share(alpha: u8) -> f32 {
     f32::from(alpha) / 255.0
@@ -213,6 +212,7 @@ pub(super) fn alpha_byte(share: f32) -> u8 {
     (share * 255.0).round() as u8
 }
 
+/// A factor edited as a percentage: 0.2 shows as 20%
 #[component]
 pub(super) fn PercentSlider(
     label: &'static str,
@@ -250,8 +250,8 @@ pub(super) fn FontScale(value: f32, #[props(default = false)] disabled: bool, on
 // ─────────────────────────────────────────────────────────────────────────
 
 /// One overridable option. Editing the control sets this overlay's own value;
-/// a globe marks a row that follows Global (a chart one that follows Metric
-/// Overlays, when `metric`), a reset button one that was changed.
+/// a globe marks a row that follows All Overlays (a chart one that follows All
+/// Metrics, when `metric`), a reset button one that was changed.
 #[component]
 pub(super) fn Override(
     custom: bool,
@@ -260,8 +260,8 @@ pub(super) fn Override(
     children: Element,
 ) -> Element {
     let (icon, follows) = match metric {
-        true => ("fa-solid fa-chart-simple", "Following Metric Overlays"),
-        false => ("fa-solid fa-globe", "Following Global Style"),
+        true => ("fa-solid fa-chart-simple", "Following All Metrics"),
+        false => ("fa-solid fa-globe", "Following All Overlays"),
     };
     rsx! {
         div { class: if custom { "override-row custom" } else { "override-row" },

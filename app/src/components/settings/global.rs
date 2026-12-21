@@ -1,4 +1,4 @@
-//! Options that apply to every overlay at once: style defaults (Global) and behavior switches (Behavior).
+//! Options that apply to every overlay at once: style defaults (All Overlays) and behavior switches (Behavior).
 
 use dioxus::prelude::*;
 
@@ -8,7 +8,6 @@ use crate::types::OverlayType;
 
 use super::draft::SettingsDraft;
 use super::frame_style::FrameStyleSection;
-use super::metrics_global::MetricsGlobalSection;
 
 #[component]
 pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType>) -> Element {
@@ -23,7 +22,7 @@ pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType
 
     rsx! {
         h4 { class: "overlay-options-title", "Overlay Defaults" }
-        p { class: "hint", "Applies to all overlays. Override any of it on an overlay's own tab." }
+        p { class: "hint", "Applies to all overlays. Override any of it on an overlay's own page." }
         if !overridden.is_empty() {
             details { class: "collapsible",
                 summary { class: "collapsible-summary", "{count}" }
@@ -37,14 +36,13 @@ pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType
                 }
                 button {
                     class: "btn btn-small",
-                    title: "Remove every overlay's own style so all of them follow Global again. The Metric Overlays style below stays",
+                    title: "Clear style overrides. Does not clear metrics styles.",
                     onclick: move |_| draft.edit(|s| s.clear_overrides()),
                     "Clear Overrides"
                 }
             }
         }
         FrameStyleSection { draft }
-        MetricsGlobalSection { draft }
     }
 }
 

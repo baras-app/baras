@@ -9,7 +9,11 @@ use crate::tips::{TIPS, Tip, TipCtl, neighbour};
 use crate::types::UiSessionState;
 
 #[component]
-pub fn TipCard(ui_state: Signal<UiSessionState>, settings_section: Signal<SettingsSection>) -> Element {
+pub fn TipCard(
+    ui_state: Signal<UiSessionState>,
+    settings_section: Signal<SettingsSection>,
+    selected_overlay_tab: Signal<String>,
+) -> Element {
     let mut toast = use_toast();
     let TipCtl { mut tip, review } = use_context::<TipCtl>();
     let Some(t) = tip() else {
@@ -85,6 +89,9 @@ pub fn TipCard(ui_state: Signal<UiSessionState>, settings_section: Signal<Settin
                             ui_state.write().active_tab = target.tab;
                             if let Some(section) = target.section {
                                 settings_section.set(section);
+                            }
+                            if let Some(key) = target.overlay {
+                                selected_overlay_tab.set(key.to_string());
                             }
                             spawn(show(target.view, target.anchor));
                         },

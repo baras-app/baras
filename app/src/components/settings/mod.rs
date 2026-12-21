@@ -53,6 +53,7 @@ use effects::{EffectsGroup, EffectsTab};
 use enemy_frames::EnemyFramesTab;
 use global::{BehaviorTab, GlobalTab};
 use metric::MetricTab;
+use metrics_global::MetricsGlobalSection;
 use notes::NotesTab;
 use operation_timer::OperationTimerTab;
 use personal::PersonalTab;
@@ -65,13 +66,17 @@ use widgets::{ResetRow, TabButton};
 /// Top-level drawer tabs
 #[derive(Clone, Copy, PartialEq)]
 pub enum SettingsSection {
+    /// Style of the overlay picked in its selector, or of every overlay / every meter
     Overlays,
     Profiles,
-    Global,
     Contents,
     /// Hiding, frame rate and icon/timer effects for every overlay
     Behavior,
 }
+
+/// Selector entries above the overlays: the styles every overlay, or every meter, follows
+pub const ALL_OVERLAYS_KEY: &str = "global";
+const ALL_METRICS_KEY: &str = baras_types::METRIC_STYLE_KEY;
 
 /// Non-metric overlays as the selector groups them
 const OVERLAY_GROUPS: &[(&str, &[OverlayType])] = &[
@@ -169,6 +174,8 @@ pub fn SettingsPanel(
 
     let tab = selected_tab();
     let showing_overlays = section() == SettingsSection::Overlays;
+    // One overlay picked, not one of the defaults
+    let one_overlay = showing_overlays && OverlayType::from_config_key(&tab).is_some();
     let overlay_groups = overlay_groups();
     // Captured by the footer's reset button
     let (reset_key, style_key) = (tab.clone(), tab.clone());
@@ -246,7 +253,7 @@ pub fn SettingsPanel(
     };
 
     // One reset for the whole page, pinned above it
-    let pinned_reset = showing_overlays.then(|| {
+    let pinned_reset = one_overlay.then(|| {
         rsx! {
             ResetRow {
                 on_reset: move |_| draft.edit(|s| reset::reset_style(s, &style_key)),
@@ -255,7 +262,7 @@ pub fn SettingsPanel(
         }
     });
 
-    let open_global = move |_| section.set(SettingsSection::Global);
+    let open_global = move |_| selected_tab.set(ALL_OVERLAYS_KEY.to_string());
     let tab_content = match section() {
         SettingsSection::Profiles => rsx! {
             ProfilesSection {
@@ -267,18 +274,16 @@ pub fn SettingsPanel(
                 profile_guard,
             }
         },
-        SettingsSection::Global => rsx! {
-            GlobalTab {
-                draft,
-                on_open_overlay: move |kind: OverlayType| {
-                    selected_tab.set(kind.config_key().to_string());
-                    section.set(SettingsSection::Overlays);
-                },
-            }
-        },
         SettingsSection::Behavior => rsx! { BehaviorTab { draft } },
         SettingsSection::Contents => rsx! { ContentsTab { ui_state } },
         SettingsSection::Overlays => match tab.as_str() {
+            ALL_OVERLAYS_KEY => rsx! {
+                GlobalTab {
+                    draft,
+                    on_open_overlay: move |kind: OverlayType| selected_tab.set(kind.config_key().to_string()),
+                }
+            },
+            ALL_METRICS_KEY => rsx! { MetricsGlobalSection { draft } },
             "boss_health" => rsx! { BossHealthTab { draft, tab: selected_tab, on_open_global: open_global } },
             "timers_a" => {
                 rsx! { TimersTab { draft, group: TimerGroup::A, tab: selected_tab, on_open_global: open_global } }
@@ -331,8 +336,7 @@ pub fn SettingsPanel(
             // Outside the scrolling content, so the section and the overlay being
             // edited stay in view
             div { class: "settings-top-tabs",
-                TabButton { label: "Global", icon: "fa-solid fa-globe", active: section() == SettingsSection::Global, onclick: move |_| section.set(SettingsSection::Global) }
-                TabButton { label: "Overlay", icon: "fa-solid fa-gear", active: section() == SettingsSection::Overlays, onclick: move |_| section.set(SettingsSection::Overlays) }
+                TabButton { label: "Style", icon: "fa-solid fa-palette", active: section() == SettingsSection::Overlays, onclick: move |_| section.set(SettingsSection::Overlays) }
                 TabButton { label: "Profiles", icon: "fa-solid fa-user", active: section() == SettingsSection::Profiles, onclick: move |_| section.set(SettingsSection::Profiles) }
                 TabButton { label: "Contents", icon: "fa-solid fa-file-lines", active: section() == SettingsSection::Contents, onclick: move |_| section.set(SettingsSection::Contents) }
                 TabButton { label: "Behavior", icon: "fa-solid fa-sliders", active: section() == SettingsSection::Behavior, onclick: move |_| section.set(SettingsSection::Behavior) }
@@ -343,6 +347,10 @@ pub fn SettingsPanel(
                     select {
                         value: "{tab}",
                         onchange: move |e: Event<FormData>| selected_tab.set(e.value()),
+                        optgroup { label: "Defaults",
+                            option { value: ALL_OVERLAYS_KEY, selected: tab == ALL_OVERLAYS_KEY, "All Overlays" }
+                            option { value: ALL_METRICS_KEY, selected: tab == ALL_METRICS_KEY, "All Metrics" }
+                        }
                         for (group, items) in overlay_groups.iter() {
                             optgroup { label: "{group}",
                                 for kind in items.iter() {
@@ -358,12 +366,12 @@ pub fn SettingsPanel(
                     }
                 }
                 // Why edits may not be visible on the overlay right now
-                if !overlays_enabled.read().contains(&tab) {
+                if one_overlay && !overlays_enabled.read().contains(&tab) {
                     p { class: "hint",
                         i { class: "fa-solid fa-circle-info" }
                         " This overlay is off. Turn it on to preview changes."
                     }
-                } else if !move_mode() {
+                } else if one_overlay && !move_mode() {
                     p { class: "hint",
                         i { class: "fa-solid fa-circle-info" }
                         " Out of combat, unlock overlays to preview changes."
@@ -372,7 +380,7 @@ pub fn SettingsPanel(
             }
 
             div { class: "settings-content",
-                if showing_overlays {
+                if one_overlay {
                     ContentsLine { tab_key: tab.clone(), ui_state }
                 }
                 {pinned_reset}

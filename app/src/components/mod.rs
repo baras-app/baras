@@ -82,7 +82,7 @@ pub use parsely_upload_modal::{ParselyUploadModal, use_parsely_upload, use_parse
 pub use player_name::{ItemRatings, PlayerName, provide_item_ratings};
 pub use session_settings::{AlacrityPill, BossNotesMenu, OpTimerControl};
 pub use session_status::SessionStatusChip;
-pub use settings::{SettingsPanel, SettingsSection, use_profile_switch_guard};
+pub use settings::{ALL_OVERLAYS_KEY, SettingsPanel, SettingsSection, use_profile_switch_guard};
 pub use slider::{NumberInput, Slider};
 pub use sound_picker::SoundPicker;
 pub use timer_prefs_notice::TimerPrefsNoticeModal;

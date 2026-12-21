@@ -42,7 +42,7 @@ fn icon_mode_from(key: &str) -> ClassIconMode {
     }
 }
 
-/// Global metric options, on the Global tab
+/// Options every metric overlay follows: the All Metrics entry of the overlay selector
 #[component]
 pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
     let s = draft.current();
@@ -54,7 +54,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
         div { class: "settings-section",
             h4 { "Metric Overlays" }
             p { class: "hint",
-                "Shared by all metric overlays and Challenges. Overrides the Global entries. Individual overlays can still be set on their own page."
+                "Shared by all metric overlays and Challenges. Overrides All Overlays. Individual overlays can still be set on their own page."
             }
             Section { group: Group::Look,
                 FrameOverrideRow { draft, tab_key: layer, row: FrameRow::FontScale }
@@ -106,7 +106,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
     }
 }
 
-/// One shared metric option an overlay may override; each follows the Global tab until changed
+/// One shared metric option an overlay may override; each follows All Metrics until changed
 #[derive(Clone, Copy, PartialEq)]
 pub enum MetricRow {
     DynamicBackground,
