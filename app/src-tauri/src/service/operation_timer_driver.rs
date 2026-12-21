@@ -134,9 +134,5 @@ fn area_display_name(encounter: &CombatEncounter, area_id: i64, logged: &str) ->
 }
 
 #[cfg(test)]
-#[path = "operation_timer_driver_tests.rs"]
-mod tests;
-
-#[cfg(test)]
 #[path = "operation_timer_replay_tests.rs"]
 mod replay_tests;

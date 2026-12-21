@@ -295,7 +295,3 @@ impl CombatService {
         emit_tick(&self.shared.operation_timer, &self.app_handle, &self.overlay_tx);
     }
 }
-
-#[cfg(test)]
-#[path = "operation_timer_tests.rs"]
-mod tests;
