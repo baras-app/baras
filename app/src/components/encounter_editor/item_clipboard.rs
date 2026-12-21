@@ -44,12 +44,9 @@ pub(super) fn PasteItemButton(
                         Ok(text) => api::paste_encounter_item(&boss_id, &file_path, kind, &text).await,
                         Err(e) => Err(e),
                     };
-                    match pasted {
-                        Ok(item) => {
-                            on_pasted.call(item);
-                            toast.show("Pasted", ToastSeverity::Success);
-                        }
-                        Err(e) => toast.show(e, ToastSeverity::Normal),
+                    if let Some(item) = toast.ok(pasted, "") {
+                        on_pasted.call(item);
+                        toast.show("Pasted", ToastSeverity::Success);
                     }
                 });
             },

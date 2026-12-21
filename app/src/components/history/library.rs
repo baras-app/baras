@@ -536,9 +536,8 @@ pub fn LibraryTab(
                                                     onclick: move |_| {
                                                         let filename = restore_name.clone();
                                                         spawn(async move {
-                                                            match api::restore_log(&filename).await {
-                                                                Ok(_) => rows.restart(),
-                                                                Err(err) => toast.show(format!("Restore failed: {err}"), ToastSeverity::Normal),
+                                                            if toast.ok(api::restore_log(&filename).await, "Restore failed").is_some() {
+                                                                rows.restart();
                                                             }
                                                         });
                                                     },

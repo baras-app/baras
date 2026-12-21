@@ -53,21 +53,18 @@ pub(super) fn ArchiveFolder() -> Element {
                 None => api::set_archive_directory(target.as_deref()).await,
             };
             moving.set(false);
-            match result {
-                Ok(report) => {
-                    let severity = if report.failed.is_empty() {
-                        ToastSeverity::Success
-                    } else {
-                        ToastSeverity::Normal
-                    };
-                    toast.show(summary(&report), severity);
-                    leftover.set((!report.failed.is_empty()).then(|| report.from.clone()));
-                    if retry_from.is_none() {
-                        is_custom.set(target.is_some());
-                    }
-                    folder.set(api::get_archive_directory().await.unwrap_or_default());
+            if let Some(report) = toast.ok(result, "Couldn't move the archive") {
+                let severity = if report.failed.is_empty() {
+                    ToastSeverity::Success
+                } else {
+                    ToastSeverity::Normal
+                };
+                toast.show(summary(&report), severity);
+                leftover.set((!report.failed.is_empty()).then(|| report.from.clone()));
+                if retry_from.is_none() {
+                    is_custom.set(target.is_some());
                 }
-                Err(err) => toast.show(format!("Couldn't move the archive: {err}"), ToastSeverity::Normal),
+                folder.set(api::get_archive_directory().await.unwrap_or_default());
             }
         });
     };

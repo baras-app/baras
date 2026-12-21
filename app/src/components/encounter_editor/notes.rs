@@ -27,13 +27,16 @@ pub fn NotesTab(boss_with_path: BossWithPath, on_change: EventHandler<Option<Str
         let (boss_id, file_path) = (boss_id.clone(), file_path.clone());
         is_saving.set(true);
         spawn(async move {
-            match api::update_boss_notes(&boss_id, &file_path, notes_to_save.clone()).await {
-                Ok(_) => {
-                    on_change.call(notes_to_save);
-                    is_dirty.set(false);
-                    toast.show("Notes saved", ToastSeverity::Success);
-                }
-                Err(e) => toast.show(format!("Failed to save: {}", e), ToastSeverity::Normal),
+            if toast
+                .ok(
+                    api::update_boss_notes(&boss_id, &file_path, notes_to_save.clone()).await,
+                    "Failed to save",
+                )
+                .is_some()
+            {
+                on_change.call(notes_to_save);
+                is_dirty.set(false);
+                toast.show("Notes saved", ToastSeverity::Success);
             }
             is_saving.set(false);
         });

@@ -42,6 +42,23 @@ impl ToastManager {
         self.show_id(message, severity);
     }
 
+    /// The value, or None after a failure toast: `fail: error`, or the error alone when `fail` is empty
+    pub fn ok<T>(mut self, result: Result<T, String>, fail: &str) -> Option<T> {
+        result
+            .map_err(|e| {
+                let msg = if fail.is_empty() { e } else { format!("{fail}: {e}") };
+                self.show(msg, ToastSeverity::Normal);
+            })
+            .ok()
+    }
+
+    /// `ok`, plus `done` as a success toast
+    pub fn done<T>(mut self, result: Result<T, String>, done: &str, fail: &str) -> Option<T> {
+        let value = self.ok(result, fail)?;
+        self.show(done, ToastSeverity::Success);
+        Some(value)
+    }
+
     /// Returns the toast's id for `dismiss`
     pub fn show_id(&mut self, message: impl Into<String>, severity: ToastSeverity) -> u32 {
         let id = *self.next_id.peek();

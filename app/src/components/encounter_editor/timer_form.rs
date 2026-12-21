@@ -67,17 +67,20 @@ pub(super) fn TimerEditForm(
             let file_path = bwp.file_path.clone();
             let item = EncounterItem::Timer(updated.clone());
             spawn(async move {
-                match api::update_encounter_item(&boss_id, &file_path, &item, None).await {
-                    Ok(_) => {
-                        // Only a stored save reaches the list: the form stays unsaved on failure
-                        if let Some(idx) = current.iter().position(|t| t.id == updated.id) {
-                            current[idx] = updated;
-                            on_change.call(current);
-                        }
-                        toast.show("Saved", ToastSeverity::Success);
-                        on_refetch.call(());
+                if toast
+                    .ok(
+                        api::update_encounter_item(&boss_id, &file_path, &item, None).await,
+                        "Failed to save",
+                    )
+                    .is_some()
+                {
+                    // Only a stored save reaches the list: the form stays unsaved on failure
+                    if let Some(idx) = current.iter().position(|t| t.id == updated.id) {
+                        current[idx] = updated;
+                        on_change.call(current);
                     }
-                    Err(e) => toast.show(format!("Failed to save: {e}"), ToastSeverity::Normal),
+                    toast.show("Saved", ToastSeverity::Success);
+                    on_refetch.call(());
                 }
             });
         }

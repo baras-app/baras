@@ -611,11 +611,9 @@ pub fn App() -> Element {
                                         class: "offscreen-alert",
                                         title: "Some overlays are off screen. Click to return them to their default positions",
                                         onclick: move |_| {
-                                            let mut toast = toast;
                                             spawn(async move {
-                                                match api::reset_offscreen_overlays().await {
-                                                    Ok(_) => offscreen.set(Vec::new()),
-                                                    Err(err) => toast.show(format!("Couldn't move overlays: {err}"), ToastSeverity::Normal),
+                                                if toast.ok(api::reset_offscreen_overlays().await, "Couldn't move overlays").is_some() {
+                                                    offscreen.set(Vec::new());
                                                 }
                                             });
                                         },
@@ -635,13 +633,10 @@ pub fn App() -> Element {
                                     class: if is_move_mode { "btn btn-header-overlay active" } else { "btn btn-header-overlay" },
                                     title: if is_move_mode { "Lock overlays" } else { "Unlock overlays (move/resize)" },
                                     disabled: !is_visible || !any_enabled || is_rearrange || (overlays_auto_hidden && !is_move_mode),
-                                    onclick: move |_| { let mut toast = toast; spawn(async move {
-                                        match api::toggle_move_mode().await {
-                                            Ok(new_mode) => {
-                                                move_mode.set(new_mode);
-                                                if new_mode { rearrange_mode.set(false); }
-                                            }
-                                            Err(err) => toast.show(format!("Couldn't unlock overlays: {err}"), ToastSeverity::Normal),
+                                    onclick: move |_| { spawn(async move {
+                                        if let Some(new_mode) = toast.ok(api::toggle_move_mode().await, "Couldn't unlock overlays") {
+                                            move_mode.set(new_mode);
+                                            if new_mode { rearrange_mode.set(false); }
                                         }
                                     }); },
                                     i { class: if is_move_mode { "fa-solid fa-lock-open" } else { "fa-solid fa-lock" } }
@@ -653,11 +648,9 @@ pub fn App() -> Element {
                                         title: "Rearrange raid frames",
                                         disabled: !is_visible || is_move_mode || overlays_auto_hidden,
                                         onclick: move |_| {
-                                            let mut toast = toast;
                                             spawn(async move {
-                                                match api::toggle_raid_rearrange().await {
-                                                    Ok(new_mode) => rearrange_mode.set(new_mode),
-                                                    Err(err) => toast.show(format!("Couldn't rearrange raid frames: {err}"), ToastSeverity::Normal),
+                                                if let Some(new_mode) = toast.ok(api::toggle_raid_rearrange().await, "Couldn't rearrange raid frames") {
+                                                    rearrange_mode.set(new_mode);
                                                 }
                                             });
                                         },
@@ -933,13 +926,10 @@ pub fn App() -> Element {
                                 class: if is_move_mode { "btn btn-control btn-unlocked" } else { "btn btn-control btn-locked" },
                                 title: if is_move_mode { "Lock overlays in place" } else { "Unlock overlays to move and resize them" },
                                 disabled: !is_visible || !any_enabled || is_rearrange || (overlays_auto_hidden && !is_move_mode),
-                                onclick: move |_| { let mut toast = toast; spawn(async move {
-                                    match api::toggle_move_mode().await {
-                                        Ok(new_mode) => {
-                                            move_mode.set(new_mode);
-                                            if new_mode { rearrange_mode.set(false); }
-                                        }
-                                        Err(err) => toast.show(format!("Couldn't unlock overlays: {err}"), ToastSeverity::Normal),
+                                onclick: move |_| { spawn(async move {
+                                    if let Some(new_mode) = toast.ok(api::toggle_move_mode().await, "Couldn't unlock overlays") {
+                                        move_mode.set(new_mode);
+                                        if new_mode { rearrange_mode.set(false); }
                                     }
                                 }); },
                                 if is_move_mode { i { class: "fa-solid fa-lock-open" } span { " Unlocked" } }
@@ -949,12 +939,9 @@ pub fn App() -> Element {
                                 class: if is_rearrange { "btn btn-control btn-rearrange btn-active" } else { "btn btn-control btn-rearrange" },
                                 title: "Drag raid frames into a new order",
                                 disabled: !is_visible || !raid_on || is_move_mode || overlays_auto_hidden,
-                                onclick: move |_| { let mut toast = toast; spawn(async move {
-                                    match api::toggle_raid_rearrange().await {
-                                        Ok(new_mode) => {
-                                            rearrange_mode.set(new_mode);
-                                        }
-                                        Err(err) => toast.show(format!("Couldn't rearrange raid frames: {err}"), ToastSeverity::Normal),
+                                onclick: move |_| { spawn(async move {
+                                    if let Some(new_mode) = toast.ok(api::toggle_raid_rearrange().await, "Couldn't rearrange raid frames") {
+                                        rearrange_mode.set(new_mode);
                                     }
                                 }); },
                                 i { class: "fa-solid fa-grip" }

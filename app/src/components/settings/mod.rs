@@ -166,11 +166,8 @@ pub fn SettingsPanel(
             onclick: move |_| {
                 let key = reset_key.clone();
                 async move {
-                    match api::reset_overlay_position(&key).await {
-                        Ok(_) => {
-                            toast.show(format!("{reset_label} position reset"), ToastSeverity::Success);
-                        }
-                        Err(err) => toast.show(format!("Failed to reset position: {err}"), ToastSeverity::Normal),
+                    if toast.ok(api::reset_overlay_position(&key).await, "Failed to reset position").is_some() {
+                        toast.show(format!("{reset_label} position reset"), ToastSeverity::Success);
                     }
                 }
             },

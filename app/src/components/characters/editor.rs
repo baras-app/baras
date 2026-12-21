@@ -107,12 +107,15 @@ pub fn CharacterEditor(
         record.crew_skills.retain(|c| !c.is_empty());
         let previous = key.clone();
         spawn(async move {
-            match api::save_character(&record, previous.as_deref()).await {
-                Ok(_) => {
-                    on_saved.call(());
-                    on_close.call(());
-                }
-                Err(e) => toast.show(format!("Failed to save the character: {e}"), ToastSeverity::Normal),
+            if toast
+                .ok(
+                    api::save_character(&record, previous.as_deref()).await,
+                    "Failed to save the character",
+                )
+                .is_some()
+            {
+                on_saved.call(());
+                on_close.call(());
             }
         });
     };

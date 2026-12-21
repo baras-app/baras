@@ -72,13 +72,16 @@ pub fn MapsTab(boss_with_path: BossWithPath, on_change: EventHandler<Vec<MapDefi
         let (boss_id, file_path) = (boss_id.clone(), file_path.clone());
         is_saving.set(true);
         spawn(async move {
-            match api::update_boss_maps(&boss_id, &file_path, &to_save).await {
-                Ok(_) => {
-                    on_change.call(to_save);
-                    is_dirty.set(false);
-                    toast.show("Maps saved", ToastSeverity::Success);
-                }
-                Err(e) => toast.show(format!("Failed to save: {}", e), ToastSeverity::Normal),
+            if toast
+                .ok(
+                    api::update_boss_maps(&boss_id, &file_path, &to_save).await,
+                    "Failed to save",
+                )
+                .is_some()
+            {
+                on_change.call(to_save);
+                is_dirty.set(false);
+                toast.show("Maps saved", ToastSeverity::Success);
             }
             is_saving.set(false);
         });

@@ -157,25 +157,22 @@ fn CleanupModal(plan: CleanupPlan, on_close: EventHandler<()>, on_done: EventHan
     let run = move |_| {
         busy.set(true);
         spawn(async move {
-            match api::run_log_cleanup().await {
-                Ok(r) => {
-                    let failed = if r.failed.is_empty() {
-                        String::new()
-                    } else {
-                        format!(", {} failed", r.failed.len())
-                    };
-                    toast.show(
-                        format!(
-                            "Archived {} and deleted {} logs, freed {}{failed}",
-                            r.archived,
-                            r.deleted,
-                            fmt_bytes(r.bytes_freed)
-                        ),
-                        ToastSeverity::Info,
-                    );
-                    on_done.call(());
-                }
-                Err(err) => toast.show(format!("Cleanup failed: {err}"), ToastSeverity::Normal),
+            if let Some(r) = toast.ok(api::run_log_cleanup().await, "Cleanup failed") {
+                let failed = if r.failed.is_empty() {
+                    String::new()
+                } else {
+                    format!(", {} failed", r.failed.len())
+                };
+                toast.show(
+                    format!(
+                        "Archived {} and deleted {} logs, freed {}{failed}",
+                        r.archived,
+                        r.deleted,
+                        fmt_bytes(r.bytes_freed)
+                    ),
+                    ToastSeverity::Info,
+                );
+                on_done.call(());
             }
             busy.set(false);
         });

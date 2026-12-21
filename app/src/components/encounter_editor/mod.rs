@@ -459,14 +459,11 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                                     on_create: move |new_boss| {
                                         let fp = file_path.clone();
                                         spawn(async move {
-                                            match api::create_boss(&new_boss).await {
-                                                Ok(_) => {
-                                                    if let Some(b) = api::fetch_area_bosses(&fp).await {
-                                                        bosses.set(b);
-                                                    }
-                                                    toast.show("Boss created", ToastSeverity::Success);
+                                            if toast.ok(api::create_boss(&new_boss).await, "").is_some() {
+                                                if let Some(b) = api::fetch_area_bosses(&fp).await {
+                                                    bosses.set(b);
                                                 }
-                                                Err(e) => toast.show(e, ToastSeverity::Normal),
+                                                toast.show("Boss created", ToastSeverity::Success);
                                             }
                                         });
                                         show_new_boss.set(false);

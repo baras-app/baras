@@ -13,7 +13,7 @@ use crate::components::editor_common::Origin;
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
 use crate::components::editor_sort::{apply_rank, use_stable_rank};
 use crate::components::effect_filters::{EffectFilterBar, matches_filters, resolved};
-use crate::components::toast::{ToastManager, ToastSeverity, use_toast};
+use crate::components::toast::{ToastManager, use_toast};
 use crate::types::{AlertTrigger, AudioConfig, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui};
 
 fn default_effect(name: String) -> EffectListItem {
@@ -86,25 +86,15 @@ pub(crate) fn effect_origin(is_draft: bool, is_bundled: bool, is_user_override: 
     }
 }
 
-fn or_toast<T>(mut toast: ToastManager, result: Result<T, String>) -> Option<T> {
-    result.map_err(|e| toast.show(e, ToastSeverity::Normal)).ok()
-}
-
-fn notify<T>(mut toast: ToastManager, done: &str, result: Result<T, String>) -> Option<T> {
-    let value = or_toast(toast, result)?;
-    toast.show(done, ToastSeverity::Success);
-    Some(value)
-}
-
 /// None = every user effect
 async fn export_effects(toast: ToastManager, effect_ids: Option<&[String]>, default_name: &str, copy: bool) {
-    let Some(toml) = or_toast(toast, api::export_effects_toml(effect_ids).await) else {
+    let Some(toml) = toast.ok(api::export_effects_toml(effect_ids).await, "") else {
         return;
     };
     if copy {
-        notify(toast, "Copied", api::copy_text(&toml).await);
-    } else if let Some(true) = or_toast(toast, api::save_export_file(default_name, &toml).await) {
-        notify(toast, "Exported", Ok(()));
+        toast.done(api::copy_text(&toml).await, "Copied", "");
+    } else if let Some(true) = toast.ok(api::save_export_file(default_name, &toml).await, "") {
+        toast.done(Ok(()), "Exported", "");
     }
 }
 
@@ -114,7 +104,7 @@ async fn preview_import(
     mut content_slot: Signal<Option<String>>,
     mut preview_slot: Signal<Option<EffectImportPreview>>,
 ) {
-    if let Some(preview) = or_toast(toast, api::preview_import_effects(&content).await) {
+    if let Some(preview) = toast.ok(api::preview_import_effects(&content).await, "") {
         content_slot.set(Some(content));
         preview_slot.set(Some(preview));
     }
@@ -212,7 +202,10 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
 
     let on_save = move |updated: EffectListItem| {
         spawn(async move {
-            if notify(toast, "Saved", api::update_effect_definition(&updated).await).is_some() {
+            if toast
+                .done(api::update_effect_definition(&updated).await, "Saved", "")
+                .is_some()
+            {
                 // The saved values reach the list first, exactly as the form
                 // holds them, so its draft reads as saved; only then the
                 // refetch, whose changed origin flags the draft follows
@@ -232,7 +225,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             } else {
                 "Deleted"
             };
-            notify(toast, done, api::delete_effect_definition(&effect.id).await);
+            toast.done(api::delete_effect_definition(&effect.id).await, done, "");
             reload().await;
         });
     };
@@ -274,18 +267,18 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                 BulkAction::ExportOwn => return export_effects(toast, None, "effects_custom.toml", false).await,
                 BulkAction::Enabled(v) => {
                     let verb = if v { "Enabled" } else { "Disabled" };
-                    notify(
-                        toast,
-                        &format!("{verb} {n} effects"),
+                    toast.done(
                         api::set_effect_toggles(&ids, Some(v), None).await,
+                        &format!("{verb} {n} effects"),
+                        "",
                     )
                 }
                 BulkAction::Audio(v) => {
                     let state = if v { "on" } else { "off" };
-                    notify(
-                        toast,
-                        &format!("Audio {state} for {n} effects"),
+                    toast.done(
                         api::set_effect_toggles(&ids, None, Some(v)).await,
+                        &format!("Audio {state} for {n} effects"),
+                        "",
                     )
                 }
             };
@@ -308,7 +301,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             &effect.id
         });
         spawn(async move {
-            if let Some(created) = notify(toast, "Created", api::create_effect_definition(&effect).await) {
+            if let Some(created) = toast.done(api::create_effect_definition(&effect).await, "Created", "") {
                 let created_id = created.id.clone();
                 effects.write().push(created);
                 draft_effect.set(None);
@@ -335,7 +328,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                             title: "Import effects copied to the clipboard",
                             onclick: move |_| {
                                 spawn(async move {
-                                    let Some(content) = or_toast(toast, api::read_clipboard_text().await) else { return };
+                                    let Some(content) = toast.ok(api::read_clipboard_text().await, "") else { return };
                                     preview_import(toast, content, import_toml_content, import_preview).await;
                                 });
                             },
@@ -346,7 +339,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                             class: "btn btn-sm",
                             onclick: move |_| {
                                 spawn(async move {
-                                    let Some(Some(content)) = or_toast(toast, api::read_import_file().await) else { return };
+                                    let Some(Some(content)) = toast.ok(api::read_import_file().await, "") else { return };
                                     preview_import(toast, content, import_toml_content, import_preview).await;
                                 });
                             },
@@ -441,7 +434,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                             import_preview.set(None);
                             import_toml_content.set(None);
                             spawn(async move {
-                                if notify(toast, "Imported", api::import_effects_toml(&content).await).is_some() {
+                                if toast.done(api::import_effects_toml(&content).await, "Imported", "").is_some() {
                                     reload().await;
                                 }
                             });
