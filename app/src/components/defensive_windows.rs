@@ -31,15 +31,15 @@ pub fn DefensivesView(
     ));
 
     let Some(player) = player else {
-        return rsx! { div { class: "uptime-empty", "Pick a player in the sidebar to see what their defensives did" } };
+        return rsx! { div { class: "empty-state", "Pick a player in the sidebar to see what their defensives did" } };
     };
     let loaded = report.read().clone();
     let report: DefensiveReport = match loaded {
-        None => return rsx! { div { class: "uptime-empty", span { class: "loading-late", "Loading…" } } },
+        None => return rsx! { div { class: "empty-state", span { class: "loading-late", "Loading…" } } },
         Some(r) => r.unwrap_or_default(),
     };
     if report.defensives.is_empty() {
-        return rsx! { div { class: "uptime-empty", "{player} had no defensive up in this range" } };
+        return rsx! { div { class: "empty-state", "{player} had no defensive up in this range" } };
     }
 
     let eu = european;
@@ -134,7 +134,7 @@ pub fn DefensivesView(
             if let Some(b) = picked_bucket {
                 {ability_compare(b, baseline, set_label(&b.effect_ids), eu)}
             } else {
-                div { class: "uptime-empty", "Click a row to compare each incoming ability against the time with no defensive up" }
+                div { class: "empty-state", "Click a row to compare each incoming ability against the time with no defensive up" }
             }
         }
     }

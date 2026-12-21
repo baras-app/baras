@@ -3357,12 +3357,6 @@
   color: var(--text-muted);
 }
 
-.uptime-empty {
-  padding: var(--space-lg);
-  color: var(--text-muted);
-  text-align: center;
-}
-
 .uptime-table-box {
   overflow: auto;
   /* Capped so the timeline under it keeps its room; the rows scroll */

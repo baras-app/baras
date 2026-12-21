@@ -11,7 +11,7 @@ pub fn MapPrompt(failed: bool, on_download: EventHandler) -> Element {
         ),
     };
     rsx! {
-        div { class: "uptime-empty",
+        div { class: "empty-state",
             "{text}"
             button { class: "btn btn-small", onclick: move |_| on_download.call(()), "{action}" }
         }

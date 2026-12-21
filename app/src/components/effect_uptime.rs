@@ -49,7 +49,7 @@ pub fn EffectUptimeView(
     ));
 
     let Some(source) = selected_source else {
-        return rsx! { div { class: "uptime-empty", "Pick a source in the sidebar to see the effects it applied" } };
+        return rsx! { div { class: "empty-state", "Pick a source in the sidebar to see the effects it applied" } };
     };
 
     let all = cells.read().clone().flatten().unwrap_or_default();
@@ -175,7 +175,7 @@ pub fn EffectUptimeView(
                 }
             }
             if effects.is_empty() {
-                div { class: "uptime-empty",
+                div { class: "empty-state",
                     if cells.read().is_none() { span { class: "loading-late", "Loading…" } } else { "No effects applied by {source} on these targets" }
                 }
             } else {

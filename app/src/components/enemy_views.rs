@@ -22,7 +22,7 @@ pub fn BossesOnlyToggle(has_boss: bool, state: WriteSignal<EnemyViewsState>) -> 
 
 pub fn loading() -> Element {
     rsx! {
-        div { class: "uptime-empty", span { class: "loading-late", "Loading…" } }
+        div { class: "empty-state", span { class: "loading-late", "Loading…" } }
     }
 }
 
@@ -30,7 +30,7 @@ pub fn loading() -> Element {
 #[component]
 pub fn LoadFailed(on_retry: EventHandler) -> Element {
     rsx! {
-        div { class: "uptime-empty",
+        div { class: "empty-state",
             "Could not load this encounter's data. "
             button { class: "btn btn-small", onclick: move |_| on_retry.call(()), "Retry" }
         }
@@ -40,6 +40,6 @@ pub fn LoadFailed(on_retry: EventHandler) -> Element {
 /// These tabs read the whole fight, so they wait for its end
 pub fn live_notice() -> Element {
     rsx! {
-        div { class: "uptime-empty", "Available once combat ends" }
+        div { class: "empty-state", "Available once combat ends" }
     }
 }

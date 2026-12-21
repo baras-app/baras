@@ -1078,7 +1078,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                 }
 
                 if count_loaded() && total == 0 {
-                    div { class: "uptime-empty", "No events match these filters" }
+                    div { class: "empty-state", "No events match these filters" }
                 }
 
                 div {

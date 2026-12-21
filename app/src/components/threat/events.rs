@@ -57,7 +57,7 @@ pub fn ThreatEvents(
                 }
             }
             if rows.is_empty() {
-                div { class: "uptime-empty", "None in this range" }
+                div { class: "empty-state", "None in this range" }
             } else {
                 div { class: "analysis-table-box",
                     table { class: "analysis-table",

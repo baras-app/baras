@@ -120,7 +120,7 @@ pub fn RaidDebuffsView(
                 BossesOnlyToggle { has_boss, state }
             }
             if rows.is_empty() {
-                div { class: "uptime-empty", "No enemies attacked in this range" }
+                div { class: "empty-state", "No enemies attacked in this range" }
             } else {
                 div { class: "overview-table-box uptime-table-box",
                     table { class: "overview-table uptime-table raid-debuffs-table",

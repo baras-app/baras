@@ -503,7 +503,7 @@ fn ReplayStage(
 
     rsx! {
         // Shown instead of the stage when the tab is too narrow for it (CSS)
-        div { class: "replay-too-narrow uptime-empty", "Widen the window to watch the replay" }
+        div { class: "replay-too-narrow empty-state", "Widen the window to watch the replay" }
         div { class: if show_timer_log() { "replay-layout with-log fade-in" } else { "replay-layout fade-in" },
             div {
                 class: "replay-cards",
