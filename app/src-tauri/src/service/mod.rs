@@ -282,168 +282,7 @@ impl CombatService {
             tokio::select! {
                 cmd = self.cmd_rx.recv() => {
                     let Some(cmd) = cmd else { break; };
-
-                    match cmd {
-                        ServiceCommand::RefreshIndex => {
-                            self.refresh_index().await;
-                        }
-                        ServiceCommand::FileDetected(path) => {
-                            self.file_detected(path).await;
-                        }
-                        ServiceCommand::FileModified(path) => {
-                            self.file_modified(path).await;
-                        }
-                        ServiceCommand::FileRemoved(path) => {
-                            self.file_removed(path).await;
-                        }
-                        ServiceCommand::DirectoryChanged => {
-                            self.on_directory_changed().await;
-                        }
-                        ServiceCommand::ReloadTimerDefinitions => {
-                            self.reload_timer_definitions().await;
-                        }
-                        ServiceCommand::ReloadEffectDefinitions => {
-                            self.reload_effect_definitions().await;
-                        }
-                        ServiceCommand::OpenHistoricalFile { path, select_encounter } => {
-                            // Pause live tailing and open the historical file
-                            self.shared.is_live_tailing.store(false, Ordering::SeqCst);
-                            let _ = self
-                                .app_handle
-                                .emit("session-updated", "TailingModeChanged");
-                            let _ = self
-                                .overlay_tx
-                                .try_send(OverlayUpdate::AutoHideInputChanged);
-                            // Requirement 4: zero out the operation timer when a historical
-                            // file is opened — it represents a different session entirely.
-                            self.shared.operation_timer.locked().reset();
-                            self.emit_operation_timer_tick();
-                            // Parse is awaited inline, so "FileLoaded" has fired by now
-                            self.start_tailing(path.clone()).await;
-                            self.shared.pending_opens.locked().remove(&path);
-                            if let Some(id) = select_encounter {
-                                let _ = self.app_handle.emit("select-encounter", id);
-                            }
-                        }
-                        ServiceCommand::ResumeLiveTailing => {
-                            // Resume live tailing and switch to newest file
-                            self.shared.is_live_tailing.store(true, Ordering::SeqCst);
-                            let _ = self
-                                .app_handle
-                                .emit("session-updated", "TailingModeChanged");
-                            let _ = self
-                                .overlay_tx
-                                .try_send(OverlayUpdate::AutoHideInputChanged);
-                            let newest = {
-                                let index = self.shared.directory_index.read().await;
-                                index.newest_file().map(|f| f.path.clone())
-                            };
-                            if let Some(path) = newest {
-                                self.start_tailing(path).await;
-                            }
-                        }
-                        ServiceCommand::RefreshRaidFrames => {
-                            // Immediately send updated raid frame data to overlay
-                            // Pass true to bypass early-out gates (ensures clear is reflected)
-                            let data = build_raid_frame_data(&self.shared, true, self.icon_cache.as_ref())
-                                .await
-                                .unwrap_or_else(|| baras_overlay::RaidFrameData { frames: vec![] });
-                            let _ = self
-                                .overlay_tx
-                                .try_send(OverlayUpdate::Data(OverlayData::Raid(data)));
-                        }
-                        ServiceCommand::SendNotesToOverlay(notes_data) => {
-                            // Send specific boss notes to the overlay
-                            let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
-                        }
-                        ServiceCommand::StartProcessMonitor => {
-                            self.start_process_monitor();
-                        }
-                        ServiceCommand::AreaChanged(area_id) => {
-                            let session_guard = self.shared.session.read().await;
-                            let session = match session_guard.as_ref() {
-                                Some(session) => Some(session.read().await),
-                                None => None,
-                            };
-                            if let Some(session) = &session
-                                && let Some(bosses) = session.area_bosses(area_id)
-                            {
-                                self.send_notes_from_bosses(bosses);
-                                // Live only: a replayed log enters areas nobody may look at
-                                if self.shared.is_live_tailing.load(Ordering::SeqCst)
-                                    && self.shared.config.read().await.parsely_percentiles
-                                    && let Some(difficulty) = session.session_cache.as_ref().and_then(|c| {
-                                        baras_core::game_data::Difficulty::from_difficulty_id(c.current_area.difficulty_id)
-                                    })
-                                {
-                                    let paths = bosses
-                                        .iter()
-                                        .filter_map(|b| b.parsely_slug.as_deref())
-                                        .map(|slug| difficulty.parsely_rating_path(slug))
-                                        .collect();
-                                    let shared = Arc::clone(&self.shared);
-                                    tokio::spawn(async move { shared.parsely_ratings.load_set(paths).await });
-                                }
-                            } else {
-                                // An area without definitions (or no session): clear notes
-                                let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(NotesData::default())));
-                            }
-                        }
-                        ServiceCommand::StartOperationTimer => {
-                            // Only allow in live mode - not during historical replay
-                            if self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                                self.shared.operation_timer.locked().manual_start(Now::current());
-                                self.emit_operation_timer_tick();
-                            }
-                        }
-                        ServiceCommand::StopOperationTimer => {
-                            // Only allow in live mode - not during historical replay
-                            if self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                                self.shared.operation_timer.locked().manual_stop(Now::current());
-                                self.emit_operation_timer_tick();
-                            }
-                        }
-                        ServiceCommand::ResetOperationTimer => {
-                            // Only allow in live mode - not during historical replay
-                            if self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                                self.shared.operation_timer.locked().reset();
-                                self.emit_operation_timer_tick();
-                            }
-                        }
-                        ServiceCommand::ApplyAlacrityPreset => self.apply_alacrity_preset().await,
-                        ServiceCommand::AutoSwitchProfile { context } => {
-                            // Only auto-switch profiles during live tailing — historical
-                            // file playback should never change the user's active profile.
-                            if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                                debug!(?context, "Ignoring profile auto-switch (not live tailing)");
-                                continue;
-                            }
-                            // Remember the context across restarts
-                            let service_handle = self.app_handle.state::<ServiceHandle>();
-                            let target = service_handle
-                                .edit_config(|config| {
-                                    config.last_profile_context = Some(context.clone());
-                                    Ok(baras_core::context::resolve_profile(&config.profiles, &context)
-                                        .filter(|name| config.active_profile_name.as_deref() != Some(*name))
-                                        .map(str::to_string))
-                                })
-                                .await
-                                .unwrap_or_else(|e| {
-                                    warn!("Failed to save the profile context: {e}");
-                                    None
-                                });
-                            if let Some(profile_name) = target {
-                                let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
-                                match crate::commands::apply_profile(&profile_name, &service_handle, &overlay_state).await {
-                                    Ok(()) => {
-                                        info!(?context, "Auto-switched to profile '{profile_name}'");
-                                        let _ = self.app_handle.emit("profile-auto-switched", &profile_name);
-                                    }
-                                    Err(e) => warn!("Failed to auto-switch profile '{profile_name}': {e}"),
-                                }
-                            }
-                        }
-                    }
+                    self.handle_command(cmd).await;
                 }
                 // Fallback poll: check if the pending file has content.
                 // Only fires when pending_file_interval is Some (i.e. a deferred
@@ -469,6 +308,152 @@ impl CombatService {
                         self.emit_operation_timer_tick();
                     }
                 }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Commands
+    // ─────────────────────────────────────────────────────────────────────────
+
+    async fn handle_command(&mut self, cmd: ServiceCommand) {
+        match cmd {
+            ServiceCommand::RefreshIndex => self.refresh_index().await,
+            ServiceCommand::FileDetected(path) => self.file_detected(path).await,
+            ServiceCommand::FileModified(path) => self.file_modified(path).await,
+            ServiceCommand::FileRemoved(path) => self.file_removed(path).await,
+            ServiceCommand::DirectoryChanged => self.on_directory_changed().await,
+            ServiceCommand::ReloadTimerDefinitions => self.reload_timer_definitions().await,
+            ServiceCommand::ReloadEffectDefinitions => self.reload_effect_definitions().await,
+            ServiceCommand::OpenHistoricalFile { path, select_encounter } => {
+                self.open_historical_file(path, select_encounter).await
+            }
+            ServiceCommand::ResumeLiveTailing => self.resume_live_tailing().await,
+            ServiceCommand::RefreshRaidFrames => {
+                // Immediately send updated raid frame data to overlay
+                // Pass true to bypass early-out gates (ensures clear is reflected)
+                let data = build_raid_frame_data(&self.shared, true, self.icon_cache.as_ref())
+                    .await
+                    .unwrap_or_else(|| baras_overlay::RaidFrameData { frames: vec![] });
+                let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Raid(data)));
+            }
+            ServiceCommand::SendNotesToOverlay(notes_data) => {
+                // Send specific boss notes to the overlay
+                let _ = self
+                    .overlay_tx
+                    .try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
+            }
+            ServiceCommand::StartProcessMonitor => self.start_process_monitor(),
+            ServiceCommand::AreaChanged(area_id) => self.on_area_changed(area_id).await,
+            ServiceCommand::StartOperationTimer => self.manual_operation_timer(|t| t.manual_start(Now::current())),
+            ServiceCommand::StopOperationTimer => self.manual_operation_timer(|t| t.manual_stop(Now::current())),
+            ServiceCommand::ResetOperationTimer => self.manual_operation_timer(OperationTimerState::reset),
+            ServiceCommand::ApplyAlacrityPreset => self.apply_alacrity_preset().await,
+            ServiceCommand::AutoSwitchProfile { context } => self.auto_switch_profile(context).await,
+        }
+    }
+
+    async fn open_historical_file(&mut self, path: PathBuf, select_encounter: Option<u64>) {
+        // Pause live tailing and open the historical file
+        self.shared.is_live_tailing.store(false, Ordering::SeqCst);
+        let _ = self.app_handle.emit("session-updated", "TailingModeChanged");
+        let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+        // Requirement 4: zero out the operation timer when a historical
+        // file is opened — it represents a different session entirely.
+        self.shared.operation_timer.locked().reset();
+        self.emit_operation_timer_tick();
+        // Parse is awaited inline, so "FileLoaded" has fired by now
+        self.start_tailing(path.clone()).await;
+        self.shared.pending_opens.locked().remove(&path);
+        if let Some(id) = select_encounter {
+            let _ = self.app_handle.emit("select-encounter", id);
+        }
+    }
+
+    /// Resume live tailing and switch to newest file
+    async fn resume_live_tailing(&mut self) {
+        self.shared.is_live_tailing.store(true, Ordering::SeqCst);
+        let _ = self.app_handle.emit("session-updated", "TailingModeChanged");
+        let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+        let newest = {
+            let index = self.shared.directory_index.read().await;
+            index.newest_file().map(|f| f.path.clone())
+        };
+        if let Some(path) = newest {
+            self.start_tailing(path).await;
+        }
+    }
+
+    /// Notes and Parsely ratings of the area entered; its definitions are already installed
+    async fn on_area_changed(&self, area_id: i64) {
+        let session_guard = self.shared.session.read().await;
+        let session = match session_guard.as_ref() {
+            Some(session) => Some(session.read().await),
+            None => None,
+        };
+        let Some(bosses) = session.as_ref().and_then(|s| s.area_bosses(area_id)) else {
+            // An area without definitions (or no session): clear notes
+            let _ = self
+                .overlay_tx
+                .try_send(OverlayUpdate::Data(OverlayData::Notes(NotesData::default())));
+            return;
+        };
+        self.send_notes_from_bosses(bosses);
+        // Live only: a replayed log enters areas nobody may look at
+        if self.shared.is_live_tailing.load(Ordering::SeqCst)
+            && self.shared.config.read().await.parsely_percentiles
+            && let Some(difficulty) = session
+                .as_ref()
+                .and_then(|s| s.session_cache.as_ref())
+                .and_then(|c| baras_core::game_data::Difficulty::from_difficulty_id(c.current_area.difficulty_id))
+        {
+            let paths = bosses
+                .iter()
+                .filter_map(|b| b.parsely_slug.as_deref())
+                .map(|slug| difficulty.parsely_rating_path(slug))
+                .collect();
+            let shared = Arc::clone(&self.shared);
+            tokio::spawn(async move { shared.parsely_ratings.load_set(paths).await });
+        }
+    }
+
+    /// Manual operation timer controls: live mode only, never during historical replay
+    fn manual_operation_timer(&self, apply: impl FnOnce(&mut OperationTimerState) -> bool) {
+        if self.shared.is_live_tailing.load(Ordering::SeqCst) {
+            let _ = apply(&mut self.shared.operation_timer.locked());
+            self.emit_operation_timer_tick();
+        }
+    }
+
+    async fn auto_switch_profile(&self, context: baras_types::ProfileContext) {
+        // Only auto-switch profiles during live tailing — historical
+        // file playback should never change the user's active profile.
+        if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
+            debug!(?context, "Ignoring profile auto-switch (not live tailing)");
+            return;
+        }
+        // Remember the context across restarts
+        let service_handle = self.app_handle.state::<ServiceHandle>();
+        let target = service_handle
+            .edit_config(|config| {
+                config.last_profile_context = Some(context.clone());
+                Ok(baras_core::context::resolve_profile(&config.profiles, &context)
+                    .filter(|name| config.active_profile_name.as_deref() != Some(*name))
+                    .map(str::to_string))
+            })
+            .await
+            .unwrap_or_else(|e| {
+                warn!("Failed to save the profile context: {e}");
+                None
+            });
+        if let Some(profile_name) = target {
+            let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
+            match crate::commands::apply_profile(&profile_name, &service_handle, &overlay_state).await {
+                Ok(()) => {
+                    info!(?context, "Auto-switched to profile '{profile_name}'");
+                    let _ = self.app_handle.emit("profile-auto-switched", &profile_name);
+                }
+                Err(e) => warn!("Failed to auto-switch profile '{profile_name}': {e}"),
             }
         }
     }
