@@ -87,8 +87,6 @@ pub struct OverlayState {
     pub overlays: HashMap<OverlayType, OverlayHandle>,
     /// Global move mode state
     pub move_mode: bool,
-    /// Raid rearrange mode state (click-to-swap frames)
-    pub rearrange_mode: bool,
     /// Unsaved settings the settings panel is previewing; overlays spawned
     /// meanwhile use them (cleared by `refresh_settings`)
     pub preview: Option<baras_core::context::OverlaySettings>,
@@ -168,11 +166,5 @@ impl OverlayState {
     pub fn set_move_mode(&mut self, enabled: bool) {
         self.move_mode = enabled;
         // Note: Actual broadcast to overlays must be done by caller with async context
-    }
-
-    /// Set rearrange mode for raid overlay
-    pub fn set_rearrange_mode(&mut self, enabled: bool) {
-        self.rearrange_mode = enabled;
-        // Note: Actual broadcast to overlay must be done by caller with async context
     }
 }

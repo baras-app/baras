@@ -20,104 +20,48 @@ use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::query::QueryContext;
 use baras_types::OverlayType;
 
-// ─── Centralized Auto-Hide State ─────────────────────────────────────────────
+// ─── Auto-Hide State ─────────────────────────────────────────────────────────
 
-/// Centralized auto-hide state — the sole authority on whether overlays should
-/// be suppressed. All overlay spawn paths check `is_auto_hidden()` before
-/// creating windows. Each auto-hide condition sets its own flag; overlays are
-/// hidden when ANY flag is true.
+/// Auto-hide inputs and the hide currently applied. Only
+/// `OverlayManager::reconcile_auto_hide` decides and applies the hide; every
+/// overlay spawn path checks `is_auto_hidden()` before creating windows.
+#[derive(Default)]
 pub struct AutoHideState {
-    /// Hidden because the local player is in a conversation
-    conversation_active: AtomicBool,
-    /// Hidden because the session is not live (historical, stale, game closed)
-    not_live_active: AtomicBool,
-    /// Raw condition state: whether the session is currently not-live, regardless
-    /// of whether the hide_when_not_live setting is enabled. Updated by every
-    /// `NotLiveStateChanged` event. Used by `apply_not_live_auto_hide` to know
-    /// the current condition when the user toggles the setting ON.
-    session_not_live: AtomicBool,
-    /// Game process was just detected launching. Blocks stale-recovery restore
+    /// The local player is in a conversation
+    in_conversation: AtomicBool,
+    /// Game process was just detected launching. Keeps the session not-live
     /// until a fresh log session with a new character registration is confirmed,
     /// preventing overlays from flashing on while the old log file is still present.
     /// Cleared by the parse worker once a live session is verified.
     game_starting: AtomicBool,
-}
-
-impl Default for AutoHideState {
-    fn default() -> Self {
-        Self::new()
-    }
+    /// The hide applied on screen, written only by the reconcile
+    hidden: AtomicBool,
 }
 
 impl AutoHideState {
-    pub fn new() -> Self {
-        Self {
-            conversation_active: AtomicBool::new(false),
-            not_live_active: AtomicBool::new(false),
-            session_not_live: AtomicBool::new(false),
-            game_starting: AtomicBool::new(false),
-        }
-    }
-
-    /// Returns true if ANY auto-hide condition is active.
-    /// This is the single check all overlay spawn paths use.
     pub fn is_auto_hidden(&self) -> bool {
-        self.conversation_active.load(Ordering::SeqCst) || self.not_live_active.load(Ordering::SeqCst)
+        self.hidden.load(Ordering::SeqCst)
     }
 
-    /// Whether conversation auto-hide is currently active.
-    pub fn is_conversation_active(&self) -> bool {
-        self.conversation_active.load(Ordering::SeqCst)
+    /// Returns the previous value
+    pub fn set_hidden(&self, hidden: bool) -> bool {
+        self.hidden.swap(hidden, Ordering::SeqCst)
     }
 
-    /// Whether not-live auto-hide is currently active.
-    pub fn is_not_live_active(&self) -> bool {
-        self.not_live_active.load(Ordering::SeqCst)
+    pub fn is_in_conversation(&self) -> bool {
+        self.in_conversation.load(Ordering::SeqCst)
     }
 
-    /// Whether the session is currently in a not-live state (condition flag).
-    /// This is independent of the hide_when_not_live setting — it tracks the
-    /// raw condition from NotLiveStateChanged events.
-    pub fn is_session_not_live(&self) -> bool {
-        self.session_not_live.load(Ordering::SeqCst)
+    pub fn set_in_conversation(&self, active: bool) {
+        self.in_conversation.store(active, Ordering::SeqCst);
     }
 
-    /// Update the raw session not-live condition state.
-    /// Called on every NotLiveStateChanged event regardless of settings.
-    pub fn set_session_not_live(&self, not_live: bool) {
-        self.session_not_live.store(not_live, Ordering::SeqCst);
-    }
-
-    /// Set conversation auto-hide state.
-    /// Returns the new `is_auto_hidden()` value after the change.
-    pub fn set_conversation(&self, active: bool) -> bool {
-        self.conversation_active.store(active, Ordering::SeqCst);
-        self.is_auto_hidden()
-    }
-
-    /// Set not-live auto-hide state.
-    /// Returns the new `is_auto_hidden()` value after the change.
-    pub fn set_not_live(&self, active: bool) -> bool {
-        self.not_live_active.store(active, Ordering::SeqCst);
-        self.is_auto_hidden()
-    }
-
-    /// Whether the game was just detected launching (blocks premature restore).
     pub fn is_game_starting(&self) -> bool {
         self.game_starting.load(Ordering::SeqCst)
     }
 
-    /// Set or clear the game-starting flag.
     pub fn set_game_starting(&self, starting: bool) {
         self.game_starting.store(starting, Ordering::SeqCst);
-    }
-
-    /// Clear all auto-hide state.
-    pub fn clear_all(&self) {
-        self.conversation_active.store(false, Ordering::SeqCst);
-        self.not_live_active.store(false, Ordering::SeqCst);
-        self.session_not_live.store(false, Ordering::SeqCst);
-        self.game_starting.store(false, Ordering::SeqCst);
     }
 }
 
@@ -209,8 +153,7 @@ pub struct SharedState {
     /// Whether the game process is currently running (updated by the process monitor)
     pub game_running: AtomicBool,
 
-    // ─── Centralized auto-hide ───────────────────────────────────────────────
-    /// Unified auto-hide state — the single source of truth for overlay suppression
+    /// Auto-hide inputs and the hide applied
     pub auto_hide: AutoHideState,
 
     /// Shared query context for DataFusion queries (reuses SessionContext)
@@ -275,8 +218,7 @@ impl SharedState {
             rearrange_mode: AtomicBool::new(false),
             // Game process state — assume running until the process monitor says otherwise
             game_running: AtomicBool::new(true),
-            // Centralized auto-hide state
-            auto_hide: AutoHideState::new(),
+            auto_hide: AutoHideState::default(),
             // Shared query context for DataFusion (reuses SessionContext across queries)
             query_context: QueryContext::new(),
             compare_query_contexts: [QueryContext::new(), QueryContext::new()],

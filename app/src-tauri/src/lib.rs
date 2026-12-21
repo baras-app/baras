@@ -97,13 +97,6 @@ fn spawn_auto_show_overlays(overlay_state: SharedOverlayState, service_handle: S
         // Small delay to let everything initialize
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
 
-        let config = service_handle.config().await;
-
-        // Only show overlays if global visibility is enabled
-        if !config.overlay_behavior.overlays_visible {
-            return;
-        }
-
         // Seed the game_running state before any overlay decisions.
         // The continuous process monitor will take over once tailing starts.
         let game_running = service::process_monitor::is_game_running().await.unwrap_or(true); // safe default: assume running if check fails
@@ -112,18 +105,12 @@ fn spawn_auto_show_overlays(overlay_state: SharedOverlayState, service_handle: S
             .game_running
             .store(game_running, std::sync::atomic::Ordering::SeqCst);
 
-        // If "hide when not live" is enabled, check whether the session is actually live.
-        // The initial file parse may have completed during our delay, revealing a stale
-        // or empty session. In that case, skip showing overlays and mark the auto-hide
-        // as active so they restore when the session becomes live.
-        if config.overlay_behavior.hide_when_not_live && service_handle.shared.is_session_not_live().await {
-            service_handle.shared.auto_hide.set_session_not_live(true);
-            service_handle.shared.auto_hide.set_not_live(true);
-            return;
+        // The initial parse may have finished during the delay: an auto-hide it calls for
+        // is applied first, and show_all then records the intent without spawning
+        OverlayManager::reconcile_auto_hide(&overlay_state, &service_handle).await;
+        if service_handle.config().await.overlay_behavior.overlays_visible {
+            let _ = OverlayManager::show_all(&overlay_state, &service_handle).await;
         }
-
-        // Use OverlayManager to show all enabled overlays
-        let _ = OverlayManager::show_all(&overlay_state, &service_handle).await;
     });
 }
 

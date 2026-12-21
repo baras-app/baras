@@ -505,8 +505,8 @@ pub async fn apply_profile(
     if let Ok(mut state) = overlay_state.lock() {
         state.move_mode = false;
         state.placed.clear();
-        state.rearrange_mode = false;
     }
+    handle.set_rearrange_mode(false);
 
     // Apply new profile's overlay settings without flushing old positions —
     // the new profile's positions should be applied as-is.

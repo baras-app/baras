@@ -113,7 +113,6 @@ pub enum ServiceCommand {
 /// Updates sent to the overlay system
 #[derive(Debug, Clone)]
 pub enum OverlayUpdate {
-    CombatStarted,
     CombatEnded,
     /// Data for the overlay it belongs to (`OverlayData::kind`)
     Data(OverlayData),
@@ -130,14 +129,8 @@ pub enum OverlayUpdate {
     },
     /// Clear all overlay data (sent when switching files)
     ClearAllData,
-    /// Local player entered conversation - temporarily hide overlays
-    ConversationStarted,
-    /// Local player exited conversation - restore overlays if we hid them
-    ConversationEnded,
-    /// Session liveness changed (historical mode entered/exited, player logged out/in)
-    NotLiveStateChanged {
-        is_live: bool,
-    },
+    /// An auto-hide input changed (conversation, combat, liveness): reconcile the hide
+    AutoHideInputChanged,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -319,7 +312,7 @@ impl CombatService {
                                 .emit("session-updated", "TailingModeChanged");
                             let _ = self
                                 .overlay_tx
-                                .try_send(OverlayUpdate::NotLiveStateChanged { is_live: false });
+                                .try_send(OverlayUpdate::AutoHideInputChanged);
                             // Requirement 4: zero out the operation timer when a historical
                             // file is opened — it represents a different session entirely.
                             self.shared.operation_timer.locked().reset();
@@ -339,7 +332,7 @@ impl CombatService {
                                 .emit("session-updated", "TailingModeChanged");
                             let _ = self
                                 .overlay_tx
-                                .try_send(OverlayUpdate::NotLiveStateChanged { is_live: true });
+                                .try_send(OverlayUpdate::AutoHideInputChanged);
                             let newest = {
                                 let index = self.shared.directory_index.read().await;
                                 index.newest_file().map(|f| f.path.clone())

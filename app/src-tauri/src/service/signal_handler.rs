@@ -144,12 +144,9 @@ impl SignalHandler for CombatSignalHandler {
                         force_clear: true,
                         ..Default::default()
                     })));
-                // If overlays were auto-hidden for not-live, restore them — combat means live
-                if self.shared.auto_hide.is_not_live_active() {
-                    let _ = self
-                        .overlay_tx
-                        .try_send(OverlayUpdate::NotLiveStateChanged { is_live: true });
-                }
+                // No conversation in combat; combat shows the overlays while it lasts
+                self.shared.auto_hide.set_in_conversation(false);
+                let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
             }
             GameSignal::CombatEnded { .. } => {
                 self.shared.in_combat.store(false, Ordering::SeqCst);
@@ -158,7 +155,7 @@ impl SignalHandler for CombatSignalHandler {
                 }
                 let _ = self.trigger_tx.try_send(MetricsTrigger::CombatEnded);
                 let _ = self.session_event_tx.send(SessionEvent::CombatEnded);
-                // Clear boss health and timer overlays
+                // Clear boss health and timer overlays, reconcile the auto-hide
                 let _ = self.overlay_tx.try_send(OverlayUpdate::CombatEnded);
             }
             GameSignal::PlayerInitialized { entity_id, name, .. } => {
@@ -180,13 +177,9 @@ impl SignalHandler for CombatSignalHandler {
 
                 let _ = self.session_event_tx.send(SessionEvent::PlayerInitialized);
 
-                // Player just initialized — if not-live auto-hide is active, the
-                // session is now live. Re-evaluate so overlays restore without
-                // waiting for combat.
-                if self.shared.auto_hide.is_not_live_active() {
-                    let _ = self
-                        .overlay_tx
-                        .try_send(OverlayUpdate::NotLiveStateChanged { is_live: true });
+                // The session may be live now: restore overlays without waiting for combat
+                if self.shared.auto_hide.is_auto_hidden() {
+                    let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
                 }
             }
             GameSignal::DisciplineChanged {
@@ -227,7 +220,8 @@ impl SignalHandler for CombatSignalHandler {
                 if *effect_id == baras_core::game_data::effect_id::CONVERSATION
                     && self.local_player_id == Some(*target_id)
                 => {
-                    let _ = self.overlay_tx.try_send(OverlayUpdate::ConversationStarted);
+                    self.shared.auto_hide.set_in_conversation(true);
+                    let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
                 }
             GameSignal::EffectRemoved {
                 effect_id,
@@ -238,7 +232,8 @@ impl SignalHandler for CombatSignalHandler {
                 if *effect_id == baras_core::game_data::effect_id::CONVERSATION
                     && self.local_player_id == Some(*target_id)
                 => {
-                    let _ = self.overlay_tx.try_send(OverlayUpdate::ConversationEnded);
+                    self.shared.auto_hide.set_in_conversation(false);
+                    let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
                 }
             GameSignal::AreaEntered {
                 area_id,

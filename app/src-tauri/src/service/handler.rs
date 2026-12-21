@@ -17,7 +17,7 @@ use baras_types::history::{
     ArchiveMoveReport, CleanupPlan, CleanupReport, ContentTag, HistoryStatus, LibraryRow, LogStatus, OpenOutcome,
     ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
 };
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 use super::{AreaVisitInfo, CombatData, LogFileInfo, ServiceCommand, SessionInfo, cleanup};
 use crate::state::MutexExt;
@@ -386,6 +386,9 @@ impl ServiceHandle {
         let new_slots =
             config.overlay_settings.raid_overlay.grid_columns * config.overlay_settings.raid_overlay.grid_rows;
 
+        let (old_hide, new_hide) = (&old_config.overlay_behavior, &config.overlay_behavior);
+        let hide_changed = (old_hide.hide_when_not_live, old_hide.hide_during_conversations)
+            != (new_hide.hide_when_not_live, new_hide.hide_during_conversations);
         let alacrity_changed = old_config.alacrity_percent != config.alacrity_percent;
         let latency_changed = old_config.latency_ms != config.latency_ms;
         let timer_display = (old_config.timer_display != config.timer_display).then(|| config.timer_display.clone());
@@ -441,6 +444,11 @@ impl ServiceHandle {
                     .await
                     .map_err(|e| e.to_string())?;
             }
+        }
+
+        if hide_changed {
+            let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
+            crate::overlay::OverlayManager::reconcile_auto_hide(&overlay_state, self).await;
         }
 
         if old_dir != new_dir {

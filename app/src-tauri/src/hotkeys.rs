@@ -478,29 +478,5 @@ pub async fn request_raid_name_detection(overlay_state: &SharedOverlayState) {
 
 /// Hotkey handler: Toggle rearrange mode (raid frames)
 async fn toggle_rearrange_mode_hotkey(overlay_state: SharedOverlayState, service: ServiceHandle) {
-    let (raid_tx, new_mode) = {
-        let mut state = match overlay_state.lock() {
-            Ok(s) => s,
-            Err(_) => return,
-        };
-
-        if !state.is_running(OverlayType::Raid) {
-            return;
-        }
-
-        let new_mode = !state.rearrange_mode;
-        state.set_rearrange_mode(new_mode);
-        let tx = state.get_tx(OverlayType::Raid).cloned();
-        (tx, new_mode)
-    };
-
-    // Update shared state flag for rendering loop
-    service.set_rearrange_mode(new_mode);
-
-    if let Some(tx) = raid_tx {
-        let _ = tx.send(OverlayCommand::SetRearrangeMode(new_mode)).await;
-    }
-
-    // Notify frontend to update UI buttons
-    service.emit_overlay_status_changed();
+    let _ = OverlayManager::toggle_rearrange(&overlay_state, &service).await;
 }
