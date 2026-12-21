@@ -122,6 +122,7 @@ impl MetricOverlay {
         MetricSizes::new(
             scale,
             self.frame.font_scale(),
+            self.bar_gap(),
             self.appearance.show_header,
             self.appearance.show_footer,
         )
@@ -171,7 +172,8 @@ impl MetricOverlay {
         let live = std::mem::take(&mut self.entries);
         if self.frame.is_in_move_mode() {
             let sizes = self.sizes(self.frame.scale_factor());
-            self.render_layout(&sample_metrics(self.capacity(&sizes, false)), self.appearance.show_rank);
+            let numbered = self.appearance.show_rank;
+            self.render_layout(&sample_metrics(self.capacity(&sizes, false), numbered), numbered);
         } else {
             self.render_layout(&live, self.appearance.show_rank);
         }
@@ -189,7 +191,7 @@ impl MetricOverlay {
         let divider_height = divider_before.map_or(0.0, |_| sizes.divider_height);
 
         let (bar_height, bar_gap) = (sizes.bar_height, self.bar_gap());
-        let font_size = sizes.font_size - 2.0 * scale;
+        let font_size = sizes.font_size;
         let bars_height = stacked_height(count, bar_height, bar_gap) + divider_height;
 
         // A total of nothing is noise: the footer waits for data
@@ -197,8 +199,9 @@ impl MetricOverlay {
         let show_footer = self.appearance.show_footer && has_data;
         let layout = ListLayout {
             title: self.appearance.show_header.then_some(self.title.as_str()),
-            title_font_size: sizes.title_font_size,
-            title_spacing: sizes.spacing,
+            title_font_size: font_size,
+            title_spacing: bar_gap,
+            title_row: Some(bar_height),
             stack_from_bottom: self.stack_from_bottom,
             keep_last_row: false,
             dynamic_background: self.dynamic_background,
@@ -227,13 +230,15 @@ impl MetricOverlay {
         let friendly = || entries.iter().filter(|e| !e.is_enemy);
         let rate_sum: i64 = friendly().map(|e| e.value).sum();
         let max_value = visible.iter().map(|e| e.value).fold(1, i64::max);
-        // The local player's real place, when rows above them are cut
-        let pinned_rank = visible.iter().find(|e| e.is_local).and_then(|own| {
+        // The local player's place on their own side, and whether rows above them are cut
+        let own_rank = visible.iter().position(|e| e.is_local).map(|i| {
+            let own = visible[i];
+            let row = 1 + visible[..i].iter().filter(|e| e.is_enemy == own.is_enemy).count();
             let rank = 1 + entries
                 .iter()
-                .filter(|e| self.is_shown(e) && e.value > own.value)
+                .filter(|e| self.is_shown(e) && e.is_enemy == own.is_enemy && e.value > own.value)
                 .count();
-            (rank > count).then_some(rank)
+            (rank.max(row), rank > row)
         });
 
         let mut bars = PlayerBars {
@@ -256,10 +261,9 @@ impl MetricOverlay {
                 |segments: &[Segment]| (!segments.is_empty()).then(|| metric_template::render(segments, value));
             let player = PlayerBar {
                 name: &entry.name,
-                rank: if numbered {
-                    Some(divider_before.filter(|&d| i >= d).map_or(i, |d| i - d) + 1)
-                } else {
-                    pinned_rank.filter(|_| entry.is_local)
+                rank: match own_rank.filter(|_| entry.is_local) {
+                    Some((rank, pinned)) => (numbered || pinned).then_some(rank),
+                    None => numbered.then(|| divider_before.filter(|&d| i >= d).map_or(i, |d| i - d) + 1),
                 },
                 role: entry.role,
                 class_icon: entry.class_icon.as_deref(),
@@ -284,7 +288,7 @@ impl MetricOverlay {
             if !template.center.is_empty() {
                 footer = footer.with_secondary(metric_template::render(&template.center, value));
             }
-            footer.render(&mut self.frame, padding, y_cursor, width, font_size);
+            footer.render_row(&mut self.frame, (padding, y_cursor, width, bar_height), font_size);
         }
         self.frame.end_frame();
     }

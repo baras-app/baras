@@ -65,16 +65,21 @@ fn sample_stats(name: &str, rate: i64, share: f32) -> PlayerMetrics {
 }
 
 /// `n` descending rows from the sample roster, repeating it with a numeric suffix
-pub(super) fn sample_metrics(n: usize) -> Vec<MetricEntry> {
+pub(super) fn sample_metrics(n: usize, numbered: bool) -> Vec<MetricEntry> {
     let roster = SAMPLE_PLAYERS.len();
     (0..n)
         .map(|i| {
             let (base, share, class, discipline, role) = SAMPLE_PLAYERS[i % roster];
             let round = i / roster;
-            let name = if round == 0 {
-                base.to_string()
+            // Without Show Rank the row count tells players how many rows the window holds
+            let name = if numbered {
+                if round == 0 {
+                    base.to_string()
+                } else {
+                    format!("{base} {}", round + 1)
+                }
             } else {
-                format!("{base} {}", round + 1)
+                format!("{base} ({})", i + 1)
             };
             // Later rounds stay below the previous one so the order holds
             let share = share * 0.35_f32.powi(round as i32);

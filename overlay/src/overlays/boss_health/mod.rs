@@ -22,7 +22,6 @@ use super::{Overlay, OverlayConfigUpdate, OverlayData};
 use crate::frame::OverlayFrame;
 use crate::platform::{OverlayConfig, PlatformError};
 use crate::utils::{share_of, visible_time};
-use crate::widgets::stacked_height;
 
 /// Boss health bar overlay
 pub struct BossHealthOverlay {
@@ -64,17 +63,21 @@ impl BossHealthOverlay {
         let scale = self.frame.scale_factor();
         let window = (self.frame.width() as f32, self.frame.height() as f32);
         // Move mode always shows samples, as many as fit at full size
-        let entries = if self.frame.is_in_move_mode() {
+        let mut entries = if self.frame.is_in_move_mode() {
             sample_entries(bosses_that_fit(&self.config, scale, window.1))
         } else {
             live_entries(&self.data, self.european_number_format)
         };
 
-        let layout = EntryLayout::new(&self.config, scale, self.frame.font_scale(), window, entries.len());
-        let content_height = match stacked_height(entries.len(), layout.entry_height(), layout.spacing) {
-            0.0 => 0.0,
-            height => height + layout.padding * 2.0,
+        // Past the smallest squeeze, the last bosses are left out rather than cut off
+        let layout = loop {
+            let layout = EntryLayout::new(&self.config, scale, self.frame.font_scale(), window, entries.len());
+            if entries.len() <= 1 || layout.content_height(entries.len()) <= window.1 + 0.5 {
+                break layout;
+            }
+            entries.pop();
         };
+        let content_height = layout.content_height(entries.len());
         self.frame
             .begin_content(self.config.dynamic_background, 0.0, content_height);
 

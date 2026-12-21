@@ -223,7 +223,7 @@ impl StylePreset {
             border_glow: l.border_glow,
             bar_outline: l.bar_outline,
             bar_color: l.bar,
-            bar_track: if l.track_tint { BarTrack::Tinted } else { BarTrack::None },
+            bar_track: if l.track_tint { BarTrack::Tinted } else { BarTrack::Dark },
             legacy_bar_track_tint: None,
             bar_shine: l.shine,
             bar_gradient: l.bar_gradient,
@@ -234,14 +234,17 @@ impl StylePreset {
             // Presets restyle; text size stays the user's (Details sets its own below)
             font_scale: s.frame_style.font_scale,
         };
-        // The metric layer's bar values would hide the preset's on the meters
-        if let Some(layer) = s.frame_overrides.get_mut(METRIC_STYLE_KEY) {
-            layer.element_radius = None;
-            layer.bar_track = None;
-            layer.bar_gradient = None;
-            layer.bar_shine = None;
-            layer.bar_outline = None;
-            layer.bar_outline_color = None;
+        // The metric layer's bar values would hide the preset's on the meters;
+        // meters keep a new install's trackless bars unless the preset tints
+        let layer = s.frame_overrides.entry(METRIC_STYLE_KEY.to_string()).or_default();
+        layer.element_radius = None;
+        layer.bar_track = (!l.track_tint).then_some(BarTrack::None);
+        layer.bar_gradient = None;
+        layer.bar_shine = None;
+        layer.bar_outline = None;
+        layer.bar_outline_color = None;
+        if layer.is_empty() {
+            s.frame_overrides.remove(METRIC_STYLE_KEY);
         }
         // Bar Border outlines icon and bar together, on top of the preset's Bar
         // Outline; only Default keeps it, as a new install has it
@@ -333,4 +336,27 @@ fn metric_appearance<'a>(s: &'a mut OverlaySettings, key: &str) -> &'a mut Overl
     s.appearances
         .entry(key.to_string())
         .or_insert_with(|| OverlayAppearanceConfig::default_for_type(key))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn presets_keep_non_meter_tracks() {
+        let fresh = OverlaySettings::default();
+        let mut s = OverlaySettings::default();
+        StylePreset::Default.apply(&mut s);
+        for key in ["timers_a", "effects_a", "dps"] {
+            assert_eq!(
+                s.frame_style_for(key).bar_track,
+                fresh.frame_style_for(key).bar_track,
+                "{key}"
+            );
+        }
+        s.frame_overrides.clear();
+        StylePreset::Transparent.apply(&mut s);
+        assert_eq!(s.frame_style_for("timers_a").bar_track, BarTrack::Dark);
+        assert_eq!(s.frame_style_for("dps").bar_track, BarTrack::None);
+    }
 }

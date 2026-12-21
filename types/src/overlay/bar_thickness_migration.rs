@@ -8,7 +8,8 @@ impl OverlaySettings {
     /// overlay (and Challenges) that had one other than 100% gets it multiplied
     /// into its scale, and its font scale divided by it, so bars and row text
     /// keep their size; titles and padding follow the new scale. The global
-    /// thickness divides the metric layer's font scale; only an overlay with
+    /// thickness divides the metric layer's font scale (its own, else the
+    /// global one); only an overlay with
     /// its own thickness or font scale gets its own.
     /// Idempotent: the legacy fields are consumed and never written back.
     pub(super) fn migrate_bar_thickness(&mut self) {
@@ -17,10 +18,11 @@ impl OverlaySettings {
         for a in self.default_appearances.values_mut() {
             a.overrides.legacy_bar_thickness = None;
         }
-        let global_font = self.frame_style.font_scale;
+        // Read before the layer is rewritten: overlays without their own font scale inherit it
+        let layer_font = self.frame_style_for(METRIC_STYLE_KEY).font_scale;
         if global != 1.0 {
             let layer = self.frame_overrides.entry(METRIC_STYLE_KEY.to_string()).or_default();
-            layer.font_scale = Some((global_font / global).clamp(0.3, 3.0));
+            layer.font_scale = Some((layer_font / global).clamp(0.3, 3.0));
         }
         for key in MetricType::keys().chain(["challenges"]) {
             let own = self
@@ -36,7 +38,7 @@ impl OverlaySettings {
             }
             let own_font = self.frame_overrides.get(key).and_then(|o| o.font_scale);
             if own_font.is_some() || thickness != global {
-                let font_scale = (own_font.unwrap_or(global_font) / thickness).clamp(0.3, 3.0);
+                let font_scale = (own_font.unwrap_or(layer_font) / thickness).clamp(0.3, 3.0);
                 self.frame_overrides.entry(key.to_string()).or_default().font_scale = Some(font_scale);
             }
         }
@@ -59,6 +61,14 @@ tps = 1.0
 [appearances.tps.overrides]
 scaling_factor = 1.0
 "#;
+
+    #[test]
+    fn global_thickness_divides_the_layer_font_scale() {
+        let old = "metric_scaling_factor = 2.0\n[frame_overrides.metrics]\nfont_scale = 1.2\n";
+        let mut s: OverlaySettings = toml::from_str(old).unwrap();
+        s.migrate_legacy();
+        assert_eq!(s.frame_overrides[METRIC_STYLE_KEY].font_scale, Some(0.6));
+    }
 
     #[test]
     fn thickness_folds_into_scale_and_font() {
