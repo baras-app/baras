@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 /// Dialog shell: backdrop, panel, header, body, optional footer.
 /// `on_close` closes on a backdrop click or Escape; leave it out for a dialog that must be answered.
+/// `sticky` ignores backdrop clicks: only the close button or Escape (through that button) closes it.
 /// `sheet` is the wide look of the changelog: header strip, gold title, scrolling body.
 #[component]
 pub fn Modal(
@@ -9,16 +10,22 @@ pub fn Modal(
     #[props(default)] icon: &'static str,
     on_close: Option<EventHandler<()>>,
     #[props(default)] close_button: bool,
+    #[props(default)] sticky: bool,
     #[props(default)] sheet: bool,
     #[props(default)] class: &'static str,
     header: Option<Element>,
     footer: Option<Element>,
     children: Element,
 ) -> Element {
-    let (panel, head, close_class) = if sheet {
-        ("changelog-modal", "changelog-header", "btn btn-close")
+    let (panel, head, foot, close_class) = if sheet {
+        (
+            "changelog-modal",
+            "changelog-header",
+            "changelog-footer",
+            "btn btn-close",
+        )
     } else {
-        ("modal-content", "modal-header", "btn btn-xs btn-ghost")
+        ("modal-content", "modal-header", "modal-footer", "btn btn-xs btn-ghost")
     };
     let close = move |_| {
         if let Some(h) = on_close {
@@ -27,7 +34,13 @@ pub fn Modal(
     };
 
     rsx! {
-        div { class: "modal-overlay", onclick: close,
+        div {
+            class: "modal-overlay",
+            onclick: move |e| {
+                if !sticky {
+                    close(e);
+                }
+            },
             div { class: "{panel} {class}", onclick: move |e| e.stop_propagation(),
                 div { class: head,
                     h3 {
@@ -39,7 +52,7 @@ pub fn Modal(
                     }
                     {header}
                     if close_button {
-                        button { class: close_class, title: "Close", onclick: close, i { class: "fa-solid fa-xmark" } }
+                        button { class: close_class, title: "Close", "data-esc-close": true, onclick: close, i { class: "fa-solid fa-xmark" } }
                     }
                 }
                 if sheet {
@@ -48,7 +61,7 @@ pub fn Modal(
                     {children}
                 }
                 if let Some(footer) = footer {
-                    div { class: "modal-footer", {footer} }
+                    div { class: foot, {footer} }
                 }
             }
         }

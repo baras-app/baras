@@ -1961,20 +1961,6 @@ button:active:not(:disabled),
   cursor: not-allowed;
 }
 
-/* Settings modal backdrop - now non-blocking */
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--z-overlay);
-}
-
 /* Floating settings panel wrapper — no backdrop, clicks pass through */
 
 /* Settings panel */
@@ -3699,12 +3685,17 @@ details[open] .collapsible-summary::before {
 
 .changelog-footer {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
+  gap: 0.75em;
   padding: 1em 1.25em;
   border-top: 1px solid var(--blue-alpha-15);
 }
 
-.changelog-footer .btn-primary {
+.whats-new .changelog-footer {
+  justify-content: center;
+}
+
+.whats-new .changelog-footer .btn-primary {
   padding: 0.6em 2em;
   font-size: 0.95em;
   background: linear-gradient(135deg, var(--swtor-gold) 0%, #c9a227 100%);
@@ -3717,7 +3708,7 @@ details[open] .collapsible-summary::before {
   transition-property: var(--transition-props);
 }
 
-.changelog-footer .btn-primary:hover {
+.whats-new .changelog-footer .btn-primary:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
 }
@@ -3726,18 +3717,17 @@ details[open] .collapsible-summary::before {
   max-width: 560px;
 }
 
-.screen-capture-header h3,
-.screen-capture-header h3 i {
+.screen-capture-modal .changelog-header h3,
+.screen-capture-modal .changelog-header h3 i {
   color: var(--swtor-blue);
 }
 
-.screen-capture-content {
-  padding: 1.25em;
-  color: var(--text-secondary);
+.screen-capture-modal .changelog-content {
+  font-size: inherit;
   line-height: 1.5;
 }
 
-.screen-capture-content p:first-child {
+.screen-capture-modal .changelog-content p:first-child {
   margin-top: 0;
   color: var(--text-primary);
 }
@@ -3768,14 +3758,6 @@ details[open] .collapsible-summary::before {
 .screen-capture-error {
   margin-top: 1em;
   color: var(--color-error);
-}
-
-.screen-capture-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75em;
-  padding: 1em 1.25em;
-  border-top: 1px solid var(--blue-alpha-15);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -8296,35 +8278,14 @@ a.contributor-name:hover {
    PARSELY UPLOAD MODAL
    ═══════════════════════════════════════════════════════════════════════════════ */
 
+/* Sheet look comes from .changelog-modal; only the width and the body layout differ */
 .parsely-upload-modal {
-  background: var(--gradient-panel);
-  border-radius: var(--radius-xl);
-  width: 90vw;
   max-width: 450px;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--blue-alpha-20);
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.5),
-    0 0 20px var(--blue-alpha-10);
 }
 
-.parsely-upload-modal .modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1em 1.25em;
-  border-bottom: 1px solid var(--blue-alpha-15);
-}
-
-.parsely-upload-modal .modal-header h3 {
-  margin: 0;
-  font-size: 1.1em;
-  color: var(--swtor-blue);
-}
-
-.parsely-upload-modal .modal-content {
-  padding: 1.25em;
+.parsely-upload-modal .changelog-content {
+  font-size: inherit;
+  line-height: inherit;
   display: flex;
   flex-direction: column;
   gap: 1em;
@@ -8471,32 +8432,24 @@ a.contributor-name:hover {
   padding: 0.3em 0.5em;
 }
 
-.parsely-upload-modal .modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75em;
-  padding: 1em 1.25em;
-  border-top: 1px solid var(--blue-alpha-15);
-}
-
-.parsely-upload-modal .modal-footer .btn {
+.parsely-upload-modal .changelog-footer .btn {
   padding: 0.6em 1.5em;
   min-width: 100px;
 }
 
-.parsely-upload-modal .modal-footer .btn-secondary {
+.parsely-upload-modal .changelog-footer .btn-secondary {
   background: var(--bg-light);
   border-color: var(--border-medium);
   color: var(--text-secondary);
 }
 
-.parsely-upload-modal .modal-footer .btn-secondary:hover:not(:disabled) {
+.parsely-upload-modal .changelog-footer .btn-secondary:hover:not(:disabled) {
   background: var(--bg-mid);
   border-color: var(--border-light);
   color: var(--text-primary);
 }
 
-.parsely-upload-modal .modal-footer .btn-primary {
+.parsely-upload-modal .changelog-footer .btn-primary {
   background: linear-gradient(
     180deg,
     var(--swtor-blue) 0%,
@@ -8506,7 +8459,7 @@ a.contributor-name:hover {
   color: white;
 }
 
-.parsely-upload-modal .modal-footer .btn-primary:hover:not(:disabled) {
+.parsely-upload-modal .changelog-footer .btn-primary:hover:not(:disabled) {
   background: linear-gradient(
     180deg,
     var(--swtor-blue-bright) 0%,
@@ -8515,7 +8468,7 @@ a.contributor-name:hover {
   box-shadow: 0 0 12px var(--blue-alpha-20);
 }
 
-.parsely-upload-modal .modal-footer .btn-primary:disabled {
+.parsely-upload-modal .changelog-footer .btn-primary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -8968,13 +8921,11 @@ a.contributor-name:hover {
   }
 }
 
-.modal-overlay,
-.modal-backdrop {
+.modal-overlay {
   animation: fade-in var(--transition-slow);
 }
 
-.modal-overlay > *,
-.modal-backdrop > * {
+.modal-overlay > * {
   animation: pop-in var(--transition-slow);
 }
 

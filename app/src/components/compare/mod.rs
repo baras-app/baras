@@ -26,6 +26,7 @@ use crate::api;
 use crate::components::ability_naming::AbilityNamingPills;
 use crate::components::history::short_ts;
 use crate::components::mirror_names;
+use crate::components::modal::Modal;
 use crate::components::{ItemRatings, provide_item_ratings};
 use crate::theme::ActiveTheme;
 use challenges::ChallengesView;
@@ -520,28 +521,26 @@ fn CompareModal(opened: Opened, on_close: EventHandler<()>) -> Element {
 
     rsx! {
         // Closed by its button or Escape: a stray click beside it keeps the comparison
-        div { class: "modal-overlay",
-            div { class: "modal-content compare-modal",
-                // B's color comes from the theme's accent, which CSS here cannot turn
-                style: "--compare-b: {charts::side_colors().1}",
-                div { class: "modal-header",
-                    h3 { if is_dummy { "Compare Dummy Parses" } else { "Compare Pulls" } }
-                    span { class: "text-muted", "{header}" }
-                    if focused {
-                        button {
-                            class: "btn btn-sm compare-back",
-                            title: "Back to every player of both pulls",
-                            onclick: move |_| focus.set(None),
-                            i { class: "fa-solid fa-arrow-left" }
-                            " Whole Raid"
-                        }
-                    }
-                    button { class: "btn btn-close", title: "Close", "data-esc-close": true, onclick: move |_| on_close.call(()),
-                        i { class: "fa-solid fa-xmark" }
+        Modal {
+            title: if is_dummy { "Compare Dummy Parses" } else { "Compare Pulls" },
+            class: "compare-modal",
+            sticky: true,
+            close_button: true,
+            on_close: move |_| on_close.call(()),
+            header: rsx! {
+                span { class: "text-muted", "{header}" }
+                if focused {
+                    button {
+                        class: "btn btn-sm compare-back",
+                        title: "Back to every player of both pulls",
+                        onclick: move |_| focus.set(None),
+                        i { class: "fa-solid fa-arrow-left" }
+                        " Whole Raid"
                     }
                 }
-                div { class: "compare-body", {body} }
-            }
+            },
+            // B's color comes from the theme's accent, which CSS here cannot turn
+            div { class: "compare-body", style: "--compare-b: {charts::side_colors().1}", {body} }
         }
     }
 }

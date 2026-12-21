@@ -17,7 +17,7 @@ use crate::theme::{KeyStep, ThemeCtl};
 use crate::types::{MainTab, Ui};
 
 /// Click-to-dismiss layers, which always sit above drawers
-const BACKDROPS: &str = ".modal-backdrop, .modal-overlay, .nav-menu-backdrop, .context-menu-backdrop";
+const BACKDROPS: &str = ".modal-overlay, .nav-menu-backdrop, .context-menu-backdrop";
 const DRAWER_CLOSE: &str = "[data-esc-close]";
 
 const SAVE: &str = "[data-shortcut-save]";

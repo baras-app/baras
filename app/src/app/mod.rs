@@ -8,6 +8,7 @@ use wasm_bindgen_futures::spawn_local;
 use crate::api;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::history::scroll::use_paged;
+use crate::components::modal::Modal;
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{
     AlacrityPill, BossNotesMenu, CharactersPanel, ContributorsModal, DataExplorerPanel, EffectEditorPanel,
@@ -168,6 +169,12 @@ pub fn App() -> Element {
     let mut update_installing = use_signal(|| false);
 
     let mut changelog_open = use_signal(|| false);
+    let close_changelog = move || {
+        spawn(async move {
+            api::mark_changelog_viewed().await;
+            changelog_open.set(false);
+        });
+    };
     let tip_ctl = use_context_provider(|| crate::tips::TipCtl {
         tip: Signal::new(None),
         review: Signal::new(false),
@@ -1394,118 +1401,75 @@ pub fn App() -> Element {
             }
 
             if changelog_open() {
-                div {
-                    class: "modal-backdrop",
-                    onclick: move |_| {
-                        spawn(async move {
-                            api::mark_changelog_viewed().await;
-                            changelog_open.set(false);
-                        });
+                Modal {
+                    title: "What's New",
+                    icon: "fa-sparkles",
+                    sheet: true,
+                    class: "whats-new",
+                    close_button: true,
+                    on_close: move |_| close_changelog(),
+                    footer: rsx! {
+                        button { class: "btn btn-primary", onclick: move |_| close_changelog(), "Got it!" }
                     },
-                    div {
-                        class: "changelog-modal",
-                        onclick: move |e| e.stop_propagation(),
-                        div { class: "changelog-header",
-                            h3 {
-                                i { class: "fa-solid fa-sparkles" }
-                                " What's New"
-                            }
-                            button {
-                                class: "btn btn-close",
-                                onclick: move |_| {
-                                    spawn(async move {
-                                        api::mark_changelog_viewed().await;
-                                        changelog_open.set(false);
-                                    });
-                                },
-                                title: "Close",
-                                i { class: "fa-solid fa-xmark" }
-                            }
-                        }
-                        div {
-                            class: "changelog-content",
-                            dangerous_inner_html: "{changelog_html}"
-                        }
-                        div { class: "changelog-footer",
-                            button {
-                                class: "btn btn-primary",
-                                onclick: move |_| {
-                                    spawn(async move {
-                                        api::mark_changelog_viewed().await;
-                                        changelog_open.set(false);
-                                    });
-                                },
-                                "Got it!"
-                            }
-                        }
-                    }
+                    div { dangerous_inner_html: "{changelog_html}" }
                 }
             }
 
             if screen_capture_permission_open() {
-                div {
-                    class: "modal-backdrop",
-                    div {
-                        class: "changelog-modal screen-capture-modal",
-                        onclick: move |e| e.stop_propagation(),
-                        div { class: "changelog-header screen-capture-header",
-                            h3 {
-                                i { class: "fa-solid fa-display" }
-                                " Screen Capture Permission"
-                            }
-                            button {
-                                class: "btn btn-close",
-                                disabled: screen_capture_starting(),
-                                onclick: move |_| screen_capture_permission_open.set(false),
-                                title: "Close",
-                                i { class: "fa-solid fa-xmark" }
-                            }
+                Modal {
+                    title: "Screen Capture Permission",
+                    icon: "fa-display",
+                    sheet: true,
+                    class: "screen-capture-modal",
+                    sticky: true,
+                    close_button: true,
+                    on_close: move |_| {
+                        if !screen_capture_starting() {
+                            screen_capture_permission_open.set(false);
                         }
-                        div { class: "screen-capture-content",
-                            p { "BARAS needs access to your screen to detect raid-frame names." }
-                            p {
-                                "Your desktop doesn't support BARAS's direct capture method. You will be asked to choose the monitor where SWTOR is running."
-                            }
-                            div { class: "screen-capture-note",
-                                i { class: "fa-solid fa-shield-halved" }
-                                div {
-                                    strong { "What BARAS captures" }
-                                    span { "Only the configured raid-frame area is processed for OCR. Debug captures are saved only when OCR debug dumps are enabled." }
-                                }
-                            }
-                            if let Some(error) = screen_capture_error() {
-                                div { class: "screen-capture-error", "{error}" }
-                            }
+                    },
+                    footer: rsx! {
+                        button {
+                            class: "btn btn-secondary",
+                            disabled: screen_capture_starting(),
+                            onclick: move |_| screen_capture_permission_open.set(false),
+                            "Not Now"
                         }
-                        div { class: "screen-capture-footer",
-                            button {
-                                class: "btn btn-secondary",
-                                disabled: screen_capture_starting(),
-                                onclick: move |_| screen_capture_permission_open.set(false),
-                                "Not Now"
-                            }
-                            button {
-                                class: "btn btn-primary",
-                                disabled: screen_capture_starting(),
-                                onclick: move |_| {
-                                    screen_capture_starting.set(true);
-                                    screen_capture_error.set(None);
-                                    spawn(async move {
-                                        match api::enable_screen_capture().await {
-                                            Ok(()) => screen_capture_permission_open.set(false),
-                                            Err(error) if error.to_lowercase().contains("declined") => {
-                                                screen_capture_permission_open.set(false);
-                                            }
-                                            Err(error) => screen_capture_error.set(Some(error)),
+                        button {
+                            class: "btn btn-primary",
+                            disabled: screen_capture_starting(),
+                            onclick: move |_| {
+                                screen_capture_starting.set(true);
+                                screen_capture_error.set(None);
+                                spawn(async move {
+                                    match api::enable_screen_capture().await {
+                                        Ok(()) => screen_capture_permission_open.set(false),
+                                        Err(error) if error.to_lowercase().contains("declined") => {
+                                            screen_capture_permission_open.set(false);
                                         }
-                                        screen_capture_starting.set(false);
-                                    });
-                                },
-                                i { class: "fa-solid fa-display" }
-                                if screen_capture_starting() { " Waiting..." } else { " Choose Monitor" }
+                                        Err(error) => screen_capture_error.set(Some(error)),
+                                    }
+                                    screen_capture_starting.set(false);
+                                });
+                            },
+                            i { class: "fa-solid fa-display" }
+                            if screen_capture_starting() { " Waiting..." } else { " Choose Monitor" }
+                        }
+                    },
+                        p { "BARAS needs access to your screen to detect raid-frame names." }
+                        p {
+                            "Your desktop doesn't support BARAS's direct capture method. You will be asked to choose the monitor where SWTOR is running."
+                        }
+                        div { class: "screen-capture-note",
+                            i { class: "fa-solid fa-shield-halved" }
+                            div {
+                                strong { "What BARAS captures" }
+                                span { "Only the configured raid-frame area is processed for OCR. Debug captures are saved only when OCR debug dumps are enabled." }
                             }
                         }
-                    }
+                        if let Some(error) = screen_capture_error() {
+                            div { class: "screen-capture-error", "{error}" }
+                        }
                 }
             }
 

@@ -169,7 +169,6 @@ styles.css|base-family|.hint|
 styles.css|base-family|.input-inline|
 styles.css|base-family|.input-sm|
 styles.css|base-family|.input|
-styles.css|base-family|.modal-backdrop|
 styles.css|base-family|.modal-content|
 styles.css|base-family|.modal-footer|
 styles.css|base-family|.modal-header|
@@ -245,9 +244,6 @@ styles.css|raw-color|.btn-unlocked:hover:not(:disabled) { box-shadow }|rgba(180,
 styles.css|raw-color|.btn-visible { background }|rgba(45, 90, 140, 0.15)
 styles.css|raw-color|.btn-visible:hover { background }|rgba(55, 100, 155, 0.2)
 styles.css|raw-color|.btn-visible:hover { background }|rgba(74, 158, 255, 0.28)
-styles.css|raw-color|.changelog-footer .btn-primary { background }|#c9a227
-styles.css|raw-color|.changelog-footer .btn-primary { color }|#1a1a2e
-styles.css|raw-color|.changelog-footer .btn-primary:hover { box-shadow }|rgba(255, 215, 0, 0.3)
 styles.css|raw-color|.changelog-modal { box-shadow }|rgba(0, 0, 0, 0.5)
 styles.css|raw-color|.composite-condition--all-of > .composite-conditions { border-left-color }|rgba(100, 180, 100, 0.35)
 styles.css|raw-color|.composite-condition--all-of { background }|rgba(30, 50, 30, 0.4)
@@ -303,7 +299,6 @@ styles.css|raw-color|.legacy-conditions-banner { background }|rgba(80, 70, 30, 0
 styles.css|raw-color|.legacy-conditions-banner { border }|rgba(200, 180, 80, 0.3)
 styles.css|raw-color|.list-item-header:has(.unsaved-indicator) + .list-item-body { outline }|#f0ad4e
 styles.css|raw-color|.list-item.expanded > .list-item-header, .list-item.expanded > .list-item-header:hover { background }|rgba(74, 158, 255, 0.18)
-styles.css|raw-color|.modal-backdrop { background }|rgba(0, 0, 0, 0.6)
 styles.css|raw-color|.modal-overlay { background }|rgba(0, 0, 0, 0.7)
 styles.css|raw-color|.nav-menu-list { box-shadow }|rgba(0, 0, 0, 0.5)
 styles.css|raw-color|.offscreen-alert:hover { background }|rgba(255, 170, 50, 0.22)
@@ -317,7 +312,6 @@ styles.css|raw-color|.overlay-toolbar .btn-clear-frames:hover:not(:disabled) { b
 styles.css|raw-color|.overlay-toolbar .btn-unlocked, .overlay-toolbar .btn-unlocked:hover:not(:disabled) { background }|rgba(180, 140, 60, 0.14)
 styles.css|raw-color|.parsely-upload-btn.success:hover { background }|rgba(74, 222, 128, 0.1)
 styles.css|raw-color|.parsely-upload-btn:hover { background }|rgba(74, 158, 255, 0.1)
-styles.css|raw-color|.parsely-upload-modal { box-shadow }|rgba(0, 0, 0, 0.5)
 styles.css|raw-color|.pct-bar-fill { background }|hsla(210, 60%, 55%, 0.5)
 styles.css|raw-color|.pct-bar-track { background }|hsla(0, 0%, 50%, 0.2)
 styles.css|raw-color|.pct-text { color }|hsla(0, 0%, 100%, 0.9)
@@ -365,6 +359,9 @@ styles.css|raw-color|.toggle-switch input:checked + .toggle-slider::before { bac
 styles.css|raw-color|.toggle-switch-label:hover input:checked + .toggle-slider { border-color }|#7a9aca
 styles.css|raw-color|.unsaved-indicator { background }|rgba(240, 173, 78, 0.12)
 styles.css|raw-color|.unsaved-indicator { border }|rgba(240, 173, 78, 0.35)
+styles.css|raw-color|.whats-new .changelog-footer .btn-primary { background }|#c9a227
+styles.css|raw-color|.whats-new .changelog-footer .btn-primary { color }|#1a1a2e
+styles.css|raw-color|.whats-new .changelog-footer .btn-primary:hover { box-shadow }|rgba(255, 215, 0, 0.3)
 styles.css|raw-color|0%, 100% { box-shadow }|rgba(224, 160, 48, 0.4)
 styles.css|raw-color|0%, 100% { box-shadow }|rgba(255, 193, 7, 0.4)
 styles.css|raw-color|50% { box-shadow }|rgba(224, 160, 48, 0)

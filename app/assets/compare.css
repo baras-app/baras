@@ -23,7 +23,7 @@
   border-bottom: 1px solid var(--border-light);
 }
 
-.compare-modal .modal-header .btn-close { margin-left: auto; }
+.compare-modal .modal-header > button:last-child { margin-left: auto; }
 
 .compare-modal .compare-body {
   display: flex;
