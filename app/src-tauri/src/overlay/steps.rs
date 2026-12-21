@@ -1,5 +1,3 @@
-//! Move-mode stepper clicks: forwarded from overlay threads to one handler that edits the saved config
-//!
 //! A held button repeats, so steps arrive in bursts. Each step applies live (the
 //! overlay, the preview, the settings window); the config is saved once the burst
 //! settles, instead of a disk write per step.
@@ -20,7 +18,7 @@ use crate::state::MutexExt;
 const SCALE_STEP: f32 = 0.05;
 const GRID_COLUMNS: std::ops::RangeInclusive<u8> = 1..=6;
 const GRID_ROWS: std::ops::RangeInclusive<u8> = 1..=24;
-/// Quiet time that ends a burst; longer than a held button's repeat delay
+/// Longer than a held button's repeat delay
 const SETTLE: Duration = Duration::from_millis(500);
 
 static STEP_TX: OnceLock<UnboundedSender<(OverlayType, StepRequest)>> = OnceLock::new();
@@ -131,7 +129,6 @@ async fn step_scale(
     Some(patch)
 }
 
-/// The applied patch, and the raid overlay's sender for the post-burst refresh
 async fn step_raid_grid(
     step: StepRequest,
     config: &mut AppConfig,

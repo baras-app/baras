@@ -1,7 +1,3 @@
-//! Overlay Tauri commands
-//!
-//! Commands for showing, hiding, and configuring overlays.
-
 use baras_types::OverlayStatus;
 use std::sync::atomic::Ordering;
 use tauri::State;
@@ -24,7 +20,7 @@ pub async fn enable_screen_capture() -> Result<(), String> {
 // Show/Hide Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Enable an overlay (persists to config, only shows if overlays_visible is true)
+/// Only shows if overlays_visible is true
 #[tauri::command]
 pub async fn show_overlay(
     kind: OverlayType,
@@ -34,7 +30,6 @@ pub async fn show_overlay(
     OverlayManager::show(kind, &state, &service).await
 }
 
-/// Disable an overlay (persists to config, hides if currently running)
 #[tauri::command]
 pub async fn hide_overlay(
     kind: OverlayType,
@@ -44,7 +39,6 @@ pub async fn hide_overlay(
     OverlayManager::hide(kind, &state, &service).await
 }
 
-/// Show all enabled overlays and set overlays_visible=true
 #[tauri::command]
 pub async fn show_all_overlays(
     state: State<'_, SharedOverlayState>,
@@ -53,7 +47,6 @@ pub async fn show_all_overlays(
     OverlayManager::show_all(&state, &service).await
 }
 
-/// Hide all running overlays and set overlays_visible=false
 #[tauri::command]
 pub async fn hide_all_overlays(
     state: State<'_, SharedOverlayState>,
@@ -82,13 +75,12 @@ pub async fn toggle_raid_rearrange(
     OverlayManager::toggle_rearrange(&state, &service).await
 }
 
-/// List the font family names available on this system (for the font picker).
 #[tauri::command]
 pub async fn list_system_fonts() -> Result<Vec<String>, String> {
     Ok(baras_overlay::available_font_families())
 }
 
-/// Set the countdown overlays' redraw rate (5–30 FPS): persists and applies it.
+/// 5–30 FPS
 #[tauri::command]
 pub async fn set_overlay_fps(fps: u8, service: State<'_, ServiceHandle>) -> Result<(), String> {
     OverlayManager::set_fps(&service, fps).await
@@ -119,7 +111,6 @@ pub async fn get_overlay_status(
 // Settings Refresh
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Refresh overlay settings for all running overlays
 #[tauri::command]
 pub async fn refresh_overlay_settings(
     state: State<'_, SharedOverlayState>,
@@ -128,7 +119,6 @@ pub async fn refresh_overlay_settings(
     OverlayManager::refresh_settings(&state, &service, true).await
 }
 
-/// Return one overlay to its default position (respawns it if running)
 #[tauri::command]
 pub async fn reset_overlay_position(
     key: String,
@@ -138,7 +128,6 @@ pub async fn reset_overlay_position(
     OverlayManager::reset_position(&key, &state, &service).await
 }
 
-/// Return every overlay found off screen to its default position
 #[tauri::command]
 pub async fn reset_offscreen_overlays(
     state: State<'_, SharedOverlayState>,
@@ -147,8 +136,6 @@ pub async fn reset_offscreen_overlays(
     OverlayManager::reset_offscreen(&state, &service).await
 }
 
-/// Preview overlay settings without persisting to disk.
-/// Used for live preview while user is editing settings.
 #[tauri::command]
 pub async fn preview_overlay_settings(
     settings: OverlaySettings,
@@ -181,7 +168,6 @@ pub async fn preview_overlay_settings(
     Ok(true)
 }
 
-/// Show an unsaved timer/effect draft on its overlays for a few seconds.
 /// Returns the labels of requested overlays that are not enabled.
 #[tauri::command]
 pub async fn preview_overlay_entry(
@@ -205,7 +191,6 @@ pub async fn preview_overlay_entry(
 // Raid Registry Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Read the names off the game's raid frames (raid frame OCR name recognition)
 #[tauri::command]
 pub async fn detect_raid_names(
     state: State<'_, SharedOverlayState>,
@@ -221,7 +206,6 @@ pub async fn detect_raid_names(
     Ok(())
 }
 
-/// Clear all players from the raid frame registry
 #[tauri::command]
 pub async fn clear_raid_registry(service: State<'_, ServiceHandle>) -> Result<(), String> {
     service.clear_raid_registry().await;

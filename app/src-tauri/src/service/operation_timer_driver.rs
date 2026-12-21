@@ -1,12 +1,9 @@
-//! Game signals → operation timer transitions
-
 use super::operation_timer::{Now, OperationTimerState};
 use baras_core::GameSignal;
 use baras_core::encounter::CombatEncounter;
 use baras_types::InstanceKind;
 use chrono::NaiveDateTime;
 
-/// One rule of the operation timer to run, decided from a signal
 #[derive(Debug, PartialEq)]
 pub(super) enum Transition {
     AreaKindChanged {
@@ -16,7 +13,6 @@ pub(super) enum Transition {
         difficulty_id: i64,
         name: String,
     },
-    /// Start region crossing or first boss pull
     AutoStart,
     FinalKill {
         kind: InstanceKind,
@@ -29,7 +25,6 @@ pub(super) enum Transition {
 }
 
 impl OperationTimerState {
-    /// Run a transition; returns whether the clock needs a tick
     pub(super) fn apply(&mut self, transition: Transition, now: Now) -> bool {
         match transition {
             Transition::AreaKindChanged {
@@ -46,18 +41,16 @@ impl OperationTimerState {
     }
 }
 
-/// Reads the operation timer's signals for one session
 #[derive(Debug, Default)]
 pub(super) struct OperationTimerDriver {
-    /// The area kind the detected final boss is fought in. Snapshotted on detection: on
-    /// CombatEnded the encounter passed in is already the next, empty one, and a fight whose
-    /// end only comes with a zone-out ends after the area changed. Kept through a wipe, so
-    /// the kill that follows still stops the clock.
+    /// Snapshotted on detection: on CombatEnded the encounter passed in is already the next, empty
+    /// one, and a fight whose end only comes with a zone-out ends after the area changed. Kept through
+    /// a wipe, so the kill that follows still stops the clock.
     final_boss: Option<InstanceKind>,
 }
 
 impl OperationTimerDriver {
-    /// Signals that may drive the clock: only these need the area kind
+    /// Only these need the area kind
     pub(super) fn wants(signal: &GameSignal) -> bool {
         matches!(
             signal,
@@ -69,8 +62,7 @@ impl OperationTimerDriver {
         )
     }
 
-    /// The transition a signal calls for. `prev` and `kind` are the area kinds before and
-    /// after it. Historical sessions (`live` false) never drive the clock.
+    /// `prev` and `kind` are the area kinds before and after it. Historical sessions never drive the clock.
     pub(super) fn forward(
         &mut self,
         signal: &GameSignal,
@@ -119,8 +111,8 @@ impl OperationTimerDriver {
     }
 }
 
-/// The area's name from its loaded definitions (the parser loads them before dispatching
-/// AreaEntered), else as logged. PvP areas all show as "PvP".
+/// From the loaded definitions (the parser loads them before dispatching AreaEntered), else as
+/// logged. PvP areas all show as "PvP".
 fn area_display_name(encounter: &CombatEncounter, area_id: i64, logged: &str) -> String {
     if baras_core::game_data::is_pvp_area(area_id) {
         return "PvP".to_string();

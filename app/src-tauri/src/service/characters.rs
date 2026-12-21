@@ -1,5 +1,3 @@
-//! Characters tab: the roster query and edits to the character store.
-
 use std::collections::HashMap;
 
 use baras_core::characters::CharacterStore;
@@ -10,7 +8,6 @@ use super::handler::ServiceHandle;
 use crate::state::MutexExt;
 
 impl ServiceHandle {
-    /// Every character the logs name, merged with the store, lockouts included.
     pub async fn character_roster(&self) -> CharacterRoster {
         let catalog = self.area_catalog();
         let shared = self.shared.clone();
@@ -38,7 +35,7 @@ impl ServiceHandle {
         .unwrap_or_default()
     }
 
-    /// Apply one edit and persist; false when the file could not be written.
+    /// False when the file could not be written.
     fn edit_characters(&self, edit: impl FnOnce(&mut CharacterStore)) -> bool {
         let mut store = self.shared.character_store.locked();
         edit(&mut store);

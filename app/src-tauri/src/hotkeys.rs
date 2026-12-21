@@ -1,8 +1,3 @@
-//! Global hotkey registration
-//!
-//! Registers global keyboard shortcuts for overlay visibility, move mode, and rearrange mode.
-//! Supported on Windows, macOS, Linux X11, and Linux Wayland (via XDG GlobalShortcuts portal).
-
 use crate::overlay::{OverlayCommand, OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::ServiceHandle;
 use tauri::Emitter;
@@ -11,7 +6,6 @@ use tracing::{error, info, warn};
 #[cfg(target_os = "linux")]
 use futures_util::StreamExt;
 
-/// Check if running on Wayland (Linux only)
 #[cfg(target_os = "linux")]
 pub fn is_wayland() -> bool {
     std::env::var("WAYLAND_DISPLAY").is_ok()
@@ -20,33 +14,23 @@ pub fn is_wayland() -> bool {
             .unwrap_or(false)
 }
 
-/// Convert Tauri key format to XDG shortcuts format
-///
-/// Per XDG shortcuts spec:
-/// - Modifiers are uppercase: CTRL, ALT, SHIFT, LOGO
-/// - Keys are lowercase: a, w, return
-///
-/// Examples:
-/// - "CommandOrControl+Shift+H" -> "CTRL+SHIFT+h"
-/// - "Alt+F1" -> "ALT+f1"
-/// - "Ctrl+Shift+W" -> "CTRL+SHIFT+w"
+/// XDG format: modifiers uppercase (CTRL, ALT, SHIFT, LOGO), keys lowercase:
+/// "CommandOrControl+Shift+H" -> "CTRL+SHIFT+h"
 #[cfg(target_os = "linux")]
 fn convert_key_format(tauri_key: &str) -> String {
     tauri_key
         .split('+')
         .map(|part| {
             let part_lower = part.to_lowercase();
-            // Map known modifiers to uppercase XDG format
             match part_lower.as_str() {
                 "commandorcontrol" | "control" | "ctrl" => "CTRL",
-                "command" | "super" | "meta" => "LOGO", // LOGO is the XDG name for Super/Windows key
+                "command" | "super" | "meta" => "LOGO", // XDG name for Super/Windows
                 "alt" => "ALT",
                 "shift" => "SHIFT",
                 // Numpad digits use XKB keysym names in the portal spec
                 key => {
                     return match key.strip_prefix("numpad") {
                         Some(d) => format!("KP_{d}"),
-                        // Everything else is a key - keep it lowercase
                         None => key.to_owned(),
                     };
                 }
@@ -57,10 +41,7 @@ fn convert_key_format(tauri_key: &str) -> String {
         .join("+")
 }
 
-/// Try to register global shortcuts via XDG portal (Wayland)
-///
-/// This function creates a portal session, binds shortcuts, and listens for activation signals.
-/// It runs indefinitely until an error occurs or the app closes.
+/// Runs until an error occurs or the app closes.
 #[cfg(target_os = "linux")]
 async fn try_portal_shortcuts(
     _app_handle: tauri::AppHandle,
@@ -72,8 +53,6 @@ async fn try_portal_shortcuts(
     let config = service_handle.config().await;
     let hotkeys = &config.hotkeys;
 
-    // Build list of shortcuts to register
-    // Store converted keys so we can pass references
     let mut converted_keys = Vec::new();
     let mut shortcuts = Vec::new();
 
@@ -138,11 +117,10 @@ async fn try_portal_shortcuts(
         warn!("Could not register host app id with portal: {e}");
     }
 
-    // Create portal connection and session
     let portal = GlobalShortcuts::new().await?;
     let session = portal.create_session(Default::default()).await?;
 
-    // Bind shortcuts (may show user permission dialog on first run)
+    // May show a permission dialog on first run
     let _response = portal
         .bind_shortcuts(&session, &shortcuts, None, Default::default())
         .await?
@@ -150,10 +128,9 @@ async fn try_portal_shortcuts(
 
     info!("Registered {} global shortcuts via portal", shortcuts.len());
 
-    // Spawn a dedicated task to listen for activation signals
-    // This is critical - the stream must be polled in a separate task
+    // The stream must be polled in a separate task
     tauri::async_runtime::spawn(async move {
-        // Keep session alive for the lifetime of this task - dropping it closes the portal session
+        // Dropping it closes the portal session
         let _session = session;
         match portal.receive_activated().await {
             Ok(mut activated) => {
@@ -210,13 +187,11 @@ async fn try_portal_shortcuts(
     Ok(())
 }
 
-/// Register global hotkeys from config
 pub fn spawn_register_hotkeys(
     app_handle: tauri::AppHandle,
     overlay_state: SharedOverlayState,
     service_handle: ServiceHandle,
 ) {
-    // Try portal on Wayland, otherwise use tauri-plugin-global-shortcut
     #[cfg(target_os = "linux")]
     if is_wayland() {
         info!("Detected Wayland, attempting to register shortcuts via XDG portal");
@@ -226,7 +201,6 @@ pub fn spawn_register_hotkeys(
         let handle = service_handle.clone();
 
         tauri::async_runtime::spawn(async move {
-            // Small delay to ensure everything is initialized
             tokio::time::sleep(std::time::Duration::from_millis(300)).await;
 
             if let Err(e) = try_portal_shortcuts(app.clone(), state, handle).await {
@@ -237,7 +211,6 @@ pub fn spawn_register_hotkeys(
                     error_msg
                 );
 
-                // Emit event to frontend so user sees a helpful message
                 let _ = app.emit("hotkeys-unavailable", error_msg);
             }
         });
@@ -247,7 +220,6 @@ pub fn spawn_register_hotkeys(
     use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
     tauri::async_runtime::spawn(async move {
-        // Small delay to ensure everything is initialized
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
 
         let config = service_handle.config().await;
@@ -255,7 +227,6 @@ pub fn spawn_register_hotkeys(
 
         let global_shortcut = app_handle.global_shortcut();
 
-        // Register toggle visibility hotkey
         if let Some(ref key_str) = hotkeys.toggle_visibility {
             if let Ok(shortcut) = key_str.parse::<Shortcut>() {
                 let state = overlay_state.clone();
@@ -279,7 +250,6 @@ pub fn spawn_register_hotkeys(
             }
         }
 
-        // Register toggle move mode hotkey
         if let Some(ref key_str) = hotkeys.toggle_move_mode {
             if let Ok(shortcut) = key_str.parse::<Shortcut>() {
                 let state = overlay_state.clone();
@@ -303,7 +273,6 @@ pub fn spawn_register_hotkeys(
             }
         }
 
-        // Register toggle rearrange mode hotkey
         if let Some(ref key_str) = hotkeys.toggle_rearrange_mode {
             if let Ok(shortcut) = key_str.parse::<Shortcut>() {
                 let state = overlay_state.clone();
@@ -327,7 +296,6 @@ pub fn spawn_register_hotkeys(
             }
         }
 
-        // Register toggle operation timer hotkey
         if let Some(ref key_str) = hotkeys.toggle_operation_timer {
             if let Ok(shortcut) = key_str.parse::<Shortcut>() {
                 let handle = service_handle.clone();
@@ -349,7 +317,6 @@ pub fn spawn_register_hotkeys(
             }
         }
 
-        // Register go live hotkey
         if let Some(ref key_str) = hotkeys.toggle_live_mode {
             if let Ok(shortcut) = key_str.parse::<Shortcut>() {
                 let handle = service_handle.clone();
@@ -399,18 +366,13 @@ pub fn spawn_register_hotkeys(
     });
 }
 
-/// Hotkey handler: Toggle overlay visibility
-///
-/// If auto-hide is active, show_all() records intent but does not spawn overlays.
-/// A toast event is emitted so the frontend can inform the user.
+/// With auto-hide active, show_all() records intent but spawns nothing; a toast tells the user.
 async fn toggle_visibility_hotkey(overlay_state: SharedOverlayState, service_handle: ServiceHandle) {
     let any_running = overlay_state.lock().map(|s| s.any_running()).unwrap_or(false);
 
     if any_running {
         let _ = OverlayManager::hide_all(&overlay_state, &service_handle).await;
     } else {
-        // show_all() records overlays_visible=true in config. If auto-hide is
-        // active the spawn is a no-op; emit toast so user knows why.
         let _ = OverlayManager::show_all(&overlay_state, &service_handle).await;
         if service_handle.shared.auto_hide.is_auto_hidden() {
             let _ = service_handle.app_handle.emit("overlays-auto-hidden-toast", ());
@@ -418,14 +380,12 @@ async fn toggle_visibility_hotkey(overlay_state: SharedOverlayState, service_han
     }
 }
 
-/// Hotkey handler: Toggle move mode
 async fn toggle_move_mode_hotkey(overlay_state: SharedOverlayState, service: ServiceHandle) {
     // Same path as the button, so a lock saves the overlays dragged
     let _ = OverlayManager::toggle_move_mode(&overlay_state, &service).await;
 }
 
-/// Hotkey handler: Toggle operation timer start/stop
-/// No-ops in historical mode - timer should only be driven by live gameplay
+/// No-op in historical mode: only live gameplay drives the timer
 async fn toggle_operation_timer_hotkey(service: ServiceHandle) {
     if !service.is_live_tailing() {
         return;
@@ -444,7 +404,6 @@ async fn toggle_operation_timer_hotkey(service: ServiceHandle) {
     }
 }
 
-/// Hotkey handler: Resume live tailing if not already live
 async fn toggle_live_mode_hotkey(service: ServiceHandle) {
     if !service.is_live_tailing() {
         info!("Go Live hotkey pressed, resuming live tailing");
@@ -461,7 +420,6 @@ async fn detect_raid_names_hotkey(overlay_state: SharedOverlayState, service: Se
     }
 }
 
-/// Ask the raid frames overlay to read the names off the game's raid frames.
 /// Nothing happens while that overlay is not running.
 pub async fn request_raid_name_detection(overlay_state: &SharedOverlayState) {
     let raid_tx = {
@@ -476,7 +434,6 @@ pub async fn request_raid_name_detection(overlay_state: &SharedOverlayState) {
     }
 }
 
-/// Hotkey handler: Toggle rearrange mode (raid frames)
 async fn toggle_rearrange_mode_hotkey(overlay_state: SharedOverlayState, service: ServiceHandle) {
     let _ = OverlayManager::toggle_rearrange(&overlay_state, &service).await;
 }

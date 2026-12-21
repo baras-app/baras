@@ -1,5 +1,3 @@
-//! Gathers one finished boss pull into a shareable summary card.
-
 use std::collections::HashMap;
 
 use baras_overlay::Role;
@@ -10,14 +8,13 @@ use baras_overlay::summary_card::{
 use super::ServiceHandle;
 use crate::state::MutexExt;
 
-/// Card date from a stored start time (`%Y-%m-%dT%H:%M:%S`, already local).
+/// `%Y-%m-%dT%H:%M:%S`, already local
 pub(super) fn card_date(iso: &str) -> Option<String> {
     chrono::NaiveDateTime::parse_from_str(iso, "%Y-%m-%dT%H:%M:%S")
         .ok()
         .map(|t| t.format("%b %-d, %Y").to_string())
 }
 
-/// Each player's rating logged at the pull's start, by name
 fn item_ratings(players: &[baras_core::PlayerMetrics]) -> HashMap<String, u16> {
     players
         .iter()
@@ -26,7 +23,6 @@ fn item_ratings(players: &[baras_core::PlayerMetrics]) -> HashMap<String, u16> {
 }
 
 impl ServiceHandle {
-    /// One run from Raid Summaries, boss by boss.
     pub async fn run_card(&self, filename: String, start_ms: i64) -> Result<RunCard, String> {
         let detail = self.operation_run(filename, start_ms).await.ok_or("Run not found")?;
         let (european, show_rating) = {
@@ -104,7 +100,6 @@ impl ServiceHandle {
     /// The whole fight, whatever time range the Overview has selected.
     /// `percentiles: false` leaves every rating off, for sharing without ranking people.
     pub async fn summary_card(&self, encounter_idx: u32, percentiles: bool) -> Result<SummaryCard, String> {
-        // Copy what the card needs so the session lock isn't held over the queries
         let (boss, subtitle, kill, duration_secs, alive, parsely_link, item_ratings) = self
             .shared
             .read_session(|session| -> Result<_, String> {
@@ -199,7 +194,6 @@ impl ServiceHandle {
         })
     }
 
-    /// The log owner's name, for the personal card.
     pub async fn local_player_name(&self) -> Result<String, String> {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?.read().await;
@@ -211,7 +205,6 @@ impl ServiceHandle {
             .ok_or_else(|| "Local player unknown".to_string())
     }
 
-    /// One challenge of a pull: its total, or one window of a per-occurrence challenge.
     pub async fn challenge_card(
         &self,
         encounter_idx: u32,
@@ -294,7 +287,6 @@ impl ServiceHandle {
             card.european = config.european_number_format;
             config.display.show_item_rating
         };
-        // Parsely percentiles of this window, or of the total
         let ratings = self
             .parsely_percentiles(encounter_idx, false)
             .await
@@ -308,7 +300,6 @@ impl ServiceHandle {
             player.pct = ratings.get(&player.name).map_or(0, |r| r.pct);
             player.item_rating = item_ratings.get(&player.name).copied().filter(|_| show_rating);
         }
-        // Icons come from the same per-player discipline lookup the Overview uses
         let rows = self
             .query_raid_overview(Some(encounter_idx), None, Some(duration_secs as f32))
             .await

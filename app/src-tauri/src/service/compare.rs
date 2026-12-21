@@ -27,7 +27,6 @@ use super::player_icons::{enrich_overview, icons_by_name};
 use super::query::apply_replay_icons;
 use crate::state::{MutexExt, SharedState};
 
-/// The log behind one side: a whole parse, or the pulls linked from it while it was open
 pub struct CompareLog {
     pub log: PathBuf,
     pub dir: PathBuf,
@@ -35,7 +34,6 @@ pub struct CompareLog {
 }
 
 impl CompareLog {
-    /// The pull at `start_ms` and its parquet, when this side holds it
     fn pull(&self, start_ms: i64) -> Option<(&EncounterSummary, PathBuf)> {
         let summary = find_pull(&self.encounters, start_ms)?;
         let parquet = self
@@ -45,8 +43,7 @@ impl CompareLog {
     }
 }
 
-/// A fresh, empty subdirectory of `root` for one parse; older ones are
-/// removed. Never reused: on Windows a parquet a query still has open can't
+/// Older ones are removed. Never reused: on Windows a parquet a query still has open can't
 /// be deleted, and a leftover must not be read as the new log's encounter.
 fn next_subdir(root: &Path) -> std::io::Result<PathBuf> {
     let mut next = 1u32;
@@ -69,8 +66,7 @@ fn next_subdir(root: &Path) -> std::io::Result<PathBuf> {
     Ok(dir)
 }
 
-/// Give `to` the file `from`: a hard link where the disk allows (no copy, and
-/// it outlives `from`'s removal), else a copy
+/// A hard link where the disk allows (no copy, and it outlives `from`'s removal), else a copy
 fn link_file(from: &Path, to: &Path) -> std::io::Result<()> {
     if std::fs::hard_link(from, to).is_err() {
         std::fs::copy(from, to)?;
@@ -78,7 +74,6 @@ fn link_file(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Give `to` the parse files of `from`
 fn share_files(from: &Path, to: &Path) -> std::io::Result<()> {
     for entry in std::fs::read_dir(from)?.flatten() {
         link_file(&entry.path(), &to.join(entry.file_name()))?;
@@ -86,7 +81,6 @@ fn share_files(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Which side of a comparison: index into the per-side compare state
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Side {
     A = 0,
@@ -109,20 +103,16 @@ impl Side {
     }
 }
 
-/// Forget one side's compare log and release its parquet
 async fn clear_side(shared: &SharedState, side: Side) {
     shared.compare_logs[side as usize].locked().take();
     shared.compare_query_contexts[side as usize].clear().await;
 }
 
-/// The open log's encounters dir and pulls, when `log` is the open log
 type OpenLog = (PathBuf, Vec<EncounterSummary>);
 
 impl ServiceHandle {
-    /// Make the side hold the pull at `start_ms` of `log`. A pull of the open
-    /// log is linked in; any other log is parsed whole, or shared when the other
-    /// side already parsed it. Each side keeps its own files, so one side's next
-    /// log never pulls the other's away.
+    /// A pull of the open log is linked in; any other log is parsed whole, or shared when the other
+    /// side already parsed it. Each side keeps its own files.
     async fn ensure_compare_pull(
         &self,
         side: Side,
@@ -208,10 +198,9 @@ impl ServiceHandle {
     }
 }
 
-/// Seconds between points of the Over Time charts, in ms
+/// In ms
 const BUCKET_MS: i64 = 2000;
 
-/// One side located: its parquet, the context that serves it, its summary
 struct Located<'a> {
     ctx: &'a QueryContext,
     parquet: PathBuf,
@@ -225,7 +214,6 @@ fn find_pull(encounters: &[EncounterSummary], start_ms: i64) -> Option<&Encounte
 }
 
 impl ServiceHandle {
-    /// The open log's path, its file name and the pull key of one of its encounters
     async fn open_pull_key(&self, encounter_idx: u32) -> Option<(String, String, i64)> {
         self.shared
             .read_session(|session| {
@@ -241,8 +229,7 @@ impl ServiceHandle {
             .await?
     }
 
-    /// The pull behind `encounter_idx` of the open log (or `filename` +
-    /// `start_ms` from History) and the pulls it may be compared with.
+    /// `filename` + `start_ms` come from History
     pub async fn compare_candidates(
         &self,
         filename: Option<String>,
@@ -359,7 +346,6 @@ impl ServiceHandle {
         .ok_or_else(|| "Pull not found in history".to_string())
     }
 
-    /// A side's pull from its own compare dir, linked or parsed on demand
     async fn locate(&self, side: &CompareSide, which: Side) -> Result<Located<'_>, String> {
         let log = Path::new(&side.log);
         let open = {
@@ -418,7 +404,6 @@ impl ServiceHandle {
 }
 
 impl ServiceHandle {
-    /// One player of each pull over the matching window of each
     pub async fn compare_players(
         &self,
         a: CompareSide,
@@ -449,7 +434,6 @@ impl ServiceHandle {
 }
 
 impl ServiceHandle {
-    /// Where everyone stood over both pulls: tracks only, with each player's icons
     pub async fn compare_replay(&self, a: CompareSide, b: CompareSide) -> Result<CompareReplay, String> {
         let load = |label: &'static str| {
             move |e: String| {
@@ -493,7 +477,6 @@ impl ServiceHandle {
             for entity in data.entities.iter_mut().filter(|e| e.kind == ReplayEntityKind::Npc) {
                 entity.is_boss |= boss_ids.contains(&entity.class_id);
             }
-            // Only the map is shown: casts and effects stay behind
             data.activations.clear();
             data.casts.clear();
             data.effects.clear();
@@ -502,8 +485,6 @@ impl ServiceHandle {
     }
 }
 
-/// Running totals of every metric with a line over `w`: the players summed,
-/// or only `player`
 async fn running_lines(
     q: &baras_core::query::EncounterQuery<'_>,
     w: &TimeRange,
@@ -523,7 +504,6 @@ async fn running_lines(
     })
 }
 
-/// Everything the player view shows for one side, over its window only
 async fn player_data(
     guard: &QueryContextGuard<'_>,
     window: Option<TimeRange>,
@@ -548,9 +528,8 @@ async fn player_data(
     })
 }
 
-/// Players' summed value as a running total: 0 at the window's start, then
-/// one point at each bucket's end (the last at the window's end). The chart
-/// reads the running rate and the lead between the pulls off it.
+/// 0 at the window's start, then one point at each bucket's end (the last at the window's end).
+/// The chart reads the running rate and the lead between the pulls off it.
 fn raid_running(group: &GroupTimeSeries, w: &TimeRange) -> Vec<TimeSeriesPoint> {
     let buckets = group.series.iter().map(|(_, v)| v.len()).max().unwrap_or(0);
     let len = group.bucket_secs.max(1.0);
@@ -568,14 +547,12 @@ fn raid_running(group: &GroupTimeSeries, w: &TimeRange) -> Vec<TimeSeriesPoint> 
     out
 }
 
-/// Deaths inside the pull's combat: run-back deaths and the grace after exit
-/// combat are not part of it
+/// Run-back deaths and the grace after exit combat are not part of the pull
 fn in_pull(mut deaths: Vec<PlayerDeath>, duration_secs: f32) -> Vec<PlayerDeath> {
     deaths.retain(|d| (0.0..=duration_secs).contains(&d.death_time_secs));
     deaths
 }
 
-/// Everything the Numbers tab shows for one side, over its window only
 async fn side_data(
     guard: &QueryContextGuard<'_>,
     timeline: EncounterTimeline,
@@ -599,7 +576,6 @@ async fn side_data(
             item_ratings: item_ratings_of(summary),
         });
     };
-    // What killed each player inside the window: the recap's killing blow
     let inside = |d: &PlayerDeath| (w.start..=w.end).contains(&d.death_time_secs);
     let asked: Vec<(&str, f32)> = deaths
         .iter()
@@ -646,7 +622,6 @@ async fn side_data(
     })
 }
 
-/// Each player's item rating logged at the pull's start
 fn item_ratings_of(summary: &EncounterSummary) -> HashMap<String, u16> {
     summary
         .player_metrics
@@ -655,8 +630,6 @@ fn item_ratings_of(summary: &EncounterSummary) -> HashMap<String, u16> {
         .collect()
 }
 
-/// The summary's challenges with what their definitions show, as the
-/// challenge overlay does
 fn challenges_of(summary: &EncounterSummary) -> Vec<CompareChallenge> {
     let values = |players: &[ChallengePlayerSummary]| {
         players

@@ -1,22 +1,8 @@
-//! Game process monitor
-//!
-//! Detects whether the SWTOR game process is currently running. Matches
-//! `swtor.exe` and the DX12 test client builds `swtor_RC*.exe` (e.g. `swtor_RC2.exe`).
-//! Used by the auto-hide feature to hide overlays when the game closes.
-//!
-//! Returns `Some(true)` if the process is found, `Some(false)` if the command
-//! succeeded and the process is not running, or `None` if the check failed.
-//! On failure, the safe default is to assume the game is running (overlays stay visible).
+//! Matches `swtor.exe` and the DX12 test client builds `swtor_RC*.exe` (e.g. `swtor_RC2.exe`).
 
 use tracing::warn;
 
-/// Check if the SWTOR game process is currently running.
-///
-/// - `Some(true)` — process is running
-/// - `Some(false)` — command succeeded, process is NOT running
-/// - `None` — check failed (command not found, permissions, etc.)
-///
-/// On failure, callers should assume the game is running (safe default = overlays stay visible).
+/// `None` when the check failed: callers assume the game is running (overlays stay visible).
 pub async fn is_game_running() -> Option<bool> {
     #[cfg(target_os = "windows")]
     {
@@ -28,7 +14,6 @@ pub async fn is_game_running() -> Option<bool> {
     }
 }
 
-/// Windows: use `tasklist` to check for `swtor.exe` / `swtor_RC*.exe`
 #[cfg(target_os = "windows")]
 async fn is_game_running_windows() -> Option<bool> {
     // tasklist only allows a trailing wildcard, so filter broadly on `swtor*` and
@@ -63,7 +48,6 @@ async fn is_game_running_windows() -> Option<bool> {
     }
 }
 
-/// Linux/macOS: use `pgrep` to check for `swtor.exe` / `swtor_RC*.exe`
 #[cfg(not(target_os = "windows"))]
 async fn is_game_running_unix() -> Option<bool> {
     // `-f` matches the full Wine/Proton command line (e.g. `Z:\...\swtor\retailclient\swtor_RC2.exe`),
@@ -77,8 +61,8 @@ async fn is_game_running_unix() -> Option<bool> {
 
     match output {
         Ok(output) => match output.status.code() {
-            Some(0) => Some(true),  // Process found
-            Some(1) => Some(false), // No matching process (normal pgrep "not found" exit)
+            Some(0) => Some(true),
+            Some(1) => Some(false), // pgrep's normal "not found" exit
             other => {
                 warn!(exit_code = ?other, "pgrep returned unexpected exit code");
                 None

@@ -1,5 +1,3 @@
-//! Application menu entry for AppImage users (Linux only)
-//!
 //! An AppImage has no installer, so its launcher entry never reaches the desktop. This writes
 //! `baras.desktop` and an icon into the user's XDG data dir, pointing at the AppImage path the
 //! runtime exports in `$APPIMAGE`. The updater replaces the AppImage in place, so the path survives
@@ -13,7 +11,6 @@ const ICON: &[u8] = include_bytes!("../icons/128x128@2x.png");
 /// Marks entries this module wrote, so startup repair never touches a hand-made file
 const MANAGED_KEY: &str = "X-BARAS-Managed=true";
 
-/// Path of the running AppImage, `None` when not launched as one
 pub fn appimage_path() -> Option<PathBuf> {
     std::env::var_os("APPIMAGE").map(PathBuf::from).filter(|p| p.is_file())
 }
@@ -67,7 +64,6 @@ fn entry_contents(appimage: &Path) -> String {
     )
 }
 
-/// Write the menu entry and icon, replacing any existing `baras.desktop`
 pub fn install() -> Result<(), String> {
     let appimage = appimage_path().ok_or("Not running as an AppImage")?;
     let data = data_dir().ok_or("Couldn't find the home directory")?;
@@ -86,7 +82,6 @@ fn write_files(data: &Path, appimage: &Path) -> Result<(), String> {
     std::fs::write(&desktop, entry_contents(appimage)).map_err(|e| format!("{}: {e}", desktop.display()))
 }
 
-/// Point a previously installed entry at the current AppImage if it moved or was renamed
 pub fn repair_if_stale() {
     let (Some(appimage), Some(data)) = (appimage_path(), data_dir()) else {
         return;

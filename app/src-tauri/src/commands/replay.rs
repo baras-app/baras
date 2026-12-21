@@ -1,5 +1,3 @@
-//! Replay tab: the maps of the boss or PvP zone an encounter was fought on, and their images.
-
 use base64::Engine;
 use tauri::{AppHandle, State};
 
@@ -12,8 +10,7 @@ use crate::paths::bundled_encounters_dir;
 use crate::service::{ServiceHandle, map_store};
 use baras_core::paths::user_encounters_dir;
 
-/// Timers and alerts of a boss fight, replayed from its log lines with the
-/// definitions and timer preferences in use now. Empty for anything else.
+/// Replayed with the definitions and timer preferences in use now. Empty for non-boss fights.
 #[tauri::command]
 pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx: u32) -> Result<ReplayTimers, String> {
     let (path, session_date, lines, bosses, (preferences, display), local_player_id) = {
@@ -34,7 +31,6 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
             .as_ref()
             .filter(|cache| cache.player_initialized)
             .map(|cache| cache.player.id);
-        // the user's timer preferences and display settings
         let settings = session
             .timer_manager()
             .map(|mgr| {
@@ -74,9 +70,7 @@ pub async fn query_replay_timers(handle: State<'_, ServiceHandle>, encounter_idx
     .map_err(|e| e.to_string())?
 }
 
-/// Maps of the boss or PvP zone of an encounter of the open log, or of `boss`
-/// in `area_id` (a pull from History), downloading the images that are not on
-/// disk yet. `allow` records the user's agreement to those downloads.
+/// `boss` + `area_id` come from a History pull. `allow` records the user's agreement to downloads.
 #[tauri::command]
 pub async fn get_replay_maps(
     app_handle: AppHandle,
@@ -151,8 +145,7 @@ pub async fn get_replay_maps(
     Ok(ReplayMaps { maps, status })
 }
 
-/// The area of `area_id`, else of `name`: History rows written before area
-/// ids were recorded carry 0
+/// History rows written before area ids were recorded carry 0
 fn area_entry(mut index: AreaIndex, area_id: i64, name: Option<&str>) -> Option<AreaIndexEntry> {
     index.remove(&area_id).or_else(|| {
         let name = name?;
@@ -160,7 +153,6 @@ fn area_entry(mut index: AreaIndex, area_id: i64, name: Option<&str>) -> Option<
     })
 }
 
-/// An area's pages narrowed to the ones a boss is fought on (`map_pages`).
 /// All of them when the boss lists none, or none it lists is in the index.
 fn boss_pages(area: Vec<MapDefinition>, pages: &[String]) -> Vec<MapDefinition> {
     match area.iter().any(|m| pages.contains(&m.image)) {
@@ -181,9 +173,8 @@ fn unavailable(error: String) -> ReplayMapStatus {
     ReplayMapStatus::Unavailable
 }
 
-/// What the replay draws a boss on, for the editor's Maps tab: `maps` (the boss's
-/// own entries), else the pages the repository has for the area of `file_path`,
-/// narrowed to the boss's `pages`. Nothing is downloaded here.
+/// `maps` (the boss's own entries), else the area's repository pages narrowed to its `pages`.
+/// Nothing is downloaded here.
 #[tauri::command]
 pub async fn get_boss_map_pages(
     file_path: String,
@@ -211,7 +202,6 @@ pub async fn get_boss_map_pages(
     })
 }
 
-/// A map image as a data URL
 #[tauri::command]
 pub async fn get_replay_map_image(image: String) -> Result<String, String> {
     let mime = map_store::image_mime(&image)?;
@@ -223,13 +213,11 @@ pub async fn get_replay_map_image(image: String) -> Result<String, String> {
     ))
 }
 
-/// Bytes of downloaded maps on disk
 #[tauri::command]
 pub async fn get_replay_map_storage() -> u64 {
     map_store::stored_bytes()
 }
 
-/// Delete the downloaded maps; they are fetched again when next needed
 #[tauri::command]
 pub async fn clear_replay_maps() -> Result<(), String> {
     map_store::clear()

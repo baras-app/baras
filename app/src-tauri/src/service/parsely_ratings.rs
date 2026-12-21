@@ -1,15 +1,8 @@
-//! Parsely percentile tables (`/api/rating/{boss}/{mode}/{size}`).
-//!
 //! Parsely rebuilds its tables once a day and stamps each with when
 //! (`_meta.updated_at`). A table is final until a day after its stamp, so it
 //! is downloaded once per rebuild; only when that rebuild is overdue is it
-//! asked for again, at most once per `RECHECK_INTERVAL`. One JSON file per
-//! table under `parsely_ratings/`. The tables of one area (the one entered live, or
-//! the one being viewed) stay in memory so tabbing between its bosses touches
-//! neither disk nor network.
-//!
-//! Nothing here is allowed to fail loudly: a missing table only means no
-//! percentiles. See `FetchError` for how failures are retried.
+//! asked for again, at most once per `RECHECK_INTERVAL`. Nothing here may fail
+//! loudly: a missing table only means no percentiles.
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -32,12 +25,10 @@ use crate::state::MutexExt;
 
 const RATING_URL: &str = "https://parsely.io/api/rating";
 const FETCH_TIMEOUT: Duration = Duration::from_secs(10);
-/// A table is superseded this long after Parsely built it: the daily rebuild
-/// plus slack for one that runs a little late
+/// The daily rebuild plus slack for one that runs a little late
 const REBUILD_PERIOD_SECS: i64 = 24 * 60 * 60 + 30 * 60;
-/// How often a table whose rebuild is overdue is asked for again
 const RECHECK_INTERVAL_SECS: i64 = 60 * 60;
-/// No requests at all for this long after the site couldn't be reached
+/// After the site couldn't be reached
 const UNREACHABLE_PAUSE: Duration = Duration::from_secs(15 * 60);
 /// A table is ~350 KB; anything far beyond that isn't one
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
@@ -46,11 +37,9 @@ const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 // Table
 // ─────────────────────────────────────────────────────────────────────────
 
-/// Discipline key → thresholds, best percentile first. A key is `all` or a
-/// mirror pair of discipline slugs (`annihilation,watchman`).
+/// Best percentile first. A key is `all` or a mirror pair of discipline slugs (`annihilation,watchman`).
 type Thresholds = HashMap<String, Vec<f32>>;
 
-/// `_meta`: when Parsely built the table and how many parses it rates
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Meta {
@@ -67,7 +56,6 @@ struct Counts {
 }
 
 impl Meta {
-    /// Parses behind a discipline's percentiles: its own plus its mirror's
     fn count(&self, key: &str) -> u32 {
         key.split(',')
             .filter_map(|slug| self.counts.disciplines.get(slug))
@@ -75,16 +63,14 @@ impl Meta {
     }
 }
 
-/// The rated metrics we show; doubles as the API response and the on-disk
-/// format. Parsing is lenient so additions to the API don't break it: unknown
-/// metrics and fields are ignored, and a metric or discipline that is missing
-/// or not a number list is simply unrated.
+/// Lenient so API additions don't break it: unknown metrics and fields are ignored, and a metric
+/// or discipline that is missing or not a number list is simply unrated.
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 struct RatingTable {
-    /// UTC day (`YYYY-MM-DD`) this table was fetched
+    /// UTC day (`YYYY-MM-DD`)
     fetched: String,
-    /// Unix seconds of that fetch
+    /// Unix seconds
     checked: i64,
     #[serde(deserialize_with = "lenient")]
     dps: Thresholds,
@@ -98,12 +84,12 @@ struct RatingTable {
     dtps: Thresholds,
     #[serde(deserialize_with = "lenient")]
     apm: Thresholds,
-    /// Crit rate and share of damage from crits; dummy parses only
+    /// Dummy parses only
     #[serde(deserialize_with = "lenient")]
     crit_percent: Thresholds,
     #[serde(deserialize_with = "lenient")]
     crit_damage_percent: Thresholds,
-    /// Fight length in seconds, under `all` only
+    /// Seconds, under `all` only
     #[serde(deserialize_with = "lenient")]
     ttk: Thresholds,
     #[serde(rename = "_meta", deserialize_with = "lenient_meta")]
@@ -129,8 +115,7 @@ fn lenient<'de, D: Deserializer<'de>>(d: D) -> Result<Thresholds, D::Error> {
 }
 
 impl RatingTable {
-    /// Nothing newer to fetch: the next rebuild isn't due, or we asked
-    /// recently and it hadn't happened yet
+    /// The next rebuild isn't due, or we asked recently and it hadn't happened yet
     fn is_current(&self) -> bool {
         let now = chrono::Utc::now().timestamp();
         let built = chrono::DateTime::parse_from_rfc3339(&self.meta.updated_at).map_or(0, |t| t.timestamp());
@@ -150,7 +135,6 @@ fn lenient_meta<'de, D: Deserializer<'de>>(d: D) -> Result<Meta, D::Error> {
     Ok(serde_json::from_value(serde_json::Value::deserialize(d)?).unwrap_or_default())
 }
 
-/// The key rating `slug` (a discipline or `all`): the mirror pair naming it
 fn rating_key<'a>(thresholds: &'a Thresholds, slug: &str) -> Option<&'a str> {
     thresholds
         .keys()
@@ -158,13 +142,11 @@ fn rating_key<'a>(thresholds: &'a Thresholds, slug: &str) -> Option<&'a str> {
         .find(|key| key.split(',').any(|s| s == slug))
 }
 
-/// A discipline's slug in the rating tables (`advanced-prototype`)
 fn disc_slug(discipline: baras_core::game_data::Discipline) -> String {
     discipline.name().to_ascii_lowercase().replace(' ', "-")
 }
 
-/// Percentile (1-100) of `value` among a discipline's thresholds; 0 when it
-/// reaches none or the discipline isn't rated
+/// 1-100; 0 when it reaches none or the discipline isn't rated
 fn percentile(thresholds: &Thresholds, slug: &str, value: f32) -> u8 {
     let Some(t) = rating_key(thresholds, slug)
         .and_then(|key| thresholds.get(key))
@@ -185,11 +167,9 @@ fn percentile(thresholds: &Thresholds, slug: &str, value: f32) -> u8 {
 // ─────────────────────────────────────────────────────────────────────────
 
 enum FetchError {
-    /// Offline, timeout, or a non-success status (site down, endpoint moved):
-    /// nothing is requested again until `UNREACHABLE_PAUSE` has passed
+    /// Offline, timeout, or a non-success status: nothing is requested until `UNREACHABLE_PAUSE` passes
     Unreachable(String),
-    /// The site answered but not with a table for this path (unknown boss, a
-    /// response we can't read): that path isn't requested again this session
+    /// The site answered but not with a table (unknown boss, unreadable): not requested again this session
     Rejected(String),
 }
 
@@ -243,9 +223,7 @@ fn cache_file(path: &str) -> Option<PathBuf> {
     )
 }
 
-/// The cached file whatever its age; None when missing or unreadable (a
-/// corrupt file, or one from before the API carried `_meta`, is just fetched
-/// again)
+/// Whatever its age; a corrupt file, or one from before the API carried `_meta`, is fetched again
 fn read_cache_file(path: &str) -> Option<RatingTable> {
     let bytes = std::fs::read(cache_file(path)?).ok()?;
     serde_json::from_slice::<RatingTable>(&bytes)
@@ -271,14 +249,12 @@ fn write_cache_file(path: &str, table: &RatingTable) {
 
 #[derive(Default)]
 struct CacheState {
-    /// Tables of the current area, by path
     tables: HashMap<String, Arc<RatingTable>>,
     rejected: HashSet<String>,
     unreachable_until: Option<Instant>,
 }
 
 impl CacheState {
-    /// No request may be made for `path` right now
     fn blocked(&self, path: &str) -> bool {
         self.rejected.contains(path) || self.unreachable_until.is_some_and(|t| Instant::now() < t)
     }
@@ -297,13 +273,11 @@ fn today() -> String {
 }
 
 impl RatingsCache {
-    /// Hold only `paths` (one area's bosses) in memory
     fn keep_only(&self, paths: &[String]) {
         self.state.locked().tables.retain(|p, _| paths.contains(p));
     }
 
-    /// The table for `path` from memory or disk, never the network. A stale
-    /// table is good enough only while a fresh one can't be requested.
+    /// Never the network. A stale table is good enough only while a fresh one can't be requested.
     fn local(&self, path: &str) -> Option<Arc<RatingTable>> {
         let mut state = self.state.locked();
         let usable = |t: &RatingTable, state: &CacheState| t.is_current() || state.blocked(path);
@@ -317,13 +291,11 @@ impl RatingsCache {
         Some(table)
     }
 
-    /// No usable table for `path` here, but one may still be downloaded
     fn needs_download(&self, path: &str) -> bool {
         self.local(path).is_none() && !self.state.locked().blocked(path)
     }
 
-    /// The table for `path`, downloading it when the cached one isn't current. A
-    /// failed download falls back to the stale file, if there is one.
+    /// A failed download falls back to the stale file, if there is one.
     async fn get(&self, path: &str) -> Option<Arc<RatingTable>> {
         if let Some(t) = self.local(path) {
             return Some(t);
@@ -366,8 +338,7 @@ impl RatingsCache {
         Some(table)
     }
 
-    /// Make `paths` the set held in memory, downloading the ones not
-    /// current. Gives up at the first failure when the site is unreachable.
+    /// Gives up at the first failure when the site is unreachable.
     pub async fn load_set(&self, paths: Vec<String>) {
         self.keep_only(&paths);
         for path in &paths {
@@ -384,9 +355,7 @@ impl RatingsCache {
 // ─────────────────────────────────────────────────────────────────────────
 
 impl ServiceHandle {
-    /// Kill time percentile of every finished kill of a rated boss in the
-    /// session, by encounter id. Downloads the tables not cached today, one
-    /// boss at a time; kills whose table can't be had are left out.
+    /// Kills whose table can't be had are left out.
     pub async fn parsely_ttk_ratings(&self) -> Vec<(u64, TtkRating)> {
         // Copy what the lookup needs so the session lock isn't held over a fetch
         let kills: Vec<(u64, String, i64)> = {
@@ -416,8 +385,6 @@ impl ServiceHandle {
         ratings
     }
 
-    /// Kill time percentile of one finished kill; None when it is unrated or
-    /// its table can't be had.
     pub async fn parsely_ttk_rating(&self, encounter_idx: u32) -> Option<TtkRating> {
         let (path, duration) = self
             .shared
@@ -445,8 +412,6 @@ impl ServiceHandle {
         (pct > 0).then_some(TtkRating { pct, source })
     }
 
-    /// Fill each row's DPS percentile from the dummy table; rows stay
-    /// unrated when the table can't be had.
     pub(super) async fn rate_dummy_rows(&self, rows: &mut [baras_types::history::DummyRow]) {
         use baras_core::encounter::summary::DUMMY_RATING_PATH;
         if rows.is_empty() {
@@ -465,8 +430,6 @@ impl ServiceHandle {
         }
     }
 
-    /// Percentiles of a killed dummy parse on the table at `path`; None when
-    /// the table can't be had.
     pub(super) async fn dummy_percentiles(
         &self,
         path: &str,
@@ -503,12 +466,8 @@ impl ServiceHandle {
         })
     }
 
-    /// Percentiles for a finished kill, from the encounter's final metrics:
-    /// the boss's (when it is rated) and those of its Parsely challenges; empty
-    /// when there is nothing to rate. Healing is rated for healers only.
-    ///
-    /// With `local_only` the network is never touched and None means the
-    /// boss table has to be downloaded first.
+    /// Healing is rated for healers only. With `local_only` the network is never touched and None
+    /// means the boss table has to be downloaded first.
     pub async fn parsely_percentiles(&self, encounter_idx: u32, local_only: bool) -> Option<EncounterRatings> {
         // Copy what the lookup needs so the session lock isn't held over a fetch
         let (path, area_paths, players, rated_challenges) = {
@@ -519,8 +478,7 @@ impl ServiceHandle {
             if !challenges::is_rated(summary) {
                 return Some(EncounterRatings::default());
             }
-            // Every rated boss and challenge pulled in this area, so tabbing
-            // between them stays in memory
+            // Every rated boss and challenge in this area, so tabbing between them stays in memory
             let mut area_paths: Vec<String> = summaries
                 .iter()
                 .filter(|s| s.area_id == summary.area_id)
@@ -608,7 +566,6 @@ impl ServiceHandle {
     }
 }
 
-/// Each player's percentiles on a boss table
 fn boss_ratings(table: &RatingTable, players: Vec<PlayerMetrics>) -> EncounterRatings {
     EncounterRatings {
         stale_as_of: (!table.is_current()).then(|| table.fetched.clone()),

@@ -1,5 +1,3 @@
-//! Copy or save a boss pull's summary card.
-
 use baras_overlay::summary_card::Card;
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -15,7 +13,6 @@ pub enum SummaryOutput {
     File,
 }
 
-/// What a copy did, with the card's Parsely link for the "Copy Link" follow-up
 #[derive(Serialize)]
 pub struct CardCopied {
     /// False when the save dialog was cancelled
@@ -27,14 +24,13 @@ pub struct CardCopied {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum SummaryKind {
     Group,
-    /// The local player's own numbers
     Personal,
-    /// One challenge by its position on the encounter; `occurrence` picks one window
+    /// `occurrence` picks one window
     Challenge {
         index: usize,
         occurrence: Option<usize>,
     },
-    /// A training dummy parse; `player` names whose
+    /// `player` names whose
     Dummy,
 }
 
@@ -69,7 +65,6 @@ pub async fn copy_encounter_summary(
     deliver(app, card, output).await
 }
 
-/// Copies one run from Raid Summaries as a card.
 #[tauri::command]
 pub async fn copy_run_summary(
     app: tauri::AppHandle,
@@ -82,7 +77,6 @@ pub async fn copy_run_summary(
     deliver(app, card, output).await
 }
 
-/// Puts the card on the clipboard or in a file the user picks.
 async fn deliver(app: tauri::AppHandle, card: Card, output: SummaryOutput) -> Result<CardCopied, String> {
     let link = card.link().map(str::to_string);
     let done = tauri::async_runtime::spawn_blocking(move || match output {

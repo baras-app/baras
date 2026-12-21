@@ -1,7 +1,3 @@
-//! System tray support for BARAS
-//!
-//! Provides a system tray icon with menu for quick access to common actions.
-
 use std::sync::{Arc, Mutex};
 
 use tauri::{
@@ -13,15 +9,13 @@ use tauri::{
 use crate::overlay::{OverlayManager, OverlayState};
 use crate::service::ServiceHandle;
 
-/// Set up the system tray icon and menu
 pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn std::error::Error>> {
-    // Create menu items
     let show_hide = MenuItem::with_id(app, "show_hide", "Show/Hide Window", true, None::<&str>)?;
     let toggle_overlays = MenuItem::with_id(app, "toggle_overlays", "Toggle Overlays", true, None::<&str>)?;
     let separator = MenuItem::with_id(app, "sep", "─────────────", false, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
 
-    // Build menu; the application menu entry is only offered when running as an AppImage
+    // The application menu entry is only offered when running as an AppImage
     let menu = Menu::with_items(app, &[&show_hide, &toggle_overlays])?;
     #[cfg(target_os = "linux")]
     if crate::desktop_entry::appimage_path().is_some() {
@@ -35,7 +29,6 @@ pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn std::err
     }
     menu.append_items(&[&separator, &quit])?;
 
-    // Build tray icon
     let _tray = TrayIconBuilder::new()
         .icon(
             app.default_window_icon()
@@ -53,12 +46,10 @@ pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn std::err
                 button_state: MouseButtonState::Up,
                 ..
             } = event
+                && let Some(window) = tray.app_handle().get_webview_window("main")
             {
-                // Double-click or single click to show window
-                if let Some(window) = tray.app_handle().get_webview_window("main") {
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+                let _ = window.show();
+                let _ = window.set_focus();
             }
         })
         .build(app)?;
@@ -66,7 +57,6 @@ pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn std::err
     Ok(())
 }
 
-/// Handle tray menu events
 fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
     match id {
         "show_hide" => {
@@ -80,7 +70,6 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
             }
         }
         "toggle_overlays" => {
-            // Get the overlay state and service handle to toggle visibility
             let overlay_state = app.state::<Arc<Mutex<OverlayState>>>();
             let service_handle = app.state::<ServiceHandle>();
 
@@ -106,15 +95,12 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
     }
 }
 
-/// Toggle visibility of all overlays
-///
-/// If auto-hide is active, show_all() records intent but does not spawn overlays.
-/// A toast event is emitted so the frontend can inform the user.
+/// With auto-hide active, show_all() records intent but spawns nothing; a toast tells the user.
 async fn toggle_all_overlays(overlay_state: Arc<Mutex<OverlayState>>, service_handle: ServiceHandle) {
     let config = service_handle.config().await;
     let currently_visible = config.overlay_behavior.overlays_visible;
 
-    // OverlayManager::hide_all and show_all already update the config visibility
+    // hide_all and show_all already update the config visibility
     if currently_visible {
         let _ = OverlayManager::hide_all(&overlay_state, &service_handle).await;
     } else {

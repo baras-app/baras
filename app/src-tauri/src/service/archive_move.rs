@@ -13,8 +13,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use super::{ServiceHandle, cleanup};
 use crate::state::SharedState;
 
-/// Holds `archive_busy` for one archive move or cleanup run, so the two
-/// never overlap; released on every exit path
+/// So a move and a cleanup never overlap; released on every exit path
 pub(super) struct Busy<'a>(&'a AtomicBool);
 
 impl<'a> Busy<'a> {
@@ -32,8 +31,7 @@ impl Drop for Busy<'_> {
     }
 }
 
-/// Point the archive at `new` (None = the default folder) and move every
-/// archive there.
+/// `new` None = the default folder
 pub async fn change_folder(
     shared: &Arc<SharedState>,
     app: &AppHandle,
@@ -85,7 +83,6 @@ pub async fn change_folder(
     run_move(shared, app, from, to).await
 }
 
-/// Move what a previous move left behind in `from` into the current folder
 pub async fn retry(shared: &Arc<SharedState>, app: &AppHandle, from: String) -> Result<ArchiveMoveReport, String> {
     let _busy = Busy::take(&shared.archive_busy)?;
     // The first move created the folder; missing now means its drive is not
@@ -97,12 +94,10 @@ pub async fn retry(shared: &Arc<SharedState>, app: &AppHandle, from: String) -> 
     run_move(shared, app, PathBuf::from(from), to).await
 }
 
-/// The folder still holding archives after a move, if any failed
 fn pending_after(report: &ArchiveMoveReport) -> Option<String> {
     (!report.failed.is_empty()).then(|| report.from.clone())
 }
 
-/// Finish a move a quit or crash cut short, from the folder it recorded
 pub async fn resume(shared: &Arc<SharedState>, app: &AppHandle) {
     let Some(from) = shared.config.read().await.archive_move_from.clone() else {
         return;

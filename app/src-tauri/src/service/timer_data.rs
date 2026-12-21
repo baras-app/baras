@@ -1,5 +1,3 @@
-//! Timers A / B and Boss Priority overlay data
-
 use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::timers::BossBoard;
@@ -8,7 +6,6 @@ use baras_overlay::{BossPriorityAbility, BossPriorityData, BossPriorityRow, Time
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-/// Named bundle returned by `build_timer_data`.
 pub(super) struct TimerDataBundle {
     pub(super) timers_a: TimerData,
     pub(super) timers_b: TimerData,
@@ -22,10 +19,7 @@ fn bar_key(definition_id: &str, instance_id: Option<i64>) -> u64 {
     hasher.finish()
 }
 
-/// Build the timer overlays' rows as the player sees them now. Call in combat only.
-///
-/// Fans out each timer to all of its `display_targets` (TimersA and/or TimersB),
-/// so a single timer can appear on both overlays simultaneously.
+/// Call in combat only. A timer appears on every overlay in its `display_targets`.
 pub(super) async fn build_timer_data(
     shared: &Arc<SharedState>,
     icon_cache: Option<&Arc<IconCache>>,
@@ -48,11 +42,9 @@ pub(super) async fn build_timer_data(
     let session = session_guard.as_ref()?;
     let session = session.read().await;
 
-    // Live mode only
     let timer_mgr = session.timer_manager()?;
     let timer_mgr = timer_mgr.locked();
 
-    // Compute interpolated game time once for all timers
     let interp_time = timer_mgr.interpolated_game_time();
 
     // an empty board when the model has none (boss dead, wipe), so the overlay never keeps a stale one
@@ -67,7 +59,6 @@ pub(super) async fn build_timer_data(
     let mut entries_a = Vec::new();
     let mut entries_b = Vec::new();
     for timer in timer_mgr.active_timers() {
-        // Skip timers hidden by role filtering
         if timer.role_hidden {
             continue;
         }
@@ -78,12 +69,10 @@ pub(super) async fn build_timer_data(
         let held = interp_time.is_some_and(|t| timer.is_held(t));
         let dropped = timer.is_dropped();
 
-        // Load icon from cache if ability ID is set
         let icon = timer
             .icon_ability_id
             .and_then(|ability_id| icon_cache.and_then(|cache| cache.get_icon(ability_id)));
 
-        // Timers A / B: progress-bar entries for active timers inside each overlay's lead-in
         if !(remaining > 0.0 || held || dropped) {
             continue;
         }
@@ -124,7 +113,7 @@ pub(super) async fn build_timer_data(
     })
 }
 
-/// The board as of `now`: seconds from it
+/// Seconds from `now`
 fn board_data(board: &BossBoard, now: chrono::NaiveDateTime, icons: Option<&Arc<IconCache>>) -> BossPriorityData {
     let t = now.signed_duration_since(board.start).num_milliseconds() as f64 / 1000.0;
     let ability = |a: &baras_types::BoardAbility| BossPriorityAbility {

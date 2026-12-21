@@ -1,13 +1,3 @@
-//! Unified Encounter Definition CRUD
-//!
-//! Single module for managing all encounter definition items (timers, phases,
-//! counters, challenges, entities) with enum dispatch instead of duplicated commands.
-//!
-//! Architecture:
-//! - Bundled definitions in app resources (read-only)
-//! - User customizations in ~/.config/baras/definitions/encounters/*_custom.toml
-//! - Timer preferences (enabled/color/audio) stored separately
-
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, State};
@@ -56,17 +46,13 @@ pub(crate) fn ensure_user_dir() -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// Load all bosses from bundled + user directories with custom overlays merged.
 pub(super) fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath>, String> {
     let bundled_dir = bundled_encounters_dir(app_handle).ok_or("Could not find bundled encounter definitions")?;
     let user_dir = ensure_user_dir()?;
 
-    // Load bundled with custom overlays merged (uses loader.rs)
     let mut results = load_bosses_with_paths(&bundled_dir)?;
 
-    // Pass 1: Merge custom overlays into existing bundled bosses.
-    // Also discover which custom overlay files exist (deduplicated) and remember
-    // the bundled file_path + category so we can attribute new bosses correctly.
+    // Pass 1: merge custom overlays into bundled bosses, remembering each overlay's bundled path + category
     let mut custom_overlay_sources: Vec<(PathBuf, PathBuf, String)> = Vec::new(); // (custom_path, bundled_path, category)
     let mut seen_custom_files = std::collections::HashSet::new();
 
@@ -86,9 +72,7 @@ pub(super) fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath
         }
     }
 
-    // Pass 2: Append new bosses from custom overlay files that don't exist in bundled.
-    // Use the bundled file_path so get_custom_path_if_bundled correctly routes saves
-    // back to the _custom.toml overlay.
+    // Pass 2: custom-only bosses keep the bundled file_path so saves route back to _custom.toml
     let bundled_ids: std::collections::HashSet<String> = results.iter().map(|b| b.boss.id.clone()).collect();
 
     for (custom_path, bundled_path, category) in &custom_overlay_sources {
@@ -105,14 +89,12 @@ pub(super) fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath
         }
     }
 
-    // Add user-only files (not _custom.toml, no bundled counterpart)
     if user_dir.exists() {
         for bwp in load_bosses_with_paths(&user_dir)? {
             let filename = bwp.file_path.file_name().unwrap_or_default().to_string_lossy();
             if filename.ends_with("_custom.toml") {
                 continue;
             }
-            // Check if this has a bundled counterpart
             if let Ok(rel) = bwp.file_path.strip_prefix(&user_dir)
                 && bundled_dir.join(rel).exists()
             {
@@ -125,7 +107,6 @@ pub(super) fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath
     Ok(results)
 }
 
-/// Check if file is bundled. Returns Some(custom_path) if so.
 /// Dynamic boss timers are off: the editor shows and edits the bosses as they were before them
 fn opted_out(service: &ServiceHandle) -> bool {
     !service.shared.dynamic_timers.load(std::sync::atomic::Ordering::Relaxed)
@@ -149,7 +130,6 @@ fn get_custom_path_if_bundled(file_path: &Path, app_handle: &AppHandle) -> Optio
     let canonical_bundled = bundled_dir.canonicalize().unwrap_or_else(|_| bundled_dir.clone());
 
     if canonical_file.starts_with(&canonical_bundled) {
-        // Build custom path: user_dir/relative_path/stem_custom.toml
         let relative = file_path.strip_prefix(&bundled_dir).ok()?;
         let stem = file_path.file_stem()?.to_string_lossy();
         let custom_name = format!("{}_custom.toml", stem);
@@ -164,9 +144,7 @@ fn get_custom_path_if_bundled(file_path: &Path, app_handle: &AppHandle) -> Optio
     }
 }
 
-/// Convert frontend role strings to preference format.
-/// All 3 roles present → None (all roles, no preference override).
-/// Subset → Some(vec of matched roles).
+/// All 3 roles → None (no preference override)
 fn roles_from_strings(roles: &[String]) -> Option<Vec<baras_core::game_data::Role>> {
     let parsed: Vec<_> = roles.iter().filter_map(|s| s.parse().ok()).collect();
     (parsed.len() < 3).then_some(parsed)
@@ -206,8 +184,7 @@ fn ensure_dynamic_timers_valid(
     }
 }
 
-/// Load bosses from a single file with custom overlays merged; `legacy` shows the bosses as they
-/// were before dynamic boss timers (the user opted out)
+/// `legacy`: show the bosses as before dynamic boss timers (user opted out)
 fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithPath>, String> {
     let user_dir = user_encounters_dir();
     debug!(file_path = ?file_path, user_dir = ?user_dir, "load_file_with_custom");
@@ -223,7 +200,6 @@ fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithP
         );
     }
 
-    // Get category from area config (same as old timers.rs logic)
     let category = load_area_config(file_path)
         .ok()
         .flatten()
@@ -245,7 +221,6 @@ fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithP
 // Generic Item Operations
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Check if an item exists in a custom overlay file by type and ID.
 fn item_exists_in_custom(custom_path: &Path, boss_id: &str, kind: EncounterItemKind, item_id: &str) -> bool {
     if !custom_path.exists() {
         return false;
@@ -257,7 +232,6 @@ fn item_exists_in_custom(custom_path: &Path, boss_id: &str, kind: EncounterItemK
         .unwrap_or(false)
 }
 
-/// Delete an item from a custom overlay file.
 fn delete_item_from_custom(
     custom_path: &Path,
     boss_id: &str,
@@ -283,13 +257,8 @@ fn delete_item_from_custom(
     Ok(())
 }
 
-/// Save an item to a custom overlay file (upsert).
-///
-/// Pref fields (enabled / audio.enabled / roles and the cosmetic fields for bundled
-/// timers, enabled for phases/counters) belong in `timer_preferences.toml`, not the
-/// definition. Before writing, pref fields are reset to bundled values so
-/// `_custom.toml` only stores real definition changes. If the item ends up
-/// byte-equal to bundled, it's removed from `_custom.toml` instead of upserted.
+/// Pref fields are reset to bundled values first so `_custom.toml` only stores real definition
+/// changes; an item byte-equal to bundled is removed instead.
 fn save_item_to_custom_file(
     custom_path: &Path,
     bundled_path: &Path,
@@ -297,12 +266,10 @@ fn save_item_to_custom_file(
     item: &EncounterItem,
     legacy: bool,
 ) -> Result<(), String> {
-    // Find the bundled counterpart for this item, if any (the legacy boss when opted out)
     let bundled_boss = load_bosses_with_custom_legacy(bundled_path, None, legacy)
         .ok()
         .and_then(|bs| bs.into_iter().find(|b| b.id == boss_id));
 
-    // Strip pref fields by copying bundled values onto the to-be-saved item.
     let mut item_for_save = item.clone();
     match &mut item_for_save {
         EncounterItem::Timer(t) => match bundled_boss
@@ -333,7 +300,6 @@ fn save_item_to_custom_file(
         EncounterItem::Challenge(_) | EncounterItem::Entity(_) => {}
     }
 
-    // If the cleaned item equals bundled, drop from custom file instead of writing.
     let matches_bundled = !matches!(item_for_save, EncounterItem::Entity(_))
         && bundled_boss.as_ref().is_some_and(|b| b.contains_item(&item_for_save));
     if matches_bundled {
@@ -346,14 +312,12 @@ fn save_item_to_custom_file(
 
     let mut bosses = load_bosses_for_edit(custom_path)?;
 
-    // Create temp boss with just this item
     let mut temp = BossEncounterDefinition {
         id: boss_id.to_string(),
         ..Default::default()
     };
     temp.upsert_item(item_for_save);
 
-    // Merge into existing boss or add new
     if let Some(boss) = bosses.iter_mut().find(|b| b.id == boss_id) {
         merge_boss_definition(boss, temp);
     } else {
@@ -381,17 +345,14 @@ pub(super) fn save_timer_preferences(prefs: &TimerPreferences) -> Result<(), Str
     prefs.save(&path).map_err(|e| e.to_string())
 }
 
-/// Returns true if two timers differ only in user-preference fields (enabled,
-/// audio.enabled, roles and the cosmetic fields). These are stored in
-/// `timer_preferences.toml` rather than the encounter definition, so they
-/// don't pin the timer ("modified") against the bundled original.
+/// Prefs live in `timer_preferences.toml`, so they don't mark a timer modified
 fn timer_eq_ignoring_prefs(a: &BossTimerDefinition, b: &BossTimerDefinition) -> bool {
     let mut a_norm = a.clone();
     baras_core::timers::reset_cosmetic(&mut a_norm, b);
     a_norm == *b
 }
 
-/// The shipped version of a timer (the legacy one when opted out); none for the player's own files
+/// The legacy version when opted out; none for the player's own files
 fn bundled_timer(
     app_handle: &AppHandle,
     file_path: &Path,
@@ -409,14 +370,12 @@ fn bundled_timer(
         .find(|t| t.id == timer_id)
 }
 
-/// Returns true if two phases differ only in user-preference fields (enabled).
 fn phase_eq_ignoring_prefs(a: &PhaseDefinition, b: &PhaseDefinition) -> bool {
     let mut a_norm = a.clone();
     a_norm.enabled = b.enabled;
     a_norm == *b
 }
 
-/// Returns true if two counters differ only in user-preference fields (enabled).
 fn counter_eq_ignoring_prefs(a: &CounterDefinition, b: &CounterDefinition) -> bool {
     let mut a_norm = a.clone();
     a_norm.enabled = b.enabled;
@@ -427,7 +386,6 @@ fn counter_eq_ignoring_prefs(a: &CounterDefinition, b: &CounterDefinition) -> bo
 // Tauri Commands
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Get bosses for an area file with timer preferences merged.
 #[tauri::command]
 pub async fn fetch_area_bosses(
     app_handle: AppHandle,
@@ -443,9 +401,6 @@ pub async fn fetch_area_bosses(
     }
 
     let legacy = opted_out(&service);
-    // Load the original bundled definitions (before custom merge) so the UI can
-    // distinguish: built-in (unmodified), modified (built-in but changed), custom (new).
-    // We store full definitions to compare against the merged result.
     let (bundled_timers, bundled_phases, bundled_counters, bundled_challenges): (
         std::collections::HashMap<String, Vec<BossTimerDefinition>>,
         std::collections::HashMap<String, Vec<PhaseDefinition>>,
@@ -472,10 +427,7 @@ pub async fn fetch_area_bosses(
 
     let prefs = load_timer_preferences();
 
-    // Merge user preferences into timers, phases, and counters.
-    // Track timer IDs that have an explicit roles preference so we don't
-    // overwrite an intentional "hidden for all roles" (empty vec) with the
-    // default "all roles visible" normalization later.
+    // Explicit roles prefs are tracked so an intentional empty vec (hidden for all roles) isn't normalized
     let mut has_roles_pref: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut pref_fields: std::collections::HashMap<String, std::collections::HashMap<String, Vec<&'static str>>> =
         std::collections::HashMap::new();
@@ -521,7 +473,6 @@ pub async fn fetch_area_bosses(
         }
     }
 
-    // Classify each item: built-in (unchanged), modified (built-in but edited), or custom (new)
     Ok(bosses
         .into_iter()
         .map(|mut bwp| {
@@ -582,9 +533,7 @@ pub async fn fetch_area_bosses(
                 }
             }
 
-            // Populate roles for frontend (after comparison so it doesn't affect modified detection)
-            // Only default to all roles when the user has NOT set an explicit role preference.
-            // An explicit empty roles preference means "hidden for all roles".
+            // After comparison so it doesn't affect modified detection; an explicit empty roles pref means hidden
             for timer in &mut bwp.boss.timers {
                 if timer.roles.is_empty() && !has_roles_pref.contains(&timer.id) {
                     timer.roles = vec!["Tank".into(), "Healer".into(), "Dps".into()];
@@ -612,7 +561,6 @@ pub async fn fetch_area_bosses(
         .collect())
 }
 
-/// Create a new encounter item.
 #[tauri::command]
 pub async fn create_encounter_item(
     app_handle: AppHandle,
@@ -624,13 +572,11 @@ pub async fn create_encounter_item(
     let file_path_buf = PathBuf::from(&file_path);
     let mut bosses = load_all_bosses(&app_handle)?;
 
-    // Find the target boss
     let boss_with_path = bosses
         .iter_mut()
         .find(|b| b.boss.id == boss_id && b.file_path == file_path_buf)
         .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
 
-    // Generate ID if empty and add to collection
     let generated_id = match &mut item {
         EncounterItem::Timer(t) => Some((&mut t.id, &t.name)),
         EncounterItem::Phase(p) => Some((&mut p.id, &p.name)),
@@ -651,7 +597,6 @@ pub async fn create_encounter_item(
     let legacy = opted_out(&service);
     ensure_dynamic_timers_valid(&file_path_buf, &boss_id, &item, legacy)?;
 
-    // Save to appropriate file
     if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
         save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item, legacy)?;
     } else {
@@ -667,7 +612,6 @@ pub async fn create_encounter_item(
     Ok(item)
 }
 
-/// Update an existing encounter item.
 #[tauri::command]
 pub async fn update_encounter_item(
     app_handle: AppHandle,
@@ -680,7 +624,6 @@ pub async fn update_encounter_item(
     let file_path_buf = PathBuf::from(&file_path);
     let bosses = load_all_bosses(&app_handle)?;
 
-    // Find the boss
     let boss_with_path = bosses
         .iter()
         .find(|b| b.boss.id == boss_id && b.file_path == file_path_buf)
@@ -688,14 +631,12 @@ pub async fn update_encounter_item(
 
     let item_id = original_id.as_deref().unwrap_or_else(|| item.id());
 
-    // Save preference fields for timers, phases, and counters
     match &item {
         EncounterItem::Timer(t) => {
             let mut prefs = load_timer_preferences();
             let key = boss_timer_key(&boss_with_path.boss.area_name, &boss_with_path.boss.name, &t.id);
             prefs.update_enabled(&key, t.enabled);
             prefs.update_audio_enabled(&key, t.audio.enabled);
-            // Convert roles: all 3 present → None (default), otherwise Some(filtered).
             // A definition with default roles needs an explicit "all roles" pref to widen it.
             let has_default_roles = boss_with_path
                 .boss
@@ -730,7 +671,6 @@ pub async fn update_encounter_item(
     let legacy = opted_out(&service);
     ensure_dynamic_timers_valid(&file_path_buf, &boss_id, &item, legacy)?;
 
-    // Save definition changes
     if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
         save_item_to_custom_file(&custom_path, &file_path_buf, &boss_id, &item, legacy)?;
     } else {
@@ -758,7 +698,6 @@ pub async fn update_encounter_item(
     Ok(item)
 }
 
-/// Bulk-set roles (visibility) for all timers of a boss.
 #[tauri::command]
 pub async fn set_all_timer_roles(
     app_handle: AppHandle,
@@ -784,7 +723,6 @@ pub async fn set_all_timer_roles(
     }
     save_timer_preferences(&prefs)?;
 
-    // Update live session
     if let Some(session) = service.shared.session.read().await.as_ref() {
         let session = session.read().await;
         if let Some(timer_mgr) = session.timer_manager()
@@ -798,7 +736,6 @@ pub async fn set_all_timer_roles(
     Ok(())
 }
 
-/// Delete an encounter item.
 #[tauri::command]
 pub async fn delete_encounter_item(
     app_handle: AppHandle,
@@ -813,14 +750,12 @@ pub async fn delete_encounter_item(
     let legacy = opted_out(&service);
 
     if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
-        // Bundled file - only delete from custom overlay
         if item_exists_in_custom(&custom_path, &boss_id, kind, &item_id) {
             delete_item_from_custom(&custom_path, &boss_id, kind, &item_id)?;
         } else {
             return Err(format!("Cannot delete bundled {kind}s. Disable them instead."));
         }
     } else {
-        // User file - load just this file, delete, save
         let mut bosses = load_file_with_custom(&file_path_buf, false)?;
         let boss = bosses
             .iter_mut()
@@ -841,7 +776,6 @@ pub async fn delete_encounter_item(
     Ok(())
 }
 
-/// Duplicate a timer — clones it with a new ID and " (Copy)" suffix, appends it to the boss.
 #[tauri::command]
 pub async fn duplicate_encounter_timer(
     app_handle: AppHandle,
@@ -878,7 +812,6 @@ pub async fn duplicate_encounter_timer(
     new_timer.name = format!("{} (Copy)", new_timer.name);
     new_timer.id = generate_dsl_id(&boss_id, &new_timer.name);
 
-    // Ensure uniqueness — append counter if needed
     let mut candidate = new_timer.id.clone();
     let mut n = 2u32;
     while boss_with_path.boss.timers.iter().any(|t| t.id == candidate) {
@@ -909,7 +842,6 @@ pub async fn duplicate_encounter_timer(
 // Area Index & Creation Commands
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Enabled timers on Timers A and B, with timer preferences applied
 #[tauri::command]
 pub async fn get_timer_overlay_counts(
     app_handle: AppHandle,
@@ -955,7 +887,6 @@ pub async fn get_timer_overlay_counts(
     Ok(counts)
 }
 
-/// Get area index - list of all encounter areas with boss/timer counts.
 #[tauri::command]
 pub async fn get_area_index(app_handle: AppHandle) -> Result<Vec<AreaListItem>, String> {
     let bundled_dir = bundled_encounters_dir(&app_handle).ok_or("Could not find bundled encounter definitions")?;
@@ -963,17 +894,14 @@ pub async fn get_area_index(app_handle: AppHandle) -> Result<Vec<AreaListItem>, 
 
     let mut areas = Vec::new();
 
-    // Scan bundled directory
     scan_areas_recursive(&bundled_dir, user_dir.as_deref(), &mut areas)?;
 
-    // Scan user directory for custom areas (not _custom.toml overlays)
     if let Some(ref user_dir) = user_dir
         && user_dir.exists()
     {
         scan_user_only_areas(user_dir, &bundled_dir, &mut areas)?;
     }
 
-    // Sort by name
     areas.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(areas)
 }
@@ -991,14 +919,12 @@ fn scan_areas_recursive(dir: &Path, user_dir: Option<&Path>, areas: &mut Vec<Are
         if path.is_dir() {
             scan_areas_recursive(&path, user_dir, areas)?;
         } else if path.extension().is_some_and(|ext| ext == "toml") {
-            // Skip custom overlay files
             let filename = path.file_name().unwrap_or_default().to_string_lossy();
             if filename.ends_with("_custom.toml") {
                 continue;
             }
 
             if let Ok(Some(area_config)) = load_area_config(&path) {
-                // Load bosses to get counts (with custom overlays merged)
                 let bosses = load_bosses_with_custom(&path, user_dir).unwrap_or_default();
                 let boss_count = bosses.len();
                 let timer_count: usize = bosses.iter().map(|b| b.timers.len()).sum();
@@ -1028,24 +954,20 @@ fn scan_user_only_areas(user_dir: &Path, bundled_dir: &Path, areas: &mut Vec<Are
         let path = entry.path();
 
         if path.is_dir() {
-            // Recurse into subdirectories
             scan_user_only_areas(&path, bundled_dir, areas)?;
         } else if path.extension().is_some_and(|ext| ext == "toml") {
             let filename = path.file_name().unwrap_or_default().to_string_lossy();
 
-            // Skip custom overlay files
             if filename.ends_with("_custom.toml") {
                 continue;
             }
 
-            // Check if this has a bundled counterpart
             if let Ok(rel) = path.strip_prefix(user_dir)
                 && bundled_dir.join(rel).exists()
             {
-                continue; // Already included from bundled scan
+                continue;
             }
 
-            // User-only area file
             if let Ok(Some(area_config)) = load_area_config(&path) {
                 let bosses = load_bosses_from_file(&path).unwrap_or_default();
                 let boss_count = bosses.len();
@@ -1068,12 +990,10 @@ fn scan_user_only_areas(user_dir: &Path, bundled_dir: &Path, areas: &mut Vec<Are
     Ok(())
 }
 
-/// Create a new area file.
 #[tauri::command]
 pub async fn create_area(area: NewAreaRequest) -> Result<String, String> {
     let user_dir = ensure_user_dir()?;
 
-    // Generate filename from area name
     let filename: String = area
         .name
         .to_lowercase()
@@ -1091,7 +1011,6 @@ pub async fn create_area(area: NewAreaRequest) -> Result<String, String> {
         return Err(format!("Area file already exists: {}", file_path.display()));
     }
 
-    // Build TOML content
     let area_type = match area.area_type.as_str() {
         "operation" => AreaType::Operation,
         "flashpoint" => AreaType::Flashpoint,
@@ -1122,9 +1041,7 @@ area_type = "{}"
     Ok(file_path.to_string_lossy().to_string())
 }
 
-/// Create a new boss in an area file.
-/// For bundled areas, the new boss is written to the `_custom.toml` overlay
-/// so that bundled definitions remain untouched.
+/// Bundled areas get the new boss in the `_custom.toml` overlay
 #[tauri::command]
 pub async fn create_boss(
     app_handle: AppHandle,
@@ -1137,11 +1054,9 @@ pub async fn create_boss(
         return Err(format!("Area file not found: {}", boss.file_path));
     }
 
-    // Read [area] header from the source file so the boss inherits correct metadata
     let area_config = load_area_config(&file_path).ok().flatten();
     let area_type = area_config.as_ref().map(|a| a.area_type).unwrap_or_default();
 
-    // Create new boss definition with all boss-level area fields populated
     let new_boss = BossEncounterDefinition {
         id: boss.id.clone(),
         name: boss.name.clone(),
@@ -1153,15 +1068,12 @@ pub async fn create_boss(
     };
 
     if let Some(custom_path) = get_custom_path_if_bundled(&file_path, &app_handle) {
-        // Bundled area: check for duplicates against merged view (bundled + custom)
         let user_dir = user_encounters_dir();
         let merged = load_bosses_with_custom(&file_path, user_dir.as_deref())?;
         if merged.iter().any(|b| b.id == boss.id) {
             return Err(format!("Boss '{}' already exists", boss.id));
         }
 
-        // Write the new boss to the custom overlay file, including the [area]
-        // header from the bundled source so the custom file is self-describing.
         let mut custom_bosses = load_bosses_for_edit(&custom_path)?;
         custom_bosses.push(new_boss);
         if let Some(parent) = custom_path.parent() {
@@ -1169,7 +1081,6 @@ pub async fn create_boss(
         }
         save_bosses_to_file_with_area(&custom_bosses, &custom_path, area_config)?;
     } else {
-        // User file: load, check duplicate, append, save directly
         let mut bosses = load_bosses_for_edit(&file_path)?;
         if bosses.iter().any(|b| b.id == boss.id) {
             return Err(format!("Boss '{}' already exists", boss.id));
@@ -1182,8 +1093,7 @@ pub async fn create_boss(
     Ok(boss)
 }
 
-/// Delete a user-created boss with its timers, phases and counters. Built-in
-/// bosses can only be disabled.
+/// Built-in bosses can only be disabled.
 #[tauri::command]
 pub async fn delete_boss(
     app_handle: AppHandle,
@@ -1225,8 +1135,7 @@ pub async fn delete_boss(
     Ok(())
 }
 
-/// Delete a user-created area file and every boss in it. Bundled areas and
-/// their `_custom.toml` overlays are refused.
+/// Bundled areas and their `_custom.toml` overlays are refused.
 #[tauri::command]
 pub async fn delete_area(
     app_handle: AppHandle,
@@ -1252,9 +1161,7 @@ pub async fn delete_area(
     Ok(())
 }
 
-/// Change one field of a boss. A bundled boss gets the change written to its
-/// custom overlay file (creating a stub entry there if needed); a user file is
-/// edited in place.
+/// Bundled bosses get the change in their custom overlay (stub entry if needed).
 async fn patch_boss(
     app_handle: &AppHandle,
     service: &ServiceHandle,
@@ -1302,7 +1209,6 @@ async fn patch_boss(
     Ok(())
 }
 
-/// Update notes on a boss definition
 #[tauri::command]
 pub async fn update_boss_notes(
     app_handle: AppHandle,
@@ -1317,7 +1223,6 @@ pub async fn update_boss_notes(
     patch_boss(&app_handle, &service, boss_id, file_path, |b| b.notes = notes.clone()).await
 }
 
-/// Replace a boss definition's replay maps
 #[tauri::command]
 pub async fn update_boss_maps(
     app_handle: AppHandle,
@@ -1335,7 +1240,6 @@ pub async fn update_boss_maps(
     patch_boss(&app_handle, &service, boss_id, file_path, |b| b.maps = maps.clone()).await
 }
 
-/// Toggle a boss definition's enabled state
 #[tauri::command]
 pub async fn update_boss_enabled(
     app_handle: AppHandle,
@@ -1347,7 +1251,6 @@ pub async fn update_boss_enabled(
     patch_boss(&app_handle, &service, boss_id, file_path, |b| b.enabled = enabled).await
 }
 
-/// Mark whether a boss is the final boss of its area
 #[tauri::command]
 pub async fn update_boss_is_final_boss(
     app_handle: AppHandle,
@@ -1366,25 +1269,18 @@ pub async fn update_boss_is_final_boss(
 // Boss Notes Selector (for Session tab)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// A boss with notes info for the selector dropdown
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BossNotesInfo {
-    /// Boss definition ID
     pub id: String,
-    /// Boss display name
     pub name: String,
-    /// Whether this boss has notes
     pub has_notes: bool,
 }
 
-/// Get list of bosses with notes status for the current area
-/// Returns empty list if no area is loaded
 #[tauri::command]
 pub async fn get_area_bosses_for_notes(service: State<'_, ServiceHandle>) -> Result<Vec<BossNotesInfo>, String> {
     service.get_area_bosses_for_notes().await
 }
 
-/// Send notes for a specific boss to the overlay
 #[tauri::command]
 pub async fn select_boss_notes(service: State<'_, ServiceHandle>, boss_id: String) -> Result<(), String> {
     service.select_boss_notes(&boss_id).await
@@ -1396,10 +1292,8 @@ pub async fn select_boss_notes(service: State<'_, ServiceHandle>, boss_id: Strin
 
 use baras_core::boss::BossConfig;
 
-/// Export user-customized encounter definition(s) as a TOML string, with the player's timer
-/// preferences folded in. For bundled areas: the `_custom.toml` overlay content plus every bundled
-/// timer the player set preferences on. For user areas: the file.
-/// Returns Err if there are no user customizations to export.
+/// Timer preferences are folded in. Bundled areas: `_custom.toml` plus bundled timers with prefs;
+/// user areas: the file.
 #[tauri::command]
 pub async fn export_encounter_toml(
     app_handle: AppHandle,
@@ -1416,7 +1310,6 @@ pub async fn export_encounter_toml(
 
     let prefs = load_timer_preferences();
     let mut bosses = if let Some(custom_path) = get_custom_path_if_bundled(&path, &app_handle) {
-        // Bundled area — custom overlay content plus the bundled timers carrying preferences
         let mut bosses = match custom_path.exists() {
             true => load_bosses_from_file(&custom_path)?,
             false => Vec::new(),
@@ -1425,7 +1318,6 @@ pub async fn export_encounter_toml(
         super::timer_prefs_edit::fold_prefs_for_export(&mut bosses, &bundled, &prefs, boss_id.as_deref());
         bosses
     } else {
-        // User area — export file directly
         let mut bosses = load_bosses_from_file(&path)?;
         let own = bosses.clone();
         super::timer_prefs_edit::fold_prefs_for_export(&mut bosses, &own, &prefs, None);
@@ -1455,8 +1347,7 @@ fn toml_dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri:
     app.dialog().file().add_filter("TOML files", &["toml"])
 }
 
-/// Text of a TOML file the user picks; None when the dialog was cancelled. The dialog runs
-/// here so the webview never names a path to read.
+/// None when cancelled. The dialog runs here so the webview never names a path to read.
 #[tauri::command]
 pub async fn read_import_file(app: AppHandle) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -1472,8 +1363,7 @@ pub async fn read_import_file(app: AppHandle) -> Result<Option<String>, String> 
     .map_err(|e| e.to_string())?
 }
 
-/// Write exported TOML to a file the user picks; false when the dialog was cancelled. The
-/// dialog runs here so the webview never names a path to write.
+/// False when cancelled. The dialog runs here so the webview never names a path to write.
 #[tauri::command]
 pub async fn save_export_file(app: AppHandle, default_name: String, content: String) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -1489,7 +1379,6 @@ pub async fn save_export_file(app: AppHandle, default_name: String, content: Str
     .map_err(|e| e.to_string())?
 }
 
-/// Preview an import — parse the TOML and compute diffs against the target area.
 #[tauri::command]
 pub async fn preview_import_encounter(
     toml_content: String,
@@ -1499,7 +1388,6 @@ pub async fn preview_import_encounter(
 
     let source_area_name = config.area.as_ref().map(|a| a.name.clone());
 
-    // Validate: must contain at least one boss
     let mut errors = Vec::new();
     if config.bosses.is_empty() {
         errors.push("No boss definitions found in file".to_string());
@@ -1510,7 +1398,6 @@ pub async fn preview_import_encounter(
         }
     }
 
-    // Check area_id mismatch when importing into an existing area
     if let Some(ref tp) = target_file_path {
         let target_path = PathBuf::from(tp);
         if let Some(source_area) = config.area.as_ref()
@@ -1528,7 +1415,6 @@ pub async fn preview_import_encounter(
 
     let is_new_area = target_file_path.is_none();
 
-    // Load existing bosses from target for diff computation
     let existing_bosses: Vec<BossEncounterDefinition> = if let Some(ref tp) = target_file_path {
         let path = PathBuf::from(tp);
         if path.exists() {
@@ -1548,7 +1434,6 @@ pub async fn preview_import_encounter(
         .iter()
         .map(|imported| {
             let existing = existing_bosses.iter().find(|b| b.id == imported.id);
-            // Resolve display name: imported name → existing name → boss ID
             let display_name = if !imported.name.is_empty() {
                 imported.name.clone()
             } else if let Some(e) = existing {
@@ -1562,7 +1447,6 @@ pub async fn preview_import_encounter(
             };
 
             if let Some(existing) = existing {
-                // Existing boss — compute item-level diffs
                 let mut to_replace = Vec::new();
                 let mut to_add = Vec::new();
                 let mut unchanged = 0usize;
@@ -1627,7 +1511,6 @@ pub async fn preview_import_encounter(
                     items_unchanged: unchanged,
                 }
             } else {
-                // New boss — all items are adds
                 let mut to_add = Vec::new();
                 for t in &imported.timers {
                     to_add.push(ImportItemDiff {
@@ -1685,7 +1568,6 @@ pub async fn preview_import_encounter(
     })
 }
 
-/// Diff helper: categorize imported items as replace/add/unchanged vs existing.
 fn diff_items<T>(
     imported: &[T],
     existing: &[T],
@@ -1712,7 +1594,6 @@ fn diff_items<T>(
             });
         }
     }
-    // Count existing items NOT in the import
     for item in existing {
         let id = get_id(item);
         if !imported.iter().any(|i| get_id(i) == id) {
@@ -1721,7 +1602,6 @@ fn diff_items<T>(
     }
 }
 
-/// Execute an import — merge imported bosses into target area file.
 #[tauri::command]
 pub async fn import_encounter_toml(
     app_handle: AppHandle,
@@ -1737,7 +1617,6 @@ pub async fn import_encounter_toml(
 
     match target_file_path {
         None => {
-            // New area — write a new file in user encounters dir
             let area = config
                 .area
                 .as_ref()
@@ -1779,7 +1658,6 @@ pub async fn import_encounter_toml(
                 }
                 imported.retain(|b| !is_bare_boss_entry(b));
             }
-            // Bundled area → merge into _custom.toml
             let write_path = custom_path.unwrap_or_else(|| file_path.clone());
             if imported.is_empty() {
                 let _ = service.reload_timer_definitions().await;
@@ -1787,10 +1665,8 @@ pub async fn import_encounter_toml(
             }
             super::timer_prefs_edit::backup_before_import(&write_path)?;
 
-            // Load existing bosses from write target
             let mut existing_bosses = load_bosses_for_edit(&write_path)?;
 
-            // Merge each imported boss
             for imported_boss in imported {
                 if let Some(existing) = existing_bosses.iter_mut().find(|b| b.id == imported_boss.id) {
                     merge_boss_definition(existing, imported_boss);

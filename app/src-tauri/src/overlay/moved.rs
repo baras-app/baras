@@ -1,6 +1,5 @@
-//! Which overlays the user moved. Only those positions are ever saved: where the app
-//! placed an overlay itself (pushed onto the screen, onto another monitor) is never
-//! written over the user's saved position.
+//! Only positions the user moved are ever saved: where the app placed an overlay itself (pushed
+//! onto the screen, onto another monitor) is never written over the user's saved position.
 
 use super::{OverlayManager, OverlayType, PositionEvent, SharedOverlayState};
 
@@ -9,8 +8,7 @@ fn geometry(pos: &PositionEvent) -> (i32, i32, u32, u32) {
 }
 
 impl OverlayManager {
-    /// Record where the running overlays are as move mode starts (or after the app
-    /// places them during it), so a later save can tell a drag from a placement
+    /// Also after the app places them during move mode, so a later save can tell a drag from a placement
     pub(super) async fn record_placement(state: &SharedOverlayState, only: Option<OverlayType>) {
         let overlays: Vec<_> = {
             let s = state.lock().unwrap_or_else(|p| p.into_inner());
@@ -31,8 +29,7 @@ impl OverlayManager {
         }
     }
 
-    /// Positions of the overlays moved or resized since move mode started. Empty
-    /// outside move mode: overlays can only be dragged while it is on.
+    /// Empty outside move mode: overlays can only be dragged while it is on.
     pub(crate) async fn dragged_positions(state: &SharedOverlayState) -> Vec<PositionEvent> {
         let overlays: Vec<_> = {
             let s = state.lock().unwrap_or_else(|p| p.into_inner());

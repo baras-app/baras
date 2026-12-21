@@ -1,5 +1,3 @@
-//! Effects, boss health, timers and cue polling loop of a tailed session
-
 use super::OverlayUpdate;
 use super::boss_health::build_boss_health_data;
 use super::cues::{dispatch, take_cues};
@@ -17,8 +15,7 @@ use std::sync::atomic::Ordering;
 use tokio::sync::mpsc;
 use tracing::warn;
 
-/// Polls continuously with an adaptive sleep: fast while an overlay or cue needs
-/// it, slow (500ms) when idle
+/// Fast while an overlay or cue needs it, slow (500ms) when idle
 pub(super) async fn effects_loop(
     shared: Arc<SharedState>,
     overlay_tx: mpsc::Sender<OverlayUpdate>,
@@ -26,10 +23,8 @@ pub(super) async fn effects_loop(
     icon_cache: Option<Arc<IconCache>>,
     stale_alert_cutoff: chrono::NaiveDateTime,
 ) {
-    // Track previous state to avoid redundant updates
     let mut last_raid_effect_count: usize = 0;
 
-    // Track previous state for new overlays to avoid redundant updates
     let mut last_effects_a_count: usize = 0;
     let mut last_effects_b_count: usize = 0;
     let mut last_effects_c_count: usize = 0;
@@ -37,7 +32,6 @@ pub(super) async fn effects_loop(
     let mut last_cooldowns_b_count: usize = 0;
     let mut last_dot_tracker_count: usize = 0;
 
-    // Throttle stale-recovery checks to once per second
     let mut last_stale_check = tokio::time::Instant::now();
 
     // Set by the effect audio pass: keeps the fast poll while an effect
@@ -45,7 +39,6 @@ pub(super) async fn effects_loop(
     let mut effect_audio_pending = false;
 
     loop {
-        // Check which overlays are active to determine sleep interval
         let active = |kind| shared.is_overlay_active(kind);
         let raid_active = active(OverlayType::Raid);
         let boss_active = active(OverlayType::BossHealth);
@@ -61,7 +54,6 @@ pub(super) async fn effects_loop(
         let in_combat = shared.in_combat.load(Ordering::Relaxed);
         let is_live = shared.is_live_tailing.load(Ordering::SeqCst);
 
-        // Determine if any work needs to be done
         let any_overlay_active = raid_active
             || boss_active
             || timer_active
@@ -74,7 +66,6 @@ pub(super) async fn effects_loop(
             || dot_tracker_active;
         let needs_audio = is_live && (in_combat || raid_active || effect_audio_pending);
 
-        // Adaptive sleep: fast when active, slow when idle
         // 30ms matches tail polling for consistent ~60ms max latency
         let sleep_ms = if any_overlay_active || needs_audio { 30 } else { 500 };
         tokio::time::sleep(std::time::Duration::from_millis(sleep_ms)).await;
@@ -86,12 +77,10 @@ pub(super) async fn effects_loop(
             let _ = overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
         }
 
-        // Skip processing if nothing needs updating
         if !any_overlay_active && !needs_audio {
             continue;
         }
 
-        // Update whenever there are effects (or always in rearrange mode)
         if raid_active {
             // Only a newly registered player can settle a provisional slot.
             if shared.roster_changed.swap(false, Ordering::Relaxed) {
@@ -101,7 +90,6 @@ pub(super) async fn effects_loop(
             let rearranging = shared.rearrange_mode.load(Ordering::Relaxed);
             if let Some(data) = build_raid_frame_data(&shared, rearranging, icon_cache.as_ref()).await {
                 let effect_count: usize = data.frames.iter().map(|f| f.effects.len()).sum();
-                // Always send in rearrange mode, otherwise only when effects exist/changed
                 if (rearranging || effect_count > 0 || last_raid_effect_count > 0)
                     && overlay_tx
                         .try_send(OverlayUpdate::Data(OverlayData::Raid(data)))
@@ -197,7 +185,6 @@ pub(super) async fn effects_loop(
             );
         }
 
-        // Boss health: only poll when in combat
         if boss_active
             && in_combat
             && let Some(data) = build_boss_health_data(&shared, icon_cache.as_ref()).await
@@ -217,7 +204,6 @@ pub(super) async fn effects_loop(
             dispatch(due, stale_alert_cutoff, &audio_tx, &overlay_tx);
         }
 
-        // Timers A / B and Boss Priority: only in combat
         if is_live
             && in_combat
             && (timer_active || board_active)
@@ -248,8 +234,7 @@ pub(super) async fn effects_loop(
     }
 }
 
-/// Send built overlay data, but only while there is something to show: one
-/// empty update goes out after the last non-empty one, then nothing.
+/// One empty update goes out after the last non-empty one, then nothing.
 fn send_if_shown<D: Default>(
     overlay_tx: &mpsc::Sender<OverlayUpdate>,
     last_count: &mut usize,

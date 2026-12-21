@@ -1,6 +1,3 @@
-//! One encounter item as a TOML snippet on the clipboard (`[[timer]]`, `[[phase]]`, …),
-//! and such a snippet pasted onto a boss as a new item.
-
 use baras_core::boss::{
     BossTimerDefinition, ChallengeDefinition, CounterDefinition, EntityDefinition, PhaseDefinition,
 };
@@ -40,7 +37,6 @@ impl Snippet {
         s
     }
 
-    /// The one item the snippet holds
     fn into_item(self) -> Result<EncounterItem, String> {
         let mut items: Vec<EncounterItem> = (self.timer.into_iter().map(EncounterItem::Timer))
             .chain(self.phase.into_iter().map(EncounterItem::Phase))
@@ -56,15 +52,13 @@ impl Snippet {
     }
 }
 
-/// Copies one item as a TOML snippet
 #[tauri::command]
 pub async fn copy_encounter_item(item: EncounterItem) -> Result<(), String> {
     let text = toml::to_string(&Snippet::of(item)).map_err(|e| format!("Failed to serialize: {e}"))?;
     copy_text(text).await
 }
 
-/// Adds a copied item of the tab's `item_type` to the boss. A taken ID gets a
-/// numbered suffix; other IDs it names (phases, counters, timers) are kept as copied.
+/// A taken ID gets a numbered suffix; other IDs it names (phases, counters, timers) are kept as copied.
 #[tauri::command]
 pub async fn paste_encounter_item(
     app_handle: AppHandle,

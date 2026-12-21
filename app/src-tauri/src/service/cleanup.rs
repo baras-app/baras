@@ -1,6 +1,5 @@
-//! Automatic log housekeeping: the one place that joins every index into a
-//! `LibraryView`, plans what the configured rules would remove, and carries
-//! the plan out. Runs once the directory index has finished loading at
+//! Automatic log housekeeping: joins every index into a `LibraryView`, plans what the configured
+//! rules would remove, and carries the plan out. Runs once the directory index has loaded at
 //! startup, and on demand from Log Management.
 
 use std::path::{Path, PathBuf};
@@ -15,8 +14,7 @@ use tauri::{AppHandle, Emitter};
 use crate::state::MutexExt;
 use crate::state::SharedState;
 
-/// The pull index, brought up to date with the history directory. Links
-/// found in pre-metadata history files are moved into library.json on the
+/// Links found in pre-metadata history files are moved into library.json on the
 /// way, so the one pass that loads a file never drops them. Locks the index,
 /// then briefly the metadata: every caller takes them in that order.
 pub fn pull_index<'a>(shared: &'a SharedState, log_dir: &Path) -> std::sync::MutexGuard<'a, PullIndex> {
@@ -64,14 +62,12 @@ pub fn area_catalog(shared: &SharedState, app: &AppHandle) -> Arc<AreaCatalog> {
         .clone()
 }
 
-/// The log being tailed, if any.
 pub async fn live_path(shared: &SharedState) -> Option<PathBuf> {
     let guard = shared.session.read().await;
     let session = guard.as_ref()?;
     session.read().await.active_file.clone()
 }
 
-/// Dry run under the saved rules. Nothing is touched.
 pub async fn plan(shared: &Arc<SharedState>, app: &AppHandle, live: Option<&Path>) -> CleanupPlan {
     let catalog = area_catalog(shared, app);
     let (rules, log_dir) = {
@@ -113,8 +109,7 @@ pub async fn plan(shared: &Arc<SharedState>, app: &AppHandle, live: Option<&Path
 
 pub const CLEANUP_EVENT: &str = "log-cleanup";
 
-/// Plan, then archive and delete what the plan listed, reporting each file
-/// on the `log-cleanup` event.
+/// Each file is reported on the `log-cleanup` event.
 pub async fn run(shared: &Arc<SharedState>, app: &AppHandle) -> CleanupReport {
     let live = live_path(shared).await;
     let plan = plan(shared, app, live.as_deref()).await;
@@ -126,9 +121,8 @@ pub async fn run(shared: &Arc<SharedState>, app: &AppHandle) -> CleanupReport {
     apply(shared, app, &archive, &delete).await
 }
 
-/// Archive then delete the given logs. Each log is compressed with no lock
-/// held and swapped out under the locks afterwards, so the Library and the
-/// directory watcher keep working through a long run.
+/// Each log is compressed with no lock held and swapped out under the locks afterwards, so the
+/// Library and the directory watcher keep working through a long run.
 pub async fn apply(
     shared: &Arc<SharedState>,
     app: &AppHandle,
@@ -196,7 +190,6 @@ pub async fn apply(
     report
 }
 
-/// Run `f` with every index locked for writing, briefly.
 pub async fn with_library<T>(shared: &SharedState, live: Option<&Path>, f: impl FnOnce(&mut LibraryMut<'_>) -> T) -> T {
     let mut directory = shared.directory_index.write().await;
     let mut areas = shared.area_cache.write().await;
@@ -210,8 +203,6 @@ pub async fn with_library<T>(shared: &SharedState, live: Option<&Path>, f: impl 
     f(&mut lib)
 }
 
-/// Persist the directory and area caches after the log set changed, and
-/// tell the frontend.
 pub fn save_log_caches(app: &AppHandle, directory: &DirectoryIndex, areas: &LogAreaCache) {
     if let Some(path) = DirectoryIndex::default_cache_path() {
         directory.save_cache(&path);

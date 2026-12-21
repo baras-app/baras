@@ -1,6 +1,3 @@
-//! Point the query context at an encounter, and the explorer queries that also
-//! need the encounter's summary
-
 use baras_core::context::ParsingSession;
 use baras_core::encounter::PhaseType;
 use baras_core::game_data::{Discipline, is_pvp_area};
@@ -11,13 +8,11 @@ use super::ServiceHandle;
 use super::player_icons::{enrich_overview, icons_by_name, live_icons_by_name};
 
 impl ServiceHandle {
-    /// Register the encounter's events (its parquet file, or the live buffer when
-    /// `encounter_idx` is None) and hold them for the query run on the guard.
+    /// The live buffer when `encounter_idx` is None; held for the query run on the guard.
     pub(crate) async fn register_encounter(&self, encounter_idx: Option<u32>) -> Result<QueryContextGuard<'_>, String> {
         Ok(self.register_encounter_with(encounter_idx, |_| ()).await?.0)
     }
 
-    /// `register_encounter`, plus what `pick` copies out of the session under the same lock
     async fn register_encounter_with<T>(
         &self,
         encounter_idx: Option<u32>,
@@ -41,8 +36,7 @@ impl ServiceHandle {
         Ok((ctx, picked))
     }
 
-    /// Aggregated stats per player, with each player's discipline at the time
-    /// (finished pull) or now (live)
+    /// Each player's discipline at the time (finished pull) or now (live)
     pub async fn query_raid_overview(
         &self,
         encounter_idx: Option<u32>,
@@ -71,7 +65,6 @@ impl ServiceHandle {
         Ok(results)
     }
 
-    /// Player deaths, with PvP friend/enemy classification and /stuck verdicts
     pub async fn query_player_deaths(&self, encounter_idx: Option<u32>) -> Result<Vec<PlayerDeath>, String> {
         // Finished pulls only: a live one never reads a death as a /stuck
         let (ctx, (is_pvp, pull)) = self
@@ -95,8 +88,7 @@ impl ServiceHandle {
         Ok(deaths)
     }
 
-    /// A death recap for one player death; a live pull has no summary yet, so
-    /// its deaths never read as a /stuck
+    /// A live pull has no summary yet, so its deaths never read as a /stuck
     pub async fn query_death_recap(
         &self,
         encounter_idx: Option<u32>,
@@ -119,8 +111,6 @@ impl ServiceHandle {
             .await
     }
 
-    /// Movement, casts and effects of the whole fight (Replay tab), with each
-    /// player's icons from the encounter's summary.
     pub async fn query_replay(&self, encounter_idx: Option<u32>) -> Result<ReplayData, String> {
         // Guard dropped before the session lock below is taken
         let mut data = self.register_encounter(encounter_idx).await?.query().replay().await?;
@@ -136,7 +126,6 @@ impl ServiceHandle {
     }
 }
 
-/// Whether the last fight of the live session was in a PvP area
 fn live_is_pvp(cache: &SessionCache) -> bool {
     cache
         .last_combat_encounter()
@@ -144,7 +133,6 @@ fn live_is_pvp(cache: &SessionCache) -> bool {
         .is_some_and(is_pvp_area)
 }
 
-/// Each player's discipline, icons and side, from the encounter's summary
 pub(super) fn apply_replay_icons(data: &mut ReplayData, summary: &EncounterSummary) {
     for entity in &mut data.entities {
         if let Some(pm) = summary.player_metrics.iter().find(|pm| pm.name == entity.name) {
@@ -156,7 +144,6 @@ pub(super) fn apply_replay_icons(data: &mut ReplayData, summary: &EncounterSumma
     }
 }
 
-/// A finished pull, as the death verdicts read it
 pub(super) fn recap_pull(summary: &EncounterSummary) -> RecapPull {
     RecapPull {
         end: Some(summary.duration_seconds as f32),

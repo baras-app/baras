@@ -1,9 +1,6 @@
-//! Replay map images and their index (`pages.v2.toml`).
-//!
 //! Both live in the maps repository and are downloaded on demand: the index
-//! once a day at most, an image the first time a fight needs it. Downloads are
-//! kept under the config directory; the user's own maps and a local checkout
-//! of the repository (`BARAS_MAPS_DIR`) are looked up before them.
+//! once a day at most, an image the first time a fight needs it. The user's own maps and a local
+//! checkout of the repository (`BARAS_MAPS_DIR`) are looked up first.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -24,17 +21,15 @@ const REPO_URL: &str = "https://cdn.jsdelivr.net/gh/baras-app/baras-maps@main";
 /// makes an install that has that one fetch this one at once.
 const INDEX_FILE: &str = "pages.v2.toml";
 const INDEX_MAX_AGE: Duration = Duration::from_secs(24 * 60 * 60);
-/// How long to keep the stored index after a failed refresh before trying again
+/// After a failed refresh
 const INDEX_RETRY: Duration = Duration::from_secs(10 * 60);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_INDEX_BYTES: usize = 1024 * 1024;
 const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
 const PARALLEL_DOWNLOADS: usize = 8;
-/// A checkout of the maps repository to read instead of downloading
 const LOCAL_REPO_ENV: &str = "BARAS_MAPS_DIR";
 
-/// The index: the game's map pages per area
 #[derive(serde::Deserialize)]
 struct MapIndex {
     #[serde(default)]
@@ -48,8 +43,7 @@ struct AreaPages {
     maps: Vec<IndexedMap>,
 }
 
-/// A page and its image's SHA-256: only an image with a hash is downloaded,
-/// and a download that does not match it is never stored
+/// Only an image with a hash is downloaded, and a download that does not match it is never stored
 #[derive(serde::Deserialize)]
 struct IndexedMap {
     #[serde(flatten)]
@@ -75,12 +69,11 @@ fn local_repo() -> Option<PathBuf> {
         .filter(|dir| dir.is_dir())
 }
 
-/// Directories of images that are used as they are, the user's own files first
+/// The user's own files first
 fn local_dirs() -> impl Iterator<Item = PathBuf> {
     user_dir().into_iter().chain(local_repo().map(|repo| repo.join("maps")))
 }
 
-/// Directories an image is looked up in
 fn image_dirs() -> impl Iterator<Item = PathBuf> {
     local_dirs().chain(download_dir())
 }
@@ -98,8 +91,7 @@ fn read_index() -> Option<MapIndex> {
         .find_map(|text| toml::from_str(&text).ok())
 }
 
-/// A bare file name of a supported image type, and its MIME type. Anything
-/// that could leave the maps directories is refused; `:` covers Windows
+/// Anything that could leave the maps directories is refused; `:` covers Windows
 /// drive-relative names, which `join` would follow elsewhere.
 pub fn image_mime(image: &str) -> Result<&'static str, String> {
     if image.is_empty() || image.contains(['/', '\\', ':']) || image.contains("..") {
@@ -121,7 +113,6 @@ pub fn find_image(image: &str) -> Option<PathBuf> {
     image_dirs().map(|dir| dir.join(image)).find(|path| path.is_file())
 }
 
-/// Every page the game has for an area; empty without an index or for an area it does not list
 pub fn area_pages(area_id: i64) -> Vec<MapDefinition> {
     read_index()
         .and_then(|index| index.area.into_iter().find(|a| a.id == area_id))
@@ -142,7 +133,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
     hex
 }
 
-/// Whether the file hashes to `sha256`. Each file is hashed once until it changes.
+/// Each file is hashed once until it changes.
 fn file_matches(path: &Path, sha256: &str) -> bool {
     static HASHED: LazyLock<Mutex<HashMap<PathBuf, (SystemTime, String)>>> = LazyLock::new(Default::default);
     let Ok(modified) = std::fs::metadata(path).and_then(|meta| meta.modified()) else {
@@ -163,8 +154,7 @@ fn file_matches(path: &Path, sha256: &str) -> bool {
     matches
 }
 
-/// The images of `maps` the repository has (with their SHA-256) that are not on
-/// disk, or whose download no longer matches the index: changed or tampered with
+/// Also those whose download no longer matches the index: changed or tampered with
 pub fn missing_images(maps: &[MapDefinition]) -> Vec<(String, String)> {
     let published: HashMap<String, String> = read_index()
         .into_iter()
@@ -189,7 +179,6 @@ pub fn missing_images(maps: &[MapDefinition]) -> Vec<(String, String)> {
     missing
 }
 
-/// Bytes of downloaded images and index on disk
 pub fn stored_bytes() -> u64 {
     download_dir()
         .and_then(|dir| std::fs::read_dir(dir).ok())
@@ -201,7 +190,7 @@ pub fn stored_bytes() -> u64 {
         .sum()
 }
 
-/// Delete everything downloaded; the user's own maps are elsewhere and stay
+/// The user's own maps are elsewhere and stay
 pub fn clear() -> Result<(), String> {
     match download_dir() {
         Some(dir) if dir.is_dir() => {
@@ -215,7 +204,7 @@ pub fn clear() -> Result<(), String> {
 // Downloads
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Download `path`, refusing bodies over `max_bytes` before they are read in full
+/// Bodies over `max_bytes` are refused before they are read in full
 async fn fetch(path: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
     static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
         reqwest::Client::builder()
@@ -255,7 +244,6 @@ fn store(path: &Path, bytes: &[u8]) -> Result<(), String> {
     baras_core::atomic_write::write_atomic(path, bytes).map_err(|e| format!("Failed to write {}: {e}", path.display()))
 }
 
-/// Download the index when there is none or the one on disk is a day old.
 /// A failed refresh is only an error when no index is left to work from.
 pub async fn refresh_index() -> Result<(), String> {
     if local_repo().is_some() {
@@ -297,7 +285,6 @@ pub async fn refresh_index() -> Result<(), String> {
     }
 }
 
-/// Download images (name, SHA-256) into the download directory, a few at a time
 pub async fn download_images(images: Vec<(String, String)>) -> Result<(), String> {
     let dir = download_dir().ok_or("No config directory")?;
     stream::iter(images)

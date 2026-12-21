@@ -1,6 +1,3 @@
-//! Audio playback service using TTS and optional custom sounds
-//!
-//! Runs in a background task, receiving AudioEvents via channel.
 //! TTS is only available on Windows/macOS - Linux requires speech-dispatcher.
 
 use std::path::PathBuf;
@@ -12,30 +9,24 @@ use crate::state::SharedState;
 
 use super::events::AudioEvent;
 
-/// Audio service that handles TTS and sound playback
 pub struct AudioService {
-    /// Channel to receive audio events
     event_rx: mpsc::Receiver<AudioEvent>,
 
-    /// Shared app state — audio settings are read fresh per event so config
-    /// changes apply immediately
+    /// Audio settings are read fresh per event so config changes apply immediately
     shared: Arc<SharedState>,
 
-    /// Path to user custom sounds directory (overrides bundled for the General category)
+    /// Overrides bundled for the General category
     user_sounds_dir: PathBuf,
 
-    /// Bundled sounds root: parent of `sounds/` and `mechanic-sounds/`
+    /// Parent of `sounds/` and `mechanic-sounds/`
     bundled_sounds_dir: PathBuf,
 
-    /// TTS engine (None if initialization failed or unavailable on platform)
+    /// None if initialization failed or unavailable on platform
     #[cfg(not(target_os = "linux"))]
     tts: Option<tts::Tts>,
 }
 
 impl AudioService {
-    /// Create a new audio service.
-    ///
-    /// `bundled_sounds_dir` is the parent of `sounds/` and `mechanic-sounds/`.
     pub fn new(
         event_rx: mpsc::Receiver<AudioEvent>,
         shared: Arc<SharedState>,
@@ -44,7 +35,6 @@ impl AudioService {
     ) -> Self {
         #[cfg(not(target_os = "linux"))]
         let tts = {
-            // Try to initialize TTS, gracefully handle failure
             match tts::Tts::default() {
                 Ok(mut engine) => {
                     let _ = engine.set_rate(engine.normal_rate());
@@ -64,16 +54,13 @@ impl AudioService {
         }
     }
 
-    /// Run the audio service (blocking async loop)
     pub async fn run(mut self) {
         while let Some(event) = self.event_rx.recv().await {
-            // Read settings and extract what we need, then drop the guard
             let (enabled, tts_enabled, volume) = {
                 let config = self.shared.config.read().await;
                 (config.audio.enabled, config.audio.tts_enabled, config.audio.volume)
             };
 
-            // Master audio toggle
             if !enabled {
                 continue;
             }
@@ -108,8 +95,7 @@ impl AudioService {
         }
     }
 
-    /// Speak text using TTS at the given volume (0-200). TTS engines can't
-    /// amplify past their max, so 100-200 clamps to full engine volume.
+    /// Volume 0-200. TTS engines can't amplify past their max, so 100-200 clamps to full engine volume.
     #[cfg(not(target_os = "linux"))]
     fn speak(&mut self, text: &str, volume: u8) {
         if let Some(ref mut tts) = self.tts {
@@ -137,10 +123,7 @@ impl AudioService {
         });
     }
 
-    /// Play a countdown number using a voice pack (returns false if not found).
-    ///
-    /// Voice packs are subfolders under the `sounds/` directory containing
-    /// per-second `1.mp3`, `2.mp3`, ... files.
+    /// Voice packs are subfolders of `sounds/` with per-second `1.mp3`, `2.mp3`, ... files.
     fn play_countdown_voice(&self, voice: &str, seconds: u8, volume: u8) -> bool {
         let filename = format!("{}.mp3", seconds);
         let user_path = self.user_sounds_dir.join(voice).join(&filename);
@@ -158,8 +141,7 @@ impl AudioService {
         true
     }
 
-    /// Play a custom sound file. Accepts folder-relative refs, legacy bare
-    /// filenames, or absolute paths — see [`super::resolve_sound_path`].
+    /// Folder-relative refs, legacy bare filenames, or absolute paths: see [`super::resolve_sound_path`].
     fn play_custom_sound(&self, filename: &str, volume: u8) {
         let Some(path) = super::resolve_sound_path(filename, &self.user_sounds_dir, &self.bundled_sounds_dir) else {
             return;
@@ -169,11 +151,8 @@ impl AudioService {
     }
 }
 
-/// Sender handle for sending audio events
 pub type AudioSender = mpsc::Sender<AudioEvent>;
 
-/// Create a new audio channel
 pub fn create_audio_channel() -> (AudioSender, mpsc::Receiver<AudioEvent>) {
-    // Buffer size of 64 should be plenty for audio events
     mpsc::channel(64)
 }

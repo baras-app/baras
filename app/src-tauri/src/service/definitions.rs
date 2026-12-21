@@ -1,5 +1,3 @@
-//! Area, boss, timer and effect definition loading
-
 use super::{CombatService, OverlayUpdate, ServiceHandle};
 use crate::state::{MutexExt, SharedState};
 use baras_core::DefinitionSet;
@@ -13,7 +11,6 @@ use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
 use tracing::{debug, error, info, warn};
 
-/// Bundled effect definitions from app resources (`definitions/effects`)
 pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
     let mut set = DefinitionSet::new();
     if let Some(dir) = app_handle
@@ -31,14 +28,11 @@ pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
 pub const TIMER_PREFS_NOTICE: &str = "timer_prefs_notice.json";
 
 impl CombatService {
-    /// Build area index from encounter definition files (lightweight - only reads headers)
     pub(super) fn build_area_index(app_handle: &AppHandle) -> baras_core::boss::AreaIndex {
         use baras_core::boss::build_area_index;
 
-        // Bundled definitions: shipped with the app in resources
         let bundled_dir = crate::paths::bundled_encounters_dir(app_handle);
 
-        // Custom definitions: user's config directory
         let custom_dir = baras_core::paths::user_encounters_dir();
 
         // Once per reworked boss: edits made to its old timers move aside so they stay on the legacy timers
@@ -62,7 +56,6 @@ impl CombatService {
 
         let mut index = baras_core::boss::AreaIndex::new();
 
-        // Build index from bundled directory
         if let Some(ref path) = bundled_dir
             && path.exists()
         {
@@ -72,7 +65,7 @@ impl CombatService {
             }
         }
 
-        // Build index from custom directory (can override bundled)
+        // Can override bundled
         if let Some(ref path) = custom_dir
             && path.exists()
         {
@@ -85,10 +78,8 @@ impl CombatService {
         index
     }
 
-    /// Index the areas of every log not in the area cache yet, on a blocking
-    /// thread (whole-log reads must not hold an async worker, least of all
-    /// while a cloud-only log downloads). One run at a time: a trigger during
-    /// a run queues exactly one more pass.
+    /// On a blocking thread: whole-log reads must not hold an async worker, least of all while a
+    /// cloud-only log downloads. One run at a time: a trigger during a run queues exactly one more pass.
     pub(super) fn spawn_area_indexer(
         shared: Arc<SharedState>,
         area_index: Arc<baras_core::boss::AreaIndex>,
@@ -119,7 +110,6 @@ impl CombatService {
         });
     }
 
-    /// The session's area loader: bundled definitions merged with the user's, over the current area index
     pub(super) fn definition_loader(&self) -> Arc<DefinitionLoader> {
         let area_index = Arc::clone(&self.area_index);
         let user_dir = baras_core::paths::user_encounters_dir();
@@ -130,8 +120,7 @@ impl CombatService {
         }))
     }
 
-    /// Switch to the alacrity saved for the local player's discipline. Live
-    /// only: opening an old log must not change the user's settings.
+    /// Live only: opening an old log must not change the user's settings.
     pub(super) async fn apply_alacrity_preset(&self) {
         if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
             return;
@@ -169,8 +158,7 @@ impl CombatService {
         }
     }
 
-    /// Run the one-time timer preference migration; a history that cannot be read skips it whole.
-    /// What it did is left in [`TIMER_PREFS_NOTICE`] for the one-time notice
+    /// A history that cannot be read skips it whole. What it did is left in [`TIMER_PREFS_NOTICE`].
     fn migrate_timer_preferences(bundled: &std::path::Path, user: &std::path::Path, prefs: &std::path::Path) {
         use baras_core::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
         if user.join(baras_core::boss::TIMER_PREFS_MARKER).exists() {
@@ -195,20 +183,17 @@ impl CombatService {
         }
     }
 
-    /// Initialize the icon cache for ability icons
     pub(super) fn init_icon_cache(app_handle: &AppHandle) -> Option<Arc<baras_overlay::icons::IconCache>> {
         use baras_overlay::icons::IconCache;
 
         debug!("Initializing icon cache");
 
-        // Try bundled resources first, fall back to dev path
         let icons_dir = app_handle
             .path()
             .resolve("icons", tauri::path::BaseDirectory::Resource)
             .ok()
             .filter(|p| p.exists())
             .unwrap_or_else(|| {
-                // Dev fallback: relative to project root
                 PathBuf::from(env!("CARGO_MANIFEST_DIR"))
                     .ancestors()
                     .nth(2)
@@ -244,7 +229,7 @@ impl CombatService {
         }
     }
 
-    /// Clean up old user effects directory structure (pre-delta architecture)
+    /// Pre-delta architecture
     fn cleanup_old_effects_dir() {
         let Some(old_dir) = baras_core::paths::definitions_dir().map(|p| p.join("effects")) else {
             return;
@@ -258,9 +243,7 @@ impl CombatService {
         }
     }
 
-    /// Bundled definitions with the user's overrides (`definitions/effects.toml`) applied
     pub(super) fn load_effect_definitions(app_handle: &AppHandle) -> DefinitionSet {
-        // Clean up old directory structure on first run after update
         Self::cleanup_old_effects_dir();
 
         let bundled = load_bundled_effects(app_handle);
@@ -278,7 +261,6 @@ impl CombatService {
 }
 
 impl CombatService {
-    /// Reload effect definitions from disk and update the active session
     pub(super) async fn reload_effect_definitions(&mut self) {
         self.definitions = Self::load_effect_definitions(&self.app_handle);
 
@@ -288,8 +270,7 @@ impl CombatService {
         }
     }
 
-    /// Reload timer and boss definitions from disk and update the active session.
-    /// Invalidates the timer cache first to ensure definitions actually reload.
+    /// Invalidates the timer cache first so definitions actually reload.
     pub(super) async fn reload_timer_definitions(&mut self) {
         self.area_index = Arc::new(Self::build_area_index(&self.app_handle));
 
@@ -309,12 +290,10 @@ impl CombatService {
             return;
         };
 
-        // Send notes from boss definitions to overlay (first boss with notes)
         self.send_notes_from_bosses(&defs.bosses);
 
         session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
-        // Invalidate timer cache to ensure definitions actually reload
-        // (bypasses fingerprint optimization for user-triggered reloads)
+        // Bypasses the fingerprint optimization for user-triggered reloads
         if let Some(timer_mgr) = session.timer_manager()
             && let Ok(mut mgr) = timer_mgr.lock()
         {
@@ -323,9 +302,7 @@ impl CombatService {
         session.install_area_definitions(current_area, defs, true);
     }
 
-    /// Send notes from boss definitions to the notes overlay (only in live mode)
     pub(super) fn send_notes_from_bosses(&self, bosses: &[LoadedBoss]) {
-        // Only send notes in live tailing mode (not for historical files)
         if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
             return;
         }
@@ -335,7 +312,7 @@ impl CombatService {
     }
 }
 
-/// Notes of the first boss that has any; the notes overlay shows one boss at a time
+/// The notes overlay shows one boss at a time
 pub(super) fn first_boss_notes(bosses: &[LoadedBoss]) -> Option<NotesData> {
     bosses.iter().find_map(|boss| {
         boss.notes.as_ref().filter(|n| !n.is_empty()).map(|notes| NotesData {
@@ -349,9 +326,8 @@ pub(super) fn first_boss_notes(bosses: &[LoadedBoss]) -> Option<NotesData> {
 // Area indexing pass
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// One pass of the area indexer. Blocking: call from a blocking thread.
-/// Results merge into the shared cache rather than replacing it, so a rekey,
-/// archive or restore that lands during the pass is kept.
+/// Blocking: call from a blocking thread. Results merge into the shared cache rather than
+/// replacing it, so a rekey, archive or restore that lands during the pass is kept.
 fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaIndex, app_handle: &AppHandle) {
     use baras_core::context::{FileAreaIndex, LogAreaCache, SCAN_VERSION, default_cache_path, extract_areas_from_file};
     use std::collections::HashSet;
@@ -363,7 +339,6 @@ fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaInde
         warn!("Could not determine area cache path");
         return;
     };
-    // First pass of the run: the shared cache starts from disk
     {
         let mut cache = shared.area_cache.blocking_write();
         if cache.is_empty() {
@@ -378,7 +353,6 @@ fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaInde
         }
     };
 
-    // Get known area IDs from boss definitions
     let mut known_area_ids: HashSet<i64> = area_index.keys().copied().collect();
     if known_area_ids.is_empty() {
         debug!("No area definitions found, skipping area indexing");
@@ -389,7 +363,6 @@ fn index_log_areas(shared: &SharedState, area_index: &baras_core::boss::AreaInde
 
     let secs = |t: SystemTime| t.duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
 
-    // Collect file paths to scan, then release the locks
     let files_to_scan: Vec<(PathBuf, u64, u64)> = {
         let index = shared.directory_index.blocking_read();
         let cache = shared.area_cache.blocking_read();

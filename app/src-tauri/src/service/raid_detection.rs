@@ -1,5 +1,3 @@
-//! Raid-frame OCR candidate lifecycle.
-
 use std::sync::Arc;
 
 use baras_core::raid_detect::{CandidateSet, PlayerCandidate};
@@ -10,7 +8,7 @@ use crate::state::SharedState;
 
 const ROSTER_WINDOW_MINUTES: i64 = 30;
 
-/// Current-area roster for OCR. Names identify and health only supports.
+/// Names identify and health only supports.
 pub(super) async fn raid_detection_candidates(shared: &Arc<SharedState>) -> Vec<PlayerCandidate> {
     if shared.is_session_not_live().await {
         return Vec::new();

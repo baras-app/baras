@@ -1,11 +1,10 @@
 //! Debug builds only: rebuild the parse worker before each use and refuse one built from other
-//! code than the app (`BARAS_DEV_BUILD_ID`, from `parse-worker/build_id.rs`). Release builds never
-//! compile this.
+//! code than the app (`BARAS_DEV_BUILD_ID`, from `parse-worker/build_id.rs`).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// `cargo build` the worker (a no-op when current), then check its build id against the app's
+/// `cargo build` is a no-op when current
 pub(super) fn ensure(worker: &Path) -> Result<(), String> {
     let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());

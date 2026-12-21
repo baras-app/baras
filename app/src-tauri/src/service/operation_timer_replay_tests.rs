@@ -57,7 +57,7 @@ impl SignalHandler for Replay {
     }
 }
 
-/// The clock's value at the log's last signal, or None when the log is not available
+/// None when the log is not available
 fn replay_clock(log: &Path) -> Option<u64> {
     let bytes = std::fs::read(log).ok()?;
     let encounters = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../definitions/encounters");

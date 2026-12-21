@@ -1,5 +1,3 @@
-//! Signal handler bridging parser signals to the service
-
 use super::operation_timer::{Now, emit_tick};
 use super::operation_timer_driver::OperationTimerDriver;
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, raid_detection};
@@ -19,27 +17,19 @@ use tauri::AppHandle;
 use tokio::sync::mpsc;
 use tracing::info;
 
-/// Signal handler that tracks combat state and triggers metrics updates
 pub(super) struct CombatSignalHandler {
     shared: Arc<SharedState>,
     trigger_tx: mpsc::Sender<MetricsTrigger>,
-    /// Channel for frontend session updates (event-driven, not polled)
     session_event_tx: mpsc::UnboundedSender<SessionEvent>,
-    /// Channel for overlay updates (to clear overlays on combat end)
     overlay_tx: mpsc::Sender<OverlayUpdate>,
-    /// Channel for service commands (to reload area definitions on area change)
     cmd_tx: mpsc::Sender<ServiceCommand>,
-    /// Local player entity ID (set on first DisciplineChanged)
+    /// Set on first DisciplineChanged
     local_player_id: Option<i64>,
-    /// Character, role and area of the local player, for profile auto-switching
     profile_context: ProfileContextTracker,
-    /// A profile switch asked for mid-fight, sent when combat ends
+    /// Sent when combat ends
     deferred_profile_context: Option<ProfileContext>,
-    /// The tracker took its start from `SharedState::profile_context`
     profile_context_seeded: bool,
-    /// Whether we've already requested the process monitor for this tailing session
     monitor_requested: bool,
-    /// Sends the operation timer's ticks
     app_handle: AppHandle,
     timer: OperationTimerDriver,
 }
@@ -71,9 +61,8 @@ impl CombatSignalHandler {
         }
     }
 
-    /// The profile context tracker. On first use it starts from the last context sent (previous
-    /// log file, parse-worker restore, or the last run): the handler is built before the restore,
-    /// and its first signals come from live lines after it.
+    /// On first use it starts from the last context sent (previous log file, parse-worker restore, or
+    /// the last run): the handler is built before the restore, and its first signals come from live lines.
     fn tracker(&mut self) -> &mut ProfileContextTracker {
         if !self.profile_context_seeded {
             self.profile_context_seeded = true;
@@ -84,8 +73,8 @@ impl CombatSignalHandler {
         &mut self.profile_context
     }
 
-    /// Ask the service to switch profiles. Mid-fight the switch waits for combat to end, since
-    /// loading a profile respawns the overlays. Outside live tailing nothing is sent or remembered.
+    /// Mid-fight the switch waits for combat to end, since loading a profile respawns the overlays.
+    /// Outside live tailing nothing is sent or remembered.
     fn send_profile_context(&mut self, context: ProfileContext) {
         if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
             self.profile_context.forget_sent();
@@ -104,8 +93,8 @@ impl CombatSignalHandler {
         }
     }
 
-    /// Kind of the area the player is in, from the profile context: it is also seeded from the
-    /// parse-worker restore, so it stays right when the app attached mid-instance
+    /// From the profile context: it is also seeded from the parse-worker restore, so it stays right
+    /// when the app attached mid-instance
     fn current_area_kind(&mut self) -> InstanceKind {
         self.tracker().instance().unwrap_or(InstanceKind::OpenWorld)
     }
@@ -118,7 +107,6 @@ impl CombatSignalHandler {
         self.shared.in_combat.store(true, Ordering::SeqCst);
         let _ = self.trigger_tx.try_send(MetricsTrigger::CombatStarted);
         let _ = self.session_event_tx.send(SessionEvent::CombatStarted);
-        // Always wipe a stale boss HP bar at the start of a new encounter.
         // With `clear_after_combat` disabled the bar persists post-combat, but
         // it must not linger into the next fight (e.g. trash after a boss).
         let _ = self
@@ -138,18 +126,13 @@ impl CombatSignalHandler {
         }
         let _ = self.trigger_tx.try_send(MetricsTrigger::CombatEnded);
         let _ = self.session_event_tx.send(SessionEvent::CombatEnded);
-        // Clear boss health and timer overlays, reconcile the auto-hide
         let _ = self.overlay_tx.try_send(OverlayUpdate::CombatEnded);
     }
 
     fn on_player_initialized(&mut self, entity_id: i64, name: IStr) {
         self.tracker().set_character(resolve(name));
-        // Emitted only for the local player, before the paired
-        // DisciplineChanged. Adopting the ID here corrects the stale seed
-        // restored from SharedState when a new log file belongs to a
-        // different character than the previous session. The signal comes
-        // from the discipline event matching the player identified by
-        // AreaEntered or EnterCombat.
+        // Emitted only for the local player, before the paired DisciplineChanged. Adopting the ID here
+        // corrects the stale seed restored from SharedState when a new log file belongs to another character.
         if self.local_player_id != Some(entity_id) {
             self.local_player_id = Some(entity_id);
             self.shared.last_player_id.store(entity_id, Ordering::SeqCst);
@@ -168,7 +151,6 @@ impl CombatSignalHandler {
     }
 
     fn on_discipline_changed(&mut self, entity_id: i64, class_id: i64, discipline_id: i64) {
-        // Update raid registry with discipline info for role icons
         self.shared
             .raid_registry
             .locked()
@@ -179,7 +161,6 @@ impl CombatSignalHandler {
         if self.local_player_id != Some(entity_id) {
             let _ = self.session_event_tx.send(SessionEvent::PlayerInitialized);
         }
-        // Auto-switch profile on role change (only for local player)
         if self.local_player_id == Some(entity_id)
             && let Some(discipline) = Discipline::from_guid(discipline_id)
         {
@@ -200,7 +181,6 @@ impl CombatSignalHandler {
 
     fn on_area_entered(&mut self, area_id: i64, difficulty_id: i64, timestamp: NaiveDateTime) {
         self.tracker().set_area(area_id, difficulty_id);
-        // Note: area definitions are installed synchronously in process_event via definition_loader
         let current = self.shared.current_area_id.load(Ordering::SeqCst);
         let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
         if raid_detection::should_reset_on_area_entry(current, area_id, is_live) {
@@ -234,18 +214,15 @@ impl CombatSignalHandler {
 
 impl SignalHandler for CombatSignalHandler {
     fn handle_signal(&mut self, signal: &GameSignal, encounter: &baras_core::encounter::CombatEncounter) {
-        // On first event processed, start monitoring the game process.
         // Always monitor so game_running state is accurate for stale detection.
         if !self.monitor_requested {
             self.monitor_requested = true;
             let _ = self.cmd_tx.try_send(ServiceCommand::StartProcessMonitor);
         }
 
-        // Re-sync player identity from SharedState if unset. This handler is
-        // constructed before the subprocess import stores the restored player
-        // id/role, so a fresh-process restart mid-session would otherwise leave
-        // it blind (breaking conversation auto-hide and role-change detection)
-        // until the next DisciplineChanged signal at an area transition.
+        // This handler is built before the subprocess import stores the restored player id/role, so a
+        // restart mid-session would leave it blind (conversation auto-hide, role changes) until the next
+        // DisciplineChanged.
         if self.local_player_id.is_none() {
             let id = self.shared.last_player_id.load(Ordering::SeqCst);
             if id != 0 {
@@ -264,7 +241,6 @@ impl SignalHandler for CombatSignalHandler {
                 discipline_id,
                 ..
             } => self.on_discipline_changed(*entity_id, *class_id, *discipline_id),
-            // Conversation effect on the local player
             GameSignal::EffectApplied {
                 effect_id, target_id, ..
             } if *effect_id == CONVERSATION && self.local_player_id == Some(*target_id) => {
@@ -286,7 +262,6 @@ impl SignalHandler for CombatSignalHandler {
                 boss_name,
                 ..
             } => {
-                // Send notes for this specific boss to the overlay
                 if let Some(def) = encounter.boss_definitions().get(*definition_idx)
                     && let Some(notes) = &def.notes
                     && !notes.is_empty()

@@ -1,5 +1,3 @@
-//! Text and images onto the system clipboard.
-
 use std::sync::Mutex;
 
 use crate::state::MutexExt;
@@ -22,7 +20,6 @@ pub(super) fn with_clipboard<T>(
     result.map_err(|e| e.to_string())
 }
 
-/// Puts text on the clipboard (exported definitions)
 #[tauri::command]
 pub async fn copy_text(text: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || with_clipboard(|c| c.set_text(text)))
@@ -30,7 +27,6 @@ pub async fn copy_text(text: String) -> Result<(), String> {
         .map_err(|e| e.to_string())?
 }
 
-/// The clipboard's text, for pasting definitions
 #[tauri::command]
 pub async fn read_clipboard_text() -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(|| with_clipboard(|c| c.get_text()))

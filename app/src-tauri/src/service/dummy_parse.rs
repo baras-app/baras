@@ -1,12 +1,9 @@
-//! Training dummy parse summary for the Data Explorer.
-
 use baras_types::DummyParse;
 
 use super::ServiceHandle;
 
 impl ServiceHandle {
-    /// One player's numbers on a finished dummy parse, its GCD delays and,
-    /// for a kill, its Parsely percentiles.
+    /// Percentiles for a kill only.
     pub async fn dummy_parse(&self, encounter_idx: u32, source_name: String) -> Result<DummyParse, String> {
         // Copy what the lookup needs so the session lock isn't held over a query or fetch
         let (mut parse, discipline, rating_path) = self
@@ -48,7 +45,7 @@ impl ServiceHandle {
         Ok(parse)
     }
 
-    /// The parse as a shareable card. `percentiles: false` leaves every rating off.
+    /// `percentiles: false` leaves every rating off.
     pub async fn dummy_card(
         &self,
         encounter_idx: u32,

@@ -1,5 +1,3 @@
-//! Unified combat data for metric overlays
-
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -12,10 +10,9 @@ use baras_core::game_data::{BossInfo, Difficulty, Discipline};
 use baras_core::{CombatEncounter, EncounterSummary, EntityType, IncomingDamageRow, PlayerMetrics, SessionCache};
 use baras_overlay::{ChallengeData, ChallengeEntry, Color, PersonalStats, PlayerContribution, PvpScorecardData};
 
-/// An enemy absent from the log this long is dimmed with a counter.
+/// Dimmed with a counter after this long absent from the log.
 const ENEMY_STALE_SECS: i64 = 20;
 
-/// Calculate unified combat data for all overlays
 pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<CombatData> {
     let session_guard = shared.session.read().await;
     let session = session_guard.as_ref()?;
@@ -41,7 +38,6 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
 // Live encounter
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Full data from the encounter in progress (or its grace window), with challenges and phase
 fn live_data(
     session: &ParsingSession,
     cache: &SessionCache,
@@ -58,7 +54,6 @@ fn live_data(
         .unwrap_or(0) as usize;
     let encounter_time_secs = encounter.lifecycle.duration_seconds(now).unwrap_or(0) as u64;
 
-    // Classify with the encounter's own area/difficulty (falls back to the cache)
     let area_id = encounter.ident.area_id.unwrap_or(cache.current_area.area_id);
     let difficulty_id = encounter
         .ident
@@ -67,11 +62,9 @@ fn live_data(
     let (encounter_type, boss_info) = classify_encounter(encounter, area_id, difficulty_id);
     let encounter_name = live_encounter_name(cache, encounter, encounter_type, boss_info, area_id);
 
-    // Short "Master 8" label from the difficulty id; the localized area
-    // name is the fallback for ids we don't know (blank in open world)
+    // The localized area name is the fallback for unknown ids (blank in open world)
     let difficulty = short_difficulty(difficulty_id, &cache.current_area.difficulty_name);
 
-    // Calculate metrics for all players (use session-level discipline registry)
     let entity_metrics =
         baras_core::encounter::metrics::calculate_entity_metrics(encounter, &cache.player_disciplines, now)?;
     let is_pvp = encounter.is_pvp();
@@ -80,8 +73,6 @@ fn live_data(
         .filter(|m| m.entity_type != EntityType::Npc)
         .map(|m| {
             let mut pm = m.to_player_metrics();
-            // Faction relative to the local player (drives the friendly/enemy
-            // split in metric overlays)
             if is_pvp {
                 pm.pvp_faction = encounter.pvp.factions.faction_of(pm.entity_id, player_entity_id);
             }
@@ -89,9 +80,8 @@ fn live_data(
         })
         .collect();
 
-    // Only while still inside the PvP area — after zoning out the match is
-    // over, and a re-shown overlay must not resurrect the ended match's
-    // frames from the lingering encounter.
+    // Only while still inside the PvP area: after zoning out, a re-shown overlay must not resurrect
+    // the ended match's frames from the lingering encounter.
     let in_pvp_area = baras_core::game_data::is_pvp_area(cache.current_area.area_id);
     let enemy_frames = if is_pvp && in_pvp_area {
         enemy_frames(session, cache, encounter)
@@ -99,8 +89,7 @@ fn live_data(
         Vec::new()
     };
 
-    // Per-source incoming damage for the local player (game-clock anchored
-    // so the sliding window stays in sync with the display timer)
+    // Game-clock anchored so the sliding window stays in sync with the display timer
     let incoming_damage: Vec<IncomingDamageRow> = now
         .or(session.last_event_time)
         .map(|now| {
@@ -127,8 +116,6 @@ fn live_data(
         .is_active()
         .then(|| live_challenges(session, encounter, &metrics, player_entity_id));
 
-    // Get phase info from encounter's boss state
-    // Look up the phase display name from the boss definition
     let current_phase = encounter.mechanics.current_phase.as_ref().and_then(|phase_id| {
         encounter
             .active_boss_definition()
@@ -177,8 +164,7 @@ fn live_data(
     })
 }
 
-/// Encounter name with pull count.
-/// Priority: definition name > hardcoded boss name > phase type
+/// Definition name > hardcoded boss name > phase type
 fn live_encounter_name(
     cache: &SessionCache,
     encounter: &CombatEncounter,
@@ -186,13 +172,11 @@ fn live_encounter_name(
     boss_info: Option<&BossInfo>,
     area_id: i64,
 ) -> Option<String> {
-    // PostCombat state alone doesn't mean the encounter is finalized.
-    // During the grace period the encounter is PostCombat but still current, and
-    // it is only added to history once push_new_encounter() replaces it.
+    // During the grace period the encounter is PostCombat but still current; it is only added to
+    // history once push_new_encounter() replaces it.
     let is_finalized = encounter.id != cache.current_encounter().id;
 
     if is_finalized {
-        // Encounter finalized and in history - use the display_name from history
         cache
             .encounter_history
             .summaries()
@@ -202,11 +186,9 @@ fn live_encounter_name(
         let pull_count = cache.encounter_history.peek_pull_count(&def.name);
         Some(format!("{} - {}", def.name, pull_count))
     } else if let Some(boss) = boss_info {
-        // Hardcoded boss detected (no definition)
         let pull_count = cache.encounter_history.peek_pull_count(boss.boss);
         Some(format!("{} - {}", boss.boss, pull_count))
     } else {
-        // Trash encounter - use phase type with trash count
         let trash_count = cache.encounter_history.peek_trash_count();
         match encounter_type {
             PhaseType::Raid => Some(format!("Raid Trash {trash_count}")),
@@ -229,8 +211,7 @@ fn live_encounter_name(
     }
 }
 
-/// Enemy player frames for the PvP enemy HP overlay: stable first-seen
-/// slot order; discipline from the session registry (source of truth).
+/// Stable first-seen slot order; discipline from the session registry (source of truth).
 fn enemy_frames(
     session: &ParsingSession,
     cache: &SessionCache,
@@ -296,7 +277,6 @@ fn enemy_frames(
         .collect()
 }
 
-/// Challenge data from the encounter's tracker (persists with encounter, not boss state)
 fn live_challenges(
     session: &ParsingSession,
     encounter: &CombatEncounter,
@@ -307,9 +287,8 @@ fn live_challenges(
         .active_boss_idx()
         .and_then(|idx| encounter.boss_definitions().get(idx).map(|def| def.name.clone()));
     let overall_duration = encounter.lifecycle.combat_time_secs.max(1.0);
-    // Use exit time when in PostCombat (grace window) so duration doesn't keep ticking.
-    // Fall back to last event time (game time) instead of system clock to avoid
-    // clock skew between SWTOR's timestamps and the system clock.
+    // Exit time in PostCombat so duration stops ticking; else the last event (game time), never
+    // the system clock, which can skew from SWTOR's timestamps.
     let current_time = encounter
         .lifecycle
         .exit_combat_time
@@ -345,7 +324,7 @@ fn live_challenges(
         .snapshot_live(current_time)
         .into_iter()
         .flat_map(|val| {
-            // Use the challenge's own duration (phase-scoped or total)
+            // Phase-scoped or total
             let challenge_duration = val.duration_secs.max(1.0);
             let total = ChallengeEntry {
                 name: val.name.clone(),
@@ -385,7 +364,6 @@ fn live_challenges(
 // Summary fallback
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Data from the last finished encounter, for initial hydration when no live encounter exists
 fn summary_data(cache: &SessionCache, summary: &EncounterSummary, class_discipline: Option<String>) -> CombatData {
     let player_entity_id = cache.player.id;
     let metrics = summary.player_metrics.clone();
@@ -423,7 +401,6 @@ fn summary_data(cache: &SessionCache, summary: &EncounterSummary, class_discipli
     }
 }
 
-/// Challenge data from the summary's stored challenges
 fn summary_challenges(summary: &EncounterSummary, player_entity_id: i64) -> ChallengeData {
     let players = Contributions::new(&summary.player_metrics, player_entity_id);
     let contributions = |lines: &[ChallengePlayerSummary]| -> Vec<PlayerContribution> {
@@ -470,7 +447,6 @@ fn summary_challenges(summary: &EncounterSummary, player_entity_id: i64) -> Chal
 // Challenge entries (live and summary)
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Challenge bar lines with the same icons and bold local player as the metric overlays
 struct Contributions {
     icons: HashMap<i64, PlayerIcons>,
     local_id: i64,
@@ -508,7 +484,6 @@ impl Contributions {
     }
 }
 
-/// The latest window of a per-occurrence challenge
 struct LatestWindow {
     number: usize,
     value: i64,
@@ -517,8 +492,7 @@ struct LatestWindow {
     duration_secs: f32,
 }
 
-/// The challenge's entry, renamed "(Total)" for a per-occurrence challenge,
-/// followed by its latest window
+/// Renamed "(Total)" for a per-occurrence challenge, followed by its latest window
 fn with_latest(
     mut total: ChallengeEntry,
     per_occurrence: bool,
@@ -546,8 +520,7 @@ fn rgba(c: [u8; 4]) -> Color {
     Color::from_rgba8(c[0], c[1], c[2], c[3])
 }
 
-/// Scoreboard totals for the local player. Existing healing totals include
-/// shields, which the scoreboard shows separately as protection.
+/// Healing totals include shields, which the scoreboard shows separately as protection.
 fn pvp_scorecard(
     metrics: &[PlayerMetrics],
     player_id: i64,
@@ -574,49 +547,33 @@ fn pvp_scorecard(
     })
 }
 
-/// Difficulty label for overlays: "Master 8" when the id is known, else the
-/// raw game string, `None` when that's empty (open world).
+/// `None` when the raw game string is empty (open world).
 fn short_difficulty(difficulty_id: i64, fallback: &str) -> Option<String> {
     Difficulty::from_difficulty_id(difficulty_id)
         .map(|d| d.short_label().to_string())
         .or_else(|| (!fallback.is_empty()).then(|| fallback.to_string()))
 }
 
-/// Unified combat data for metric overlays
 #[derive(Debug, Clone)]
 pub struct CombatData {
-    /// Metrics for all players
     pub metrics: Vec<PlayerMetrics>,
-    /// Entity ID of the primary player (for personal overlay)
     pub player_entity_id: i64,
-    /// Duration of current encounter in seconds
     pub encounter_time_secs: u64,
-    /// Number of encounters in the session
     pub encounter_count: usize,
-    /// Player's discipline (e.g., "Corruption"), or class if discipline is unknown
+    /// Class if discipline is unknown
     pub class_discipline: Option<String>,
-    /// Current encounter display name (e.g., "Raid Trash 3" or "Dread Master Bestia Pull 1")
     pub encounter_name: Option<String>,
-    /// Current area difficulty (e.g., "NiM 8") or phase type for non-instanced content
     pub difficulty: Option<String>,
-    /// Challenge metrics for boss encounters (polled with other metrics)
     pub challenges: Option<ChallengeData>,
-    /// Current boss phase (if in a defined encounter)
     pub current_phase: Option<String>,
-    /// Time spent in the current phase (seconds)
     pub phase_time_secs: f32,
-    /// Damage taken by the local player per source (Incoming Damage overlay)
     pub incoming_damage: Vec<IncomingDamageRow>,
-    /// Warzone match in progress — metric overlays suppress the totals column
     pub is_warzone: bool,
-    /// Enemy player frames (PvP enemy HP overlay); empty outside PvP
     pub enemy_frames: Vec<baras_overlay::EnemyFrame>,
-    /// Local player's scorecard when the last fight was PvP
     pub pvp_scorecard: Option<PvpScorecardData>,
 }
 
 impl CombatData {
-    /// Convert to PersonalStats by finding the player's entry in metrics
     pub fn to_personal_stats(&self) -> Option<PersonalStats> {
         let player = self.metrics.iter().find(|m| m.entity_id == self.player_entity_id)?;
         Some(PersonalStats {

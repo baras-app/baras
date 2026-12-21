@@ -1,9 +1,5 @@
-//! Loopback-only web mirror for the native overlay windows.
-//!
-//! Native overlays already render their final pixels.  This module caches those
-//! small transparent frames and serves a tiny page that positions them at the
-//! same monitor-relative coordinates.  No combat or overlay UI logic is
-//! duplicated in the browser.
+//! Loopback-only web mirror for the native overlay windows: caches the frames the native overlays
+//! already render and serves a page that places them at the same monitor-relative coordinates.
 
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
@@ -139,13 +135,11 @@ struct CachedFrame {
     covers: Vec<NameCover>,
 }
 
-/// Which player names a requested frame shows (`?names=`)
 #[derive(Clone, Copy)]
 enum Names {
     Shown,
-    /// `hide-others`: everyone but the local player becomes their role
+    /// Everyone but the local player becomes their role
     HideOthers,
-    /// `hide`
     Hidden,
 }
 
@@ -177,7 +171,6 @@ struct SceneFrame {
     revision: u64,
 }
 
-/// Cache the pixels produced by a native overlay render.
 pub fn capture_overlay<O: Overlay>(kind: OverlayType, overlay: &mut O) {
     if !CAPTURE_ENABLED.load(Ordering::Relaxed) {
         return;
@@ -213,7 +206,6 @@ pub fn capture_overlay<O: Overlay>(kind: OverlayType, overlay: &mut O) {
     lock_frames().insert(kind.config_key().to_string(), frame);
 }
 
-/// Remove an overlay as soon as its native window closes.
 pub fn remove_frame(kind: OverlayType) {
     lock_frames().remove(kind.config_key());
 }

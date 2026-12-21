@@ -1,7 +1,3 @@
-//! Effect editor Tauri commands
-//!
-//! CRUD operations for effect definitions displayed in the effect editor UI.
-//!
 //! Bundled definitions are read-only; user edits live in `definitions/effects.toml`
 //! as sparse overrides of bundled effects or full custom definitions (`UserEffects`).
 
@@ -24,21 +20,15 @@ use crate::service::{ServiceHandle, load_bundled_effects};
 // Types for Frontend
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Effect item for the frontend list view
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EffectListItem {
-    // Identity
     pub id: String,
     pub name: String,
     pub display_text: Option<String>,
     #[serde(default)]
     pub note: Option<String>,
-    /// Whether this effect has a user override (vs bundled-only)
     pub is_user_override: bool,
-    /// Whether this effect exists in the bundled defaults
     pub is_bundled: bool,
-
-    // Effect data
     pub enabled: bool,
     pub trigger: Trigger,
     pub ignore_effect_removed: bool,
@@ -53,8 +43,6 @@ pub struct EffectListItem {
     pub default_charges: Option<u8>,
     pub color: Option<[u8; 4]>,
     pub show_at_secs: f32,
-
-    // Display routing
     #[serde(default, alias = "display_target")]
     pub display_targets: Vec<DisplayTarget>,
     pub icon_ability_id: Option<u64>,
@@ -72,46 +60,32 @@ pub struct EffectListItem {
     pub show_countdown: bool,
     #[serde(default)]
     pub show_single_stack: bool,
-
-    // Duration modifiers
     pub is_affected_by_alacrity: bool,
     pub cooldown_ready_secs: f32,
-
-    // Discipline scoping
-    /// Disciplines this effect is scoped to (empty = all)
+    /// Empty = all
     #[serde(default)]
     pub disciplines: Vec<String>,
-    /// Source entity discipline/role filter (empty = no constraint)
+    /// Empty = no constraint
     #[serde(default)]
     pub source_disciplines: Vec<String>,
-    /// Target entity discipline/role filter (empty = no constraint)
+    /// Empty = no constraint
     #[serde(default)]
     pub target_disciplines: Vec<String>,
-
-    // Behavior
     #[serde(default)]
     pub ignore_refreshes: bool,
     #[serde(default)]
     pub refresh_scope: RefreshScope,
     pub persist_past_death: bool,
     pub track_outside_combat: bool,
-
-    // Timer integration
     pub on_apply_trigger_timer: Option<String>,
     pub on_expire_trigger_timer: Option<String>,
-
-    // Alerts
     #[serde(default)]
     pub is_alert: bool,
     pub alert_text: Option<String>,
     pub alert_on: AlertTrigger,
     #[serde(default)]
     pub alert_countdown_secs: Option<f32>,
-
-    // Audio
     pub audio: AudioConfig,
-
-    // Modifiers
     #[serde(default)]
     pub modifiers: Vec<baras_types::EffectModifier>,
 }
@@ -227,7 +201,6 @@ impl EffectListItem {
         }
     }
 
-    /// Check if this effect has a valid trigger configuration
     fn has_valid_trigger(&self) -> bool {
         match &self.trigger {
             Trigger::EffectApplied { effects, .. } | Trigger::EffectRemoved { effects, .. } => {
@@ -248,7 +221,6 @@ impl EffectListItem {
 const NO_TRIGGER_ERR: &str = "Effect must have at least one effect ID, ability, or refresh ability to match against. \
     Without these, the effect will never trigger.";
 
-/// Bundled definitions and the user's entries (v1 files are migrated here).
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
 fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
     let bundled = load_bundled_effects(app_handle);
@@ -276,14 +248,13 @@ fn list_item(def: &EffectDefinition, bundled: &DefinitionSet) -> EffectListItem 
 // Tauri Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Get all effect definitions as a flat list
 #[tauri::command]
 pub async fn get_effect_definitions(app_handle: AppHandle) -> Result<Vec<EffectListItem>, String> {
     let (bundled, user) = load_effects(&app_handle)?;
     Ok(user.apply(&bundled).iter().map(|e| list_item(e, &bundled)).collect())
 }
 
-/// Update an existing effect (bundled effects store only the changed fields)
+/// Bundled effects store only the changed fields
 #[tauri::command]
 pub async fn update_effect_definition(
     app_handle: AppHandle,
@@ -302,7 +273,7 @@ pub async fn update_effect_definition(
     Ok(())
 }
 
-/// Set the enabled and / or audio toggle on many effects: one save, one reload
+/// One save, one reload
 #[tauri::command]
 pub async fn set_effect_toggles(
     app_handle: AppHandle,
@@ -331,7 +302,6 @@ pub async fn set_effect_toggles(
     Ok(())
 }
 
-/// Create a new effect (saved to user file)
 #[tauri::command]
 pub async fn create_effect_definition(
     app_handle: AppHandle,
@@ -359,9 +329,7 @@ pub async fn create_effect_definition(
     Ok(effect)
 }
 
-/// Delete an effect
-/// - If it's a user-only effect (not in bundled), removes it completely
-/// - If it's a user override of bundled, removes the override (reverts to bundled)
+/// A user override of bundled reverts to bundled
 #[tauri::command]
 pub async fn delete_effect_definition(
     app_handle: AppHandle,
@@ -403,8 +371,7 @@ pub struct EffectImportPreview {
 // Export/Import Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Export user effects as full (merged) definitions.
-/// If `effect_id` is provided, exports only that single effect; otherwise exports all.
+/// `effect_id` exports only that effect; otherwise all.
 #[tauri::command]
 pub async fn export_effects_toml(app_handle: AppHandle, effect_ids: Option<Vec<String>>) -> Result<String, String> {
     let (bundled, user) = load_effects(&app_handle)?;
@@ -450,7 +417,6 @@ fn parse_import(toml_content: &str) -> Result<DefinitionConfig, String> {
     toml::from_str(toml_content).map_err(|e| format!("Failed to parse TOML: {}", e))
 }
 
-/// Preview effects import — parse TOML and diff against existing
 #[tauri::command]
 pub async fn preview_import_effects(
     app_handle: AppHandle,
@@ -491,7 +457,6 @@ pub async fn preview_import_effects(
     })
 }
 
-/// Import effects from TOML, merging into user file
 #[tauri::command]
 pub async fn import_effects_toml(
     app_handle: AppHandle,
@@ -521,13 +486,11 @@ use std::io::Read;
 use std::sync::Mutex;
 use zip::ZipArchive;
 
-/// Lazy-loaded icon name lookup cache
 static ICON_NAME_CACHE: std::sync::OnceLock<Mutex<HashMap<u64, String>>> = std::sync::OnceLock::new();
 
-/// Pre-extracted icon PNG data: lowercase filename → PNG bytes
+/// Lowercase filename → PNG bytes
 static ICON_PNG_CACHE: std::sync::OnceLock<HashMap<String, Vec<u8>>> = std::sync::OnceLock::new();
 
-/// Get or load the icon name mapping from CSV
 fn get_icon_name_mapping(app_handle: &AppHandle) -> Option<&Mutex<HashMap<u64, String>>> {
     Some(ICON_NAME_CACHE.get_or_init(|| {
         let icons_dir = app_handle
@@ -569,10 +532,8 @@ fn get_icon_name_mapping(app_handle: &AppHandle) -> Option<&Mutex<HashMap<u64, S
     }))
 }
 
-/// Get icon PNG data as base64 for a given ability ID
 #[tauri::command]
 pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<String, String> {
-    // Look up icon name
     let icon_name = {
         let cache = get_icon_name_mapping(&app_handle).ok_or("Failed to load icon mapping")?;
         let map = cache.lock().map_err(|_| "Lock poisoned")?;
@@ -581,7 +542,6 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
 
     let icon_name = icon_name.ok_or_else(|| format!("No icon mapping for ability {}", ability_id))?;
 
-    // Get icons directory
     let icons_dir = app_handle
         .path()
         .resolve("icons", tauri::path::BaseDirectory::Resource)
@@ -596,7 +556,6 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
                 .join("assets/icons")
         });
 
-    // Extract all PNGs from the zip archive on first call
     let zip_path = icons_dir.join("icons.zip");
     let cache = ICON_PNG_CACHE.get_or_init(|| {
         let mut map = HashMap::new();

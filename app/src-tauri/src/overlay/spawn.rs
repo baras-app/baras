@@ -1,19 +1,6 @@
-//! Overlay spawning and lifecycle management
-//!
-//! Generic spawn function and factory functions for creating overlays.
-//!
-//! # Important: Threading Model
-//!
-//! On Windows, HWND handles must be used from the thread that created them.
-//! The Win32 message queue is tied to the creating thread, so SetWindowLongPtrW,
-//! PeekMessageW, and other window operations fail when called from a different thread.
-//!
-//! On macOS, AppKit requires all window operations on the main thread. We use
-//! GCD (dispatch crate) to run overlay operations on the main queue while keeping
-//! our thread structure for command processing.
-//!
-//! To handle this, overlays are created INSIDE the spawned thread via a factory
-//! function, not passed as pre-created objects.
+//! Windows: HWND handles and their message queue are tied to the creating thread. macOS: AppKit
+//! needs window operations on the main thread (run via GCD). So overlays are created INSIDE the
+//! spawned thread via a factory function, not passed as pre-created objects.
 
 use std::ops::ControlFlow;
 use std::thread;
@@ -22,11 +9,7 @@ use tokio::sync::mpsc;
 #[cfg(target_os = "macos")]
 use std::ptr;
 
-/// Wrapper for raw pointer that implements Send + Sync.
-/// SAFETY: Only used for macOS overlay dispatch where all actual access
-/// happens on the main thread via exec_sync. The pointer is never
-/// dereferenced from multiple threads - all access is serialized through
-/// the main queue.
+/// SAFETY: macOS overlay dispatch only; all access is serialized on the main thread via exec_sync.
 #[cfg(target_os = "macos")]
 struct SendPtr<T>(*mut T);
 
@@ -70,15 +53,13 @@ use super::OverlayManager;
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
 use baras_types::OverlayType;
 
-/// Locked redraw rate of the countdown overlays (`OverlayType::is_animated`),
-/// read by every overlay thread each loop; set from `AppConfig::overlay_fps`
+/// Read by every overlay thread each loop; set from `AppConfig::overlay_fps`
 static OVERLAY_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(30);
 
 pub fn set_overlay_fps(fps: u8) {
     OVERLAY_FPS.store(u32::from(fps.clamp(5, 30)), std::sync::atomic::Ordering::Relaxed);
 }
 
-/// Sleep between polls while locked
 fn locked_sleep_ms(kind: OverlayType) -> u64 {
     if kind.is_animated() {
         1000 / u64::from(OVERLAY_FPS.load(std::sync::atomic::Ordering::Relaxed))
@@ -91,15 +72,14 @@ fn locked_sleep_ms(kind: OverlayType) -> u64 {
 // Generic Spawn Function
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// An overlay whose thread is started and whose window is being created. Commands
-/// sent meanwhile are queued for it.
+/// Commands sent meanwhile are queued for it.
 pub struct PendingOverlay {
     pub handle: OverlayHandle,
     created: std::sync::mpsc::Receiver<Result<(), String>>,
 }
 
 impl PendingOverlay {
-    /// Wait for the window. On failure the thread has already ended.
+    /// On failure the thread has already ended.
     pub fn wait(self) -> Result<OverlayHandle, String> {
         match self.created.recv() {
             Ok(Ok(())) => Ok(self.handle),
@@ -109,8 +89,7 @@ impl PendingOverlay {
     }
 }
 
-/// Apply one command on the overlay's thread. Breaks on shutdown, otherwise
-/// continues with whether a render is needed.
+/// Breaks on shutdown, otherwise continues with whether a render is needed.
 fn apply_command<O: Overlay>(overlay: &mut O, kind: OverlayType, cmd: OverlayCommand) -> ControlFlow<(), bool> {
     let render = match cmd {
         OverlayCommand::SetMoveMode(enabled) => {
@@ -186,21 +165,8 @@ fn apply_command<O: Overlay>(overlay: &mut O, kind: OverlayType, cmd: OverlayCom
     ControlFlow::Continue(render)
 }
 
-/// Spawn an overlay using a factory function that creates it inside the thread.
-///
-/// This is critical for Windows where HWND must be created and used on the same thread.
-/// The factory function is called inside the spawned thread, ensuring the window
-/// handle's message queue is tied to the correct thread.
-///
 /// Returns as soon as the thread is started: `PendingOverlay::wait` reports whether the
 /// window was created.
-///
-/// This unified event loop handles:
-/// - Command processing (move mode, data updates, config updates, position queries)
-/// - Window event polling
-/// - Render scheduling based on interaction state
-/// - Resize corner state tracking
-/// - Registry action forwarding (for raid overlay)
 #[cfg(not(target_os = "macos"))]
 pub fn spawn_overlay_with_factory<O, F>(
     create_overlay: F,
@@ -213,11 +179,9 @@ where
 {
     let (tx, mut rx) = mpsc::channel::<OverlayCommand>(32);
 
-    // Use a oneshot channel to get creation result back from spawned thread
     let (confirm_tx, confirm_rx) = std::sync::mpsc::channel::<Result<(), String>>();
 
     let handle = thread::spawn(move || {
-        // Create the overlay INSIDE this thread - critical for Windows HWND threading
         let mut overlay = match create_overlay() {
             Ok(o) => {
                 let _ = confirm_tx.send(Ok(()));
@@ -236,7 +200,6 @@ where
         let mut was_resizing = false;
 
         loop {
-            // Process all pending commands
             while let Some(cmd) = first_cmd.take().or_else(|| rx.try_recv().ok()) {
                 match apply_command(&mut overlay, kind, cmd) {
                     ControlFlow::Continue(render) => needs_render |= render,
@@ -244,12 +207,10 @@ where
                 }
             }
 
-            // Poll window events (returns false if window should close)
             if !overlay.poll_events() {
                 break;
             }
 
-            // Forward any pending registry actions to the service
             if let Some(ref tx) = registry_action_tx {
                 for action in overlay.take_pending_registry_actions() {
                     let _ = tx.send(action);
@@ -260,20 +221,17 @@ where
                 super::steps::send(kind, step);
             }
 
-            // Check if overlay's internal state requires a render (e.g., click handling)
             if overlay.needs_render() | overlay.frame_mut().take_stepper_dirty() {
                 needs_render = true;
             }
 
-            // Check for pending resize
             if overlay.frame().window().pending_size().is_some() {
                 needs_render = true;
             }
 
-            // Clear position dirty flag (position is saved on lock, not continuously)
+            // Position is saved on lock, not continuously
             let _ = overlay.take_position_dirty();
 
-            // Check if resize corner state changed (need to show/hide grip)
             let in_resize_corner = overlay.in_resize_corner();
             let is_resizing = overlay.is_resizing();
             if in_resize_corner != was_in_resize_corner || is_resizing != was_resizing {
@@ -292,7 +250,6 @@ where
 
             // Locked: the user's rate for countdown overlays, 10/sec for the rest
             // (visual-change detection skips redundant renders either way).
-            // Interactive: 60 FPS for responsive dragging
             let sleep_ms = if is_interactive { 16 } else { locked_sleep_ms(kind) };
             thread::sleep(std::time::Duration::from_millis(sleep_ms));
         }
@@ -311,15 +268,6 @@ where
     }
 }
 
-/// macOS-specific overlay spawning using GCD for main thread dispatch.
-///
-/// AppKit requires all window operations on the main thread. This version:
-/// 1. Creates the overlay on the main thread via dispatch
-/// 2. Keeps a background thread for timing and the JoinHandle abstraction
-/// 3. Dispatches all overlay operations (poll_events, render, etc.) to main queue
-///
-/// Uses raw pointers to manage the overlay across thread boundaries safely,
-/// since all actual access happens on the main thread via exec_sync.
 #[cfg(target_os = "macos")]
 pub fn spawn_overlay_with_factory<O, F>(
     create_overlay: F,
@@ -332,12 +280,10 @@ where
 {
     let (tx, mut rx) = mpsc::channel::<OverlayCommand>(32);
 
-    // Use a oneshot channel to get creation result back from spawned thread
     let (confirm_tx, confirm_rx) = std::sync::mpsc::channel::<Result<(), String>>();
 
     let handle = thread::spawn(move || {
-        // Create the overlay on the main thread via GCD
-        // Returns a raw pointer wrapped in SendPtr since we can't move the overlay between threads
+        // SendPtr since the overlay can't move between threads
         let overlay_ptr: SendPtr<O> = dispatch::Queue::main().exec_sync(move || match create_overlay() {
             Ok(o) => {
                 let _ = confirm_tx.send(Ok(()));
@@ -353,14 +299,12 @@ where
             return;
         }
 
-        // Hold the first frame until the manager's initial window style arrives
         let mut first_cmd = rx.blocking_recv();
         let mut needs_render = true;
         let mut was_in_resize_corner = false;
         let mut was_resizing = false;
 
         loop {
-            // Process all pending commands - dispatch each to main thread
             while let Some(cmd) = first_cmd.take().or_else(|| rx.try_recv().ok()) {
                 let flow = dispatch::Queue::main().exec_sync(move || {
                     // SAFETY: overlay_ptr is valid and we're on main thread
@@ -370,7 +314,6 @@ where
                 match flow {
                     ControlFlow::Continue(render) => needs_render |= render,
                     ControlFlow::Break(()) => {
-                        // Clean up overlay on main thread before returning
                         dispatch::Queue::main().exec_sync(move || {
                             let _ = unsafe { Box::from_raw(overlay_ptr.get()) };
                         });
@@ -379,7 +322,6 @@ where
                 }
             }
 
-            // Poll window events on main thread (returns false if window should close)
             let should_continue = dispatch::Queue::main().exec_sync(move || {
                 let overlay = unsafe { &mut *overlay_ptr.get() };
                 overlay.poll_events()
@@ -389,7 +331,6 @@ where
                 break;
             }
 
-            // Forward any pending registry actions to the service
             if let Some(ref tx) = registry_action_tx {
                 let actions = dispatch::Queue::main().exec_sync(move || {
                     let overlay = unsafe { &mut *overlay_ptr.get() };
@@ -408,7 +349,6 @@ where
                 super::steps::send(kind, step);
             }
 
-            // Check if overlay's internal state requires a render
             let overlay_needs_render = dispatch::Queue::main().exec_sync(move || {
                 let overlay = unsafe { &mut *overlay_ptr.get() };
                 overlay.needs_render() | overlay.frame_mut().take_stepper_dirty()
@@ -417,7 +357,6 @@ where
                 needs_render = true;
             }
 
-            // Check for pending resize
             let has_pending_size = dispatch::Queue::main().exec_sync(move || {
                 let overlay = unsafe { &*overlay_ptr.get() };
                 overlay.frame().window().pending_size().is_some()
@@ -426,13 +365,11 @@ where
                 needs_render = true;
             }
 
-            // Clear position dirty flag
             dispatch::Queue::main().exec_sync(move || {
                 let overlay = unsafe { &mut *overlay_ptr.get() };
                 let _ = overlay.take_position_dirty();
             });
 
-            // Check if resize corner state changed
             let (in_resize_corner, is_resizing) = dispatch::Queue::main().exec_sync(move || {
                 let overlay = unsafe { &*overlay_ptr.get() };
                 (overlay.in_resize_corner(), overlay.is_resizing())
@@ -457,13 +394,10 @@ where
                 needs_render = false;
             }
 
-            // Sleep on background thread (doesn't block main thread)
-            // Locked: see `locked_sleep_ms`; interactive: 60 FPS
             let sleep_ms = if is_interactive { 16 } else { locked_sleep_ms(kind) };
             thread::sleep(std::time::Duration::from_millis(sleep_ms));
         }
 
-        // Clean up overlay on main thread
         dispatch::Queue::main().exec_sync(move || {
             let _ = unsafe { Box::from_raw(overlay_ptr.get()) };
         });
@@ -485,8 +419,7 @@ where
 // Overlay Construction
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Window placement for an overlay. The position is relative to its monitor:
-/// layer-shell margins on Wayland, converted to absolute on Windows.
+/// Relative to its monitor: layer-shell margins on Wayland, converted to absolute on Windows.
 fn window_config(kind: OverlayType, position: &OverlayPositionConfig) -> OverlayConfig {
     OverlayConfig {
         x: position.x,
@@ -500,7 +433,6 @@ fn window_config(kind: OverlayType, position: &OverlayPositionConfig) -> Overlay
     }
 }
 
-/// Start an overlay thread around the given constructor
 fn start<O: Overlay>(
     kind: OverlayType,
     registry_action_tx: Option<std::sync::mpsc::Sender<RaidRegistryAction>>,
@@ -510,11 +442,7 @@ fn start<O: Overlay>(
     spawn_overlay_with_factory(factory, kind, registry_action_tx)
 }
 
-/// Start the thread of the given overlay with its saved position and settings,
-/// without waiting for its window.
-///
-/// The overlay is built inside that thread (see the threading notes above), so each
-/// arm moves the settings its constructor takes into a closure.
+/// Built inside that thread, so each arm moves the settings its constructor takes into a closure.
 pub fn spawn_overlay(kind: OverlayType, settings: &OverlaySettings) -> PendingOverlay {
     use baras_overlay::OverlayConfigUpdate as C;
 
@@ -540,7 +468,6 @@ pub fn spawn_overlay(kind: OverlayType, settings: &OverlaySettings) -> PendingOv
         }
         C::Personal(config, _) => start(kind, None, move || PersonalOverlay::new(window, config)),
         C::Raid(config, _, _) => {
-            // Swap and clear actions go from the overlay to the service
             let (registry_tx, registry_rx) = std::sync::mpsc::channel();
             let window = OverlayConfig {
                 snap_to_grid: false,

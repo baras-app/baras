@@ -1,7 +1,3 @@
-//! Service Tauri commands
-//!
-//! Commands for log files, tailing, configuration, session info, and profiles.
-
 use std::path::PathBuf;
 use tauri::{AppHandle, State};
 
@@ -85,10 +81,8 @@ pub async fn resume_live_tailing(handle: State<'_, ServiceHandle>) -> Result<(),
 pub fn is_live_tailing(handle: State<'_, ServiceHandle>) -> Result<bool, String> {
     Ok(handle.is_live_tailing())
 }
-/// Preview (play) a sound file so the user can hear it in the editor.
-///
-/// `filename` may be a folder-relative reference like `"mechanic-sounds/Acid Deluge.mp3"`,
-/// a legacy bare filename (resolved against the General sounds folder), or an absolute path.
+/// `filename` may be folder-relative (`"mechanic-sounds/Acid Deluge.mp3"`), a legacy bare filename
+/// (resolved against the General sounds folder), or an absolute path.
 #[tauri::command]
 pub async fn preview_sound(
     filename: String,
@@ -112,8 +106,7 @@ pub async fn preview_sound(
     Ok(())
 }
 
-/// Speak a test phrase through the audio service so the user can hear TTS
-/// at the configured volume. Respects the master and TTS toggles.
+/// Respects the master and TTS toggles.
 #[tauri::command]
 pub async fn preview_tts(audio_tx: State<'_, AudioSender>) -> Result<(), String> {
     audio_tx
@@ -123,11 +116,7 @@ pub async fn preview_tts(audio_tx: State<'_, AudioSender>) -> Result<(), String>
         .map_err(|e| format!("Failed to queue TTS preview: {}", e))
 }
 
-/// List available sound files grouped by category for the picker UI.
-///
-/// Returns:
-/// - "General": bundled `sounds/` + user `~/.config/baras/sounds/`
-/// - "Mechanic Names": bundled `mechanic-sounds/` (bundled-only, no user override)
+/// "Mechanic Names" (`mechanic-sounds/`) is bundled-only, no user override.
 #[tauri::command]
 pub async fn list_sound_files(app: tauri::AppHandle) -> Result<Vec<SoundCategory>, String> {
     use std::collections::BTreeSet;
@@ -215,7 +204,7 @@ pub async fn update_config(config: AppConfig, handle: State<'_, ServiceHandle>) 
     handle.update_config(config).await
 }
 
-/// Whether the app is running in a Wayland session (always false off Linux)
+/// Always false off Linux
 #[tauri::command]
 pub fn is_wayland_session() -> bool {
     #[cfg(target_os = "linux")]
@@ -457,15 +446,11 @@ pub async fn save_profile(
     overlay_state: State<'_, SharedOverlayState>,
 ) -> Result<(), String> {
     let dir = profiles_dir()?;
-    // Sync enabled state with actual running overlays before saving,
-    // but only when overlays are actually visible and not auto-hidden.
-    // When auto-hidden or globally hidden, overlays are temporarily shut down
-    // so running state doesn't reflect the user's intent — the config's
-    // enabled map is already authoritative from show()/hide() calls.
+    // Only sync running overlays when visible and not auto-hidden: hidden overlays are shut down, and
+    // the config's enabled map is already authoritative from show()/hide() calls.
     let on_screen =
         handle.config().await.overlay_behavior.overlays_visible && !handle.shared.auto_hide.is_auto_hidden();
-    // Current overlay positions, so the profile captures where overlays
-    // actually are on screen, not stale saved positions
+    // So the profile captures where overlays actually are, not stale saved positions
     let moved = match on_screen {
         true => OverlayManager::dragged_positions(&overlay_state).await,
         false => Vec::new(),
@@ -481,8 +466,6 @@ pub async fn save_profile(
         .await
 }
 
-/// Shared logic for loading a profile — used by both the Tauri command and
-/// the auto-switch service command so both paths behave identically.
 pub async fn apply_profile(
     name: &str,
     handle: &ServiceHandle,
@@ -492,15 +475,13 @@ pub async fn apply_profile(
         .edit_config(|config| config.load_profile(name).map_err(|e| e.to_string()))
         .await?;
 
-    // Reset move mode on profile switch
     if let Ok(mut state) = overlay_state.lock() {
         state.move_mode = false;
         state.placed.clear();
     }
     handle.set_rearrange_mode(false);
 
-    // Apply new profile's overlay settings without flushing old positions —
-    // the new profile's positions should be applied as-is.
+    // No flush: the new profile's positions apply as-is.
     OverlayManager::refresh_settings(overlay_state, handle, false).await?;
 
     Ok(())
@@ -558,7 +539,6 @@ pub async fn rename_profile(
 // Profile Auto-Switch Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Set the conditions that load a profile automatically
 #[tauri::command]
 pub async fn set_profile_match(
     name: String,
@@ -574,7 +554,6 @@ pub async fn set_profile_match(
         .await
 }
 
-/// Make a profile the one that loads when no conditions match
 #[tauri::command]
 pub async fn set_default_profile(name: String, handle: State<'_, ServiceHandle>) -> Result<(), String> {
     let dir = profiles_dir()?;
@@ -593,7 +572,7 @@ pub async fn set_default_profile(name: String, handle: State<'_, ServiceHandle>)
 // `CHANGELOGS: &[(version, markdown)]`, one entry per file in `changelogs/` (see build.rs)
 include!(concat!(env!("OUT_DIR"), "/changelogs.rs"));
 
-/// Chronological sort key. Early hotfixes appended 2-3 digits to the day
+/// Early hotfixes appended 2-3 digits to the day
 /// (`2.1501` = Feb 15 hotfix 1, `3.7001` = Mar 7 hotfix 1).
 fn version_key(version: &str) -> [u32; 4] {
     let mut parts = version.split('.').map(|p| p.parse().unwrap_or(0));
@@ -610,8 +589,8 @@ fn version_key(version: &str) -> [u32; 4] {
     [year, month, day, hotfix]
 }
 
-/// Changelog for the modal. `history` returns every version; otherwise only the
-/// versions released since the last one viewed (just the current one on a fresh install).
+/// `history` returns every version; otherwise only the versions released since the last one
+/// viewed (just the current one on a fresh install).
 #[tauri::command]
 pub async fn get_changelog(
     app: AppHandle,
@@ -639,7 +618,6 @@ pub async fn get_changelog(
     })
 }
 
-/// Mark the changelog as viewed for the current version.
 #[tauri::command]
 pub async fn mark_changelog_viewed(app: AppHandle, handle: State<'_, ServiceHandle>) -> Result<(), String> {
     let current_version = app.config().version.clone().unwrap_or_default();
@@ -648,8 +626,7 @@ pub async fn mark_changelog_viewed(app: AppHandle, handle: State<'_, ServiceHand
         .await
 }
 
-/// Render each version as a collapsible `<details>` section titled by its `# ` header;
-/// only the first (newest) starts expanded.
+/// Only the first (newest) starts expanded.
 fn render_changelog_html(entries: &[([u32; 4], &str)]) -> String {
     use pulldown_cmark::{Options, Parser, html};
 
@@ -672,9 +649,8 @@ fn render_changelog_html(entries: &[([u32; 4], &str)]) -> String {
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Sync the enabled map with actual running overlay state.
-/// Only call this when overlays are globally visible and not auto-hidden,
-/// otherwise running state doesn't reflect user intent.
+/// Only when overlays are globally visible and not auto-hidden, otherwise running state doesn't
+/// reflect user intent.
 fn sync_enabled_with_running(config: &mut AppConfig, overlay_state: &crate::overlay::OverlayState) {
     for kind in OverlayType::all() {
         let running = overlay_state.is_running(kind);

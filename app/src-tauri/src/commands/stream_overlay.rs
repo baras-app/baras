@@ -1,5 +1,3 @@
-//! Commands for the generic localhost web overlay.
-
 use baras_types::WEB_OVERLAY_URL;
 use tauri::State;
 
@@ -7,7 +5,6 @@ use crate::overlay::{OverlayCommand, SharedOverlayState};
 use crate::service::ServiceHandle;
 use crate::stream_overlay::WebOverlayServer;
 
-/// Enable or disable the loopback web overlay and persist the setting.
 #[tauri::command]
 pub async fn set_web_overlay_enabled(
     enabled: bool,

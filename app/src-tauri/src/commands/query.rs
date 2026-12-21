@@ -1,7 +1,3 @@
-//! Data query commands for the encounter explorer.
-//!
-//! Provides SQL-based queries over encounter data using DataFusion.
-
 use baras_core::query::{
     AbilityBreakdown, AbilityUsageRow, BreakdownMode, CombatLogFilters, CombatLogFindMatch, CombatLogRow,
     CombatLogSortColumn, DamageTakenSummary, DataTab, EffectChartData, EffectUptimeCell, EffectWindow,
@@ -12,8 +8,7 @@ use tauri::State;
 
 use crate::service::ServiceHandle;
 
-/// Query ability breakdown for an encounter and data tab.
-/// Pass encounter_idx for historical, or None for live encounter.
+/// encounter_idx None = live encounter.
 #[tauri::command]
 pub async fn query_breakdown(
     handle: State<'_, ServiceHandle>,
@@ -43,7 +38,6 @@ pub async fn query_breakdown(
         .await
 }
 
-/// Query damage/healing breakdown by entity for a data tab.
 #[tauri::command]
 pub async fn query_entity_breakdown(
     handle: State<'_, ServiceHandle>,
@@ -59,7 +53,6 @@ pub async fn query_entity_breakdown(
         .await
 }
 
-/// Query raid overview - aggregated stats per player.
 #[tauri::command]
 pub async fn query_raid_overview(
     handle: State<'_, ServiceHandle>,
@@ -72,7 +65,6 @@ pub async fn query_raid_overview(
         .await
 }
 
-/// One entity's chart series (DPS, HPS, EHPS, DTPS, EHT, HP%) over time.
 #[tauri::command]
 pub async fn query_entity_time_series(
     handle: State<'_, ServiceHandle>,
@@ -89,7 +81,6 @@ pub async fn query_entity_time_series(
         .await
 }
 
-/// Every player's metric over time, for the Overview's group chart.
 #[tauri::command]
 pub async fn query_group_over_time(
     handle: State<'_, ServiceHandle>,
@@ -106,7 +97,6 @@ pub async fn query_group_over_time(
         .await
 }
 
-/// Every effect a source applied, uptime per target.
 #[tauri::command]
 pub async fn query_effect_uptime_by_target(
     handle: State<'_, ServiceHandle>,
@@ -123,7 +113,6 @@ pub async fn query_effect_uptime_by_target(
         .await
 }
 
-/// What landed on a player while their own defensives were up.
 #[tauri::command]
 pub async fn query_defensive_windows(
     handle: State<'_, ServiceHandle>,
@@ -140,13 +129,11 @@ pub async fn query_defensive_windows(
         .await
 }
 
-/// Movement, casts and effects of the whole fight (Replay tab).
 #[tauri::command]
 pub async fn query_replay(handle: State<'_, ServiceHandle>, encounter_idx: Option<u32>) -> Result<ReplayData, String> {
     handle.query_replay(encounter_idx).await
 }
 
-/// Uptime of each standard raid debuff on every enemy.
 #[tauri::command]
 pub async fn query_raid_debuffs(
     handle: State<'_, ServiceHandle>,
@@ -161,9 +148,7 @@ pub async fn query_raid_debuffs(
         .await
 }
 
-/// Enemy and player targets over the whole fight, taunts and threat drops.
-/// The fight's report is clipped to a range on the frontend, so a range change
-/// never re-runs it.
+/// Clipped to a range on the frontend, so a range change never re-runs it.
 #[tauri::command]
 pub async fn query_threat_report(
     handle: State<'_, ServiceHandle>,
@@ -177,7 +162,6 @@ pub async fn query_threat_report(
         .await
 }
 
-/// Get encounter timeline with phase segments.
 #[tauri::command]
 pub async fn query_encounter_timeline(
     handle: State<'_, ServiceHandle>,
@@ -191,7 +175,6 @@ pub async fn query_encounter_timeline(
         .await
 }
 
-/// Query effect uptime statistics for charts panel.
 #[tauri::command]
 pub async fn query_effect_uptime(
     handle: State<'_, ServiceHandle>,
@@ -214,7 +197,6 @@ pub async fn query_effect_uptime(
         .await
 }
 
-/// Query individual time windows for a specific effect.
 #[tauri::command]
 pub async fn query_effect_windows(
     handle: State<'_, ServiceHandle>,
@@ -239,7 +221,6 @@ pub async fn query_effect_windows(
         .await
 }
 
-/// Query combat log rows with pagination for virtual scrolling.
 #[tauri::command]
 pub async fn query_combat_log(
     handle: State<'_, ServiceHandle>,
@@ -272,7 +253,6 @@ pub async fn query_combat_log(
         .await
 }
 
-/// Get total count of combat log rows for pagination.
 #[tauri::command]
 pub async fn query_combat_log_count(
     handle: State<'_, ServiceHandle>,
@@ -297,7 +277,6 @@ pub async fn query_combat_log_count(
         .await
 }
 
-/// Find matching rows in combat log (for Find feature).
 #[tauri::command]
 pub async fn query_combat_log_find(
     handle: State<'_, ServiceHandle>,
@@ -332,7 +311,6 @@ pub async fn query_combat_log_find(
     result
 }
 
-/// Get distinct source names for combat log filter dropdown, grouped by entity type.
 #[tauri::command]
 pub async fn query_source_names(
     handle: State<'_, ServiceHandle>,
@@ -346,7 +324,6 @@ pub async fn query_source_names(
         .await
 }
 
-/// Get distinct target names for combat log filter dropdown, grouped by entity type.
 #[tauri::command]
 pub async fn query_target_names(
     handle: State<'_, ServiceHandle>,
@@ -360,7 +337,6 @@ pub async fn query_target_names(
         .await
 }
 
-/// Query player deaths in an encounter.
 #[tauri::command]
 pub async fn query_player_deaths(
     handle: State<'_, ServiceHandle>,
@@ -369,7 +345,6 @@ pub async fn query_player_deaths(
     handle.query_player_deaths(encounter_idx).await
 }
 
-/// Query a death recap for one player death in an encounter.
 #[tauri::command]
 pub async fn query_death_recap(
     handle: State<'_, ServiceHandle>,
@@ -382,7 +357,6 @@ pub async fn query_death_recap(
         .await
 }
 
-/// Query final health state of all NPCs in an encounter.
 #[tauri::command]
 pub async fn query_npc_health(
     handle: State<'_, ServiceHandle>,
@@ -397,7 +371,6 @@ pub async fn query_npc_health(
         .await
 }
 
-/// Query damage taken summary (damage type breakdown + mitigation stats).
 #[tauri::command]
 pub async fn query_damage_taken_summary(
     handle: State<'_, ServiceHandle>,
@@ -425,7 +398,6 @@ pub async fn query_damage_taken_summary(
         .await
 }
 
-/// Query rotation analysis for a player.
 #[tauri::command]
 pub async fn query_rotation(
     handle: State<'_, ServiceHandle>,
@@ -442,7 +414,6 @@ pub async fn query_rotation(
         .await
 }
 
-/// Query ability usage statistics for a single player.
 #[tauri::command]
 pub async fn query_ability_usage(
     handle: State<'_, ServiceHandle>,
@@ -458,8 +429,7 @@ pub async fn query_ability_usage(
         .await
 }
 
-/// The pull to compare (an encounter of the open log, or a History row by
-/// file name and start) and the pulls it may be compared with.
+/// The pull is an encounter of the open log, or a History row by file name and start.
 #[tauri::command]
 pub async fn compare_candidates(
     handle: State<'_, ServiceHandle>,
@@ -470,7 +440,6 @@ pub async fn compare_candidates(
     handle.compare_candidates(filename, start_ms, encounter_idx).await
 }
 
-/// Where everyone stood over both pulls.
 #[tauri::command]
 pub async fn compare_replay(
     handle: State<'_, ServiceHandle>,
@@ -480,7 +449,6 @@ pub async fn compare_replay(
     handle.compare_replay(a, b).await
 }
 
-/// One player of each pull over the matching window of each.
 #[tauri::command]
 pub async fn compare_players(
     handle: State<'_, ServiceHandle>,
@@ -493,7 +461,6 @@ pub async fn compare_players(
     handle.compare_players(a, b, cut, player_a, player_b).await
 }
 
-/// Both pulls' numbers over the matching window of each.
 #[tauri::command]
 pub async fn compare_pulls(
     handle: State<'_, ServiceHandle>,

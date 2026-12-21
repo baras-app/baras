@@ -1,11 +1,5 @@
-//! Raid slot registry - persistent player-to-slot assignments for raid frames
-//!
-//! Players are added when they receive an effect from the local player.
-//! Players stay in their assigned slot until explicitly removed by user action.
-
 use std::collections::{HashMap, HashSet};
 
-/// Information about a player registered in the raid frame
 #[derive(Debug, Clone)]
 pub struct RegisteredPlayer {
     pub entity_id: i64,
@@ -25,42 +19,35 @@ impl RegisteredPlayer {
     }
 }
 
-/// How well an OCR reading matches a log name, ignoring anything too weak.
 fn name_match(read: &str, log_name: &str) -> Option<f32> {
     baras_core::raid_detect::name_similarity(read, log_name)
         .filter(|score| *score >= baras_core::raid_detect::MIN_NAME_CONFIDENCE)
 }
 
-/// What one raid-frame slot holds.
 #[derive(Debug, Clone)]
 enum SlotOccupant {
-    /// A player with a log identity.
     Player(RegisteredPlayer),
-    /// A name read before a combat-log roster could claim it. It holds the
-    /// slot until a player claims it or the next reading replaces it.
-    Provisional { name: String },
+    /// Read before a combat-log roster could claim it; held until a player claims it or the next reading replaces it.
+    Provisional {
+        name: String,
+    },
 }
 
-/// One slot: its occupant and its per-slot flags, moved as a unit so a swap or
-/// clear can never leave an attribute behind.
+/// Moved as a unit so a swap or clear can never leave an attribute behind.
 #[derive(Debug, Clone, Default)]
 struct SlotEntry {
     occupant: Option<SlotOccupant>,
-    /// Last reading fitted two or more players equally well (display-only).
+    /// Display-only
     ambiguous: bool,
 }
 
-/// Tracks persistent player-to-slot assignments for raid frames.
-///
-/// Players are added when they receive an effect from the local player.
-/// Players stay in their assigned slot until explicitly removed by user action.
+/// Players are added when they receive an effect from the local player and stay in their slot
+/// until removed by user action.
 #[derive(Debug, Default)]
 pub struct RaidSlotRegistry {
-    /// One entry per slot; the length is the configured maximum.
+    /// The length is the configured maximum.
     slots: Vec<SlotEntry>,
-    /// Pending discipline info for entities not yet registered
-    /// (DisciplineChanged often fires before player is registered)
-    /// Maps entity_id -> (class_id, discipline_id)
+    /// DisciplineChanged often fires before the player is registered; entity_id -> (class_id, discipline_id)
     pending_disciplines: HashMap<i64, (i64, i64)>,
 }
 
@@ -72,12 +59,8 @@ impl RaidSlotRegistry {
         }
     }
 
-    /// Try to register a player in the first available slot.
-    /// Returns `Some(slot)` if newly registered, `None` if already registered or full.
-    /// This is the primary registration method - duplicates are silently rejected.
-    /// Any pending discipline info is automatically applied upon registration.
+    /// `None` if already registered or full. Applies any pending discipline info.
     pub fn try_register(&mut self, entity_id: i64, name: String) -> Option<u8> {
-        // Already registered - reject
         if self.slot_of(entity_id).is_some() {
             return None;
         }
@@ -94,7 +77,6 @@ impl RaidSlotRegistry {
         let slot = provisional_slot.or_else(|| self.first_free_slot())?;
 
         let mut player = RegisteredPlayer::new(entity_id, name);
-        // Check for pending discipline info (DisciplineChanged often fires before registration)
         if let Some((class_id, discipline_id)) = self.pending_disciplines.remove(&entity_id) {
             player.class_id = Some(class_id);
             player.discipline_id = Some(discipline_id);
@@ -102,13 +84,10 @@ impl RaidSlotRegistry {
 
         let entry = &mut self.slots[slot as usize];
         entry.occupant = Some(SlotOccupant::Player(player));
-        // A real player settles whatever the reading could not.
         entry.ambiguous = false;
         Some(slot)
     }
 
-    /// Update player's class/discipline from DisciplineChanged event.
-    /// If the player isn't registered yet, stores both class and discipline for later application.
     pub fn update_discipline(&mut self, entity_id: i64, class_id: i64, discipline_id: i64) {
         match self.player_mut(entity_id) {
             Some(player) => {
@@ -121,8 +100,6 @@ impl RaidSlotRegistry {
         }
     }
 
-    /// Update OCR-only slots without touching log-backed players.
-    ///
     /// A new reading replaces the old provisional set wholesale: a name that
     /// stopped appearing was a misread, or its player left.
     pub fn assign_provisional_slots(&mut self, assignments: impl IntoIterator<Item = (u8, String)>) {
@@ -155,10 +132,8 @@ impl RaidSlotRegistry {
         }
     }
 
-    /// Make a detection pass authoritative for registered players: whoever it
-    /// did not re-confirm left the group or is no longer on screen, and must
-    /// not shadow what the frames actually show. Disciplines are saved for
-    /// their return.
+    /// Whoever the pass did not re-confirm left the group or is off screen, and must not shadow what
+    /// the frames show. Disciplines are saved for their return.
     pub fn retain_players(&mut self, confirmed: &[i64]) {
         for entry in &mut self.slots {
             match entry.occupant.take() {
@@ -174,7 +149,6 @@ impl RaidSlotRegistry {
         }
     }
 
-    /// Apply a detection batch without losing metadata during swaps.
     pub fn assign_slots(&mut self, assignments: impl IntoIterator<Item = (u8, i64, String)>) {
         let mut seen_slots = HashSet::new();
         let mut seen_entities = HashSet::new();
@@ -185,7 +159,6 @@ impl RaidSlotRegistry {
             })
             .collect();
 
-        // Pull assigned players out of their old slots, keeping their metadata.
         let mut players = HashMap::new();
         for (_, entity_id, _) in &assignments {
             if let Some(slot) = self.slot_of(*entity_id)
@@ -195,7 +168,6 @@ impl RaidSlotRegistry {
             }
         }
 
-        // Vacate the target slots; a displaced player keeps its discipline.
         for (slot, _, _) in &assignments {
             if let Some(SlotOccupant::Player(displaced)) = self.slots[*slot as usize].occupant.take()
                 && let (Some(class_id), Some(discipline_id)) = (displaced.class_id, displaced.discipline_id)
@@ -222,7 +194,6 @@ impl RaidSlotRegistry {
         }
     }
 
-    /// Swap two slots (user-initiated rearrange)
     pub fn swap_slots(&mut self, slot_a: u8, slot_b: u8) {
         let (a, b) = (slot_a as usize, slot_b as usize);
         if a < self.slots.len() && b < self.slots.len() {
@@ -230,14 +201,12 @@ impl RaidSlotRegistry {
         }
     }
 
-    /// Remove player from a specific slot (user-initiated delete)
     pub fn remove_slot(&mut self, slot: u8) {
         if let Some(entry) = self.slots.get_mut(slot as usize) {
             *entry = SlotEntry::default();
         }
     }
 
-    /// Get the player in a specific slot
     pub fn get_player(&self, slot: u8) -> Option<&RegisteredPlayer> {
         match self.slots.get(slot as usize)?.occupant.as_ref()? {
             SlotOccupant::Player(player) => Some(player),
@@ -252,7 +221,6 @@ impl RaidSlotRegistry {
         }
     }
 
-    /// Every OCR-only slot in slot order, for matching against the log roster.
     pub fn provisional_entries(&self) -> Vec<(u8, String)> {
         self.provisionals()
             .map(|(slot, name)| (slot, name.to_string()))
@@ -263,7 +231,6 @@ impl RaidSlotRegistry {
         self.provisionals().count()
     }
 
-    /// Mark the slots a reading could not choose a player for.
     pub fn set_ambiguous_slots(&mut self, slots: impl IntoIterator<Item = u8>) {
         for entry in &mut self.slots {
             entry.ambiguous = false;
@@ -283,30 +250,24 @@ impl RaidSlotRegistry {
         self.players().count()
     }
 
-    /// Check if a player is registered
     pub fn is_registered(&self, entity_id: i64) -> bool {
         self.slot_of(entity_id).is_some()
     }
 
-    /// Clear all assignments (new session/encounter)
     pub fn clear(&mut self) {
         self.slots.fill(SlotEntry::default());
         self.pending_disciplines.clear();
     }
 
-    /// Check if registry is empty
     pub fn is_empty(&self) -> bool {
         self.slots.iter().all(|entry| entry.occupant.is_none())
     }
 
-    /// Maximum slots configured
     pub fn max_slots(&self) -> u8 {
         self.slots.len() as u8
     }
 
-    /// Update max slots and compact players if grid shrinks.
-    /// Players in slots >= new_max are moved to available lower slots.
-    /// Returns the number of players that couldn't fit and were removed.
+    /// Players in slots >= new_max move to free lower slots. Returns how many couldn't fit and were removed.
     pub fn set_max_slots(&mut self, new_max: u8) -> usize {
         if new_max as usize >= self.slots.len() {
             self.slots.resize(new_max as usize, SlotEntry::default());
@@ -353,7 +314,6 @@ impl RaidSlotRegistry {
     // Internal views
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Lowest empty slot.
     fn first_free_slot(&self) -> Option<u8> {
         self.slots
             .iter()
@@ -361,7 +321,7 @@ impl RaidSlotRegistry {
             .map(|slot| slot as u8)
     }
 
-    /// Slot holding this entity, if registered. Linear scan: at most 16 slots.
+    /// Linear scan: at most 16 slots.
     fn slot_of(&self, entity_id: i64) -> Option<u8> {
         self.players()
             .find(|(_, player)| player.entity_id == entity_id)

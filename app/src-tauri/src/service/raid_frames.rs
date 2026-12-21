@@ -1,5 +1,3 @@
-//! Raid frame overlay data
-
 use super::effect_data::calculate_base_remaining_secs;
 use super::raid_detection;
 use crate::state::MutexExt;
@@ -12,9 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tracing::{debug, info};
 
-/// Give OCR names their log identity as soon as the roster knows them.
-///
-/// Registration will otherwise wait until combat, not when probing someone.
+/// Registration would otherwise wait until combat, not when probing someone.
 pub(super) async fn promote_provisional_slots(shared: &Arc<SharedState>) {
     let provisional = {
         let registry = shared.raid_registry.locked();
@@ -75,11 +71,6 @@ pub(super) async fn promote_provisional_slots(shared: &Arc<SharedState>) {
     }
 }
 
-/// Build raid frame data from the effect tracker and registry
-///
-/// Uses RaidSlotRegistry to maintain stable player positions.
-/// Players are registered ONLY when the local player applies a NEW effect to them
-/// (via the new_targets queue), not on every tick.
 fn provisional_raid_frame(slot: u8, name: &str, ambiguous: bool) -> RaidFrame {
     RaidFrame {
         slot,
@@ -117,7 +108,6 @@ pub(crate) async fn build_raid_frame_data(
     };
     let session = session.read().await;
 
-    // Get effect tracker (Live mode only)
     let Some(effect_tracker) = session.effect_tracker() else {
         return provisional_raid_frame_data(shared);
     };
@@ -126,28 +116,22 @@ pub(crate) async fn build_raid_frame_data(
         poisoned.into_inner()
     });
 
-    // Lock registry (recover from poison to keep raid frames working)
     let mut registry = shared.raid_registry.lock().unwrap_or_else(|poisoned| {
         tracing::warn!("Raid registry mutex was poisoned, recovering");
         poisoned.into_inner()
     });
 
-    // Early out: skip building data if no effects AND no registered players
-    // We need to keep sending updates while effects exist OR players are registered
-    // so that removals/clears are reflected in the overlay
-    // Skip this check in rearrange mode to always show frames
+    // Keep sending while effects exist OR players are registered so removals/clears are reflected;
+    // rearrange mode always shows frames.
     if !rearranging && !tracker.has_active_effects() && registry.is_empty() {
         return None;
     }
 
-    // Compute interpolated game time once for all effects
     let interp_time = tracker.interpolated_game_time();
 
-    // Get local player ID for is_self flag
     let local_player_id = session.session_cache.as_ref().map(|c| c.player.id).unwrap_or(0);
 
-    // Process new targets queue - these are entities that JUST received an effect from local player
-    // The registry handles duplicate rejection via try_register
+    // These just received an effect from the local player; try_register rejects duplicates
     let new_targets = tracker.take_new_targets();
     if !new_targets.is_empty() {
         // Remember these players past a frame clear: a re-run OCR pass can
@@ -167,11 +151,9 @@ pub(crate) async fn build_raid_frame_data(
         }
     }
 
-    // Group effects by target for registered players only
     let mut effects_by_target: std::collections::HashMap<i64, Vec<RaidEffect>> = std::collections::HashMap::new();
 
     for effect in tracker.active_effects() {
-        // Skip effects not destined for raid frames or already removed
         if !effect.display_targets.contains(&DisplayTarget::RaidFrames)
             || effect.is_removed()
             || effect.is_timer_expired()
@@ -181,7 +163,6 @@ pub(crate) async fn build_raid_frame_data(
 
         let target_id = effect.target_entity_id;
 
-        // Only group effects for already-registered players
         if registry.is_registered(target_id) {
             let show_single_stack = tracker
                 .definition(&effect.definition_id)
@@ -198,7 +179,6 @@ pub(crate) async fn build_raid_frame_data(
         }
     }
 
-    // Build frames from registry (stable slot order)
     let max_slots = registry.max_slots();
     let mut frames = Vec::with_capacity(max_slots as usize);
 
@@ -206,10 +186,9 @@ pub(crate) async fn build_raid_frame_data(
         if let Some(player) = registry.get_player(slot) {
             let mut effects = effects_by_target.remove(&player.entity_id).unwrap_or_default();
 
-            // Sort effects by effect_id for stable visual ordering
             effects.sort_by_key(|e| e.effect_id);
 
-            // Map discipline to role and class icon (defaults to DPS if unknown)
+            // Defaults to DPS if unknown
             let discipline = player.discipline_id.and_then(Discipline::from_guid);
 
             let role = discipline
@@ -241,10 +220,8 @@ pub(crate) async fn build_raid_frame_data(
     Some(RaidFrameData { frames })
 }
 
-/// Convert an ActiveEffect (core) to RaidEffect (overlay)
-///
-/// Uses interpolated game time to compute remaining seconds, then derives
-/// a monotonic `Instant` expiry for the overlay's own countdown rendering.
+/// Remaining seconds from interpolated game time, then a monotonic `Instant` expiry for the
+/// overlay's own countdown rendering.
 fn convert_to_raid_effect(
     effect: &ActiveEffect,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
@@ -262,8 +239,7 @@ fn convert_to_raid_effect(
         .with_color_rgba(effect.color)
         .with_show_icon(effect.show_icon);
 
-    // Compute expiry Instant from game-time remaining (base duration only —
-    // the cooldown ready-state tail is a cooldowns-overlay concept)
+    // Base duration only: the cooldown ready-state tail is a cooldowns-overlay concept
     if let Some(dur) = effect.duration {
         let remaining_secs = calculate_base_remaining_secs(effect, interp_time).unwrap_or(0.0);
         if remaining_secs > 0.0 {
@@ -274,7 +250,6 @@ fn convert_to_raid_effect(
         }
     }
 
-    // Load icon if cache available
     if let Some(cache) = icon_cache
         && let Some(data) = cache.get_icon(effect.icon_ability_id)
     {

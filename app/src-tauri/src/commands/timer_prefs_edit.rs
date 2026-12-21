@@ -11,8 +11,7 @@ use tauri::State;
 use super::encounters::{load_timer_preferences, save_timer_preferences};
 use crate::service::ServiceHandle;
 
-/// Store the cosmetic fields of `edited` that differ from its bundled `base` as the preference at
-/// `key`; fields equal to `base` clear theirs. A timer the player added (no base) keeps its cosmetic
+/// Fields equal to `base` clear theirs. A timer the player added (no base) keeps its cosmetic
 /// fields on its own definition
 pub(crate) fn apply_timer_edit_prefs(
     prefs: &mut TimerPreferences,
@@ -26,7 +25,6 @@ pub(crate) fn apply_timer_edit_prefs(
     prefs.set(key.to_string(), pref);
 }
 
-/// Hand new preferences to the live timer manager
 pub(super) async fn push_to_session(service: &ServiceHandle, prefs: TimerPreferences) {
     if let Some(session) = service.shared.session.read().await.as_ref() {
         let session = session.read().await;
@@ -38,7 +36,6 @@ pub(super) async fn push_to_session(service: &ServiceHandle, prefs: TimerPrefere
     }
 }
 
-/// Drop cosmetic preferences of a timer in one save: it follows the bundled values again
 #[tauri::command]
 pub async fn reset_timer_preference_fields(
     service: State<'_, ServiceHandle>,
@@ -73,8 +70,7 @@ pub async fn reset_timer_preference_fields(
 // Export / import
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Write a timer's preferences onto it: cosmetic fields, enabled, audio on/off. Role visibility is
-/// the player's own and stays out of exports
+/// Role visibility is the player's own and stays out of exports
 fn apply_for_export(pref: &TimerPreference, t: &mut BossTimerDefinition) {
     pref.apply_to(t);
     if let Some(v) = pref.enabled {
@@ -85,8 +81,7 @@ fn apply_for_export(pref: &TimerPreference, t: &mut BossTimerDefinition) {
     }
 }
 
-/// Put the player's preferences into an export: timers already in `exported` get them applied,
-/// and every other timer of `bosses` (only `boss_id` when given) with a preference is added whole
+/// Every other timer of `bosses` (only `boss_id` when given) with a preference is added whole
 pub(crate) fn fold_prefs_for_export(
     exported: &mut Vec<BossEncounterDefinition>,
     bosses: &[BossEncounterDefinition],
@@ -126,9 +121,8 @@ pub(crate) fn fold_prefs_for_export(
     }
 }
 
-/// Split imported timers of bundled bosses like the migration does: the player's cosmetic values
-/// become preferences (replacing the fields they set), and only timers with a structural edit no
-/// version ever shipped stay in `imported`. Returns the timers that set preferences
+/// Like the migration: cosmetic values become preferences, and only timers with a structural edit
+/// no version ever shipped stay in `imported`. Returns the timers that set preferences
 pub(crate) fn split_import(
     imported: &mut [BossEncounterDefinition],
     bundled: &[BossEncounterDefinition],
@@ -160,7 +154,7 @@ pub(crate) fn split_import(
     set
 }
 
-/// Copy `path` to `<file>.pre-import-<unix secs>.bak` beside it; none when the file does not exist
+/// None when the file does not exist
 pub(crate) fn backup_before_import(path: &Path) -> Result<Option<std::path::PathBuf>, String> {
     let Ok(bytes) = std::fs::read(path) else {
         return Ok(None);
@@ -185,7 +179,7 @@ pub(crate) fn backup_before_import(path: &Path) -> Result<Option<std::path::Path
 // One-time notice
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// What the timer preference migration did, once: the notice file is renamed aside when read
+/// Once: the notice file is renamed aside when read
 #[tauri::command]
 pub async fn take_timer_prefs_notice() -> Result<Option<serde_json::Value>, String> {
     let Some(dir) = baras_core::paths::data_dir() else {

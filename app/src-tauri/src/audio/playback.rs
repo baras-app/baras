@@ -1,5 +1,3 @@
-//! One-shot sound file playback.
-
 use std::fs::File;
 use std::io::BufReader;
 use std::path::PathBuf;
@@ -9,14 +7,11 @@ use std::time::Duration;
 
 use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player};
 
-/// How long the output stays open after the last sound. Long enough that a
-/// countdown and its alert share one device; short enough that a new default
+/// Long enough that a countdown and its alert share one device; short enough that a new default
 /// device (headphones plugged in) is picked up by the next cue.
 const IDLE: Duration = Duration::from_secs(30);
 
-/// Play a sound file at `volume` percent. Failures to open the output device
-/// or decode the file are silent: a missing alert sound must never interrupt
-/// the caller.
+/// Output and decode failures are silent: a missing alert sound must never interrupt the caller.
 pub fn play_file(path: PathBuf, volume: u8) {
     static JOBS: OnceLock<Sender<(PathBuf, u8)>> = OnceLock::new();
     let jobs = JOBS.get_or_init(|| {
@@ -27,9 +22,8 @@ pub fn play_file(path: PathBuf, volume: u8) {
     let _ = jobs.send((path, volume));
 }
 
-/// The playback thread: it owns the output device, opened on the first sound
-/// and kept until `IDLE` passes without one, so a sound does not wait for a
-/// device to open. Sounds overlap: each gets its own player on the mixer.
+/// Owns the output device, opened on the first sound and kept until `IDLE` passes without one.
+/// Sounds overlap: each gets its own player on the mixer.
 fn play_jobs(jobs: Receiver<(PathBuf, u8)>) {
     let mut device: Option<MixerDeviceSink> = None;
     loop {

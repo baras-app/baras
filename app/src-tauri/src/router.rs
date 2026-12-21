@@ -1,9 +1,3 @@
-//! Overlay update router
-//!
-//! Routes service updates (metrics, effects, boss health) to the appropriate overlay threads.
-//! Also handles the raid overlay's registry action channel and forwards swap/clear commands
-//! back to the service registry.
-
 use std::sync::Arc;
 
 use crate::overlay::{OverlayCommand, OverlayManager, OverlayType, SharedOverlayState, combat_payloads};
@@ -13,9 +7,6 @@ use baras_overlay::{OverlayData, RaidRegistryAction};
 use tauri::{Emitter, Manager};
 use tokio::sync::{Semaphore, mpsc};
 
-/// Spawn the overlay update router task.
-///
-/// Routes service updates to overlay threads. Uses select! to avoid polling.
 pub fn spawn_overlay_router(
     mut rx: mpsc::Receiver<OverlayUpdate>,
     overlay_state: SharedOverlayState,
@@ -23,16 +14,13 @@ pub fn spawn_overlay_router(
     shared: Arc<SharedState>,
     icon_cache: Option<Arc<baras_overlay::icons::IconCache>>,
 ) {
-    // Create async channel for registry actions (bridges sync overlay thread → async router)
     let (registry_tx, mut registry_rx) = mpsc::channel::<RaidRegistryAction>(32);
 
     crate::overlay::steps::spawn_handler(overlay_state.clone(), service_handle.clone());
 
-    // Spawn registry action bridge task
     let overlay_state_clone = overlay_state.clone();
     tauri::async_runtime::spawn(async move {
         loop {
-            // Check if raid overlay exists and has a registry channel
             // Must not hold lock across await!
             let action = overlay_state_clone.lock().ok().and_then(|state| {
                 state
@@ -45,20 +33,15 @@ pub fn spawn_overlay_router(
             if let Some(action) = action {
                 let _ = registry_tx.send(action).await;
             } else {
-                // No action available, sleep briefly then check again
-                // This is still polling but at a much lower rate (100ms vs 50ms)
-                // and only affects the registry channel, not overlay updates
                 tokio::time::sleep(std::time::Duration::from_millis(100)).await;
             }
         }
     });
 
-    // Main router loop - no timeout needed, uses select!
     let detection_gate = Arc::new(Semaphore::new(1));
     tauri::async_runtime::spawn(async move {
         loop {
             tokio::select! {
-                // Wait for overlay updates
                 update = rx.recv() => {
                     match update {
                         Some(update) => {
@@ -71,12 +54,10 @@ pub fn spawn_overlay_router(
                             ).await;
                         }
                         None => {
-                            // Channel closed
                             break;
                         }
                     }
                 }
-                // Wait for registry actions
                 action = registry_rx.recv() => {
                     if let Some(action) = action {
                         process_registry_action(
@@ -93,7 +74,6 @@ pub fn spawn_overlay_router(
     });
 }
 
-/// Process a registry action from the raid overlay
 async fn process_registry_action(
     service_handle: &ServiceHandle,
     overlay_state: &SharedOverlayState,
@@ -169,7 +149,6 @@ struct RaidOcrResult {
     decisions: Vec<baras_core::raid_detect::RowDecision>,
 }
 
-/// One log line per row: what was read, what it was matched to, and why.
 fn raid_row_lines(
     observations: &[baras_core::raid_detect::RowObservation],
     decisions: &[baras_core::raid_detect::RowDecision],
@@ -238,12 +217,7 @@ fn raid_row_lines(
         .collect()
 }
 
-/// What a pass found, counted in names the text detector actually read —
-/// the only thing matching can ever work with. Frames, slots and occupancy
-/// are pipeline internals and stay out of the message.
-///
-/// No names needs no advice — the user looking at the grid and the frames
-/// can see why on their own.
+/// Counted in names the text detector read: frames, slots and occupancy stay out of the message.
 fn raid_detection_message(names: usize, matched: usize, pending: usize, ambiguous: usize) -> String {
     if names == 0 {
         // Saying the frames were kept is what makes the no-op legible:
@@ -255,7 +229,6 @@ fn raid_detection_message(names: usize, matched: usize, pending: usize, ambiguou
     if pending > 0 {
         message.push_str(&format!(" {pending} pending player appearance in logs."));
     }
-    // The one outcome another read cannot fix.
     if ambiguous > 0 {
         message.push_str(" Some names too similar. Manual assignment recommended.");
     }
@@ -320,7 +293,6 @@ async fn detect_raid_names(
         let mut reading = baras_raid_ocr::observe_slots_dumping(&image, &slots, dump.as_mut());
         let read = read_started.elapsed();
 
-        // Health is read inside here, for the rows names could not settle.
         let match_started = std::time::Instant::now();
         let (assignments, decisions) = baras_raid_ocr::assign_with_health(&mut reading, &candidates, dump.as_mut());
         if let Some(dump) = dump {
@@ -329,7 +301,6 @@ async fn detect_raid_names(
         // The tensors are freed; make the allocator give the pages back.
         baras_raid_ocr::release_memory();
 
-        // Completes the picture the capture timing starts.
         tracing::info!(
             target: "baras::raid_detect",
             read_ms = read.as_secs_f64() * 1000.0,
@@ -410,7 +381,6 @@ async fn detect_raid_names(
     let _ = result_tx.send(raid_detection_message(names_read, matched, pending, ambiguous_count));
 }
 
-/// Forward data to the overlays that are running, with any running preview merged in
 async fn send_all(
     overlay_state: &SharedOverlayState,
     shared: &SharedState,
@@ -434,7 +404,6 @@ async fn send_data(overlay_state: &SharedOverlayState, shared: &SharedState, kin
     send_all(overlay_state, shared, [(kind, data)]).await;
 }
 
-/// The listed overlays' cleared values
 fn cleared(kinds: impl IntoIterator<Item = OverlayType>) -> impl Iterator<Item = (OverlayType, OverlayData)> {
     kinds
         .into_iter()
@@ -448,7 +417,6 @@ fn running_overlays(overlay_state: &SharedOverlayState) -> Vec<OverlayType> {
         .unwrap_or_default()
 }
 
-/// Process a single overlay update
 async fn process_overlay_update(
     overlay_state: &SharedOverlayState,
     service_handle: &ServiceHandle,
@@ -488,7 +456,7 @@ async fn process_overlay_update(
                         text: a.text,
                         color: a.color.unwrap_or([255, 255, 255, 255]),
                         created_at: Instant::now(),
-                        duration_secs: 5.0, // Default duration, could come from config
+                        duration_secs: 5.0,
                         remaining_secs: a.remaining_secs,
                         icon_ability_id: a.icon_ability_id,
                         icon,
@@ -512,7 +480,6 @@ async fn process_overlay_update(
             send_data(overlay_state, shared, OverlayType::AbilityCast, data).await;
         }
         OverlayUpdate::OperationTimerUpdated(timer_data) => {
-            // Personal overlay shows elapsed time as its "Op Time" row
             let payloads = [
                 (OverlayType::Personal, OverlayData::OperationTimer(timer_data.clone())),
                 (OverlayType::OperationTimer, OverlayData::OperationTimer(timer_data)),
@@ -535,7 +502,6 @@ async fn process_overlay_update(
             OverlayManager::reconcile_auto_hide(overlay_state, service_handle).await;
         }
         OverlayUpdate::ClearAllData => {
-            // Switching files; the operation timer's state lives in the service
             let running = running_overlays(overlay_state);
             send_all(overlay_state, shared, cleared(running)).await;
         }
@@ -558,14 +524,11 @@ mod raid_detection_message_tests {
         );
     }
 
-    /// Nothing pending means nothing to wait for — the pending clause is omitted.
     #[test]
     fn a_full_match_omits_the_pending_count() {
         assert_eq!(raid_detection_message(4, 4, 0, 0), "4 names detected. 4 matched.");
     }
 
-    /// The user looking at the grid and the frames can see why on their own,
-    /// but they are told their assignments were deliberately left alone.
     #[test]
     fn an_empty_pass_says_the_frames_were_kept() {
         assert_eq!(
@@ -574,7 +537,6 @@ mod raid_detection_message_tests {
         );
     }
 
-    /// The one outcome another read cannot fix asks for a human.
     #[test]
     fn lookalikes_ask_for_manual_assignment() {
         assert_eq!(

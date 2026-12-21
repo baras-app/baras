@@ -1,7 +1,3 @@
-//! Metric entry creation helpers
-//!
-//! Functions for converting player metrics into overlay entries.
-
 use std::sync::Arc;
 
 use baras_core::PlayerMetrics;
@@ -10,12 +6,10 @@ use baras_types::{MetricType, OverlayType};
 
 use crate::service::CombatData;
 
-/// Blue color for shielding portion of split bars
 fn shield_blue() -> Color {
-    Color::from_rgba8(70, 130, 180, 255) // Steel blue
+    Color::from_rgba8(70, 130, 180, 255)
 }
 
-/// Extracted metric values for overlay rendering
 struct MetricValues {
     rate: i64,
     total: i64,
@@ -26,7 +20,6 @@ struct MetricValues {
     display_total: Option<String>,
 }
 
-/// Extracts metric values from PlayerMetrics based on overlay type
 fn extract_values(m: &PlayerMetrics, overlay_type: MetricType) -> MetricValues {
     match overlay_type {
         MetricType::Dps => MetricValues {
@@ -119,8 +112,7 @@ fn extract_values(m: &PlayerMetrics, overlay_type: MetricType) -> MetricValues {
             display_value: Some(m.interrupt_casts.to_string()),
             display_total: Some("-".to_string()),
         },
-        // Not derived from PlayerMetrics — entries come from CombatData::incoming_damage
-        // via create_incoming_damage_entries
+        // Entries come from CombatData::incoming_damage via create_incoming_damage_entries
         MetricType::IncomingDamage => MetricValues {
             rate: 0,
             total: 0,
@@ -133,11 +125,7 @@ fn extract_values(m: &PlayerMetrics, overlay_type: MetricType) -> MetricValues {
     }
 }
 
-/// Create meter entries for a specific overlay type from player metrics
-///
-/// Note: Entry colors are NOT set here - entries use the default (dps_bar_fill) color
-/// so that the overlay renderer will use the configured bar_color from appearance settings.
-/// This allows users to customize bar colors via the config panel.
+/// Colors are left default so the renderer uses the configured bar_color.
 pub fn create_entries_for_type(
     overlay_type: MetricType,
     metrics: &[Arc<PlayerMetrics>],
@@ -208,7 +196,6 @@ pub fn create_entries_for_type(
         .collect()
 }
 
-/// Create entries for the Incoming Damage overlay (local player's DTPS by source).
 /// `metrics` provides class/discipline icons for attackers that are players.
 pub fn create_incoming_damage_entries(
     rows: &[crate::service::IncomingDamageRow],
@@ -239,12 +226,10 @@ pub fn create_incoming_damage_entries(
         .collect()
 }
 
-/// Players' stats, shared by every overlay's entries (template placeholders)
 pub fn shared_metrics(metrics: &[PlayerMetrics]) -> Vec<Arc<PlayerMetrics>> {
     metrics.iter().cloned().map(Arc::new).collect()
 }
 
-/// What each overlay `wanted` accepts shows of the combat data
 pub fn combat_payloads(data: &CombatData, wanted: impl Fn(OverlayType) -> bool) -> Vec<(OverlayType, OverlayData)> {
     let mut payloads = Vec::new();
 

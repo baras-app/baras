@@ -1,5 +1,3 @@
-//! Log directory, library and cleanup
-
 use std::path::PathBuf;
 
 use baras_core::history::LibraryMeta;
@@ -15,17 +13,14 @@ impl ServiceHandle {
     // Directory Operations
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Send command to refresh the directory index
     pub async fn refresh_index(&self) -> Result<(), String> {
         self.send(ServiceCommand::RefreshIndex).await
     }
 
-    /// Send command to restart the directory watcher
     pub async fn restart_watcher(&self) -> Result<(), String> {
         self.send(ServiceCommand::DirectoryChanged).await
     }
 
-    /// Get log file entries for the UI
     pub async fn log_files(&self) -> Vec<LogFileInfo> {
         let log_dir = PathBuf::from(self.config().await.log_directory);
         let catalog = self.area_catalog();
@@ -72,25 +67,21 @@ impl ServiceHandle {
         })
     }
 
-    /// Get total size of all log files in bytes
     pub async fn log_directory_size(&self) -> u64 {
         let index = self.shared.directory_index.read().await;
         index.total_size()
     }
 
-    /// Get count of log files
     pub async fn log_file_count(&self) -> usize {
         let index = self.shared.directory_index.read().await;
         index.len()
     }
 
-    /// Dry run of the saved cleanup rules. Nothing is touched.
     pub async fn preview_log_cleanup(&self) -> CleanupPlan {
         let live = cleanup::live_path(&self.shared).await;
         cleanup::plan(&self.shared, &self.app_handle, live.as_deref()).await
     }
 
-    /// Archive and delete whatever the saved rules select right now.
     pub async fn run_log_cleanup(&self) -> CleanupReport {
         cleanup::run(&self.shared, &self.app_handle).await
     }
@@ -99,7 +90,7 @@ impl ServiceHandle {
         self.shared.library_meta.locked().retain.clone()
     }
 
-    /// Apply one edit to `library.json` and save it; false when the save failed
+    /// False when the save failed
     pub(super) fn edit_library_meta(&self, edit: impl FnOnce(&mut LibraryMeta)) -> bool {
         let mut meta = self.shared.library_meta.locked();
         edit(&mut meta);
@@ -112,7 +103,6 @@ impl ServiceHandle {
         self.edit_library_meta(|m| m.retain = retain)
     }
 
-    /// Every log in the directory with its history and metadata joined.
     pub async fn library(&self) -> Vec<LibraryRow> {
         let open = self.active_file_path().await;
         let tailing = self.shared.is_live_tailing.load(std::sync::atomic::Ordering::SeqCst);
@@ -235,22 +225,18 @@ impl ServiceHandle {
         self.edit_library_meta(|m| m.set_favorite(&filename, favorite))
     }
 
-    /// The user's tags and note on one log.
     pub fn set_log_meta(&self, filename: &str, tags: Vec<String>, note: &str) -> bool {
         self.edit_library_meta(|m| m.set_log_meta(filename, tags, note))
     }
 
-    /// Hide or show one pull in Boss Statistics
     pub fn set_pull_hidden(&self, filename: &str, start_ms: i64, hidden: bool) -> bool {
         self.edit_library_meta(|m| m.set_pull_hidden(filename, start_ms, hidden))
     }
 
-    /// Remove a tag from every run of one log (the gray run tags in Log Management)
     pub fn remove_run_tag_for_log(&self, filename: &str, tag: &str) -> bool {
         self.edit_library_meta(|m| m.remove_run_tag_for_log(filename, tag))
     }
 
-    /// Decompress an archived log back into the log directory.
     pub async fn restore_log(&self, filename: String) -> Result<PathBuf, String> {
         // Held for the whole restore, so a move or cleanup can't start mid-way
         let _busy = crate::service::archive_move::Busy::take(&self.shared.archive_busy)?;
@@ -271,11 +257,7 @@ impl ServiceHandle {
         Ok(restored)
     }
 
-    /// Delete one log (or archive) with everything it owns: history, notes,
-    /// tags, Parsely links, caches. A favorite is unmarked first since the
-    /// user asked for exactly this file; the live log is refused.
-    /// Delete logs (raw or archived) with everything they own, favorites
-    /// included: a deliberate delete outranks the favorite guard.
+    /// Favorites included: a deliberate delete outranks the favorite guard.
     pub async fn delete_logs(&self, paths: Vec<PathBuf>) -> baras_types::history::DeleteReport {
         // An archive deleted while a move copies it would reappear in the new folder
         let Ok(_busy) = crate::service::archive_move::Busy::take(&self.shared.archive_busy) else {
@@ -302,7 +284,6 @@ impl ServiceHandle {
         report
     }
 
-    /// Compress logs into the archive, with progress on the cleanup event.
     pub async fn archive_logs(&self, paths: Vec<PathBuf>) -> baras_types::history::CleanupReport {
         cleanup::apply(&self.shared, &self.app_handle, &paths, &[]).await
     }
@@ -315,7 +296,7 @@ impl ServiceHandle {
         crate::service::archive_move::retry(&self.shared, &self.app_handle, from).await
     }
 
-    /// Re-stat the live log: it is the only one still growing
+    /// The only log still growing
     pub async fn refresh_file_sizes(&self) {
         if let Some(live) = crate::service::cleanup::live_path(&self.shared).await {
             self.shared.directory_index.write().await.refresh_file_size(&live);

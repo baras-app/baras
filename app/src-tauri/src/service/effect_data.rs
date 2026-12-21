@@ -1,5 +1,3 @@
-//! Effects A/B/C, cooldown and DoT overlay data
-
 use crate::state::MutexExt;
 use crate::state::SharedState;
 use baras_core::context::resolve;
@@ -7,8 +5,7 @@ use baras_core::{ActiveEffect, DisplayTarget};
 use baras_overlay::{CooldownData, CooldownEntry, DotEntry, DotTarget, DotTrackerData, EffectEntry, EffectsData};
 use std::sync::Arc;
 
-/// Calculate remaining time for an effect in seconds
-/// Uses interpolated game time for accurate values without clock skew
+/// Interpolated game time avoids clock skew
 pub(super) fn calculate_remaining_secs(
     effect: &ActiveEffect,
     interp_time: Option<chrono::NaiveDateTime>,
@@ -17,10 +14,8 @@ pub(super) fn calculate_remaining_secs(
     if remaining <= 0.0 { None } else { Some(remaining) }
 }
 
-/// Like `calculate_remaining_secs` but excludes the cooldown ready-state tail.
-/// Non-cooldown overlays use this so an effect that also displays on the
-/// cooldowns overlay disappears when its base duration ends instead of
-/// lingering (with inflated time) through the ready state.
+/// Excludes the cooldown ready-state tail, so an effect also on the cooldowns overlay disappears
+/// when its base duration ends instead of lingering through the ready state.
 pub(super) fn calculate_base_remaining_secs(
     effect: &ActiveEffect,
     interp_time: Option<chrono::NaiveDateTime>,
@@ -30,14 +25,12 @@ pub(super) fn calculate_base_remaining_secs(
     if base <= 0.0 { None } else { Some(base) }
 }
 
-/// Base total duration in seconds (excludes the cooldown ready-state tail)
 pub(super) fn base_total_secs(effect: &ActiveEffect) -> Option<f32> {
     effect
         .duration
         .map(|d| (d.as_secs_f32() - effect.cooldown_ready_secs).max(0.0))
 }
 
-/// Load an icon's RGBA data from the cache
 fn load_ab_icon(
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
     ability_id: u64,
@@ -45,10 +38,8 @@ fn load_ab_icon(
     icon_cache.and_then(|cache| cache.get_icon(ability_id))
 }
 
-/// Convert an active effect to an Effects A/B/C display entry.
 /// `pinned` (uptime) entries ignore the show_at_secs threshold and allow
 /// indefinite durations (rendered without a countdown).
-/// `def` supplies per-effect display flags (stack emphasis, single-stack).
 fn active_to_ab_entry(
     effect: &ActiveEffect,
     interp_time: Option<chrono::NaiveDateTime>,
@@ -58,7 +49,6 @@ fn active_to_ab_entry(
 ) -> Option<EffectEntry> {
     if !pinned {
         let remaining_total = interp_time.and_then(|t| effect.remaining_secs(t)).unwrap_or(0.0);
-        // Skip effects hidden by show_at_secs threshold
         if !effect.is_visible(remaining_total) {
             return None;
         }
@@ -116,9 +106,7 @@ fn active_to_ab_entry(
     })
 }
 
-/// Clear "show when absent" uptime placeholders after a player logout
-/// (blank new log file or game process exit). The overlay data loop picks
-/// up the cleared tracker state on its next tick.
+/// Blank new log file or game process exit; the overlay loop picks it up next tick.
 pub(super) async fn clear_uptime_tracking(shared: &Arc<SharedState>) {
     let session_guard = shared.session.read().await;
     let Some(session) = session_guard.as_ref() else {
@@ -131,8 +119,7 @@ pub(super) async fn clear_uptime_tracking(shared: &Arc<SharedState>) {
     }
 }
 
-/// Build Effects A/B/C overlay data: uptime entries pinned first (gray
-/// placeholders while inactive), then regular active effects by apply time.
+/// Uptime entries pinned first (gray placeholders while inactive), then active effects by apply time.
 pub(super) async fn build_effects_data(
     shared: &Arc<SharedState>,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
@@ -208,7 +195,6 @@ pub(super) async fn build_effects_data(
     Some(EffectsData { effects: entries })
 }
 
-/// Build cooldowns overlay data from active effects
 pub(super) async fn build_cooldowns_data(
     shared: &Arc<SharedState>,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
@@ -232,7 +218,6 @@ pub(super) async fn build_cooldowns_data(
         _ => tracker.effects_on(DisplayTarget::Cooldowns).collect(),
     };
 
-    // Sort by remaining time (shortest first)
     effects.sort_by(|a, b| {
         let a_remaining = calculate_remaining_secs(a, interp_time).unwrap_or(f32::MAX);
         let b_remaining = calculate_remaining_secs(b, interp_time).unwrap_or(f32::MAX);
@@ -245,7 +230,6 @@ pub(super) async fn build_cooldowns_data(
         .into_iter()
         .filter_map(|effect| {
             let remaining_total = interp_time.and_then(|t| effect.remaining_secs(t)).unwrap_or(0.0);
-            // Skip effects hidden by show_at_secs threshold
             if !effect.is_visible(remaining_total) {
                 return None;
             }
@@ -253,24 +237,16 @@ pub(super) async fn build_cooldowns_data(
             let tracker_total = effect.duration?.as_secs_f32();
             let total_secs = tracker_total - effect.cooldown_ready_secs;
 
-            // Remaining time until tracker expires.
-            // Do NOT use `?` here — include entries at 0 as "Ready" until the tracker's
-            // next tick marks them timer_expired and removes them from cooldown_effects().
-            // Between log events the interpolated clock can pass expires_at before the
-            // tracker has a chance to run tick(), so dropping at 0 would cut the ready
-            // state short (or skip it entirely for effects with cooldown_ready_secs = 0).
+            // No `?`: entries at 0 show "Ready" until the tracker's next tick removes them. The interpolated
+            // clock can pass expires_at before tick() runs, so dropping at 0 would cut the ready state short.
             let tracker_remaining = interp_time.and_then(|t| effect.remaining_secs(t)).unwrap_or(0.0);
 
-            // Display remaining = tracker remaining minus ready period (clamped to 0)
-            // So display hits 0 when entering ready state, not when effect disappears
+            // Display hits 0 when entering ready state, not when the effect disappears
             let remaining_secs = (tracker_remaining - effect.cooldown_ready_secs).max(0.0);
 
-            // In ready state whenever the display countdown has reached 0.
-            // Removing the cooldown_ready_secs > 0 guard so entries without an explicit
-            // ready period also show "Ready" briefly until the tracker clears them.
+            // Entries without an explicit ready period also show "Ready" briefly until the tracker clears them.
             let is_in_ready_state = remaining_secs <= 0.0;
 
-            // Load icon from cache
             let icon = icon_cache.and_then(|cache| cache.get_icon(effect.icon_ability_id));
 
             Some(CooldownEntry {
@@ -281,7 +257,7 @@ pub(super) async fn build_cooldowns_data(
                 total_secs,
                 color: effect.color,
                 charges: effect.stacks,
-                max_charges: effect.stacks, // Default to current stacks (no max info available)
+                max_charges: effect.stacks, // No max info available
                 source_name: resolve(effect.source_name).to_string(),
                 target_name: resolve(effect.target_name).to_string(),
                 icon,
@@ -296,7 +272,6 @@ pub(super) async fn build_cooldowns_data(
     Some(CooldownData { entries })
 }
 
-/// Build DOT tracker overlay data from active effects
 pub(super) async fn build_dot_tracker_data(
     shared: &Arc<SharedState>,
     icon_cache: Option<&Arc<baras_overlay::icons::IconCache>>,
@@ -314,7 +289,6 @@ pub(super) async fn build_dot_tracker_data(
 
     let interp_time = tracker.interpolated_game_time();
 
-    // Get DOTs grouped by target
     let dots_by_target = tracker.dot_tracker_effects();
     if dots_by_target.is_empty() {
         return None;
@@ -329,14 +303,12 @@ pub(super) async fn build_dot_tracker_data(
                 .into_iter()
                 .filter_map(|effect| {
                     let remaining_total = interp_time.and_then(|t| effect.remaining_secs(t)).unwrap_or(0.0);
-                    // Skip effects hidden by show_at_secs threshold
                     if !effect.is_visible(remaining_total) {
                         return None;
                     }
                     let total_secs = base_total_secs(effect)?;
                     let remaining_secs = calculate_base_remaining_secs(effect, interp_time)?;
 
-                    // Load icon from cache
                     let icon = icon_cache.and_then(|cache| cache.get_icon(effect.icon_ability_id));
 
                     Some(DotEntry {
@@ -370,7 +342,6 @@ pub(super) async fn build_dot_tracker_data(
         })
         .collect();
 
-    // Sort targets by entity ID for stable ordering
     targets.sort_by_key(|t| t.entity_id);
 
     Some(DotTrackerData { targets })

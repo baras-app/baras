@@ -15,16 +15,13 @@ pub(super) fn is_rated(summary: &EncounterSummary) -> bool {
     summary.success && !summary.partial
 }
 
-/// Table paths of a challenge Parsely rates: the per-window (or only) table,
-/// and for per-occurrence challenges the table its total is ranked on
 pub(super) fn table_paths(c: &ChallengeSummary) -> Option<(String, Option<String>)> {
     let key = c.parsely.as_deref()?;
     let total = (!c.occurrences.is_empty()).then(|| format!("challenge/{key}-total"));
     Some((format!("challenge/{key}"), total))
 }
 
-/// The thresholds a challenge's per-second value is ranked on: damage on
-/// DPS, healing on effective HPS; None for metrics Parsely doesn't rate
+/// Damage on DPS, healing on effective HPS; None for metrics Parsely doesn't rate
 fn thresholds<'a>(table: &'a RatingTable, metric: &str) -> Option<&'a Thresholds> {
     match metric {
         "Damage" | "DamageAbsorbed" => Some(&table.dps),
@@ -33,8 +30,7 @@ fn thresholds<'a>(table: &'a RatingTable, metric: &str) -> Option<&'a Thresholds
     }
 }
 
-/// Percentile of each player's per-second value on `table`; players without
-/// a known discipline or a value are left out
+/// Players without a known discipline or a value are left out
 fn rate_players(
     table: &RatingTable,
     t: &Thresholds,
@@ -52,8 +48,7 @@ fn rate_players(
         .collect()
 }
 
-/// A challenge's percentiles from its tables (see `table_paths`); a missing
-/// table leaves its part unrated
+/// A missing table leaves its part unrated
 pub(super) fn rate_challenge(
     c: &ChallengeSummary,
     disciplines: &HashMap<String, Discipline>,

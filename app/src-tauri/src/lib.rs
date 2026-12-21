@@ -1,14 +1,3 @@
-//! BARAS - Combat log parser for Star Wars: The Old Republic
-//!
-//! This is the Tauri application entry point. The architecture:
-//!
-//! - `commands/` - All Tauri commands (overlay, service, profiles)
-//! - `state/` - Application state (SharedState, RaidSlotRegistry)
-//! - `service/` - Combat service (background log processing)
-//! - `overlay/` - Overlay management (OverlayManager, spawn, state)
-//! - `router` - Routes service updates to overlay threads
-//! - `hotkeys` - Global hotkey registration (not supported on Wayland)
-
 mod audio;
 mod commands;
 #[cfg(target_os = "linux")]
@@ -63,12 +52,8 @@ fn window_state_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     builder.build()
 }
 
-/// Returns the window state flags to save/restore.
-///
-/// On Wayland, POSITION is excluded because the compositor controls window placement
-/// (set_position is a no-op / protocol violation).
-/// MAXIMIZED and FULLSCREEN are excluded on all platforms to avoid restoring the app
-/// into those states on launch.
+/// Wayland: no POSITION, the compositor places windows (set_position is a protocol violation).
+/// MAXIMIZED and FULLSCREEN are never restored on launch.
 fn window_state_flags() -> StateFlags {
     let mut flags = StateFlags::SIZE | StateFlags::VISIBLE | StateFlags::DECORATIONS;
 
@@ -91,14 +76,11 @@ fn window_state_flags() -> StateFlags {
     flags
 }
 
-/// Auto-show all enabled overlays on startup (if overlays_visible is true)
 fn spawn_auto_show_overlays(overlay_state: SharedOverlayState, service_handle: ServiceHandle) {
     tauri::async_runtime::spawn(async move {
-        // Small delay to let everything initialize
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
 
-        // Seed the game_running state before any overlay decisions.
-        // The continuous process monitor will take over once tailing starts.
+        // Seed game_running before any overlay decisions; the process monitor takes over once tailing starts.
         let game_running = service::process_monitor::is_game_running().await.unwrap_or(true); // safe default: assume running if check fails
         service_handle
             .shared
@@ -114,39 +96,29 @@ fn spawn_auto_show_overlays(overlay_state: SharedOverlayState, service_handle: S
     });
 }
 
-/// Register a runtime with larger worker stacks BEFORE any async_runtime usage.
-///
-/// DataFusion's query planner/optimizer recurses over the logical plan, and the
-/// deep multi-CTE queries behind the Data Explorer "Charts" tab overflow the
-/// default 2 MB tokio worker-thread stack on DataFusion 54, so all Tauri command
-/// handlers (where queries run) get the headroom.
+/// BEFORE any async_runtime usage. DataFusion's planner recurses over the logical plan, and the
+/// deep multi-CTE Charts queries overflow the default 2 MB worker stack.
 fn init_async_runtime() {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
-        .thread_stack_size(16 * 1024 * 1024) // 16 MB
+        .thread_stack_size(16 * 1024 * 1024)
         .build()
         .expect("failed to build tokio runtime");
     tauri::async_runtime::set(runtime.handle().clone());
-    // Leak the runtime so it lives for the whole app lifetime (matches Tauri's own
-    // default-runtime ownership; avoids dropping it while tasks are still in flight).
+    // Leaked like Tauri's own default runtime: never dropped while tasks are in flight.
     std::mem::forget(runtime);
 }
 
-/// Start the service, router and background tasks once the app exists
 fn setup(
     app: &mut tauri::App,
     overlay_state: SharedOverlayState,
     web_overlay_server: stream_overlay::WebOverlayServer,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    // Create channel for overlay updates
     let (overlay_tx, overlay_rx) = mpsc::channel::<OverlayUpdate>(256);
 
-    // Create channel for audio events; sender is also managed as
-    // state so commands can trigger previews
     let (audio_tx, audio_rx) = create_audio_channel();
     app.handle().manage(audio_tx.clone());
 
-    // Clear old parquet data from previous sessions
     if let Err(e) = baras_core::storage::clear_data_dir() {
         tracing::error!(error = %e, "Failed to clear data directory");
     }
@@ -154,19 +126,16 @@ fn setup(
         tracing::error!(error = %e, "Failed to clear compare directory");
     }
 
-    // Scan font coverage off the main thread so the settings font picker fills instantly
+    // Off the main thread so the settings font picker fills instantly
     std::thread::spawn(baras_overlay::available_font_families);
 
-    // Create and spawn the combat service (includes audio service)
     let (service, handle, icon_cache) = CombatService::new(app.handle().clone(), overlay_tx, audio_tx, audio_rx);
     tauri::async_runtime::spawn(service.run());
 
-    // Store the service handle for commands
     app.handle().manage(handle.clone());
     app.handle().manage(icon_cache.clone());
 
-    // Restore the optional web overlay server before native
-    // overlays are auto-shown and publish their first frames.
+    // Before native overlays are auto-shown and publish their first frames.
     {
         let service_handle = handle.clone();
         let server = web_overlay_server.clone();
@@ -179,7 +148,6 @@ fn setup(
         });
     }
 
-    // Spawn the overlay update router (needs service handle for registry updates)
     spawn_overlay_router(
         overlay_rx,
         overlay_state.clone(),
@@ -188,18 +156,15 @@ fn setup(
         icon_cache,
     );
 
-    // Auto-show enabled overlays on startup
     spawn_auto_show_overlays(overlay_state.clone(), handle.clone());
 
-    // Register global hotkeys (not supported on Wayland)
+    // Not supported on Wayland
     hotkeys::spawn_register_hotkeys(app.handle().clone(), overlay_state.clone(), handle);
 
-    // Set up system tray
     let _ = tray::setup_tray(app.handle());
     #[cfg(target_os = "linux")]
     desktop_entry::repair_if_stale();
 
-    // Check for updates in background
     #[cfg(desktop)]
     updater::spawn_update_check(app.handle().clone());
 
@@ -207,14 +172,11 @@ fn setup(
 }
 
 fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
-    // Back in front of the user after a long run: look for a release again
     #[cfg(desktop)]
     if let tauri::WindowEvent::Focused(true) = event {
         updater::recheck_if_stale(window.app_handle());
     }
-    // Minimize to tray on close instead of quitting (if enabled)
     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-        // Check if minimize_to_tray is enabled
         let minimize_to_tray = window
             .app_handle()
             .try_state::<ServiceHandle>()
@@ -222,14 +184,11 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
             .unwrap_or(true);
 
         if minimize_to_tray {
-            // Save window state before hiding (plugin only auto-saves on exit)
+            // The plugin only auto-saves on exit
             let _ = window.app_handle().save_window_state(window_state_flags());
-            // Hide the window instead of closing
             let _ = window.hide();
-            // Prevent the default close behavior
             api.prevent_close();
         }
-        // If minimize_to_tray is false, allow normal close (app quits)
     }
 }
 
@@ -239,28 +198,24 @@ pub fn run() {
     // a thread; it only sets an environment variable.
     unsafe { baras_raid_ocr::configure_threads() };
 
-    // The game environment decides where log data and baras.log go
     baras_core::context::environment::init(std::env::args().skip(1));
 
-    // Initialize logging FIRST - guard must outlive app for buffered log flushing
+    // Guard must outlive app for buffered log flushing
     let _logging_guard = logging::init();
     logging::install_panic_hook();
 
     init_async_runtime();
 
-    // Create shared overlay state
     let overlay_state = Arc::new(Mutex::new(OverlayState::default()));
     let web_overlay_server = stream_overlay::WebOverlayServer::default();
 
     let mut builder = tauri::Builder::default();
 
-    // Single instance plugin - must be registered FIRST to catch duplicate launches early
-    // A redirected config directory is a development copy: let it run beside
-    // the installed one instead of handing focus to it.
+    // Registered FIRST to catch duplicate launches early. A redirected config directory is a
+    // development copy: let it run beside the installed one instead of handing focus to it.
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     if !baras_core::paths::is_overridden() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            // Focus existing window when second instance attempts to launch
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
                 let _ = window.unminimize();
@@ -298,7 +253,6 @@ pub fn run() {
 
 fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
-        // Overlay commands
         commands::show_overlay,
         commands::hide_overlay,
         commands::hide_all_overlays,
@@ -322,7 +276,6 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::stop_operation_timer,
         commands::reset_operation_timer,
         commands::enable_screen_capture,
-        // Service commands
         commands::get_log_files,
         commands::refresh_log_index,
         commands::restart_watcher,
@@ -380,7 +333,6 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::restore_log,
         commands::delete_logs,
         commands::archive_logs,
-        // File browser commands
         commands::open_historical_file,
         commands::resume_live_tailing,
         commands::is_live_tailing,
@@ -389,7 +341,6 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::preview_sound,
         commands::preview_tts,
         commands::pick_log_directory,
-        // Profile commands
         commands::get_profile_names,
         commands::get_active_profile,
         commands::save_profile,
@@ -398,7 +349,6 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::rename_profile,
         commands::set_profile_match,
         commands::set_default_profile,
-        // Encounter editor commands
         commands::get_area_index,
         commands::get_timer_overlay_counts,
         commands::fetch_area_bosses,
@@ -419,7 +369,6 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::update_boss_is_final_boss,
         commands::get_area_bosses_for_notes,
         commands::select_boss_notes,
-        // Encounter export/import
         commands::export_encounter_toml,
         commands::save_export_file,
         commands::copy_text,
@@ -429,7 +378,6 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::read_import_file,
         commands::preview_import_encounter,
         commands::import_encounter_toml,
-        // Effect editor commands
         commands::get_effect_definitions,
         commands::update_effect_definition,
         commands::set_effect_toggles,
@@ -437,11 +385,9 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::delete_effect_definition,
         commands::get_icon_preview,
         commands::get_mirror_abilities,
-        // Effect export/import
         commands::export_effects_toml,
         commands::preview_import_effects,
         commands::import_effects_toml,
-        // Parsely upload
         commands::upload_to_parsely,
         commands::query_parsely_percentiles,
         commands::query_dummy_parse,
@@ -449,9 +395,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::copy_encounter_summary,
         commands::copy_run_summary,
         commands::upload_encounter_to_parsely,
-        // URL opening
         commands::open_url,
-        // Query commands
         commands::query_breakdown,
         commands::query_entity_breakdown,
         commands::query_raid_overview,
@@ -486,10 +430,8 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::compare_pulls,
         commands::compare_players,
         commands::compare_replay,
-        // Updater
         #[cfg(desktop)]
         updater::install_update,
-        // Changelog
         commands::get_changelog,
         commands::mark_changelog_viewed,
     ]

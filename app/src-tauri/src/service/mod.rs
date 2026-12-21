@@ -1,9 +1,3 @@
-//! Combat service - coordinates parsing, state management, and overlay updates
-//!
-//! Architecture:
-//! - SharedState: Arc-wrapped state readable by Tauri commands (in crate::state)
-//! - ServiceHandle: For sending commands + accessing shared state
-//! - CombatService: Background task that processes commands and updates shared state
 mod archive_move;
 mod boss_health;
 mod characters;
@@ -68,69 +62,44 @@ use tracing::{debug, info, warn};
 // Service Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Messages sent to the service from Tauri commands
 pub enum ServiceCommand {
     RefreshIndex,
     FileDetected(PathBuf),
-    /// File was modified - re-check character data for files missing it
     FileModified(PathBuf),
     FileRemoved(PathBuf),
     DirectoryChanged,
-    /// Reload timer/boss definitions from disk and update active session
     ReloadTimerDefinitions,
-    /// Reload effect definitions from disk and update active session
     ReloadEffectDefinitions,
-    /// Open a historical file (pauses live tailing)
-    /// Open a log for viewing; `select_encounter` asks the Data Explorer to
-    /// focus that encounter id once the file has loaded.
+    /// `select_encounter`: the encounter id the Data Explorer focuses once the file has loaded
     OpenHistoricalFile {
         path: PathBuf,
         select_encounter: Option<u64>,
     },
-    /// Resume live tailing (switch to newest file)
     ResumeLiveTailing,
-    /// Trigger immediate raid frame data refresh (after registry changes)
     RefreshRaidFrames,
-    /// Send specific boss notes to the overlay
     SendNotesToOverlay(NotesData),
-    /// The area changed (definitions already installed): update notes, fetch Parsely ratings
+    /// Definitions are already installed
     AreaChanged(i64),
-    /// Start monitoring the game process continuously (triggered on first live event)
+    /// Triggered on first live event
     StartProcessMonitor,
-    /// Manually start the operation timer
     StartOperationTimer,
-    /// Stop the operation timer (manual only)
     StopOperationTimer,
-    /// Reset the operation timer (clears all state)
     ResetOperationTimer,
-    /// The local player's character, role or area changed: load the best matching profile
     AutoSwitchProfile {
         context: baras_types::ProfileContext,
     },
-    /// The local player's discipline changed: use its saved alacrity, if any
     ApplyAlacrityPreset,
 }
 
-/// Updates sent to the overlay system
 #[derive(Debug, Clone)]
 pub enum OverlayUpdate {
     CombatEnded,
-    /// Data for the overlay it belongs to (`OverlayData::kind`)
     Data(OverlayData),
-    /// Combat metrics for metric and personal overlays
     DataUpdated(CombatData),
-    /// Alert text for alerts overlay
     AlertsFired(Vec<FiredAlert>),
-    /// Operation timer update (persistent across encounters)
     OperationTimerUpdated(baras_overlay::OperationTimerData),
-    /// Local player activated an ability (ability cast overlay)
-    AbilityCast {
-        ability_id: u64,
-        name: String,
-    },
-    /// Clear all overlay data (sent when switching files)
+    AbilityCast { ability_id: u64, name: String },
     ClearAllData,
-    /// An auto-hide input changed (conversation, combat, liveness): reconcile the hide
     AutoHideInputChanged,
 }
 
@@ -138,7 +107,6 @@ pub enum OverlayUpdate {
 // Signal Handler
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Trigger for metrics calculation
 #[derive(Debug, Clone, Copy)]
 pub enum MetricsTrigger {
     CombatStarted,
@@ -146,7 +114,6 @@ pub enum MetricsTrigger {
     InitialLoad,
 }
 
-/// Events to notify frontend of session state changes
 #[derive(Debug, Clone, Copy)]
 pub enum SessionEvent {
     CombatStarted,
@@ -159,7 +126,6 @@ pub enum SessionEvent {
 // Combat Service
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Main combat service that runs in a background task
 pub struct CombatService {
     app_handle: AppHandle,
     shared: Arc<SharedState>,
@@ -171,24 +137,17 @@ pub struct CombatService {
     directory_handle: Option<tokio::task::JoinHandle<()>>,
     metrics_handle: Option<tokio::task::JoinHandle<()>>,
     effects_handle: Option<tokio::task::JoinHandle<()>>,
-    /// Effect definitions loaded at startup for overlay tracking
     definitions: DefinitionSet,
-    /// Area index for lazy loading encounter definitions (area_id -> file path)
     area_index: Arc<baras_core::boss::AreaIndex>,
-    /// Icon cache for ability icons (shared with SharedState for overlay data building)
     icon_cache: Option<Arc<baras_overlay::icons::IconCache>>,
-    /// Pending file to switch to when it gets content (deferred rotation for empty files)
     pending_file: Option<PathBuf>,
-    /// Poll timer for checking if the pending file has content.
-    /// Active only when `pending_file` is `Some`. Works around OS-level event
-    /// coalescing (e.g. Windows may merge Create+Modify into a single Create).
+    /// Active only while `pending_file` is `Some`: works around OS event coalescing (Windows may merge
+    /// Create+Modify into a single Create).
     pending_file_interval: Option<tokio::time::Interval>,
-    /// Handle for the game process monitor task
     process_monitor_handle: Option<tokio::task::JoinHandle<()>>,
 }
 
 impl CombatService {
-    /// Create a new combat service and return a handle to communicate with it
     pub fn new(
         app_handle: AppHandle,
         overlay_tx: mpsc::Sender<OverlayUpdate>,
@@ -199,30 +158,23 @@ impl CombatService {
 
         let config = AppConfig::load();
         apply_runtime_settings(&config);
-        // Archives live where the user chose; set before anything lists them
+        // Set before anything lists the archives
         baras_core::library::set_archive_dir(config.archive_directory.as_deref().map(PathBuf::from));
-        // Start with an empty index — start_watcher() will quick-load the newest file
-        // then backfill the rest from a disk cache in the background.
+        // start_watcher() quick-loads the newest file, then backfills the rest from a disk cache
         let directory_index = DirectoryIndex::new();
 
-        // Load effect definitions from builtin and user directories
         let definitions = Self::load_effect_definitions(&app_handle);
 
-        // Build area index for lazy loading (fast - only reads headers)
         let area_index = Arc::new(Self::build_area_index(&app_handle));
 
         let shared = Arc::new(SharedState::new(config, directory_index));
 
-        // Spawn the audio service (shares audio settings with config)
         let user_sounds_dir = baras_core::paths::user_sounds_dir();
         let bundled_sounds_dir = crate::audio::resolve_bundled_sounds_dir(&app_handle);
         let audio_service = AudioService::new(audio_rx, shared.clone(), user_sounds_dir, bundled_sounds_dir);
         tauri::async_runtime::spawn(audio_service.run());
 
-        // Initialize icon cache for ability icons
         let icon_cache = Self::init_icon_cache(&app_handle);
-
-        // Clone area_index before moving it into the service (needed for background indexer)
 
         let service = Self {
             app_handle: app_handle.clone(),
@@ -249,17 +201,14 @@ impl CombatService {
             app_handle: app_handle.clone(),
         };
 
-        // Clone icon_cache for the router (router needs it to resolve alert icons)
         let icon_cache_for_router = service.icon_cache.clone();
 
         (service, handle, icon_cache_for_router)
     }
 
-    /// Run the service event loop
     pub async fn run(mut self) {
         self.start_watcher().await;
 
-        // Scan new and out-of-date logs into the history store (worker subprocess, off the loop)
         if self.shared.config.read().await.auto_scan_history {
             let shared = self.shared.clone();
             let app = self.app_handle.clone();
@@ -270,11 +219,9 @@ impl CombatService {
             });
         }
 
-        // Operation timer tick interval - 1 second precision
         let mut op_timer_interval = tokio::time::interval(std::time::Duration::from_secs(1));
         op_timer_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
-        // Folder rescan: catches logs whose watcher events were lost
         let mut rescan_interval = tokio::time::interval(LOG_RESCAN_INTERVAL);
         rescan_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
@@ -284,10 +231,7 @@ impl CombatService {
                     let Some(cmd) = cmd else { break; };
                     self.handle_command(cmd).await;
                 }
-                // Fallback poll: check if the pending file has content.
-                // Only fires when pending_file_interval is Some (i.e. a deferred
-                // file switch is waiting). Works around OS-level event coalescing
-                // where Create+Modify get merged into a single Create event.
+                // Fallback for OS event coalescing (Create+Modify merged into one Create)
                 _ = async {
                     match self.pending_file_interval {
                         Some(ref mut interval) => interval.tick().await,
@@ -299,8 +243,7 @@ impl CombatService {
                 _ = rescan_interval.tick() => {
                     self.rescan_log_dir().await;
                 }
-                // Operation timer tick: emit current time every second while running
-                // Only emit in live mode - historical replays should not drive the timer
+                // Historical replays must not drive the timer
                 _ = op_timer_interval.tick() => {
                     if self.shared.is_live_tailing.load(Ordering::SeqCst)
                         && self.shared.operation_timer.locked().tick(Now::current())
@@ -330,15 +273,13 @@ impl CombatService {
             }
             ServiceCommand::ResumeLiveTailing => self.resume_live_tailing().await,
             ServiceCommand::RefreshRaidFrames => {
-                // Immediately send updated raid frame data to overlay
-                // Pass true to bypass early-out gates (ensures clear is reflected)
+                // true bypasses early-out gates so a clear is reflected
                 let data = build_raid_frame_data(&self.shared, true, self.icon_cache.as_ref())
                     .await
                     .unwrap_or_else(|| baras_overlay::RaidFrameData { frames: vec![] });
                 let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Raid(data)));
             }
             ServiceCommand::SendNotesToOverlay(notes_data) => {
-                // Send specific boss notes to the overlay
                 let _ = self
                     .overlay_tx
                     .try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
@@ -354,12 +295,10 @@ impl CombatService {
     }
 
     async fn open_historical_file(&mut self, path: PathBuf, select_encounter: Option<u64>) {
-        // Pause live tailing and open the historical file
         self.shared.is_live_tailing.store(false, Ordering::SeqCst);
         let _ = self.app_handle.emit("session-updated", "TailingModeChanged");
         let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
-        // Requirement 4: zero out the operation timer when a historical
-        // file is opened — it represents a different session entirely.
+        // A historical file is a different session: zero out the operation timer
         self.shared.operation_timer.locked().reset();
         self.emit_operation_timer_tick();
         // Parse is awaited inline, so "FileLoaded" has fired by now
@@ -370,7 +309,6 @@ impl CombatService {
         }
     }
 
-    /// Resume live tailing and switch to newest file
     async fn resume_live_tailing(&mut self) {
         self.shared.is_live_tailing.store(true, Ordering::SeqCst);
         let _ = self.app_handle.emit("session-updated", "TailingModeChanged");
@@ -384,7 +322,6 @@ impl CombatService {
         }
     }
 
-    /// Notes and Parsely ratings of the area entered; its definitions are already installed
     async fn on_area_changed(&self, area_id: i64) {
         let session_guard = self.shared.session.read().await;
         let session = match session_guard.as_ref() {
@@ -392,7 +329,6 @@ impl CombatService {
             None => None,
         };
         let Some(bosses) = session.as_ref().and_then(|s| s.area_bosses(area_id)) else {
-            // An area without definitions (or no session): clear notes
             let _ = self
                 .overlay_tx
                 .try_send(OverlayUpdate::Data(OverlayData::Notes(NotesData::default())));
@@ -417,7 +353,6 @@ impl CombatService {
         }
     }
 
-    /// Manual operation timer controls: live mode only, never during historical replay
     fn manual_operation_timer(&self, apply: impl FnOnce(&mut OperationTimerState) -> bool) {
         if self.shared.is_live_tailing.load(Ordering::SeqCst) {
             let _ = apply(&mut self.shared.operation_timer.locked());
@@ -426,13 +361,11 @@ impl CombatService {
     }
 
     async fn auto_switch_profile(&self, context: baras_types::ProfileContext) {
-        // Only auto-switch profiles during live tailing — historical
-        // file playback should never change the user's active profile.
+        // Historical playback must never change the user's active profile
         if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
             debug!(?context, "Ignoring profile auto-switch (not live tailing)");
             return;
         }
-        // Remember the context across restarts
         let service_handle = self.app_handle.state::<ServiceHandle>();
         let target = service_handle
             .edit_config(|config| {

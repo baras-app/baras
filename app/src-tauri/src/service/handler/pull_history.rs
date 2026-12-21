@@ -1,5 +1,3 @@
-//! History store: pulls, runs, matches and backfill
-
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -19,7 +17,6 @@ impl ServiceHandle {
     // History
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Filter options and per-boss pull counts from the history index.
     pub async fn pull_history_overview(&self, filter: PullFilter) -> PullHistoryOverview {
         let catalog = self.area_catalog();
         let shared = self.shared.clone();
@@ -31,7 +28,6 @@ impl ServiceHandle {
         .unwrap_or_default()
     }
 
-    /// Every recorded pull of one boss under `filter`, newest first.
     pub async fn boss_pulls(&self, operation: String, boss: String, filter: PullFilter) -> Vec<PullRow> {
         let catalog = self.area_catalog();
         let shared = self.shared.clone();
@@ -47,7 +43,6 @@ impl ServiceHandle {
         .unwrap_or_default()
     }
 
-    /// Operation runs under `filter`, newest first, with tags and notes.
     pub async fn operation_runs(&self, filter: PullFilter) -> RunList {
         let catalog = self.area_catalog();
         let shared = self.shared.clone();
@@ -63,7 +58,6 @@ impl ServiceHandle {
         .unwrap_or_default()
     }
 
-    /// Every recorded warzone match and arena round, newest first.
     pub async fn pvp_matches(&self) -> Vec<baras_types::history::PvpMatchRow> {
         let mut rows = self
             .with_pull_index(|index| index.pvp_matches())
@@ -76,7 +70,6 @@ impl ServiceHandle {
         rows
     }
 
-    /// Every recorded training dummy kill, newest first, rated on Parsely.
     pub async fn dummy_parses(&self) -> Vec<baras_types::history::DummyRow> {
         let mut rows = self
             .with_pull_index(|index| index.dummy_parses())
@@ -92,7 +85,6 @@ impl ServiceHandle {
         rows
     }
 
-    /// The run each pull of the open log belongs to.
     pub async fn session_run_links(&self) -> Vec<baras_types::history::RunLink> {
         let Some(filename) = self
             .shared
@@ -114,7 +106,6 @@ impl ServiceHandle {
             .unwrap_or_default()
     }
 
-    /// One run with its bosses, players and pulls.
     pub async fn operation_run(&self, filename: String, start_ms: i64) -> Option<RunDetail> {
         let catalog = self.area_catalog();
         let shared = self.shared.clone();
@@ -125,7 +116,7 @@ impl ServiceHandle {
         .flatten()
     }
 
-    /// Tags and note for one run; an empty meta removes the entry.
+    /// An empty meta removes the entry.
     pub fn set_run_meta(&self, filename: &str, start_ms: i64, meta: RunMeta) -> bool {
         self.edit_library_meta(|m| m.set_run(filename, start_ms, meta))
     }
@@ -134,13 +125,12 @@ impl ServiceHandle {
         cleanup::area_catalog(&self.shared, &self.app_handle)
     }
 
-    /// Backfill pull history for every log in the configured directory
-    /// (background). `stale_only` skips logs whose history is already current.
+    /// `stale_only` skips logs whose history is already current.
     pub async fn start_history_backfill(&self, stale_only: bool) -> Result<(), String> {
         crate::service::history::run_backfill(self.shared.clone(), self.app_handle.clone(), stale_only).await
     }
 
-    /// Ask a running backfill to stop; it reports `Done { cancelled: true }`.
+    /// It reports `Done { cancelled: true }`.
     pub fn cancel_history_backfill(&self) {
         if self
             .shared
@@ -153,8 +143,7 @@ impl ServiceHandle {
         }
     }
 
-    /// History store health: logs, pulls, and files needing a re-scan. The
-    /// live log is always behind its history file and is not counted.
+    /// The live log is always behind its history file and is not counted.
     pub async fn history_status(&self) -> HistoryStatus {
         let live = if self.shared.is_live_tailing.load(std::sync::atomic::Ordering::SeqCst) {
             self.active_file_path().await
@@ -186,7 +175,6 @@ impl ServiceHandle {
         .unwrap_or_default()
     }
 
-    /// Record a whole-file Parsely upload against the log in `library.json`.
     pub async fn set_log_parsely_link(&self, path: PathBuf, link: String, visibility: u8) -> bool {
         let Some(filename) = path.file_name().and_then(|f| f.to_str()) else {
             return false;
@@ -202,8 +190,7 @@ impl ServiceHandle {
         true
     }
 
-    /// Refresh the index against disk (mtime-based, cheap when unchanged) and query it
-    /// off the async runtime.
+    /// Mtime-based refresh, cheap when unchanged; queried off the async runtime.
     pub(in crate::service) async fn with_pull_index<T: Send + 'static>(
         &self,
         query: impl FnOnce(&baras_core::history::PullIndex) -> T + Send + 'static,
@@ -220,7 +207,6 @@ impl ServiceHandle {
         Some(out)
     }
 
-    /// Alacrity presets and profile conditions follow a renamed character.
     /// Nothing is written unless one of them still names the old character.
     async fn apply_name_changes(&self, renamed: &[(String, String)]) {
         if renamed.is_empty() {

@@ -1,7 +1,3 @@
-//! Persists the active session's recordable pulls to the cross-session
-//! history store (`baras_core::history`). Called after a historical parse
-//! completes, after every live `CombatEnded`, and when a Parsely link lands.
-
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -20,10 +16,9 @@ use crate::state::MutexExt;
 use crate::state::SharedState;
 
 pub const BACKFILL_EVENT: &str = "history-backfill";
-/// Fired after a history file is written, so open history views refetch
+/// So open history views refetch
 pub const HISTORY_UPDATED_EVENT: &str = "history-updated";
 
-/// Snapshot the session's recordable pulls. None when no file or cache is active.
 pub fn build_pull_history(session: &ParsingSession) -> Option<LogHistory> {
     let cache = session.session_cache.as_ref()?;
     let path = session.active_file.as_ref()?;
@@ -46,7 +41,7 @@ pub fn build_pull_history(session: &ParsingSession) -> Option<LogHistory> {
     )
 }
 
-/// Write off the async runtime and announce it; failures are logged, never fatal.
+/// Off the async runtime; failures are logged, never fatal.
 pub fn save_in_background(history: LogHistory, app: AppHandle) {
     tokio::task::spawn_blocking(move || match history.save() {
         Ok(()) => {
@@ -63,10 +58,8 @@ pub async fn persist_pull_history(session: &Arc<RwLock<ParsingSession>>, app: &A
     }
 }
 
-/// Final write for a live session that is being replaced. Awaited, unlike
-/// the per-fight saves: a log that resumes this one after a crash or
-/// disconnect looks up where it ended (`history::AreaResume`), and a fight
-/// cut off mid-pull never produced a `CombatEnded` save of its own.
+/// Awaited, unlike the per-fight saves: a log that resumes this one after a crash or disconnect
+/// looks up where it ended (`history::AreaResume`), and a pull cut off mid-fight has no save of its own.
 pub async fn persist_final(session: &Arc<RwLock<ParsingSession>>) {
     let history = {
         let session = session.read().await;
@@ -90,9 +83,8 @@ pub async fn persist_final(session: &Arc<RwLock<ParsingSession>>) {
     }
 }
 
-/// Put the per-fight Parsely links from `library.json` back onto the freshly
-/// parsed summaries, so the Data Explorer offers the link rather than another
-/// upload. Links key by the pull's start time, which survives a re-parse.
+/// So the Data Explorer offers the link rather than another upload. Links key by the pull's start
+/// time, which survives a re-parse.
 pub async fn restore_parsely_links(session: &Arc<RwLock<ParsingSession>>, shared: &SharedState) {
     let mut session = session.write().await;
     let Some(filename) = session
@@ -127,8 +119,7 @@ pub async fn restore_parsely_links(session: &Arc<RwLock<ParsingSession>>, shared
     }
 }
 
-/// Sidecar location: Tauri bundle name with target triple, plain name next to
-/// the exe, else PATH.
+/// Tauri bundle name with target triple, plain name next to the exe, else PATH.
 fn worker_binary_path() -> PathBuf {
     std::env::current_exe()
         .ok()
@@ -146,7 +137,7 @@ fn worker_binary_path() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("baras-parse-worker"))
 }
 
-/// The worker to spawn. Debug builds first rebuild it and check it matches the app's build
+/// Debug builds first rebuild it and check it matches the app's build
 pub async fn worker_binary() -> Result<PathBuf, String> {
     let path = worker_binary_path();
     #[cfg(debug_assertions)]
@@ -159,8 +150,7 @@ pub async fn worker_binary() -> Result<PathBuf, String> {
     Ok(path)
 }
 
-/// Parse `log` in the worker subprocess: parquet per encounter into `out_dir`,
-/// summaries back. Runs on a blocking thread so it doesn't stall the runtime.
+/// Blocking thread so it doesn't stall the runtime.
 pub async fn run_worker(
     log: &Path,
     session_id: &str,
@@ -175,7 +165,6 @@ pub async fn run_worker(
     if let Some(dir) = definitions_dir {
         cmd.arg(dir);
     }
-    // Pass log path so subprocess writes to same log file
     if let Some(log_path) = baras_core::paths::data_dir().map(|p| p.join("baras.log")) {
         cmd.env("BARAS_LOG_PATH", &log_path);
     }
@@ -197,9 +186,7 @@ pub async fn run_worker(
         .map_err(|e| format!("JSON parse error: {} (input: {})", e, &result[..result.len().min(500)]))
 }
 
-/// Run `baras-parse-worker --backfill` over the configured log directory,
-/// relaying its JSON progress lines to the frontend as `history-backfill`
-/// events. Only one backfill runs at a time.
+/// Only one backfill runs at a time.
 pub async fn run_backfill(shared: Arc<SharedState>, app: AppHandle, stale_only: bool) -> Result<(), String> {
     if shared
         .history_backfill_running

@@ -1,5 +1,3 @@
-//! Editor preview of a timer/effect entry on its overlays
-//!
 //! The preview lives in `SharedState::preview`. The overlay router merges it into
 //! live data passing through; `run` feeds the overlays that have no live data flowing.
 
@@ -22,15 +20,13 @@ use crate::overlay::{OverlayCommand, SharedOverlayState};
 use crate::state::MutexExt;
 use crate::state::SharedState;
 
-/// How long a preview stays on screen (longer when its audio cues start earlier)
+/// Longer when its audio cues start earlier
 const PREVIEW_SECS: f32 = 8.0;
-/// Fallback bar length for entries without a duration
 const DEFAULT_TOTAL_SECS: f32 = 10.0;
 /// A target that saw live data this recently is fed by the router, not by `run`
 const LIVE_WINDOW: Duration = Duration::from_millis(150);
 const TICK: Duration = Duration::from_millis(50);
 const PREVIEW_ENTITY_ID: i64 = -1;
-/// Sample names for `{source}`/`{target}` and the source/target display options.
 /// `{ability}`/`{effect}` stay as written: only the live log knows those names
 const SOURCE_NAME: &str = "Source";
 const TARGET_NAME: &str = "Target";
@@ -42,8 +38,7 @@ pub struct ActivePreview {
     id: u64,
     text: String,
     total_secs: f32,
-    /// Remaining time the preview starts at: it shows the tail end of the entry's
-    /// duration so expiry-relative audio cues play at their real timing
+    /// The tail end of the entry's duration, so expiry-relative audio cues play at their real timing
     start_remaining: f32,
     color: [u8; 4],
     icon_ability_id: u64,
@@ -219,7 +214,6 @@ impl ActivePreview {
     }
 }
 
-/// Merge the running preview into live overlay data on its way to an overlay thread
 pub fn with_preview(shared: &SharedState, mut data: OverlayData) -> OverlayData {
     let mut slot = shared.preview.locked();
     if let Some(preview) = slot.as_mut()
@@ -233,7 +227,6 @@ pub fn with_preview(shared: &SharedState, mut data: OverlayData) -> OverlayData 
     data
 }
 
-/// Overlay data as it stands without the preview (what `run` builds on and restores to).
 /// `None` for Alerts, which `run` feeds separately.
 async fn base_data(
     target: PreviewTarget,
@@ -255,7 +248,6 @@ async fn base_data(
     }
 }
 
-/// Start a preview. Returns the labels of requested overlays that are not enabled.
 pub async fn start(
     req: OverlayPreviewRequest,
     shared: Arc<SharedState>,
@@ -386,7 +378,7 @@ pub async fn start(
     tauri::async_runtime::spawn(async move {
         let mut said = CueState::default();
         loop {
-            // Snapshot under the lock; a newer preview (different id) supersedes this one
+            // A newer preview (different id) supersedes this one
             let (current, superseded) = {
                 let mut slot = shared.preview.locked();
                 match slot.as_ref() {
@@ -443,7 +435,6 @@ pub async fn start(
     Ok(missing)
 }
 
-/// Play what is due at `remaining`, by the live timer and effect rules
 fn play_due_audio(audio_tx: &AudioSender, audio: &PreviewAudio, text: &str, said: &mut CueState, remaining: f32) {
     if let Some(seconds) = said.countdown_due(audio.countdown_start, remaining) {
         let _ = audio_tx.try_send(AudioEvent::Countdown {

@@ -1,5 +1,3 @@
-//! Operation timer state, its transitions and its service tick
-
 use super::{CombatService, OverlayUpdate};
 use crate::state::MutexExt;
 use baras_types::InstanceKind;
@@ -13,14 +11,13 @@ use tokio::sync::mpsc;
 // Clock
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Longest run a log timestamp may put on the clock: guards against a misdated log.
+/// Guards against a misdated log.
 const MAX_RUN_OFFSET_SECS: u64 = 4 * 3600;
 
-/// Stop the operation timer if the player stays outside the instance this long.
 const OP_EXIT_TIMEOUT_SECS: u64 = 600;
 
-/// The moment a transition happens: a monotonic instant for the running clock, and the
-/// local wall time that game-log timestamps (local, naive) are measured against.
+/// A monotonic instant for the running clock, and the local wall time that game-log timestamps
+/// (local, naive) are measured against.
 #[derive(Debug, Clone, Copy)]
 pub struct Now {
     pub instant: Instant,
@@ -35,12 +32,11 @@ impl Now {
         }
     }
 
-    /// Whole seconds from a game-log timestamp to now (0 for a future one)
+    /// 0 for a future one
     fn secs_since(self, at: NaiveDateTime) -> u64 {
         self.wall.signed_duration_since(at).num_seconds().max(0) as u64
     }
 
-    /// `secs_since`, capped at a run's length
     fn run_secs_since(self, at: NaiveDateTime) -> u64 {
         self.secs_since(at).min(MAX_RUN_OFFSET_SECS)
     }
@@ -54,31 +50,23 @@ impl Now {
 // Operation Timer State
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// Persistent timer state that tracks an entire operation run.
-/// Lives in the service layer, independent of overlay visibility.
 #[derive(Debug, Default)]
 pub struct OperationTimerState {
-    /// When the timer was last started (None = stopped/not started)
+    /// None = stopped/not started
     started_at: Option<Instant>,
-    /// Accumulated seconds from previous start/stop cycles
     accumulated_secs: u64,
-    /// Whether the user manually stopped: blocks automatic starts until a start, a reset or
-    /// another instance
+    /// Blocks automatic starts until a start, a reset or another instance
     manually_stopped: bool,
-    /// Current operation name (from AreaEntered signal)
     operation_name: Option<String>,
-    /// The operation or flashpoint instance last entered: (area_id, difficulty_id). Entering
-    /// another one ends a running operation clock and clears a manual pause.
+    /// (area_id, difficulty_id). Entering another one ends a running operation clock and clears a
+    /// manual pause.
     instance: Option<(i64, i64)>,
-    /// Set when the player leaves the operation area while the timer runs:
-    /// (exit moment, elapsed seconds at exit). If the same instance isn't
-    /// re-entered within the timeout, the timer stops retroactively at the
-    /// exit snapshot.
+    /// (exit moment, elapsed seconds at exit) while the timer runs outside the operation. If the same
+    /// instance isn't re-entered within the timeout, the timer stops retroactively at the snapshot.
     exited_at: Option<(Instant, u64)>,
 }
 
 impl OperationTimerState {
-    /// Total elapsed seconds including the current running segment
     pub fn elapsed_secs(&self, now: Now) -> u64 {
         self.accumulated_secs + self.started_at.map_or(0, |s| now.secs_after(s))
     }
@@ -104,22 +92,19 @@ impl OperationTimerState {
         self.exited_at = None;
     }
 
-    /// Start with `pre_secs` already on the clock
     fn start_with_offset(&mut self, pre_secs: u64, now: Now) {
         self.accumulated_secs = pre_secs;
         self.started_at = Some(now.instant);
         self.exited_at = None;
     }
 
-    /// Stop, keeping the elapsed time; automatic starts stay allowed
+    /// Automatic starts stay allowed
     fn stop_auto(&mut self, now: Now) {
         if let Some(started) = self.started_at.take() {
             self.accumulated_secs += now.secs_after(started);
         }
     }
 
-    /// Snapshot the elapsed time when the player leaves the operation with the clock running,
-    /// so the exit timeout can stop it retroactively at the exit
     fn mark_exited(&mut self, now: Now) {
         if self.started_at.is_some() && self.exited_at.is_none() {
             self.exited_at = Some((now.instant, self.elapsed_secs(now)));
@@ -128,22 +113,20 @@ impl OperationTimerState {
 
     // ─── Transitions: each returns whether a tick is needed ──────────────────
 
-    /// Start button or hotkey
     pub(super) fn manual_start(&mut self, now: Now) -> bool {
         self.manually_stopped = false;
         self.start(now);
         true
     }
 
-    /// Stop button or hotkey: pauses and blocks automatic starts
+    /// Pauses and blocks automatic starts
     pub(super) fn manual_stop(&mut self, now: Now) -> bool {
         self.stop_auto(now);
         self.manually_stopped = true;
         true
     }
 
-    /// Reset button, and a historical open: clears the clock (the operation name and
-    /// instance stay, both are set again on every instance entry)
+    /// Also on a historical open. The operation name and instance stay (set on every instance entry)
     pub(super) fn reset(&mut self) -> bool {
         self.started_at = None;
         self.accumulated_secs = 0;
@@ -152,9 +135,8 @@ impl OperationTimerState {
         true
     }
 
-    /// Entering or leaving an instance. Flashpoints and PvP time the whole visit; operations
-    /// only name and track their instance here, the clock starts on the start region or first
-    /// boss pull and stops on the final kill or the exit timeout.
+    /// Flashpoints and PvP time the whole visit; operations only track their instance here: the
+    /// clock starts on the start region or first boss pull and stops on the final kill or exit timeout.
     pub(super) fn on_area_kind_changed(
         &mut self,
         prev: InstanceKind,
@@ -215,8 +197,8 @@ impl OperationTimerState {
         true
     }
 
-    /// The final boss died. `ended_at` is the game time of the kill: the signal comes later
-    /// (combat-exit grace, a zone-out), so that lag is taken off the clock.
+    /// `ended_at` is the kill's game time: the signal comes later (combat-exit grace, a zone-out),
+    /// so that lag is taken off the clock.
     pub(super) fn on_final_kill(&mut self, kind: InstanceKind, ended_at: NaiveDateTime, now: Now) -> bool {
         if !matches!(kind, InstanceKind::Operation | InstanceKind::Flashpoint) {
             return false;
@@ -228,9 +210,8 @@ impl OperationTimerState {
         true
     }
 
-    /// The group reset the operation: the running clock belongs to the abandoned instance.
-    /// Restart it from the new instance's start line, or zero it until that (or the first
-    /// boss pull).
+    /// The running clock belongs to the abandoned instance: restart it from the new instance's start
+    /// line, or zero it until that (or the first boss pull).
     pub(super) fn on_instance_reset(
         &mut self,
         kind: InstanceKind,
@@ -256,8 +237,7 @@ impl OperationTimerState {
         true
     }
 
-    /// Once a second: a running clock ticks; one left outside the operation past the timeout
-    /// stops at the exit moment
+    /// One left outside the operation past the timeout stops at the exit moment
     pub(super) fn tick(&mut self, now: Now) -> bool {
         if let Some((exit_time, elapsed_at_exit)) = self.exited_at
             && self.started_at.is_some()
@@ -272,7 +252,7 @@ impl OperationTimerState {
     }
 }
 
-/// Send the clock to the session box and the overlays: the one way a tick goes out
+/// The one way a tick goes out
 pub(super) fn emit_tick(
     timer: &Mutex<OperationTimerState>,
     app_handle: &AppHandle,

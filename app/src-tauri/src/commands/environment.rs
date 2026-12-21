@@ -1,4 +1,4 @@
-//! Game environments (Live, PTS, …): list, add, switch. Switching restarts the app.
+//! Game environments (Live, PTS, …). Switching restarts the app.
 
 use baras_core::context::environment;
 use baras_core::paths;
@@ -29,7 +29,7 @@ pub fn add_game_environment(name: String) -> Result<(), String> {
     std::fs::create_dir_all(&dir).map_err(|e| format!("Failed to create {}: {e}", dir.display()))
 }
 
-/// Delete a non-Live environment other than this run's; a saved choice of it falls back to Live
+/// A saved choice of it falls back to Live
 #[tauri::command]
 pub async fn delete_game_environment(name: String, handle: State<'_, ServiceHandle>) -> Result<(), String> {
     environment::delete(&name)?;
@@ -42,8 +42,8 @@ pub async fn delete_game_environment(name: String, handle: State<'_, ServiceHand
         .await
 }
 
-/// Save the choice and restart into it; None = Live. False when the app can't restart
-/// itself: under `tauri dev` the frontend server stops with this process.
+/// None = Live. False when the app can't restart itself: under `tauri dev` the frontend server
+/// stops with this process.
 #[tauri::command]
 pub async fn switch_game_environment(
     name: Option<String>,
@@ -65,7 +65,6 @@ pub async fn switch_game_environment(
     app.restart();
 }
 
-/// Open the BARAS config folder (Live's files, `environments/` beside them) in the file browser
 #[tauri::command]
 pub fn open_config_folder() -> Result<(), String> {
     let dir = paths::config_dir().ok_or("No config folder")?;

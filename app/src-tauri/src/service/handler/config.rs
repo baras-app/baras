@@ -1,5 +1,3 @@
-//! Configuration
-
 use std::sync::atomic::Ordering;
 
 use baras_core::context::{AppConfig, AppConfigExt};
@@ -15,12 +13,11 @@ impl ServiceHandle {
     // Configuration
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Get the current configuration
     pub async fn config(&self) -> AppConfig {
         self.shared.config.read().await.clone()
     }
 
-    /// A settings save from the UI: the whole config, minus the fields the backend owns
+    /// The whole config, minus the fields the backend owns
     pub async fn update_config(&self, mut config: AppConfig) -> Result<(), String> {
         self.set_config(|current| {
             config.keep_backend_owned(current);
@@ -29,9 +26,8 @@ impl ServiceHandle {
         .await
     }
 
-    /// The one way to change the config: edit the current one under the lock, save,
-    /// then apply what changed. A failed save keeps the edit in memory and returns
-    /// the error.
+    /// The one way to change the config: edit under the lock, save, then apply what changed. A failed
+    /// save keeps the edit in memory and returns the error.
     pub async fn edit_config<R>(&self, edit: impl FnOnce(&mut AppConfig) -> Result<R, String>) -> Result<R, String> {
         let (old, new, out, saved) = {
             let mut current = self.shared.config.write().await;
@@ -46,7 +42,6 @@ impl ServiceHandle {
         Ok(out)
     }
 
-    /// `edit_config` for an edit that cannot fail
     pub async fn set_config(&self, edit: impl FnOnce(&mut AppConfig)) -> Result<(), String> {
         self.edit_config(|config| {
             edit(config);
@@ -55,7 +50,7 @@ impl ServiceHandle {
         .await
     }
 
-    /// Side effects of a config change, run after the lock is released
+    /// Run after the lock is released
     async fn apply_changes(&self, old: &AppConfig, new: &AppConfig) -> Result<(), String> {
         crate::service::apply_runtime_settings(new);
 

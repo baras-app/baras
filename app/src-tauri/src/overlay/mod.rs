@@ -1,14 +1,3 @@
-//! Overlay management module
-//!
-//! Handles overlay lifecycle and state management.
-//!
-//! # Module Structure
-//!
-//! - `state` - Runtime state management (`OverlayState`, `OverlayCommand`, `OverlayHandle`)
-//! - `spawn` - Overlay creation and spawning functions
-//! - `manager` - High-level overlay lifecycle operations
-//! - `metrics` - Metric entry creation helpers
-
 mod manager;
 mod metrics;
 mod moved;
@@ -23,7 +12,6 @@ use std::sync::{Arc, Mutex};
 // Shared State Type
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Type alias for shared overlay state (used in Tauri managed state)
 pub type SharedOverlayState = Arc<Mutex<state::OverlayState>>;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -32,15 +20,12 @@ pub type SharedOverlayState = Arc<Mutex<state::OverlayState>>;
 
 pub use baras_types::{MetricType, OverlayType};
 
-// State management
 pub use state::{OverlayCommand, OverlayHandle, OverlayState, PositionEvent};
 
 pub use spawn::set_overlay_fps;
 
-// Manager
 pub use manager::OverlayManager;
 
-// Metrics helpers
 pub use metrics::combat_payloads;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -49,18 +34,14 @@ pub use metrics::combat_payloads;
 
 use baras_core::context::{OverlayAppearanceConfig, OverlaySettings};
 
-/// Get appearance for a metric overlay type with correct type-specific defaults.
-///
-/// If the user has saved custom appearance settings, those are returned.
-/// Otherwise, returns the default appearance with the correct bar color for this type.
+/// The user's saved appearance, else the default with this type's bar color.
 pub fn get_appearance_for_type(settings: &OverlaySettings, overlay_type: MetricType) -> OverlayAppearanceConfig {
     resolved_appearance(settings, overlay_type.config_key(), || {
         overlay_type.default_appearance()
     })
 }
 
-/// An overlay's metric appearance with spacing resolved: the
-/// overlay only ever sees the gap, not whether it follows the global value
+/// The overlay only ever sees the gap, not whether it follows the global value
 pub fn resolved_appearance(
     settings: &OverlaySettings,
     key: &str,
