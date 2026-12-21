@@ -1,5 +1,8 @@
+use dioxus::prelude::*;
+
 use super::ui::DataExplorerState;
-use crate::types::SessionEvent;
+use super::{DataExplorerStateStoreExt, UiSessionStateStoreExt};
+use crate::types::{SessionEvent, Ui};
 
 /// What the Data Explorer is showing: a pull the user picked, or the session as it plays
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -39,6 +42,26 @@ pub fn on_session(state: &mut DataExplorerState, event: SessionEvent, auto_live:
             state.feed = if auto_live { Feed::Following } else { Feed::Pinned };
         }
         _ => {}
+    }
+}
+
+/// Writes only the fields that change: a write to the whole store would rerun every explorer loader
+pub fn apply_session(ui: Ui, event: SessionEvent, auto_live: bool) {
+    let before = ui.peek().data_explorer.clone();
+    let mut after = before.clone();
+    on_session(&mut after, event, auto_live);
+    let de = ui.data_explorer();
+    if after.feed != before.feed {
+        de.feed().set(after.feed);
+    }
+    if after.selected_encounter != before.selected_encounter {
+        de.selected_encounter().set(after.selected_encounter);
+    }
+    if after.selected_source != before.selected_source {
+        de.selected_source().set(after.selected_source);
+    }
+    if after.selected_source_id != before.selected_source_id {
+        de.selected_source_id().set(after.selected_source_id);
     }
 }
 

@@ -83,7 +83,9 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                     div {
                         class: if feed().is_following() { "sidebar-encounter-item selected live-query-item" } else { "sidebar-encounter-item live-query-item" },
                         onclick: move |_| {
-                            feed.set(Feed::Following);
+                            if !is_live() {
+                                feed.set(Feed::Following);
+                            }
                             spawn(async move {
                                 if let Some(info) = api::get_session_info().await {
                                     if info.in_combat {

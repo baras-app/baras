@@ -91,7 +91,7 @@ async fn handle(
                 opener.loaded(&session.active_file.peek());
             }
             let auto_live = config.value.peek().data_explorer_auto_live;
-            super::feed::on_session(&mut ui_state.write().data_explorer, kind, auto_live);
+            super::feed::apply_session(*ui_state, kind, auto_live);
             *session.revision.write() += 1;
             session.refresh().await;
         }

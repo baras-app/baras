@@ -125,9 +125,9 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
     let auto_live = use_memo(move || config.read().data_explorer_auto_live);
     let show_only_bosses = use_memo(move || config.read().show_only_bosses);
 
-    let selected_encounter = de.selected_encounter().boxed_mut();
+    let selected_encounter = use_hook(|| de.selected_encounter().boxed_mut());
     let shown_encounter = use_signal(|| *selected_encounter.peek());
-    let mut feed = de.feed().boxed_mut();
+    let mut feed = use_hook(|| de.feed().boxed_mut());
     let is_live = use_memo(move || feed().is_live());
     let live_or_settling = use_memo(move || matches!(feed(), Feed::Live | Feed::Settling));
     // Covers the config arriving after mount; turning it off is the toggle's job
@@ -136,28 +136,28 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
             feed.set(Feed::Following);
         }
     });
-    let view_mode = de.view_mode().boxed_mut();
-    let selected_source = de.selected_source().boxed_mut();
+    let view_mode = use_hook(|| de.view_mode().boxed_mut());
+    let selected_source = use_hook(|| de.selected_source().boxed_mut());
     // None for players and name-keyed selections
-    let selected_source_id = de.selected_source_id().boxed_mut();
+    let selected_source_id = use_hook(|| de.selected_source_id().boxed_mut());
     let everyone_selected = use_signal(|| false);
     // The per-entity split belongs to the everyone row, which is never restored
-    let mut breakdown_mode = de.breakdown_mode().boxed_mut();
+    let mut breakdown_mode = use_hook(|| de.breakdown_mode().boxed_mut());
     // The per-entity split belongs to the everyone row, which is never restored
     use_effect(move || {
         if breakdown_mode.peek().by_entity {
             breakdown_mode.write().by_entity = false;
         }
     });
-    let show_players_only = de.show_players_only().boxed_mut();
-    let sort_column = de.sort_column().boxed_mut();
-    let sort_direction = de.sort_direction().boxed_mut();
-    let collapsed_sections = de.collapsed_sections().boxed_mut();
-    let selected_rotation_anchor = de.selected_rotation_anchor().boxed_mut();
-    let usage_sort_column = de.usage_sort_column().boxed_mut();
-    let usage_sort_direction = de.usage_sort_direction().boxed_mut();
+    let show_players_only = use_hook(|| de.show_players_only().boxed_mut());
+    let sort_column = use_hook(|| de.sort_column().boxed_mut());
+    let sort_direction = use_hook(|| de.sort_direction().boxed_mut());
+    let collapsed_sections = use_hook(|| de.collapsed_sections().boxed_mut());
+    let selected_rotation_anchor = use_hook(|| de.selected_rotation_anchor().boxed_mut());
+    let usage_sort_column = use_hook(|| de.usage_sort_column().boxed_mut());
+    let usage_sort_direction = use_hook(|| de.usage_sort_direction().boxed_mut());
     let usage_selected_abilities = use_signal(Vec::<(i64, &'static str)>::new);
-    let enemy_views = de.enemy_views().boxed_mut();
+    let enemy_views = use_hook(|| de.enemy_views().boxed_mut());
 
     let overview_sort_col = use_signal(OverviewColumn::default);
     let overview_layouts = use_memo(move || config.read().overview_columns.clone());
@@ -177,9 +177,9 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
     let expanded_entity_groups = use_signal(HashSet::<String>::new);
     let expanded_abilities = use_signal(HashSet::<i64>::new);
 
-    let combat_log_state = state.combat_log().boxed_mut();
+    let combat_log_state = use_hook(|| state.combat_log().boxed_mut());
 
-    let time_range = de.time_range().boxed_mut();
+    let time_range = use_hook(|| de.time_range().boxed_mut());
 
     let prev_encounter = use_signal(|| None::<u32>);
 
