@@ -19,7 +19,6 @@ use baras_types::{
     ComparePlayerSide, ComparePlayers, ComparePull, CompareReplay, CompareSide, CompareSideData, PlayerDeath,
     ReplayEntityKind, compare_windows, number_pulls,
 };
-use tauri::Manager;
 use tracing::warn;
 
 use super::ServiceHandle;
@@ -193,11 +192,7 @@ impl ServiceHandle {
         let encounters = match shared {
             Some(encounters) => encounters,
             None => {
-                let definitions_dir = self
-                    .app_handle
-                    .path()
-                    .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
-                    .ok();
+                let definitions_dir = crate::paths::bundled_encounters_dir(&self.app_handle);
                 history::run_worker(log, "compare", &dir, definitions_dir.as_deref())
                     .await?
                     .encounters

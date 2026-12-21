@@ -8,8 +8,9 @@ use baras_core::game_data::is_pvp_area;
 use baras_core::timers::{ReplayLines, replay_timers};
 use baras_types::{BossMapPages, MapDefinition, MapPage, ReplayMapStatus, ReplayMaps, ReplayTimers};
 
-use super::encounters::{get_bundled_encounters_dir, get_user_encounters_dir};
+use crate::paths::bundled_encounters_dir;
 use crate::service::{ServiceHandle, map_store};
+use baras_core::paths::user_encounters_dir;
 
 /// Timers and alerts of a boss fight, replayed from its log lines with the
 /// definitions and timer preferences in use now. Empty for anything else.
@@ -121,8 +122,8 @@ pub async fn get_replay_maps(
         (summary.area_id, summary.boss_name.clone())
     };
 
-    let user_dir = get_user_encounters_dir();
-    let entry = [get_bundled_encounters_dir(&app_handle), user_dir.clone()]
+    let user_dir = user_encounters_dir();
+    let entry = [bundled_encounters_dir(&app_handle), user_dir.clone()]
         .into_iter()
         .flatten()
         .find_map(|dir| area_entry(build_area_index(&dir).ok()?, area_id, area_name.as_deref()));

@@ -94,6 +94,23 @@ pub fn definitions_dir() -> Option<PathBuf> {
     data_dir().map(|p| p.join("definitions"))
 }
 
+/// The user's encounter/timer edits and own encounter files
+pub fn user_encounters_dir() -> Option<PathBuf> {
+    definitions_dir().map(|p| p.join("encounters"))
+}
+
+/// Per-timer enabled/audio/role/cosmetic choices, kept apart from the definitions
+pub fn timer_preferences_file() -> Option<PathBuf> {
+    data_dir().map(|p| p.join("timer_preferences.toml"))
+}
+
+/// The user's own alert sounds, shared by every environment; `.` when there is no config dir
+pub fn user_sounds_dir() -> PathBuf {
+    config_dir()
+        .map(|p| p.join("sounds"))
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
 /// Non-Live environments, one per folder, sorted
 pub fn list_environments() -> Vec<String> {
     let Some(entries) = environments_dir().and_then(|d| std::fs::read_dir(d).ok()) else {

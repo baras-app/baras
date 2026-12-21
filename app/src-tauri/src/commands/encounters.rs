@@ -10,13 +10,14 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
 use baras_core::boss::{
     AreaType, BossEncounterDefinition, BossTimerDefinition, BossWithPath, ChallengeDefinition, CounterDefinition,
-    EncounterItem, PhaseDefinition, find_custom_file, is_bare_boss_entry, load_area_config, load_bosses_for_edit,
-    load_bosses_from_file, load_bosses_with_custom, load_bosses_with_custom_legacy, load_bosses_with_paths,
-    merge_boss_definition, opted_out_edit_target, save_bosses_to_file, save_bosses_to_file_with_area,
+    EncounterItem, EncounterItemKind, PhaseDefinition, find_custom_file, is_bare_boss_entry, load_area_config,
+    load_bosses_for_edit, load_bosses_from_file, load_bosses_with_custom, load_bosses_with_custom_legacy,
+    load_bosses_with_paths, merge_boss_definition, opted_out_edit_target, save_bosses_to_file,
+    save_bosses_to_file_with_area,
 };
 use baras_core::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
 use baras_core::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
@@ -25,7 +26,9 @@ use baras_types::{
     NewAreaRequest,
 };
 
+use crate::paths::bundled_encounters_dir;
 use crate::service::ServiceHandle;
+use baras_core::paths::{timer_preferences_file, user_encounters_dir};
 use tracing::debug;
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -45,19 +48,8 @@ fn boss_response(bwp: BossWithPath) -> BossWithPathResponse {
 // Tauri Path Helpers (only Tauri-specific logic lives here)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-pub(crate) fn get_user_encounters_dir() -> Option<PathBuf> {
-    baras_core::paths::definitions_dir().map(|p| p.join("encounters"))
-}
-
-pub(crate) fn get_bundled_encounters_dir(app_handle: &AppHandle) -> Option<PathBuf> {
-    app_handle
-        .path()
-        .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
-        .ok()
-}
-
 pub(crate) fn ensure_user_dir() -> Result<PathBuf, String> {
-    let dir = get_user_encounters_dir().ok_or("Could not determine user config directory")?;
+    let dir = user_encounters_dir().ok_or("Could not determine user config directory")?;
     if !dir.exists() {
         std::fs::create_dir_all(&dir).map_err(|e| format!("Failed to create dir: {}", e))?;
     }
@@ -66,7 +58,7 @@ pub(crate) fn ensure_user_dir() -> Result<PathBuf, String> {
 
 /// Load all bosses from bundled + user directories with custom overlays merged.
 pub(super) fn load_all_bosses(app_handle: &AppHandle) -> Result<Vec<BossWithPath>, String> {
-    let bundled_dir = get_bundled_encounters_dir(app_handle).ok_or("Could not find bundled encounter definitions")?;
+    let bundled_dir = bundled_encounters_dir(app_handle).ok_or("Could not find bundled encounter definitions")?;
     let user_dir = ensure_user_dir()?;
 
     // Load bundled with custom overlays merged (uses loader.rs)
@@ -150,8 +142,8 @@ fn custom_target(file_path: &Path, app_handle: &AppHandle, boss_id: &str, legacy
 }
 
 fn get_custom_path_if_bundled(file_path: &Path, app_handle: &AppHandle) -> Option<PathBuf> {
-    let bundled_dir = get_bundled_encounters_dir(app_handle)?;
-    let user_dir = get_user_encounters_dir()?;
+    let bundled_dir = bundled_encounters_dir(app_handle)?;
+    let user_dir = user_encounters_dir()?;
 
     let canonical_file = file_path.canonicalize().unwrap_or_else(|_| file_path.to_path_buf());
     let canonical_bundled = bundled_dir.canonicalize().unwrap_or_else(|_| bundled_dir.clone());
@@ -176,34 +168,12 @@ fn get_custom_path_if_bundled(file_path: &Path, app_handle: &AppHandle) -> Optio
 /// All 3 roles present → None (all roles, no preference override).
 /// Subset → Some(vec of matched roles).
 fn roles_from_strings(roles: &[String]) -> Option<Vec<baras_core::game_data::Role>> {
-    use baras_core::game_data::Role;
-    let parsed: Vec<Role> = roles
-        .iter()
-        .filter_map(|s| match s.as_str() {
-            "Tank" => Some(Role::Tank),
-            "Healer" => Some(Role::Healer),
-            "Dps" => Some(Role::Dps),
-            _ => None,
-        })
-        .collect();
-    if parsed.len() >= 3 {
-        None // All roles = no override
-    } else {
-        Some(parsed)
-    }
+    let parsed: Vec<_> = roles.iter().filter_map(|s| s.parse().ok()).collect();
+    (parsed.len() < 3).then_some(parsed)
 }
 
 fn generate_dsl_id(boss_id: &str, name: &str) -> String {
-    let name_part: String = name
-        .to_lowercase()
-        .chars()
-        .map(|c| if c.is_alphanumeric() { c } else { '_' })
-        .collect::<String>()
-        .split('_')
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join("_");
-    format!("{}_{}", boss_id, name_part)
+    format!("{}_{}", boss_id, baras_core::dsl::slugify(name))
 }
 
 /// Refuse a timer edit that would let a dynamic timer (one with a Follow ability) feed other timers:
@@ -217,7 +187,7 @@ fn ensure_dynamic_timers_valid(
     let EncounterItem::Timer(timer) = item else {
         return Ok(());
     };
-    let user_dir = get_user_encounters_dir();
+    let user_dir = user_encounters_dir();
     let Some(mut boss) = load_bosses_with_custom_legacy(file_path, user_dir.as_deref(), legacy)?
         .into_iter()
         .find(|b| b.id == boss_id)
@@ -239,7 +209,7 @@ fn ensure_dynamic_timers_valid(
 /// Load bosses from a single file with custom overlays merged; `legacy` shows the bosses as they
 /// were before dynamic boss timers (the user opted out)
 fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithPath>, String> {
-    let user_dir = get_user_encounters_dir();
+    let user_dir = user_encounters_dir();
     debug!(file_path = ?file_path, user_dir = ?user_dir, "load_file_with_custom");
 
     let bosses = load_bosses_with_custom_legacy(file_path, user_dir.as_deref(), legacy)?;
@@ -276,44 +246,28 @@ fn load_file_with_custom(file_path: &Path, legacy: bool) -> Result<Vec<BossWithP
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /// Check if an item exists in a custom overlay file by type and ID.
-fn item_exists_in_custom_by_type(custom_path: &Path, boss_id: &str, item_type: &str, item_id: &str) -> bool {
+fn item_exists_in_custom(custom_path: &Path, boss_id: &str, kind: EncounterItemKind, item_id: &str) -> bool {
     if !custom_path.exists() {
         return false;
     }
 
     load_bosses_from_file(custom_path)
         .ok()
-        .map(|bosses| {
-            bosses.iter().any(|b| {
-                b.id == boss_id
-                    && match item_type {
-                        "timer" => b.timers.iter().any(|t| t.id == item_id),
-                        "phase" => b.phases.iter().any(|p| p.id == item_id),
-                        "counter" => b.counters.iter().any(|c| c.id == item_id),
-                        "challenge" => b.challenges.iter().any(|c| c.id == item_id),
-                        "entity" => b.entities.iter().any(|e| e.name == item_id),
-                        _ => false,
-                    }
-            })
-        })
+        .map(|bosses| bosses.iter().any(|b| b.id == boss_id && b.has_item(kind, item_id)))
         .unwrap_or(false)
 }
 
 /// Delete an item from a custom overlay file.
-fn delete_item_from_custom(custom_path: &Path, boss_id: &str, item_type: &str, item_id: &str) -> Result<(), String> {
+fn delete_item_from_custom(
+    custom_path: &Path,
+    boss_id: &str,
+    kind: EncounterItemKind,
+    item_id: &str,
+) -> Result<(), String> {
     let mut bosses = load_bosses_for_edit(custom_path)?;
 
-    for boss in &mut bosses {
-        if boss.id == boss_id {
-            match item_type {
-                "timer" => boss.timers.retain(|t| t.id != item_id),
-                "phase" => boss.phases.retain(|p| p.id != item_id),
-                "counter" => boss.counters.retain(|c| c.id != item_id),
-                "challenge" => boss.challenges.retain(|c| c.id != item_id),
-                "entity" => boss.entities.retain(|e| e.name != item_id),
-                _ => return Err(format!("Unknown item type: {}", item_type)),
-            }
-        }
+    for boss in bosses.iter_mut().filter(|b| b.id == boss_id) {
+        boss.remove_item(kind, item_id);
     }
 
     // Drop the edited boss's entry once nothing is left in it; other entries are never touched
@@ -349,64 +303,43 @@ fn save_item_to_custom_file(
         .and_then(|bs| bs.into_iter().find(|b| b.id == boss_id));
 
     // Strip pref fields by copying bundled values onto the to-be-saved item.
-    let item_for_save: EncounterItem = match item {
-        EncounterItem::Timer(t) => {
-            let mut t = t.clone();
-            let bundled = bundled_boss
-                .as_ref()
-                .and_then(|b| b.timers.iter().find(|x| x.id == t.id));
-            if let Some(b) = bundled {
-                // cosmetic fields, enabled, audio on/off and roles are preferences
-                baras_core::timers::reset_cosmetic(&mut t, b);
-            } else {
-                // Custom-only timer — roles still belong in prefs.
-                t.roles = vec![];
-            }
-            EncounterItem::Timer(t)
-        }
+    let mut item_for_save = item.clone();
+    match &mut item_for_save {
+        EncounterItem::Timer(t) => match bundled_boss
+            .as_ref()
+            .and_then(|b| b.timers.iter().find(|x| x.id == t.id))
+        {
+            // cosmetic fields, enabled, audio on/off and roles are preferences
+            Some(b) => baras_core::timers::reset_cosmetic(t, b),
+            // Custom-only timer — roles still belong in prefs.
+            None => t.roles = vec![],
+        },
         EncounterItem::Phase(p) => {
-            let mut p = p.clone();
             if let Some(b) = bundled_boss
                 .as_ref()
                 .and_then(|b| b.phases.iter().find(|x| x.id == p.id))
             {
                 p.enabled = b.enabled;
             }
-            EncounterItem::Phase(p)
         }
         EncounterItem::Counter(c) => {
-            let mut c = c.clone();
             if let Some(b) = bundled_boss
                 .as_ref()
                 .and_then(|b| b.counters.iter().find(|x| x.id == c.id))
             {
                 c.enabled = b.enabled;
             }
-            EncounterItem::Counter(c)
         }
-        EncounterItem::Challenge(c) => EncounterItem::Challenge(c.clone()),
-        EncounterItem::Entity(e) => EncounterItem::Entity(e.clone()),
-    };
+        EncounterItem::Challenge(_) | EncounterItem::Entity(_) => {}
+    }
 
     // If the cleaned item equals bundled, drop from custom file instead of writing.
-    let matches_bundled = match (&item_for_save, bundled_boss.as_ref()) {
-        (EncounterItem::Timer(t), Some(b)) => b.timers.iter().any(|x| x == t),
-        (EncounterItem::Phase(p), Some(b)) => b.phases.iter().any(|x| x == p),
-        (EncounterItem::Counter(c), Some(b)) => b.counters.iter().any(|x| x == c),
-        (EncounterItem::Challenge(c), Some(b)) => b.challenges.iter().any(|x| x == c),
-        (EncounterItem::Entity(_), _) => false,
-        _ => false,
-    };
+    let matches_bundled = !matches!(item_for_save, EncounterItem::Entity(_))
+        && bundled_boss.as_ref().is_some_and(|b| b.contains_item(&item_for_save));
     if matches_bundled {
-        let item_type = match item_for_save {
-            EncounterItem::Timer(_) => "timer",
-            EncounterItem::Phase(_) => "phase",
-            EncounterItem::Counter(_) => "counter",
-            EncounterItem::Challenge(_) => "challenge",
-            EncounterItem::Entity(_) => "entity",
-        };
-        if custom_path.exists() && item_exists_in_custom_by_type(custom_path, boss_id, item_type, item.id()) {
-            return delete_item_from_custom(custom_path, boss_id, item_type, item.id());
+        let kind = item_for_save.kind();
+        if item_exists_in_custom(custom_path, boss_id, kind, item.id()) {
+            return delete_item_from_custom(custom_path, boss_id, kind, item.id());
         }
         return Ok(());
     }
@@ -418,13 +351,7 @@ fn save_item_to_custom_file(
         id: boss_id.to_string(),
         ..Default::default()
     };
-    match item_for_save {
-        EncounterItem::Timer(t) => temp.timers.push(t),
-        EncounterItem::Phase(p) => temp.phases.push(p),
-        EncounterItem::Counter(c) => temp.counters.push(c),
-        EncounterItem::Challenge(c) => temp.challenges.push(c),
-        EncounterItem::Entity(e) => temp.entities.push(e),
-    }
+    temp.upsert_item(item_for_save);
 
     // Merge into existing boss or add new
     if let Some(boss) = bosses.iter_mut().find(|b| b.id == boss_id) {
@@ -443,18 +370,14 @@ fn save_item_to_custom_file(
 // Timer Preferences
 // ═══════════════════════════════════════════════════════════════════════════════
 
-fn timer_preferences_path() -> Option<PathBuf> {
-    baras_core::paths::data_dir().map(|p| p.join("timer_preferences.toml"))
-}
-
 pub(super) fn load_timer_preferences() -> TimerPreferences {
-    timer_preferences_path()
+    timer_preferences_file()
         .and_then(|p| TimerPreferences::load(&p).ok())
         .unwrap_or_default()
 }
 
 pub(super) fn save_timer_preferences(prefs: &TimerPreferences) -> Result<(), String> {
-    let path = timer_preferences_path().ok_or("Could not determine preferences path")?;
+    let path = timer_preferences_file().ok_or("Could not determine preferences path")?;
     prefs.save(&path).map_err(|e| e.to_string())
 }
 
@@ -708,50 +631,22 @@ pub async fn create_encounter_item(
         .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
 
     // Generate ID if empty and add to collection
-    match &mut item {
-        EncounterItem::Timer(t) => {
-            if t.id.is_empty() {
-                t.id = generate_dsl_id(&boss_id, &t.name);
-            }
-            if boss_with_path.boss.timers.iter().any(|x| x.id == t.id) {
-                return Err(format!("Timer '{}' already exists", t.id));
-            }
-            boss_with_path.boss.timers.push(t.clone());
-        }
-        EncounterItem::Phase(p) => {
-            if p.id.is_empty() {
-                p.id = generate_dsl_id(&boss_id, &p.name);
-            }
-            if boss_with_path.boss.phases.iter().any(|x| x.id == p.id) {
-                return Err(format!("Phase '{}' already exists", p.id));
-            }
-            boss_with_path.boss.phases.push(p.clone());
-        }
-        EncounterItem::Counter(c) => {
-            if c.id.is_empty() {
-                c.id = generate_dsl_id(&boss_id, &c.name);
-            }
-            if boss_with_path.boss.counters.iter().any(|x| x.id == c.id) {
-                return Err(format!("Counter '{}' already exists", c.id));
-            }
-            boss_with_path.boss.counters.push(c.clone());
-        }
-        EncounterItem::Challenge(c) => {
-            if c.id.is_empty() {
-                c.id = generate_dsl_id(&boss_id, &c.name);
-            }
-            if boss_with_path.boss.challenges.iter().any(|x| x.id == c.id) {
-                return Err(format!("Challenge '{}' already exists", c.id));
-            }
-            boss_with_path.boss.challenges.push(c.clone());
-        }
-        EncounterItem::Entity(e) => {
-            if boss_with_path.boss.entities.iter().any(|x| x.name == e.name) {
-                return Err(format!("Entity '{}' already exists", e.name));
-            }
-            boss_with_path.boss.entities.push(e.clone());
-        }
+    let generated_id = match &mut item {
+        EncounterItem::Timer(t) => Some((&mut t.id, &t.name)),
+        EncounterItem::Phase(p) => Some((&mut p.id, &p.name)),
+        EncounterItem::Counter(c) => Some((&mut c.id, &c.name)),
+        EncounterItem::Challenge(c) => Some((&mut c.id, &c.name)),
+        EncounterItem::Entity(_) => None,
+    };
+    if let Some((id, name)) = generated_id
+        && id.is_empty()
+    {
+        *id = generate_dsl_id(&boss_id, name);
     }
+    if boss_with_path.boss.has_item(item.kind(), item.id()) {
+        return Err(format!("{} '{}' already exists", item.kind().label(), item.id()));
+    }
+    boss_with_path.boss.upsert_item(item.clone());
 
     let legacy = opted_out(&service);
     ensure_dynamic_timers_valid(&file_path_buf, &boss_id, &item, legacy)?;
@@ -845,35 +740,11 @@ pub async fn update_encounter_item(
             .find(|b| b.boss.id == boss_id && b.file_path == file_path_buf)
             .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
 
-        match &item {
-            EncounterItem::Timer(t) => {
-                if let Some(existing) = boss.boss.timers.iter_mut().find(|x| x.id == item_id) {
-                    let mut t_for_save = t.clone();
-                    t_for_save.roles = vec![]; // roles are stored in preferences, not definitions
-                    *existing = t_for_save;
-                }
-            }
-            EncounterItem::Phase(p) => {
-                if let Some(existing) = boss.boss.phases.iter_mut().find(|x| x.id == item_id) {
-                    *existing = p.clone();
-                }
-            }
-            EncounterItem::Counter(c) => {
-                if let Some(existing) = boss.boss.counters.iter_mut().find(|x| x.id == item_id) {
-                    *existing = c.clone();
-                }
-            }
-            EncounterItem::Challenge(c) => {
-                if let Some(existing) = boss.boss.challenges.iter_mut().find(|x| x.id == item_id) {
-                    *existing = c.clone();
-                }
-            }
-            EncounterItem::Entity(e) => {
-                if let Some(existing) = boss.boss.entities.iter_mut().find(|x| x.name == item_id) {
-                    *existing = e.clone();
-                }
-            }
+        let mut item_for_save = item.clone();
+        if let EncounterItem::Timer(t) = &mut item_for_save {
+            t.roles = vec![]; // roles are stored in preferences, not definitions
         }
+        boss.boss.replace_item(item_id, item_for_save);
 
         let file_bosses: Vec<_> = bosses
             .iter()
@@ -937,15 +808,16 @@ pub async fn delete_encounter_item(
     boss_id: String,
     file_path: String,
 ) -> Result<(), String> {
+    let kind: EncounterItemKind = item_type.parse()?;
     let file_path_buf = PathBuf::from(&file_path);
     let legacy = opted_out(&service);
 
     if let Some(custom_path) = custom_target(&file_path_buf, &app_handle, &boss_id, legacy) {
         // Bundled file - only delete from custom overlay
-        if item_exists_in_custom_by_type(&custom_path, &boss_id, &item_type, &item_id) {
-            delete_item_from_custom(&custom_path, &boss_id, &item_type, &item_id)?;
+        if item_exists_in_custom(&custom_path, &boss_id, kind, &item_id) {
+            delete_item_from_custom(&custom_path, &boss_id, kind, &item_id)?;
         } else {
-            return Err(format!("Cannot delete bundled {}s. Disable them instead.", item_type));
+            return Err(format!("Cannot delete bundled {kind}s. Disable them instead."));
         }
     } else {
         // User file - load just this file, delete, save
@@ -955,37 +827,10 @@ pub async fn delete_encounter_item(
             .find(|b| b.boss.id == boss_id)
             .ok_or_else(|| format!("Boss '{}' not found", boss_id))?;
 
-        let removed = match item_type.as_str() {
-            "timer" => {
-                let n = boss.boss.timers.len();
-                boss.boss.timers.retain(|t| t.id != item_id);
-                n != boss.boss.timers.len()
-            }
-            "phase" => {
-                let n = boss.boss.phases.len();
-                boss.boss.phases.retain(|p| p.id != item_id);
-                n != boss.boss.phases.len()
-            }
-            "counter" => {
-                let n = boss.boss.counters.len();
-                boss.boss.counters.retain(|c| c.id != item_id);
-                n != boss.boss.counters.len()
-            }
-            "challenge" => {
-                let n = boss.boss.challenges.len();
-                boss.boss.challenges.retain(|c| c.id != item_id);
-                n != boss.boss.challenges.len()
-            }
-            "entity" => {
-                let n = boss.boss.entities.len();
-                boss.boss.entities.retain(|e| e.name != item_id);
-                n != boss.boss.entities.len()
-            }
-            _ => return Err(format!("Unknown item type: {}", item_type)),
-        };
+        let removed = boss.boss.remove_item(kind, &item_id);
 
         if !removed {
-            return Err(format!("{} '{}' not found", item_type, item_id));
+            return Err(format!("{kind} '{item_id}' not found"));
         }
 
         let file_bosses: Vec<_> = bosses.iter().map(|b| b.boss.clone()).collect();
@@ -1113,8 +958,8 @@ pub async fn get_timer_overlay_counts(
 /// Get area index - list of all encounter areas with boss/timer counts.
 #[tauri::command]
 pub async fn get_area_index(app_handle: AppHandle) -> Result<Vec<AreaListItem>, String> {
-    let bundled_dir = get_bundled_encounters_dir(&app_handle).ok_or("Could not find bundled encounter definitions")?;
-    let user_dir = get_user_encounters_dir();
+    let bundled_dir = bundled_encounters_dir(&app_handle).ok_or("Could not find bundled encounter definitions")?;
+    let user_dir = user_encounters_dir();
 
     let mut areas = Vec::new();
 
@@ -1309,7 +1154,7 @@ pub async fn create_boss(
 
     if let Some(custom_path) = get_custom_path_if_bundled(&file_path, &app_handle) {
         // Bundled area: check for duplicates against merged view (bundled + custom)
-        let user_dir = get_user_encounters_dir();
+        let user_dir = user_encounters_dir();
         let merged = load_bosses_with_custom(&file_path, user_dir.as_deref())?;
         if merged.iter().any(|b| b.id == boss.id) {
             return Err(format!("Boss '{}' already exists", boss.id));
@@ -1921,12 +1766,12 @@ pub async fn import_encounter_toml(
             if custom_path.is_some() {
                 // Bundled area: cosmetic values become preferences, structural edits merge below
                 let bundled = load_bosses_with_custom_legacy(&file_path, None, opted_out(&service)).unwrap_or_default();
-                let history = get_bundled_encounters_dir(&app_handle)
+                let history = bundled_encounters_dir(&app_handle)
                     .and_then(|d| TimerHistory::load(&d.join(TIMER_HISTORY_FILE)).ok())
                     .unwrap_or_default();
                 let mut prefs = load_timer_preferences();
                 if super::timer_prefs_edit::split_import(&mut imported, &bundled, &history, &mut prefs) > 0 {
-                    if let Some(prefs_path) = timer_preferences_path() {
+                    if let Some(prefs_path) = timer_preferences_file() {
                         super::timer_prefs_edit::backup_before_import(&prefs_path)?;
                     }
                     save_timer_preferences(&prefs)?;

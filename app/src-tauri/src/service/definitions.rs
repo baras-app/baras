@@ -36,13 +36,10 @@ impl CombatService {
         use baras_core::boss::build_area_index;
 
         // Bundled definitions: shipped with the app in resources
-        let bundled_dir = app_handle
-            .path()
-            .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
-            .ok();
+        let bundled_dir = crate::paths::bundled_encounters_dir(app_handle);
 
         // Custom definitions: user's config directory
-        let custom_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
+        let custom_dir = baras_core::paths::user_encounters_dir();
 
         // Once per reworked boss: edits made to its old timers move aside so they stay on the legacy timers
         if let (Some(bundled), Some(user)) = (&bundled_dir, &custom_dir) {
@@ -57,7 +54,9 @@ impl CombatService {
         }
 
         // Once: cosmetic edits in custom timer copies become preferences, so timer fixes reach them
-        if let (Some(bundled), Some(user), Some(prefs)) = (&bundled_dir, &custom_dir, Self::timer_preferences_path()) {
+        if let (Some(bundled), Some(user), Some(prefs)) =
+            (&bundled_dir, &custom_dir, baras_core::paths::timer_preferences_file())
+        {
             Self::migrate_timer_preferences(bundled, user, &prefs);
         }
 
@@ -122,7 +121,7 @@ impl CombatService {
 
     /// Load boss definitions for a specific area, merging with custom overlays
     pub(super) fn load_area_definitions(&self, area_id: i64) -> Option<Vec<LoadedBoss>> {
-        let user_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
+        let user_dir = baras_core::paths::user_encounters_dir();
         let legacy = !self.shared.dynamic_timers.load(Ordering::Relaxed);
         baras_core::boss::load_area_bosses(&self.area_index, area_id, user_dir.as_deref(), legacy)
     }
@@ -186,11 +185,6 @@ impl CombatService {
             }
             Err(e) => warn!(error = %e, "Timer preference migration failed, files left as they were"),
         }
-    }
-
-    /// Get the path to the timer preferences file
-    pub(super) fn timer_preferences_path() -> Option<std::path::PathBuf> {
-        baras_core::paths::data_dir().map(|p| p.join("timer_preferences.toml"))
     }
 
     /// Initialize the icon cache for ability icons
@@ -327,26 +321,19 @@ impl CombatService {
             return;
         }
 
-        // Find the first boss with notes (or aggregate all notes)
-        // For now, send notes from first boss that has them
-        for boss in bosses {
-            if let Some(notes) = &boss.notes
-                && !notes.is_empty()
-            {
-                let notes_data = NotesData {
-                    text: notes.clone(),
-                    boss_name: boss.name.clone(),
-                };
-                let _ = self.overlay_tx.try_send(OverlayUpdate::NotesUpdated(notes_data));
-                return;
-            }
-        }
-
-        // No notes found - send empty to clear the overlay
-        let _ = self
-            .overlay_tx
-            .try_send(OverlayUpdate::NotesUpdated(NotesData::default()));
+        let notes = first_boss_notes(bosses).unwrap_or_default();
+        let _ = self.overlay_tx.try_send(OverlayUpdate::NotesUpdated(notes));
     }
+}
+
+/// Notes of the first boss that has any; the notes overlay shows one boss at a time
+pub(super) fn first_boss_notes(bosses: &[LoadedBoss]) -> Option<NotesData> {
+    bosses.iter().find_map(|boss| {
+        boss.notes.as_ref().filter(|n| !n.is_empty()).map(|notes| NotesData {
+            text: notes.clone(),
+            boss_name: boss.name.clone(),
+        })
+    })
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

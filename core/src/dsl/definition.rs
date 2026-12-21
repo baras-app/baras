@@ -10,8 +10,8 @@ use crate::dsl::triggers::{PositionConstraint, matches_position_constraints};
 use crate::game_data::{Difficulty, Role};
 
 pub use baras_types::{
-    AreaType, BossEncounterDefinition, BossTimerDefinition, EncounterItem, EntityDefinition, HpMarker,
-    ShieldDefinition, ShieldHpEntry,
+    AreaType, BossEncounterDefinition, BossTimerDefinition, EncounterItem, EncounterItemKind, EntityDefinition,
+    HpMarker, ShieldDefinition, ShieldHpEntry,
 };
 
 // ═══════════════════════════════════════════════════════════════════════════

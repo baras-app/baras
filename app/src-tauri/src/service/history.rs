@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::RwLock;
 use tracing::{info, warn};
@@ -210,10 +210,7 @@ pub async fn run_backfill(shared: Arc<SharedState>, app: AppHandle, stale_only: 
     }
 
     let log_dir = PathBuf::from(shared.config.read().await.log_directory.clone());
-    let definitions_dir = app
-        .path()
-        .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
-        .ok();
+    let definitions_dir = crate::paths::bundled_encounters_dir(&app);
 
     let worker = match worker_binary().await {
         Ok(worker) => worker,

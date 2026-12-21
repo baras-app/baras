@@ -10,7 +10,7 @@ use baras_core::context::{DirectoryIndex, LogAreaCache};
 use baras_core::history::{AreaCatalog, PullIndex};
 use baras_core::library::{LibraryMut, LibraryView};
 use baras_types::history::{ArchiveReport, CleanupEvent, CleanupPlan, CleanupReport};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 use crate::state::MutexExt;
 use crate::state::SharedState;
@@ -57,11 +57,8 @@ pub fn area_catalog(shared: &SharedState, app: &AppHandle) -> Arc<AreaCatalog> {
     shared
         .area_catalog
         .get_or_init(|| {
-            let bundled = app
-                .path()
-                .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
-                .ok();
-            let user = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
+            let bundled = crate::paths::bundled_encounters_dir(app);
+            let user = baras_core::paths::user_encounters_dir();
             Arc::new(AreaCatalog::load(bundled.as_deref(), user.as_deref()))
         })
         .clone()

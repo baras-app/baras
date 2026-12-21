@@ -343,7 +343,7 @@ pub async fn create_effect_definition(
     }
 
     if effect.id.is_empty() {
-        effect.id = generate_effect_id(&effect.name);
+        effect.id = baras_core::dsl::slugify(&effect.name);
     }
 
     let (bundled, mut user) = load_effects(&app_handle)?;
@@ -511,18 +511,6 @@ pub async fn import_effects_toml(
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
-}
-
-/// Generate an effect ID from name (snake_case, safe for TOML)
-fn generate_effect_id(name: &str) -> String {
-    name.to_lowercase()
-        .chars()
-        .map(|c| if c.is_alphanumeric() { c } else { '_' })
-        .collect::<String>()
-        .split('_')
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join("_")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

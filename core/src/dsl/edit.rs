@@ -33,3 +33,15 @@ pub fn is_bare_boss_entry(boss: &BossEncounterDefinition) -> bool {
 #[cfg(test)]
 #[path = "edit_tests.rs"]
 mod tests;
+
+/// Lowercase ID from a display name: alphanumeric runs joined by single underscores
+pub fn slugify(name: &str) -> String {
+    name.to_lowercase()
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { '_' })
+        .collect::<String>()
+        .split('_')
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join("_")
+}

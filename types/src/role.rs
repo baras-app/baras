@@ -46,3 +46,17 @@ impl Role {
         }
     }
 }
+
+impl std::str::FromStr for Role {
+    type Err = ();
+
+    /// Inverse of [`Role::as_str`]
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "Tank" => Ok(Role::Tank),
+            "Healer" => Ok(Role::Healer),
+            "Dps" => Ok(Role::Dps),
+            _ => Err(()),
+        }
+    }
+}

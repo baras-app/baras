@@ -77,7 +77,7 @@ pub async fn paste_encounter_item(
     let snippet: Snippet =
         toml::from_str(&toml_content).map_err(|e| format!("The clipboard holds no copied encounter item: {e}"))?;
     let mut item = snippet.into_item()?;
-    if item.kind() != item_type {
+    if item.kind().as_str() != item_type {
         return Err(format!("The clipboard holds a {}, not a {item_type}", item.kind()));
     }
 

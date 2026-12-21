@@ -102,9 +102,7 @@ pub async fn preview_sound(
 
     let volume = handle.config().await.audio.volume;
 
-    let user_sounds_dir = baras_core::paths::config_dir()
-        .map(|p| p.join("sounds"))
-        .unwrap_or_else(|| PathBuf::from("."));
+    let user_sounds_dir = baras_core::paths::user_sounds_dir();
     let bundled_root = resolve_bundled_sounds_dir(&app);
 
     let path = resolve_sound_path(&filename, &user_sounds_dir, &bundled_root)
@@ -155,9 +153,7 @@ pub async fn list_sound_files(app: tauri::AppHandle) -> Result<Vec<SoundCategory
     }
 
     let bundled_root = resolve_bundled_sounds_dir(&app);
-    let user_sounds_dir = baras_core::paths::config_dir()
-        .map(|p| p.join("sounds"))
-        .unwrap_or_else(|| PathBuf::from("."));
+    let user_sounds_dir = baras_core::paths::user_sounds_dir();
 
     let mut general = BTreeSet::new();
     collect_audio(&bundled_root.join("sounds"), &mut general);

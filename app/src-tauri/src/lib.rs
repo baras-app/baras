@@ -16,6 +16,7 @@ mod desktop_entry;
 mod hotkeys;
 mod logging;
 pub mod overlay;
+mod paths;
 mod preview;
 
 mod router;

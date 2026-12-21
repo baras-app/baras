@@ -427,39 +427,3 @@ impl BossEncounterDefinition {
         }
     }
 }
-
-/// One editable part of a boss encounter, as the Encounter Builder sends it
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "item_type", rename_all = "snake_case")]
-pub enum EncounterItem {
-    Timer(BossTimerDefinition),
-    Phase(PhaseDefinition),
-    Counter(CounterDefinition),
-    Challenge(ChallengeDefinition),
-    Entity(EntityDefinition),
-}
-
-impl EncounterItem {
-    /// Get the unique identifier for this item.
-    /// Most types use `id` field, Entity uses `name`.
-    pub fn id(&self) -> &str {
-        match self {
-            Self::Timer(t) => &t.id,
-            Self::Phase(p) => &p.id,
-            Self::Counter(c) => &c.id,
-            Self::Challenge(c) => &c.id,
-            Self::Entity(e) => &e.name,
-        }
-    }
-
-    /// The `item_type` tag, also the snippet's table name
-    pub fn kind(&self) -> &'static str {
-        match self {
-            Self::Timer(_) => "timer",
-            Self::Phase(_) => "phase",
-            Self::Counter(_) => "counter",
-            Self::Challenge(_) => "challenge",
-            Self::Entity(_) => "entity",
-        }
-    }
-}

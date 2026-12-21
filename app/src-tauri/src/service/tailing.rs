@@ -17,7 +17,7 @@ use baras_types::{InstanceKind, ProfileContext};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use tauri::{Emitter, Manager};
+use tauri::Emitter;
 use tokio::sync::{RwLock, mpsc};
 use tracing::{debug, error, info, warn};
 
@@ -116,7 +116,7 @@ impl CombatService {
         }
 
         // Load timer preferences into the session's timer manager (Live mode only)
-        if let Some(prefs_path) = Self::timer_preferences_path()
+        if let Some(prefs_path) = baras_core::paths::timer_preferences_file()
             && let Some(timer_mgr) = session.timer_manager()
             && let Ok(mut mgr) = timer_mgr.lock()
             && let Err(e) = mgr.load_preferences(&prefs_path)
@@ -131,7 +131,7 @@ impl CombatService {
 
         // Set up sync definition loader for AreaEntered events (fixes race condition)
         let area_index = self.area_index.clone();
-        let user_encounters_dir = baras_core::paths::definitions_dir().map(|p| p.join("encounters"));
+        let user_encounters_dir = baras_core::paths::user_encounters_dir();
         let shared = self.shared.clone();
         let loader: baras_core::context::DefinitionLoader = Box::new(move |area_id: i64| {
             let legacy = !shared.dynamic_timers.load(Ordering::Relaxed);
@@ -202,11 +202,7 @@ impl CombatService {
             .unwrap_or_else(|_| std::env::temp_dir().join("baras-encounters"));
 
         // Get boss definitions directory for phase detection
-        let definitions_dir = self
-            .app_handle
-            .path()
-            .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
-            .ok();
+        let definitions_dir = crate::paths::bundled_encounters_dir(&self.app_handle);
 
         // Any failure, a dev worker failing its build check included, falls back to the
         // in-process parse

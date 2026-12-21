@@ -36,7 +36,7 @@ pub use challenge::*;
 pub use condition::*;
 pub use counter::*;
 pub use definition::*;
-pub use edit::{is_bare_boss_entry, load_bosses_for_edit};
+pub use edit::{is_bare_boss_entry, load_bosses_for_edit, slugify};
 pub use entity_filter::*;
 pub use error::DslError;
 pub use legacy::{MIGRATED_MARKER, migrate_legacy_customs, opted_out_edit_target};
