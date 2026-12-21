@@ -51,7 +51,9 @@ impl ServiceHandle {
     // Timer Operations
     // ─────────────────────────────────────────────────────────────────────────
 
+    /// Clears the definition caches now, so a read right after an edit never sees the queued reload pending
     pub async fn reload_timer_definitions(&self) -> Result<(), String> {
+        self.shared.clear_definition_caches();
         self.send(ServiceCommand::ReloadTimerDefinitions).await
     }
 

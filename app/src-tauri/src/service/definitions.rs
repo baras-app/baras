@@ -272,6 +272,7 @@ impl CombatService {
 
     /// Invalidates the timer cache first so definitions actually reload.
     pub(super) async fn reload_timer_definitions(&mut self) {
+        self.shared.clear_definition_caches();
         self.area_index = Arc::new(Self::build_area_index(&self.app_handle));
 
         let session_guard = self.shared.session.read().await;

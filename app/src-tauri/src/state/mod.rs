@@ -86,6 +86,9 @@ pub struct SharedState {
     pub history_backfill_cancel: AtomicBool,
     /// So repeated clicks on a slow file do not pile up re-parses
     pub pending_opens: Mutex<HashSet<PathBuf>>,
+    /// Built from every encounter file; dropped on each timer definition reload
+    pub area_list: Mutex<Option<Vec<baras_types::AreaListItem>>>,
+    pub timer_overlay_counts: Mutex<Option<baras_types::TimerOverlayCounts>>,
     /// OCR candidates. `player_disciplines` only learns a player on DisciplineChanged (entering combat),
     /// so pre-combat HOT/buff targets live only here; clearing the frames would make them unmatchable.
     pub ability_roster: Mutex<baras_core::raid_detect::CandidateSet>,
@@ -124,6 +127,11 @@ pub struct SharedState {
 }
 
 impl SharedState {
+    pub fn clear_definition_caches(&self) {
+        *self.area_list.lock().unwrap_or_else(|p| p.into_inner()) = None;
+        *self.timer_overlay_counts.lock().unwrap_or_else(|p| p.into_inner()) = None;
+    }
+
     pub fn new(config: AppConfig, directory_index: DirectoryIndex) -> Self {
         let raid_slots = config.overlay_settings.raid_overlay.total_slots();
         let dynamic_timers = config.timer_display.dynamic_timers;
@@ -150,6 +158,8 @@ impl SharedState {
             archive_busy: AtomicBool::new(false),
             history_backfill_cancel: AtomicBool::new(false),
             pending_opens: Mutex::new(HashSet::new()),
+            area_list: Mutex::new(None),
+            timer_overlay_counts: Mutex::new(None),
             ability_roster: Mutex::new(baras_core::raid_detect::CandidateSet::new()),
             pvp_ocr_roster_started_at: Mutex::new(None),
             roster_changed: AtomicBool::new(false),

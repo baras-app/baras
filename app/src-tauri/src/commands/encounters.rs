@@ -850,10 +850,19 @@ pub async fn get_timer_overlay_counts(
     use baras_core::timers::TimerDisplayTarget;
     use baras_types::TimerTargetCount;
 
+    if let Some(counts) = service
+        .shared
+        .timer_overlay_counts
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone()
+    {
+        return Ok(counts);
+    }
     // Through the area index, as the Timers tab loads them: legacy copies only stand in when opted out
     let legacy = opted_out(&service);
     let mut bosses = Vec::new();
-    for area in get_area_index(app_handle).await? {
+    for area in get_area_index(app_handle, service.clone()).await? {
         bosses.extend(load_file_with_custom(Path::new(&area.file_path), legacy).unwrap_or_default());
     }
     let prefs = load_timer_preferences();
@@ -884,12 +893,35 @@ pub async fn get_timer_overlay_counts(
         add(&mut counts.timers_a, on_a);
         add(&mut counts.timers_b, on_b);
     }
+    *service
+        .shared
+        .timer_overlay_counts
+        .lock()
+        .unwrap_or_else(|p| p.into_inner()) = Some(counts.clone());
     Ok(counts)
 }
 
 #[tauri::command]
-pub async fn get_area_index(app_handle: AppHandle) -> Result<Vec<AreaListItem>, String> {
-    let bundled_dir = bundled_encounters_dir(&app_handle).ok_or("Could not find bundled encounter definitions")?;
+pub async fn get_area_index(
+    app_handle: AppHandle,
+    service: State<'_, ServiceHandle>,
+) -> Result<Vec<AreaListItem>, String> {
+    if let Some(areas) = service
+        .shared
+        .area_list
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone()
+    {
+        return Ok(areas);
+    }
+    let areas = scan_area_list(&app_handle)?;
+    *service.shared.area_list.lock().unwrap_or_else(|p| p.into_inner()) = Some(areas.clone());
+    Ok(areas)
+}
+
+fn scan_area_list(app_handle: &AppHandle) -> Result<Vec<AreaListItem>, String> {
+    let bundled_dir = bundled_encounters_dir(app_handle).ok_or("Could not find bundled encounter definitions")?;
     let user_dir = user_encounters_dir();
 
     let mut areas = Vec::new();
@@ -991,7 +1023,7 @@ fn scan_user_only_areas(user_dir: &Path, bundled_dir: &Path, areas: &mut Vec<Are
 }
 
 #[tauri::command]
-pub async fn create_area(area: NewAreaRequest) -> Result<String, String> {
+pub async fn create_area(service: State<'_, ServiceHandle>, area: NewAreaRequest) -> Result<String, String> {
     let user_dir = ensure_user_dir()?;
 
     let filename: String = area
@@ -1038,6 +1070,7 @@ area_type = "{}"
     baras_core::atomic_write::write_atomic(&file_path, content.as_bytes())
         .map_err(|e| format!("Failed to write area file: {}", e))?;
 
+    let _ = service.reload_timer_definitions().await;
     Ok(file_path.to_string_lossy().to_string())
 }
 
