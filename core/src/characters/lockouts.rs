@@ -45,6 +45,10 @@ pub(crate) fn next_reset(after_ms: i64, weekly: bool, hour: u8) -> i64 {
     at.timestamp_millis()
 }
 
+pub(crate) fn last_weekly_reset(now_ms: i64, hour: u8) -> i64 {
+    next_reset(now_ms, true, hour) - Duration::days(7).num_milliseconds()
+}
+
 struct Group {
     operation: String,
     area_id: i64,

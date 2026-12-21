@@ -56,6 +56,7 @@ impl From<&CharacterRow> for EditTarget {
                     .map(|t| (t.area_id, t.manual))
                     .collect(),
                 geared: row.geared.clone(),
+                conquest_ms: row.conquest_ms,
             },
             previous_key: Some(row.key.clone()),
             lockouts: row.lockouts.clone(),

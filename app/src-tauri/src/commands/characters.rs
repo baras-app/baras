@@ -39,6 +39,11 @@ pub async fn toggle_geared(key: String, name: String, handle: State<'_, ServiceH
 }
 
 #[tauri::command]
+pub async fn toggle_conquest(key: String, handle: State<'_, ServiceHandle>) -> Result<bool, String> {
+    Ok(handle.toggle_conquest(&key))
+}
+
+#[tauri::command]
 pub async fn get_lockout_reset_hour(handle: State<'_, ServiceHandle>) -> Result<u8, String> {
     Ok(handle.lockout_reset_hour())
 }

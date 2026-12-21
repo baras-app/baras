@@ -173,6 +173,17 @@ impl CharacterStore {
         }
     }
 
+    /// Ticks for this week, or clears a tick already made this week
+    pub fn toggle_conquest(&mut self, key: &str, now_ms: i64) {
+        let reset = super::lockouts::last_weekly_reset(now_ms, self.reset_hour_utc);
+        let tick = &mut self.record_mut(key).conquest_ms;
+        *tick = if tick.is_some_and(|t| t > reset) {
+            None
+        } else {
+            Some(now_ms)
+        };
+    }
+
     pub fn add_manual_lock(&mut self, key: &str, lock: ManualLock) {
         let record = self.record_mut(key);
         record
@@ -299,5 +310,27 @@ mod tests {
         assert!(s.apply_renames(&[rename("Old", "New")]));
         assert_eq!(s.best_ratings["New@Star Forge"].item_rating, 343);
         assert!(!s.best_ratings.contains_key("Old@Star Forge"));
+    }
+
+    // Monday 2025-12-22 12:00 UTC; the weekly reset follows a day later
+    const MONDAY_MS: i64 = 1_766_404_800_000;
+    const HOUR_MS: i64 = 3_600_000;
+
+    #[test]
+    fn toggle_conquest_sets_then_clears_same_week() {
+        let mut s = CharacterStore::default();
+        s.toggle_conquest("A@B", MONDAY_MS);
+        assert_eq!(s.characters["A@B"].conquest_ms, Some(MONDAY_MS));
+        s.toggle_conquest("A@B", MONDAY_MS + HOUR_MS);
+        assert_eq!(s.characters["A@B"].conquest_ms, None);
+    }
+
+    #[test]
+    fn toggle_conquest_after_reset_sets_again() {
+        let mut s = CharacterStore::default();
+        s.toggle_conquest("A@B", MONDAY_MS);
+        let next_week = MONDAY_MS + 2 * 24 * HOUR_MS;
+        s.toggle_conquest("A@B", next_week);
+        assert_eq!(s.characters["A@B"].conquest_ms, Some(next_week));
     }
 }

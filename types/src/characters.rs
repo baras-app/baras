@@ -108,6 +108,9 @@ pub struct CharacterRecord {
     pub timers: BTreeMap<i64, i32>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub geared: BTreeSet<String>,
+    /// UTC epoch ms of the last conquest tick; counts until the next weekly reset
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conquest_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -180,6 +183,10 @@ pub struct CharacterRow {
     pub min_level: Option<u8>,
     #[serde(default)]
     pub geared_roles: BTreeSet<String>,
+    #[serde(default)]
+    pub conquest_done: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conquest_ms: Option<i64>,
     pub crew_skills: Vec<String>,
     pub guild: String,
     pub note: String,

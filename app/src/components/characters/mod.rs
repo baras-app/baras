@@ -1,3 +1,4 @@
+mod conquest;
 mod editor;
 mod filter;
 mod lockouts;
@@ -18,6 +19,7 @@ use crate::components::{ToastSeverity, use_toast};
 use crate::state::{shown_tiers, use_config};
 use crate::types::{MainTab, Ui};
 
+use conquest::ConquestTable;
 use editor::{CharacterEditor, EditTarget};
 use filter::{LockFilter, lock_filter_block};
 use lockouts::until;
@@ -30,6 +32,7 @@ enum View {
     Roster,
     Lockouts,
     Timers,
+    Conquest,
 }
 
 /// Each empty list means "any"
@@ -121,6 +124,7 @@ pub fn CharactersPanel(state: Ui) -> Element {
         .collect();
     sort_rows(&mut rows, sort);
     let total = data.rows.len() - hidden_count;
+    let conquest_done = rows.iter().filter(|r| r.conquest_done).count();
     let f = filter.read().clone();
     let reload = move |_| roster.restart();
     let on_delete = move |row: CharacterRow| {
@@ -148,6 +152,15 @@ pub fn CharactersPanel(state: Ui) -> Element {
     let on_toggle = move |(key, name): (String, String)| {
         spawn(async move {
             match api::toggle_geared(&key, &name).await {
+                Ok(true) => roster.restart(),
+                _ => toast.show("Failed to save the character", ToastSeverity::Normal),
+            }
+        });
+    };
+
+    let on_conquest = move |key: String| {
+        spawn(async move {
+            match api::toggle_conquest(&key).await {
                 Ok(true) => roster.restart(),
                 _ => toast.show("Failed to save the character", ToastSeverity::Normal),
             }
@@ -248,6 +261,12 @@ pub fn CharactersPanel(state: Ui) -> Element {
                         div { class: "k", "Daily Reset" }
                         div { class: "v small", {until(data.next_daily_reset_ms)} }
                     }
+                    if *view.read() == View::Conquest {
+                        div { class: "history-card", title: "Characters shown with conquest done this week",
+                            div { class: "k", "Conquest" }
+                            div { class: "v", "{conquest_done} / {rows.len()}" }
+                        }
+                    }
                 }
                 {lock_filter_block(&data.operations, &pool, locked_for)}
             }
@@ -256,6 +275,7 @@ pub fn CharactersPanel(state: Ui) -> Element {
                     (View::Roster, "fa-table-list", "Roster", "Every character with its details"),
                     (View::Lockouts, "fa-table-cells", "Lockouts", "Who is locked out of what, boss by boss"),
                     (View::Timers, "fa-stopwatch", "Timers", "Timed runs cleared per operation, for the timer titles"),
+                    (View::Conquest, "fa-flag-checkered", "Conquest", "Weekly conquest goal per character, ticked by hand"),
                 ] {
                     button { class: if *view.read() == v { "data-tab active" } else { "data-tab" }, title, onclick: move |_| view.set(v),
                         i { class: "fa-solid {icon}" } " {label}"
@@ -279,6 +299,13 @@ pub fn CharactersPanel(state: Ui) -> Element {
                         rows,
                         operations: data.timer_operations.clone(),
                         on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
+                    }
+                },
+                View::Conquest => rsx! {
+                    ConquestTable {
+                        rows,
+                        on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
+                        on_toggle: on_conquest,
                     }
                 },
                 View::Roster => rsx! {

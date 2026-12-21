@@ -8,7 +8,7 @@ use baras_types::characters::{
 };
 use baras_types::history::{PullFilter, PullRow};
 
-use super::lockouts::{lockouts, next_reset, now_utc_ms};
+use super::lockouts::{last_weekly_reset, lockouts, next_reset, now_utc_ms};
 use super::store::CharacterStore;
 use crate::game_data::{Class, Discipline, Role, level_floor, release_rank};
 use crate::history::{AreaCatalog, LibraryMeta, PullIndex, history_file_name};
@@ -229,6 +229,10 @@ pub fn roster(
                 geared: r.geared.clone(),
                 min_level: item_rating.as_ref().and_then(|r| level_floor(r.item_rating)),
                 item_rating,
+                conquest_done: r
+                    .conquest_ms
+                    .is_some_and(|t| t > last_weekly_reset(now_ms, store.reset_hour_utc)),
+                conquest_ms: r.conquest_ms,
                 geared_roles: r
                     .geared
                     .iter()

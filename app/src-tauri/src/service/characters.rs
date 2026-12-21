@@ -76,6 +76,11 @@ impl ServiceHandle {
         self.edit_characters(|s| s.toggle_geared(key, name))
     }
 
+    pub fn toggle_conquest(&self, key: &str) -> bool {
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        self.edit_characters(|s| s.toggle_conquest(key, now_ms))
+    }
+
     pub fn lockout_reset_hour(&self) -> u8 {
         self.shared.character_store.locked().reset_hour_utc
     }
