@@ -5,11 +5,14 @@ use super::operation_timer_driver::OperationTimerDriver;
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, raid_detection};
 use crate::state::MutexExt;
 use crate::state::SharedState;
+use baras_core::context::IStr;
 use baras_core::context::{ProfileContextTracker, resolve};
-use baras_core::game_data::Discipline;
+use baras_core::game_data::effect_id::CONVERSATION;
+use baras_core::game_data::{Discipline, is_pvp_area};
 use baras_core::{GameSignal, SignalHandler};
 use baras_overlay::{BossHealthData, NotesData, OverlayData};
 use baras_types::{InstanceKind, OverlayType, ProfileContext};
+use chrono::NaiveDateTime;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tauri::AppHandle;
@@ -106,6 +109,127 @@ impl CombatSignalHandler {
     fn current_area_kind(&mut self) -> InstanceKind {
         self.tracker().instance().unwrap_or(InstanceKind::OpenWorld)
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Signal Arms
+    // ─────────────────────────────────────────────────────────────────────────
+
+    fn on_combat_started(&mut self) {
+        self.shared.in_combat.store(true, Ordering::SeqCst);
+        let _ = self.trigger_tx.try_send(MetricsTrigger::CombatStarted);
+        let _ = self.session_event_tx.send(SessionEvent::CombatStarted);
+        // Always wipe a stale boss HP bar at the start of a new encounter.
+        // With `clear_after_combat` disabled the bar persists post-combat, but
+        // it must not linger into the next fight (e.g. trash after a boss).
+        let _ = self
+            .overlay_tx
+            .try_send(OverlayUpdate::Data(OverlayData::BossHealth(BossHealthData {
+                force_clear: true,
+                ..Default::default()
+            })));
+        // No conversation in combat; combat shows the overlays while it lasts
+        self.set_in_conversation(false);
+    }
+
+    fn on_combat_ended(&mut self) {
+        self.shared.in_combat.store(false, Ordering::SeqCst);
+        if let Some(context) = self.deferred_profile_context.take() {
+            self.send_profile_context(context);
+        }
+        let _ = self.trigger_tx.try_send(MetricsTrigger::CombatEnded);
+        let _ = self.session_event_tx.send(SessionEvent::CombatEnded);
+        // Clear boss health and timer overlays, reconcile the auto-hide
+        let _ = self.overlay_tx.try_send(OverlayUpdate::CombatEnded);
+    }
+
+    fn on_player_initialized(&mut self, entity_id: i64, name: IStr) {
+        self.tracker().set_character(resolve(name));
+        // Emitted only for the local player, before the paired
+        // DisciplineChanged. Adopting the ID here corrects the stale seed
+        // restored from SharedState when a new log file belongs to a
+        // different character than the previous session. The signal comes
+        // from the discipline event matching the player identified by
+        // AreaEntered or EnterCombat.
+        if self.local_player_id != Some(entity_id) {
+            self.local_player_id = Some(entity_id);
+            self.shared.last_player_id.store(entity_id, Ordering::SeqCst);
+            // A different character's casts must not linger
+            let _ = self
+                .overlay_tx
+                .try_send(OverlayUpdate::Data(OverlayData::AbilityCast(Default::default())));
+        }
+
+        let _ = self.session_event_tx.send(SessionEvent::PlayerInitialized);
+
+        // The session may be live now: restore overlays without waiting for combat
+        if self.shared.auto_hide.is_auto_hidden() {
+            let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+        }
+    }
+
+    fn on_discipline_changed(&mut self, entity_id: i64, class_id: i64, discipline_id: i64) {
+        // Update raid registry with discipline info for role icons
+        self.shared
+            .raid_registry
+            .locked()
+            .update_discipline(entity_id, class_id, discipline_id);
+        // This may be the log identity a provisional slot is waiting
+        // for; the raid tick re-matches when the flag is set.
+        self.shared.roster_changed.store(true, Ordering::Relaxed);
+        if self.local_player_id != Some(entity_id) {
+            let _ = self.session_event_tx.send(SessionEvent::PlayerInitialized);
+        }
+        // Auto-switch profile on role change (only for local player)
+        if self.local_player_id == Some(entity_id)
+            && let Some(discipline) = Discipline::from_guid(discipline_id)
+        {
+            let new_role = discipline.role();
+            self.shared.last_player_role.store(new_role.to_u8(), Ordering::SeqCst);
+            let _ = self.cmd_tx.try_send(ServiceCommand::ApplyAlacrityPreset);
+            // Follows every AreaEntered and PlayerInitialized: one switch per zone-in at most
+            if let Some(context) = self.tracker().set_role(new_role) {
+                self.send_profile_context(context);
+            }
+        }
+    }
+
+    fn set_in_conversation(&self, in_conversation: bool) {
+        self.shared.auto_hide.set_in_conversation(in_conversation);
+        let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
+    }
+
+    fn on_area_entered(&mut self, area_id: i64, difficulty_id: i64, timestamp: NaiveDateTime) {
+        self.tracker().set_area(area_id, difficulty_id);
+        // Note: area definitions are installed synchronously in process_event via definition_loader
+        let current = self.shared.current_area_id.load(Ordering::SeqCst);
+        let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
+        if raid_detection::should_reset_on_area_entry(current, area_id, is_live) {
+            self.shared.raid_registry.locked().clear();
+            self.shared.ability_roster.locked().clear();
+            self.shared.roster_changed.store(false, Ordering::Relaxed);
+            *self.shared.pvp_ocr_roster_started_at.locked() = Some(timestamp);
+            // The overlay renders its own copy of the slots; without a
+            // refresh it keeps showing the previous group's assignments.
+            let _ = self.cmd_tx.try_send(ServiceCommand::RefreshRaidFrames);
+            info!(area_id, "Cleared OCR roster on entering a new PvP area");
+        } else if is_live && area_id != current {
+            *self.shared.pvp_ocr_roster_started_at.locked() = None;
+        }
+        if area_id == current {
+            return;
+        }
+        // Metric rebuilds keep the last encounter's enemies until a
+        // new encounter replaces them; leaving the warzone is the end.
+        if is_live && is_pvp_area(current) && !is_pvp_area(area_id) {
+            let _ = self
+                .overlay_tx
+                .try_send(OverlayUpdate::Data(OverlayData::EnemyFrames(Default::default())));
+        }
+        self.shared.current_area_id.store(area_id, Ordering::SeqCst);
+        let _ = self.session_event_tx.send(SessionEvent::AreaChanged);
+        // Definitions are already installed; notes and ratings follow async
+        let _ = self.cmd_tx.try_send(ServiceCommand::AreaChanged(area_id));
+    }
 }
 
 impl SignalHandler for CombatSignalHandler {
@@ -131,164 +255,32 @@ impl SignalHandler for CombatSignalHandler {
 
         let timer_prev_kind = OperationTimerDriver::wants(signal).then(|| self.current_area_kind());
         match signal {
-            GameSignal::CombatStarted { .. } => {
-                self.shared.in_combat.store(true, Ordering::SeqCst);
-                let _ = self.trigger_tx.try_send(MetricsTrigger::CombatStarted);
-                let _ = self.session_event_tx.send(SessionEvent::CombatStarted);
-                // Always wipe a stale boss HP bar at the start of a new encounter.
-                // With `clear_after_combat` disabled the bar persists post-combat, but
-                // it must not linger into the next fight (e.g. trash after a boss).
-                let _ = self
-                    .overlay_tx
-                    .try_send(OverlayUpdate::Data(OverlayData::BossHealth(BossHealthData {
-                        force_clear: true,
-                        ..Default::default()
-                    })));
-                // No conversation in combat; combat shows the overlays while it lasts
-                self.shared.auto_hide.set_in_conversation(false);
-                let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
-            }
-            GameSignal::CombatEnded { .. } => {
-                self.shared.in_combat.store(false, Ordering::SeqCst);
-                if let Some(context) = self.deferred_profile_context.take() {
-                    self.send_profile_context(context);
-                }
-                let _ = self.trigger_tx.try_send(MetricsTrigger::CombatEnded);
-                let _ = self.session_event_tx.send(SessionEvent::CombatEnded);
-                // Clear boss health and timer overlays, reconcile the auto-hide
-                let _ = self.overlay_tx.try_send(OverlayUpdate::CombatEnded);
-            }
-            GameSignal::PlayerInitialized { entity_id, name, .. } => {
-                self.tracker().set_character(resolve(*name));
-                // Emitted only for the local player, before the paired
-                // DisciplineChanged. Adopting the ID here corrects the stale seed
-                // restored from SharedState when a new log file belongs to a
-                // different character than the previous session. The signal comes
-                // from the discipline event matching the player identified by
-                // AreaEntered or EnterCombat.
-                if self.local_player_id != Some(*entity_id) {
-                    self.local_player_id = Some(*entity_id);
-                    self.shared.last_player_id.store(*entity_id, Ordering::SeqCst);
-                    // A different character's casts must not linger
-                    let _ = self
-                        .overlay_tx
-                        .try_send(OverlayUpdate::Data(OverlayData::AbilityCast(Default::default())));
-                }
-
-                let _ = self.session_event_tx.send(SessionEvent::PlayerInitialized);
-
-                // The session may be live now: restore overlays without waiting for combat
-                if self.shared.auto_hide.is_auto_hidden() {
-                    let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
-                }
-            }
+            GameSignal::CombatStarted { .. } => self.on_combat_started(),
+            GameSignal::CombatEnded { .. } => self.on_combat_ended(),
+            GameSignal::PlayerInitialized { entity_id, name, .. } => self.on_player_initialized(*entity_id, *name),
             GameSignal::DisciplineChanged {
                 entity_id,
                 class_id,
                 discipline_id,
                 ..
-            } => {
-                // Update raid registry with discipline info for role icons
-                self.shared
-                    .raid_registry
-                    .locked()
-                    .update_discipline(*entity_id, *class_id, *discipline_id);
-                // This may be the log identity a provisional slot is waiting
-                // for; the raid tick re-matches when the flag is set.
-                self.shared.roster_changed.store(true, Ordering::Relaxed);
-                if self.local_player_id != Some(*entity_id) {
-                    let _ = self.session_event_tx.send(SessionEvent::PlayerInitialized);
-                }
-                // Auto-switch profile on role change (only for local player)
-                if self.local_player_id == Some(*entity_id)
-                    && let Some(discipline) = Discipline::from_guid(*discipline_id) {
-                        let new_role = discipline.role();
-                        self.shared.last_player_role.store(new_role.to_u8(), Ordering::SeqCst);
-                        let _ = self.cmd_tx.try_send(ServiceCommand::ApplyAlacrityPreset);
-                        // Follows every AreaEntered and PlayerInitialized: one switch per zone-in at most
-                        if let Some(context) = self.tracker().set_role(new_role) {
-                            self.send_profile_context(context);
-                        }
-                    }
-            }
+            } => self.on_discipline_changed(*entity_id, *class_id, *discipline_id),
+            // Conversation effect on the local player
             GameSignal::EffectApplied {
-                effect_id,
-                target_id,
-                ..
+                effect_id, target_id, ..
+            } if *effect_id == CONVERSATION && self.local_player_id == Some(*target_id) => {
+                self.set_in_conversation(true)
             }
-                // Check for conversation effect on local player
-                if *effect_id == baras_core::game_data::effect_id::CONVERSATION
-                    && self.local_player_id == Some(*target_id)
-                => {
-                    self.shared.auto_hide.set_in_conversation(true);
-                    let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
-                }
             GameSignal::EffectRemoved {
-                effect_id,
-                target_id,
-                ..
+                effect_id, target_id, ..
+            } if *effect_id == CONVERSATION && self.local_player_id == Some(*target_id) => {
+                self.set_in_conversation(false)
             }
-                // Check for conversation effect removed from local player
-                if *effect_id == baras_core::game_data::effect_id::CONVERSATION
-                    && self.local_player_id == Some(*target_id)
-                => {
-                    self.shared.auto_hide.set_in_conversation(false);
-                    let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
-                }
             GameSignal::AreaEntered {
                 area_id,
                 difficulty_id,
                 timestamp,
                 ..
-            } => {
-                self.tracker().set_area(*area_id, *difficulty_id);
-                // Note: area definitions are installed synchronously in process_event via definition_loader
-                let current = self.shared.current_area_id.load(Ordering::SeqCst);
-                let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
-                if raid_detection::should_reset_on_area_entry(current, *area_id, is_live) {
-                    self.shared
-                        .raid_registry
-                        .locked()
-                        .clear();
-                    self.shared
-                        .ability_roster
-                        .locked()
-                        .clear();
-                    self.shared.roster_changed.store(false, Ordering::Relaxed);
-                    *self
-                        .shared
-                        .pvp_ocr_roster_started_at
-                        .locked() = Some(*timestamp);
-                    // The overlay renders its own copy of the slots; without a
-                    // refresh it keeps showing the previous group's assignments.
-                    let _ = self.cmd_tx.try_send(ServiceCommand::RefreshRaidFrames);
-                    info!(area_id, "Cleared OCR roster on entering a new PvP area");
-                } else if is_live && *area_id != current {
-                    *self
-                        .shared
-                        .pvp_ocr_roster_started_at
-                        .locked() = None;
-                }
-                if *area_id != current {
-                    // Metric rebuilds keep the last encounter's enemies until a
-                    // new encounter replaces them; leaving the warzone is the end.
-                    if is_live
-                        && baras_core::game_data::is_pvp_area(current)
-                        && !baras_core::game_data::is_pvp_area(*area_id)
-                    {
-                        let _ = self
-                            .overlay_tx
-                            .try_send(OverlayUpdate::Data(OverlayData::EnemyFrames(Default::default())));
-                    }
-                    self.shared
-                        .current_area_id
-                        .store(*area_id, Ordering::SeqCst);
-                    let _ = self.session_event_tx.send(SessionEvent::AreaChanged);
-                    // Definitions are already installed; notes and ratings follow async
-                    let _ = self.cmd_tx.try_send(ServiceCommand::AreaChanged(*area_id));
-
-                }
-            }
+            } => self.on_area_entered(*area_id, *difficulty_id, *timestamp),
             GameSignal::BossEncounterDetected {
                 definition_idx,
                 boss_name,
@@ -296,14 +288,17 @@ impl SignalHandler for CombatSignalHandler {
             } => {
                 // Send notes for this specific boss to the overlay
                 if let Some(def) = encounter.boss_definitions().get(*definition_idx)
-                        && let Some(notes) = &def.notes
-                            && !notes.is_empty() {
-                                let notes_data = NotesData {
-                                    text: notes.clone(),
-                                    boss_name: boss_name.clone(),
-                                };
-                                let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
-                            }
+                    && let Some(notes) = &def.notes
+                    && !notes.is_empty()
+                {
+                    let notes_data = NotesData {
+                        text: notes.clone(),
+                        boss_name: boss_name.clone(),
+                    };
+                    let _ = self
+                        .overlay_tx
+                        .try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
+                }
             }
             GameSignal::OperationTimerStart { entity_id, .. } => {
                 info!(entity_id, "Operation timer start region crossed");
