@@ -152,7 +152,6 @@ struct QueryCache {
     encounter: Option<u32>,
     /// Bumped on every invalidation so in-flight results from before it are dropped
     epoch: u32,
-    listening: bool,
     results: std::collections::HashMap<String, JsValue>,
 }
 
@@ -163,19 +162,10 @@ thread_local! {
 }
 
 /// Session changes (file load, combat end, directory switch) invalidate the cache
-fn ensure_query_cache_listener() {
-    if QUERY_CACHE.with_borrow_mut(|c| std::mem::replace(&mut c.listening, true)) {
-        return;
-    }
-    wasm_bindgen_futures::spawn_local(async {
-        let closure = Closure::new(|_: JsValue| {
-            QUERY_CACHE.with_borrow_mut(|c| {
-                c.results.clear();
-                c.epoch = c.epoch.wrapping_add(1);
-            });
-        });
-        tauri_listen("session-updated", &closure).await;
-        closure.forget();
+pub fn invalidate_query_cache() {
+    QUERY_CACHE.with_borrow_mut(|c| {
+        c.results.clear();
+        c.epoch = c.epoch.wrapping_add(1);
     });
 }
 
@@ -190,7 +180,6 @@ async fn invoke_query(cmd: &str, args: JsValue) -> JsValue {
         return invoke(cmd, args).await;
     };
     let key = format!("{cmd}{key}");
-    ensure_query_cache_listener();
 
     let (hit, epoch) = QUERY_CACHE.with_borrow_mut(|c| {
         if c.encounter != Some(encounter) || c.results.len() >= MAX_CACHED_QUERIES {
@@ -450,8 +439,8 @@ pub async fn get_log_file_count() -> usize {
     from_js(result).unwrap_or(0)
 }
 
-pub async fn get_log_files() -> JsValue {
-    invoke("get_log_files", JsValue::NULL).await
+pub async fn get_log_files() -> Option<Vec<crate::types::LogFileInfo>> {
+    from_js(invoke("get_log_files", JsValue::NULL).await)
 }
 
 pub async fn refresh_file_sizes() {

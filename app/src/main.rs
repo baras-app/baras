@@ -4,6 +4,7 @@ mod components;
 mod display;
 mod overlay_catalog;
 mod shortcuts;
+mod state;
 mod theme;
 mod tips;
 mod types;

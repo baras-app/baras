@@ -332,7 +332,9 @@ impl CombatService {
 
         self.directory_handle = Some(handle);
         self.shared.watching.store(true, Ordering::SeqCst);
-        let _ = self.app_handle.emit("session-updated", "WatcherStarted");
+        let _ = self
+            .app_handle
+            .emit("session-updated", super::SessionEvent::WatcherStarted);
     }
 }
 

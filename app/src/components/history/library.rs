@@ -156,7 +156,13 @@ pub fn LibraryTab(
     });
     api::use_tauri_event("log-files-changed", move |_| bump());
     // Opening a historical log or resuming live tailing moves the pin
-    api::use_tauri_event("session-updated", move |_| bump());
+    let revision = crate::state::use_session().revision;
+    let mounted_at = use_hook(|| *revision.peek());
+    use_effect(move || {
+        if revision() != mounted_at {
+            rows.restart();
+        }
+    });
     use_effect(move || {
         if *changes.read() > 0 {
             rows.restart();

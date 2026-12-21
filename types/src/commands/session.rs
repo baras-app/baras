@@ -1,5 +1,17 @@
 use serde::{Deserialize, Serialize};
 
+/// Payload of the `session-updated` event: a bare variant name on the wire
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SessionEvent {
+    CombatStarted,
+    CombatEnded,
+    AreaChanged,
+    PlayerInitialized,
+    FileLoaded,
+    TailingModeChanged,
+    WatcherStarted,
+}
+
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct AreaVisitInfo {
     pub display: String,
@@ -65,4 +77,18 @@ pub struct ChangelogResponse {
     pub should_show: bool,
     pub html: Option<String>,
     pub version: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SessionEvent;
+
+    /// The Data Explorer still matches the raw payload string
+    #[test]
+    fn session_event_is_a_bare_name_on_the_wire() {
+        assert_eq!(
+            serde_json::to_string(&SessionEvent::CombatStarted).unwrap(),
+            "\"CombatStarted\""
+        );
+    }
 }

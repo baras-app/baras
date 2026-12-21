@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
-use crate::api::{self, BossNotesInfo};
+use crate::api;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
 use crate::components::history::scroll::use_paged;
 use crate::components::toggle_switch::ToggleSwitch;
@@ -16,16 +16,14 @@ use crate::components::{
     ToastSeverity, use_file_opener_provider, use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard,
     use_toast_provider,
 };
-use crate::types::{
-    AreaVisitInfo, LogFileInfo, MainTab, OverlaySettings, OverlayStepPatch, OverlayType, SessionInfo, UiSessionState,
-    UpdateInfo,
-};
+use crate::types::{AreaVisitInfo, MainTab, OverlaySettings, OverlayStepPatch, OverlayType, UiSessionState};
 
 mod helpers;
 mod recommended_setup;
 mod settings;
 
 use crate::overlay_catalog;
+use crate::state::{Session, use_backend_events, use_session_provider};
 use helpers::{is_macos, set_overlay_enabled};
 use recommended_setup::RecommendedSetup;
 use settings::SettingsPage;
@@ -71,13 +69,10 @@ pub fn App() -> Element {
     let mut parsely_upload = use_parsely_upload();
 
     let mut overlays_enabled = use_signal(HashSet::<String>::new);
-    let mut op_timer_secs = use_signal(|| 0u64);
-    let mut op_timer_running = use_signal(|| false);
-    let mut op_timer_name = use_signal(|| None::<String>);
     let mut overlays_visible = use_signal(|| true);
     let mut move_mode = use_signal(|| false);
     let mut rearrange_mode = use_signal(|| false);
-    let mut auto_hidden = use_signal(|| false);
+    let auto_hidden = use_signal(|| false);
     let mut offscreen = use_signal(Vec::<String>::new);
     let overlay_status = OverlayStatusSignals {
         enabled: overlays_enabled,
@@ -92,21 +87,24 @@ pub fn App() -> Element {
     let mut log_directory = use_signal(String::new);
     // A non-Live game environment is named in the header, so its logs never pass for Live
     let game_env = use_resource(|| async { api::get_game_environments().await.active });
-    let mut active_file = use_signal(String::new);
-    let mut is_watching = use_signal(|| false);
-    // Root-owned: the file opener's `spawn_forever` task writes it
-    let mut is_live_tailing = use_hook(|| Signal::new_in_scope(true, ScopeId::ROOT));
+    let sess = use_session_provider();
+    let Session {
+        info: session_info,
+        watching: is_watching,
+        live_tailing: mut is_live_tailing,
+        active_file,
+        ended: session_ended,
+        update: update_available,
+        log_files: files,
+        ..
+    } = sess;
     let mut ui_state = use_signal(UiSessionState::default);
     let opener = use_file_opener_provider(is_live_tailing, ui_state);
-    let mut session_info = use_signal(|| None::<SessionInfo>);
-    let mut session_ended = use_signal(|| false);
-
-    let mut area_bosses = use_signal(Vec::<BossNotesInfo>::new);
+    use_backend_events(sess, overlay_status, ui_state, opener);
     let selected_boss_id = use_signal(|| None::<String>);
 
     let mut file_browser_open = use_signal(|| false);
-    let mut log_files = use_signal(Vec::<LogFileInfo>::new);
-    let mut log_files_loaded = use_signal(|| false);
+    let log_files = move || files.read().clone().unwrap_or_default();
     let mut upload_status = use_signal(HashMap::<String, (bool, String)>::new); // path -> (success, message)
     let mut file_browser_filter = use_signal(String::new);
     let mut hide_small_log_files = use_signal(|| true);
@@ -168,7 +166,6 @@ pub fn App() -> Element {
     });
     let mut app_version = use_signal(String::new);
 
-    let mut update_available = use_signal(|| None::<UpdateInfo>);
     let mut update_installing = use_signal(|| false);
 
     let mut changelog_open = use_signal(|| false);
@@ -243,29 +240,6 @@ pub fn App() -> Element {
         }
 
         app_version.set(api::get_app_version().await);
-
-        let result = api::get_log_files().await;
-        if let Ok(files) = serde_wasm_bindgen::from_value::<Vec<LogFileInfo>>(result) {
-            log_files.set(files);
-        }
-        log_files_loaded.set(true);
-
-        is_watching.set(api::get_watching_status().await);
-        if let Some(file) = api::get_active_file().await {
-            active_file.set(file);
-        }
-
-        overlay_status.refresh().await;
-
-        session_info.set(api::get_session_info().await);
-    });
-
-    api::use_tauri_event("active-file-changed", move |event: JsValue| {
-        if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
-            && let Some(path) = payload.as_string()
-        {
-            let _ = active_file.try_write().map(|mut w| *w = path);
-        }
     });
 
     api::use_tauri_event("screen-capture-permission-required", move |_event: JsValue| {
@@ -273,52 +247,6 @@ pub fn App() -> Element {
         let _ = screen_capture_permission_open
             .try_write()
             .map(|mut value| *value = true);
-    });
-
-    api::use_tauri_event("log-files-changed", move |_event: JsValue| {
-        spawn_local(async move {
-            let result = api::get_log_files().await;
-            if let Ok(files) = serde_wasm_bindgen::from_value::<Vec<LogFileInfo>>(result) {
-                let _ = log_files.try_write().map(|mut w| *w = files);
-            }
-        });
-    });
-
-    use_future(move || async move {
-        session_info.set(api::get_session_info().await);
-        is_watching.set(api::get_watching_status().await);
-        is_live_tailing.set(api::is_live_tailing().await);
-        area_bosses.set(api::get_area_bosses_for_notes().await);
-
-        let closure = Closure::new(move |event: JsValue| {
-            // The parse is done. `active-file-changed` fires before it starts, and a
-            // second open of the same log during the parse is deduplicated by the
-            // backend without another event, so clearing there left the banner up.
-            if js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
-                .ok()
-                .and_then(|p| p.as_string())
-                .as_deref()
-                == Some("FileLoaded")
-                && let Ok(path) = active_file.try_peek()
-            {
-                opener.loaded(&path);
-            }
-            spawn_local(async move {
-                let info = api::get_session_info().await;
-                let watching = api::get_watching_status().await;
-                let tailing = api::is_live_tailing().await;
-                if info.as_ref().is_some_and(|i| i.player_name.is_some()) {
-                    let _ = session_ended.try_write().map(|mut w| *w = false);
-                }
-                let _ = session_info.try_write().map(|mut w| *w = info);
-                let _ = is_watching.try_write().map(|mut w| *w = watching);
-                let _ = is_live_tailing.try_write().map(|mut w| *w = tailing);
-                let bosses = api::get_area_bosses_for_notes().await;
-                let _ = area_bosses.try_write().map(|mut w| *w = bosses);
-            });
-        });
-        api::tauri_listen("session-updated", &closure).await;
-        closure.forget();
     });
 
     // Listen for profile auto-switch events (profile match conditions). The backend has
@@ -332,18 +260,6 @@ pub fn App() -> Element {
             );
         }
         spawn_local(profile_sync.reload());
-    });
-
-    use_future(move || async move {
-        loop {
-            gloo_timers::future::TimeoutFuture::new(60_000).await;
-            if is_live_tailing() {
-                spawn_local(async move {
-                    let info = api::get_session_info().await;
-                    let _ = session_info.try_write().map(|mut w| *w = info);
-                });
-            }
-        }
     });
 
     use_future(move || async move {
@@ -374,37 +290,6 @@ pub fn App() -> Element {
         }
     });
 
-    api::use_tauri_event("session-ended", move |_event: JsValue| {
-        let _ = session_ended.try_write().map(|mut w| *w = true);
-    });
-
-    api::use_tauri_event("new-session-started", move |_event: JsValue| {
-        let _ = ui_state.try_write().map(|mut w| w.reset_session());
-        let _ = session_ended.try_write().map(|mut w| *w = false);
-    });
-
-    // Listen for encounter focus requests (History tab → Data Explorer). Fires after
-    // the file has loaded, so it lands after the new-session reset above. The Data
-    // Explorer reads the selection from ui_state when it mounts on the tab switch.
-    api::use_tauri_event("select-encounter", move |event: JsValue| {
-        if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
-            && let Some(id) = payload.as_f64()
-        {
-            let _ = ui_state.try_write().map(|mut state| {
-                state.data_explorer.selected_encounter = Some(id as u32);
-                state.active_tab = MainTab::DataExplorer;
-            });
-        }
-    });
-
-    api::use_tauri_event("update-available", move |event: JsValue| {
-        if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
-            && let Ok(info) = serde_wasm_bindgen::from_value::<UpdateInfo>(payload)
-        {
-            let _ = update_available.try_write().map(|mut w| *w = Some(info));
-        }
-    });
-
     let mut update_failed_toast = toast;
     api::use_tauri_event("update-failed", move |event: JsValue| {
         if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
@@ -427,41 +312,6 @@ pub fn App() -> Element {
                 ),
                 ToastSeverity::Info,
             );
-        }
-    });
-
-    api::use_tauri_event("overlay-status-changed", move |_event: JsValue| {
-        spawn_local(async move {
-            if let Some(status) = api::get_overlay_status().await {
-                let _ = overlays_visible.try_write().map(|mut w| *w = status.overlays_visible);
-                let _ = move_mode.try_write().map(|mut w| *w = status.move_mode);
-                let _ = rearrange_mode.try_write().map(|mut w| *w = status.rearrange_mode);
-                let _ = auto_hidden.try_write().map(|mut w| *w = status.auto_hidden);
-                let _ = offscreen.try_write().map(|mut w| *w = status.offscreen);
-            }
-        });
-    });
-
-    api::use_tauri_event("operation-timer-tick", move |event: JsValue| {
-        // event.payload has { elapsed_secs, is_running, operation_name }
-        if let Ok(payload) = js_sys::Reflect::get(&event, &"payload".into()) {
-            // try_write: this runs outside the Dioxus runtime, where .set() can panic
-            if let Some(secs) = js_sys::Reflect::get(&payload, &"elapsed_secs".into())
-                .ok()
-                .and_then(|v| v.as_f64())
-            {
-                let _ = op_timer_secs.try_write().map(|mut w| *w = secs as u64);
-            }
-            if let Some(running) = js_sys::Reflect::get(&payload, &"is_running".into())
-                .ok()
-                .and_then(|v| v.as_bool())
-            {
-                let _ = op_timer_running.try_write().map(|mut w| *w = running);
-            }
-            let name = js_sys::Reflect::get(&payload, &"operation_name".into())
-                .ok()
-                .and_then(|v| v.as_string());
-            let _ = op_timer_name.try_write().map(|mut w| *w = name);
         }
     });
 
@@ -693,10 +543,7 @@ pub fn App() -> Element {
                                     file_browser_open.set(true);
                                     spawn(async move {
                                         api::refresh_file_sizes().await;
-                                        let result = api::get_log_files().await;
-                                        if let Ok(files) = serde_wasm_bindgen::from_value::<Vec<LogFileInfo>>(result) {
-                                            log_files.set(files);
-                                        }
+                                        sess.reload_log_files().await;
                                     });
                                 },
                                 i { class: "fa-solid fa-folder-open" }
@@ -966,9 +813,9 @@ pub fn App() -> Element {
                                             player_name: session_info().and_then(|s| s.player_name),
                                             player_discipline: session_info().and_then(|s| s.player_discipline),
                                         }
-                                        OpTimerControl { op_timer_secs, op_timer_running, live: live_tailing }
+                                        OpTimerControl { live: live_tailing }
                                         if is_on("notes") {
-                                            BossNotesMenu { area_bosses, selected_boss_id }
+                                            BossNotesMenu { selected_boss_id }
                                         }
 
                                         if !current_file.is_empty() {
@@ -1365,9 +1212,9 @@ pub fn App() -> Element {
                     div { id: FILE_LIST, class: "file-browser-list",
                         onscroll: move |_| {
                             let key = format!("{}|{}", file_browser_filter().to_lowercase(), hide_small_log_files());
-                            file_paged.on_scroll(FILE_LIST, &key, log_files.read().len());
+                            file_paged.on_scroll(FILE_LIST, &key, files.read().as_ref().map_or(0, Vec::len));
                         },
-                        if !log_files_loaded() {
+                        if files.read().is_none() {
                             div { class: "file-browser-empty",
                                 i { class: "fa-solid fa-spinner fa-spin" }
                                 " Loading files..."

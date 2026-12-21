@@ -16,7 +16,7 @@ pub use baras_types::{
 };
 pub use baras_types::{
     AreaListItem, AreaVisitInfo, BossEditItem, BossWithPathResponse as BossWithPath, ChangelogResponse, ExportResult,
-    ImportItemDiff, ImportPreview, LogFileInfo, NewAreaRequest, OverlayStatus, SessionInfo,
+    ImportItemDiff, ImportPreview, LogFileInfo, NewAreaRequest, OverlayStatus, SessionEvent, SessionInfo,
 };
 pub use baras_types::{
     AudioConfig, BossTimerDefinition, ChallengeCondition, ChallengeDefinition, ChallengeMetric, ComparisonOp,

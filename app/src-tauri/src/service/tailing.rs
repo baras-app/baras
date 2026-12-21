@@ -146,7 +146,7 @@ impl CombatService {
         info!(elapsed_ms = timer.elapsed().as_millis() as u64, "Parse completed");
 
         history::restore_parsely_links(&session, &self.shared).await;
-        let _ = self.app_handle.emit("session-updated", "FileLoaded");
+        let _ = self.app_handle.emit("session-updated", SessionEvent::FileLoaded);
 
         // The parse completing is the point where liveness can be judged (game closed,
         // no player, newest log blank), so the game-starting hold ends here
@@ -251,7 +251,7 @@ impl CombatService {
                 {
                     history::persist_pull_history(&session, &app_handle).await;
                 }
-                let _ = app_handle.emit("session-updated", format!("{:?}", event));
+                let _ = app_handle.emit("session-updated", event);
             }
         });
     }

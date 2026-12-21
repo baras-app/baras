@@ -114,13 +114,7 @@ pub enum MetricsTrigger {
     InitialLoad,
 }
 
-#[derive(Debug, Clone, Copy)]
-pub enum SessionEvent {
-    CombatStarted,
-    CombatEnded,
-    AreaChanged,
-    PlayerInitialized,
-}
+pub use baras_types::SessionEvent;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Combat Service
@@ -296,7 +290,9 @@ impl CombatService {
 
     async fn open_historical_file(&mut self, path: PathBuf, select_encounter: Option<u64>) {
         self.shared.is_live_tailing.store(false, Ordering::SeqCst);
-        let _ = self.app_handle.emit("session-updated", "TailingModeChanged");
+        let _ = self
+            .app_handle
+            .emit("session-updated", SessionEvent::TailingModeChanged);
         let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
         // A historical file is a different session: zero out the operation timer
         self.shared.operation_timer.locked().reset();
@@ -311,7 +307,9 @@ impl CombatService {
 
     async fn resume_live_tailing(&mut self) {
         self.shared.is_live_tailing.store(true, Ordering::SeqCst);
-        let _ = self.app_handle.emit("session-updated", "TailingModeChanged");
+        let _ = self
+            .app_handle
+            .emit("session-updated", SessionEvent::TailingModeChanged);
         let _ = self.overlay_tx.try_send(OverlayUpdate::AutoHideInputChanged);
         let newest = {
             let index = self.shared.directory_index.read().await;

@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use crate::api::{self, BossNotesInfo};
 use crate::components::discipline_selector::ALL_DISCIPLINES;
 use crate::components::{ToastSeverity, use_toast};
+use crate::state::use_session;
 
 // ─────────────────────────────────────────────────────────────────────────
 // Alacrity + bias
@@ -249,14 +250,15 @@ pub fn AlacrityPill(player_name: Option<String>, player_discipline: Option<Strin
 
 #[component]
 pub fn OpTimerControl(
-    op_timer_secs: Signal<u64>,
-    op_timer_running: Signal<bool>,
     /// The service ignores timer commands outside live tailing
     live: bool,
 ) -> Element {
     let toast = use_toast();
-    let secs = op_timer_secs();
-    let running = op_timer_running();
+    let (secs, running) = {
+        let tick = use_session().op_timer;
+        let tick = tick.read();
+        (tick.elapsed_secs, tick.is_running)
+    };
     let started = secs > 0 || running;
 
     rsx! {
@@ -310,9 +312,10 @@ pub fn OpTimerControl(
 // ─────────────────────────────────────────────────────────────────────────
 
 #[component]
-pub fn BossNotesMenu(area_bosses: Signal<Vec<BossNotesInfo>>, selected_boss_id: Signal<Option<String>>) -> Element {
+pub fn BossNotesMenu(selected_boss_id: Signal<Option<String>>) -> Element {
     let mut open = use_signal(|| false);
-    let bosses: Vec<BossNotesInfo> = area_bosses().iter().filter(|b| b.has_notes).cloned().collect();
+    let area_bosses = use_session().area_bosses;
+    let bosses: Vec<BossNotesInfo> = area_bosses.read().iter().filter(|b| b.has_notes).cloned().collect();
     let selected = selected_boss_id();
     let selected_name = bosses
         .iter()
