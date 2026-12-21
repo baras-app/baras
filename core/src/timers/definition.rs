@@ -202,18 +202,6 @@ pub struct TimerDefinition {
     pub default_roles: Vec<Role>,
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// Config File Structure
-// ═══════════════════════════════════════════════════════════════════════════
-
-/// Root structure for timer config files (TOML)
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct TimerConfig {
-    /// Timer definitions in this file
-    #[serde(default, rename = "timer")]
-    pub timers: Vec<TimerDefinition>,
-}
-
 impl TimerDefinition {
     /// Check whether this timer should appear on the given overlay target.
     pub fn displays_on(&self, target: TimerDisplayTarget) -> bool {

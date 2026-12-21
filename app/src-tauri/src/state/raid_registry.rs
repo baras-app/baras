@@ -237,11 +237,6 @@ impl RaidSlotRegistry {
         }
     }
 
-    /// Get the slot for an entity (if registered)
-    pub fn get_slot(&self, entity_id: i64) -> Option<u8> {
-        self.slot_of(entity_id)
-    }
-
     /// Get the player in a specific slot
     pub fn get_player(&self, slot: u8) -> Option<&RegisteredPlayer> {
         match self.slots.get(slot as usize)?.occupant.as_ref()? {
@@ -419,8 +414,8 @@ mod tests {
         let two = registry.get_player(0).unwrap();
         assert_eq!((one.class_id, one.discipline_id), (Some(10), Some(11)));
         assert_eq!((two.class_id, two.discipline_id), (Some(20), Some(21)));
-        assert_eq!(registry.get_slot(1), Some(1));
-        assert_eq!(registry.get_slot(2), Some(0));
+        assert_eq!(registry.slot_of(1), Some(1));
+        assert_eq!(registry.slot_of(2), Some(0));
     }
 
     #[test]
@@ -521,7 +516,7 @@ mod tests {
         // A pass that saw only player 1: player 2 left the group.
         registry.retain_players(&[1]);
 
-        assert_eq!(registry.get_slot(1), Some(0));
+        assert_eq!(registry.slot_of(1), Some(0));
         assert!(!registry.is_registered(2));
 
         // The freed slot takes the next reading, and the evicted player's

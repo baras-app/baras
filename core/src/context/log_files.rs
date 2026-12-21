@@ -317,6 +317,7 @@ impl DirectoryIndex {
     }
 
     /// Look up metadata for a specific file by path
+    #[cfg(test)]
     pub fn file_metadata(&self, path: &Path) -> Option<&LogFileMetaData> {
         self.entries.get(path)
     }

@@ -508,6 +508,7 @@ impl ChallengeTracker {
     }
 
     /// Get a specific challenge value
+    #[cfg(test)]
     pub fn get_value(&self, challenge_id: &str) -> Option<&ChallengeValue> {
         self.values.get(challenge_id)
     }
