@@ -20,7 +20,31 @@ pub fn legacy_behavior(raw: &toml::Table) -> Option<OverlayBehavior> {
         overlays_visible: flag("overlays_visible", true),
         hide_when_not_live: flag("hide_when_not_live", false),
         hide_during_conversations: flag("hide_during_conversations", false),
+        ..OverlayBehavior::default()
     })
+}
+
+/// Animations and the icon wipe were saved per profile: the open profile's values become the
+/// app-wide ones, once (`overlay_behavior` holds them from the next save on)
+pub fn legacy_overlay_effects(config: &mut AppConfig, raw: &toml::Table) {
+    let saved = |key: &str| {
+        raw.get("overlay_behavior")
+            .and_then(toml::Value::as_table)
+            .is_some_and(|t| t.contains_key(key))
+    };
+    let live = &config.overlay_settings;
+    let (animations, icon_wipe) = (live.legacy_animations, live.legacy_icon_wipe);
+    let behavior = &mut config.overlay_behavior;
+    if !saved("animations")
+        && let Some(on) = animations
+    {
+        behavior.animations = on;
+    }
+    if !saved("icon_wipe")
+        && let Some(on) = icon_wipe
+    {
+        behavior.icon_wipe = on;
+    }
 }
 
 /// Fill `config.profiles` from the profile files, migrating them out of `config.toml` first when it
@@ -167,11 +191,27 @@ mod tests {
             Some(OverlayBehavior {
                 overlays_visible: false,
                 hide_when_not_live: true,
-                hide_during_conversations: false
+                ..OverlayBehavior::default()
             })
         );
         let migrated: toml::Table = toml::from_str("[overlay_behavior]\noverlays_visible = true\n").unwrap();
         assert_eq!(legacy_behavior(&migrated), None);
+    }
+
+    #[test]
+    fn open_profile_effects_become_app_wide_once() {
+        let mut cfg = AppConfig::with_log_directory("/logs".into());
+        cfg.overlay_settings = toml::from_str("animations = true\nicon_wipe = false\n").unwrap();
+        legacy_overlay_effects(&mut cfg, &toml::Table::new());
+        assert!(cfg.overlay_behavior.animations && !cfg.overlay_behavior.icon_wipe);
+
+        // Once saved app-wide, a profile's old value is ignored
+        let saved: toml::Table = toml::from_str("[overlay_behavior]\nanimations = false\nicon_wipe = true\n").unwrap();
+        cfg.overlay_behavior = toml::from_str("animations = false\nicon_wipe = true\n").unwrap();
+        legacy_overlay_effects(&mut cfg, &saved);
+        assert!(!cfg.overlay_behavior.animations && cfg.overlay_behavior.icon_wipe);
+        // And the per-profile copy is never written back
+        assert!(!toml::to_string(&cfg.overlay_settings).unwrap().contains("animations"));
     }
 
     // ─────────────────────────────────────────────────────────────────────────

@@ -12,8 +12,8 @@ pub(super) fn reset_style(s: &mut OverlaySettings, key: &str) {
     };
     match kind {
         OverlayType::Metric(_) => {
-            let default = s.default_appearances.get(key).cloned().unwrap_or_default();
-            s.appearances.insert(key.to_string(), default);
+            s.appearances
+                .insert(key.to_string(), OverlayAppearanceConfig::default_for_type(key));
         }
         OverlayType::Challenges => {
             s.challenge_overlay = Default::default();

@@ -6,7 +6,7 @@ use crate::components::Slider;
 use crate::types::PersonalStat;
 
 use super::draft::SettingsDraft;
-use super::frame_style::TextColorRow;
+use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
 use super::widgets::{Check, ColorRow, DynamicBackground, Override, OwnRow};
 
@@ -110,7 +110,7 @@ pub fn PersonalTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: Ev
             },
             look: rsx! {
                 DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.personal_overlay.dynamic_background = v) }
-                TextColorRow { draft, overlay: "personal", label: "Value Font Color" }
+                StyleRow { draft, tab_key: tab, row: FrameRow::TextColor, label: "Value Font Color" }
                 Override {
                     custom: cfg.label_color.is_some(),
                     on_reset: move |_| draft.edit(|s| s.personal_overlay.label_color = None),

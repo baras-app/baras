@@ -16,9 +16,6 @@ impl OverlaySettings {
         let tint = self.frame_style.legacy_bar_track_tint.take();
         let metric_toggle = self.legacy_metric_show_background_bar.take();
         let metric = metric_toggle.unwrap_or(false);
-        for a in self.default_appearances.values_mut() {
-            a.overrides.legacy_show_background_bar = None;
-        }
         // Configs from before v2026.12.15 lack the tint but always saved the metric toggle
         let Some(tint) = tint.or(metric_toggle.is_some().then_some(false)) else {
             return;

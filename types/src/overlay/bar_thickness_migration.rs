@@ -15,9 +15,6 @@ impl OverlaySettings {
     pub(super) fn migrate_bar_thickness(&mut self) {
         let clamp = |t: f32| t.clamp(0.3, 2.0);
         let global = clamp(self.legacy_metric_bar_thickness.take().unwrap_or(1.0));
-        for a in self.default_appearances.values_mut() {
-            a.overrides.legacy_bar_thickness = None;
-        }
         // Read before the layer is rewritten: overlays without their own font scale inherit it
         let layer_font = self.frame_style_for(METRIC_STYLE_KEY).font_scale;
         if global != 1.0 {

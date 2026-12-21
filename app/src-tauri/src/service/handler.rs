@@ -18,6 +18,7 @@ use baras_core::query::{
     GroupMetric, GroupTimeSeries, HpPoint, NpcHealthRow, PlayerDeath, QueryContextGuard, RaidDebuffReport,
     RaidOverviewRow, RecapPull, ReplayData, SortDirection, ThreatReport, TimeRange, TimeSeriesPoint,
 };
+use baras_types::OverlayType;
 use baras_types::history::{
     ArchiveMoveReport, CleanupPlan, CleanupReport, ContentTag, HistoryStatus, LibraryRow, LogStatus, OpenOutcome,
     ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
@@ -458,9 +459,7 @@ impl ServiceHandle {
         let timer_display = (old_config.timer_display != config.timer_display).then(|| config.timer_display.clone());
         let new_alacrity = config.alacrity_percent;
         let new_latency = config.latency_ms;
-        baras_overlay::colors::set_color_vision(&config.display.color_vision);
-        baras_overlay::animation::set_enabled(config.overlay_settings.animations);
-        baras_overlay::animation::set_icon_wipe(config.overlay_settings.icon_wipe);
+        super::apply_runtime_settings(&config);
 
         {
             // Against the config in the lock: a move may have changed the
@@ -1764,29 +1763,37 @@ impl ServiceHandle {
     // Overlay Status Flags (for skipping work in effects loop)
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Update the overlay status flag for a specific overlay type
-    pub fn set_overlay_active(&self, kind: &str, active: bool) {
-        match kind {
-            "raid" => self.shared.raid_overlay_active.store(active, Ordering::SeqCst),
-            "boss_health" => self.shared.boss_health_overlay_active.store(active, Ordering::SeqCst),
-            // Support both legacy "timers" and new "timers_a"/"timers_b" keys
-            // All map to the same flag since the service loop checks one flag for both overlays
-            "timers" | "timers_a" | "timers_b" => self.shared.timer_overlay_active.store(active, Ordering::SeqCst),
-            "effects_a" => self.shared.effects_a_overlay_active.store(active, Ordering::SeqCst),
-            "effects_b" => self.shared.effects_b_overlay_active.store(active, Ordering::SeqCst),
-            "effects_c" => self.shared.effects_c_overlay_active.store(active, Ordering::SeqCst),
-            "cooldowns" => self.shared.cooldowns_overlay_active.store(active, Ordering::SeqCst),
-            "cooldowns_b" => self.shared.cooldowns_b_overlay_active.store(active, Ordering::SeqCst),
-            "dot_tracker" => self.shared.dot_tracker_overlay_active.store(active, Ordering::SeqCst),
-            "ability_cast" => self.shared.ability_cast_overlay_active.store(active, Ordering::SeqCst),
-            "boss_priority" => {
-                self.shared.boss_priority_overlay_active.store(active, Ordering::SeqCst);
-                // opening or closing it loads or drops the board NPCs' models
-                if self.shared.boss_board_enabled.swap(active, Ordering::SeqCst) != active {
-                    let _ = self.cmd_tx.try_send(ServiceCommand::ReloadTimerDefinitions);
-                }
-            }
-            _ => {}
+    /// Point every data flag at whether its overlays are running, so the effects loop
+    /// computes only what is shown
+    pub fn sync_overlay_active(&self, running: impl Fn(OverlayType) -> bool) {
+        let s = &self.shared;
+        let flags = [
+            (&s.raid_overlay_active, running(OverlayType::Raid)),
+            (&s.boss_health_overlay_active, running(OverlayType::BossHealth)),
+            // The service loop computes both timer overlays from one flag
+            (
+                &s.timer_overlay_active,
+                running(OverlayType::TimersA) || running(OverlayType::TimersB),
+            ),
+            (&s.boss_priority_overlay_active, running(OverlayType::BossPriority)),
+            (&s.effects_a_overlay_active, running(OverlayType::EffectsA)),
+            (&s.effects_b_overlay_active, running(OverlayType::EffectsB)),
+            (&s.effects_c_overlay_active, running(OverlayType::EffectsC)),
+            (&s.cooldowns_overlay_active, running(OverlayType::Cooldowns)),
+            (&s.cooldowns_b_overlay_active, running(OverlayType::CooldownsB)),
+            (&s.dot_tracker_overlay_active, running(OverlayType::DotTracker)),
+            (&s.ability_cast_overlay_active, running(OverlayType::AbilityCast)),
+        ];
+        for (flag, active) in flags {
+            flag.store(active, Ordering::SeqCst);
+        }
+    }
+
+    /// Load or drop the Boss Priority board NPCs' models: when the user shows the overlay
+    /// or turns it off, never on a hide (the reload resets a running pull)
+    pub fn set_board_models(&self, wanted: bool) {
+        if self.shared.boss_board_enabled.swap(wanted, Ordering::SeqCst) != wanted {
+            let _ = self.cmd_tx.try_send(ServiceCommand::ReloadTimerDefinitions);
         }
     }
 

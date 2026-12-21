@@ -8,7 +8,7 @@ use crate::types::{ClassColorConfig, ClassIconMode, Color, OverlayAppearanceConf
 use baras_types::{MAX_BAR_GAP, METRIC_STYLE_KEY};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
-use super::frame_style::{FontOverrideRow, FrameOverrideRow, FrameRow, TextColorRow, WINDOW_ROWS};
+use super::frame_style::{FrameRow, StyleRow, WINDOW_ROWS};
 use super::widgets::{Check, ColorRow, DynamicBackground, Group, Override, Section, SelectRow};
 
 /// The eight class colors: label and field
@@ -57,22 +57,22 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
                 "Shared by all metric overlays and Challenges. Overrides All Overlays. Individual overlays can still be set on their own page."
             }
             Section { group: Group::Look,
-                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::FontScale }
-                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::Opacity }
-                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::ContentOpacity }
-                TextColorRow { draft, overlay: METRIC_STYLE_KEY }
-                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::Gradient }
-                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::Shine }
-                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarRadius }
-                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarTrack }
-                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarOutline }
-                FrameOverrideRow { draft, tab_key: layer, row: FrameRow::BarOutlineColor }
+                StyleRow { draft, tab_key: layer, row: FrameRow::FontScale }
+                StyleRow { draft, tab_key: layer, row: FrameRow::Opacity }
+                StyleRow { draft, tab_key: layer, row: FrameRow::ContentOpacity }
+                StyleRow { draft, tab_key: layer, row: FrameRow::TextColor }
+                StyleRow { draft, tab_key: layer, row: FrameRow::Gradient }
+                StyleRow { draft, tab_key: layer, row: FrameRow::Shine }
+                StyleRow { draft, tab_key: layer, row: FrameRow::BarRadius }
+                StyleRow { draft, tab_key: layer, row: FrameRow::BarTrack }
+                StyleRow { draft, tab_key: layer, row: FrameRow::BarOutline }
+                StyleRow { draft, tab_key: layer, row: FrameRow::BarOutlineColor }
                 details { class: "collapsible",
                     summary { class: "collapsible-summary", "Window" }
                     for row in WINDOW_ROWS {
-                        FrameOverrideRow { draft, tab_key: layer, row }
+                        StyleRow { draft, tab_key: layer, row }
                     }
-                    FontOverrideRow { draft, tab_key: layer }
+                    StyleRow { draft, tab_key: layer, row: FrameRow::Font }
                 }
             }
             Section { group: Group::Background,
@@ -116,6 +116,20 @@ pub enum MetricRow {
     IconType,
 }
 
+impl MetricRow {
+    /// Whether the overlay has its own value
+    pub fn is_set(self, a: &OverlayAppearanceConfig) -> bool {
+        let o = &a.overrides;
+        match self {
+            Self::DynamicBackground => o.dynamic_background.is_some(),
+            Self::Spacing => a.bar_gap.is_some(),
+            Self::StackFromBottom => o.stack_from_bottom.is_some(),
+            Self::ShowEmptyBars => o.show_empty_bars.is_some(),
+            Self::IconType => o.class_icon_mode.is_some(),
+        }
+    }
+}
+
 #[component]
 pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: MetricRow) -> Element {
     let s = draft.current();
@@ -139,10 +153,10 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
             }
         }
     };
-    // Whether the overlay has its own value, how to drop it, and the control
-    let (custom, reset, control): (bool, fn(&mut OverlayAppearanceConfig), Element) = match row {
+    // How to drop the overlay's own value, and the control
+    let custom = row.is_set(&a);
+    let (reset, control): (fn(&mut OverlayAppearanceConfig), Element) = match row {
         MetricRow::DynamicBackground => (
-            o.dynamic_background.is_some(),
             |a| a.overrides.dynamic_background = None,
             rsx! {
                 DynamicBackground {
@@ -152,7 +166,6 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
             },
         ),
         MetricRow::Spacing => (
-            a.bar_gap.is_some(),
             |a| a.bar_gap = None,
             px(
                 "Bar Spacing",
@@ -162,21 +175,18 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
             ),
         ),
         MetricRow::StackFromBottom => (
-            o.stack_from_bottom.is_some(),
             |a| a.overrides.stack_from_bottom = None,
             check("Stack from Bottom", m.stack_from_bottom, |a, v| {
                 a.overrides.stack_from_bottom = v
             }),
         ),
         MetricRow::ShowEmptyBars => (
-            o.show_empty_bars.is_some(),
             |a| a.overrides.show_empty_bars = None,
             check("Show Empty Bars", m.show_empty_bars, |a, v| {
                 a.overrides.show_empty_bars = v
             }),
         ),
         MetricRow::IconType => (
-            o.class_icon_mode.is_some(),
             |a| a.overrides.class_icon_mode = None,
             rsx! {
                 SelectRow {

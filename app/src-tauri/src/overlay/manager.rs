@@ -67,11 +67,14 @@ impl OverlayManager {
                 Ok(handle) => {
                     started.push((kind, handle.tx.clone()));
                     s.insert(handle);
-                    // Lets the service compute this overlay's data
-                    service.set_overlay_active(kind.config_key(), true);
                 }
                 Err(error) => tracing::error!(overlay = kind.config_key(), %error, "overlay failed to open"),
             }
+        }
+        // Lets the service compute the new overlays' data
+        service.sync_overlay_active(|kind| s.is_running(kind));
+        if s.is_running(OverlayType::BossPriority) {
+            service.set_board_models(true);
         }
         Ok(started)
     }
@@ -498,33 +501,22 @@ impl OverlayManager {
         service.update_config(config).await?;
 
         // Remove and shutdown if running
-        let (handle, other_timer_running) = {
+        let handle = {
             let mut s = state.lock().map_err(|e| e.to_string())?;
             if matches!(kind, OverlayType::Raid) {
                 s.rearrange_mode = false;
                 service.set_rearrange_mode(false);
             }
-
-            // Check if the other timer overlay is still running (for edge case handling)
-            let other_timer_running = match kind {
-                OverlayType::TimersA => s.is_running(OverlayType::TimersB),
-                OverlayType::TimersB => s.is_running(OverlayType::TimersA),
-                _ => false,
-            };
-
-            (s.remove(kind), other_timer_running)
+            let handle = s.remove(kind);
+            service.sync_overlay_active(|kind| s.is_running(kind));
+            handle
         };
+        if kind == OverlayType::BossPriority {
+            service.set_board_models(false);
+        }
 
         if let Some(h) = handle {
             Self::shutdown_all(vec![h]).await;
-        }
-
-        // Update overlay status flag for effects loop optimization
-        // For timer overlays, only set to false if the other timer is also not running
-        if matches!(kind, OverlayType::TimersA | OverlayType::TimersB) && other_timer_running {
-            // Keep timer_overlay_active true since the other timer overlay is still running
-        } else {
-            service.set_overlay_active(kind.config_key(), false);
         }
 
         Ok(true)
@@ -576,7 +568,7 @@ impl OverlayManager {
 
         Self::shutdown_all(handles).await;
 
-        Self::clear_all_overlay_active_flags(service);
+        service.sync_overlay_active(|_| false);
 
         // Notify frontend to update UI buttons
         service.emit_overlay_status_changed();
@@ -599,7 +591,7 @@ impl OverlayManager {
 
         Self::shutdown_all(handles).await;
 
-        Self::clear_all_overlay_active_flags(service);
+        service.sync_overlay_active(|_| false);
 
         Ok(true)
     }
@@ -693,40 +685,12 @@ impl OverlayManager {
         Ok(new_mode)
     }
 
-    /// Set the countdown overlays' locked redraw rate: persist it and apply it
+    /// Set the countdown overlays' locked redraw rate; `update_config` applies it
     /// to every overlay thread (they read it each loop)
     pub async fn set_fps(service: &ServiceHandle, fps: u8) -> Result<(), String> {
-        let fps = fps.clamp(5, 30);
         let mut config = service.config().await;
-        config.overlay_fps = fps;
-        service.update_config(config).await?;
-        super::set_overlay_fps(fps);
-        Ok(())
-    }
-
-    /// Set the global overlay font family: persist it to config and broadcast
-    /// to all running overlays so the change applies immediately to every one.
-    pub async fn set_font_family(
-        state: &SharedOverlayState,
-        service: &ServiceHandle,
-        family: String,
-    ) -> Result<(), String> {
-        // Persist the choice
-        let mut config = service.config().await;
-        config.overlay_settings.overlay_font_family = family;
-        service.update_config(config.clone()).await?;
-
-        // Broadcast to every running overlay that doesn't override the font
-        let overlays: Vec<_> = {
-            let s = state.lock().map_err(|e| e.to_string())?;
-            s.all_overlays().into_iter().map(|(k, tx)| (k, tx.clone())).collect()
-        };
-        for (kind, tx) in overlays {
-            let family = config.overlay_settings.font_family_for(kind.config_key()).to_string();
-            let _ = tx.send(OverlayCommand::SetFontFamily(family)).await;
-        }
-
-        Ok(())
+        config.overlay_fps = fps.clamp(5, 30);
+        service.update_config(config).await
     }
 
     /// Toggle raid rearrange mode.
@@ -793,8 +757,11 @@ impl OverlayManager {
                 // Removed under lock so no concurrent spawner can observe it as running
                 // after we've taken the handle.
                 disabled.push(h);
-                service.set_overlay_active(key, false);
             }
+        }
+        // Turned off in these settings, not just hidden
+        if !settings.is_enabled(OverlayType::BossPriority.config_key()) {
+            service.set_board_models(false);
         }
         if !can_show {
             to_start.clear();
@@ -845,25 +812,5 @@ impl OverlayManager {
         }
 
         Ok(true)
-    }
-
-    /// Clear all overlay-active flags on the service so the effects loop
-    /// stops computing data for overlays that are no longer running.
-    fn clear_all_overlay_active_flags(service: &ServiceHandle) {
-        service.set_overlay_active("raid", false);
-        service.set_overlay_active("boss_health", false);
-        service.set_overlay_active("timers", false);
-        service.set_overlay_active("effects_a", false);
-        service.set_overlay_active("effects_b", false);
-        service.set_overlay_active("effects_c", false);
-        service.set_overlay_active("cooldowns", false);
-        service.set_overlay_active("cooldowns_b", false);
-        service.set_overlay_active("dot_tracker", false);
-        service.set_overlay_active("ability_cast", false);
-        // Not through set_overlay_active: dropping the models reloads the definitions, which resets a running pull
-        service
-            .shared
-            .boss_priority_overlay_active
-            .store(false, std::sync::atomic::Ordering::SeqCst);
     }
 }

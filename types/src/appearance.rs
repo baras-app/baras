@@ -31,15 +31,14 @@ pub mod overlay_colors {
 
     /// Get the default bar color for an overlay type by its config key
     pub fn for_key(key: &str) -> Color {
-        match key {
-            "dps" | "edps" | "bossdps" => DPS,
-            "hps" | "ehps" => HPS,
-            "tps" => TPS,
-            "dtps" | "edtps" | "incoming_damage" => DTPS,
-            "abs" => HPS,
-            "apm" => APM,
-            "interrupts" => INTERRUPTS,
-            _ => DPS,
+        use crate::MetricType as M;
+        match M::from_config_key(key) {
+            Some(M::Dps | M::EDps | M::BossDps) | None => DPS,
+            Some(M::Hps | M::EHps | M::Htps) => HPS,
+            Some(M::Tps) => TPS,
+            Some(M::Dtps | M::IncomingDamage) => DTPS,
+            Some(M::Apm) => APM,
+            Some(M::Interrupts) => INTERRUPTS,
         }
     }
 }

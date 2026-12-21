@@ -6,7 +6,7 @@ use crate::components::Slider;
 use crate::types::{BossHealthConfig, IconPosition};
 
 use super::draft::SettingsDraft;
-use super::frame_style::{FrameOverrideRow, FrameRow};
+use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
 use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, OwnRow, SelectRow};
 
@@ -93,7 +93,7 @@ pub fn BossHealthTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                 OwnRow {
                     ColorRow { label: "Bar Color", value: cfg.bar_color, on_change: move |v| draft.edit(|s| s.boss_health.bar_color = v) }
                 }
-                FrameOverrideRow { draft, tab_key: tab, row: FrameRow::Gradient }
+                StyleRow { draft, tab_key: tab, row: FrameRow::Gradient }
                 BorderRows {
                     show: cfg.show_border,
                     color: cfg.border_color,

@@ -5,17 +5,14 @@ use dioxus::prelude::*;
 use super::profile_auto_switch::{AutoSwitchEditor, ProfileConditions, summary};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{MAX_PROFILES, OverlaySettings};
+use crate::types::MAX_PROFILES;
+
+use super::profile_sync::ProfileSync;
 
 #[component]
-pub fn ProfilesSection(
-    mut settings: Signal<OverlaySettings>,
-    mut profile_names: Signal<Vec<String>>,
-    mut active_profile: Signal<Option<String>>,
-    mut overlays_enabled: Signal<std::collections::HashSet<String>>,
-    mut overlays_visible: Signal<bool>,
-    profile_guard: super::draft::ProfileSwitchGuard,
-) -> Element {
+pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Element {
+    let sync = use_context::<ProfileSync>();
+    let (mut profile_names, mut active_profile) = (sync.profile_names, sync.active_profile);
     let mut new_profile_name = use_signal(String::new);
     let mut profile_status = use_signal(String::new);
     let mut renaming_profile: Signal<Option<String>> = use_signal(|| None);
@@ -147,15 +144,8 @@ pub fn ProfilesSection(
                                                             if let Err(err) = api::load_profile(&pname).await {
                                                                 toast.show(format!("Failed to load profile: {}", err), ToastSeverity::Normal);
                                                             } else {
-                                                                active_profile.set(Some(pname.clone()));
                                                                 profile_status.set(format!("Loaded '{}'", pname));
-                                                                if let Some(config) = api::get_config().await {
-                                                                    settings.set(config.overlay_settings);
-                                                                }
-                                                                if let Some(status) = api::get_overlay_status().await {
-                                                                    overlays_visible.set(status.overlays_visible);
-                                                                    overlays_enabled.set(status.enabled);
-                                                                }
+                                                                sync.reload().await;
                                                             }
                                                         }); });
                                                     }
@@ -232,17 +222,9 @@ pub fn ProfilesSection(
                                                                 if let Err(err) = api::delete_profile(&pname).await {
                                                                     toast.show(format!("Failed to delete profile: {}", err), ToastSeverity::Normal);
                                                                 } else {
-                                                                    profile_names.set(api::get_profile_names().await);
-                                                                    active_profile.set(api::get_active_profile().await);
                                                                     profile_status.set(format!("Deleted '{}'", pname));
                                                                     // Deleting the open profile switches to another one
-                                                                    if let Some(config) = api::get_config().await {
-                                                                        settings.set(config.overlay_settings);
-                                                                    }
-                                                                    if let Some(status) = api::get_overlay_status().await {
-                                                                        overlays_visible.set(status.overlays_visible);
-                                                                        overlays_enabled.set(status.enabled);
-                                                                    }
+                                                                    sync.reload().await;
                                                                 }
                                                             });
                                                         }

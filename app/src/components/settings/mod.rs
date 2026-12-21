@@ -24,6 +24,7 @@ mod operation_timer;
 mod page;
 mod personal;
 mod profile_auto_switch;
+mod profile_sync;
 mod profiles;
 mod pvp_scorecard;
 mod raid;
@@ -35,7 +36,7 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{MetricType, OverlaySettings, OverlayType, UiSessionState};
+use crate::types::{OverlaySettings, OverlayType, UiSessionState};
 
 use ability_cast::AbilityCastTab;
 use alerts::AlertsTab;
@@ -57,6 +58,7 @@ use metrics_global::MetricsGlobalSection;
 use notes::NotesTab;
 use operation_timer::OperationTimerTab;
 use personal::PersonalTab;
+pub use profile_sync::{OverlayStatusSignals, ProfileSync};
 use profiles::ProfilesSection;
 use pvp_scorecard::PvpScorecardTab;
 use raid::RaidTab;
@@ -78,60 +80,6 @@ pub enum SettingsSection {
 pub const ALL_OVERLAYS_KEY: &str = "global";
 pub(super) const ALL_METRICS_KEY: &str = baras_types::METRIC_STYLE_KEY;
 
-/// Non-metric overlays as the selector groups them
-const OVERLAY_GROUPS: &[(&str, &[OverlayType])] = &[
-    (
-        "General",
-        &[
-            OverlayType::Personal,
-            OverlayType::Raid,
-            OverlayType::Alerts,
-            OverlayType::CombatTime,
-            OverlayType::OperationTimer,
-            OverlayType::AbilityCast,
-        ],
-    ),
-    (
-        "Encounters",
-        &[
-            OverlayType::BossHealth,
-            OverlayType::TimersA,
-            OverlayType::TimersB,
-            OverlayType::Challenges,
-            OverlayType::Notes,
-            OverlayType::BossPriority,
-        ],
-    ),
-    (
-        "Effects",
-        &[
-            OverlayType::EffectsA,
-            OverlayType::EffectsB,
-            OverlayType::EffectsC,
-            OverlayType::Cooldowns,
-            OverlayType::CooldownsB,
-            OverlayType::DotTracker,
-        ],
-    ),
-    ("PvP", &[OverlayType::EnemyFrames, OverlayType::PvpScorecard]),
-];
-
-/// Every selectable overlay, with the metric overlays appended to their groups
-fn overlay_groups() -> Vec<(&'static str, Vec<OverlayType>)> {
-    let mut groups: Vec<_> = OVERLAY_GROUPS.iter().map(|(g, items)| (*g, items.to_vec())).collect();
-    if let Some((_, pvp)) = groups.iter_mut().find(|(g, _)| *g == "PvP") {
-        pvp.extend(MetricType::pvp().iter().copied().map(OverlayType::Metric));
-    }
-    let metrics = MetricType::all()
-        .iter()
-        .filter(|m| !MetricType::pvp().contains(m))
-        .copied()
-        .map(OverlayType::Metric)
-        .collect();
-    groups.push(("Metrics", metrics));
-    groups
-}
-
 fn overlay_label(key: &str) -> &'static str {
     OverlayType::from_config_key(key).map_or("Overlay", |kind| kind.label())
 }
@@ -140,10 +88,8 @@ fn overlay_label(key: &str) -> &'static str {
 pub fn SettingsPanel(
     settings: Signal<OverlaySettings>,
     selected_tab: Signal<String>,
-    profile_names: Signal<Vec<String>>,
     active_profile: Signal<Option<String>>,
     overlays_enabled: Signal<std::collections::HashSet<String>>,
-    overlays_visible: Signal<bool>,
     /// Overlays are unlocked, so each shows sample data
     move_mode: Signal<bool>,
     /// Which top tab shows; lifted so a control-panel gear can switch to Overlays
@@ -177,7 +123,7 @@ pub fn SettingsPanel(
     let showing_overlays = section() == SettingsSection::Overlays;
     // One overlay picked, not one of the defaults
     let one_overlay = showing_overlays && OverlayType::from_config_key(&tab).is_some();
-    let overlay_groups = overlay_groups();
+    let overlay_groups = crate::overlay_catalog::categories();
     // Captured by the footer's reset button
     let (reset_key, style_key) = (tab.clone(), tab.clone());
     let reset_label = overlay_label(&tab);
@@ -188,13 +134,11 @@ pub fn SettingsPanel(
         async move {
             if let Some(mut config) = api::get_config().await {
                 // The draft is the whole overlay settings; keep what saves on its own
-                // (window moves, overlay toggles, the instant Global checkboxes)
+                // (window moves, overlay toggles)
                 let old = std::mem::replace(&mut config.overlay_settings, new_settings);
                 let s = &mut config.overlay_settings;
                 s.positions = old.positions;
                 s.enabled = old.enabled;
-                s.animations = old.animations;
-                s.icon_wipe = old.icon_wipe;
 
                 if let Err(err) = api::update_config(&config).await {
                     draft.set_status(format!("Failed to save: {}", err));
@@ -266,61 +210,46 @@ pub fn SettingsPanel(
     let open_global = move |_| selected_tab.set(ALL_OVERLAYS_KEY.to_string());
     let tab_content = match section() {
         SettingsSection::Profiles => rsx! {
-            ProfilesSection {
-                settings,
-                profile_names,
-                active_profile,
-                overlays_enabled,
-                overlays_visible,
-                profile_guard,
-            }
-        },
-        SettingsSection::Behavior => rsx! { BehaviorTab { draft } },
+        ProfilesSection { profile_guard }
+                },
+        SettingsSection::Behavior => rsx! { BehaviorTab {} },
         SettingsSection::Contents => rsx! { ContentsTab { ui_state } },
-        SettingsSection::Overlays => match tab.as_str() {
-            ALL_OVERLAYS_KEY => rsx! {
-                GlobalTab {
-                    draft,
-                    on_open_overlay: move |kind: OverlayType| selected_tab.set(kind.config_key().to_string()),
-                }
-            },
-            ALL_METRICS_KEY => rsx! { MetricsGlobalSection { draft } },
-            "boss_health" => rsx! { BossHealthTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "timers_a" => {
-                rsx! { TimersTab { draft, group: TimerGroup::A, tab: selected_tab, on_open_global: open_global } }
+        SettingsSection::Overlays => {
+            use OverlayType as O;
+            let tab_key = tab.clone();
+            let (tab, on_open_global) = (selected_tab, open_global);
+            match OverlayType::from_config_key(&tab_key) {
+                Some(O::Metric(_)) => rsx! { MetricTab { draft, tab_key: tab_key.clone(), tab, on_open_global } },
+                Some(O::BossHealth) => rsx! { BossHealthTab { draft, tab, on_open_global } },
+                Some(O::TimersA) => rsx! { TimersTab { draft, group: TimerGroup::A, tab, on_open_global } },
+                Some(O::TimersB) => rsx! { TimersTab { draft, group: TimerGroup::B, tab, on_open_global } },
+                Some(O::EffectsA) => rsx! { EffectsTab { draft, group: EffectsGroup::A, tab, on_open_global } },
+                Some(O::EffectsB) => rsx! { EffectsTab { draft, group: EffectsGroup::B, tab, on_open_global } },
+                Some(O::EffectsC) => rsx! { EffectsTab { draft, group: EffectsGroup::C, tab, on_open_global } },
+                Some(O::Cooldowns) => rsx! { CooldownsTab { draft, group: CooldownGroup::A, tab, on_open_global } },
+                Some(O::CooldownsB) => rsx! { CooldownsTab { draft, group: CooldownGroup::B, tab, on_open_global } },
+                Some(O::DotTracker) => rsx! { DotTrackerTab { draft, tab, on_open_global } },
+                Some(O::Notes) => rsx! { NotesTab { draft, tab, on_open_global } },
+                Some(O::CombatTime) => rsx! { CombatTimeTab { draft, tab, on_open_global } },
+                Some(O::BossPriority) => rsx! { BossPriorityTab { draft, tab, on_open_global } },
+                Some(O::AbilityCast) => rsx! { AbilityCastTab { draft, tab, on_open_global } },
+                Some(O::OperationTimer) => rsx! { OperationTimerTab { draft, tab, on_open_global } },
+                Some(O::Challenges) => rsx! { ChallengesTab { draft, tab, on_open_global } },
+                Some(O::Alerts) => rsx! { AlertsTab { draft, tab, on_open_global } },
+                Some(O::EnemyFrames) => rsx! { EnemyFramesTab { draft, tab, on_open_global } },
+                Some(O::PvpScorecard) => rsx! { PvpScorecardTab { draft, tab, on_open_global } },
+                Some(O::Raid) => rsx! { RaidTab { draft, tab, on_open_global } },
+                Some(O::Personal) => rsx! { PersonalTab { draft, tab, on_open_global } },
+                None if tab_key == ALL_METRICS_KEY => rsx! { MetricsGlobalSection { draft } },
+                // All Overlays, and any key left from an older version
+                None => rsx! {
+                    GlobalTab {
+                        draft,
+                        on_open_overlay: move |kind: OverlayType| selected_tab.set(kind.config_key().to_string()),
+                    }
+                },
             }
-            "timers_b" => {
-                rsx! { TimersTab { draft, group: TimerGroup::B, tab: selected_tab, on_open_global: open_global } }
-            }
-            "effects_a" => {
-                rsx! { EffectsTab { draft, group: EffectsGroup::A, tab: selected_tab, on_open_global: open_global } }
-            }
-            "effects_b" => {
-                rsx! { EffectsTab { draft, group: EffectsGroup::B, tab: selected_tab, on_open_global: open_global } }
-            }
-            "effects_c" => {
-                rsx! { EffectsTab { draft, group: EffectsGroup::C, tab: selected_tab, on_open_global: open_global } }
-            }
-            "cooldowns" => {
-                rsx! { CooldownsTab { draft, group: CooldownGroup::A, tab: selected_tab, on_open_global: open_global } }
-            }
-            "cooldowns_b" => {
-                rsx! { CooldownsTab { draft, group: CooldownGroup::B, tab: selected_tab, on_open_global: open_global } }
-            }
-            "dot_tracker" => rsx! { DotTrackerTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "notes" => rsx! { NotesTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "combat_time" => rsx! { CombatTimeTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "boss_priority" => rsx! { BossPriorityTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "ability_cast" => rsx! { AbilityCastTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "operation_timer" => rsx! { OperationTimerTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "challenges" => rsx! { ChallengesTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "alerts" => rsx! { AlertsTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "enemy_frames" => rsx! { EnemyFramesTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "pvp_scorecard" => rsx! { PvpScorecardTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "raid" => rsx! { RaidTab { draft, tab: selected_tab, on_open_global: open_global } },
-            "personal" => rsx! { PersonalTab { draft, tab: selected_tab, on_open_global: open_global } },
-            _ => rsx! { MetricTab { draft, tab_key: tab.clone(), tab: selected_tab, on_open_global: open_global } },
-        },
+        }
     };
 
     rsx! {
@@ -354,7 +283,7 @@ pub fn SettingsPanel(
                         }
                         for (group, items) in overlay_groups.iter() {
                             optgroup { label: "{group}",
-                                for kind in items.iter() {
+                                for kind in items.iter().map(|def| def.kind) {
                                     option {
                                         key: "{kind.config_key()}",
                                         value: kind.config_key(),

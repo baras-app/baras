@@ -35,10 +35,6 @@ impl OverlaySettings {
             ("pvp_scorecard", self.pvp_scorecard.legacy_font_scale.take()),
             ("boss_priority", self.boss_priority.legacy_font_scale.take()),
         ];
-        self.effects_overlay.legacy_font_scale = None;
-        for a in self.default_appearances.values_mut() {
-            a.overrides.legacy_font_scale = None;
-        }
         let none = |v: &[(&str, Option<f32>)]| v.iter().all(|(_, s)| s.is_none());
         if metric_global.is_none() && none(&metric) && none(&own) {
             return;

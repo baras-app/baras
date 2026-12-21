@@ -18,9 +18,6 @@ impl OverlaySettings {
                 .or_default()
                 .element_radius = Some(radius);
         }
-        for a in self.default_appearances.values_mut() {
-            a.legacy_bar_radius = None;
-        }
         for key in MetricType::keys().chain(["challenges"]) {
             let Some(radius) = self.appearances.get_mut(key).and_then(|a| a.legacy_bar_radius.take()) else {
                 continue;

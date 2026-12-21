@@ -178,6 +178,7 @@ impl AppConfigExt for AppConfig {
         {
             tracing::error!("Failed to set up overlay profiles in {}: {e}", dir.display());
         }
+        super::config_migrate::legacy_overlay_effects(&mut config, &raw);
         // One-time move of the Parsely credentials out of config.toml
         if let Ok(config_path) = &path
             && parsely_credentials::in_config(&raw)
