@@ -2,8 +2,8 @@ use std::cmp::Ordering;
 
 use dioxus::prelude::*;
 
-/// Sorted column and direction of one table
-pub struct SortState<K: 'static>(Signal<(K, bool)>);
+/// Sorted column and direction of one table: a local signal or a Ui store lens
+pub struct SortState<K: 'static>(WriteSignal<(K, bool)>);
 
 impl<K> Clone for SortState<K> {
     fn clone(&self) -> Self {
@@ -18,10 +18,14 @@ impl<K> PartialEq for SortState<K> {
 }
 
 pub fn use_sort<K: Copy + PartialEq + 'static>(key: K, desc: bool) -> SortState<K> {
-    SortState(use_signal(|| (key, desc)))
+    SortState::new(use_signal(|| (key, desc)))
 }
 
 impl<K: Copy + PartialEq + 'static> SortState<K> {
+    pub fn new(state: impl Into<WriteSignal<(K, bool)>>) -> Self {
+        Self(state.into())
+    }
+
     pub fn key(&self) -> K {
         self.0.read().0
     }

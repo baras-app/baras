@@ -8,6 +8,7 @@ use super::operations::{RunKey, key_of, tier_class, tier_label};
 use super::overview::short_ts;
 use super::run_detail::fmt_secs;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::sort::{SortTh, use_sort};
 
 #[derive(Clone, Copy, PartialEq)]
 enum RunSort {
@@ -43,8 +44,8 @@ pub(super) fn RunTable(
     on_pick: EventHandler<RunKey>,
     #[props(default)] show_operation: bool,
 ) -> Element {
-    let mut sort = use_signal(|| (RunSort::Date, true));
-    let (key, desc) = *sort.read();
+    let sort = use_sort(RunSort::Date, true);
+    let key = sort.key();
     let mut rows: Vec<&RunSummary> = runs.iter().collect();
     rows.sort_by(|a, b| {
         let ord = match key {
@@ -54,14 +55,8 @@ pub(super) fn RunTable(
             RunSort::Deaths => a.deaths.cmp(&b.deaths),
             RunSort::Time => a.timer.elapsed_secs.cmp(&b.timer.elapsed_secs),
         };
-        if desc { ord.reverse() } else { ord }
+        sort.apply(ord)
     });
-    let mut on_sort = move |k: RunSort| sort.set(if key == k { (k, !desc) } else { (k, true) });
-    let sort_class = move |k: RunSort| match (key == k, desc) {
-        (false, _) => "sortable-header",
-        (true, true) => "sortable-header sorted desc",
-        (true, false) => "sortable-header sorted asc",
-    };
     // Only the newest runs across operations split by day: one operation's
     // runs rarely share a day, so there a divider would double every row
     let by_day = show_operation && key == RunSort::Date;
@@ -93,19 +88,19 @@ pub(super) fn RunTable(
             table { class: "pull-history-table",
                 thead {
                     tr {
-                        th { class: sort_class(RunSort::Date), onclick: move |_| on_sort(RunSort::Date), "Date" }
+                        SortTh { sort, col: RunSort::Date, "Date" }
                         if show_operation {
                             th { "Operation" }
                         }
                         th { "Character" }
                         th { "Difficulty" }
-                        th { class: sort_class(RunSort::Result), onclick: move |_| on_sort(RunSort::Result), "Result" }
-                        th { class: sort_class(RunSort::Pulls), onclick: move |_| on_sort(RunSort::Pulls), "Pulls" }
-                        th { class: sort_class(RunSort::Deaths), onclick: move |_| on_sort(RunSort::Deaths), "Deaths" }
-                        th {
-                            class: sort_class(RunSort::Time),
+                        SortTh { sort, col: RunSort::Result, "Result" }
+                        SortTh { sort, col: RunSort::Pulls, "Pulls" }
+                        SortTh { sort, col: RunSort::Deaths, "Deaths" }
+                        SortTh {
+                            sort,
+                            col: RunSort::Time,
                             title: "Cleared runs show the difference from the median clear",
-                            onclick: move |_| on_sort(RunSort::Time),
                             "Time"
                         }
                         th { "Tags" }

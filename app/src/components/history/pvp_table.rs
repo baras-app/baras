@@ -11,6 +11,7 @@ use super::run_table::day_label;
 use super::scroll::Paged;
 use crate::api;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::sort::{SortTh, use_sort};
 use crate::components::use_file_opener;
 
 const TABLE_ID: &str = "hist-pvp-table";
@@ -54,13 +55,12 @@ pub(super) fn PvpTable(
 ) -> Element {
     let european = crate::state::use_european();
     let opener = use_file_opener();
-    let mut sort_key = use_signal(|| PvpSort::Date);
-    let mut sort_desc = use_signal(|| true);
+    let sort = use_sort(PvpSort::Date, true);
 
     let read = filtered.read();
     let mut listed: Vec<&PvpMatchRow> = read.iter().filter(|r| show_hidden || !r.hidden).collect();
     let listed_total = listed.len();
-    let (key, desc) = (sort_key(), sort_desc());
+    let key = sort.key();
     listed.sort_by(|a, b| {
         let ord = match key {
             PvpSort::Date => a.timestamp.cmp(&b.timestamp),
@@ -70,26 +70,8 @@ pub(super) fn PvpTable(
             PvpSort::Damage => a.stats.map(|s| s.damage).cmp(&b.stats.map(|s| s.damage)),
             PvpSort::Healing => a.stats.map(|s| s.healing).cmp(&b.stats.map(|s| s.healing)),
         };
-        if desc { ord.reverse() } else { ord }
+        sort.apply(ord)
     });
-    let mut on_sort = move |k: PvpSort| {
-        if sort_key() == k {
-            sort_desc.toggle();
-        } else {
-            sort_key.set(k);
-            // Names read A–Z first, dates and numbers largest first
-            sort_desc.set(!matches!(k, PvpSort::Map | PvpSort::Character));
-        }
-    };
-    let sort_class = move |k: PvpSort| {
-        if key != k {
-            "sortable-header"
-        } else if desc {
-            "sortable-header sorted desc"
-        } else {
-            "sortable-header sorted asc"
-        }
-    };
     let limit = paged.limit("pvp");
     let by_day = key == PvpSort::Date;
     let cols = if arena { 12 } else { 10 };
@@ -112,14 +94,14 @@ pub(super) fn PvpTable(
             table { class: "pull-history-table",
                 thead {
                     tr {
-                        th { class: sort_class(PvpSort::Date), onclick: move |_| on_sort(PvpSort::Date), "Date" }
-                        th { class: sort_class(PvpSort::Map), onclick: move |_| on_sort(PvpSort::Map), "Map" }
+                        SortTh { sort, col: PvpSort::Date, "Date" }
+                        SortTh { sort, col: PvpSort::Map, asc_first: true, "Map" }
                         if arena { th { "Result" } }
-                        th { class: sort_class(PvpSort::Duration), onclick: move |_| on_sort(PvpSort::Duration), "Duration" }
-                        th { class: sort_class(PvpSort::Character), onclick: move |_| on_sort(PvpSort::Character), "Character" }
+                        SortTh { sort, col: PvpSort::Duration, "Duration" }
+                        SortTh { sort, col: PvpSort::Character, asc_first: true, "Character" }
                         th { "Discipline" }
-                        th { class: sort_class(PvpSort::Damage), title: "Your scoreboard damage", onclick: move |_| on_sort(PvpSort::Damage), "Damage" }
-                        th { class: sort_class(PvpSort::Healing), title: "Your scoreboard healing", onclick: move |_| on_sort(PvpSort::Healing), "Healing" }
+                        SortTh { sort, col: PvpSort::Damage, title: "Your scoreboard damage", "Damage" }
+                        SortTh { sort, col: PvpSort::Healing, title: "Your scoreboard healing", "Healing" }
                         if arena {
                             th { title: "Whole match: either side won two rounds", "Full" }
                         }

@@ -298,8 +298,8 @@ pub struct HistoryState {
     pub selected: Option<(String, String)>,
     pub expanded: HashSet<String>,
     pub boss_search: String,
-    pub sort_key: PullSortKey,
-    pub sort_desc: bool,
+    /// (column, descending)
+    pub sort: (PullSortKey, bool),
     pub stat_tab: BossStatTab,
     /// (filename, first pull start_ms)
     pub selected_run: Option<(String, i64)>,
@@ -323,8 +323,7 @@ impl Default for HistoryState {
             selected: None,
             expanded: HashSet::new(),
             boss_search: String::new(),
-            sort_key: PullSortKey::Date,
-            sort_desc: true,
+            sort: (PullSortKey::Date, true),
             stat_tab: BossStatTab::Disciplines,
             selected_run: None,
             run_area: None,

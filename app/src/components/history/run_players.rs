@@ -7,8 +7,9 @@ use baras_types::history::{RunBoss, RunPlayer, Totals};
 
 use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::sort::{SortTh, use_sort};
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 enum Metric {
     Damage,
     Healing,
@@ -88,7 +89,7 @@ fn PlayerCell(p: RunPlayer) -> Element {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 enum Col {
     Name,
     Deaths,
@@ -103,21 +104,12 @@ enum Col {
 #[component]
 pub(super) fn RunPlayers(players: Vec<RunPlayer>, me: String, has_trash: bool, combat_secs: i64) -> Element {
     let european = crate::state::use_european();
-    let mut sort = use_signal(|| (Col::Metric(Metric::Damage), true));
-    let (by, desc) = *sort.read();
-    // Bumped on every sort or filter change: rows are rebuilt rather than moved,
-    // because a moved row kept its old bar background
+    let sort = use_sort(Col::Metric(Metric::Damage), true);
+    let (by, desc) = (sort.key(), sort.is_desc());
+    // Rows carry the sort and this filter generation in their key: they are rebuilt
+    // rather than moved, because a moved row kept its old bar background
     let mut layout = use_signal(|| 0u32);
     let generation = *layout.read();
-    let mut on_sort = move |c: Col| {
-        sort.set(if by == c { (c, !desc) } else { (c, c != Col::Name) });
-        layout += 1;
-    };
-    let sort_class = move |c: Col| match (by == c, desc) {
-        (false, _) => "sortable-header",
-        (true, true) => "sortable-header sorted desc",
-        (true, false) => "sortable-header sorted asc",
-    };
     let mut scope_sig = use_signal(|| Scope::Both);
     let scope = if has_trash { *scope_sig.read() } else { Scope::Boss };
     let value = move |p: &RunPlayer, m: Metric| pick(&scoped(p, scope), m).0;
@@ -190,46 +182,46 @@ pub(super) fn RunPlayers(players: Vec<RunPlayer>, me: String, has_trash: bool, c
                 table { class: "pull-history-table run-players-table",
                     thead {
                         tr {
-                            th { rowspan: "2", class: sort_class(Col::Name), onclick: move |_| on_sort(Col::Name), "Player" }
+                            SortTh { sort, col: Col::Name, asc_first: true, rowspan: 2, "Player" }
                             for (m, label, color, tip) in METRICS.iter() {
-                                th {
+                                SortTh {
                                     key: "{label}",
-                                    rowspan: "2",
-                                    class: format!("run-num run-metric run-group-start {color} {}", sort_class(Col::Metric(*m))),
+                                    sort,
+                                    col: Col::Metric(*m),
+                                    rowspan: 2,
+                                    class: "run-num run-metric run-group-start {color}",
                                     title: "{tip}",
-                                    onclick: {
-                                        let m = *m;
-                                        move |_| on_sort(Col::Metric(m))
-                                    },
                                     "{label}"
                                 }
                             }
-                            th {
-                                rowspan: "2",
-                                class: format!("run-num run-group-start run-narrow {}", sort_class(Col::Active)),
+                            SortTh {
+                                sort,
+                                col: Col::Active,
+                                rowspan: 2,
+                                class: "run-num run-group-start run-narrow",
                                 title: "Share of the raid's boss and trash fight time they were in",
-                                onclick: move |_| on_sort(Col::Active),
                                 "Active"
                             }
                             th { colspan: if has_trash { "4" } else { "2" }, class: "run-group run-deaths-head", "Deaths" }
                         }
                         tr {
-                            th { class: format!("run-num run-group-start run-narrow {}", sort_class(Col::Deaths)), onclick: move |_| on_sort(Col::Deaths), "Total" }
+                            SortTh { sort, col: Col::Deaths, class: "run-num run-group-start run-narrow", "Total" }
                             if has_trash {
-                                th { class: format!("run-num run-narrow {}", sort_class(Col::DeathsBoss)), onclick: move |_| on_sort(Col::DeathsBoss), "Boss" }
-                                th { class: format!("run-num run-narrow {}", sort_class(Col::DeathsTrash)), onclick: move |_| on_sort(Col::DeathsTrash), "Trash" }
+                                SortTh { sort, col: Col::DeathsBoss, class: "run-num run-narrow", "Boss" }
+                                SortTh { sort, col: Col::DeathsTrash, class: "run-num run-narrow", "Trash" }
                             }
-                            th {
-                                class: format!("run-num run-narrow {}", sort_class(Col::First)),
+                            SortTh {
+                                sort,
+                                col: Col::First,
+                                class: "run-num run-narrow",
                                 title: "Died first in a boss pull",
-                                onclick: move |_| on_sort(Col::First),
                                 "First"
                             }
                         }
                     }
                     tbody {
                         for p in rows {
-                            tr { key: "{p.name}:{generation}",
+                            tr { key: "{p.name}:{generation}:{by:?}:{desc}",
                                 class: if p.name == me { "run-player-me" } else { "" },
                                 td { PlayerCell { p: p.clone() } }
                                 for (i, (m, label, color, _)) in METRICS.iter().enumerate() {

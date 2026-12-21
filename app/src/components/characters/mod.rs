@@ -13,6 +13,7 @@ use dioxus::prelude::*;
 use baras_types::characters::{CharacterRecord, CharacterRow};
 
 use crate::api;
+use crate::components::sort::use_sort;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::{MainTab, Ui};
 
@@ -97,8 +98,7 @@ pub fn CharactersPanel(state: Ui) -> Element {
         }
     });
     let locked_for: Signal<LockFilter> = use_signal(LockFilter::default);
-    let sort_key = use_signal(|| SortKey::LastSeen);
-    let sort_desc = use_signal(|| true);
+    let sort = use_sort(SortKey::LastSeen, true);
     let mut editing: Signal<Option<EditTarget>> = use_signal(|| None);
 
     // A pull just landed: lockouts may have changed
@@ -126,7 +126,7 @@ pub fn CharactersPanel(state: Ui) -> Element {
         .filter(|r| locked_for.read().keeps(r))
         .map(|r| (*r).clone())
         .collect();
-    sort_rows(&mut rows, *sort_key.read(), *sort_desc.read());
+    sort_rows(&mut rows, sort);
     let total = data.rows.len() - hidden_count;
     let f = filter.read().clone();
     let reload = move |_| roster.restart();
@@ -291,8 +291,7 @@ pub fn CharactersPanel(state: Ui) -> Element {
                 View::Roster => rsx! {
                     CharacterTable {
                         rows,
-                        sort_key,
-                        sort_desc,
+                        sort,
                         on_edit: move |row: CharacterRow| editing.set(Some(EditTarget::from(&row))),
                         on_delete,
                         on_restore,

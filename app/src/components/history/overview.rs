@@ -14,6 +14,7 @@ use super::toolbar::{HistoryToolbar, SubsetChips};
 use crate::api;
 use crate::components::PlayerName;
 use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::sort::{SortState, SortTh};
 use crate::components::use_file_opener;
 use crate::types::Ui;
 
@@ -95,8 +96,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
     });
     let mut expanded = history.expanded();
     let mut boss_search = history.boss_search();
-    let mut sort_key = history.sort_key();
-    let mut sort_desc = history.sort_desc();
+    let sort = SortState::new(use_hook(|| history.sort().boxed_mut()));
 
     let mut overview = use_resource(move || {
         let f = filter.read().clone();
@@ -193,7 +193,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
     let max_dps = rows.iter().filter(|r| r.success).filter_map(|r| r.dps).max();
     let by_discipline = super::disciplines::summarize(rows);
 
-    let key = *sort_key.read();
+    let key = sort.key();
     let picked = pick.read().clone();
     let mut visible: Vec<&PullRow> = rows
         .iter()
@@ -206,12 +206,12 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
             SortKey::Dps => a.dps.cmp(&b.dps),
             SortKey::Hps => a.hps.cmp(&b.hps),
         };
-        if *sort_desc.read() { ord.reverse() } else { ord }
+        sort.apply(ord)
     });
     // The table renders a page at a time; a new boss, filter, pick or sort starts over
     let page_key = format!(
         "{current:?}|{key:?}|{}|{}|{}",
-        *sort_desc.read(),
+        sort.is_desc(),
         rows.len(),
         visible.len()
     );
@@ -219,23 +219,6 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
     let shown = visible.len().min(paged.limit(&page_key));
     let total = visible.len();
     let scroll_key = page_key.clone();
-    let mut on_sort = move |key: SortKey| {
-        if *sort_key.read() == key {
-            sort_desc.toggle();
-        } else {
-            sort_key.set(key);
-            sort_desc.set(true);
-        }
-    };
-    let sort_class = move |k: SortKey| {
-        if *sort_key.read() != k {
-            "sortable-header"
-        } else if *sort_desc.read() {
-            "sortable-header sorted desc"
-        } else {
-            "sortable-header sorted asc"
-        }
-    };
     let fmt_opt = move |n: Option<i64>| {
         n.map(|v| formatting::format_compact(v, eu))
             .unwrap_or_else(|| "-".into())
@@ -370,14 +353,14 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                         table { class: "pull-history-table",
                             thead {
                                 tr {
-                                    th { class: sort_class(SortKey::Date), onclick: move |_| on_sort(SortKey::Date), "Date" }
+                                    SortTh { sort, col: SortKey::Date, "Date" }
                                     th { "Result" }
-                                    th { class: sort_class(SortKey::Duration), onclick: move |_| on_sort(SortKey::Duration), "Duration" }
+                                    SortTh { sort, col: SortKey::Duration, "Duration" }
                                     th { "Difficulty" }
                                     th { "Character" }
                                     th { "Discipline" }
-                                    th { class: sort_class(SortKey::Dps), onclick: move |_| on_sort(SortKey::Dps), "DPS" }
-                                    th { class: sort_class(SortKey::Hps), onclick: move |_| on_sort(SortKey::Hps), "HPS" }
+                                    SortTh { sort, col: SortKey::Dps, "DPS" }
+                                    SortTh { sort, col: SortKey::Hps, "HPS" }
                                     th { "Tags" }
                                     th { "" }
                                 }

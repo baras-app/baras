@@ -5,6 +5,7 @@ use baras_types::characters::{CharacterRow, Faction, IconLabel};
 use baras_types::history::iso_to_ms;
 
 use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::sort::{SortState, SortTh};
 
 use super::lockouts::ago;
 
@@ -75,22 +76,22 @@ pub enum SortKey {
     LastSeen,
 }
 
-pub fn sort_rows(rows: &mut [CharacterRow], key: SortKey, desc: bool) {
+pub fn sort_rows(rows: &mut [CharacterRow], sort: SortState<SortKey>) {
+    let key = sort.key();
     rows.sort_by(|a, b| {
         let ord = match key {
             SortKey::Name => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
             SortKey::Server => a.server.cmp(&b.server).then_with(|| a.name.cmp(&b.name)),
             SortKey::LastSeen => iso_to_ms(&a.last_seen).cmp(&iso_to_ms(&b.last_seen)),
         };
-        if desc { ord.reverse() } else { ord }
+        sort.apply(ord)
     });
 }
 
 #[component]
 pub fn CharacterTable(
     rows: Vec<CharacterRow>,
-    sort_key: Signal<SortKey>,
-    sort_desc: Signal<bool>,
+    sort: SortState<SortKey>,
     on_edit: EventHandler<CharacterRow>,
     on_delete: EventHandler<CharacterRow>,
     on_restore: EventHandler<CharacterRow>,
@@ -98,41 +99,20 @@ pub fn CharacterTable(
     on_toggle: EventHandler<(String, String)>,
     on_history: EventHandler<CharacterRow>,
 ) -> Element {
-    let sort_class = move |k: SortKey| {
-        if *sort_key.read() == k {
-            if *sort_desc.read() {
-                "sortable-header sorted desc"
-            } else {
-                "sortable-header sorted asc"
-            }
-        } else {
-            "sortable-header"
-        }
-    };
-    let on_sort = move |k: SortKey| {
-        let (mut sort_key, mut sort_desc) = (sort_key, sort_desc);
-        if *sort_key.read() == k {
-            sort_desc.toggle();
-        } else {
-            sort_key.set(k);
-            sort_desc.set(matches!(k, SortKey::LastSeen));
-        }
-    };
-
     rsx! {
         div { class: "pull-history-table-wrap characters-table-wrap",
             table { class: "pull-history-table characters-table",
                 thead {
                     tr {
-                        th { class: sort_class(SortKey::Name), onclick: move |_| on_sort(SortKey::Name), "Character" }
-                        th { class: sort_class(SortKey::Server), onclick: move |_| on_sort(SortKey::Server), "Server" }
+                        SortTh { sort, col: SortKey::Name, asc_first: true, "Character" }
+                        SortTh { sort, col: SortKey::Server, asc_first: true, "Server" }
                         th { "Classes" }
                         th { title: "Click to highlight", "Disciplines Geared" }
                         th { title: "From the highlighted disciplines", "Roles Geared" }
                         th { title: "Latest logged per discipline", "Item Rating" }
                         th { "Guild" }
                         th { "Crew Skills" }
-                        th { class: sort_class(SortKey::LastSeen), onclick: move |_| on_sort(SortKey::LastSeen), "Last Seen" }
+                        SortTh { sort, col: SortKey::LastSeen, "Last Seen" }
                         th { "Note" }
                         th { }
                     }
