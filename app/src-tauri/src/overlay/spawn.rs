@@ -66,7 +66,7 @@ use baras_overlay::{
     RaidRegistryAction, TimerOverlay,
 };
 
-use super::get_appearance_for_type;
+use super::OverlayManager;
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
 use baras_types::OverlayType;
 
@@ -516,113 +516,61 @@ fn start<O: Overlay>(
 /// The overlay is built inside that thread (see the threading notes above), so each
 /// arm moves the settings its constructor takes into a closure.
 pub fn spawn_overlay(kind: OverlayType, settings: &OverlaySettings) -> PendingOverlay {
+    use baras_overlay::OverlayConfigUpdate as C;
+
     let window = window_config(kind, &settings.get_position(kind.config_key()));
     let title = match kind {
         OverlayType::Metric(metric) => metric.title(),
         _ => kind.label(),
     };
 
-    match kind {
-        OverlayType::Metric(metric_type) => {
-            let appearance = get_appearance_for_type(settings, metric_type);
-            let m = settings.metric_options_for(&appearance.overrides);
+    match OverlayManager::create_config_update(kind, settings, false) {
+        C::Metric(appearance, show_empty_bars, stack_from_bottom, class_icon_mode, dynamic_background, _, _) => {
             start(kind, None, move || {
                 MetricOverlay::new(
                     window,
                     title,
                     appearance,
-                    m.show_empty_bars,
-                    m.stack_from_bottom,
-                    m.class_icon_mode,
-                    m.dynamic_background,
+                    show_empty_bars,
+                    stack_from_bottom,
+                    class_icon_mode,
+                    dynamic_background,
                 )
             })
         }
-        OverlayType::Personal => {
-            let config = settings.personal_overlay.clone();
-            start(kind, None, move || PersonalOverlay::new(window, config))
-        }
-        OverlayType::Raid => {
+        C::Personal(config, _) => start(kind, None, move || PersonalOverlay::new(window, config)),
+        C::Raid(config, _, _) => {
             // Swap and clear actions go from the overlay to the service
             let (registry_tx, registry_rx) = std::sync::mpsc::channel();
             let window = OverlayConfig {
                 snap_to_grid: false,
                 ..window
             };
-            let config = settings.raid_overlay.clone();
             let mut overlay = start(kind, Some(registry_tx), move || RaidOverlay::new(window, config));
             overlay.handle.registry_action_rx = Some(registry_rx);
             overlay
         }
-        OverlayType::BossHealth => {
-            let config = settings.boss_health.clone();
-            start(kind, None, move || BossHealthOverlay::new(window, config))
-        }
-        OverlayType::TimersA => {
-            let config = settings.timers_a_overlay.clone();
+        C::BossHealth(config, _) => start(kind, None, move || BossHealthOverlay::new(window, config)),
+        C::TimersA(config, _) | C::TimersB(config, _) => {
             start(kind, None, move || TimerOverlay::new(window, config, title))
         }
-        OverlayType::TimersB => {
-            let config = settings.timers_b_overlay.clone();
-            start(kind, None, move || TimerOverlay::new(window, config, title))
-        }
-        OverlayType::Challenges => {
-            let config = settings.challenge_overlay.clone();
-            start(kind, None, move || ChallengeOverlay::new(window, config))
-        }
-        OverlayType::Alerts => {
-            let config = settings.alerts_overlay.clone();
-            start(kind, None, move || AlertsOverlay::new(window, config))
-        }
-        OverlayType::EffectsA | OverlayType::EffectsB | OverlayType::EffectsC => {
-            let config = match kind {
-                OverlayType::EffectsA => settings.effects_a.clone(),
-                OverlayType::EffectsB => settings.effects_b.clone(),
-                _ => settings.effects_c.clone(),
-            };
+        C::Challenge(config, ..) => start(kind, None, move || ChallengeOverlay::new(window, config)),
+        C::Alerts(config, _) => start(kind, None, move || AlertsOverlay::new(window, config)),
+        C::EffectsA(config, _) | C::EffectsB(config, _) | C::EffectsC(config, _) => {
             start(kind, None, move || EffectsOverlay::new(window, config, title))
         }
-        OverlayType::Cooldowns | OverlayType::CooldownsB => {
-            let config = match kind {
-                OverlayType::Cooldowns => settings.cooldown_tracker.clone(),
-                _ => settings.cooldown_tracker_b.clone(),
-            };
+        C::Cooldowns(config, _) | C::CooldownsB(config, _) => {
             start(kind, None, move || CooldownOverlay::new(window, config))
         }
-        OverlayType::DotTracker => {
-            let config = settings.dot_tracker.clone();
-            start(kind, None, move || DotTrackerOverlay::new(window, config))
-        }
-        OverlayType::Notes => {
-            let config = settings.notes_overlay.clone();
-            start(kind, None, move || NotesOverlay::new(window, config))
-        }
-        OverlayType::CombatTime => {
-            let config = settings.combat_time.clone();
-            start(kind, None, move || CombatTimeOverlay::new(window, config))
-        }
-        OverlayType::AbilityCast => {
-            let config = settings.ability_cast.clone();
-            start(kind, None, move || AbilityCastOverlay::new(window, config))
-        }
-        OverlayType::PvpScorecard => {
-            let config = settings.pvp_scorecard.clone();
-            start(kind, None, move || PvpScorecardOverlay::new(window, config))
-        }
-        OverlayType::BossPriority => {
-            let config = settings.boss_priority.clone();
-            start(kind, None, move || BossPriorityOverlay::new(window, config))
-        }
-        OverlayType::OperationTimer => {
-            let config = settings.operation_timer.clone();
-            start(kind, None, move || OperationTimerOverlay::new(window, config))
-        }
-        OverlayType::EnemyFrames => {
-            let config = settings.enemy_frames.clone();
-            let class_colors = settings.class_colors.clone();
-            start(kind, None, move || {
-                EnemyFramesOverlay::new(window, config, class_colors)
-            })
-        }
+        C::DotTracker(config, _) => start(kind, None, move || DotTrackerOverlay::new(window, config)),
+        C::Notes(config, _) => start(kind, None, move || NotesOverlay::new(window, config)),
+        C::CombatTime(config, _) => start(kind, None, move || CombatTimeOverlay::new(window, config)),
+        C::AbilityCast(config) => start(kind, None, move || AbilityCastOverlay::new(window, config)),
+        C::PvpScorecard(config, _) => start(kind, None, move || PvpScorecardOverlay::new(window, config)),
+        C::BossPriority(config) => start(kind, None, move || BossPriorityOverlay::new(window, config)),
+        C::OperationTimer(config) => start(kind, None, move || OperationTimerOverlay::new(window, config)),
+        C::EnemyFrames(config, class_colors, _) => start(kind, None, move || {
+            EnemyFramesOverlay::new(window, config, class_colors)
+        }),
     }
 }
