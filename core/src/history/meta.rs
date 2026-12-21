@@ -30,12 +30,12 @@ pub struct LibraryMeta {
     pub retain: Vec<ContentTag>,
 }
 
-pub fn pull_key(filename: &str, start_ms: i64) -> String {
+fn pull_key(filename: &str, start_ms: i64) -> String {
     format!("{filename}#{start_ms}")
 }
 
 /// `~/.config/baras/library.json`
-pub fn meta_path() -> PathBuf {
+fn meta_path() -> PathBuf {
     crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("library.json")

@@ -119,32 +119,7 @@ impl ServiceHandle {
         let catalog = self.area_catalog();
         let shared = self.shared.clone();
         self.with_pull_index(move |index| {
-            let meta = shared.library_meta.locked();
-            let found = index.run(&filename, start_ms, &catalog, &meta)?;
-            // A run can span logs (disconnect, character swap, a relog during trash)
-            let histories: Vec<_> = found
-                .logs
-                .iter()
-                .filter_map(|f| {
-                    let path = baras_core::history::history_file_for(f).ok()?;
-                    let mut loaded = baras_core::history::LogHistory::load(&path).ok()?;
-                    // The file keeps the name as logged; the run goes by the current one
-                    if let Some(name) = index.character_of(&baras_core::history::history_file_name(f)) {
-                        loaded.history.relabel_player(name);
-                    }
-                    Some(loaded)
-                })
-                .collect();
-            let records: Vec<_> = histories.iter().flat_map(|l| l.history.pulls.iter().cloned()).collect();
-            let trash: Vec<_> = histories.iter().flat_map(|l| l.history.trash.iter().cloned()).collect();
-            Some(baras_core::history::run_detail(
-                found.summary,
-                found.rows,
-                &records,
-                &trash,
-                found.window,
-                &catalog,
-            ))
+            index.run_detail(&filename, start_ms, &catalog, &shared.library_meta.locked())
         })
         .await
         .flatten()

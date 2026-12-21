@@ -38,12 +38,13 @@ fn entry<'a, 'n>(acc: &'a mut HashMap<&'n str, Acc>, name: &'n str, bosses: usiz
 }
 
 /// The trash fights of `trash` inside the run's window, in its area and difficulty
-pub fn run_trash<'a>(run: &RunSummary, window: Option<(i64, i64)>, trash: &'a [TrashRecord]) -> Vec<&'a TrashRecord> {
+fn run_trash<'a>(run: &RunSummary, window: Option<(i64, i64)>, trash: &[&'a TrashRecord]) -> Vec<&'a TrashRecord> {
     let Some((start, end)) = window else {
         return Vec::new();
     };
     let mut out: Vec<&TrashRecord> = trash
         .iter()
+        .copied()
         .filter(|t| t.area_id == run.area_id && t.difficulty == run.difficulty)
         .filter(|t| t.start_ms >= start && t.start_ms < end)
         .collect();
@@ -54,11 +55,11 @@ pub fn run_trash<'a>(run: &RunSummary, window: Option<(i64, i64)>, trash: &'a [T
 
 /// `records` and `trash` are the full records of every log the run touches;
 /// only those belonging to the run are read.
-pub fn run_detail(
+pub(super) fn run_detail(
     run: RunSummary,
     rows: Vec<PullRow>,
-    records: &[PullRecord],
-    trash: &[TrashRecord],
+    records: &[&PullRecord],
+    trash: &[&TrashRecord],
     window: Option<(i64, i64)>,
     catalog: &AreaCatalog,
 ) -> RunDetail {

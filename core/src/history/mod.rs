@@ -33,14 +33,13 @@ use crate::encounter::summary::EncounterSummary;
 pub use baras_types::history::difficulty_parts;
 pub use catalog::AreaCatalog;
 pub use identity::Rename;
-pub use index::{FoundRun, LogFacts, LogRef, PullIndex, RefreshReport};
+pub use index::{LogFacts, LogRef, PullIndex, RefreshReport};
 pub(crate) use lineage::InstanceLineage;
-pub use meta::{LibraryMeta, meta_path, now_iso, pull_key};
-pub use recap::{run_detail, run_trash};
-pub use record::{ChallengeLine, PullRecord, RosterLine, start_ms_of};
+pub use meta::{LibraryMeta, now_iso};
+pub use record::{PullRecord, start_ms_of};
 pub use resume::AreaResume;
 pub use store::{HISTORY_VERSION, HistoryHeader, LogHistory, history_file_for, history_file_name, mtime_secs};
-pub use trash::{MAX_TRASH, TrashLine, TrashRecord, totals_of, trash_records};
+pub use trash::TrashRecord;
 
 /// Tree group for training dummy parses (they have no boss or operation)
 pub const DUMMY_GROUP: &str = "Training Dummy";
@@ -56,7 +55,7 @@ pub fn history_dir() -> std::io::Result<PathBuf> {
 
 /// Boss pulls, training dummy parses, and PvP matches (every warzone match
 /// and arena round; the index keeps those apart from boss pulls).
-pub fn is_recordable(summary: &EncounterSummary) -> bool {
+pub(crate) fn is_recordable(summary: &EncounterSummary) -> bool {
     match summary.encounter_type {
         PhaseType::DummyParse | PhaseType::PvP => true,
         _ => summary.boss_name.is_some(),

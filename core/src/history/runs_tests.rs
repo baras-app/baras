@@ -224,7 +224,9 @@ fn detail(records: &[PullRecord], trash: &[TrashRecord]) -> baras_types::history
     let cat = catalog();
     let built = build(&rows, &visits, &cat).remove(0);
     let rows: Vec<PullRow> = built.rows.iter().map(|r| (*r).clone()).collect();
-    run_detail(built.summary, rows, records, trash, built.window, &cat)
+    let records: Vec<&PullRecord> = records.iter().collect();
+    let trash: Vec<&TrashRecord> = trash.iter().collect();
+    run_detail(built.summary, rows, &records, &trash, built.window, &cat)
 }
 
 #[test]

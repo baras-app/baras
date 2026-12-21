@@ -14,7 +14,7 @@ use hashbrown::{HashMap, HashSet};
 
 use baras_types::history::{
     AreaSeen, BossNode, DummyRow, HistoryStatus, InstanceVisit, LogContinuity, LogLink, PullFilter,
-    PullHistoryOverview, PullRow, PvpMatchRow, RunLink, RunSummary, TIERS, TimerStart, keeps,
+    PullHistoryOverview, PullRow, PvpMatchRow, RunDetail, RunLink, RunSummary, TIERS, TimerStart, keeps,
 };
 
 use super::catalog::AreaCatalog;
@@ -22,22 +22,15 @@ use super::dummy::dummy_rows;
 use super::identity::{Logged, Rename, resolve};
 use super::meta::LibraryMeta;
 use super::pvp::pvp_rows;
+use super::recap::run_detail;
 use super::record::PullRecord;
 use super::runs::{BuiltRun, RunSource, apply_meta, build_runs, run_matches};
 use super::store::{HISTORY_VERSION, HistoryHeader, LogHistory, history_file_name};
+use super::trash::TrashRecord;
 use super::{DUMMY_GROUP, difficulty_parts, history_dir};
 use crate::dsl::AreaType;
 use crate::encounter::PhaseType;
 use crate::game_data::{game_version_at, server_name};
-
-/// A run with what its recap needs to load.
-pub struct FoundRun {
-    pub summary: RunSummary,
-    pub rows: Vec<PullRow>,
-    /// Filenames of every log the run touches, trash-only ones included
-    pub logs: Vec<String>,
-    pub window: Option<(i64, i64)>,
-}
 
 struct IndexedLog {
     modified: SystemTime,
@@ -411,16 +404,18 @@ impl PullIndex {
         out
     }
 
-    /// One run by its key, with its rows in order (for the detail view).
-    pub fn run(
+    /// One run's recap by its key: bosses, players and pulls. The pull and
+    /// trash records come from the history files of every log the run touches.
+    pub fn run_detail(
         &self,
         log_filename: &str,
         start_ms: i64,
         catalog: &AreaCatalog,
         meta: &LibraryMeta,
-    ) -> Option<FoundRun> {
+    ) -> Option<RunDetail> {
+        let logs = self.sorted_logs();
         let run = self
-            .built_runs(catalog, meta)
+            .runs_over(&logs, catalog, meta)
             .into_iter()
             .find(|r| r.summary.filename == log_filename && r.summary.start_ms == start_ms)?;
         // A run can span logs, so each pull opens in its own
@@ -436,22 +431,21 @@ impl PullIndex {
                 row
             })
             .collect();
-        // Sources in the same order `built_runs` built them from
-        let mut names: Vec<&String> = self.logs.keys().collect();
-        names.sort();
-        let logs = run
+        let dir = history_dir().ok()?;
+        let histories: Vec<LogHistory> = run
             .srcs
             .iter()
-            .filter_map(|&i| names.get(i))
-            .filter_map(|n| self.logs.get(n.as_str()))
-            .filter_map(|l| l.log_path.file_name()?.to_str().map(str::to_string))
+            .filter_map(|&i| logs.get(i))
+            .filter_map(|(name, log)| {
+                let mut history = LogHistory::load(&dir.join(name)).ok()?.history;
+                // The file keeps the name as logged; the run goes by the current one
+                history.relabel_player(&log.character);
+                Some(history)
+            })
             .collect();
-        Some(FoundRun {
-            summary: run.summary,
-            rows,
-            logs,
-            window: run.window,
-        })
+        let records: Vec<&PullRecord> = histories.iter().flat_map(|h| &h.pulls).collect();
+        let trash: Vec<&TrashRecord> = histories.iter().flat_map(|h| &h.trash).collect();
+        Some(run_detail(run.summary, rows, &records, &trash, run.window, catalog))
     }
 
     /// The run each pull of one log belongs to.
@@ -480,11 +474,25 @@ impl PullIndex {
     /// Runs across every log, with the user's tags and note attached. A run
     /// merged from several logs keeps whichever of its old keys carries them.
     fn built_runs(&self, catalog: &AreaCatalog, meta: &LibraryMeta) -> Vec<BuiltRun<'_>> {
-        // Sorted so equal-time visits chain the same way on every query
-        let mut logs: Vec<(&String, &IndexedLog)> = self.logs.iter().collect();
+        self.runs_over(&self.sorted_logs(), catalog, meta)
+    }
+
+    /// Logs by history filename, so equal-time visits chain the same way on
+    /// every query. `BuiltRun::srcs` index into this order.
+    fn sorted_logs(&self) -> Vec<(&str, &IndexedLog)> {
+        let mut logs: Vec<(&str, &IndexedLog)> = self.logs.iter().map(|(n, l)| (n.as_str(), l)).collect();
         logs.sort_by_key(|(name, _)| *name);
+        logs
+    }
+
+    fn runs_over<'a>(
+        &'a self,
+        logs: &[(&'a str, &'a IndexedLog)],
+        catalog: &AreaCatalog,
+        meta: &LibraryMeta,
+    ) -> Vec<BuiltRun<'a>> {
         let sources: Vec<RunSource> = logs
-            .into_iter()
+            .iter()
             .map(|(_, log)| {
                 let (path, archived) = log.location();
                 RunSource {

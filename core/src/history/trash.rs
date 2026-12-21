@@ -11,7 +11,7 @@ use crate::encounter::summary::EncounterSummary;
 use crate::encounter::{PhaseType, metrics::PlayerMetrics};
 
 /// Safety valve on one log's trash records; the first ones are kept
-pub const MAX_TRASH: usize = 2000;
+pub(super) const MAX_TRASH: usize = 2000;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TrashRecord {
@@ -33,7 +33,7 @@ pub struct TrashLine {
     pub totals: Totals,
 }
 
-pub fn totals_of(m: &PlayerMetrics) -> Totals {
+pub(super) fn totals_of(m: &PlayerMetrics) -> Totals {
     Totals {
         damage: m.total_damage,
         healing: m.total_healing_effective,
@@ -47,7 +47,7 @@ pub fn totals_of(m: &PlayerMetrics) -> Totals {
 
 /// Instanced non-boss fights with any damage dealt or taken, capped at
 /// `MAX_TRASH`. Open world, PvP and dummies are never kept.
-pub fn trash_records(summaries: &[EncounterSummary]) -> Vec<TrashRecord> {
+pub(super) fn trash_records(summaries: &[EncounterSummary]) -> Vec<TrashRecord> {
     summaries
         .iter()
         .filter(|s| !is_recordable(s) && s.instance_entered.is_some())
