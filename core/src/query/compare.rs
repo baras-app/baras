@@ -31,28 +31,17 @@ fn push(rows: &mut Vec<CastRow>, name: &str, mark: CastMark) {
 impl EncounterQuery<'_> {
     /// Every press of one player inside `window`, in order
     pub async fn query_player_casts(&self, name: &str, window: &TimeRange) -> Result<Vec<CastMark>, String> {
-        let sql = format!(
-            "SELECT combat_time_secs, ability_id, ability_name \
-             FROM events WHERE effect_id = {} AND source_name = '{}' AND {} \
-             ORDER BY combat_time_secs ASC, line_number ASC",
-            effect_id::ABILITYACTIVATE,
-            sql_escape(name),
-            window.sql_filter()
-        );
-        let mut out = Vec::new();
-        for batch in &self.sql(&sql).await? {
-            let times = col_f32(batch, 0)?;
-            let ids = col_i64(batch, 1)?;
-            let abilities = col_strings(batch, 2)?;
-            for i in 0..times.len() {
-                out.push(CastMark {
-                    time_secs: times[i],
-                    ability_id: ids[i],
-                    ability_name: abilities[i].clone(),
-                    off_gcd: is_off_gcd(ids[i]),
-                });
-            }
-        }
+        let mut out: Vec<CastMark> = self
+            .player_presses(name, &window.sql_filter(), false)
+            .await?
+            .into_iter()
+            .map(|(time_secs, ability_id, ability_name)| CastMark {
+                time_secs,
+                ability_id,
+                ability_name,
+                off_gcd: is_off_gcd(ability_id),
+            })
+            .collect();
         // Abilities a gear piece takes off the GCD for this player
         let woven = player_off_gcd(&out.iter().map(|m| (m.time_secs, m.ability_id)).collect::<Vec<_>>());
         for m in &mut out {

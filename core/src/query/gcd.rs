@@ -8,7 +8,7 @@ use super::channels::{ChannelEvents, channel_ids, classify_channels};
 use super::off_gcd::player_off_gcd;
 use super::press_times::PressTimes;
 use super::*;
-use crate::game_data::{effect_id, is_off_gcd};
+use crate::game_data::is_off_gcd;
 
 /// Events logged before combat started carry no combat time (or a negative
 /// one); buffs and pre-casts there are not part of the parse
@@ -43,24 +43,7 @@ impl EncounterQuery<'_> {
 
     /// A player's on-GCD presses and the time between them.
     pub async fn query_gcd_analysis(&self, source_name: &str) -> Result<GcdAnalysis, String> {
-        let sql = format!(
-            "SELECT combat_time_secs, ability_id, ability_name \
-             FROM events WHERE effect_id = {} AND source_name = '{}' AND {IN_COMBAT} \
-             ORDER BY combat_time_secs ASC, line_number ASC",
-            effect_id::ABILITYACTIVATE,
-            sql_escape(source_name)
-        );
-        let mut presses: Vec<(f32, i64, String)> = Vec::new();
-        for batch in &self.sql(&sql).await? {
-            let (times, ids, names) = (col_f32(batch, 0)?, col_i64(batch, 1)?, col_strings(batch, 2)?);
-            presses.extend(
-                times
-                    .into_iter()
-                    .zip(ids)
-                    .zip(names)
-                    .map(|((t, id), name)| (t, id, name)),
-            );
-        }
+        let mut presses = self.player_presses(source_name, IN_COMBAT, false).await?;
         let woven = player_off_gcd(&presses.iter().map(|p| (p.0, p.1)).collect::<Vec<_>>());
         presses.retain(|(_, id, _)| !is_off_gcd(*id) && !woven.contains(id));
         let pairs: Vec<(f32, i64)> = presses.iter().map(|p| (p.0, p.1)).collect();

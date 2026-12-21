@@ -24,6 +24,41 @@ struct ValueEvent {
 }
 
 impl EncounterQuery<'_> {
+    /// A player's presses as (time, ability id, ability name) in log order,
+    /// over `log` (pre-combat seconds included) or `events`
+    pub(super) async fn player_presses(
+        &self,
+        name: &str,
+        time_filter: &str,
+        pre_combat: bool,
+    ) -> Result<Vec<(f32, i64, String)>, String> {
+        let table = if pre_combat {
+            format!("{LOG_CTE} SELECT")
+        } else {
+            "SELECT".to_string()
+        };
+        let from = if pre_combat { "log" } else { "events" };
+        let sql = format!(
+            "{table} combat_time_secs, ability_id, ability_name \
+             FROM {from} WHERE effect_id = {} AND source_name = '{}' AND {time_filter} \
+             ORDER BY combat_time_secs ASC, line_number ASC",
+            effect_id::ABILITYACTIVATE,
+            sql_escape(name),
+        );
+        let mut presses = Vec::new();
+        for batch in &self.sql(&sql).await? {
+            let (times, ids, names) = (col_f32(batch, 0)?, col_i64(batch, 1)?, col_strings(batch, 2)?);
+            presses.extend(
+                times
+                    .into_iter()
+                    .zip(ids)
+                    .zip(names)
+                    .map(|((t, id), name)| (t, id, name)),
+            );
+        }
+        Ok(presses)
+    }
+
     /// Get distinct abilities used by a player (for anchor ability dropdown).
     pub(crate) async fn query_player_abilities(
         &self,
@@ -67,31 +102,17 @@ impl EncounterQuery<'_> {
             .map(|tr| format!(" AND {}", tr.sql_filter()))
             .unwrap_or_default();
 
-        // 2. Fetch all AbilityActivate events ordered by time, precasts
-        //    (negative times) included
-        let sql = format!(
-            "{LOG_CTE} SELECT combat_time_secs, ability_id, ability_name \
-             FROM log WHERE effect_id = {} AND source_name = '{}' AND {} \
-             ORDER BY combat_time_secs ASC, line_number ASC",
-            effect_id::ABILITYACTIVATE,
-            escaped,
-            pre_combat_time_filter(time_range)
-        );
-
-        let batches = self.sql(&sql).await?;
-        let mut events = Vec::new();
-        for batch in &batches {
-            let times = col_f32(batch, 0)?;
-            let ids = col_i64(batch, 1)?;
-            let names = col_strings(batch, 2)?;
-            for i in 0..times.len() {
-                events.push(RotationEvent {
-                    time_secs: times[i],
-                    ability_id: ids[i],
-                    ability_name: names[i].clone(),
-                });
-            }
-        }
+        // 2. Every press in order, precasts (negative times) included
+        let events: Vec<RotationEvent> = self
+            .player_presses(source_name, &pre_combat_time_filter(time_range), true)
+            .await?
+            .into_iter()
+            .map(|(time_secs, ability_id, ability_name)| RotationEvent {
+                time_secs,
+                ability_id,
+                ability_name,
+            })
+            .collect();
 
         // 3. Group into GCD slots, classify channel presses, split into cycles
         let woven = player_off_gcd(&events.iter().map(|e| (e.time_secs, e.ability_id)).collect::<Vec<_>>());
