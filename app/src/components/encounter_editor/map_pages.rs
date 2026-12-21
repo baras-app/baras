@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use baras_types::MapDefinition;
 
 use crate::api;
+use crate::components::modal::Modal;
 
 #[component]
 pub fn MapPagesTable(file_path: String, maps: Vec<MapDefinition>, boss_pages: Vec<String>) -> Element {
@@ -93,21 +94,14 @@ pub fn MapPagesTable(file_path: String, maps: Vec<MapDefinition>, boss_pages: Ve
             }
         }
         if let Some((title, url)) = preview() {
-            div { class: "modal-overlay", onclick: move |_| preview.set(None),
-                div { class: "modal-content map-preview", onclick: move |e| e.stop_propagation(),
-                    div { class: "modal-header",
-                        h3 { "{title}" }
-                        button {
-                            class: "btn btn-xs btn-ghost",
-                            "data-esc-close": true,
-                            onclick: move |_| preview.set(None),
-                            i { class: "fa-solid fa-xmark" }
-                        }
-                    }
-                    match url {
-                        Some(src) => rsx! { img { src, alt: "{title}" } },
-                        None => rsx! { div { class: "text-sm text-muted", "Loading..." } },
-                    }
+            Modal {
+                title: title.clone(),
+                class: "map-preview",
+                close_button: true,
+                on_close: move |_| preview.set(None),
+                match url {
+                    Some(src) => rsx! { img { src, alt: "{title}" } },
+                    None => rsx! { div { class: "text-sm text-muted", "Loading..." } },
                 }
             }
         }

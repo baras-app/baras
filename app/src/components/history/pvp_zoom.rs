@@ -15,6 +15,7 @@ use super::pvp_winrate;
 use crate::components::echarts::{
     dispose_chart, init_chart, json_to_js, next_animation_frame, set_js_fn, set_option_replace,
 };
+use crate::components::modal::Modal;
 
 const ZOOM_ID: &str = "hist-pvp-zoom";
 
@@ -82,17 +83,14 @@ pub(super) fn PvpChartZoom(rows: ReadSignal<Vec<PvpMatchRow>>, chart: Zoomed, on
     use_drop(|| dispose_chart(ZOOM_ID));
 
     rsx! {
-        div { class: "modal-overlay", tabindex: "-1",
-            onclick: move |_| on_close.call(()),
-            onkeydown: move |e: KeyboardEvent| if e.key() == Key::Escape { on_close.call(()) },
-            onmounted: move |e| async move { let _ = e.set_focus(true).await; },
-            div { class: "modal-content pvp-zoom", onclick: move |e| e.stop_propagation(),
-                div { class: "modal-header", h3 { {chart.title()} } }
-                div { id: ZOOM_ID, class: "hist-chart-surface pvp-zoom-chart" }
-                div { class: "modal-footer",
-                    span { class: "hint", "Scroll to zoom, drag to pan, click a match to open it" }
-                    button { class: "btn btn-sm", onclick: move |_| on_close.call(()), "Close" }
-                }
+        Modal {
+            title: chart.title(),
+            class: "pvp-zoom",
+            on_close: move |_| on_close.call(()),
+            div { id: ZOOM_ID, class: "hist-chart-surface pvp-zoom-chart" }
+            div { class: "modal-footer",
+                span { class: "hint", "Scroll to zoom, drag to pan, click a match to open it" }
+                button { class: "btn btn-sm", onclick: move |_| on_close.call(()), "Close" }
             }
         }
     }

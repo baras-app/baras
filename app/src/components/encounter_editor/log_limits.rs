@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
+use crate::components::modal::Modal;
 
 /// (what, how it affects timers, examples)
 const FACTORS: [(&str, &str, &str); 4] = [
@@ -58,41 +59,39 @@ pub(super) fn LogLimitsHelp() -> Element {
             " Timer Not Firing?"
         }
         if open() {
-            div { class: "modal-overlay", onclick: move |_| open.set(false),
-                div { class: "modal-content log-limits", onclick: move |e| e.stop_propagation(),
-                    div { class: "modal-header",
-                        h3 { "Why a timer may not fire" }
+            Modal {
+                title: "Why a timer may not fire",
+                class: "log-limits",
+                on_close: move |_| open.set(false),
+                div { class: "log-limits-body",
+                    p { "The game leaves some events out of the combat log. A timer that waits for one of them never starts." }
+
+                    h4 { "What the game logs" }
+                    p { "An event is written to your log only when its source or target is one of:" }
+                    ol {
+                        li { "A member of your group, including you" }
+                        li { "An NPC you have used an ability on directly" }
+                        li { "An NPC you have set as your focus target at any point" }
                     }
-                    div { class: "log-limits-body",
-                        p { "The game leaves some events out of the combat log. A timer that waits for one of them never starts." }
+                    p {
+                        "If you have neither used an ability on an NPC nor focus-targeted it, "
+                        strong { "its ability activations and the buffs and debuffs it puts on itself are missing from your log" }
+                        ". Timers built on those events will not fire for you."
+                    }
 
-                        h4 { "What the game logs" }
-                        p { "An event is written to your log only when its source or target is one of:" }
-                        ol {
-                            li { "A member of your group, including you" }
-                            li { "An NPC you have used an ability on directly" }
-                            li { "An NPC you have set as your focus target at any point" }
-                        }
-                        p {
-                            "If you have neither used an ability on an NPC nor focus-targeted it, "
-                            strong { "its ability activations and the buffs and debuffs it puts on itself are missing from your log" }
-                            ". Timers built on those events will not fire for you."
-                        }
-
-                        h4 { "What else affects timers" }
-                        ul {
-                            for (what, how, examples) in FACTORS {
-                                li {
-                                    strong { "{what}: " }
-                                    "{how} "
-                                    span { class: "log-limits-examples", "{examples}" }
-                                }
+                    h4 { "What else affects timers" }
+                    ul {
+                        for (what, how, examples) in FACTORS {
+                            li {
+                                strong { "{what}: " }
+                                "{how} "
+                                span { class: "log-limits-examples", "{examples}" }
                             }
                         }
                     }
-                    div { class: "modal-footer",
-                        button { class: "btn", "data-esc-close": true, onclick: move |_| open.set(false), "Close" }
-                    }
+                }
+                div { class: "modal-footer",
+                    button { class: "btn", "data-esc-close": true, onclick: move |_| open.set(false), "Close" }
                 }
             }
         }

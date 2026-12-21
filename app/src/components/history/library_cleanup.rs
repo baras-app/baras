@@ -6,6 +6,7 @@ use baras_types::history::{BackfillEvent, CleanupEvent, CleanupPlan, HistoryStat
 use super::Backfill;
 use super::library::{fmt_bytes, tag_class};
 use crate::api;
+use crate::components::modal::Modal;
 use crate::components::{ToastSeverity, use_toast};
 use crate::types::Ui;
 
@@ -181,51 +182,49 @@ fn CleanupModal(plan: CleanupPlan, on_close: EventHandler<()>, on_done: EventHan
     };
 
     rsx! {
-        div { class: "modal-overlay", onclick: move |_| on_close.call(()),
-            div { class: "modal-content library-cleanup", onclick: move |e| e.stop_propagation(),
-                div { class: "modal-header",
-                    h3 { "Run Cleanup" }
-                    button { title: "Close", class: "btn btn-xs btn-ghost", onclick: move |_| on_close.call(()), i { class: "fa-solid fa-xmark" } }
+        Modal {
+            title: "Run Cleanup",
+            class: "library-cleanup",
+            close_button: true,
+            on_close: move |_| on_close.call(()),
+            div { class: "library-delete-body",
+                div { class: "library-preview warn",
+                    strong { "{summary}" }
+                    " Archived logs can be restored from the table below; deleted logs and archives cannot."
                 }
-                div { class: "library-delete-body",
-                    div { class: "library-preview warn",
-                        strong { "{summary}" }
-                        " Archived logs can be restored from the table below; deleted logs and archives cannot."
-                    }
-                    div { class: "library-preview-list",
-                        table { class: "pull-history-table",
-                            thead { tr { th { "Action" } th { "File" } th { "Content" } th { "Date" } th { "Size" } } }
-                            tbody {
-                                for (action, f) in rows.iter().take(PREVIEW_ROWS) {
-                                    tr { key: "{f.path}",
-                                        td { class: if *action == "delete" { "library-action delete" } else { "library-action" },
-                                            if *action == "delete" && is_archive(&f.path) { "delete archive" } else { "{action}" }
-                                        }
-                                        td { "{f.filename}" }
-                                        td {
-                                            for t in f.content.iter() {
-                                                span { class: "lib-tag {tag_class(*t)}", {t.label()} }
-                                            }
-                                        }
-                                        td { "{f.date}" }
-                                        td { {fmt_bytes(f.size)} }
+                div { class: "library-preview-list",
+                    table { class: "pull-history-table",
+                        thead { tr { th { "Action" } th { "File" } th { "Content" } th { "Date" } th { "Size" } } }
+                        tbody {
+                            for (action, f) in rows.iter().take(PREVIEW_ROWS) {
+                                tr { key: "{f.path}",
+                                    td { class: if *action == "delete" { "library-action delete" } else { "library-action" },
+                                        if *action == "delete" && is_archive(&f.path) { "delete archive" } else { "{action}" }
                                     }
+                                    td { "{f.filename}" }
+                                    td {
+                                        for t in f.content.iter() {
+                                            span { class: "lib-tag {tag_class(*t)}", {t.label()} }
+                                        }
+                                    }
+                                    td { "{f.date}" }
+                                    td { {fmt_bytes(f.size)} }
                                 }
-                                if rows.len() > PREVIEW_ROWS {
-                                    tr { td { colspan: "5", class: "library-empty", "{rows.len() - PREVIEW_ROWS} more" } }
-                                }
+                            }
+                            if rows.len() > PREVIEW_ROWS {
+                                tr { td { colspan: "5", class: "library-empty", "{rows.len() - PREVIEW_ROWS} more" } }
                             }
                         }
                     }
                 }
-                div { class: "modal-footer library-confirm-actions",
-                    button { class: "btn btn-sm", disabled: *busy.read(), onclick: move |_| on_close.call(()), "Cancel" }
-                    button {
-                        class: if delete_n > 0 { "btn btn-sm btn-danger" } else { "btn btn-sm" },
-                        disabled: *busy.read(),
-                        onclick: run,
-                        if *busy.read() { "Working…" } else if delete_n > 0 { "Archive {archive_n}, delete {delete_n} permanently" } else { "Archive {archive_n} files" }
-                    }
+            }
+            div { class: "modal-footer library-confirm-actions",
+                button { class: "btn btn-sm", disabled: *busy.read(), onclick: move |_| on_close.call(()), "Cancel" }
+                button {
+                    class: if delete_n > 0 { "btn btn-sm btn-danger" } else { "btn btn-sm" },
+                    disabled: *busy.read(),
+                    onclick: run,
+                    if *busy.read() { "Working…" } else if delete_n > 0 { "Archive {archive_n}, delete {delete_n} permanently" } else { "Archive {archive_n} files" }
                 }
             }
         }

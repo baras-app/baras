@@ -9,6 +9,7 @@ use baras_types::characters::{
 
 use crate::api;
 use crate::components::class_icons::get_class_icon;
+use crate::components::modal::Modal;
 use crate::components::{NumberInput, ToastSeverity, use_toast};
 
 use super::lockouts::{tier_short, until};
@@ -161,202 +162,200 @@ pub fn CharacterEditor(
     styles.dedup();
 
     rsx! {
-        div { class: "modal-overlay", onclick: move |_| on_close.call(()),
-            div { class: "modal-content character-editor", onclick: move |e| e.stop_propagation(),
-                div { class: "modal-header",
-                    h3 { if is_new { "Add Character" } else { "Edit Character" } }
-                    button { title: "Close", class: "btn btn-xs btn-ghost", onclick: move |_| on_close.call(()), i { class: "fa-solid fa-xmark" } }
+        Modal {
+            title: if is_new { "Add Character" } else { "Edit Character" },
+            class: "character-editor",
+            close_button: true,
+            on_close: move |_| on_close.call(()),
+            div { class: "character-form",
+                div { class: "form-row",
+                    label { "Name" }
+                    input { r#type: "text", value: "{rec.read().name}", autofocus: is_new, oninput: move |e| rec.write().name = e.value() }
                 }
-                div { class: "character-form",
-                    div { class: "form-row",
-                        label { "Name" }
-                        input { r#type: "text", value: "{rec.read().name}", autofocus: is_new, oninput: move |e| rec.write().name = e.value() }
+                div { class: "form-row",
+                    label { "Server" }
+                    input { r#type: "text", list: SERVER_OPTIONS, placeholder: "Star Forge", value: "{rec.read().server}", oninput: move |e| rec.write().server = e.value() }
+                    datalist { id: SERVER_OPTIONS, for s in servers.iter() { option { value: "{s}" } } }
+                }
+                div { class: "form-row",
+                    label { "Faction" }
+                    select {
+                        onchange: move |e| faction.set(match e.value().as_str() { "republic" => Some(Faction::Republic), "empire" => Some(Faction::Empire), _ => None }),
+                        option { value: "", selected: matches!(*faction.read(), None | Some(Faction::Unknown)), "Not Set" }
+                        option { value: "republic", selected: *faction.read() == Some(Faction::Republic), "Republic" }
+                        option { value: "empire", selected: *faction.read() == Some(Faction::Empire), "Empire" }
                     }
-                    div { class: "form-row",
-                        label { "Server" }
-                        input { r#type: "text", list: SERVER_OPTIONS, placeholder: "Star Forge", value: "{rec.read().server}", oninput: move |e| rec.write().server = e.value() }
-                        datalist { id: SERVER_OPTIONS, for s in servers.iter() { option { value: "{s}" } } }
-                    }
-                    div { class: "form-row",
-                        label { "Faction" }
+                }
+                div { class: "form-row",
+                    label { "Guild" }
+                    if guild_typing() {
+                        input {
+                            r#type: "text",
+                            value: "{rec.read().guild}",
+                            autofocus: has_guilds,
+                            oninput: move |e| rec.write().guild = e.value(),
+                            onblur: move |_| if has_guilds && rec.read().guild.trim().is_empty() { guild_typing.set(false) },
+                        }
+                    } else {
                         select {
-                            onchange: move |e| faction.set(match e.value().as_str() { "republic" => Some(Faction::Republic), "empire" => Some(Faction::Empire), _ => None }),
-                            option { value: "", selected: matches!(*faction.read(), None | Some(Faction::Unknown)), "Not Set" }
-                            option { value: "republic", selected: *faction.read() == Some(Faction::Republic), "Republic" }
-                            option { value: "empire", selected: *faction.read() == Some(Faction::Empire), "Empire" }
+                            onchange: move |e| if e.value() == NEW_GUILD {
+                                rec.write().guild.clear();
+                                guild_typing.set(true);
+                            } else {
+                                rec.write().guild = e.value();
+                            },
+                            option { value: "", selected: rec.read().guild.is_empty(), "None" }
+                            for g in guilds.iter() { option { value: "{g}", selected: rec.read().guild == *g, "{g}" } }
+                            option { value: NEW_GUILD, "New Guild…" }
                         }
                     }
-                    div { class: "form-row",
-                        label { "Guild" }
-                        if guild_typing() {
-                            input {
-                                r#type: "text",
-                                value: "{rec.read().guild}",
-                                autofocus: has_guilds,
-                                oninput: move |e| rec.write().guild = e.value(),
-                                onblur: move |_| if has_guilds && rec.read().guild.trim().is_empty() { guild_typing.set(false) },
-                            }
-                        } else {
-                            select {
-                                onchange: move |e| if e.value() == NEW_GUILD {
-                                    rec.write().guild.clear();
-                                    guild_typing.set(true);
-                                } else {
-                                    rec.write().guild = e.value();
-                                },
-                                option { value: "", selected: rec.read().guild.is_empty(), "None" }
-                                for g in guilds.iter() { option { value: "{g}", selected: rec.read().guild == *g, "{g}" } }
-                                option { value: NEW_GUILD, "New Guild…" }
-                            }
-                        }
-                    }
-                    div { class: "form-row span-2",
-                        label { "Combat Styles" }
-                        div { class: "character-slots",
-                            for i in 0..MAX_CLASSES {
-                                {
-                                    let logged = logged.clone();
-                                    rsx! {
-                                        select {
-                                            onchange: move |e| {
-                                                if !styles_picked() {
-                                                    rec.write().classes = logged.clone();
-                                                    styles_picked.set(true);
-                                                }
-                                                set_slot(&mut rec.write().classes, i, e.value());
-                                            },
-                                            option { value: "", "—" }
-                                            for c in CLASSES.iter() { option { value: "{c}", selected: slot(&shown, i) == *c, "{c}" } }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if !styles.is_empty() {
-                        div { class: "form-row span-2",
-                            label { "Disciplines Geared" }
-                            div { class: "char-icons",
-                                for style in styles.iter() {
-                                    span { class: "char-gear-group", key: "{style}",
-                                        for d in class_disciplines.get(style).into_iter().flatten() {
-                                            {
-                                                let on = rec.read().geared.contains(&d.name);
-                                                let name = d.name.clone();
-                                                rsx! {
-                                                    button {
-                                                        r#type: "button",
-                                                        class: if on { "char-gear active" } else { "char-gear" },
-                                                        title: "{d.name}",
-                                                        "aria-pressed": "{on}",
-                                                        onclick: move |_| {
-                                                            let geared = &mut rec.write().geared;
-                                                            if !geared.remove(&name) {
-                                                                geared.insert(name.clone());
-                                                            }
-                                                        },
-                                                        if let Some(src) = get_class_icon(&d.icon) { img { src: *src, alt: "{d.name}" } }
-                                                    }
-                                                }
+                }
+                div { class: "form-row span-2",
+                    label { "Combat Styles" }
+                    div { class: "character-slots",
+                        for i in 0..MAX_CLASSES {
+                            {
+                                let logged = logged.clone();
+                                rsx! {
+                                    select {
+                                        onchange: move |e| {
+                                            if !styles_picked() {
+                                                rec.write().classes = logged.clone();
+                                                styles_picked.set(true);
                                             }
-                                        }
+                                            set_slot(&mut rec.write().classes, i, e.value());
+                                        },
+                                        option { value: "", "—" }
+                                        for c in CLASSES.iter() { option { value: "{c}", selected: slot(&shown, i) == *c, "{c}" } }
                                     }
                                 }
                             }
                         }
                     }
+                }
+                if !styles.is_empty() {
                     div { class: "form-row span-2",
-                        label { "Crew Skills" }
-                        div { class: "character-slots",
-                            for i in 0..3usize {
-                                select { onchange: move |e| set_slot(&mut rec.write().crew_skills, i, e.value()),
-                                    option { value: "", "—" }
-                                    for s in CREW_SKILLS.iter() { option { value: "{s}", selected: slot(&rec.read().crew_skills, i) == *s, "{s}" } }
-                                }
-                            }
-                        }
-                    }
-                    div { class: "form-row span-2",
-                        label { "Note" }
-                        textarea { rows: "3", maxlength: "{CHARACTER_NOTE_MAX}", value: "{rec.read().note}", oninput: move |e| rec.write().note = e.value() }
-                    }
-                    if !timer_operations.is_empty() {
-                        div { class: "form-row span-2 character-timers",
-                            label { "Timers" span { class: "hint", " · add timed runs cleared without logging" } }
-                            div { class: "character-timer-grid",
-                                div { class: "character-timer-row character-timer-head",
-                                    span {}
-                                    span { title: "Timed runs found in your logs", "Logged" }
-                                    span { title: "Added by hand; negative to discount logged runs", "Adjust" }
-                                }
-                                for o in timer_operations.iter() {
-                                    {
-                                        let area_id = o.area_id;
-                                        let logged = target.timers.iter().find(|t| t.area_id == area_id).map_or(0, |t| t.logged);
-                                        let added = rec.read().timers.get(&area_id).copied().unwrap_or(0);
-                                        rsx! {
-                                            div { class: "character-timer-row", key: "{area_id}",
-                                                span { class: "character-timer-op", "{o.name}" }
-                                                span { class: "character-timer-logged", "{logged}" }
-                                                // Never below minus the logged count: the total stays at or above zero
-                                                NumberInput {
-                                                    value: added as f64,
-                                                    min: -(logged as f64),
-                                                    max: 999.0,
-                                                    on_change: move |v: f64| {
-                                                        let n = v.round() as i32;
-                                                        let mut r = rec.write();
-                                                        if n != 0 { r.timers.insert(area_id, n); } else { r.timers.remove(&area_id); }
-                                                    },
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if !is_new {
-                        div { class: "form-row span-2 character-locks",
-                            label { "Manual Lockouts" span { class: "hint", " · for kills made without logging" } }
-                            for l in manual.iter() {
-                                {
-                                    let (op, tier, key) = (l.operation.clone(), l.tier.clone(), target.previous_key.clone().unwrap_or_default());
-                                    let label = format!("{} · {} · resets in {}", l.operation, tier_short(&l.tier), until(l.expires_ms));
-                                    rsx! {
-                                        div { class: "character-lock-row",
-                                            span { "{label}" }
-                                            button { class: "btn btn-xs btn-ghost", title: "Clear this mark",
-                                                onclick: move |_| {
-                                                    let (key, op, tier) = (key.clone(), op.clone(), tier.clone());
-                                                    spawn(async move {
-                                                        if api::clear_manual_lock(&key, &op, &tier).await.is_ok() {
-                                                            on_saved.call(());
-                                                            on_close.call(());
+                        label { "Disciplines Geared" }
+                        div { class: "char-icons",
+                            for style in styles.iter() {
+                                span { class: "char-gear-group", key: "{style}",
+                                    for d in class_disciplines.get(style).into_iter().flatten() {
+                                        {
+                                            let on = rec.read().geared.contains(&d.name);
+                                            let name = d.name.clone();
+                                            rsx! {
+                                                button {
+                                                    r#type: "button",
+                                                    class: if on { "char-gear active" } else { "char-gear" },
+                                                    title: "{d.name}",
+                                                    "aria-pressed": "{on}",
+                                                    onclick: move |_| {
+                                                        let geared = &mut rec.write().geared;
+                                                        if !geared.remove(&name) {
+                                                            geared.insert(name.clone());
                                                         }
-                                                    });
-                                                },
-                                                i { class: "fa-solid fa-xmark" }
+                                                    },
+                                                    if let Some(src) = get_class_icon(&d.icon) { img { src: *src, alt: "{d.name}" } }
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                            div { class: "character-lock-add",
-                                input { r#type: "text", list: OPERATION_OPTIONS, placeholder: "Operation", value: "{lock_op}", oninput: move |e| lock_op.set(e.value()) }
-                                datalist { id: OPERATION_OPTIONS, for o in operations.iter() { option { value: "{o.name}" } } }
-                                select { onchange: move |e| lock_tier.set(e.value()),
-                                    for (t, label) in TIERS.iter() { option { value: "{t}", selected: *lock_tier.read() == *t, "{label}" } }
-                                }
-                                button { class: "btn btn-xs", onclick: add_lock, i { class: "fa-solid fa-lock" } " Mark Locked" }
+                        }
+                    }
+                }
+                div { class: "form-row span-2",
+                    label { "Crew Skills" }
+                    div { class: "character-slots",
+                        for i in 0..3usize {
+                            select { onchange: move |e| set_slot(&mut rec.write().crew_skills, i, e.value()),
+                                option { value: "", "—" }
+                                for s in CREW_SKILLS.iter() { option { value: "{s}", selected: slot(&rec.read().crew_skills, i) == *s, "{s}" } }
                             }
                         }
                     }
                 }
-                div { class: "modal-footer form-actions",
-                    button { class: "btn btn-ghost", onclick: move |_| on_close.call(()), "Cancel" }
-                    button { class: "btn btn-primary", disabled: rec.read().name.trim().is_empty(), onclick: save, "Save" }
+                div { class: "form-row span-2",
+                    label { "Note" }
+                    textarea { rows: "3", maxlength: "{CHARACTER_NOTE_MAX}", value: "{rec.read().note}", oninput: move |e| rec.write().note = e.value() }
                 }
+                if !timer_operations.is_empty() {
+                    div { class: "form-row span-2 character-timers",
+                        label { "Timers" span { class: "hint", " · add timed runs cleared without logging" } }
+                        div { class: "character-timer-grid",
+                            div { class: "character-timer-row character-timer-head",
+                                span {}
+                                span { title: "Timed runs found in your logs", "Logged" }
+                                span { title: "Added by hand; negative to discount logged runs", "Adjust" }
+                            }
+                            for o in timer_operations.iter() {
+                                {
+                                    let area_id = o.area_id;
+                                    let logged = target.timers.iter().find(|t| t.area_id == area_id).map_or(0, |t| t.logged);
+                                    let added = rec.read().timers.get(&area_id).copied().unwrap_or(0);
+                                    rsx! {
+                                        div { class: "character-timer-row", key: "{area_id}",
+                                            span { class: "character-timer-op", "{o.name}" }
+                                            span { class: "character-timer-logged", "{logged}" }
+                                            // Never below minus the logged count: the total stays at or above zero
+                                            NumberInput {
+                                                value: added as f64,
+                                                min: -(logged as f64),
+                                                max: 999.0,
+                                                on_change: move |v: f64| {
+                                                    let n = v.round() as i32;
+                                                    let mut r = rec.write();
+                                                    if n != 0 { r.timers.insert(area_id, n); } else { r.timers.remove(&area_id); }
+                                                },
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if !is_new {
+                    div { class: "form-row span-2 character-locks",
+                        label { "Manual Lockouts" span { class: "hint", " · for kills made without logging" } }
+                        for l in manual.iter() {
+                            {
+                                let (op, tier, key) = (l.operation.clone(), l.tier.clone(), target.previous_key.clone().unwrap_or_default());
+                                let label = format!("{} · {} · resets in {}", l.operation, tier_short(&l.tier), until(l.expires_ms));
+                                rsx! {
+                                    div { class: "character-lock-row",
+                                        span { "{label}" }
+                                        button { class: "btn btn-xs btn-ghost", title: "Clear this mark",
+                                            onclick: move |_| {
+                                                let (key, op, tier) = (key.clone(), op.clone(), tier.clone());
+                                                spawn(async move {
+                                                    if api::clear_manual_lock(&key, &op, &tier).await.is_ok() {
+                                                        on_saved.call(());
+                                                        on_close.call(());
+                                                    }
+                                                });
+                                            },
+                                            i { class: "fa-solid fa-xmark" }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        div { class: "character-lock-add",
+                            input { r#type: "text", list: OPERATION_OPTIONS, placeholder: "Operation", value: "{lock_op}", oninput: move |e| lock_op.set(e.value()) }
+                            datalist { id: OPERATION_OPTIONS, for o in operations.iter() { option { value: "{o.name}" } } }
+                            select { onchange: move |e| lock_tier.set(e.value()),
+                                for (t, label) in TIERS.iter() { option { value: "{t}", selected: *lock_tier.read() == *t, "{label}" } }
+                            }
+                            button { class: "btn btn-xs", onclick: add_lock, i { class: "fa-solid fa-lock" } " Mark Locked" }
+                        }
+                    }
+                }
+            }
+            div { class: "modal-footer form-actions",
+                button { class: "btn btn-ghost", onclick: move |_| on_close.call(()), "Cancel" }
+                button { class: "btn btn-primary", disabled: rec.read().name.trim().is_empty(), onclick: save, "Save" }
             }
         }
     }

@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::components::form_fields::TogglePill;
+use crate::components::modal::Modal;
 use crate::types::{AreaListItem, BossEditItem, NewAreaRequest};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -16,75 +17,67 @@ pub fn NewAreaForm(on_create: EventHandler<NewAreaRequest>, on_cancel: EventHand
     let can_create = !name().is_empty() && !area_id().is_empty();
 
     rsx! {
-        div { class: "modal-overlay", onclick: move |_| on_cancel.call(()),
+        Modal {
+            title: "Create New Area",
+            on_close: move |_| on_cancel.call(()),
+            div { class: "form-field",
+                label { class: "form-label", "Area Name" }
+                input {
+                    r#type: "text",
+                    class: "input w-full",
+                    placeholder: "e.g., The Ravagers",
+                    value: "{name}",
+                    oninput: move |e| name.set(e.value()),
+                }
+            }
 
-            div {
-                class: "modal-content",
-                onclick: move |e| e.stop_propagation(),
+            div { class: "form-field",
+                label { class: "form-label", "Area ID (From Game Data)" }
+                input {
+                    r#type: "text",
+                    class: "input w-full",
+                    placeholder: "e.g., 833571547775799",
+                    value: "{area_id}",
+                    oninput: move |e| area_id.set(e.value()),
+                }
+                span { class: "hint", "Find in combat log: AreaEntered with area ID" }
+            }
 
-                div { class: "modal-header",
-                    h3 { "Create New Area" }
+            div { class: "form-field",
+                label { class: "form-label", "Area Type" }
+                select {
+                    class: "select w-full",
+                    value: "{area_type}",
+                    onchange: move |e| area_type.set(e.value()),
+                    option { value: "operation", "Operation (Raid)" }
+                    option { value: "flashpoint", "Flashpoint" }
+                    option { value: "uprising", "Uprising" }
+                    option { value: "lair_boss", "Lair Boss" }
+                    option { value: "other", "Other" }
+                }
+            }
+
+            div { class: "form-actions",
+                button {
+                    class: "btn btn-ghost",
+                    onclick: move |_| on_cancel.call(()),
+                    "Cancel"
                 }
 
-                div { class: "form-field",
-                    label { class: "form-label", "Area Name" }
-                    input {
-                        r#type: "text",
-                        class: "input w-full",
-                        placeholder: "e.g., The Ravagers",
-                        value: "{name}",
-                        oninput: move |e| name.set(e.value()),
-                    }
-                }
-
-                div { class: "form-field",
-                    label { class: "form-label", "Area ID (From Game Data)" }
-                    input {
-                        r#type: "text",
-                        class: "input w-full",
-                        placeholder: "e.g., 833571547775799",
-                        value: "{area_id}",
-                        oninput: move |e| area_id.set(e.value()),
-                    }
-                    span { class: "hint", "Find in combat log: AreaEntered with area ID" }
-                }
-
-                div { class: "form-field",
-                    label { class: "form-label", "Area Type" }
-                    select {
-                        class: "select w-full",
-                        value: "{area_type}",
-                        onchange: move |e| area_type.set(e.value()),
-                        option { value: "operation", "Operation (Raid)" }
-                        option { value: "flashpoint", "Flashpoint" }
-                        option { value: "uprising", "Uprising" }
-                        option { value: "lair_boss", "Lair Boss" }
-                        option { value: "other", "Other" }
-                    }
-                }
-
-                div { class: "form-actions",
-                    button {
-                        class: "btn btn-ghost",
-                        onclick: move |_| on_cancel.call(()),
-                        "Cancel"
-                    }
-
-                    button {
-                        class: if can_create { "btn btn-success" } else { "btn" },
-                        disabled: !can_create,
-                        onclick: move |_| {
-                            if let Ok(id) = area_id().parse::<i64>() {
-                                on_create
-                                    .call(NewAreaRequest {
-                                        name: name(),
-                                        area_id: id,
-                                        area_type: area_type(),
-                                    });
-                            }
-                        },
-                        "Create Area"
-                    }
+                button {
+                    class: if can_create { "btn btn-success" } else { "btn" },
+                    disabled: !can_create,
+                    onclick: move |_| {
+                        if let Ok(id) = area_id().parse::<i64>() {
+                            on_create
+                                .call(NewAreaRequest {
+                                    name: name(),
+                                    area_id: id,
+                                    area_type: area_type(),
+                                });
+                        }
+                    },
+                    "Create Area"
                 }
             }
         }
@@ -105,79 +98,72 @@ pub fn NewBossForm(area: AreaListItem, on_create: EventHandler<BossEditItem>, on
     let area_name = area.name.clone();
 
     rsx! {
-        div { class: "modal-overlay", onclick: move |_| on_cancel.call(()),
-            div {
-                class: "modal-content",
-                onclick: move |e| e.stop_propagation(),
-
-                div { class: "modal-header",
-                    h3 { "New Boss in {area_name}" }
+        Modal {
+            title: "New Boss in {area_name}",
+            on_close: move |_| on_cancel.call(()),
+            div { class: "form-field",
+                label { class: "form-label", "Boss Name" }
+                input {
+                    r#type: "text",
+                    class: "input w-full",
+                    placeholder: "e.g., Apex Vanguard",
+                    value: "{name}",
+                    oninput: move |e| name.set(e.value()),
                 }
+            }
 
-                div { class: "form-field",
-                    label { class: "form-label", "Boss Name" }
-                    input {
-                        r#type: "text",
-                        class: "input w-full",
-                        placeholder: "e.g., Apex Vanguard",
-                        value: "{name}",
-                        oninput: move |e| name.set(e.value()),
-                    }
+            div { class: "form-field",
+                label { class: "form-label", "Boss ID" }
+                input {
+                    r#type: "text",
+                    class: "input w-full",
+                    placeholder: "e.g., apex_vanguard",
+                    value: "{id}",
+                    oninput: move |e| id.set(e.value()),
                 }
+                span { class: "hint", "Unique within the area, snake_case" }
+            }
 
-                div { class: "form-field",
-                    label { class: "form-label", "Boss ID" }
-                    input {
-                        r#type: "text",
-                        class: "input w-full",
-                        placeholder: "e.g., apex_vanguard",
-                        value: "{id}",
-                        oninput: move |e| id.set(e.value()),
-                    }
-                    span { class: "hint", "Unique within the area, snake_case" }
-                }
-
-                div { class: "form-field",
-                    label { class: "form-label", "Difficulties" }
-                    div { class: "flex gap-xs",
-                        for (diff, label) in [("story", "Story"), ("veteran", "Veteran"), ("master", "Master")] {
-                            TogglePill {
-                                label,
-                                active: difficulties().iter().any(|d| d == diff),
-                                on_click: move |_| {
-                                    let mut d = difficulties.write();
-                                    if d.iter().any(|x| x == diff) {
-                                        d.retain(|x| x != diff);
-                                    } else {
-                                        d.push(diff.to_string());
-                                    }
-                                },
-                            }
+            div { class: "form-field",
+                label { class: "form-label", "Difficulties" }
+                div { class: "flex gap-xs",
+                    for (diff, label) in [("story", "Story"), ("veteran", "Veteran"), ("master", "Master")] {
+                        TogglePill {
+                            label,
+                            active: difficulties().iter().any(|d| d == diff),
+                            on_click: move |_| {
+                                let mut d = difficulties.write();
+                                if d.iter().any(|x| x == diff) {
+                                    d.retain(|x| x != diff);
+                                } else {
+                                    d.push(diff.to_string());
+                                }
+                            },
                         }
                     }
                 }
+            }
 
-                div { class: "form-actions",
-                    button {
-                        class: "btn btn-ghost",
-                        onclick: move |_| on_cancel.call(()),
-                        "Cancel"
-                    }
-                    button {
-                        class: if can_create { "btn btn-success" } else { "btn" },
-                        disabled: !can_create,
-                        onclick: move |_| {
-                            on_create.call(BossEditItem {
-                                id: id(),
-                                name: name(),
-                                area_name: area.name.clone(),
-                                area_id: area.area_id,
-                                file_path: area.file_path.clone(),
-                                difficulties: difficulties(),
-                            });
-                        },
-                        "Create Boss"
-                    }
+            div { class: "form-actions",
+                button {
+                    class: "btn btn-ghost",
+                    onclick: move |_| on_cancel.call(()),
+                    "Cancel"
+                }
+                button {
+                    class: if can_create { "btn btn-success" } else { "btn" },
+                    disabled: !can_create,
+                    onclick: move |_| {
+                        on_create.call(BossEditItem {
+                            id: id(),
+                            name: name(),
+                            area_name: area.name.clone(),
+                            area_id: area.area_id,
+                            file_path: area.file_path.clone(),
+                            difficulties: difficulties(),
+                        });
+                    },
+                    "Create Boss"
                 }
             }
         }

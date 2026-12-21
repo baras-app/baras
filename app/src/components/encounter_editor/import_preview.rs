@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::components::modal::Modal;
 use crate::types::{ImportItemDiff, ImportPreview};
 
 fn group_by_type(items: &[ImportItemDiff]) -> Vec<(String, Vec<String>)> {
@@ -42,68 +43,65 @@ pub fn ImportPreviewModal(
     let has_errors = !preview.errors.is_empty();
 
     rsx! {
-        div { class: "modal-overlay", onclick: move |_| on_cancel.call(()),
-            div { class: "modal-content import-preview", onclick: move |e| e.stop_propagation(),
-                div { class: "modal-header",
-                    h3 { "Import Encounter Definition" }
+        Modal {
+            title: "Import Encounter Definition",
+            class: "import-preview",
+            on_close: move |_| on_cancel.call(()),
+            div { class: "import-meta",
+                if let Some(ref name) = preview.source_area_name {
+                    span { class: "import-meta-key", "From" }
+                    span { "{name}" }
                 }
-
-                div { class: "import-meta",
-                    if let Some(ref name) = preview.source_area_name {
-                        span { class: "import-meta-key", "From" }
-                        span { "{name}" }
-                    }
-                    span { class: "import-meta-key", "Into" }
-                    if preview.is_new_area {
-                        span { class: "text-warning", "New Area" }
-                    } else {
-                        span { {target_area_name.clone().unwrap_or_default()} }
-                    }
+                span { class: "import-meta-key", "Into" }
+                if preview.is_new_area {
+                    span { class: "text-warning", "New Area" }
+                } else {
+                    span { {target_area_name.clone().unwrap_or_default()} }
                 }
+            }
 
-                if has_errors {
-                    div { class: "import-errors",
-                        for err in &preview.errors {
-                            div { class: "import-error",
-                                i { class: "fa-solid fa-triangle-exclamation" }
-                                span { "{err}" }
-                            }
+            if has_errors {
+                div { class: "import-errors",
+                    for err in &preview.errors {
+                        div { class: "import-error",
+                            i { class: "fa-solid fa-triangle-exclamation" }
+                            span { "{err}" }
                         }
                     }
                 }
+            }
 
-                div { class: "import-body",
-                    for boss in &preview.bosses {
-                        section { class: "import-boss",
-                            div { class: "import-boss-head",
-                                span { class: "import-boss-name", "{boss.boss_name}" }
-                                if boss.is_new_boss {
-                                    span { class: "import-badge new", "New Boss" }
-                                }
-                            }
+            div { class: "import-body",
+                for boss in &preview.bosses {
+                    section { class: "import-boss",
+                        div { class: "import-boss-head",
+                            span { class: "import-boss-name", "{boss.boss_name}" }
                             if boss.is_new_boss {
-                                div { class: "import-summary",
-                                    {group_by_type(&boss.items_to_add).iter().map(|(t, n)| count_label(t, n.len())).collect::<Vec<_>>().join(" · ")}
-                                }
-                            } else {
-                                for (item_type, names) in group_by_type(&boss.items_to_replace) {
-                                    ChangeRow { kind: "replace", item_type, names }
-                                }
-                                for (item_type, names) in group_by_type(&boss.items_to_add) {
-                                    ChangeRow { kind: "add", item_type, names }
-                                }
-                                if boss.items_unchanged > 0 {
-                                    div { class: "import-summary", "{boss.items_unchanged} unchanged" }
-                                }
+                                span { class: "import-badge new", "New Boss" }
+                            }
+                        }
+                        if boss.is_new_boss {
+                            div { class: "import-summary",
+                                {group_by_type(&boss.items_to_add).iter().map(|(t, n)| count_label(t, n.len())).collect::<Vec<_>>().join(" · ")}
+                            }
+                        } else {
+                            for (item_type, names) in group_by_type(&boss.items_to_replace) {
+                                ChangeRow { kind: "replace", item_type, names }
+                            }
+                            for (item_type, names) in group_by_type(&boss.items_to_add) {
+                                ChangeRow { kind: "add", item_type, names }
+                            }
+                            if boss.items_unchanged > 0 {
+                                div { class: "import-summary", "{boss.items_unchanged} unchanged" }
                             }
                         }
                     }
                 }
+            }
 
-                div { class: "modal-footer",
-                    button { class: "btn", onclick: move |_| on_cancel.call(()), "Cancel" }
-                    button { class: "btn btn-success", disabled: has_errors, onclick: move |_| on_confirm.call(()), "Import" }
-                }
+            div { class: "modal-footer",
+                button { class: "btn", onclick: move |_| on_cancel.call(()), "Cancel" }
+                button { class: "btn btn-success", disabled: has_errors, onclick: move |_| on_confirm.call(()), "Import" }
             }
         }
     }
