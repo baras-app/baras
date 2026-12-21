@@ -16,56 +16,24 @@ impl EncounterQuery<'_> {
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
-        let batches = self
+        let Ok(batches) = self
             .sql(&format!(
-                r#"
-            SELECT CAST(credit['source_id'] AS BIGINT) as source_id,
-                   SUM(CAST(credit['amount'] AS BIGINT)) as amount
-            FROM (
-                SELECT UNNEST(shield_credits) as credit
-                FROM events
-                WHERE cardinality(shield_credits) > 0 {time_filter}
-            )
-            GROUP BY credit['source_id']
-        "#
+                "WITH {ENTITIES_CTE}
+                 SELECT e.source_name, CAST(SUM(CAST(c.shield['amount'] AS BIGINT)) AS DOUBLE)
+                 FROM ({credits}) c
+                 JOIN entities e ON CAST(c.shield['source_id'] AS BIGINT) = e.source_id
+                 GROUP BY e.source_name",
+                credits = shield_credits_sql("", &time_filter)
             ))
-            .await;
-
-        let batches = match batches {
-            Ok(b) => b,
-            Err(_) => return Ok(HashMap::new()),
+            .await
+        else {
+            return Ok(HashMap::new());
         };
-
-        let mut shielding_given: HashMap<i64, f64> = HashMap::new();
+        let mut given = HashMap::new();
         for batch in &batches {
-            let source_ids = col_i64(batch, 0)?;
-            let amounts = col_i64(batch, 1)?;
-            for i in 0..batch.num_rows() {
-                *shielding_given.entry(source_ids[i]).or_default() += amounts[i] as f64;
-            }
+            given.extend(col_strings(batch, 0)?.into_iter().zip(col_f64(batch, 1)?));
         }
-
-        // Convert source_id to source_name
-        let entity_names = self.get_entity_names().await?;
-        Ok(shielding_given
-            .into_iter()
-            .filter_map(|(id, total)| entity_names.get(&id).map(|name| (name.clone(), total)))
-            .collect())
-    }
-
-    /// Get entity ID to name mapping
-    async fn get_entity_names(&self) -> Result<HashMap<i64, String>, String> {
-        let batches = self.sql("SELECT DISTINCT source_id, source_name FROM events").await?;
-
-        let mut names: HashMap<i64, String> = HashMap::new();
-        for batch in &batches {
-            let ids = col_i64(batch, 0)?;
-            let source_names = col_strings(batch, 1)?;
-            for i in 0..batch.num_rows() {
-                names.insert(ids[i], source_names[i].clone());
-            }
-        }
-        Ok(names)
+        Ok(given)
     }
 
     /// Infer friend/enemy factions for a PvP encounter by replaying stored

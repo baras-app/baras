@@ -492,7 +492,8 @@ impl EncounterQuery<'_> {
 
         let query = format!(
             r#"
-            WITH shield_map AS (
+            WITH {ENTITIES_CTE},
+            shield_map AS (
                 SELECT effect_id as shield_eid,
                        MIN(ability_id) as ability_id,
                        MIN(ability_name) as ability_name
@@ -506,13 +507,7 @@ impl EncounterQuery<'_> {
                     {select_src},
                     SUM(CAST(shield['amount'] AS BIGINT)) as total_absorbed,
                     COUNT(*) as hit_count
-                FROM (
-                    SELECT UNNEST(shield_credits) as shield
-                    FROM events
-                    WHERE cardinality(shield_credits) > 0
-                      {inner_target_filter}
-                      {time_filter}
-                )
+                FROM ({credits})
                 WHERE TRUE
                   {shield_source_filter}
                 GROUP BY shield['effect_id']{group_src}
@@ -521,39 +516,19 @@ impl EncounterQuery<'_> {
                    COALESCE(sm.ability_name, 'Unknown Shield') as ability_name,
                    COALESCE(st.total_absorbed, 0) as total_absorbed,
                    COALESCE(st.hit_count, 0) as hit_count,
-                   st.src_id
+                   COALESCE(st.src_id, 0) as src_id,
+                   COALESCE(e.source_name, '') as src_name,
+                   COALESCE(e.class_id, 0) as src_class_id
             FROM shield_totals st
             LEFT JOIN shield_map sm ON st.shield_eid = sm.shield_eid
+            LEFT JOIN entities e ON st.src_id = e.source_id
             WHERE st.total_absorbed > 0
             ORDER BY total_absorbed DESC
             "#,
             apply_effect = effect_type_id::APPLYEFFECT,
             remove_effect = effect_type_id::REMOVEEFFECT,
+            credits = shield_credits_sql("", &format!("{inner_target_filter} {time_filter}")),
         );
-
-        // Resolve src_id → (source_name, source_class_id) in Rust — matches the
-        // overview.rs pattern for HPS shield attribution.
-        let id_lookup: HashMap<i64, (String, i64)> = if group_by_source {
-            let lookup_batches = self
-                .sql(
-                    "SELECT DISTINCT source_id, source_name, source_class_id FROM events \
-                     WHERE source_name != ''",
-                )
-                .await
-                .unwrap_or_default();
-            let mut map = HashMap::new();
-            for batch in &lookup_batches {
-                let ids = col_i64(batch, 0)?;
-                let names = col_strings(batch, 1)?;
-                let class_ids = col_i64(batch, 2)?;
-                for i in 0..batch.num_rows() {
-                    map.entry(ids[i]).or_insert_with(|| (names[i].clone(), class_ids[i]));
-                }
-            }
-            map
-        } else {
-            HashMap::new()
-        };
 
         let batches = self.sql(&query).await?;
         let mut results = Vec::new();
@@ -563,23 +538,16 @@ impl EncounterQuery<'_> {
             let names = col_strings(batch, 1)?;
             let totals = col_f64(batch, 2)?;
             let hits = col_i64(batch, 3)?;
-            let src_id_col = batch.column(4);
+            let (src_ids, src_names, src_classes) = (col_i64(batch, 4)?, col_strings(batch, 5)?, col_i64(batch, 6)?);
 
             for i in 0..batch.num_rows() {
                 let h = hits[i] as f64;
 
-                let (tgt_name, tgt_log_id, tgt_class_id) = if group_by_source {
-                    use datafusion::arrow::array::{Array, Int64Array};
-                    let sid = src_id_col
-                        .as_any()
-                        .downcast_ref::<Int64Array>()
-                        .and_then(|a| if Array::is_null(a, i) { None } else { Some(a.value(i)) });
-                    match sid.and_then(|s| id_lookup.get(&s).map(|v| (s, v))) {
-                        Some((s, (name, class_id))) => (Some(name.clone()), Some(s), Some(*class_id)),
-                        None => (None, None, None),
-                    }
-                } else {
+                // The caster, when grouping by source and the caster is a known entity
+                let (tgt_name, tgt_log_id, tgt_class_id) = if src_names[i].is_empty() {
                     (None, None, None)
+                } else {
+                    (Some(src_names[i].clone()), Some(src_ids[i]), Some(src_classes[i]))
                 };
 
                 results.push(AbilityBreakdown {
@@ -809,17 +777,9 @@ impl EncounterQuery<'_> {
             shield_raw AS (
                 SELECT CAST(shield['source_id'] AS BIGINT) as sid,
                        CAST(shield['amount'] AS BIGINT) as absorbed
-                FROM (
-                    SELECT UNNEST(shield_credits) as shield
-                    FROM events
-                    WHERE cardinality(shield_credits) > 0 {time_filter}
-                )
+                FROM ({credits})
             ),
-            entities AS (
-                SELECT source_id, MIN(source_name) as source_name,
-                       MIN(source_entity_type) as entity_type
-                FROM events GROUP BY source_id
-            ),
+            {ENTITIES_CTE},
             shielding AS (
                 SELECT sr.sid as {id_col}, e.source_name as {name_col}, e.entity_type,
                        SUM(sr.absorbed) as shield_total
@@ -837,7 +797,8 @@ impl EncounterQuery<'_> {
             FULL OUTER JOIN shielding s
               ON h.{id_col} = s.{id_col}
             ORDER BY total_value DESC
-            "#
+            "#,
+                credits = shield_credits_sql("", &time_filter)
             )
         } else {
             format!(
@@ -997,15 +958,13 @@ impl EncounterQuery<'_> {
             SELECT
                 CASE WHEN CAST(shield['source_id'] AS BIGINT) = protected_id THEN 'self' ELSE 'given' END as source_type,
                 SUM(CAST(shield['amount'] AS DOUBLE)) as absorbed
-            FROM (
-                SELECT UNNEST(shield_credits) as shield, target_id as protected_id
-                FROM events
-                WHERE {target_filter}
-                  AND cardinality(shield_credits) > 0
-                  {time_filter} {entity_filter}
-            )
+            FROM ({credits})
             GROUP BY source_type
             "#,
+                credits = shield_credits_sql(
+                    ", target_id as protected_id",
+                    &format!("AND {target_filter} {time_filter} {entity_filter}")
+                ),
             ))
             .await;
 

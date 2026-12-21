@@ -73,6 +73,19 @@ fn entity_match_sql(prefix: &str, selector: &str) -> String {
     }
 }
 
+/// `entities` CTE: each source id's name, entity type and class, so shield
+/// credits (keyed by caster id) can be named
+const ENTITIES_CTE: &str = "entities AS (\
+        SELECT source_id, MIN(source_name) AS source_name, MIN(source_entity_type) AS entity_type, \
+               MIN(source_class_id) AS class_id \
+        FROM events WHERE source_name != '' GROUP BY source_id)";
+
+/// One row per parse-time shield credit (`shield` holds the caster's
+/// `source_id`, the shield's `effect_id` and the `amount` absorbed), plus `cols`
+fn shield_credits_sql(cols: &str, filter: &str) -> String {
+    format!("SELECT UNNEST(shield_credits) AS shield{cols} FROM events WHERE cardinality(shield_credits) > 0 {filter}")
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Query Context (shared across queries to avoid repeated allocation)
 // ─────────────────────────────────────────────────────────────────────────────

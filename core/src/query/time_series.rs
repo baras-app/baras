@@ -264,16 +264,7 @@ impl EncounterQuery<'_> {
         if metric == GroupMetric::Healing
             && let Ok(batches) = self
                 .sql(&format!(
-                    "WITH credits AS (
-                         SELECT UNNEST(shield_credits) AS shield, combat_time_secs
-                         FROM events
-                         WHERE cardinality(shield_credits) > 0 AND combat_time_secs IS NOT NULL {tr_filter}
-                     ),
-                     entities AS (
-                         SELECT source_id, MIN(source_name) AS source_name,
-                                MIN(source_entity_type) AS entity_type
-                         FROM events GROUP BY source_id
-                     )
+                    "WITH credits AS ({credits}), {ENTITIES_CTE}
                      SELECT e.source_name,
                             CAST(FLOOR(c.combat_time_secs / {bucket_secs}) AS BIGINT) AS bucket,
                             CAST(SUM(CAST(c.shield['amount'] AS BIGINT)) AS DOUBLE)
@@ -281,7 +272,11 @@ impl EncounterQuery<'_> {
                      JOIN entities e ON CAST(c.shield['source_id'] AS BIGINT) = e.source_id
                      WHERE e.entity_type IN ('Player', 'Companion') {}
                      GROUP BY e.source_name, bucket",
-                    name_filter("e.source_name")
+                    name_filter("e.source_name"),
+                    credits = shield_credits_sql(
+                        ", combat_time_secs",
+                        &format!("AND combat_time_secs IS NOT NULL {tr_filter}")
+                    ),
                 ))
                 .await
         {
