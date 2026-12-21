@@ -2232,6 +2232,11 @@ details[open] .collapsible-summary::before {
   color: var(--swtor-blue-bright);
 }
 
+/* In the reset button's slot: opens the page the row's value comes from */
+.override-reset.override-follow {
+  color: var(--text-muted);
+}
+
 /* In the reset button's slot while the row follows Global */
 .override-global {
   display: inline-flex;
@@ -2886,6 +2891,10 @@ details[open] .collapsible-summary::before {
   padding-left: 1.2em;
   font-size: 0.85rem;
   line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.profile-rules strong {
   color: var(--text-secondary);
 }
 

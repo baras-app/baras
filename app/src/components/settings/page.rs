@@ -8,10 +8,11 @@ use dioxus::prelude::*;
 
 use crate::types::OverlaySettings;
 
+use super::ALL_METRICS_KEY;
 use super::draft::{SettingsDraft, appearance_for};
 use super::frame_style::{FontOverrideRow, FrameOverrideRow, FrameRow, ScaleRow, TextColorRow, WINDOW_ROWS};
 use super::metrics_global::{MetricOverrideRow, MetricRow};
-use super::widgets::{Group, Section};
+use super::widgets::{Group, Section, StyleNav};
 
 /// What the shell places for one overlay kind
 #[derive(Clone, Copy)]
@@ -97,6 +98,7 @@ pub(super) fn Page(
     let shared = Shared::of(&key);
     let has_top = top.is_some() || shared.font_scale || shared.list_rows || s.list_scale(&key).is_some();
     let changed = fold_changed(&s, &key, shared);
+    let nav = use_context::<StyleNav>();
 
     rsx! {
         div { class: "settings-section",
@@ -157,6 +159,13 @@ pub(super) fn Page(
                     button { class: "link-btn", onclick: move |_| on_open_global.call(()),
                         "Change the Look of All Overlays "
                         i { class: "fa-solid fa-arrow-right" }
+                    }
+                    if shared.metric {
+                        " · "
+                        button { class: "link-btn", onclick: move |_| nav.open(ALL_METRICS_KEY),
+                            "All Metrics "
+                            i { class: "fa-solid fa-arrow-right" }
+                        }
                     }
                 }
             }
