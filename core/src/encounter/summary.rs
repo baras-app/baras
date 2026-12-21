@@ -15,7 +15,7 @@ use super::lifecycle::EndReason;
 use super::metrics::PlayerMetrics;
 use super::roster::PlayerInfo;
 use crate::combat_log::EntityType;
-use crate::context::resolve;
+use crate::context::{ChallengeColumns, resolve};
 use crate::debug_log;
 use crate::game_data::{
     BossInfo, ContentType, Difficulty, PvpAreaKind, is_pvp_area, lookup_boss, pvp_area_kind, pvp_match_label,
@@ -46,6 +46,21 @@ pub struct ChallengeSummary {
     /// Challenge slug on parsely.io, from the definition
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parsely: Option<String>,
+}
+
+impl ChallengeSummary {
+    /// The stored `columns` name read back (unknown names fall back to the default)
+    pub fn columns(&self) -> ChallengeColumns {
+        match self.columns.as_str() {
+            "TotalPercent" => ChallengeColumns::TotalPercent,
+            "TotalPerSecond" => ChallengeColumns::TotalPerSecond,
+            "PerSecondPercent" => ChallengeColumns::PerSecondPercent,
+            "TotalOnly" => ChallengeColumns::TotalOnly,
+            "PerSecondOnly" => ChallengeColumns::PerSecondOnly,
+            "PercentOnly" => ChallengeColumns::PercentOnly,
+            _ => ChallengeColumns::default(),
+        }
+    }
 }
 
 /// Per-player contribution to a challenge
