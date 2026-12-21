@@ -1,5 +1,4 @@
 use dioxus::prelude::*;
-use wasm_bindgen::prelude::*;
 
 use super::ctx::{ExplorerCtx, LoadState};
 use super::detail_loaders::{
@@ -127,31 +126,18 @@ fn use_encounter_list(ctx: ExplorerCtx) {
     });
 }
 
+/// A new encounter link shows once the upload finishes
 fn use_parsely_refresh(ctx: ExplorerCtx) {
     let mut encounters = ctx.encounters;
-    // Handing the closure to JS (into_js_value) lets the GC free it once the listener is removed
-    let parsely_listener = use_hook(|| {
-        let window = web_sys::window()?;
-        let callback = Closure::<dyn Fn(web_sys::Event)>::new(move |_event: web_sys::Event| {
-            wasm_bindgen_futures::spawn_local(async move {
+    let uploads = crate::components::use_parsely_upload().encounter_uploads;
+    let uploads_at = use_hook(|| *uploads.peek());
+    use_effect(move || {
+        if uploads() != uploads_at {
+            spawn(async move {
                 if let Some(list) = api::get_encounter_history().await {
-                    let _ = encounters.try_write().map(|mut w| *w = list);
+                    encounters.set(list);
                 }
             });
-        })
-        .into_js_value()
-        .unchecked_into::<js_sys::Function>();
-        window
-            .add_event_listener_with_callback("parsely-upload-success", &callback)
-            .ok()?;
-        Some(callback)
-    });
-
-    use_drop(move || {
-        if let Some(callback) = &parsely_listener
-            && let Some(window) = web_sys::window()
-        {
-            let _ = window.remove_event_listener_with_callback("parsely-upload-success", callback);
         }
     });
 }

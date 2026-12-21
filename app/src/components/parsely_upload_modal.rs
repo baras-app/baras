@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use dioxus::prelude::*;
 
 use super::toast::{ToastSeverity, use_toast};
@@ -39,6 +41,11 @@ pub struct ParselyUploadManager {
     no_guild_default: Signal<bool>,
     /// The user's last explicit guild pick, kept for the session; ahead of the saved guild
     guild_pick: Signal<Option<String>>,
+    /// path -> (success, link or error) of this session's file uploads
+    pub file_results: Signal<HashMap<String, (bool, String)>>,
+    /// Bumped after every finished file upload and every successful encounter upload
+    pub file_uploads: Signal<u32>,
+    pub encounter_uploads: Signal<u32>,
 }
 
 impl ParselyUploadManager {
@@ -47,6 +54,9 @@ impl ParselyUploadManager {
             request: Signal::new(None),
             no_guild_default: Signal::new(false),
             guild_pick: Signal::new(None),
+            file_results: Signal::new(HashMap::new()),
+            file_uploads: Signal::new(0),
+            encounter_uploads: Signal::new(0),
         }
     }
 
@@ -232,11 +242,7 @@ pub fn ParselyUploadModal() -> Element {
                                         && r.success
                                             && let Some(ref link) = r.link {
                                                 let _ = api::set_encounter_parsely_link(enc_id, link, visibility).await;
-
-                                                if let Some(window) = web_sys::window()
-                                                    && let Ok(event) = web_sys::CustomEvent::new("parsely-upload-success") {
-                                                        let _ = window.dispatch_event(&event);
-                                                    }
+                                                *manager.encounter_uploads.write() += 1;
                                             }
 
                                     resp
@@ -246,31 +252,15 @@ pub fn ParselyUploadModal() -> Element {
                             is_uploading.set(false);
                             manager.close();
 
-                            // File uploads only: encounter uploads update through parsely_link and parsely-upload-success
-                            if is_file_upload
-                                && let Some(window) = web_sys::window() {
-                                    let global = js_sys::global();
-                                    match &result {
-                                        Ok(resp) if resp.success => {
-                                            let link = resp.link.clone().unwrap_or_default();
-                                            let data = format!("{}|true|{}", upload_path, link);
-                                            js_sys::Reflect::set(&global, &"__parsely_upload_result".into(), &data.into()).ok();
-                                        }
-                                        Ok(resp) => {
-                                            let err = resp.error.clone().unwrap_or_else(|| "Upload failed".to_string());
-                                            let data = format!("{}|false|{}", upload_path, err);
-                                            js_sys::Reflect::set(&global, &"__parsely_upload_result".into(), &data.into()).ok();
-                                        }
-                                        Err(e) => {
-                                            let data = format!("{}|false|{}", upload_path, e);
-                                            js_sys::Reflect::set(&global, &"__parsely_upload_result".into(), &data.into()).ok();
-                                        }
-                                    }
-
-                                    if let Ok(event) = web_sys::Event::new("parsely-upload-complete") {
-                                        let _ = window.dispatch_event(&event);
-                                    }
-                                }
+                            if is_file_upload {
+                                let entry = match &result {
+                                    Ok(resp) if resp.success => (true, resp.link.clone().unwrap_or_default()),
+                                    Ok(resp) => (false, resp.error.clone().unwrap_or_else(|| "Upload failed".to_string())),
+                                    Err(e) => (false, e.clone()),
+                                };
+                                manager.file_results.write().insert(upload_path.clone(), entry);
+                                *manager.file_uploads.write() += 1;
+                            }
 
                             match result {
                                 Ok(resp) if resp.success => {

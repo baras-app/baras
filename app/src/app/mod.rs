@@ -1,7 +1,7 @@
 #![allow(non_snake_case)]
 
 use dioxus::prelude::*;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
@@ -109,7 +109,7 @@ pub fn App() -> Element {
 
     let mut file_browser_open = use_signal(|| false);
     let log_files = move || files.read().clone().unwrap_or_default();
-    let mut upload_status = use_signal(HashMap::<String, (bool, String)>::new); // path -> (success, message)
+    let upload_status = parsely_upload.file_results;
     let mut file_browser_filter = use_signal(String::new);
     // Hundreds of rows built in one go held up the drawer's first paint past its slide-in
     let file_paged = use_paged("");
@@ -254,34 +254,6 @@ pub fn App() -> Element {
             );
         }
         spawn_local(profile_sync.reload());
-    });
-
-    use_future(move || async move {
-        if let Some(window) = web_sys::window() {
-            let closure = Closure::<dyn Fn(web_sys::Event)>::new(move |_event: web_sys::Event| {
-                spawn_local(async move {
-                    let global = js_sys::global();
-                    if let Ok(data) = js_sys::Reflect::get(&global, &"__parsely_upload_result".into())
-                        && let Some(data_str) = data.as_string()
-                    {
-                        // Payload: "path|success|message"
-                        let parts: Vec<&str> = data_str.splitn(3, '|').collect();
-                        if parts.len() == 3 {
-                            let path = parts[0].to_string();
-                            let success = parts[1] == "true";
-                            let message = parts[2].to_string();
-                            let _ = upload_status.try_write().map(|mut w| {
-                                w.insert(path, (success, message));
-                            });
-                        }
-                        js_sys::Reflect::delete_property(&global, &"__parsely_upload_result".into()).ok();
-                    }
-                });
-            });
-            let _ =
-                window.add_event_listener_with_callback("parsely-upload-complete", closure.as_ref().unchecked_ref());
-            closure.forget();
-        }
     });
 
     let mut update_failed_toast = toast;

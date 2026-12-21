@@ -8,8 +8,6 @@ use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
 
 use baras_types::history::{BackfillEvent, CleanupEvent, ContentTag, HistoryStatus, LibraryRow, LogStatus};
 
-use wasm_bindgen::JsCast;
-use wasm_bindgen::prelude::*;
 
 use super::Backfill;
 use super::library_cleanup::LibraryActions;
@@ -134,29 +132,12 @@ pub fn LibraryTab(
             selected.set(HashSet::new());
         }
     });
-    // The upload modal announces a finished upload on the window and the
-    // backend announces every log added or removed (cleanup, watcher). Both
-    // callbacks run outside the Dioxus runtime, so they only bump a signal.
+    // The backend announces every log added or removed (cleanup, watcher); the callback runs
+    // outside the Dioxus runtime, so it only bumps a signal
     let mut changes = use_signal(|| 0u32);
     let mut bump = move || {
         let _ = changes.try_write().map(|mut w| *w += 1);
     };
-    let parsely_listener = use_hook(|| {
-        let callback = Closure::<dyn FnMut()>::new(bump)
-            .into_js_value()
-            .unchecked_into::<js_sys::Function>();
-        web_sys::window()?
-            .add_event_listener_with_callback("parsely-upload-complete", &callback)
-            .ok()?;
-        Some(callback)
-    });
-    use_drop(move || {
-        if let Some(callback) = &parsely_listener
-            && let Some(window) = web_sys::window()
-        {
-            let _ = window.remove_event_listener_with_callback("parsely-upload-complete", callback);
-        }
-    });
     api::use_tauri_event("log-files-changed", move |_| bump());
     // Opening a historical log or resuming live tailing moves the pin
     let revision = crate::state::use_session().revision;
@@ -166,8 +147,10 @@ pub fn LibraryTab(
             rows.restart();
         }
     });
+    let uploads = uploader.file_uploads;
+    let uploads_at = use_hook(|| *uploads.peek());
     use_effect(move || {
-        if *changes.read() > 0 {
+        if *changes.read() > 0 || uploads() != uploads_at {
             rows.restart();
         }
     });
