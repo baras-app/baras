@@ -2,7 +2,7 @@
 
 use dioxus::prelude::*;
 
-use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
+use crate::state::{Config, HistoryStateStoreExt, UiSessionStateStoreExt, use_config};
 
 use baras_types::history::{BackfillEvent, PvpMatchRow, keeps, live_patches};
 
@@ -19,7 +19,6 @@ use super::toolbar::PatchSelect;
 use crate::api;
 use crate::components::multi_select::{MultiSelect, discipline_entries, plain_entries, toggle_value};
 use crate::components::toggle_switch::ToggleSwitch;
-use crate::components::{ToastSeverity, use_toast};
 use crate::types::Ui;
 
 const PEOPLE: usize = 12;
@@ -92,9 +91,8 @@ fn distinct<'a>(it: impl Iterator<Item = &'a str>) -> Vec<String> {
 
 #[component]
 pub fn PvpTab(backfill: Backfill, state: Ui) -> Element {
-    let mut toast = use_toast();
     let history = state.history();
-    let config = crate::state::use_config().value;
+    let config = use_config().value;
     let pvp_full_only = use_memo(move || config.read().pvp_full_matches_only);
     let pvp_min_secs = use_memo(move || config.read().pvp_min_match_secs);
     let live_patch = use_memo(move || history.filter().read().live_patch);
@@ -304,11 +302,7 @@ pub fn PvpTab(backfill: Backfill, state: Ui) -> Element {
                         checked: full_only,
                         on_change: move |checked: bool| {
                             paged.show_all("");
-                            spawn(async move {
-                                if let Err(err) = api::patch_config(|cfg| cfg.pvp_full_matches_only = checked).await {
-                                    toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
-                                }
-                            });
+                            Config::save("settings", move |cfg| cfg.pvp_full_matches_only = checked);
                         },
                     }
                 } else {
@@ -323,11 +317,7 @@ pub fn PvpTab(backfill: Backfill, state: Ui) -> Element {
                             onchange: move |e| {
                                 let secs = e.value().trim().parse::<u32>().unwrap_or(0);
                                 paged.show_all("");
-                                spawn(async move {
-                                    if let Err(err) = api::patch_config(|cfg| cfg.pvp_min_match_secs = secs).await {
-                                        toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
-                                    }
-                                });
+                                Config::save("settings", move |cfg| cfg.pvp_min_match_secs = secs);
                             },
                         }
                         "s"
