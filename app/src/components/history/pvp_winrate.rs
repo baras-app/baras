@@ -14,10 +14,7 @@ use super::charts::{chart_title, chart_tooltip, grid_lines};
 use super::overview::short_ts;
 use super::pvp_trends::{match_click, set_match_labels, use_match_opener};
 use super::pvp_zoom::{PvpChartZoom, Zoomed};
-use crate::components::echarts::{
-    dispose_chart, escape, init_chart, json_to_js, next_animation_frame, set_js_fn, set_option_replace,
-};
-use crate::theme::ActiveTheme;
+use crate::components::echarts::{escape, set_js_fn, use_echart};
 use crate::utils::css_var;
 
 const CHART_ID: &str = "hist-pvp-winrate";
@@ -130,30 +127,15 @@ pub(super) fn WinRateChart(rows: ReadSignal<Vec<PvpMatchRow>>) -> Element {
     let has_data = rows.read().iter().filter(|r| r.won.is_some()).count() >= 2;
     let handler: Rc<RefCell<Option<Closure<dyn FnMut(JsValue)>>>> = use_hook(|| Rc::new(RefCell::new(None)));
     let mut zoomed = use_signal(|| false);
-    let active_theme = try_use_context::<ActiveTheme>();
-    use_effect(move || {
-        // Colors resolve from CSS when the option is built: rebuild on a theme flip
-        if let Some(ActiveTheme(t)) = active_theme {
-            t.read();
-        }
-        let option = option(&rows.read());
-        let handler = handler.clone();
-        spawn(async move {
-            // The host exists after this render; two frames give it a size
-            next_animation_frame().await;
-            next_animation_frame().await;
-            let Some(option) = option else {
-                return dispose_chart(CHART_ID);
-            };
-            if let (Some(chart), Some(js)) = (init_chart(CHART_ID), json_to_js(&option)) {
-                set_js_fn(&js, &["tooltip", "formatter"], "params", TOOLTIP);
-                set_match_labels(&js, &option, 8);
-                set_option_replace(&chart, &js);
-                *handler.borrow_mut() = Some(match_click(&chart, clicked));
-            }
-        });
-    });
-    use_drop(|| dispose_chart(CHART_ID));
+    use_echart(
+        CHART_ID,
+        move || option(&rows.read()),
+        move |chart, js, option| {
+            set_js_fn(js, &["tooltip", "formatter"], "params", TOOLTIP);
+            set_match_labels(js, option, 8);
+            *handler.borrow_mut() = Some(match_click(chart, clicked));
+        },
+    );
 
     rsx! {
         if has_data {

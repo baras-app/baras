@@ -164,6 +164,40 @@ pub fn dispose_chart(element_id: &str) {
     }
 }
 
+/// Draws `build()` into the element `id`, again whenever a signal it reads or the theme changes;
+/// None disposes the chart. `build` is kept from the first render, so props reach it through
+/// signals or a memo. `prepare(chart, js, option)` adjusts the JS option before it is set
+/// (formatters) and may register handlers on the chart.
+pub fn use_echart(
+    id: &'static str,
+    mut build: impl FnMut() -> Option<serde_json::Value> + 'static,
+    prepare: impl Fn(&JsValue, &JsValue, &serde_json::Value) + 'static,
+) {
+    let prepare = use_hook(|| std::rc::Rc::new(prepare));
+    let theme = try_use_context::<crate::theme::ActiveTheme>();
+    use_effect(move || {
+        // Colors resolve from CSS when the option is built
+        if let Some(crate::theme::ActiveTheme(t)) = theme {
+            t.read();
+        }
+        let option = build();
+        let prepare = prepare.clone();
+        spawn(async move {
+            // The host exists after this render; two frames give it a size
+            next_animation_frame().await;
+            next_animation_frame().await;
+            let Some(option) = option else {
+                return dispose_chart(id);
+            };
+            if let (Some(chart), Some(js)) = (init_chart(id), json_to_js(&option)) {
+                prepare(&chart, &js, &option);
+                set_option_replace(&chart, &js);
+            }
+        });
+    });
+    use_drop(move || dispose_chart(id));
+}
+
 /// Resolves on the next paint; two in a row let a fresh layout settle.
 pub async fn next_animation_frame() {
     let promise = js_sys::Promise::new(&mut |resolve, _reject| {

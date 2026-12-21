@@ -8,10 +8,7 @@ use baras_types::history::{DummyRow, discipline_mirror};
 
 use super::charts::{axis_text, chart_title, chart_tooltip, grid_lines, legend_text};
 use super::overview::short_ts;
-use crate::components::echarts::{
-    dispose_chart, escape, init_chart, json_to_js, next_animation_frame, set_js_fn, set_option_replace,
-};
-use crate::theme::ActiveTheme;
+use crate::components::echarts::{escape, set_js_fn, use_echart};
 use crate::utils::css_var;
 
 const CHART_ID: &str = "hist-dummy-trend";
@@ -87,34 +84,22 @@ pub(super) fn DummyTrend(rows: Vec<DummyRow>) -> Element {
     // Props are plain values and the effect keeps its first closure, so it
     // reads them through a memo
     let data = use_memo(use_reactive!(|(rows, european)| (rows, european)));
-    let active_theme = try_use_context::<ActiveTheme>();
-    use_effect(move || {
-        // Colors resolve from CSS when the option is built: rebuild on a theme flip
-        if let Some(ActiveTheme(t)) = active_theme {
-            t.read();
-        }
-        let (rows, european) = data();
-        let option = trend_option(&rows, european);
-        spawn(async move {
-            // The host exists after this render; two frames give it a size
-            next_animation_frame().await;
-            next_animation_frame().await;
-            let Some(option) = option else {
-                return dispose_chart(CHART_ID);
-            };
-            if let (Some(chart), Some(js)) = (init_chart(CHART_ID), json_to_js(&option)) {
-                set_js_fn(&js, &["tooltip", "formatter"], "params", TOOLTIP);
-                set_js_fn(
-                    &js,
-                    &["yAxis", "axisLabel", "formatter"],
-                    "v",
-                    "return v >= 1000 ? (v / 1000) + 'K' : v;",
-                );
-                set_option_replace(&chart, &js);
-            }
-        });
-    });
-    use_drop(|| dispose_chart(CHART_ID));
+    use_echart(
+        CHART_ID,
+        move || {
+            let (rows, european) = data();
+            trend_option(&rows, european)
+        },
+        |_, js, _| {
+            set_js_fn(js, &["tooltip", "formatter"], "params", TOOLTIP);
+            set_js_fn(
+                js,
+                &["yAxis", "axisLabel", "formatter"],
+                "v",
+                "return v >= 1000 ? (v / 1000) + 'K' : v;",
+            );
+        },
+    );
 
     rsx! {
         if has_data {
