@@ -556,8 +556,7 @@ pub fn LibraryTab(
                                                 class: "btn btn-xs btn-ghost",
                                                 title: "Copy file path",
                                                 onclick: move |_| {
-                                                    crate::utils::copy_to_clipboard(&copy_path);
-                                                    toast.show("Path copied", ToastSeverity::Success);
+                                                    toast.copy(copy_path.clone(), "Path copied".into());
                                                 },
                                                 i { class: "fa-solid fa-copy" }
                                             }

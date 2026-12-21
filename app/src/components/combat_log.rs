@@ -310,6 +310,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
     let mut context_menu_row = use_signal(|| None::<CombatLogRow>);
     // Capture selection text at right-click time (before menu click clears it)
     let mut context_menu_selection = use_signal(String::new);
+    let toast = crate::components::use_toast();
 
     let mut rows = use_signal(Vec::<CombatLogRow>::new);
     let mut total_count = use_signal(|| 0u64);
@@ -1195,7 +1196,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                         onclick: move |_| {
                             let sel = context_menu_selection.read().clone();
                             if !sel.is_empty() {
-                                crate::utils::copy_to_clipboard(&sel);
+                                toast.copy(sel, "Copied".into());
                             }
                             context_menu_pos.set(None);
                         },

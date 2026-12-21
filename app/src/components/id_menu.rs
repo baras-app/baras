@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::components::toast::{ToastManager, ToastSeverity, use_toast};
-use crate::utils::copy_to_clipboard;
+use crate::components::toast::{ToastManager, use_toast};
 
 #[derive(Clone, PartialEq)]
 pub struct IdMenu {
@@ -20,9 +19,8 @@ impl IdMenu {
     }
 }
 
-pub fn copy_id(mut toast: ToastManager, id: i64) {
-    copy_to_clipboard(&id.to_string());
-    toast.show(format!("Copied {id}"), ToastSeverity::Success);
+pub fn copy_id(toast: ToastManager, id: i64) {
+    toast.copy(id.to_string(), format!("Copied {id}"));
 }
 
 #[component]

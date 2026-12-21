@@ -30,12 +30,6 @@ pub fn rem_px() -> f64 {
         .unwrap_or(16.0)
 }
 
-/// Escaped for a JS template literal: Windows paths hold backslashes
-pub fn copy_to_clipboard(text: &str) {
-    let escaped = text.replace('\\', "\\\\").replace('`', "\\`").replace("${", "\\${");
-    let _ = js_sys::eval(&format!("navigator.clipboard.writeText(`{escaped}`)"));
-}
-
 pub fn parse_hex_color(hex: &str) -> Option<Color> {
     let hex = hex.trim_start_matches('#');
     if hex.len() != 6 || !hex.is_ascii() {

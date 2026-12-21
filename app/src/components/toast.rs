@@ -59,6 +59,13 @@ impl ToastManager {
         Some(value)
     }
 
+    /// Copies through the backend, then toasts `done`
+    pub fn copy(self, text: String, done: String) {
+        spawn(async move {
+            self.done(api::copy_text(&text).await, &done, "Failed to copy");
+        });
+    }
+
     /// Returns the toast's id for `dismiss`
     pub fn show_id(&mut self, message: impl Into<String>, severity: ToastSeverity) -> u32 {
         let id = *self.next_id.peek();
