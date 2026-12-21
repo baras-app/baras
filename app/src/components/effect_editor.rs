@@ -1,5 +1,7 @@
 use dioxus::prelude::*;
 
+use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt};
+
 use super::def_list::{ListHead, name_sort, sort_by_column};
 use super::discipline_selector::class_of;
 use super::effect_bulk::{BulkAction, BulkMenu};
@@ -136,7 +138,7 @@ pub struct EffectEditorProps {
 }
 
 #[component]
-pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
+pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let guard = provide_drawer_guard();
     let toast = use_toast();
     let mut effects = use_signal(Vec::<EffectListItem>::new);
@@ -145,18 +147,11 @@ pub fn EffectEditorPanel(mut props: EffectEditorProps) -> Element {
     let mut import_preview = use_signal(|| None::<EffectImportPreview>);
     let mut import_toml_content = use_signal(|| None::<String>);
 
-    // Persisted state: local copies, synced back one way
-    let search_query = use_signal(|| props.state.read().effects_editor.search_query.clone());
-    let mut expanded_effect = use_signal(|| props.state.read().effects_editor.expanded_effect.clone());
-    let hide_disabled_effects = use_signal(|| props.state.read().effects_editor.hide_disabled_effects);
-    let filters = use_signal(|| props.state.read().effects_editor.filters.clone());
-    use_effect(move || {
-        let mut state = props.state.write();
-        state.effects_editor.search_query = search_query.read().clone();
-        state.effects_editor.expanded_effect = expanded_effect.read().clone();
-        state.effects_editor.hide_disabled_effects = *hide_disabled_effects.read();
-        state.effects_editor.filters = filters.read().clone();
-    });
+    let ee = props.state.effects_editor();
+    let search_query = ee.search_query();
+    let mut expanded_effect = ee.expanded_effect();
+    let hide_disabled_effects = ee.hide_disabled_effects();
+    let filters = ee.filters();
 
     let reload = move || async move {
         if let Some(e) = api::get_effect_definitions().await {

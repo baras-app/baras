@@ -115,9 +115,9 @@ fn count(f: &EffectFilters, effects: &[EffectListItem], section: Section, value:
 #[component]
 pub fn EffectFilterBar(
     effects: Memo<Vec<EffectListItem>>,
-    filters: Signal<EffectFilters>,
-    search: Signal<String>,
-    hide_disabled: Signal<bool>,
+    filters: WriteSignal<EffectFilters>,
+    search: WriteSignal<String>,
+    hide_disabled: WriteSignal<bool>,
     disabled_count: usize,
     player_class: Option<&'static str>,
 ) -> Element {
