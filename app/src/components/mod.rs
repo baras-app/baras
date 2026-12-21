@@ -53,6 +53,7 @@ pub mod raid_debuffs;
 pub mod replay;
 pub mod rotation_view;
 pub mod session_settings;
+pub mod segmented;
 pub mod session_status;
 pub mod settings;
 pub mod sidebar_header;

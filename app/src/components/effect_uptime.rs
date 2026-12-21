@@ -11,6 +11,7 @@ use crate::components::ability_naming::{AbilityNamingPills, DEFENSIVE_ONLY, Defe
 use crate::components::class_icons::get_class_icon;
 use crate::components::id_menu::{IdContextMenu, IdMenu};
 use crate::components::mirror_names::{display_id, display_name};
+use crate::components::segmented::Segmented;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Targets {
@@ -166,10 +167,11 @@ pub fn EffectUptimeView(
                 span { class: "uptime-title", "Effects applied by " {who(&source)} }
                 AbilityNamingPills {}
                 DefensivePill {}
-                div { class: "filter-pills", title: "Targets",
-                    for (label, t) in [("All", Targets::All), ("Players", Targets::Players), ("NPCs", Targets::Npcs)] {
-                        button { class: if shown == t { "seg active" } else { "seg" }, onclick: move |_| targets.set(t), "{label}" }
-                    }
+                Segmented {
+                    title: "Targets",
+                    value: shown,
+                    options: vec![(Targets::All, "All"), (Targets::Players, "Players"), (Targets::Npcs, "NPCs")],
+                    on_change: move |t| targets.set(t),
                 }
             }
             if effects.is_empty() {
