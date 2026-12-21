@@ -158,10 +158,13 @@ pub fn set_option_replace(chart: &JsValue, option: &JsValue) {
 }
 
 pub fn dispose_chart(element_id: &str) {
-    X_CLICKS.with_borrow_mut(|m| m.remove(element_id));
     if let Some(chart) = get_chart(element_id) {
         call0(&chart, "dispose");
     }
+    // Off the chart with it: the closures can go
+    X_CLICKS.with_borrow_mut(|m| m.remove(element_id));
+    SPAN_CLICKS.with_borrow_mut(|m| m.remove(element_id));
+    BRUSH_ENDS.with_borrow_mut(|m| m.remove(element_id));
 }
 
 /// Draws `build()` into the element `id`, again whenever a signal it reads or the theme changes;
@@ -258,13 +261,27 @@ pub fn register_span_click(chart: &JsValue, mut sink: Signal<Option<(f64, f64)>>
     }) as Box<dyn FnMut(f64, f64)>);
     let install = js_sys::Function::new_with_args("chart, cb", INSTALL);
     let _ = install.call2(&JsValue::NULL, chart, closure.as_ref().unchecked_ref());
-    closure.forget();
+    // The old handler is off the chart now: dropping its closure is safe
+    SPAN_CLICKS.with_borrow_mut(|m| m.insert(dom_id(chart), closure));
 }
 
 thread_local! {
     /// One per chart, freed when replaced or the chart is disposed
     static X_CLICKS: std::cell::RefCell<std::collections::HashMap<String, wasm_bindgen::closure::Closure<dyn FnMut(f64)>>> =
         Default::default();
+    static SPAN_CLICKS: std::cell::RefCell<std::collections::HashMap<String, wasm_bindgen::closure::Closure<dyn FnMut(f64, f64)>>> =
+        Default::default();
+    static BRUSH_ENDS: std::cell::RefCell<std::collections::HashMap<String, wasm_bindgen::closure::Closure<dyn FnMut(JsValue)>>> =
+        Default::default();
+}
+
+/// The host element's id, which keys the chart's handler closures
+fn dom_id(chart: &JsValue) -> String {
+    method(chart, "getDom")
+        .and_then(|f| f.call0(chart).ok())
+        .and_then(|el| el.dyn_into::<web_sys::Element>().ok())
+        .map(|el| el.id())
+        .unwrap_or_default()
 }
 
 /// Replaces the chart's previous handler
@@ -365,5 +382,5 @@ pub fn register_brush_handler(chart: &JsValue, mut sink: Signal<Option<(f64, f64
     if let Some(on) = method(chart, "on") {
         let _ = on.call2(chart, &JsValue::from_str("brushEnd"), closure.as_ref().unchecked_ref());
     }
-    closure.forget();
+    BRUSH_ENDS.with_borrow_mut(|m| m.insert(dom_id(chart), closure));
 }
