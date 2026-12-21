@@ -5053,6 +5053,50 @@ a.contributor-name:hover {
   color: var(--text-muted);
 }
 
+/* ─── Effect import preview modal ───────────────────────────────────────────────────── */
+.effect-import {
+  max-width: 600px;
+}
+
+.effect-import .modal-body {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.effect-import-error {
+  padding: 4px 12px;
+  color: var(--color-error);
+}
+
+.effect-import-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.effect-import-table th,
+.effect-import-table td {
+  padding: 3px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.effect-import-table th {
+  border-bottom-color: var(--border-medium);
+}
+
+.effect-import-table td:first-child {
+  width: 24px;
+  text-align: center;
+}
+
+.effect-import-table .tag + .tag {
+  margin-left: var(--space-xs);
+}
+
+.effect-import-summary {
+  margin-right: auto;
+}
+
 /* Effect Row */
 .effect-name {
   color: var(--text-primary);

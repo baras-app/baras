@@ -20,7 +20,7 @@ fn count_label(item_type: &str, count: usize) -> String {
 }
 
 #[component]
-pub(crate) fn ChangeRow(kind: &'static str, item_type: String, names: Vec<String>) -> Element {
+fn ChangeRow(kind: &'static str, item_type: String, names: Vec<String>) -> Element {
     let verb = if kind == "add" { "Add" } else { "Replace" };
     rsx! {
         div { class: "import-change",
@@ -28,20 +28,6 @@ pub(crate) fn ChangeRow(kind: &'static str, item_type: String, names: Vec<String
             div { class: "import-change-text",
                 span { class: "import-count", {count_label(&item_type, names.len())} }
                 span { class: "import-names", "{names.join(\", \")}" }
-            }
-        }
-    }
-}
-
-#[component]
-pub(crate) fn ImportErrors(errors: Vec<String>) -> Element {
-    rsx! {
-        div { class: "import-errors",
-            for err in errors {
-                div { class: "import-error",
-                    i { class: "fa-solid fa-triangle-exclamation" }
-                    span { "{err}" }
-                }
             }
         }
     }
@@ -75,7 +61,14 @@ pub fn ImportPreviewModal(
             }
 
             if has_errors {
-                ImportErrors { errors: preview.errors.clone() }
+                div { class: "import-errors",
+                    for err in &preview.errors {
+                        div { class: "import-error",
+                            i { class: "fa-solid fa-triangle-exclamation" }
+                            span { "{err}" }
+                        }
+                    }
+                }
             }
 
             div { class: "import-body",
