@@ -267,7 +267,6 @@
 .compare-modal .compare-upto input {
   flex: 1;
   min-width: 6rem;
-  accent-color: var(--swtor-blue);
 }
 
 .compare-modal .compare-upto-time {
@@ -586,7 +585,6 @@
 .compare-modal .compare-replay-bar input {
   flex: 1;
   min-width: 6rem;
-  accent-color: var(--swtor-blue);
 }
 
 /* Two maps are compared by looking across, so this one section sits side by side */

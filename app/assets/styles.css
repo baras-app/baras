@@ -980,6 +980,7 @@ input[type="radio"],
 input[type="range"] {
   padding: 0;
   box-shadow: none;
+  accent-color: var(--swtor-blue);
 }
 
 /* WebKit draws search fields as native GTK widgets (theme-dependent, often white) */
@@ -8302,7 +8303,6 @@ a.contributor-name:hover {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--swtor-blue);
 }
 
 .parsely-upload-visibility .radio-option input[type="radio"]:disabled {
