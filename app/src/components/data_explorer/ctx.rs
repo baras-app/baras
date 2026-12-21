@@ -152,7 +152,8 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
     let enemy_views = use_signal(|| state.read().data_explorer.enemy_views.clone());
 
     let overview_sort_col = use_signal(OverviewColumn::default);
-    let overview_layouts = use_memo(move || state.read().data_explorer.overview_columns.clone());
+    let config = crate::state::use_config().value;
+    let overview_layouts = use_memo(move || config.read().overview_columns.clone());
     let overview_sort_asc = use_signal(|| false);
     // Here so they survive encounter switches (the chart remounts)
     let overview_alive_view = use_signal(|| false);

@@ -373,27 +373,26 @@ pub fn column(id: OverviewColumn) -> &'static ColumnDef {
 #[component]
 pub fn OverviewColumnMenu(mut state: Ui, shown: Vec<OverviewColumn>, pvp: bool, mut open: Signal<bool>) -> Element {
     let mut toast = use_toast();
+    let config = crate::state::use_config().value;
     let save = use_callback(move |columns: Vec<OverviewColumn>| {
-        state.write().data_explorer.overview_columns.set(pvp, columns.clone());
         spawn(async move {
             if let Err(err) = api::patch_config(move |cfg| cfg.overview_columns.set(pvp, columns)).await {
                 toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
             }
         });
     });
-    let show_percentiles = !state.read().data_explorer.hide_percentiles;
+    let show_percentiles = !config.read().hide_percentiles;
 
     rsx! {
            if open() {
                 div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
                    div { class: "nav-menu-list overview-columns-list",
-                       if state.read().parsely_percentiles {
+                       if config.read().parsely_percentiles {
                            button {
                                class: if show_percentiles { "nav-menu-item active" } else { "nav-menu-item" },
                                title: "Show Parsely percentile badges",
                                onclick: move |_| {
                                    let hide = show_percentiles;
-                                   state.write().data_explorer.hide_percentiles = hide;
                                    spawn(async move {
                                        if let Err(err) = api::patch_config(move |cfg| cfg.hide_percentiles = hide).await {
                                            toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);

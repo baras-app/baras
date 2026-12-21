@@ -23,8 +23,6 @@ pub struct UiSessionState {
     pub encounter_builder: EncounterBuilderState,
     pub effects_editor: EffectsEditorState,
     pub history: HistoryState,
-    pub european_number_format: bool,
-    pub parsely_percentiles: bool,
 }
 
 impl UiSessionState {
@@ -142,8 +140,6 @@ pub struct DataExplorerState {
     pub breakdown_mode: BreakdownMode,
     pub show_players_only: bool,
     pub show_only_bosses: bool,
-    /// Display only
-    pub hide_percentiles: bool,
     pub sort_column: SortColumn,
     pub sort_direction: SortDirection,
     pub collapsed_sections: std::collections::HashSet<String>,
@@ -152,7 +148,6 @@ pub struct DataExplorerState {
     pub usage_sort_column: UsageSortColumn,
     pub usage_sort_direction: SortDirection,
     pub auto_live: bool,
-    pub overview_columns: baras_types::OverviewLayouts,
     pub enemy_views: EnemyViewsState,
 }
 
@@ -192,7 +187,6 @@ impl Default for DataExplorerState {
             breakdown_mode: BreakdownMode::ability_only(),
             show_players_only: true,
             show_only_bosses: false,
-            hide_percentiles: false,
             sort_column: SortColumn::default(),
             sort_direction: SortDirection::default(),
             collapsed_sections: std::collections::HashSet::new(),
@@ -201,7 +195,6 @@ impl Default for DataExplorerState {
             usage_sort_column: UsageSortColumn::default(),
             usage_sort_direction: SortDirection::default(),
             auto_live: false,
-            overview_columns: Default::default(),
             enemy_views: EnemyViewsState::default(),
         }
     }
@@ -322,10 +315,6 @@ pub struct HistoryState {
     pub library_kills: bool,
     pub library_favorites: bool,
     pub sidebar_collapsed: bool,
-    /// Seeded from `AppConfig`
-    pub pvp_full_only: bool,
-    /// Seeded from `AppConfig`
-    pub pvp_min_secs: u32,
 }
 
 impl Default for HistoryState {
@@ -349,8 +338,6 @@ impl Default for HistoryState {
             library_kills: false,
             library_favorites: false,
             sidebar_collapsed: false,
-            pvp_full_only: false,
-            pvp_min_secs: 0,
         }
     }
 }

@@ -7,8 +7,6 @@ use crate::types::{AppConfig, Ui};
 
 #[component]
 pub(super) fn StatisticsSection(config: Signal<AppConfig>, mut ui_state: Ui) -> Element {
-    let mut percentiles = use_signal(|| config.read().parsely_percentiles);
-
     rsx! {
         SettingsGroup { id: "set-stats", title: "Statistics",
             SwitchRow {
@@ -23,10 +21,8 @@ pub(super) fn StatisticsSection(config: Signal<AppConfig>, mut ui_state: Ui) -> 
             SwitchRow {
                 label: "Parsely Percentiles",
                 hint: "Ranks players by discipline on operation boss kills. Downloads ratings from parsely.io once a day.",
-                checked: percentiles(),
+                checked: config.read().parsely_percentiles,
                 on_change: move |on: bool| {
-                    percentiles.set(on);
-                    ui_state.write().parsely_percentiles = on;
                     save_setting("settings", move |cfg| cfg.parsely_percentiles = on);
                 },
             }

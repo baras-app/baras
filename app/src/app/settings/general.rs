@@ -48,7 +48,6 @@ pub(super) fn GeneralSection(config: Signal<AppConfig>, mut ui_state: Ui) -> Ele
                     options: ["1.50K", "1,50K"],
                     on: config.read().european_number_format,
                     on_change: move |on: bool| {
-                        ui_state.write().european_number_format = on;
                         spawn(async move {
                             match api::patch_config(|cfg| cfg.european_number_format = on).await {
                                 Ok(()) => {

@@ -39,12 +39,12 @@ fn use_local_player_name(ctx: ExplorerCtx) {
 fn use_ttk_ratings(ctx: ExplorerCtx) {
     let ExplorerCtx {
         encounters,
-        state,
         mut ttk_ratings,
         ..
     } = ctx;
     let kills = use_memo(move || encounters.read().iter().filter(|e| e.success).count());
-    let enabled = use_memo(move || state.read().parsely_percentiles);
+    let config = crate::state::use_config().value;
+    let enabled = use_memo(move || config.read().parsely_percentiles);
     use_effect(move || {
         let wanted = enabled() && kills() > 0;
         spawn(async move {
@@ -333,7 +333,7 @@ fn use_timeline_loader(ctx: ExplorerCtx) {
             let mode = *view_mode.peek();
             let is_overview = matches!(mode, ViewMode::Overview);
             let (overview, detail) = futures_util::future::join(
-                fetch_overview(ctx, idx, tr, Some(dur), is_overview),
+                fetch_overview(idx, tr, Some(dur), is_overview),
                 fetch_detail(ctx, idx, mode, tr, Some(dur)),
             )
             .await;
@@ -368,7 +368,6 @@ struct OverviewData {
 
 /// Deaths, NPC health and downloaded percentiles only with the Overview tab open; all run at once
 async fn fetch_overview(
-    ctx: ExplorerCtx,
     idx: Option<u32>,
     tr: TimeRange,
     full_duration: Option<f32>,
@@ -386,7 +385,14 @@ async fn fetch_overview(
     };
     // Percentiles rate whole finished fights only; the backend decides the rest
     let whole_fight = tr_opt.is_none() || full_duration.is_some_and(|d| tr.is_full(d));
-    let rated = idx.filter(|_| is_overview && whole_fight && ctx.state.peek().parsely_percentiles);
+    let rated = idx.filter(|_| {
+        is_overview
+            && whole_fight
+            && consume_context::<crate::state::Config>()
+                .value
+                .peek()
+                .parsely_percentiles
+    });
     if is_overview {
         let (rows, deaths, npcs, percentiles) = futures_util::future::join4(
             api::query_raid_overview(idx, tr_opt.as_ref(), duration),
@@ -517,7 +523,7 @@ fn use_overview_loader(ctx: ExplorerCtx) {
 
         spawn(async move {
             let full_duration = timeline.peek().as_ref().map(|t| t.duration_secs);
-            let data = fetch_overview(ctx, idx, tr, full_duration, is_overview).await;
+            let data = fetch_overview(idx, tr, full_duration, is_overview).await;
             // Superseded while the queries ran: the newer request owns the signals
             if *selected_encounter.peek() == idx && *time_range.peek() == tr {
                 apply_overview(ctx, idx, tr, is_overview && *view_mode.peek() == mode, data);

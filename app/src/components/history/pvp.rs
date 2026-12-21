@@ -94,8 +94,9 @@ fn distinct<'a>(it: impl Iterator<Item = &'a str>) -> Vec<String> {
 pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
     let mut toast = use_toast();
     let history = state.history();
-    let mut pvp_full_only = history.pvp_full_only();
-    let mut pvp_min_secs = history.pvp_min_secs();
+    let config = crate::state::use_config().value;
+    let pvp_full_only = use_memo(move || config.read().pvp_full_matches_only);
+    let pvp_min_secs = use_memo(move || config.read().pvp_min_match_secs);
     let live_patch = use_memo(move || history.filter().read().live_patch);
     let mut arena = use_signal(|| true);
     let mut filter = use_signal(PvpFilter::default);
@@ -302,7 +303,6 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
                         class: "history-switch",
                         checked: full_only,
                         on_change: move |checked: bool| {
-                            pvp_full_only.set(checked);
                             paged.show_all("");
                             spawn(async move {
                                 if let Err(err) = api::patch_config(|cfg| cfg.pvp_full_matches_only = checked).await {
@@ -322,7 +322,6 @@ pub fn PvpTab(european: bool, backfill: Backfill, state: Ui) -> Element {
                             value: "{min_secs}",
                             onchange: move |e| {
                                 let secs = e.value().trim().parse::<u32>().unwrap_or(0);
-                                pvp_min_secs.set(secs);
                                 paged.show_all("");
                                 spawn(async move {
                                     if let Err(err) = api::patch_config(|cfg| cfg.pvp_min_match_secs = secs).await {

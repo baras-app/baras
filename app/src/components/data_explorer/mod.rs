@@ -93,12 +93,12 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
     });
     let compare = use_context::<crate::components::compare::CompareCtl>();
     let dummy = dummy_target(ctx);
-    // A memo, so this component's own filter and sort writes to the shared state don't re-render it
-    let shared = props.state;
-    let eu = *use_memo(move || shared.read().european_number_format).read();
+    let config = crate::state::use_config().value;
+    let eu = *use_memo(move || config.read().european_number_format).read();
+    let hide_percentiles = use_memo(move || config.read().hide_percentiles);
 
     rsx! {
-        div { class: if ctx.state.read().data_explorer.hide_percentiles { "data-explorer hide-percentiles" } else { "data-explorer" },
+        div { class: if hide_percentiles() { "data-explorer hide-percentiles" } else { "data-explorer" },
             {encounter_sidebar(ctx)}
 
             div { class: if *overview_fullscreen.read() { "data-panel fullscreen" } else { "data-panel" },
