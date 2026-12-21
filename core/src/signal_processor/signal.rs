@@ -15,6 +15,9 @@ pub enum GameSignal {
     },
     CombatEnded {
         timestamp: NaiveDateTime,
+        /// When the fight ended as its summary records it (the kill on a
+        /// victory trigger); `timestamp` is when the end was detected
+        end_time: NaiveDateTime,
         encounter_id: u64,
         /// True if the encounter was a kill (kill targets dead or victory trigger fired).
         /// False for wipes, timeouts, and area-exit terminations.

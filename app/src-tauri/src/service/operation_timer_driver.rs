@@ -49,10 +49,11 @@ impl OperationTimerState {
 /// Reads the operation timer's signals for one session
 #[derive(Debug, Default)]
 pub(super) struct OperationTimerDriver {
-    /// The detected boss is the area's final boss. Snapshotted on detection: on CombatEnded
-    /// the encounter passed in is already the next, empty one. Kept through a wipe, so the
-    /// kill that follows still stops the clock.
-    final_boss: bool,
+    /// The area kind the detected final boss is fought in. Snapshotted on detection: on
+    /// CombatEnded the encounter passed in is already the next, empty one, and a fight whose
+    /// end only comes with a zone-out ends after the area changed. Kept through a wipe, so
+    /// the kill that follows still stops the clock.
+    final_boss: Option<InstanceKind>,
 }
 
 impl OperationTimerDriver {
@@ -95,18 +96,15 @@ impl OperationTimerDriver {
                 self.final_boss = encounter
                     .boss_definitions()
                     .get(*definition_idx)
-                    .is_some_and(|d| d.is_final_boss);
+                    .is_some_and(|d| d.is_final_boss)
+                    .then_some(kind);
                 // Operations without a start region (or one never logged) start on the first pull
                 (kind == InstanceKind::Operation).then_some(Transition::AutoStart)
             }
-            GameSignal::CombatEnded { timestamp, success, .. } => {
-                let kill = self.final_boss && *success;
-                if *success {
-                    self.final_boss = false;
-                }
-                kill.then_some(Transition::FinalKill {
+            GameSignal::CombatEnded { end_time, success, .. } if *success => {
+                self.final_boss.take().map(|kind| Transition::FinalKill {
                     kind,
-                    ended_at: *timestamp,
+                    ended_at: *end_time,
                 })
             }
             // A `[area.timer_start]` region is explicit opt-in, so no area-kind gate

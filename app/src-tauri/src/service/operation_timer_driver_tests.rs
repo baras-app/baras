@@ -40,8 +40,10 @@ fn detected(definition_idx: usize) -> GameSignal {
 }
 
 fn ended(success: bool) -> GameSignal {
+    // Detected after the combat-exit grace; the kill was earlier
     GameSignal::CombatEnded {
-        timestamp: at(),
+        timestamp: at() + chrono::Duration::seconds(15),
+        end_time: at(),
         encounter_id: 0,
         success,
     }
@@ -89,9 +91,9 @@ fn final_boss_kill_stops_and_a_wipe_keeps_running() {
     forward(&mut d, &detected(1), Operation);
     assert_eq!(forward(&mut d, &ended(false), Operation), None, "wipe");
     assert_eq!(
-        forward(&mut d, &ended(true), Operation),
+        forward(&mut d, &ended(true), OpenWorld),
         final_kill(Operation),
-        "kill after the wipe"
+        "kill after the wipe, its end signalled with the zone-out"
     );
     assert_eq!(
         forward(&mut d, &ended(true), Operation),

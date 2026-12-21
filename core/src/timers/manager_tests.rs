@@ -460,6 +460,7 @@ fn test_anyof_condition_triggers_on_either() {
     manager.handle_signal(
         &GameSignal::CombatEnded {
             timestamp: now(),
+            end_time: now(),
             encounter_id: 1,
             success: false,
         },
@@ -656,6 +657,7 @@ fn test_combat_end_clears_timers() {
     manager.handle_signal(
         &GameSignal::CombatEnded {
             timestamp: now(),
+            end_time: now(),
             encounter_id: 1,
             success: false,
         },

@@ -1,6 +1,6 @@
 //! Real logs through the engine with game time as the clock, against the timed run the pull
-//! history records (start region, else the first boss pull, to the final kill). Where the
-//! clock differs, the expected value is the clock's and the comment says why.
+//! history records (start region, else the first boss pull, to the final kill). The clock
+//! starts when the boss is detected, so it can trail the timed run by a second or two.
 
 use super::OperationTimerDriver;
 use crate::service::operation_timer::{Now, OperationTimerState};
@@ -117,26 +117,24 @@ fn next_operation_starts_a_new_run() {
 #[test]
 fn first_pull_to_final_kill() {
     // Ravagers veteran, no start region: Sparky pulled 23:02:26, Coratanni dies 23:57:18.
-    // Timed run 54:52; the clock stops on the fight's CombatEnded, 15 s after the kill.
-    check("combat_2025-12-17_22_57_44_818535.txt", 54 * 60 + 52 + 14);
+    // Timed run 54:52; the boss is detected a fraction of a second into the pull.
+    check("combat_2025-12-17_22_57_44_818535.txt", 54 * 60 + 51);
 }
 
 #[test]
 fn other_difficulty_starts_a_new_run() {
     // Terror From Beyond, 8 then 16 player story: the 16 player run from the Writhing Horror
-    // pull 20:45:01 to the final kill 21:11:12. Timed run 26:11; the clock stops on the
-    // fight's CombatEnded, 17 s after the kill.
-    check("combat_2026-01-30_20_32_32_846378.txt", 26 * 60 + 11 + 16);
+    // pull 20:45:01 to the final kill 21:11:12. Timed run 26:11.
+    check("combat_2026-01-30_20_32_32_846378.txt", 26 * 60 + 10);
 }
 
 #[test]
 fn instance_reset_restarts_the_run() {
     // Terror From Beyond master: a wipe, a reset (judged 21:31:59, zeroes the clock), then
-    // the new instance's pull 21:33:39 starts it. Timed run 12:03 to the kill at 21:45:40,
-    // but the fight's CombatEnded only comes with the exit to the fleet at 21:47:40, after
-    // the area changed, so the final kill is not seen and the clock still runs at the
-    // log's end (21:54:59), inside the exit timeout.
-    check("combat_2026-02-01_21_19_58_079243.txt", 21 * 60 + 20);
+    // the new instance's pull starts it (boss detected 21:33:39, 2 s into the pull). The kill
+    // at 21:45:40 is only signalled with the zone-out at 21:47:40 and still stops the clock
+    // at the kill. Timed run 12:03.
+    check("combat_2026-02-01_21_19_58_079243.txt", 12 * 60 + 1);
 }
 
 /// One-off check on any log: BARAS_TIMER_LOG=<log> BARAS_TIMER_SECS=<timed run>

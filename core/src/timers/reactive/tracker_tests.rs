@@ -172,6 +172,7 @@ fn events_between_pulls_do_not_feed_the_model() {
     m.handle_signal(
         &GameSignal::CombatEnded {
             timestamp: at(50.0),
+            end_time: at(50.0),
             encounter_id: 1,
             success: false,
         },

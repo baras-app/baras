@@ -215,8 +215,8 @@ impl OperationTimerState {
         true
     }
 
-    /// The final boss died. `ended_at` is the game time of the kill: the signal comes a
-    /// grace window after it, so that lag is taken off the clock.
+    /// The final boss died. `ended_at` is the game time of the kill: the signal comes later
+    /// (combat-exit grace, a zone-out), so that lag is taken off the clock.
     pub(super) fn on_final_kill(&mut self, kind: InstanceKind, ended_at: NaiveDateTime, now: Now) -> bool {
         if !matches!(kind, InstanceKind::Operation | InstanceKind::Flashpoint) {
             return false;

@@ -275,6 +275,7 @@ fn end_combat(
     let success = reason != EndReason::PulledDuringTrash && determine_success(enc);
     signals.push(GameSignal::CombatEnded {
         timestamp: exit_time,
+        end_time: enc.lifecycle.effective_end_time().unwrap_or(exit_time),
         encounter_id: enc.id,
         success,
     });

@@ -119,6 +119,7 @@ fn combat_end_clears_held_and_dropped() {
     assert!(bar(&mut m).is_held(at(33.5)));
     let end = GameSignal::CombatEnded {
         timestamp: at(34.0),
+        end_time: at(34.0),
         encounter_id: 1,
         success: false,
     };

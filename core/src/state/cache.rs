@@ -521,18 +521,17 @@ impl SessionCache {
     }
 
     /// When the instance being played was entered (ISO 8601), as the engine
-    /// knows it: the lineage's first entry once it has judged the current
-    /// visit (a return after zoning out keeps the instance's entry), else the
-    /// current area's entry.
+    /// knows it: the lineage's first entry while it is in the current area
+    /// and difficulty (a return after zoning out keeps the instance's entry;
+    /// a reset not judged yet is corrected by `GameSignal::InstanceReset` at
+    /// the first fight), else the current area's entry.
     fn instance_entered(&self) -> Option<String> {
         let area = &self.current_area;
-        let current_visit = self
-            .visits
-            .len()
-            .checked_sub(1)
-            .filter(|&i| area.difficulty_id != 0 && self.visits[i].area_id == area.area_id);
         if let Some(live) = &self.lineage
-            && current_visit == Some(live.judged)
+            && let judged = &self.visits[live.judged]
+            && area.difficulty_id != 0
+            && judged.area_id == area.area_id
+            && judged.difficulty_id == area.difficulty_id
         {
             return Some(live.entered.clone());
         }

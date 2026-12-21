@@ -225,20 +225,20 @@ fn operation_reset_crossed_and_restarted_before_any_fight() {
         vec![pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00")],
         vec![start(AREA, "2026-12-18T20:01:00"), start(AREA, "2026-12-18T21:02:00")],
     );
-    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T21:02:00")));
+    // Read as a return until the first fight judges the reset (InstanceReset restarts the clock)
+    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:01:00")));
     assert!(cache.pending_timer_start().is_none());
 }
 
 #[test]
 fn operation_return_before_any_fight_since() {
-    // Nothing judged the return yet (a reset reads the same until NPCs show
-    // which): the run counts from the area entry
+    // Nothing judged the return yet: same area and difficulty reads as a return
     let cache = restored_op(
         "2026-12-18T20:30:00",
         vec![visit(AREA, "2026-12-18T20:00:00"), visit(AREA, "2026-12-18T20:30:00")],
         vec![pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00")],
         vec![start(AREA, "2026-12-18T20:01:00")],
     );
-    assert_eq!(cache.recorded_run_start(), None);
-    assert!(cache.pending_timer_start().is_some());
+    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:01:00")));
+    assert!(cache.pending_timer_start().is_none());
 }
