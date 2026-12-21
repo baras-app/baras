@@ -253,6 +253,7 @@ impl EncounterWriter {
         }
     }
 
+    #[cfg(feature = "query")]
     pub(crate) fn buffer_id(&self) -> u64 {
         self.buffer_id
     }
@@ -286,6 +287,7 @@ impl EncounterWriter {
     /// Rows are append-only between clears, so a caller that keeps the batches
     /// it already has only pays for what arrived since. Returns None when
     /// there is nothing new.
+    #[cfg(feature = "query")]
     pub(crate) fn batch_from(&self, start: usize) -> Option<RecordBatch> {
         let rows = self.rows.get(start..).filter(|rows| !rows.is_empty())?;
         Self::build_record_batch(rows, &Self::schema()).ok()

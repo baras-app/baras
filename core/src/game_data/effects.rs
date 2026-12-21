@@ -16,6 +16,7 @@ pub mod effect_type_id {
 pub mod effect_id {
     pub(crate) const ABILITYACTIVATE: i64 = 836045448945479;
     pub(crate) const ABILITYCANCEL: i64 = 836045448945481;
+    #[cfg(feature = "query")]
     pub(crate) const ABILITYDEACTIVATE: i64 = 836045448945480;
     pub(crate) const ABILITYINTERRUPT: i64 = 836045448945482;
     pub const CONVERSATION: i64 = 806968520343876;
@@ -66,6 +67,7 @@ pub(crate) const SCRIPTED_REVIVE_EFFECT_IDS: [i64; 1] = [
 pub mod defense_type {
     pub(crate) const REFLECTED: i64 = 836045448953649;
     pub(crate) const ABSORBED: i64 = 836045448945511;
+    #[cfg(feature = "query")]
     pub(crate) const COVER: i64 = 836045448945510;
     pub(crate) const DEFLECT: i64 = 836045448945508;
     pub(crate) const DODGE: i64 = 836045448945505;
