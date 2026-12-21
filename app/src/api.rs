@@ -212,7 +212,7 @@ pub async fn get_config() -> Option<AppConfig> {
     from_js(result)
 }
 
-pub async fn update_config(config: &AppConfig) -> Result<(), String> {
+async fn update_config(config: &AppConfig) -> Result<(), String> {
     try_invoke("update_config", build_args("config", config)).await?;
     Ok(())
 }

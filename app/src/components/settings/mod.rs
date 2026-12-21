@@ -118,29 +118,29 @@ pub fn SettingsPanel(
     let save_to_backend = move || {
         let new_settings = draft.current();
         async move {
-            if let Some(mut config) = api::get_config().await {
+            let mut merged = None;
+            let saved = api::patch_config(|config| {
                 // The draft is the whole overlay settings; keep what saves on its own
                 // (window moves, overlay toggles)
                 let old = std::mem::replace(&mut config.overlay_settings, new_settings);
                 let s = &mut config.overlay_settings;
                 s.positions = old.positions;
                 s.enabled = old.enabled;
-
-                if let Err(err) = api::update_config(&config).await {
-                    draft.set_status(format!("Failed to save: {}", err));
-                    false
-                } else {
-                    api::refresh_overlay_settings().await;
-                    // Use the merged config (draft appearance + backend positions/enabled)
-                    // rather than the stale draft.
-                    settings.set(config.overlay_settings.clone());
-                    draft.set_status("Settings saved!".to_string());
-                    on_settings_saved.call(());
-                    true
-                }
-            } else {
-                false
+                merged = Some(s.clone());
+            })
+            .await;
+            if let Err(err) = saved {
+                draft.set_status(format!("Failed to save: {err}"));
+                return false;
             }
+            api::refresh_overlay_settings().await;
+            // The merged settings (draft appearance + backend positions/enabled), not the stale draft
+            if let Some(merged) = merged {
+                settings.set(merged);
+            }
+            draft.set_status("Settings saved!".to_string());
+            on_settings_saved.call(());
+            true
         }
     };
 
