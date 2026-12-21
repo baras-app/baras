@@ -28,7 +28,6 @@ mod entity_sidebar;
 mod grouping;
 mod loaders;
 mod overview_view;
-mod sync;
 mod usage_tab;
 mod view_tabs;
 
@@ -53,7 +52,6 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
 
     mirror_names::ensure_loaded();
 
-    sync::use_state_sync(ctx);
     loaders::use_loaders(ctx);
 
     // Created here so its query belongs to the panel and outlives the entity sidebar

@@ -160,7 +160,7 @@ pub fn ThreatView(
     time_range: TimeRange,
     duration_secs: f32,
     overview: Signal<Vec<RaidOverviewRow>>,
-    state: Signal<EnemyViewsState>,
+    state: WriteSignal<EnemyViewsState>,
 ) -> Element {
     let european = crate::state::use_european();
     // The whole fight, once per encounter (and cached); ranges are cut from it

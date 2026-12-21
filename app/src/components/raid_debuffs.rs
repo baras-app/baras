@@ -41,7 +41,7 @@ pub fn RaidDebuffsView(
     duration_secs: f32,
     /// To tell who could have applied a debuff
     overview: Signal<Vec<RaidOverviewRow>>,
-    state: Signal<EnemyViewsState>,
+    state: WriteSignal<EnemyViewsState>,
 ) -> Element {
     let european = crate::state::use_european();
     let mut targets = use_resource(use_reactive!(|(encounter_idx, time_range)| async move {

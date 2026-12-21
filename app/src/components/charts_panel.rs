@@ -587,9 +587,9 @@ pub struct ChartsPanelProps {
     pub encounter_idx: Option<u32>,
     pub duration_secs: f32,
     pub time_range: TimeRange,
-    pub selected_source: Signal<Option<String>>,
+    pub selected_source: WriteSignal<Option<String>>,
     /// Instance id when the selection is one NPC spawn among same-named copies
-    pub selected_source_id: Signal<Option<i64>>,
+    pub selected_source_id: WriteSignal<Option<i64>>,
     #[props(default)]
     pub on_time_range_change: EventHandler<TimeRange>,
 }

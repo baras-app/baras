@@ -215,12 +215,9 @@ pub fn App() -> Element {
                 });
             }
             display.load(config.display.clone());
-            ui_state.write().data_explorer.show_only_bosses = config.show_only_bosses;
             ui_state.write().history.filter.flashpoints = config.raid_summaries_include_flashpoints;
             ui_state.write().history.filter.min_pull_secs = config.history_min_pull_secs;
             ui_state.write().history.filter.live_patch = config.history_live_patch;
-            ui_state.write().data_explorer.auto_live = config.data_explorer_auto_live;
-            ui_state.write().combat_log.show_ids = config.show_log_ids;
         }
 
         app_version.set(api::get_app_version().await);

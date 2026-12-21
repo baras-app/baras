@@ -216,10 +216,10 @@ fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)
 #[component]
 pub(super) fn UsageTab(
     selected_encounter: Signal<Option<u32>>,
-    selected_source: Signal<Option<String>>,
-    time_range: Signal<TimeRange>,
-    usage_sort_column: Signal<UsageSortColumn>,
-    usage_sort_direction: Signal<SortDirection>,
+    selected_source: WriteSignal<Option<String>>,
+    time_range: WriteSignal<TimeRange>,
+    usage_sort_column: WriteSignal<UsageSortColumn>,
+    usage_sort_direction: WriteSignal<SortDirection>,
     selected_abilities: Signal<Vec<(i64, &'static str)>>,
     timeline: Signal<Option<EncounterTimeline>>,
 ) -> Element {

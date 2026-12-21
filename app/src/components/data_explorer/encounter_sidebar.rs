@@ -12,11 +12,11 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
         mut state,
         mut encounters,
         mut selected_encounter,
-        mut auto_live,
+        auto_live,
         mut auto_follow,
         mut live_query_active,
         mut live_poll_tick,
-        mut show_only_bosses,
+        show_only_bosses,
         mut collapsed_sections,
         mut sidebar_collapsed,
         filtered_history,
@@ -67,17 +67,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                             class: "boss-filter-toggle",
                             checked: *show_only_bosses.read(),
                             on_change: move |checked: bool| {
-                                show_only_bosses.set(checked);
-                                if let Ok(mut state) = state.try_write() {
-                                    state.data_explorer.show_only_bosses = checked;
-                                }
-                                spawn(async move {
-                                    if let Err(err) = api::patch_config(|cfg| {
-                                        cfg.show_only_bosses = checked;
-                                    }).await {
-                                        toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-                                    }
-                                });
+                                crate::state::Config::save("settings", move |cfg| cfg.show_only_bosses = checked);
                             },
                         }
                         span { class: "encounter-count", title: "Encounters shown / total in this log",
@@ -124,23 +114,11 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                             stop_propagation: true,
                             checked: *auto_live.read(),
                             on_change: move |checked: bool| {
-                                auto_live.set(checked);
-                                if checked {
-                                    auto_follow.set(true);
-                                } else {
-                                    auto_follow.set(false);
+                                auto_follow.set(checked);
+                                if !checked {
                                     live_query_active.set(false);
                                 }
-                                if let Ok(mut state) = state.try_write() {
-                                    state.data_explorer.auto_live = checked;
-                                }
-                                spawn(async move {
-                                    if let Err(err) = api::patch_config(|cfg| {
-                                        cfg.data_explorer_auto_live = checked;
-                                    }).await {
-                                        toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-                                    }
-                                });
+                                crate::state::Config::save("settings", move |cfg| cfg.data_explorer_auto_live = checked);
                             },
                         }
                     }

@@ -57,7 +57,7 @@ pub struct CombatLogProps {
     pub time_range: TimeRange,
     #[props(default)]
     pub initial_target: Option<String>,
-    pub state: Signal<CombatLogSessionState>,
+    pub state: WriteSignal<CombatLogSessionState>,
     #[props(default)]
     pub on_range_change: Option<EventHandler<TimeRange>>,
     #[props(default)]
@@ -290,13 +290,8 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         }
     });
 
-    let mut show_ids = use_signal(|| {
-        if should_restore_filters {
-            state.peek().show_ids
-        } else {
-            true
-        }
-    });
+    let config = crate::state::use_config().value;
+    let show_ids = use_memo(move || config.read().show_log_ids);
 
     // false = M:SS.dd, true = total seconds
     let mut show_absolute_time = use_signal(|| false);
@@ -578,7 +573,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
         let target = target_filter.read().clone();
         let search = search_text.read().clone();
         let categories = event_categories.read().clone();
-        let ids = *show_ids.read();
         let sort_col = *log_sort_column.read();
         let sort_dir = *log_sort_direction.read();
 
@@ -589,7 +583,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                 target_filter: target,
                 search_text: search,
                 event_categories: categories,
-                show_ids: ids,
                 scroll_offset: scroll,
                 sort_column: sort_col,
                 sort_direction: sort_dir,
@@ -956,7 +949,6 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                             checked: show_ids_val,
                             onchange: move |e| {
                                 let checked = e.checked();
-                                show_ids.set(checked);
                                 crate::state::Config::save("settings", move |cfg| cfg.show_log_ids = checked);
                             },
                         }

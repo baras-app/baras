@@ -9,7 +9,7 @@ pub fn EntityPicker(
     entities: Memo<Vec<EntityBreakdown>>,
     icons: Memo<HashMap<String, String>>,
     selected: Option<String>,
-    players_only: Signal<bool>,
+    players_only: WriteSignal<bool>,
     /// (name, instance id): same contract as the sidebar's row click
     on_pick: EventHandler<(String, Option<i64>)>,
 ) -> Element {

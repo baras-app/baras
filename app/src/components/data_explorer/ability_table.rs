@@ -79,8 +79,8 @@ pub(super) fn ability_table(ctx: ExplorerCtx, tab: DataTab, european: bool) -> E
 }
 
 fn table_head(
-    mut sort_column: Signal<SortColumn>,
-    mut sort_direction: Signal<SortDirection>,
+    mut sort_column: WriteSignal<SortColumn>,
+    mut sort_direction: WriteSignal<SortDirection>,
     cols: TableCols,
 ) -> Element {
     let TableCols {

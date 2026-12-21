@@ -13,7 +13,7 @@ pub struct RotationViewProps {
     pub encounter_idx: Option<u32>,
     pub time_range: TimeRange,
     pub selected_source: Option<String>,
-    pub selected_anchor: Signal<Option<i64>>,
+    pub selected_anchor: WriteSignal<Option<i64>>,
     #[props(default)]
     pub on_range_change: Option<EventHandler<TimeRange>>,
 }

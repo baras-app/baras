@@ -139,7 +139,6 @@ pub struct DataExplorerState {
     pub selected_source_id: Option<i64>,
     pub breakdown_mode: BreakdownMode,
     pub show_players_only: bool,
-    pub show_only_bosses: bool,
     pub sort_column: SortColumn,
     pub sort_direction: SortDirection,
     pub collapsed_sections: std::collections::HashSet<String>,
@@ -147,7 +146,6 @@ pub struct DataExplorerState {
     pub selected_rotation_anchor: Option<i64>,
     pub usage_sort_column: UsageSortColumn,
     pub usage_sort_direction: SortDirection,
-    pub auto_live: bool,
     pub enemy_views: EnemyViewsState,
 }
 
@@ -186,7 +184,6 @@ impl Default for DataExplorerState {
             selected_source_id: None,
             breakdown_mode: BreakdownMode::ability_only(),
             show_players_only: true,
-            show_only_bosses: false,
             sort_column: SortColumn::default(),
             sort_direction: SortDirection::default(),
             collapsed_sections: std::collections::HashSet::new(),
@@ -194,7 +191,6 @@ impl Default for DataExplorerState {
             selected_rotation_anchor: None,
             usage_sort_column: UsageSortColumn::default(),
             usage_sort_direction: SortDirection::default(),
-            auto_live: false,
             enemy_views: EnemyViewsState::default(),
         }
     }
@@ -218,7 +214,6 @@ pub struct CombatLogSessionState {
     pub search_text: String,
     /// Empty = all
     pub event_categories: Vec<LogEventCategory>,
-    pub show_ids: bool,
     pub scroll_offset: f64,
     pub sort_column: CombatLogSortColumn,
     pub sort_direction: SortDirection,
@@ -232,7 +227,6 @@ impl Default for CombatLogSessionState {
             target_filter: None,
             search_text: String::new(),
             event_categories: Vec::new(),
-            show_ids: true,
             scroll_offset: 0.0,
             sort_column: CombatLogSortColumn::default(),
             sort_direction: SortDirection::default(),

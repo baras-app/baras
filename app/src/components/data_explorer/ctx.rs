@@ -10,6 +10,7 @@ use crate::api::{
 };
 use crate::components::encounter_types::EncounterSummary;
 use crate::components::{ItemRatings, provide_item_ratings};
+use crate::state::{DataExplorerStateStoreExt, UiSessionStateStoreExt};
 use crate::types::{CombatLogSessionState, EnemyViewsState, SortColumn, SortDirection, Ui, UsageSortColumn, ViewMode};
 use baras_types::{OverviewColumn, OverviewLayouts, ReplayMapStatus};
 
@@ -40,30 +41,30 @@ pub(super) struct OverviewTableData {
 pub(super) struct ExplorerCtx {
     pub state: Ui,
     pub encounters: Signal<Vec<EncounterSummary>>,
-    pub selected_encounter: Signal<Option<u32>>,
+    pub selected_encounter: WriteSignal<Option<u32>>,
     /// Follows `selected_encounter` once that encounter's timeline and page have loaded, in the same update
     pub shown_encounter: Signal<Option<u32>>,
-    pub auto_live: Signal<bool>,
+    pub auto_live: Memo<bool>,
     pub auto_follow: Signal<bool>,
     pub live_query_active: Signal<bool>,
     pub transitioning_from_live: Signal<bool>,
     pub live_poll_tick: Signal<u32>,
-    pub view_mode: Signal<ViewMode>,
-    pub selected_source: Signal<Option<String>>,
-    pub selected_source_id: Signal<Option<i64>>,
+    pub view_mode: WriteSignal<ViewMode>,
+    pub selected_source: WriteSignal<Option<String>>,
+    pub selected_source_id: WriteSignal<Option<i64>>,
     /// The pinned row: keeps the loaders from auto-selecting a player on the Detailed tabs
     pub everyone_selected: Signal<bool>,
-    pub breakdown_mode: Signal<BreakdownMode>,
-    pub show_players_only: Signal<bool>,
-    pub show_only_bosses: Signal<bool>,
-    pub sort_column: Signal<SortColumn>,
-    pub sort_direction: Signal<SortDirection>,
-    pub collapsed_sections: Signal<HashSet<String>>,
-    pub selected_rotation_anchor: Signal<Option<i64>>,
-    pub usage_sort_column: Signal<UsageSortColumn>,
-    pub usage_sort_direction: Signal<SortDirection>,
+    pub breakdown_mode: WriteSignal<BreakdownMode>,
+    pub show_players_only: WriteSignal<bool>,
+    pub show_only_bosses: Memo<bool>,
+    pub sort_column: WriteSignal<SortColumn>,
+    pub sort_direction: WriteSignal<SortDirection>,
+    pub collapsed_sections: WriteSignal<HashSet<String>>,
+    pub selected_rotation_anchor: WriteSignal<Option<i64>>,
+    pub usage_sort_column: WriteSignal<UsageSortColumn>,
+    pub usage_sort_direction: WriteSignal<SortDirection>,
     pub usage_selected_abilities: Signal<Vec<(i64, &'static str)>>,
-    pub enemy_views: Signal<EnemyViewsState>,
+    pub enemy_views: WriteSignal<EnemyViewsState>,
     pub overview_sort_col: Signal<OverviewColumn>,
     pub overview_layouts: Memo<OverviewLayouts>,
     pub overview_sort_asc: Signal<bool>,
@@ -78,8 +79,8 @@ pub(super) struct ExplorerCtx {
     pub expanded_npc_groups: Signal<HashSet<String>>,
     pub expanded_entity_groups: Signal<HashSet<String>>,
     pub expanded_abilities: Signal<HashSet<i64>>,
-    pub combat_log_state: Signal<CombatLogSessionState>,
-    pub time_range: Signal<TimeRange>,
+    pub combat_log_state: WriteSignal<CombatLogSessionState>,
+    pub time_range: WriteSignal<TimeRange>,
     pub prev_encounter: Signal<Option<u32>>,
     pub local_player_name: Signal<Option<String>>,
     pub abilities: Signal<Vec<AbilityBreakdown>>,
@@ -119,40 +120,49 @@ pub(super) struct ExplorerCtx {
 pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
     let encounters = use_signal(Vec::<EncounterSummary>::new);
 
-    let selected_encounter = use_signal(|| state.read().data_explorer.selected_encounter);
+    let de = state.data_explorer();
+    let config = crate::state::use_config().value;
+    let auto_live = use_memo(move || config.read().data_explorer_auto_live);
+    let show_only_bosses = use_memo(move || config.read().show_only_bosses);
+
+    let selected_encounter = de.selected_encounter().boxed_mut();
     let shown_encounter = use_signal(|| *selected_encounter.peek());
-    let auto_live = use_signal(|| state.read().data_explorer.auto_live);
     // CombatStarted switches to live while true; clicking a historical encounter clears it
-    // Only starts enabled when auto_live preference is on AND no encounter is pre-selected.
-    let auto_follow =
-        use_signal(|| state.read().data_explorer.auto_live && state.read().data_explorer.selected_encounter.is_none());
+    let mut auto_follow = use_signal(|| *auto_live.peek() && selected_encounter.peek().is_none());
+    // The config can arrive after mount
+    use_effect(move || match auto_live() {
+        true if selected_encounter.peek().is_none() => auto_follow.set(true),
+        true => {}
+        false => auto_follow.set(false),
+    });
     let live_query_active = use_signal(|| false);
     // Live → historical transition: the timeline effect skips destructive clearing to avoid a flash
     let transitioning_from_live = use_signal(|| false);
     let live_poll_tick = use_signal(|| 0u32);
-    let view_mode = use_signal(|| state.read().data_explorer.view_mode);
-    let selected_source = use_signal(|| state.read().data_explorer.selected_source.clone());
+    let view_mode = de.view_mode().boxed_mut();
+    let selected_source = de.selected_source().boxed_mut();
     // None for players and name-keyed selections
-    let selected_source_id = use_signal(|| state.read().data_explorer.selected_source_id);
+    let selected_source_id = de.selected_source_id().boxed_mut();
     let everyone_selected = use_signal(|| false);
     // The per-entity split belongs to the everyone row, which is never restored
-    let breakdown_mode = use_signal(|| BreakdownMode {
-        by_entity: false,
-        ..state.read().data_explorer.breakdown_mode
+    let mut breakdown_mode = de.breakdown_mode().boxed_mut();
+    // The per-entity split belongs to the everyone row, which is never restored
+    use_effect(move || {
+        if breakdown_mode.peek().by_entity {
+            breakdown_mode.write().by_entity = false;
+        }
     });
-    let show_players_only = use_signal(|| state.read().data_explorer.show_players_only);
-    let show_only_bosses = use_signal(|| state.read().data_explorer.show_only_bosses);
-    let sort_column = use_signal(|| state.read().data_explorer.sort_column);
-    let sort_direction = use_signal(|| state.read().data_explorer.sort_direction);
-    let collapsed_sections = use_signal(|| state.read().data_explorer.collapsed_sections.clone());
-    let selected_rotation_anchor = use_signal(|| state.read().data_explorer.selected_rotation_anchor);
-    let usage_sort_column = use_signal(|| state.read().data_explorer.usage_sort_column);
-    let usage_sort_direction = use_signal(|| state.read().data_explorer.usage_sort_direction);
+    let show_players_only = de.show_players_only().boxed_mut();
+    let sort_column = de.sort_column().boxed_mut();
+    let sort_direction = de.sort_direction().boxed_mut();
+    let collapsed_sections = de.collapsed_sections().boxed_mut();
+    let selected_rotation_anchor = de.selected_rotation_anchor().boxed_mut();
+    let usage_sort_column = de.usage_sort_column().boxed_mut();
+    let usage_sort_direction = de.usage_sort_direction().boxed_mut();
     let usage_selected_abilities = use_signal(Vec::<(i64, &'static str)>::new);
-    let enemy_views = use_signal(|| state.read().data_explorer.enemy_views.clone());
+    let enemy_views = de.enemy_views().boxed_mut();
 
     let overview_sort_col = use_signal(OverviewColumn::default);
-    let config = crate::state::use_config().value;
     let overview_layouts = use_memo(move || config.read().overview_columns.clone());
     let overview_sort_asc = use_signal(|| false);
     // Here so they survive encounter switches (the chart remounts)
@@ -170,9 +180,9 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
     let expanded_entity_groups = use_signal(HashSet::<String>::new);
     let expanded_abilities = use_signal(HashSet::<i64>::new);
 
-    let combat_log_state = use_signal(|| state.read().combat_log.clone());
+    let combat_log_state = state.combat_log().boxed_mut();
 
-    let time_range = use_signal(|| state.read().data_explorer.time_range);
+    let time_range = de.time_range().boxed_mut();
 
     let prev_encounter = use_signal(|| None::<u32>);
 

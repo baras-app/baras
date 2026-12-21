@@ -27,7 +27,7 @@ fn result(t: &ThreatEventTarget, source: &str, european: bool) -> String {
 pub fn ThreatEvents(
     events: Vec<ThreatEvent>,
     on: Option<String>,
-    state: Signal<EnemyViewsState>,
+    state: WriteSignal<EnemyViewsState>,
     roster: Roster,
 ) -> Element {
     let european = crate::state::use_european();

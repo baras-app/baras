@@ -4,7 +4,7 @@ use crate::types::EnemyViewsState;
 
 /// Shown only when the fight has a boss to keep
 #[component]
-pub fn BossesOnlyToggle(has_boss: bool, state: Signal<EnemyViewsState>) -> Element {
+pub fn BossesOnlyToggle(has_boss: bool, state: WriteSignal<EnemyViewsState>) -> Element {
     let on = state.read().bosses_only;
     rsx! {
         if has_boss {
