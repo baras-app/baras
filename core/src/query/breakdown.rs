@@ -92,12 +92,7 @@ impl EncounterQuery<'_> {
             conditions.push(tr.sql_filter());
         }
         if let Some(types) = entity_types {
-            let type_list = types
-                .iter()
-                .map(|t| format!("'{}'", sql_escape(t)))
-                .collect::<Vec<_>>()
-                .join(", ");
-            conditions.push(format!("{} IN ({})", entity_type_col, type_list));
+            conditions.push(format!("{entity_type_col} IN ({})", sql_in_list(types)));
         }
         let filter = format!("WHERE {}", conditions.join(" AND "));
 
@@ -169,12 +164,7 @@ impl EncounterQuery<'_> {
                 act_conditions.push(tr.sql_filter());
             }
             if let Some(types) = entity_types {
-                let type_list = types
-                    .iter()
-                    .map(|t| format!("'{}'", sql_escape(t)))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                act_conditions.push(format!("{} IN ({})", entity_type_col, type_list));
+                act_conditions.push(format!("{entity_type_col} IN ({})", sql_in_list(types)));
             }
             let act_filter = act_conditions.join(" AND ");
             // Split by who pressed it when the rows are (only outgoing tabs show the count)
@@ -236,41 +226,26 @@ impl EncounterQuery<'_> {
             "COUNT(*) as hit_count".to_string()
         };
 
-        // Build main query - wrap in subquery when using activation CTE
+        let grouped = format!(
+            "SELECT {select_str},
+                    SUM({value_col}) as total_value,
+                    {hit_count_expr},
+                    SUM(CASE WHEN is_crit THEN 1 ELSE 0 END) as crit_count,
+                    MAX({value_col}) as max_hit,
+                    SUM({value_col}) * 100.0 / SUM(SUM({value_col})) OVER () as percent_of_total
+                    {miss_select}
+                    {extra_agg}
+                    {first_hit_col}
+                    {dt_select}
+             FROM events {filter}
+             GROUP BY {group_str}
+             ORDER BY total_value DESC"
+        );
+        // With abilities, the activation counts join onto the grouped rows
         let main_query = if mode.by_ability {
-            format!(
-                r#"{act_cte}SELECT b.*{act_select} FROM (
-                SELECT {select_str},
-                       SUM({value_col}) as total_value,
-                       {hit_count_expr},
-                       SUM(CASE WHEN is_crit THEN 1 ELSE 0 END) as crit_count,
-                       MAX({value_col}) as max_hit,
-                       SUM({value_col}) * 100.0 / SUM(SUM({value_col})) OVER () as percent_of_total
-                       {miss_select}
-                       {extra_agg}
-                       {first_hit_col}
-                       {dt_select}
-                FROM events {filter}
-                GROUP BY {group_str}
-                ORDER BY total_value DESC
-            ) b{act_join}"#
-            )
+            format!("{act_cte}SELECT b.*{act_select} FROM ({grouped}) b{act_join}")
         } else {
-            format!(
-                r#"SELECT {select_str},
-                       SUM({value_col}) as total_value,
-                       {hit_count_expr},
-                       SUM(CASE WHEN is_crit THEN 1 ELSE 0 END) as crit_count,
-                       MAX({value_col}) as max_hit,
-                       SUM({value_col}) * 100.0 / SUM(SUM({value_col})) OVER () as percent_of_total
-                       {miss_select}
-                       {extra_agg}
-                       {first_hit_col}
-                       {dt_select}
-                FROM events {filter}
-                GROUP BY {group_str}
-                ORDER BY total_value DESC"#
-            )
+            grouped
         };
 
         let batches = self.sql(&main_query).await?;
@@ -284,83 +259,32 @@ impl EncounterQuery<'_> {
 
         let mut results = Vec::new();
         for batch in &batches {
-            let mut col_idx = 0;
-            let names = col_strings(batch, col_idx)?;
-            col_idx += 1;
-            let ids = col_i64(batch, col_idx)?;
-            col_idx += 1;
-
-            // Extract target columns if present
-            let target_names = if mode.by_target_type || mode.by_target_instance || mode.by_entity {
-                let v = col_strings(batch, col_idx)?;
-                col_idx += 1;
-                Some(v)
-            } else {
-                None
-            };
-            let target_class_ids = if mode.by_target_type {
-                let v = col_i64(batch, col_idx)?;
-                col_idx += 1;
-                Some(v)
-            } else {
-                None
-            };
-            let target_log_ids = if mode.by_target_instance {
-                let v = col_i64(batch, col_idx)?;
-                col_idx += 1;
-                Some(v)
-            } else {
-                None
-            };
-
-            let totals = col_f64(batch, col_idx)?;
-            col_idx += 1;
-            let hits = col_i64(batch, col_idx)?;
-            col_idx += 1;
-            let crits = col_i64(batch, col_idx)?;
-            col_idx += 1;
-            let maxes = col_f64(batch, col_idx)?;
-            col_idx += 1;
-            let percents = col_f64(batch, col_idx)?;
-            col_idx += 1;
-            let miss_counts = col_i64(batch, col_idx)?;
-            col_idx += 1;
-            let crit_totals = col_f64(batch, col_idx)?;
-            col_idx += 1;
-            let effective_totals = col_f64(batch, col_idx)?;
-            col_idx += 1;
-
-            // Extract first_hit_secs if grouping by target instance
-            let first_hit_times = if mode.by_target_instance {
-                let v = col_f32(batch, col_idx)?;
-                col_idx += 1;
-                Some(v)
-            } else {
-                None
-            };
-
-            // Damage tab columns (inside inner subquery, before activation_count)
+            let n = batch.num_rows();
+            let mut cols = ColumnCursor::new(batch);
+            let names = cols.strings()?;
+            let ids = cols.i64s()?;
+            // Counterparty columns, present by mode
+            let target_names = (mode.by_target_type || mode.by_target_instance || mode.by_entity)
+                .then(|| cols.strings())
+                .transpose()?;
+            let target_class_ids = mode.by_target_type.then(|| cols.i64s()).transpose()?;
+            let target_log_ids = mode.by_target_instance.then(|| cols.i64s()).transpose()?;
+            let totals = cols.f64s()?;
+            let hits = cols.i64s()?;
+            let crits = cols.i64s()?;
+            let maxes = cols.f64s()?;
+            let percents = cols.f64s()?;
+            let miss_counts = cols.i64s()?;
+            let crit_totals = cols.f64s()?;
+            let effective_totals = cols.f64s()?;
+            let first_hit_times = mode.by_target_instance.then(|| cols.f32s()).transpose()?;
             let (damage_types, shield_counts, absorbed_totals) = if is_damage_tab {
-                let dt = col_strings(batch, col_idx)?;
-                col_idx += 1;
-                let sc = col_i64(batch, col_idx)?;
-                col_idx += 1;
-                let at = col_f64(batch, col_idx)?;
-                col_idx += 1;
-                (dt, sc, at)
+                (cols.strings()?, cols.i64s()?, cols.f64s()?)
             } else {
-                let n = batch.num_rows();
-                (vec![String::new(); n], vec![0i64; n], vec![0.0f64; n])
+                (vec![String::new(); n], vec![0; n], vec![0.0; n])
             };
-
-            // Activation count (last column — appended by outer JOIN in by_ability path)
-            let activation_counts = if mode.by_ability {
-                let v = col_i64(batch, col_idx)?;
-                let _ = col_idx;
-                v
-            } else {
-                vec![0; batch.num_rows()]
-            };
+            // Activation count is last: the outer JOIN appends it
+            let activation_counts = if mode.by_ability { cols.i64s()? } else { vec![0; n] };
 
             for i in 0..batch.num_rows() {
                 let h = hits[i] as f64;
@@ -882,28 +806,14 @@ impl EncounterQuery<'_> {
         let target_filter = match (target_id, target_name) {
             (Some(id), _) => format!("target_id = {id}"),
             (None, Some(name)) => format!("target_name = '{}'", sql_escape(name)),
-            (None, None) => {
-                let list = target_types
-                    .iter()
-                    .map(|t| format!("'{}'", sql_escape(t)))
-                    .collect::<Vec<_>>()
-                    .join(",");
-                format!("target_entity_type IN ({list})")
-            }
+            (None, None) => format!("target_entity_type IN ({})", sql_in_list(target_types)),
         };
         let time_filter = time_range
             .map(|tr| format!("AND {}", tr.sql_filter()))
             .unwrap_or_default();
         let entity_filter = entity_types
             .filter(|et| !et.is_empty())
-            .map(|types| {
-                let list = types
-                    .iter()
-                    .map(|t| format!("'{}'", sql_escape(t)))
-                    .collect::<Vec<_>>()
-                    .join(",");
-                format!("AND source_entity_type IN ({})", list)
-            })
+            .map(|types| format!("AND source_entity_type IN ({})", sql_in_list(types)))
             .unwrap_or_default();
         let miss_ids = miss_ids_csv();
 

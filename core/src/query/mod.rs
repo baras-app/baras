@@ -63,6 +63,15 @@ fn sql_escape(s: &str) -> String {
     s.replace('\'', "''")
 }
 
+/// `'a', 'b'` for a SQL `IN (...)` list
+fn sql_in_list(values: &[&str]) -> String {
+    values
+        .iter()
+        .map(|v| format!("'{}'", sql_escape(v)))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// Predicate for an entity selector on one side of an event (`prefix` is
 /// "source" or "target"). A selector is a plain entity name, or `id:<instance>`
 /// to pin a single NPC spawn among same-named copies.

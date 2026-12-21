@@ -122,3 +122,37 @@ pub(crate) fn col_timestamp_ms(batch: &RecordBatch, idx: usize) -> Result<Vec<i6
     }
     Err(format!("col {idx}: expected timestamp, got {:?}", col.data_type()))
 }
+
+/// Reads a batch's columns left to right, for result shapes whose columns
+/// depend on options
+pub(crate) struct ColumnCursor<'a> {
+    batch: &'a RecordBatch,
+    idx: usize,
+}
+
+impl<'a> ColumnCursor<'a> {
+    pub(crate) fn new(batch: &'a RecordBatch) -> Self {
+        Self { batch, idx: 0 }
+    }
+
+    fn next<T>(&mut self, read: fn(&RecordBatch, usize) -> Result<T, String>) -> Result<T, String> {
+        self.idx += 1;
+        read(self.batch, self.idx - 1)
+    }
+
+    pub(crate) fn strings(&mut self) -> Result<Vec<String>, String> {
+        self.next(col_strings)
+    }
+
+    pub(crate) fn i64s(&mut self) -> Result<Vec<i64>, String> {
+        self.next(col_i64)
+    }
+
+    pub(crate) fn f64s(&mut self) -> Result<Vec<f64>, String> {
+        self.next(col_f64)
+    }
+
+    pub(crate) fn f32s(&mut self) -> Result<Vec<f32>, String> {
+        self.next(col_f32)
+    }
+}
