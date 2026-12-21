@@ -1,14 +1,14 @@
 use dioxus::prelude::*;
-use wasm_bindgen::prelude::*;
+use serde_json::{Value, json};
 
 use crate::api::{self, AbilityUsageRow, EncounterTimeline, TimeRange};
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::ability_naming::{AbilityNamingPills, DEFENSIVE_ONLY, DefensivePill};
+use crate::components::echarts::{TOOLTIP_ROWS_JS, set_js_fn, use_echart};
 use crate::components::id_menu::{IdContextMenu, IdMenu};
 use crate::components::mirror_names::{display_id, display_name};
-use crate::theme::ActiveTheme;
 use crate::types::{SortDirection, UsageSortColumn};
-use crate::utils::{css_var, js_set};
+use crate::utils::css_var;
 use baras_types::formatting;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -67,149 +67,59 @@ fn sort_usage_rows(rows: &mut [AbilityUsageRow], column: UsageSortColumn, direct
     rows.sort_by(cmp);
 }
 
+const USAGE_TOOLTIP: &str = "var v = p.value[0]; var ms = Math.round(v * 1000); var m = Math.floor(ms / 60000); \
+    var rem = ms % 60000; var s = Math.floor(rem / 1000); var frac = rem % 1000; \
+    var pad = s < 10 ? '0' : ''; var msPad = frac < 100 ? (frac < 10 ? '00' : '0') : ''; \
+    return esc(p.seriesName) + ' at ' + m + ':' + pad + s + '.' + msPad + frac;";
+
+const MMSS: &str = "var m = Math.floor(v / 60); var s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;";
+
 /// The x-axis spans the full encounter (`duration_secs`) whenever abilities were cast
-fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)], duration_secs: f32) -> JsValue {
-    let option = js_sys::Object::new();
-
-    let tooltip = js_sys::Object::new();
-    js_set(&tooltip, "trigger", &JsValue::from_str("item"));
-    js_set(
-        &tooltip,
-        "backgroundColor",
-        &JsValue::from_str(&css_var("--bg-elevated")),
-    );
-    js_set(&tooltip, "borderColor", &JsValue::from_str(&css_var("--border-light")));
-    let tip_text_style = js_sys::Object::new();
-    js_set(
-        &tip_text_style,
-        "color",
-        &JsValue::from_str(&css_var("--text-secondary")),
-    );
-    js_set(&tip_text_style, "fontSize", &JsValue::from_f64(12.0));
-    js_set(&tooltip, "textStyle", &tip_text_style);
-    let tip_formatter = js_sys::Function::new_with_args(
-        "p",
-        &format!(
-            "{}\
-         var v = p.value[0]; var ms = Math.round(v * 1000); var m = Math.floor(ms / 60000); \
-         var rem = ms % 60000; var s = Math.floor(rem / 1000); var frac = rem % 1000; \
-         var pad = s < 10 ? '0' : ''; var msPad = frac < 100 ? (frac < 10 ? '00' : '0') : ''; \
-         return esc(p.seriesName) + ' at ' + m + ':' + pad + s + '.' + msPad + frac;",
-            crate::components::echarts::TOOLTIP_ROWS_JS
-        ),
-    );
-    js_set(&tooltip, "formatter", &tip_formatter);
-    js_set(&option, "tooltip", &tooltip);
-
-    let grid = js_sys::Object::new();
-    js_set(&grid, "left", &JsValue::from_str("20"));
-    js_set(&grid, "right", &JsValue::from_str("20"));
-    js_set(&grid, "top", &JsValue::from_str("10"));
-    js_set(&grid, "bottom", &JsValue::from_str("30"));
-    js_set(&grid, "containLabel", &JsValue::from_bool(true));
-    js_set(&option, "grid", &grid);
-
+fn build_usage_timeline_option(rows: &[AbilityUsageRow], selected: &[(i64, &str)], duration_secs: f32) -> Value {
     // Reversed so the first selected is on top
-    let categories = js_sys::Array::new();
-    let series_arr = js_sys::Array::new();
-
+    let mut categories = Vec::new();
+    let mut series = Vec::new();
     for (ability_id, color) in selected.iter().rev() {
-        if let Some(row) = rows.iter().find(|r| r.ability_id == *ability_id) {
-            categories.push(&JsValue::from_str(&row.ability_name));
-            let cat_idx = categories.length() - 1;
-
-            let track_data = js_sys::Array::new();
-            let start_pt = js_sys::Array::new();
-            start_pt.push(&JsValue::from_f64(0.0));
-            start_pt.push(&JsValue::from_f64(cat_idx as f64));
-            track_data.push(&start_pt);
-            let end_pt = js_sys::Array::new();
-            end_pt.push(&JsValue::from_f64(duration_secs as f64));
-            end_pt.push(&JsValue::from_f64(cat_idx as f64));
-            track_data.push(&end_pt);
-
-            let track_series = js_sys::Object::new();
-            js_set(&track_series, "type", &JsValue::from_str("line"));
-            js_set(&track_series, "data", &track_data);
-            js_set(&track_series, "symbol", &JsValue::from_str("none"));
-            js_set(&track_series, "silent", &JsValue::from_bool(true));
-            let color = css_var(color);
-            let track_line_style = js_sys::Object::new();
-            js_set(&track_line_style, "color", &JsValue::from_str(&color));
-            js_set(&track_line_style, "opacity", &JsValue::from_f64(0.3));
-            js_set(&track_line_style, "width", &JsValue::from_f64(1.0));
-            js_set(&track_series, "lineStyle", &track_line_style);
-            js_set(&track_series, "legendHoverLink", &JsValue::from_bool(false));
-            series_arr.push(&track_series);
-
-            let data = js_sys::Array::new();
-            for &t in &row.timestamps {
-                let point = js_sys::Array::new();
-                point.push(&JsValue::from_f64(t as f64));
-                point.push(&JsValue::from_f64(cat_idx as f64));
-                data.push(&point);
-            }
-
-            let series = js_sys::Object::new();
-            js_set(&series, "name", &JsValue::from_str(&row.ability_name));
-            js_set(&series, "type", &JsValue::from_str("scatter"));
-            js_set(&series, "data", &data);
-            js_set(&series, "symbolSize", &JsValue::from_f64(8.0));
-            let item_style = js_sys::Object::new();
-            js_set(&item_style, "color", &JsValue::from_str(&color));
-            js_set(&series, "itemStyle", &item_style);
-            series_arr.push(&series);
-        }
+        let Some(row) = rows.iter().find(|r| r.ability_id == *ability_id) else {
+            continue;
+        };
+        let cat = categories.len();
+        categories.push(row.ability_name.clone());
+        let color = css_var(color);
+        series.push(json!({
+            "type": "line", "symbol": "none", "silent": true, "legendHoverLink": false,
+            "data": [[0.0, cat], [duration_secs, cat]],
+            "lineStyle": { "color": color, "opacity": 0.3, "width": 1 },
+        }));
+        series.push(json!({
+            "name": row.ability_name, "type": "scatter", "symbolSize": 8,
+            "data": row.timestamps.iter().map(|&t| json!([t, cat])).collect::<Vec<_>>(),
+            "itemStyle": { "color": color },
+        }));
     }
-
-    let x_axis = js_sys::Object::new();
-    js_set(&x_axis, "type", &JsValue::from_str("value"));
-    js_set(&x_axis, "min", &JsValue::from_f64(0.0));
-    js_set(&x_axis, "max", &JsValue::from_f64(duration_secs as f64));
-    let x_axis_label = js_sys::Object::new();
-    js_set(&x_axis_label, "color", &JsValue::from_str(&css_var("--text-tertiary")));
-    js_set(&x_axis_label, "fontSize", &JsValue::from_f64(11.0));
-    let axis_formatter = js_sys::Function::new_with_args(
-        "v",
-        "var m = Math.floor(v / 60); var s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;",
-    );
-    js_set(&x_axis_label, "formatter", &axis_formatter);
-    js_set(&x_axis, "axisLabel", &x_axis_label);
-    let x_line = js_sys::Object::new();
-    let x_line_style = js_sys::Object::new();
-    js_set(&x_line_style, "color", &JsValue::from_str(&css_var("--border-medium")));
-    js_set(&x_line, "lineStyle", &x_line_style);
-    js_set(&x_axis, "axisLine", &x_line);
-    let split_line = js_sys::Object::new();
-    let split_style = js_sys::Object::new();
-    js_set(&split_style, "color", &JsValue::from_str(&css_var("--border-subtle")));
-    js_set(&split_line, "lineStyle", &split_style);
-    js_set(&x_axis, "splitLine", &split_line);
-    js_set(&option, "xAxis", &x_axis);
-
-    let y_axis = js_sys::Object::new();
-    js_set(&y_axis, "type", &JsValue::from_str("category"));
-    js_set(&y_axis, "data", &categories);
-    let y_axis_label = js_sys::Object::new();
-    js_set(&y_axis_label, "color", &JsValue::from_str(&css_var("--text-secondary")));
-    js_set(&y_axis_label, "fontSize", &JsValue::from_f64(11.0));
-    js_set(&y_axis, "axisLabel", &y_axis_label);
-    let y_line = js_sys::Object::new();
-    js_set(&y_line, "show", &JsValue::from_bool(false));
-    js_set(&y_axis, "axisLine", &y_line);
-    let y_tick = js_sys::Object::new();
-    js_set(&y_tick, "show", &JsValue::from_bool(false));
-    js_set(&y_axis, "axisTick", &y_tick);
-    // No splitLines — the per-ability track lines serve as visual separators
-    let y_split = js_sys::Object::new();
-    js_set(&y_split, "show", &JsValue::from_bool(false));
-    js_set(&y_axis, "splitLine", &y_split);
-    js_set(&option, "yAxis", &y_axis);
-
-    js_set(&option, "series", &series_arr);
-    js_set(&option, "animation", &JsValue::from_bool(false));
-
-    option.into()
+    json!({
+        "animation": false,
+        "tooltip": {
+            "trigger": "item",
+            "backgroundColor": css_var("--bg-elevated"),
+            "borderColor": css_var("--border-light"),
+            "textStyle": { "color": css_var("--text-secondary"), "fontSize": 12 },
+        },
+        "grid": { "left": 20, "right": 20, "top": 10, "bottom": 30, "containLabel": true },
+        "xAxis": {
+            "type": "value", "min": 0, "max": duration_secs,
+            "axisLabel": { "color": css_var("--text-tertiary"), "fontSize": 11 },
+            "axisLine": { "lineStyle": { "color": css_var("--border-medium") } },
+            "splitLine": { "lineStyle": { "color": css_var("--border-subtle") } },
+        },
+        // No splitLines: the per-ability track lines separate the rows
+        "yAxis": {
+            "type": "category", "data": categories,
+            "axisLabel": { "color": css_var("--text-secondary"), "fontSize": 11 },
+            "axisLine": { "show": false }, "axisTick": { "show": false }, "splitLine": { "show": false },
+        },
+        "series": series,
+    })
 }
 
 /// A component, not a function: its hooks get their own scope and are never conditionally registered in the parent
@@ -293,47 +203,32 @@ pub(super) fn UsageTab(
 
     let num_selected = current_selected.len();
 
-    let active_theme = try_use_context::<ActiveTheme>();
-    use_effect(move || {
-        // Colors resolve from CSS at build time, so redraw when the theme flips
-        if let Some(ActiveTheme(t)) = active_theme {
-            t.read();
-        }
-        let sel = selected_abilities.read().clone();
-        let rows_for_chart = sorted_rows.read().clone();
-        // Read timeline duration inside the effect so it re-triggers when timeline loads
-        let dur = {
+    use_echart(
+        "usage-timeline-chart",
+        move || {
+            let sel = selected_abilities.read();
+            let rows = sorted_rows.read();
+            if sel.is_empty() || rows.is_empty() {
+                return None;
+            }
             let tr = *time_range.read();
-            if tr.start != 0.0 || tr.end != 0.0 {
+            let dur = if tr.start != 0.0 || tr.end != 0.0 {
                 tr.end
             } else {
                 timeline.read().as_ref().map(|t| t.duration_secs).unwrap_or(1.0)
-            }
-        };
-
-        if sel.is_empty() || rows_for_chart.is_empty() {
-            return;
-        }
-
-        spawn(async move {
-            gloo_timers::future::TimeoutFuture::new(100).await;
-            if let Some(chart) = crate::components::echarts::init_chart("usage-timeline-chart") {
-                let resize_fn = js_sys::Reflect::get(&chart, &JsValue::from_str("resize"))
-                    .ok()
-                    .and_then(|f| f.dyn_into::<js_sys::Function>().ok());
-                if let Some(func) = &resize_fn {
-                    let _ = func.call0(&chart);
-                }
-
-                let option = build_usage_timeline_option(&rows_for_chart, &sel, dur);
-                crate::components::echarts::set_option_replace(&chart, &option);
-
-                if let Some(func) = &resize_fn {
-                    let _ = func.call0(&chart);
-                }
-            }
-        });
-    });
+            };
+            Some(build_usage_timeline_option(&rows, &sel, dur))
+        },
+        |_, js, _| {
+            set_js_fn(
+                js,
+                &["tooltip", "formatter"],
+                "p",
+                &format!("{TOOLTIP_ROWS_JS}{USAGE_TOOLTIP}"),
+            );
+            set_js_fn(js, &["xAxis", "axisLabel", "formatter"], "v", MMSS);
+        },
+    );
 
     let eu = european;
     let mut id_menu = use_signal(|| None::<IdMenu>);
