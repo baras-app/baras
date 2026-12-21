@@ -86,33 +86,6 @@ impl DirectoryIndex {
         Self { ..Default::default() }
     }
 
-    pub fn build_index(dir: &Path) -> Result<Self> {
-        let mut index = Self::new();
-
-        if !dir.exists() {
-            return Ok(index);
-        }
-        //get all files starting with combat and sort
-        let mut files: Vec<_> = fs::read_dir(dir)?
-            .filter_map(|e| e.ok())
-            .filter(|e| {
-                e.path()
-                    .file_name()
-                    .and_then(|f| f.to_str())
-                    .map(|f| f.starts_with("combat_"))
-                    .unwrap_or(false)
-            })
-            .collect();
-        files.sort_by_key(|e| e.file_name());
-        for entry in files {
-            let path = entry.path();
-            if let Some(log_file) = index.create_entry(&path) {
-                index.add_entry(log_file);
-            }
-        }
-        Ok(index)
-    }
-
     /// Build the index using a disk cache for previously-seen files.
     /// Only re-opens files that are new or whose size has changed.
     /// Saves the updated cache to disk when done.
@@ -335,22 +308,6 @@ impl DirectoryIndex {
     //Return all entries sorted ascending by created_at
     pub fn entries(&self) -> Vec<&LogFileMetaData> {
         let mut entries: Vec<_> = self.entries.values().collect();
-        entries.sort_by_key(|x| std::cmp::Reverse(x.created_at));
-        entries
-    }
-
-    pub fn character_entries(&self, name: &str) -> Vec<&LogFileMetaData> {
-        let name_lower = name.to_lowercase();
-        let mut entries: Vec<_> = self
-            .entries
-            .values()
-            .filter(|e| {
-                e.character_name
-                    .as_ref()
-                    .map(|n| n.to_lowercase().contains(&name_lower))
-                    .unwrap_or(false)
-            })
-            .collect();
         entries.sort_by_key(|x| std::cmp::Reverse(x.created_at));
         entries
     }

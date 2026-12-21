@@ -237,11 +237,6 @@ impl TimerManager {
         &self.preferences
     }
 
-    /// Get a mutable reference to preferences (for updating)
-    pub fn preferences_mut(&mut self) -> &mut TimerPreferences {
-        &mut self.preferences
-    }
-
     /// Clear the definitions fingerprint, forcing the next load to actually reload.
     /// Call this before load_boss_definitions when user explicitly triggers a reload.
     pub fn invalidate_definitions_cache(&mut self) {
@@ -547,16 +542,6 @@ impl TimerManager {
         self.active_timers.values().collect()
     }
 
-    /// Look up a timer definition's display name by its ID.
-    pub fn definition_name(&self, id: &str) -> Option<&str> {
-        self.definitions.get(id).map(|def| def.name.as_str())
-    }
-
-    /// Look up a timer definition's duration in seconds by its ID.
-    pub fn definition_duration(&self, id: &str) -> Option<f32> {
-        self.definitions.get(id).map(|def| def.duration_secs)
-    }
-
     /// Game time now, carried forward from the last log line; `None` before the first
     pub fn interpolated_game_time(&self) -> Option<NaiveDateTime> {
         self.clock.now()
@@ -590,15 +575,6 @@ impl TimerManager {
             }
         }
         snapshot
-    }
-
-    /// Get active timers as owned data (for sending to overlay)
-    pub fn active_timers_snapshot(&self, current_time: NaiveDateTime) -> Vec<ActiveTimer> {
-        self.active_timers
-            .values()
-            .filter(|t| !t.has_expired(current_time))
-            .cloned()
-            .collect()
     }
 
     /// Take all fired alerts, clearing the internal buffer.

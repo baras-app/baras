@@ -45,85 +45,6 @@ impl Trigger {
         }
     }
 
-    /// Extract both source and target filters from this trigger.
-    /// Returns default "Any" filters for triggers that don't have them.
-    pub fn source_target_filters(&self) -> (EntityFilter, EntityFilter) {
-        let source = self.source_filter().cloned().unwrap_or_default();
-        let target = self.target_filter().cloned().unwrap_or_default();
-        (source, target)
-    }
-
-    /// Create a new trigger with updated source and target filters.
-    /// Only affects trigger variants that support these filters.
-    pub fn with_source_target(self, source: EntityFilter, target: EntityFilter) -> Self {
-        match self {
-            Self::AbilityCast {
-                abilities, position, ..
-            } => Self::AbilityCast {
-                abilities,
-                source,
-                target,
-                position,
-            },
-            Self::EffectApplied { effects, position, .. } => Self::EffectApplied {
-                effects,
-                source,
-                target,
-                position,
-            },
-            Self::EffectRemoved { effects, position, .. } => Self::EffectRemoved {
-                effects,
-                source,
-                target,
-                position,
-            },
-            Self::DamageTaken {
-                abilities,
-                mitigation,
-                position,
-                ..
-            } => Self::DamageTaken {
-                abilities,
-                source,
-                target,
-                mitigation,
-                position,
-            },
-            Self::DamageDealt {
-                abilities,
-                mitigation,
-                position,
-                ..
-            } => Self::DamageDealt {
-                abilities,
-                source,
-                target,
-                mitigation,
-                position,
-            },
-            Self::HealingTaken {
-                abilities, position, ..
-            } => Self::HealingTaken {
-                abilities,
-                source,
-                target,
-                position,
-            },
-            Self::ThreatModified {
-                abilities,
-                threat_value,
-                ..
-            } => Self::ThreatModified {
-                abilities,
-                source,
-                target,
-                threat_value,
-            },
-            Self::TargetSet { selector, .. } => Self::TargetSet { selector, target },
-            other => other, // Leave unchanged for triggers without source/target
-        }
-    }
-
     // ═══════════════════════════════════════════════════════════════════════════
     // Unified Trigger Matching (used by timers, phases, and counters)
     // ═══════════════════════════════════════════════════════════════════════════
@@ -328,14 +249,6 @@ impl Trigger {
                 .iter()
                 .any(|c| c.matches_self_charges_changed(old_charges, new_charges)),
             _ => false,
-        }
-    }
-
-    /// Returns the `secs` threshold if this is a `TimeElapsed` trigger.
-    pub fn time_elapsed_secs(&self) -> Option<f32> {
-        match self {
-            Self::TimeElapsed { secs } => Some(*secs),
-            _ => None,
         }
     }
 

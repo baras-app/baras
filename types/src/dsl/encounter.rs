@@ -242,11 +242,6 @@ impl BossEncounterDefinition {
         self.entities.iter().find(|e| e.ids.contains(&id))
     }
 
-    /// Get all boss entities (is_boss = true) for health bar display
-    pub fn boss_entities(&self) -> impl Iterator<Item = &EntityDefinition> {
-        self.entities.iter().filter(|e| e.is_boss)
-    }
-
     /// Get all entities that should show on the HP overlay
     pub fn hp_overlay_entities(&self) -> impl Iterator<Item = &EntityDefinition> {
         self.entities.iter().filter(|e| e.shows_on_hp_overlay())
@@ -273,23 +268,12 @@ impl BossEncounterDefinition {
         self.entities.iter().flat_map(|e| e.ids.iter().copied())
     }
 
-    /// Resolve an entity reference to its NPC IDs
-    /// Returns None if entity not found
-    pub fn resolve_entity_ids(&self, entity_name: &str) -> Option<Vec<i64>> {
-        self.entity_by_name(entity_name).map(|e| e.ids.clone())
-    }
-
     /// Get kill target entities
     pub fn kill_targets(&self) -> impl Iterator<Item = &EntityDefinition> {
         self.entities.iter().filter(|e| e.is_kill_target)
     }
 
     // ─── Phase/Counter Methods ───────────────────────────────────────────────
-
-    /// Check if this encounter is for the given area
-    pub fn matches_area(&self, area_name: &str) -> bool {
-        self.area_name.eq_ignore_ascii_case(area_name)
-    }
 
     /// Returns true if any condition on timers, phases, or victory uses `TimerTimeRemaining`.
     pub fn needs_timer_snapshot(&self) -> bool {

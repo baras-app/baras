@@ -26,11 +26,6 @@ impl Roster {
         self.prior_dead_npc_log_ids = ids;
     }
 
-    /// Get HP percentage for a specific NPC ID
-    pub fn get_npc_hp_pct(&self, npc_id: i64) -> Option<f32> {
-        self.npcs.get(&npc_id).map(|n| n.hp_percent())
-    }
-
     /// Check if an NPC already has a recorded HP value (max_hp > 0).
     /// Used to decide whether to accept source-entity HP snapshots:
     /// only accept them for first-sighting fallback when no prior HP exists.

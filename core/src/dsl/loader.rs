@@ -252,11 +252,6 @@ fn load_bosses_recursive(dir: &Path, bosses: &mut Vec<BossEncounterDefinition>) 
 // Saving
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/// Save a single boss definition to a TOML file
-pub fn save_boss_to_file(boss: &BossEncounterDefinition, path: &Path) -> Result<(), String> {
-    save_bosses_to_file(std::slice::from_ref(boss), path)
-}
-
 /// Save multiple boss definitions to a single TOML file
 /// Preserves the existing [area] header if present
 pub fn save_bosses_to_file(bosses: &[BossEncounterDefinition], path: &Path) -> Result<(), String> {

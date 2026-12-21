@@ -99,17 +99,6 @@ impl EntityFilter {
         }
     }
 
-    /// Check if this filter matches by name (case insensitive)
-    pub fn matches_name(&self, name: &str) -> bool {
-        match self {
-            Self::Selector(selectors) => selectors
-                .iter()
-                .any(|s| matches!(s, EntitySelector::Name(n) if n.eq_ignore_ascii_case(name))),
-            Self::Any => true,
-            _ => false,
-        }
-    }
-
     /// Common options for source/target dropdowns (challenges)
     pub fn common_options() -> &'static [EntityFilter] {
         &[

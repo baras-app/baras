@@ -228,20 +228,6 @@ impl EncounterHistory {
         self.current_generation = None;
     }
 
-    /// Check if area changed and update tracking.
-    /// Uses the area generation counter so re-entering the same area
-    /// (e.g., running the same flashpoint twice) is detected as a new phase.
-    pub fn check_area_change(&mut self, generation: u64) -> bool {
-        let changed = self.current_generation != Some(generation);
-        if changed {
-            self.current_generation = Some(generation);
-            // Reset pull counts on area change
-            self.trash_pull_count = 0;
-            self.boss_pull_counts.clear();
-        }
-        changed
-    }
-
     /// Restore the generation counter without resetting pull counts.
     /// Used when importing encounter history from subprocess - the pull counts
     /// are already reflected in the imported encounter names.

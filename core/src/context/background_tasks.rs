@@ -6,13 +6,4 @@ pub struct BackgroundTasks {
     pub log_tail: Option<JoinHandle<()>>,
 }
 
-impl BackgroundTasks {
-    pub async fn abort_all(&mut self) {
-        if let Some(handle) = self.log_tail.take() {
-            handle.abort();
-        }
-        if let Some(handle) = self.watcher.take() {
-            handle.abort();
-        }
-    }
-}
+impl BackgroundTasks {}

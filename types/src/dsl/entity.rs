@@ -202,11 +202,6 @@ impl EntityDefinition {
         !self.can_return && self.pushes_at.is_some_and(|t| lowest_hp_pct <= t)
     }
 
-    /// Check if an NPC ID matches this entity
-    pub fn matches_id(&self, id: i64) -> bool {
-        self.ids.contains(&id)
-    }
-
     /// Whether this entity triggers encounter detection.
     /// Defaults to `is_boss` if not explicitly set.
     pub fn triggers_encounter(&self) -> bool {

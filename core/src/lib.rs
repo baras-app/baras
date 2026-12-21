@@ -8,7 +8,6 @@ pub mod effects;
 pub mod encounter;
 pub mod game_data;
 pub mod history;
-pub mod icons;
 pub mod library;
 pub mod paths;
 #[cfg(feature = "query")]
@@ -42,7 +41,6 @@ pub use encounter::metrics::{IncomingDamageRow, PlayerMetrics};
 pub use encounter::summary::{EncounterHistory, EncounterSummary};
 pub use encounter::{CombatEncounter, OverlayHealthEntry, PhaseType};
 pub use game_data::*;
-pub use icons::{IconRegistry, TICK_BIAS_SECS, calculate_effect_duration};
 #[cfg(feature = "query")]
 pub use query::{AbilityBreakdown, EncounterQuery, EntityBreakdown, TimeSeriesPoint};
 pub use signal_processor::{EventProcessor, GameSignal, SignalHandler};

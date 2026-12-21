@@ -134,12 +134,9 @@ fn live_data(
             .active_boss_definition()
             .and_then(|def| def.phases.iter().find(|p| &p.id == phase_id).map(|p| p.name.clone()))
     });
-    let phase_time_secs = encounter
-        .mechanics
-        .phase_started_at
-        .zip(now.or(session.last_event_time))
-        .map(|(start, now)| (now - start).num_milliseconds() as f32 / 1000.0)
-        .unwrap_or(0.0);
+    let phase_time_secs = now
+        .or(session.last_event_time)
+        .map_or(0.0, |now| encounter.mechanics.phase_duration_secs(now));
 
     // The live round's medal count is the session's running value; a
     // finished one keeps the count frozen at its end

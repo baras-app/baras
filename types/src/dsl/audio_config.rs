@@ -39,19 +39,4 @@ impl AudioConfig {
     pub fn is_default(&self) -> bool {
         *self == Self::default()
     }
-
-    /// Check if any audio is configured
-    pub fn has_audio(&self) -> bool {
-        self.enabled && (self.file.is_some() || self.countdown_start > 0)
-    }
-
-    /// Check if countdown audio is enabled
-    pub fn has_countdown(&self) -> bool {
-        self.enabled && self.countdown_start > 0
-    }
-
-    /// Check if alert text is configured
-    pub fn has_alert_text(&self) -> bool {
-        self.alert_text.as_ref().is_some_and(|t| !t.is_empty())
-    }
 }

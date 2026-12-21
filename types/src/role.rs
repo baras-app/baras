@@ -36,15 +36,6 @@ impl Role {
             Role::Dps => 3,
         }
     }
-
-    pub const fn from_u8(v: u8) -> Option<Self> {
-        match v {
-            1 => Some(Role::Tank),
-            2 => Some(Role::Healer),
-            3 => Some(Role::Dps),
-            _ => None,
-        }
-    }
 }
 
 impl std::str::FromStr for Role {

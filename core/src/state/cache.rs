@@ -9,7 +9,7 @@ use crate::encounter::lifecycle::determine_success;
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
 use crate::encounter::{CombatEncounter, EncounterState, OverlayHealthEntry, PhaseType};
-use crate::game_data::{Difficulty, clear_boss_registry, register_defined_entity, register_hp_overlay_entity};
+use crate::game_data::{Difficulty, register_defined_entity, register_hp_overlay_entity};
 use crate::history::InstanceLineage;
 use crate::state::info::AreaInfo;
 use crate::state::ipc::{ParseWorkerOutput, WorkerAreaInfo, WorkerPlayerDiscipline, WorkerPlayerInfo};
@@ -465,17 +465,8 @@ impl SessionCache {
         self.previous.iter_mut().chain(std::iter::once(&mut self.current))
     }
 
-    pub fn encounter_by_id(&self, id: u64) -> Option<&CombatEncounter> {
-        self.encounters().find(|e| e.id == id)
-    }
-
     pub fn last_combat_encounter(&self) -> Option<&CombatEncounter> {
         self.encounters()
-            .rfind(|e| e.lifecycle.state != EncounterState::NotStarted)
-    }
-
-    pub fn last_combat_encounter_mut(&mut self) -> Option<&mut CombatEncounter> {
-        self.encounters_mut()
             .rfind(|e| e.lifecycle.state != EncounterState::NotStarted)
     }
 
@@ -497,15 +488,6 @@ impl SessionCache {
     /// Get the boss definitions (area-scoped)
     pub fn boss_definitions(&self) -> &[LoadedBoss] {
         &self.boss_definitions
-    }
-
-    /// Clear boss definitions (e.g., when leaving an instance).
-    /// Also clears the global boss registry.
-    pub fn clear_boss_definitions(&mut self) {
-        clear_boss_registry();
-        self.boss_definitions = Arc::new(Vec::new());
-        self.timer_start = None;
-        self.combat_end = None;
     }
 
     /// Install an area's bosses and rules in one step. `force` is a user edit

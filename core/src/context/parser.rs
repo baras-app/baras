@@ -14,7 +14,7 @@ use crate::game_data::effect_type_id;
 use crate::signal_processor::{EventProcessor, GameSignal, SignalHandler};
 use crate::state::SessionCache;
 use crate::storage::{EncounterWriter, EventMetadata, encounter_filename};
-use crate::timers::{TimerDefinition, TimerManager};
+use crate::timers::TimerManager;
 
 /// Loads an area's definitions on entry; `None` when it has none.
 pub type DefinitionLoader = Box<dyn Fn(i64) -> Option<AreaDefinitions> + Send + Sync>;
@@ -463,20 +463,6 @@ impl ParsingSession {
         self.encounter_writer = Some(EncounterWriter::with_capacity(10_000));
     }
 
-    /// Process multiple events
-    pub fn process_events(&mut self, events: Vec<CombatEvent>) {
-        let mut all_signals = Vec::new();
-
-        if let Some(cache) = &mut self.session_cache {
-            for event in events {
-                let (signals, _event, _) = self.processor.process_event(event, cache);
-                all_signals.extend(signals);
-            }
-        }
-
-        self.dispatch_signals(&all_signals);
-    }
-
     fn dispatch_signals(&mut self, signals: &[GameSignal]) {
         // Update timer snapshot on encounter BEFORE dispatching signals,
         // so that timer_time_remaining conditions see current timer state.
@@ -701,25 +687,6 @@ impl ParsingSession {
             && let Ok(mut tracker) = tracker.lock()
         {
             tracker.set_opened_at(last_line, age);
-        }
-    }
-
-    /// Update timer definitions (e.g., after config reload). No-op in Historical mode.
-    pub fn set_timer_definitions(&self, definitions: Vec<TimerDefinition>) {
-        if let Some(timer_mgr) = &self.timer_manager
-            && let Ok(mut timer_mgr) = timer_mgr.lock()
-        {
-            timer_mgr.set_definitions(definitions);
-        }
-    }
-
-    /// Update boss definitions (for boss detection and phase tracking).
-    /// NOTE: This only updates TimerManager. For full support, use `load_boss_definitions`.
-    pub fn set_boss_definitions(&self, bosses: Vec<LoadedBoss>) {
-        if let Some(timer_mgr) = &self.timer_manager
-            && let Ok(mut timer_mgr) = timer_mgr.lock()
-        {
-            timer_mgr.load_boss_definitions(bosses);
         }
     }
 

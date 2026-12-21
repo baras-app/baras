@@ -262,16 +262,6 @@ impl ChallengeTracker {
         }
     }
 
-    /// Set the total encounter duration
-    pub fn set_duration(&mut self, duration_secs: f32) {
-        self.total_duration_secs = duration_secs;
-    }
-
-    /// Get the duration of a specific phase
-    pub fn phase_duration(&self, phase_id: &str) -> f32 {
-        self.phase_durations.get(phase_id).copied().unwrap_or(0.0)
-    }
-
     /// Get all phase durations
     pub fn phase_durations(&self) -> &HashMap<String, f32> {
         &self.phase_durations
@@ -332,11 +322,6 @@ impl ChallengeTracker {
         if let Some(phase) = phase {
             *self.phase_durations.entry(phase.clone()).or_insert(0.0) += delta;
         }
-    }
-
-    /// Get total encounter duration
-    pub fn total_duration(&self) -> f32 {
-        self.total_duration_secs
     }
 
     /// Check if tracker is active

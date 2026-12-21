@@ -69,11 +69,6 @@ impl MechanicsState {
             .unwrap_or(0.0)
     }
 
-    /// Check if currently in a specific phase
-    pub fn is_in_phase(&self, phase_id: &str) -> bool {
-        self.current_phase.as_deref() == Some(phase_id)
-    }
-
     /// Check if currently in any of the specified phases
     pub fn is_in_any_phase(&self, phase_ids: &[String]) -> bool {
         if phase_ids.is_empty() {
@@ -95,13 +90,6 @@ impl MechanicsState {
     }
 
     // ─── Counters ───────────────────────────────────────────────────────────
-
-    /// Increment a counter and return the new value
-    pub fn increment_counter(&mut self, counter_id: &str) -> u32 {
-        let count = self.counters.entry(counter_id.to_string()).or_insert(0);
-        *count += 1;
-        *count
-    }
 
     /// Modify a counter (increment, decrement, or set_value)
     /// Returns (old_value, new_value)
@@ -140,11 +128,6 @@ impl MechanicsState {
         }
     }
 
-    /// Reset all counters
-    pub fn reset_all_counters(&mut self) {
-        self.counters.clear();
-    }
-
     /// Check a counter condition
     pub fn check_counter_condition(&self, cond: &CounterCondition) -> bool {
         let value = self.get_counter(&cond.counter_id);
@@ -169,16 +152,6 @@ impl MechanicsState {
                 self.effect_stacks.remove(&effect_id);
             }
         }
-    }
-
-    /// Get all entities' stack counts for a specific effect.
-    pub fn get_effect_stacks(&self, effect_id: i64) -> Option<&HashMap<i64, u8>> {
-        self.effect_stacks.get(&effect_id)
-    }
-
-    /// Clear all effect stack state (on combat end).
-    pub fn clear_effect_stacks(&mut self) {
-        self.effect_stacks.clear();
     }
 
     // ─── Boss shields ───────────────────────────────────────────────────────
