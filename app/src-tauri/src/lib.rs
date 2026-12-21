@@ -114,6 +114,125 @@ fn spawn_auto_show_overlays(overlay_state: SharedOverlayState, service_handle: S
     });
 }
 
+/// Register a runtime with larger worker stacks BEFORE any async_runtime usage.
+///
+/// DataFusion's query planner/optimizer recurses over the logical plan, and the
+/// deep multi-CTE queries behind the Data Explorer "Charts" tab overflow the
+/// default 2 MB tokio worker-thread stack on DataFusion 54, so all Tauri command
+/// handlers (where queries run) get the headroom.
+fn init_async_runtime() {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .thread_stack_size(16 * 1024 * 1024) // 16 MB
+        .build()
+        .expect("failed to build tokio runtime");
+    tauri::async_runtime::set(runtime.handle().clone());
+    // Leak the runtime so it lives for the whole app lifetime (matches Tauri's own
+    // default-runtime ownership; avoids dropping it while tasks are still in flight).
+    std::mem::forget(runtime);
+}
+
+/// Start the service, router and background tasks once the app exists
+fn setup(
+    app: &mut tauri::App,
+    overlay_state: SharedOverlayState,
+    web_overlay_server: stream_overlay::WebOverlayServer,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // Create channel for overlay updates
+    let (overlay_tx, overlay_rx) = mpsc::channel::<OverlayUpdate>(256);
+
+    // Create channel for audio events; sender is also managed as
+    // state so commands can trigger previews
+    let (audio_tx, audio_rx) = create_audio_channel();
+    app.handle().manage(audio_tx.clone());
+
+    // Clear old parquet data from previous sessions
+    if let Err(e) = baras_core::storage::clear_data_dir() {
+        tracing::error!(error = %e, "Failed to clear data directory");
+    }
+    if let Err(e) = baras_core::storage::clear_compare_dir() {
+        tracing::error!(error = %e, "Failed to clear compare directory");
+    }
+
+    // Scan font coverage off the main thread so the settings font picker fills instantly
+    std::thread::spawn(baras_overlay::available_font_families);
+
+    // Create and spawn the combat service (includes audio service)
+    let (service, handle, icon_cache) = CombatService::new(app.handle().clone(), overlay_tx, audio_tx, audio_rx);
+    tauri::async_runtime::spawn(service.run());
+
+    // Store the service handle for commands
+    app.handle().manage(handle.clone());
+    app.handle().manage(icon_cache.clone());
+
+    // Restore the optional web overlay server before native
+    // overlays are auto-shown and publish their first frames.
+    {
+        let service_handle = handle.clone();
+        let server = web_overlay_server.clone();
+        tauri::async_runtime::spawn(async move {
+            if service_handle.config().await.web_overlay_enabled
+                && let Err(error) = server.start().await
+            {
+                tracing::error!(error = %error, "Failed to restore web overlay server");
+            }
+        });
+    }
+
+    // Spawn the overlay update router (needs service handle for registry updates)
+    spawn_overlay_router(
+        overlay_rx,
+        overlay_state.clone(),
+        handle.clone(),
+        handle.shared.clone(),
+        icon_cache,
+    );
+
+    // Auto-show enabled overlays on startup
+    spawn_auto_show_overlays(overlay_state.clone(), handle.clone());
+
+    // Register global hotkeys (not supported on Wayland)
+    hotkeys::spawn_register_hotkeys(app.handle().clone(), overlay_state.clone(), handle);
+
+    // Set up system tray
+    let _ = tray::setup_tray(app.handle());
+    #[cfg(target_os = "linux")]
+    desktop_entry::repair_if_stale();
+
+    // Check for updates in background
+    #[cfg(desktop)]
+    updater::spawn_update_check(app.handle().clone());
+
+    Ok(())
+}
+
+fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    // Back in front of the user after a long run: look for a release again
+    #[cfg(desktop)]
+    if let tauri::WindowEvent::Focused(true) = event {
+        updater::recheck_if_stale(window.app_handle());
+    }
+    // Minimize to tray on close instead of quitting (if enabled)
+    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        // Check if minimize_to_tray is enabled
+        let minimize_to_tray = window
+            .app_handle()
+            .try_state::<ServiceHandle>()
+            .map(|handle| tauri::async_runtime::block_on(async { handle.config().await.minimize_to_tray }))
+            .unwrap_or(true);
+
+        if minimize_to_tray {
+            // Save window state before hiding (plugin only auto-saves on exit)
+            let _ = window.app_handle().save_window_state(window_state_flags());
+            // Hide the window instead of closing
+            let _ = window.hide();
+            // Prevent the default close behavior
+            api.prevent_close();
+        }
+        // If minimize_to_tray is false, allow normal close (app quits)
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // SAFETY: first thing in the process, before logging or the runtime spawn
@@ -127,20 +246,7 @@ pub fn run() {
     let _logging_guard = logging::init();
     logging::install_panic_hook();
 
-    // DataFusion's query planner/optimizer recurses over the logical plan, and the
-    // deep multi-CTE queries behind the Data Explorer "Charts" tab overflow the
-    // default 2 MB tokio worker-thread stack on DataFusion 54. Register a runtime
-    // with larger worker stacks BEFORE any async_runtime usage so all Tauri command
-    // handlers (where queries run) get the headroom.
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .thread_stack_size(16 * 1024 * 1024) // 16 MB
-        .build()
-        .expect("failed to build tokio runtime");
-    tauri::async_runtime::set(runtime.handle().clone());
-    // Leak the runtime so it lives for the whole app lifetime (matches Tauri's own
-    // default-runtime ownership; avoids dropping it while tasks are still in flight).
-    std::mem::forget(runtime);
+    init_async_runtime();
 
     // Create shared overlay state
     let overlay_state = Arc::new(Mutex::new(OverlayState::default()));
@@ -179,307 +285,217 @@ pub fn run() {
         .setup({
             let overlay_state = overlay_state.clone();
             let web_overlay_server = web_overlay_server.clone();
-            move |app| {
-                // Create channel for overlay updates
-                let (overlay_tx, overlay_rx) = mpsc::channel::<OverlayUpdate>(256);
-
-                // Create channel for audio events; sender is also managed as
-                // state so commands can trigger previews
-                let (audio_tx, audio_rx) = create_audio_channel();
-                app.handle().manage(audio_tx.clone());
-
-                // Clear old parquet data from previous sessions
-                if let Err(e) = baras_core::storage::clear_data_dir() {
-                    tracing::error!(error = %e, "Failed to clear data directory");
-                }
-                if let Err(e) = baras_core::storage::clear_compare_dir() {
-                    tracing::error!(error = %e, "Failed to clear compare directory");
-                }
-
-                // Scan font coverage off the main thread so the settings font picker fills instantly
-                std::thread::spawn(baras_overlay::available_font_families);
-
-                // Create and spawn the combat service (includes audio service)
-                let (service, handle, icon_cache) =
-                    CombatService::new(app.handle().clone(), overlay_tx, audio_tx, audio_rx);
-                tauri::async_runtime::spawn(service.run());
-
-                // Store the service handle for commands
-                app.handle().manage(handle.clone());
-                app.handle().manage(icon_cache.clone());
-
-                // Restore the optional web overlay server before native
-                // overlays are auto-shown and publish their first frames.
-                {
-                    let service_handle = handle.clone();
-                    let server = web_overlay_server.clone();
-                    tauri::async_runtime::spawn(async move {
-                        if service_handle.config().await.web_overlay_enabled
-                            && let Err(error) = server.start().await
-                        {
-                            tracing::error!(error = %error, "Failed to restore web overlay server");
-                        }
-                    });
-                }
-
-                // Spawn the overlay update router (needs service handle for registry updates)
-                spawn_overlay_router(
-                    overlay_rx,
-                    overlay_state.clone(),
-                    handle.clone(),
-                    handle.shared.clone(),
-                    icon_cache,
-                );
-
-                // Auto-show enabled overlays on startup
-                spawn_auto_show_overlays(overlay_state.clone(), handle.clone());
-
-                // Register global hotkeys (not supported on Wayland)
-                hotkeys::spawn_register_hotkeys(app.handle().clone(), overlay_state.clone(), handle);
-
-                // Set up system tray
-                let _ = tray::setup_tray(app.handle());
-                #[cfg(target_os = "linux")]
-                desktop_entry::repair_if_stale();
-
-                // Check for updates in background
-                #[cfg(desktop)]
-                updater::spawn_update_check(app.handle().clone());
-
-                Ok(())
-            }
+            move |app| setup(app, overlay_state, web_overlay_server)
         })
         .manage(overlay_state)
         .manage(web_overlay_server)
         .manage(updater::PendingUpdate::default())
-        .on_window_event(|window, event| {
-            // Back in front of the user after a long run: look for a release again
-            #[cfg(desktop)]
-            if let tauri::WindowEvent::Focused(true) = event {
-                updater::recheck_if_stale(window.app_handle());
-            }
-            // Minimize to tray on close instead of quitting (if enabled)
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                // Check if minimize_to_tray is enabled
-                let minimize_to_tray = window
-                    .app_handle()
-                    .try_state::<ServiceHandle>()
-                    .map(|handle| tauri::async_runtime::block_on(async { handle.config().await.minimize_to_tray }))
-                    .unwrap_or(true);
-
-                if minimize_to_tray {
-                    // Save window state before hiding (plugin only auto-saves on exit)
-                    let _ = window.app_handle().save_window_state(window_state_flags());
-                    // Hide the window instead of closing
-                    let _ = window.hide();
-                    // Prevent the default close behavior
-                    api.prevent_close();
-                }
-                // If minimize_to_tray is false, allow normal close (app quits)
-            }
-        })
-        .invoke_handler(tauri::generate_handler![
-            // Overlay commands
-            commands::show_overlay,
-            commands::hide_overlay,
-            commands::hide_all_overlays,
-            commands::show_all_overlays,
-            commands::toggle_move_mode,
-            commands::toggle_raid_rearrange,
-            commands::list_system_fonts,
-            commands::set_ui_zoom,
-            commands::review_tips,
-            commands::set_overlay_fps,
-            commands::get_overlay_status,
-            commands::refresh_overlay_settings,
-            commands::reset_overlay_position,
-            commands::reset_offscreen_overlays,
-            commands::preview_overlay_settings,
-            commands::preview_overlay_entry,
-            commands::set_web_overlay_enabled,
-            commands::clear_raid_registry,
-            commands::detect_raid_names,
-            commands::start_operation_timer,
-            commands::stop_operation_timer,
-            commands::reset_operation_timer,
-            commands::enable_screen_capture,
-            // Service commands
-            commands::get_log_files,
-            commands::refresh_log_index,
-            commands::restart_watcher,
-            commands::get_log_directory_size,
-            commands::get_log_file_count,
-            commands::refresh_file_sizes,
-            commands::set_archive_directory,
-            commands::get_game_environments,
-            commands::add_game_environment,
-            commands::delete_game_environment,
-            commands::open_config_folder,
-            commands::switch_game_environment,
-            commands::retry_archive_move,
-            commands::pick_archive_directory,
-            commands::get_archive_directory,
-            commands::is_onedrive_path,
-            commands::get_watching_status,
-            commands::get_config,
-            commands::update_config,
-            commands::is_wayland_session,
-            commands::get_active_file,
-            commands::get_session_info,
-            commands::get_encounter_history,
-            commands::get_pull_history_overview,
-            commands::get_boss_pulls,
-            commands::get_pvp_matches,
-            commands::get_dummy_parses,
-            commands::get_operation_runs,
-            commands::get_operation_run,
-            commands::get_session_run_links,
-            commands::set_run_meta,
-            commands::start_history_backfill,
-            commands::cancel_history_backfill,
-            commands::get_history_status,
-            commands::get_character_roster,
-            commands::save_character,
-            commands::delete_character,
-            commands::restore_character,
-            commands::toggle_geared,
-            commands::get_lockout_reset_hour,
-            commands::set_lockout_reset_hour,
-            commands::add_manual_lock,
-            commands::clear_manual_lock,
-            commands::set_encounter_parsely_link,
-            commands::set_log_parsely_link,
-            commands::get_library,
-            commands::set_log_favorite,
-            commands::set_log_meta,
-            commands::remove_run_tag_for_log,
-            commands::set_pull_hidden,
-            commands::get_retained_content,
-            commands::set_retained_content,
-            commands::preview_log_cleanup,
-            commands::run_log_cleanup,
-            commands::restore_log,
-            commands::delete_logs,
-            commands::archive_logs,
-            // File browser commands
-            commands::open_historical_file,
-            commands::resume_live_tailing,
-            commands::is_live_tailing,
-            commands::list_sound_files,
-            commands::pick_audio_file,
-            commands::preview_sound,
-            commands::preview_tts,
-            commands::pick_log_directory,
-            // Profile commands
-            commands::get_profile_names,
-            commands::get_active_profile,
-            commands::save_profile,
-            commands::load_profile,
-            commands::delete_profile,
-            commands::rename_profile,
-            commands::set_profile_match,
-            commands::set_default_profile,
-            // Encounter editor commands
-            commands::get_area_index,
-            commands::get_timer_overlay_counts,
-            commands::fetch_area_bosses,
-            commands::create_area,
-            commands::create_boss,
-            commands::delete_boss,
-            commands::delete_area,
-            commands::create_encounter_item,
-            commands::update_encounter_item,
-            commands::reset_timer_preference_fields,
-            commands::take_timer_prefs_notice,
-            commands::set_all_timer_roles,
-            commands::delete_encounter_item,
-            commands::duplicate_encounter_timer,
-            commands::update_boss_notes,
-            commands::update_boss_maps,
-            commands::update_boss_enabled,
-            commands::update_boss_is_final_boss,
-            commands::get_area_bosses_for_notes,
-            commands::select_boss_notes,
-            // Encounter export/import
-            commands::export_encounter_toml,
-            commands::save_export_file,
-            commands::copy_text,
-            commands::read_clipboard_text,
-            commands::copy_encounter_item,
-            commands::paste_encounter_item,
-            commands::read_import_file,
-            commands::preview_import_encounter,
-            commands::import_encounter_toml,
-            // Effect editor commands
-            commands::get_effect_definitions,
-            commands::update_effect_definition,
-            commands::set_effect_toggles,
-            commands::create_effect_definition,
-            commands::delete_effect_definition,
-            commands::get_icon_preview,
-            commands::get_mirror_abilities,
-            // Effect export/import
-            commands::export_effects_toml,
-            commands::preview_import_effects,
-            commands::import_effects_toml,
-            // Parsely upload
-            commands::upload_to_parsely,
-            commands::query_parsely_percentiles,
-            commands::query_dummy_parse,
-            commands::query_parsely_ttk_ratings,
-            commands::copy_encounter_summary,
-            commands::copy_run_summary,
-            commands::upload_encounter_to_parsely,
-            // URL opening
-            commands::open_url,
-            // Query commands
-            commands::query_breakdown,
-            commands::query_entity_breakdown,
-            commands::query_raid_overview,
-            commands::query_dps_over_time,
-            commands::query_group_over_time,
-            commands::query_effect_uptime_by_target,
-            commands::query_defensive_windows,
-            commands::query_raid_debuffs,
-            commands::query_replay,
-            commands::query_replay_timers,
-            commands::get_replay_maps,
-            commands::get_replay_map_image,
-            commands::get_boss_map_pages,
-            commands::get_replay_map_storage,
-            commands::clear_replay_maps,
-            commands::query_threat_report,
-            commands::query_hps_over_time,
-            commands::query_ehps_over_time,
-            commands::query_dtps_over_time,
-            commands::query_eht_over_time,
-            commands::query_hp_over_time,
-            commands::query_effect_uptime,
-            commands::query_effect_windows,
-            commands::query_combat_log,
-            commands::query_combat_log_count,
-            commands::query_combat_log_find,
-            commands::query_source_names,
-            commands::query_target_names,
-            commands::query_player_deaths,
-            commands::query_death_recap,
-            commands::query_npc_health,
-            commands::query_rotation,
-            commands::query_ability_usage,
-            commands::query_damage_taken_summary,
-            commands::query_encounter_timeline,
-            commands::compare_candidates,
-            commands::compare_pulls,
-            commands::compare_players,
-            commands::compare_replay,
-            // Updater
-            #[cfg(desktop)]
-            #[cfg(desktop)]
-            updater::install_update,
-            // Changelog
-            commands::get_changelog,
-            commands::mark_changelog_viewed,
-        ])
+        .on_window_event(on_window_event)
+        .invoke_handler(invoke_handler())
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        // Overlay commands
+        commands::show_overlay,
+        commands::hide_overlay,
+        commands::hide_all_overlays,
+        commands::show_all_overlays,
+        commands::toggle_move_mode,
+        commands::toggle_raid_rearrange,
+        commands::list_system_fonts,
+        commands::set_ui_zoom,
+        commands::review_tips,
+        commands::set_overlay_fps,
+        commands::get_overlay_status,
+        commands::refresh_overlay_settings,
+        commands::reset_overlay_position,
+        commands::reset_offscreen_overlays,
+        commands::preview_overlay_settings,
+        commands::preview_overlay_entry,
+        commands::set_web_overlay_enabled,
+        commands::clear_raid_registry,
+        commands::detect_raid_names,
+        commands::start_operation_timer,
+        commands::stop_operation_timer,
+        commands::reset_operation_timer,
+        commands::enable_screen_capture,
+        // Service commands
+        commands::get_log_files,
+        commands::refresh_log_index,
+        commands::restart_watcher,
+        commands::get_log_directory_size,
+        commands::get_log_file_count,
+        commands::refresh_file_sizes,
+        commands::set_archive_directory,
+        commands::get_game_environments,
+        commands::add_game_environment,
+        commands::delete_game_environment,
+        commands::open_config_folder,
+        commands::switch_game_environment,
+        commands::retry_archive_move,
+        commands::pick_archive_directory,
+        commands::get_archive_directory,
+        commands::is_onedrive_path,
+        commands::get_watching_status,
+        commands::get_config,
+        commands::update_config,
+        commands::is_wayland_session,
+        commands::get_active_file,
+        commands::get_session_info,
+        commands::get_encounter_history,
+        commands::get_pull_history_overview,
+        commands::get_boss_pulls,
+        commands::get_pvp_matches,
+        commands::get_dummy_parses,
+        commands::get_operation_runs,
+        commands::get_operation_run,
+        commands::get_session_run_links,
+        commands::set_run_meta,
+        commands::start_history_backfill,
+        commands::cancel_history_backfill,
+        commands::get_history_status,
+        commands::get_character_roster,
+        commands::save_character,
+        commands::delete_character,
+        commands::restore_character,
+        commands::toggle_geared,
+        commands::get_lockout_reset_hour,
+        commands::set_lockout_reset_hour,
+        commands::add_manual_lock,
+        commands::clear_manual_lock,
+        commands::set_encounter_parsely_link,
+        commands::set_log_parsely_link,
+        commands::get_library,
+        commands::set_log_favorite,
+        commands::set_log_meta,
+        commands::remove_run_tag_for_log,
+        commands::set_pull_hidden,
+        commands::get_retained_content,
+        commands::set_retained_content,
+        commands::preview_log_cleanup,
+        commands::run_log_cleanup,
+        commands::restore_log,
+        commands::delete_logs,
+        commands::archive_logs,
+        // File browser commands
+        commands::open_historical_file,
+        commands::resume_live_tailing,
+        commands::is_live_tailing,
+        commands::list_sound_files,
+        commands::pick_audio_file,
+        commands::preview_sound,
+        commands::preview_tts,
+        commands::pick_log_directory,
+        // Profile commands
+        commands::get_profile_names,
+        commands::get_active_profile,
+        commands::save_profile,
+        commands::load_profile,
+        commands::delete_profile,
+        commands::rename_profile,
+        commands::set_profile_match,
+        commands::set_default_profile,
+        // Encounter editor commands
+        commands::get_area_index,
+        commands::get_timer_overlay_counts,
+        commands::fetch_area_bosses,
+        commands::create_area,
+        commands::create_boss,
+        commands::delete_boss,
+        commands::delete_area,
+        commands::create_encounter_item,
+        commands::update_encounter_item,
+        commands::reset_timer_preference_fields,
+        commands::take_timer_prefs_notice,
+        commands::set_all_timer_roles,
+        commands::delete_encounter_item,
+        commands::duplicate_encounter_timer,
+        commands::update_boss_notes,
+        commands::update_boss_maps,
+        commands::update_boss_enabled,
+        commands::update_boss_is_final_boss,
+        commands::get_area_bosses_for_notes,
+        commands::select_boss_notes,
+        // Encounter export/import
+        commands::export_encounter_toml,
+        commands::save_export_file,
+        commands::copy_text,
+        commands::read_clipboard_text,
+        commands::copy_encounter_item,
+        commands::paste_encounter_item,
+        commands::read_import_file,
+        commands::preview_import_encounter,
+        commands::import_encounter_toml,
+        // Effect editor commands
+        commands::get_effect_definitions,
+        commands::update_effect_definition,
+        commands::set_effect_toggles,
+        commands::create_effect_definition,
+        commands::delete_effect_definition,
+        commands::get_icon_preview,
+        commands::get_mirror_abilities,
+        // Effect export/import
+        commands::export_effects_toml,
+        commands::preview_import_effects,
+        commands::import_effects_toml,
+        // Parsely upload
+        commands::upload_to_parsely,
+        commands::query_parsely_percentiles,
+        commands::query_dummy_parse,
+        commands::query_parsely_ttk_ratings,
+        commands::copy_encounter_summary,
+        commands::copy_run_summary,
+        commands::upload_encounter_to_parsely,
+        // URL opening
+        commands::open_url,
+        // Query commands
+        commands::query_breakdown,
+        commands::query_entity_breakdown,
+        commands::query_raid_overview,
+        commands::query_dps_over_time,
+        commands::query_group_over_time,
+        commands::query_effect_uptime_by_target,
+        commands::query_defensive_windows,
+        commands::query_raid_debuffs,
+        commands::query_replay,
+        commands::query_replay_timers,
+        commands::get_replay_maps,
+        commands::get_replay_map_image,
+        commands::get_boss_map_pages,
+        commands::get_replay_map_storage,
+        commands::clear_replay_maps,
+        commands::query_threat_report,
+        commands::query_hps_over_time,
+        commands::query_ehps_over_time,
+        commands::query_dtps_over_time,
+        commands::query_eht_over_time,
+        commands::query_hp_over_time,
+        commands::query_effect_uptime,
+        commands::query_effect_windows,
+        commands::query_combat_log,
+        commands::query_combat_log_count,
+        commands::query_combat_log_find,
+        commands::query_source_names,
+        commands::query_target_names,
+        commands::query_player_deaths,
+        commands::query_death_recap,
+        commands::query_npc_health,
+        commands::query_rotation,
+        commands::query_ability_usage,
+        commands::query_damage_taken_summary,
+        commands::query_encounter_timeline,
+        commands::compare_candidates,
+        commands::compare_pulls,
+        commands::compare_players,
+        commands::compare_replay,
+        // Updater
+        #[cfg(desktop)]
+        updater::install_update,
+        // Changelog
+        commands::get_changelog,
+        commands::mark_changelog_viewed,
+    ]
 }
