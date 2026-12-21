@@ -3594,6 +3594,19 @@ details[open] .collapsible-summary::before {
   text-align: left;
 }
 
+.changelog-content blockquote {
+  margin: var(--space-sm) 0 var(--space-lg) 0;
+  padding: var(--space-md) var(--space-lg);
+  background: var(--blue-alpha-10);
+  border-left: 3px solid var(--swtor-blue);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+}
+
+.changelog-content blockquote p {
+  margin: 0;
+}
+
 .changelog-content ul {
   margin: 0.5em 0;
   padding-left: 1.5em;
