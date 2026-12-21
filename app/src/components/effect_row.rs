@@ -4,7 +4,7 @@ use manganis::Asset;
 use super::discipline_selector::ALL_DISCIPLINES;
 use super::effect_editor::effect_origin;
 use super::effect_form::EffectEditForm;
-use super::effect_trigger::{effect_icon_id, get_trigger_filters};
+use super::effect_trigger::{effect_icon_id, trigger_filters};
 use crate::components::ability_icon::ColorIcon;
 use crate::components::class_icons::get_class_icon;
 use crate::components::def_list::{Column, NoteMark};
@@ -81,7 +81,7 @@ pub(crate) fn sort_text(col: usize, e: &EffectListItem) -> String {
     match col {
         2 => e.disciplines.join(","),
         3 => {
-            let (source, target) = get_trigger_filters(&e.trigger);
+            let (source, target) = trigger_filters(&e.trigger);
             format!("{} {}", party(&source), party(&target))
         }
         4 => e
@@ -108,7 +108,7 @@ pub(crate) fn EffectRow(
     let mut is_dirty = use_signal(|| false);
     let color = effect.color.unwrap_or([128, 128, 128, 255]);
     let color_hex = format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2]);
-    let (source, target) = get_trigger_filters(&effect.trigger);
+    let (source, target) = trigger_filters(&effect.trigger);
     let (icons, label, more) = discipline_cell(&effect.disciplines);
     let overlays: Vec<&'static str> = effect
         .display_targets

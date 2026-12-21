@@ -2,182 +2,30 @@ use dioxus::prelude::*;
 
 use crate::types::{AbilitySelector, EffectSelector, EntityFilter, RefreshAbility, RefreshTrigger, Trigger};
 
-pub(crate) fn get_trigger_filters(trigger: &Trigger) -> (EntityFilter, EntityFilter) {
-    match trigger {
-        Trigger::EffectApplied { source, target, .. }
-        | Trigger::EffectRemoved { source, target, .. }
-        | Trigger::AbilityCast { source, target, .. }
-        | Trigger::DamageTaken { source, target, .. }
-        | Trigger::HealingTaken { source, target, .. } => (source.clone(), target.clone()),
-        _ => (EntityFilter::Any, EntityFilter::Any),
-    }
+/// Source and target, `Any` where the trigger has none
+pub(crate) fn trigger_filters(trigger: &Trigger) -> (EntityFilter, EntityFilter) {
+    let any = || EntityFilter::Any;
+    (
+        trigger.source_filter().cloned().unwrap_or_else(any),
+        trigger.target_filter().cloned().unwrap_or_else(any),
+    )
 }
 
 /// The explicit icon, else the trigger's first effect/ability id
 pub(crate) fn effect_icon_id(icon: Option<u64>, trigger: &Trigger) -> Option<u64> {
     icon.or_else(|| {
-        let (is_effect_trigger, effects) = get_trigger_effects(trigger);
-        if is_effect_trigger {
-            effects.first().and_then(|sel| match sel {
+        if matches!(trigger, Trigger::EffectApplied { .. } | Trigger::EffectRemoved { .. }) {
+            trigger.effects().first().and_then(|sel| match sel {
                 EffectSelector::Id(id) => Some(*id),
                 EffectSelector::Name(_) => None,
             })
         } else {
-            get_trigger_abilities(trigger).first().and_then(|sel| match sel {
+            trigger.abilities().first().and_then(|sel| match sel {
                 AbilitySelector::Id(id) => Some(*id),
                 AbilitySelector::Name(_) => None,
             })
         }
     })
-}
-
-/// (is_effect_trigger, effects)
-pub(crate) fn get_trigger_effects(trigger: &Trigger) -> (bool, Vec<EffectSelector>) {
-    match trigger {
-        Trigger::EffectApplied { effects, .. } | Trigger::EffectRemoved { effects, .. } => (true, effects.clone()),
-        _ => (false, vec![]),
-    }
-}
-
-pub(crate) fn get_trigger_abilities(trigger: &Trigger) -> Vec<AbilitySelector> {
-    match trigger {
-        Trigger::AbilityCast { abilities, .. }
-        | Trigger::DamageTaken { abilities, .. }
-        | Trigger::HealingTaken { abilities, .. } => abilities.clone(),
-        _ => vec![],
-    }
-}
-
-pub(crate) fn set_trigger_source(trigger: Trigger, source: EntityFilter) -> Trigger {
-    match trigger {
-        Trigger::EffectApplied { effects, target, .. } => Trigger::EffectApplied {
-            effects,
-            source,
-            target,
-            position: vec![],
-        },
-        Trigger::EffectRemoved { effects, target, .. } => Trigger::EffectRemoved {
-            effects,
-            source,
-            target,
-            position: vec![],
-        },
-        Trigger::AbilityCast { abilities, target, .. } => Trigger::AbilityCast {
-            abilities,
-            source,
-            target,
-            position: vec![],
-        },
-        Trigger::DamageTaken {
-            abilities,
-            target,
-            mitigation,
-            ..
-        } => Trigger::DamageTaken {
-            abilities,
-            source,
-            target,
-            mitigation,
-            position: vec![],
-        },
-        Trigger::HealingTaken { abilities, target, .. } => Trigger::HealingTaken {
-            abilities,
-            source,
-            target,
-            position: vec![],
-        },
-        other => other,
-    }
-}
-
-pub(crate) fn set_trigger_target(trigger: Trigger, target: EntityFilter) -> Trigger {
-    match trigger {
-        Trigger::EffectApplied { effects, source, .. } => Trigger::EffectApplied {
-            effects,
-            source,
-            target,
-            position: vec![],
-        },
-        Trigger::EffectRemoved { effects, source, .. } => Trigger::EffectRemoved {
-            effects,
-            source,
-            target,
-            position: vec![],
-        },
-        Trigger::AbilityCast { abilities, source, .. } => Trigger::AbilityCast {
-            abilities,
-            source,
-            target,
-            position: vec![],
-        },
-        Trigger::DamageTaken {
-            abilities,
-            source,
-            mitigation,
-            ..
-        } => Trigger::DamageTaken {
-            abilities,
-            source,
-            target,
-            mitigation,
-            position: vec![],
-        },
-        Trigger::HealingTaken { abilities, source, .. } => Trigger::HealingTaken {
-            abilities,
-            source,
-            target,
-            position: vec![],
-        },
-        other => other,
-    }
-}
-
-pub(crate) fn set_trigger_effects(trigger: Trigger, effects: Vec<EffectSelector>) -> Trigger {
-    match trigger {
-        Trigger::EffectApplied { source, target, .. } => Trigger::EffectApplied {
-            effects,
-            source,
-            target,
-            position: vec![],
-        },
-        Trigger::EffectRemoved { source, target, .. } => Trigger::EffectRemoved {
-            effects,
-            source,
-            target,
-            position: vec![],
-        },
-        other => other,
-    }
-}
-
-pub(crate) fn set_trigger_abilities(trigger: Trigger, abilities: Vec<AbilitySelector>) -> Trigger {
-    match trigger {
-        Trigger::AbilityCast { source, target, .. } => Trigger::AbilityCast {
-            abilities,
-            source,
-            target,
-            position: vec![],
-        },
-        Trigger::DamageTaken {
-            source,
-            target,
-            mitigation,
-            ..
-        } => Trigger::DamageTaken {
-            abilities,
-            source,
-            target,
-            mitigation,
-            position: vec![],
-        },
-        Trigger::HealingTaken { source, target, .. } => Trigger::HealingTaken {
-            abilities,
-            source,
-            target,
-            position: vec![],
-        },
-        other => other,
-    }
 }
 
 #[component]

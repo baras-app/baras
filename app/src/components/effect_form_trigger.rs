@@ -1,10 +1,7 @@
 use dioxus::prelude::*;
 
 use super::discipline_selector::DisciplineSelector;
-use super::effect_trigger::{
-    RefreshAbilitiesEditor, TriggerAbilitiesEditor, get_trigger_abilities, get_trigger_effects, get_trigger_filters,
-    set_trigger_abilities, set_trigger_effects, set_trigger_source, set_trigger_target,
-};
+use super::effect_trigger::{RefreshAbilitiesEditor, TriggerAbilitiesEditor, trigger_filters};
 use super::encounter_editor::selectors::{EffectSelectorEditor, EntityFilterDropdown};
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{CheckField, Field, SubSection, TogglePill};
@@ -58,9 +55,9 @@ impl TriggerKind {
 
     /// Source and target carry over, and so do the effects or abilities when the new kind takes the same list
     fn convert(self, old: &Trigger) -> Trigger {
-        let (source, target) = get_trigger_filters(old);
-        let effects = get_trigger_effects(old).1;
-        let abilities = get_trigger_abilities(old);
+        let (source, target) = trigger_filters(old);
+        let effects = old.effects().to_vec();
+        let abilities = old.abilities().to_vec();
         let position = vec![];
         match self {
             Self::EffectApplied => Trigger::EffectApplied {
@@ -114,7 +111,7 @@ fn refresh_scope_label(scope: RefreshScope) -> &'static str {
 pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
     let d = draft.read().clone();
     let kind = TriggerKind::of(&d.trigger);
-    let (source, target) = get_trigger_filters(&d.trigger);
+    let (source, target) = trigger_filters(&d.trigger);
 
     rsx! {
         FormCard { icon: "fa-bolt", title: "Trigger",
@@ -134,19 +131,17 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
                 if kind.is_effect() {
                     EffectSelectorEditor {
                         label: "Effects",
-                        selectors: get_trigger_effects(&d.trigger).1,
+                        selectors: d.trigger.effects().to_vec(),
                         on_change: move |selectors| {
-                            let mut d = draft.write();
-                            d.trigger = set_trigger_effects(d.trigger.clone(), selectors);
+                            if let Some(e) = draft.write().trigger.effects_mut() { *e = selectors }
                         }
                     }
                 } else {
                     Field { label: "Abilities", top: true,
                         TriggerAbilitiesEditor {
-                            abilities: get_trigger_abilities(&d.trigger),
+                            abilities: d.trigger.abilities().to_vec(),
                             on_change: move |abilities| {
-                                let mut d = draft.write();
-                                d.trigger = set_trigger_abilities(d.trigger.clone(), abilities);
+                                if let Some(a) = draft.write().trigger.abilities_mut() { *a = abilities }
                             }
                         }
                     }
@@ -157,8 +152,7 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
                         value: source,
                         options: EntityFilter::source_options(),
                         on_change: move |f| {
-                            let mut d = draft.write();
-                            d.trigger = set_trigger_source(d.trigger.clone(), f);
+                            if let Some(s) = draft.write().trigger.source_filter_mut() { *s = f }
                         }
                     }
                 }
@@ -168,8 +162,7 @@ pub(super) fn TriggerCard(mut draft: Signal<EffectListItem>) -> Element {
                         value: target,
                         options: EntityFilter::target_options(),
                         on_change: move |f| {
-                            let mut d = draft.write();
-                            d.trigger = set_trigger_target(d.trigger.clone(), f);
+                            if let Some(t) = draft.write().trigger.target_filter_mut() { *t = f }
                         }
                     }
                 }

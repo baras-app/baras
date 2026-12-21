@@ -40,6 +40,73 @@ impl Trigger {
         }
     }
 
+    pub fn source_filter_mut(&mut self) -> Option<&mut EntityFilter> {
+        match self {
+            Self::AbilityCast { source, .. }
+            | Self::EffectApplied { source, .. }
+            | Self::EffectRemoved { source, .. }
+            | Self::DamageTaken { source, .. }
+            | Self::DamageDealt { source, .. }
+            | Self::HealingTaken { source, .. }
+            | Self::ThreatModified { source, .. } => Some(source),
+            _ => None,
+        }
+    }
+
+    pub fn target_filter_mut(&mut self) -> Option<&mut EntityFilter> {
+        match self {
+            Self::AbilityCast { target, .. }
+            | Self::EffectApplied { target, .. }
+            | Self::EffectRemoved { target, .. }
+            | Self::DamageTaken { target, .. }
+            | Self::DamageDealt { target, .. }
+            | Self::HealingTaken { target, .. }
+            | Self::ThreatModified { target, .. }
+            | Self::TargetSet { target, .. } => Some(target),
+            _ => None,
+        }
+    }
+
+    /// Empty for triggers without an ability list
+    pub fn abilities(&self) -> &[AbilitySelector] {
+        match self {
+            Self::AbilityCast { abilities, .. }
+            | Self::DamageTaken { abilities, .. }
+            | Self::DamageDealt { abilities, .. }
+            | Self::HealingTaken { abilities, .. }
+            | Self::HealingDealt { abilities, .. }
+            | Self::ThreatModified { abilities, .. } => abilities,
+            _ => &[],
+        }
+    }
+
+    pub fn abilities_mut(&mut self) -> Option<&mut Vec<AbilitySelector>> {
+        match self {
+            Self::AbilityCast { abilities, .. }
+            | Self::DamageTaken { abilities, .. }
+            | Self::DamageDealt { abilities, .. }
+            | Self::HealingTaken { abilities, .. }
+            | Self::HealingDealt { abilities, .. }
+            | Self::ThreatModified { abilities, .. } => Some(abilities),
+            _ => None,
+        }
+    }
+
+    /// Effect applied/removed only; empty otherwise
+    pub fn effects(&self) -> &[EffectSelector] {
+        match self {
+            Self::EffectApplied { effects, .. } | Self::EffectRemoved { effects, .. } => effects,
+            _ => &[],
+        }
+    }
+
+    pub fn effects_mut(&mut self) -> Option<&mut Vec<EffectSelector>> {
+        match self {
+            Self::EffectApplied { effects, .. } | Self::EffectRemoved { effects, .. } => Some(effects),
+            _ => None,
+        }
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════
     // Unified Trigger Matching (used by timers, phases, and counters)
     // ═══════════════════════════════════════════════════════════════════════════

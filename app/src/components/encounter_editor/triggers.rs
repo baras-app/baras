@@ -193,42 +193,26 @@ fn edit<V: 'static>(
 }
 
 fn set_abilities(trigger: &mut TimerTrigger, value: Vec<AbilitySelector>) {
-    if let TimerTrigger::AbilityCast { abilities, .. }
-    | TimerTrigger::DamageTaken { abilities, .. }
-    | TimerTrigger::HealingTaken { abilities, .. }
-    | TimerTrigger::ThreatModified { abilities, .. } = trigger
-    {
-        *abilities = value;
+    if let Some(a) = trigger.abilities_mut() {
+        *a = value;
     }
 }
 
 fn set_effects(trigger: &mut TimerTrigger, value: Vec<EffectSelector>) {
-    if let TimerTrigger::EffectApplied { effects, .. } | TimerTrigger::EffectRemoved { effects, .. } = trigger {
-        *effects = value;
+    if let Some(e) = trigger.effects_mut() {
+        *e = value;
     }
 }
 
 fn set_source(trigger: &mut TimerTrigger, value: EntityFilter) {
-    if let TimerTrigger::AbilityCast { source, .. }
-    | TimerTrigger::EffectApplied { source, .. }
-    | TimerTrigger::EffectRemoved { source, .. }
-    | TimerTrigger::DamageTaken { source, .. }
-    | TimerTrigger::HealingTaken { source, .. }
-    | TimerTrigger::ThreatModified { source, .. } = trigger
-    {
-        *source = value;
+    if let Some(s) = trigger.source_filter_mut() {
+        *s = value;
     }
 }
 
 fn set_target(trigger: &mut TimerTrigger, value: EntityFilter) {
-    if let TimerTrigger::AbilityCast { target, .. }
-    | TimerTrigger::EffectApplied { target, .. }
-    | TimerTrigger::EffectRemoved { target, .. }
-    | TimerTrigger::DamageTaken { target, .. }
-    | TimerTrigger::HealingTaken { target, .. }
-    | TimerTrigger::ThreatModified { target, .. } = trigger
-    {
-        *target = value;
+    if let Some(t) = trigger.target_filter_mut() {
+        *t = value;
     }
 }
 
