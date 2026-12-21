@@ -1,17 +1,18 @@
 use dioxus::prelude::*;
+use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
 use crate::api::{self, EffectChartData, EffectWindow, HpPoint, TimeRange, TimeSeriesPoint};
 use crate::components::ability_icon::AbilityIcon;
 use crate::components::ability_naming::{AbilityNamingPills, DEFENSIVE_ONLY, DefensivePill};
 use crate::components::echarts::{
-    TOOLTIP_ROWS_JS, activate_brush, apply_brush_config, dispose_chart, get_chart, init_chart, next_animation_frame,
-    register_brush_handler, set_chart_option,
+    TOOLTIP_ROWS_JS, activate_brush, apply_brush_config, dispose_chart, get_chart, init_chart, json_to_js,
+    next_animation_frame, register_brush_handler, set_chart_option, set_js_fn,
 };
 use crate::components::mirror_names::{display_id, display_name};
 use crate::components::segmented::Segmented;
 use crate::theme::ActiveTheme;
-use crate::utils::{css_var, js_set};
+use crate::utils::css_var;
 use baras_types::formatting;
 
 /// Effects table source filter: (value, label)
@@ -58,528 +59,226 @@ fn merge_effect_windows(mut windows: Vec<EffectWindow>) -> Vec<EffectWindow> {
     merged
 }
 
-/// `data` is always set: an empty array clears previous highlights on merge
-fn build_mark_area_object(effect_windows: &[(i64, EffectWindow, &str)], y_scale: f64) -> js_sys::Object {
-    let mark_area = js_sys::Object::new();
-    let mark_data = js_sys::Array::new();
+const MMSS: &str = "var m = Math.floor(v / 60); var s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;";
 
-    let mut effect_order: Vec<i64> = Vec::new();
+const SERIES_TOOLTIP: &str = "if (!params || !params.length) return '';\
+    var t = params[0].value[0], s = Math.floor(t % 60);\
+    var r = tipHead(Math.floor(t / 60) + ':' + (s < 10 ? '0' : '') + s);\
+    params.forEach(function (p) {\
+      var label = p.seriesName === 'Burst' ? p.seriesName : p.marker + p.seriesName;\
+      r += tipRow(label, Math.round(p.value[1]).toLocaleString());\
+    });\
+    return r;";
+
+const HP_TOOLTIP: &str = "if (!params || !params.length) return '';\
+    var v = params[0].value, t = v[0], s = Math.floor(t % 60);\
+    var r = tipHead(Math.floor(t / 60) + ':' + (s < 10 ? '0' : '') + s);\
+    r += tipRow(params[0].marker + 'HP', v[1].toFixed(1) + '%');\
+    r += tipRow('Health', Math.round(v[2]).toLocaleString() + ' / ' + Math.round(v[3]).toLocaleString());\
+    params.forEach(function (p) {\
+      if (p.seriesName === 'EHT') r += tipRow(p.marker + 'EHT', Math.round(p.value[1]).toLocaleString());\
+    });\
+    return r;";
+
+/// One lane per effect, stacked up the chart. `data` is always set: an empty array clears previous highlights on merge
+fn mark_area(effect_windows: &[(i64, EffectWindow, &str)], y_scale: f64) -> Value {
+    let mut order: Vec<i64> = Vec::new();
     let mut grouped: std::collections::HashMap<i64, (Vec<EffectWindow>, &str)> = std::collections::HashMap::new();
-    for (eid, window, win_color) in effect_windows.iter() {
-        if !effect_order.contains(eid) {
-            effect_order.push(*eid);
+    for (eid, window, color) in effect_windows {
+        if !order.contains(eid) {
+            order.push(*eid);
         }
         grouped
             .entry(*eid)
-            .or_insert_with(|| (Vec::new(), *win_color))
+            .or_insert_with(|| (Vec::new(), *color))
             .0
             .push(window.clone());
     }
-
-    let num_effects = effect_order.len();
-    for (lane_idx, eid) in effect_order.iter().enumerate() {
-        if let Some((windows, win_color)) = grouped.remove(eid) {
-            let merged = merge_effect_windows(windows);
-            let lane_height = y_scale / num_effects as f64;
-            let y_bottom = lane_idx as f64 * lane_height;
-            let y_top = (lane_idx + 1) as f64 * lane_height;
-
-            for window in merged {
-                let region = js_sys::Array::new();
-                let start = js_sys::Object::new();
-                js_set(&start, "xAxis", &JsValue::from_f64(window.start_secs as f64));
-                js_set(&start, "yAxis", &JsValue::from_f64(y_top));
-                let region_style = js_sys::Object::new();
-                js_set(&region_style, "color", &JsValue::from_str(win_color));
-                js_set(&start, "itemStyle", &region_style);
-                let end = js_sys::Object::new();
-                js_set(&end, "xAxis", &JsValue::from_f64(window.end_secs as f64));
-                js_set(&end, "yAxis", &JsValue::from_f64(y_bottom));
-                region.push(&start);
-                region.push(&end);
-                mark_data.push(&region);
+    let lane = y_scale / order.len().max(1) as f64;
+    let mut regions = Vec::new();
+    for (i, eid) in order.iter().enumerate() {
+        if let Some((windows, color)) = grouped.remove(eid) {
+            for w in merge_effect_windows(windows) {
+                regions.push(json!([
+                    { "xAxis": w.start_secs, "yAxis": (i + 1) as f64 * lane, "itemStyle": { "color": color } },
+                    { "xAxis": w.end_secs, "yAxis": i as f64 * lane },
+                ]));
             }
         }
     }
-    js_set(&mark_area, "data", &mark_data);
-    mark_area
+    json!({ "data": regions })
 }
 
 /// Merges only the markArea, leaving the expensive series data untouched
 fn apply_effect_markareas(chart: &JsValue, effect_windows: &[(i64, EffectWindow, &str)], y_scale: f64) {
-    let mark_area = build_mark_area_object(effect_windows, y_scale);
-    let series0 = js_sys::Object::new();
-    js_set(&series0, "markArea", &mark_area);
-    let series_arr = js_sys::Array::new();
-    series_arr.push(&series0);
-    let opt = js_sys::Object::new();
-    js_set(&opt, "series", &series_arr);
-    set_chart_option(chart, &opt.into());
-}
-
-/// Labels that would collide on a narrow chart are dropped.
-fn time_x_axis(min_secs: f64, max_secs: f64) -> js_sys::Object {
-    let x_axis = js_sys::Object::new();
-    js_set(&x_axis, "type", &JsValue::from_str("value"));
-    js_set(&x_axis, "min", &JsValue::from_f64(min_secs));
-    js_set(&x_axis, "max", &JsValue::from_f64(max_secs));
-    let axis_label = js_sys::Object::new();
-    js_set(&axis_label, "color", &JsValue::from_str(&css_var("--text-muted")));
-    js_set(&axis_label, "hideOverlap", &JsValue::TRUE);
-    let formatter = js_sys::Function::new_with_args(
-        "v",
-        "var m = Math.floor(v / 60); var s = Math.floor(v % 60); return m + ':' + (s < 10 ? '0' : '') + s;",
-    );
-    js_set(&axis_label, "formatter", &formatter);
-    js_set(&x_axis, "axisLabel", &axis_label);
-    let x_split = js_sys::Object::new();
-    js_set(&x_split, "show", &JsValue::FALSE);
-    js_set(&x_axis, "splitLine", &x_split);
-    x_axis
-}
-
-fn axis_tooltip() -> js_sys::Object {
-    let tooltip = js_sys::Object::new();
-    js_set(&tooltip, "trigger", &JsValue::from_str("axis"));
-    js_set(
-        &tooltip,
-        "backgroundColor",
-        &JsValue::from_str(&css_var("--bg-elevated")),
-    );
-    js_set(&tooltip, "borderColor", &JsValue::from_str(&css_var("--border-strong")));
-    let text = js_sys::Object::new();
-    js_set(&text, "color", &JsValue::from_str(&css_var("--text-primary")));
-    js_set(&tooltip, "textStyle", &text);
-    tooltip
-}
-
-/// No hover highlighting (top level only: ECharts ignores `triggerEmphasis` under `tooltip.axisPointer`).
-/// Call after `series` is set.
-fn no_hover_emphasis(opt: &js_sys::Object) {
-    let pointer = js_sys::Object::new();
-    js_set(&pointer, "triggerEmphasis", &JsValue::FALSE);
-    js_set(opt, "axisPointer", &pointer);
-    let Ok(series) = js_sys::Reflect::get(opt, &JsValue::from_str("series")) else {
-        return;
-    };
-    for s in js_sys::Array::from(&series).iter() {
-        let emphasis = js_sys::Object::new();
-        js_set(&emphasis, "disabled", &JsValue::TRUE);
-        js_set(&s, "emphasis", &emphasis);
+    let patch = json!({ "series": [{ "markArea": mark_area(effect_windows, y_scale) }] });
+    if let Some(js) = json_to_js(&patch) {
+        set_chart_option(chart, &js);
     }
 }
 
+/// Every second from `min_ms` on, 0 where no bucket landed, so averages stay continuous
+fn dense(data: &[TimeSeriesPoint], min_ms: i64, buckets: usize) -> Vec<(f64, f64)> {
+    let sparse: std::collections::HashMap<i64, f64> = data.iter().map(|p| (p.bucket_start_ms, p.total_value)).collect();
+    (0..buckets)
+        .map(|i| {
+            let ms = min_ms + i as i64 * 1000;
+            (ms as f64 / 1000.0, sparse.get(&ms).copied().unwrap_or(0.0))
+        })
+        .collect()
+}
+
+/// Average from the first point to each one
+fn running_avg(points: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let mut sum = 0.0;
+    points
+        .iter()
+        .enumerate()
+        .map(|(i, &(t, v))| {
+            sum += v;
+            (t, (sum / (i + 1) as f64).round())
+        })
+        .collect()
+}
+
+/// The series color also drives the tooltip marker
+fn line(name: &str, color: &str, width: f64, axis: u8, smooth: bool, data: Value) -> Value {
+    json!({
+        "type": "line", "name": name, "sampling": "lttb", "smooth": smooth, "symbol": "none",
+        "yAxisIndex": axis, "color": color, "lineStyle": { "color": color, "width": width }, "data": data,
+    })
+}
+
+fn filled(mut series: Value, color: &str) -> Value {
+    series["areaStyle"] = json!({ "color": color, "opacity": AREA_OPACITY });
+    series
+}
+
+fn y_axis(name: &str, position: &str, label_color: &str) -> Value {
+    json!({
+        "type": "value", "name": name, "position": position,
+        "axisLabel": { "color": label_color }, "splitLine": { "show": false },
+    })
+}
+
+/// Title, grid, time axis and axis tooltip shared by every chart; no hover highlighting
+/// (top level only: ECharts ignores `triggerEmphasis` under `tooltip.axisPointer`)
+fn chart_option(title: &str, (min_ms, max_ms): (i64, i64), y_axes: Value, mut series: Vec<Value>) -> Value {
+    for s in &mut series {
+        s["emphasis"] = json!({ "disabled": true });
+    }
+    json!({
+        "title": { "text": title, "left": "center", "textStyle": { "color": css_var("--text-primary"), "fontSize": 12 } },
+        "grid": { "left": 60, "right": 60, "top": 35, "bottom": 25 },
+        "xAxis": {
+            "type": "value", "min": min_ms as f64 / 1000.0, "max": max_ms as f64 / 1000.0,
+            "axisLabel": { "color": css_var("--text-muted"), "hideOverlap": true },
+            "splitLine": { "show": false },
+        },
+        "yAxis": y_axes,
+        "tooltip": {
+            "trigger": "axis",
+            "backgroundColor": css_var("--bg-elevated"),
+            "borderColor": css_var("--border-strong"),
+            "textStyle": { "color": css_var("--text-primary") },
+        },
+        "axisPointer": { "triggerEmphasis": false },
+        "series": series,
+        "animation": false,
+    })
+}
+
+fn span(data: impl Iterator<Item = i64> + Clone) -> (i64, i64) {
+    (data.clone().min().unwrap_or(0), data.max().unwrap_or(0))
+}
+
+/// Burst (thin, filled, left axis) and its running average (right axis); `secondary` adds a second average
 fn build_time_series_option(
     data: &[TimeSeriesPoint],
-    secondary_data: Option<&[TimeSeriesPoint]>,
+    secondary: Option<(&[TimeSeriesPoint], &str)>,
     title: &str,
     color: &str,
-    secondary_color: Option<&str>,
     effect_windows: &[(i64, EffectWindow, &str)],
-    y_axis_name: &str,
-    animate: bool,
-) -> JsValue {
-    let obj = js_sys::Object::new();
-
-    let title_obj = js_sys::Object::new();
-    js_set(&title_obj, "text", &JsValue::from_str(title));
-    js_set(&title_obj, "left", &JsValue::from_str("center"));
-    let title_style = js_sys::Object::new();
-    js_set(&title_style, "color", &JsValue::from_str(&css_var("--text-primary")));
-    js_set(&title_style, "fontSize", &JsValue::from_f64(12.0));
-    js_set(&title_obj, "textStyle", &title_style);
-    js_set(&obj, "title", &title_obj);
-
-    let grid = js_sys::Object::new();
-    js_set(&grid, "left", &JsValue::from_str("60"));
-    js_set(&grid, "right", &JsValue::from_str("60"));
-    js_set(&grid, "top", &JsValue::from_str("35"));
-    js_set(&grid, "bottom", &JsValue::from_str("25"));
-    js_set(&obj, "grid", &grid);
-
-    let min_time_ms = data.iter().map(|p| p.bucket_start_ms).min().unwrap_or(0);
-    let max_time_ms = data.iter().map(|p| p.bucket_start_ms).max().unwrap_or(0);
-    let min_time_secs = min_time_ms as f64 / 1000.0;
-    let max_time_secs = max_time_ms as f64 / 1000.0;
-
-    js_set(&obj, "xAxis", &time_x_axis(min_time_secs, max_time_secs));
-
-    let y_axis_arr = js_sys::Array::new();
-
-    let y_axis_left = js_sys::Object::new();
-    js_set(&y_axis_left, "type", &JsValue::from_str("value"));
-    js_set(&y_axis_left, "name", &JsValue::from_str("Burst"));
-    js_set(&y_axis_left, "position", &JsValue::from_str("left"));
-    let y_label_left = js_sys::Object::new();
-    js_set(&y_label_left, "color", &JsValue::from_str(&css_var("--text-disabled")));
-    js_set(&y_axis_left, "axisLabel", &y_label_left);
-    let y_split_left = js_sys::Object::new();
-    js_set(&y_split_left, "show", &JsValue::FALSE);
-    js_set(&y_axis_left, "splitLine", &y_split_left);
-    y_axis_arr.push(&y_axis_left);
-
-    let y_axis_right = js_sys::Object::new();
-    js_set(&y_axis_right, "type", &JsValue::from_str("value"));
-    js_set(&y_axis_right, "name", &JsValue::from_str(y_axis_name));
-    js_set(&y_axis_right, "position", &JsValue::from_str("right"));
-    let y_label_right = js_sys::Object::new();
-    js_set(&y_label_right, "color", &JsValue::from_str(color));
-    js_set(&y_axis_right, "axisLabel", &y_label_right);
-    let y_split_right = js_sys::Object::new();
-    js_set(&y_split_right, "show", &JsValue::FALSE);
-    js_set(&y_axis_right, "splitLine", &y_split_right);
-    y_axis_arr.push(&y_axis_right);
-
-    js_set(&obj, "yAxis", &y_axis_arr);
-
-    let tooltip = axis_tooltip();
-    let tip_formatter = js_sys::Function::new_with_args(
-        "params",
-        &format!(
-            "{TOOLTIP_ROWS_JS}\
-             if (!params || !params.length) return '';\
-             var t = params[0].value[0], s = Math.floor(t % 60);\
-             var r = tipHead(Math.floor(t / 60) + ':' + (s < 10 ? '0' : '') + s);\
-             params.forEach(function (p) {{\
-               var label = p.seriesName === 'Burst' ? p.seriesName : p.marker + p.seriesName;\
-               r += tipRow(label, Math.round(p.value[1]).toLocaleString());\
-             }});\
-             return r;"
-        ),
-    );
-    js_set(&tooltip, "formatter", &tip_formatter);
-    js_set(&obj, "tooltip", &tooltip);
-
-    // Dense spine: every second in range, 0 where no data, so the average stays continuous
-    let bucket_ms: i64 = 1000;
-
-    let num_buckets = ((max_time_ms - min_time_ms) / bucket_ms + 1) as usize;
-
-    let sparse: std::collections::HashMap<i64, f64> = data.iter().map(|p| (p.bucket_start_ms, p.total_value)).collect();
-
-    let mut dense_data: Vec<(f64, f64)> = Vec::with_capacity(num_buckets);
-    let mut avg_data: Vec<(f64, f64)> = Vec::with_capacity(num_buckets);
-    let mut cumulative_sum = 0.0;
-
-    for i in 0..num_buckets {
-        let time_ms = min_time_ms + (i as i64) * bucket_ms;
-        let time_secs = time_ms as f64 / 1000.0;
-        let value = sparse.get(&time_ms).copied().unwrap_or(0.0);
-
-        cumulative_sum += value;
-        let elapsed_in_range = (i as f64) + 1.0;
-        let avg = (cumulative_sum / elapsed_in_range).round();
-
-        dense_data.push((time_secs, value));
-        avg_data.push((time_secs, avg));
-    }
-
-    let series_arr = js_sys::Array::new();
-
-    let series = js_sys::Object::new();
-    js_set(&series, "type", &JsValue::from_str("line"));
-    js_set(&series, "name", &JsValue::from_str("Burst"));
-    js_set(&series, "sampling", &JsValue::from_str("lttb"));
-    js_set(&series, "smooth", &JsValue::FALSE);
-    js_set(&series, "symbol", &JsValue::from_str("none"));
-    js_set(&series, "yAxisIndex", &JsValue::from_f64(0.0));
-
-    let line_style = js_sys::Object::new();
-    js_set(&line_style, "color", &JsValue::from_str(color));
-    js_set(&line_style, "width", &JsValue::from_f64(1.0));
-    js_set(&series, "lineStyle", &line_style);
-    let item_style = js_sys::Object::new();
-    js_set(&item_style, "color", &JsValue::from_str(color));
-    js_set(&series, "itemStyle", &item_style);
-
-    let area_style = js_sys::Object::new();
-    js_set(&area_style, "color", &JsValue::from_str(color));
-    js_set(&area_style, "opacity", &JsValue::from_f64(AREA_OPACITY));
-    js_set(&series, "areaStyle", &area_style);
-
-    let data_arr = js_sys::Array::new();
-    for (x, y) in &dense_data {
-        let pair = js_sys::Array::new();
-        pair.push(&JsValue::from_f64(*x));
-        pair.push(&JsValue::from_f64(*y));
-        data_arr.push(&pair);
-    }
-    js_set(&series, "data", &data_arr);
-
+) -> Value {
+    let range = span(data.iter().map(|p| p.bucket_start_ms));
+    let buckets = ((range.1 - range.0) / 1000 + 1) as usize;
+    let burst = dense(data, range.0, buckets);
+    let max_y = burst.iter().map(|p| p.1).fold(0.0_f64, f64::max);
+    let mut burst_series = filled(line("Burst", color, 1.0, 0, false, json!(burst)), color);
     // Always set (even if empty) so ECharts clears previous highlights
-    let max_y_value = dense_data.iter().map(|(_, y)| *y).fold(0.0_f64, f64::max);
-    let mark_area = build_mark_area_object(effect_windows, max_y_value);
-    js_set(&series, "markArea", &mark_area);
-
-    series_arr.push(&series);
-
-    let avg_series = js_sys::Object::new();
-    js_set(&avg_series, "type", &JsValue::from_str("line"));
-    js_set(&avg_series, "name", &JsValue::from_str("Average"));
-    js_set(&avg_series, "sampling", &JsValue::from_str("lttb"));
-    js_set(&avg_series, "smooth", &JsValue::TRUE);
-    js_set(&avg_series, "symbol", &JsValue::from_str("none"));
-    js_set(&avg_series, "yAxisIndex", &JsValue::from_f64(1.0));
-
-    let avg_line_style = js_sys::Object::new();
-    js_set(&avg_line_style, "color", &JsValue::from_str(color));
-    js_set(&avg_line_style, "width", &JsValue::from_f64(2.5));
-    js_set(&avg_series, "lineStyle", &avg_line_style);
-    let avg_item_style = js_sys::Object::new();
-    js_set(&avg_item_style, "color", &JsValue::from_str(color));
-    js_set(&avg_series, "itemStyle", &avg_item_style);
-
-    let avg_arr = js_sys::Array::new();
-    for (x, y) in avg_data {
-        let pair = js_sys::Array::new();
-        pair.push(&JsValue::from_f64(x));
-        pair.push(&JsValue::from_f64(y));
-        avg_arr.push(&pair);
+    burst_series["markArea"] = mark_area(effect_windows, max_y);
+    let mut series = vec![
+        burst_series,
+        line("Average", color, 2.5, 1, true, json!(running_avg(&burst))),
+    ];
+    if let Some((sec, sec_color)) = secondary {
+        series.push(line(
+            "Effective",
+            sec_color,
+            2.5,
+            1,
+            true,
+            json!(running_avg(&dense(sec, range.0, buckets))),
+        ));
     }
-    js_set(&avg_series, "data", &avg_arr);
-
-    series_arr.push(&avg_series);
-
-    if let (Some(sec_data), Some(sec_color)) = (secondary_data, secondary_color) {
-        let sec_sparse: std::collections::HashMap<i64, f64> =
-            sec_data.iter().map(|p| (p.bucket_start_ms, p.total_value)).collect();
-
-        let mut sec_avg_data: Vec<(f64, f64)> = Vec::with_capacity(num_buckets);
-        let mut sec_cumulative = 0.0;
-        for i in 0..num_buckets {
-            let time_ms = min_time_ms + (i as i64) * bucket_ms;
-            let time_secs = time_ms as f64 / 1000.0;
-            let value = sec_sparse.get(&time_ms).copied().unwrap_or(0.0);
-            sec_cumulative += value;
-            let elapsed_in_range = (i as f64) + 1.0;
-            let avg = (sec_cumulative / elapsed_in_range).round();
-            sec_avg_data.push((time_secs, avg));
-        }
-
-        let sec_series = js_sys::Object::new();
-        js_set(&sec_series, "type", &JsValue::from_str("line"));
-        js_set(&sec_series, "name", &JsValue::from_str("Effective"));
-        js_set(&sec_series, "sampling", &JsValue::from_str("lttb"));
-        js_set(&sec_series, "smooth", &JsValue::TRUE);
-        js_set(&sec_series, "symbol", &JsValue::from_str("none"));
-        js_set(&sec_series, "yAxisIndex", &JsValue::from_f64(1.0));
-
-        let sec_line_style = js_sys::Object::new();
-        js_set(&sec_line_style, "color", &JsValue::from_str(sec_color));
-        js_set(&sec_line_style, "width", &JsValue::from_f64(2.5));
-        js_set(&sec_series, "lineStyle", &sec_line_style);
-        let sec_item_style = js_sys::Object::new();
-        js_set(&sec_item_style, "color", &JsValue::from_str(sec_color));
-        js_set(&sec_series, "itemStyle", &sec_item_style);
-
-        let sec_arr = js_sys::Array::new();
-        for (x, y) in sec_avg_data {
-            let pair = js_sys::Array::new();
-            pair.push(&JsValue::from_f64(x));
-            pair.push(&JsValue::from_f64(y));
-            sec_arr.push(&pair);
-        }
-        js_set(&sec_series, "data", &sec_arr);
-        series_arr.push(&sec_series);
-    }
-
-    js_set(&obj, "series", &series_arr);
-
-    js_set(&obj, "animation", &JsValue::from_bool(animate));
-    if animate {
-        js_set(&obj, "animationDuration", &JsValue::from_f64(500.0));
-        js_set(&obj, "animationEasing", &JsValue::from_str("linear"));
-    }
-
-    no_hover_emphasis(&obj);
-    apply_brush_config(&obj);
-
-    obj.into()
+    let axes = json!([
+        y_axis("Burst", "left", &css_var("--text-disabled")),
+        y_axis(title, "right", color)
+    ]);
+    chart_option(title, range, axes, series)
 }
 
-/// Left axis HP% (0–100%), right EHT.
-/// Data points carry [time_secs, hp_pct, current_hp, max_hp] for rich tooltips.
+/// Left axis HP% (0–100%), right EHT. Points carry [time_secs, hp_pct, current_hp, max_hp] for the tooltip
 fn build_hp_chart_option(
     data: &[HpPoint],
-    eht_data: Option<&[TimeSeriesPoint]>,
+    eht: Option<&[TimeSeriesPoint]>,
     effect_windows: &[(i64, EffectWindow, &str)],
-    animate: bool,
-) -> JsValue {
-    let obj = js_sys::Object::new();
-
-    let title_obj = js_sys::Object::new();
-    js_set(&title_obj, "text", &JsValue::from_str("HP%"));
-    js_set(&title_obj, "left", &JsValue::from_str("center"));
-    let title_style = js_sys::Object::new();
-    js_set(&title_style, "color", &JsValue::from_str(&css_var("--text-primary")));
-    js_set(&title_style, "fontSize", &JsValue::from_f64(12.0));
-    js_set(&title_obj, "textStyle", &title_style);
-    js_set(&obj, "title", &title_obj);
-
-    let grid = js_sys::Object::new();
-    js_set(&grid, "left", &JsValue::from_str("60"));
-    js_set(&grid, "right", &JsValue::from_str("60"));
-    js_set(&grid, "top", &JsValue::from_str("35"));
-    js_set(&grid, "bottom", &JsValue::from_str("25"));
-    js_set(&obj, "grid", &grid);
-
-    let min_time_ms = data.iter().map(|p| p.bucket_start_ms).min().unwrap_or(0);
-    let max_time_ms = data.iter().map(|p| p.bucket_start_ms).max().unwrap_or(0);
-    let min_time_secs = min_time_ms as f64 / 1000.0;
-    let max_time_secs = max_time_ms as f64 / 1000.0;
-
-    js_set(&obj, "xAxis", &time_x_axis(min_time_secs, max_time_secs));
-
-    let y_axis_arr = js_sys::Array::new();
-
-    let y_axis_left = js_sys::Object::new();
-    js_set(&y_axis_left, "type", &JsValue::from_str("value"));
-    js_set(&y_axis_left, "name", &JsValue::from_str("HP%"));
-    js_set(&y_axis_left, "position", &JsValue::from_str("left"));
-    js_set(&y_axis_left, "min", &JsValue::from_f64(0.0));
-    js_set(&y_axis_left, "max", &JsValue::from_f64(100.0));
-    let y_label_left = js_sys::Object::new();
-    js_set(&y_label_left, "color", &JsValue::from_str(&css_var("--text-yellow")));
-    js_set(&y_axis_left, "axisLabel", &y_label_left);
-    let y_split_left = js_sys::Object::new();
-    js_set(&y_split_left, "show", &JsValue::FALSE);
-    js_set(&y_axis_left, "splitLine", &y_split_left);
-    y_axis_arr.push(&y_axis_left);
-
-    let y_axis_right = js_sys::Object::new();
-    js_set(&y_axis_right, "type", &JsValue::from_str("value"));
-    js_set(&y_axis_right, "name", &JsValue::from_str("EHT"));
-    js_set(&y_axis_right, "position", &JsValue::from_str("right"));
-    let y_label_right = js_sys::Object::new();
-    js_set(&y_label_right, "color", &JsValue::from_str(&css_var("--text-green")));
-    js_set(&y_axis_right, "axisLabel", &y_label_right);
-    let y_split_right = js_sys::Object::new();
-    js_set(&y_split_right, "show", &JsValue::FALSE);
-    js_set(&y_axis_right, "splitLine", &y_split_right);
-    y_axis_arr.push(&y_axis_right);
-
-    js_set(&obj, "yAxis", &y_axis_arr);
-
-    let tooltip = axis_tooltip();
-    let tip_formatter = js_sys::Function::new_with_args(
-        "params",
-        &format!(
-            "{TOOLTIP_ROWS_JS}\
-             if (!params || !params.length) return '';\
-             var v = params[0].value, t = v[0], s = Math.floor(t % 60);\
-             var r = tipHead(Math.floor(t / 60) + ':' + (s < 10 ? '0' : '') + s);\
-             r += tipRow(params[0].marker + 'HP', v[1].toFixed(1) + '%');\
-             r += tipRow('Health', Math.round(v[2]).toLocaleString() + ' / ' + Math.round(v[3]).toLocaleString());\
-             params.forEach(function (p) {{\
-               if (p.seriesName === 'EHT') r += tipRow(p.marker + 'EHT', Math.round(p.value[1]).toLocaleString());\
-             }});\
-             return r;"
-        ),
-    );
-    js_set(&tooltip, "formatter", &tip_formatter);
-    js_set(&obj, "tooltip", &tooltip);
-
-    let series_arr = js_sys::Array::new();
-    let series = js_sys::Object::new();
-    js_set(&series, "type", &JsValue::from_str("line"));
-    js_set(&series, "name", &JsValue::from_str("HP%"));
-    js_set(&series, "sampling", &JsValue::from_str("lttb"));
-    js_set(&series, "smooth", &JsValue::TRUE);
-    js_set(&series, "symbol", &JsValue::from_str("none"));
-    js_set(&series, "yAxisIndex", &JsValue::from_f64(0.0));
-    let encode = js_sys::Object::new();
-    js_set(&encode, "x", &JsValue::from_f64(0.0));
-    js_set(&encode, "y", &JsValue::from_f64(1.0));
-    js_set(&series, "encode", &encode);
-
-    // Series color drives the tooltip marker; lineStyle alone leaves it on the palette
+) -> Value {
+    let range = span(data.iter().map(|p| p.bucket_start_ms));
     let hp_color = css_var("--text-yellow");
-    js_set(&series, "color", &JsValue::from_str(&hp_color));
-    let line_style = js_sys::Object::new();
-    js_set(&line_style, "color", &JsValue::from_str(&hp_color));
-    js_set(&line_style, "width", &JsValue::from_f64(2.0));
-    js_set(&series, "lineStyle", &line_style);
-
-    let area_style = js_sys::Object::new();
-    js_set(&area_style, "color", &JsValue::from_str(&hp_color));
-    js_set(&area_style, "opacity", &JsValue::from_f64(AREA_OPACITY));
-    js_set(&series, "areaStyle", &area_style);
-
-    // Data is already forward-filled by the backend query
-    let data_arr = js_sys::Array::new();
-    for p in data {
-        let point = js_sys::Array::new();
-        point.push(&JsValue::from_f64(p.bucket_start_ms as f64 / 1000.0));
-        point.push(&JsValue::from_f64(p.hp_pct));
-        point.push(&JsValue::from_f64(p.current_hp as f64));
-        point.push(&JsValue::from_f64(p.max_hp as f64));
-        data_arr.push(&point);
-    }
-    js_set(&series, "data", &data_arr);
-
-    let mark_area = build_mark_area_object(effect_windows, 100.0);
-    js_set(&series, "markArea", &mark_area);
-
-    series_arr.push(&series);
-
-    if let Some(eht) = eht_data {
-        let bucket_ms: i64 = 1000;
-        let num_buckets = ((max_time_ms - min_time_ms) / bucket_ms + 1) as usize;
-
-        let eht_sparse: std::collections::HashMap<i64, f64> =
-            eht.iter().map(|p| (p.bucket_start_ms, p.total_value)).collect();
-
-        let mut eht_dense: Vec<(f64, f64)> = Vec::with_capacity(num_buckets);
-        for i in 0..num_buckets {
-            let time_ms = min_time_ms + (i as i64) * bucket_ms;
-            let time_secs = time_ms as f64 / 1000.0;
-            let value = eht_sparse.get(&time_ms).copied().unwrap_or(0.0);
-            eht_dense.push((time_secs, value));
-        }
-
-        let eht_series = js_sys::Object::new();
-        js_set(&eht_series, "type", &JsValue::from_str("line"));
-        js_set(&eht_series, "name", &JsValue::from_str("EHT"));
-        js_set(&eht_series, "sampling", &JsValue::from_str("lttb"));
-        js_set(&eht_series, "smooth", &JsValue::FALSE);
-        js_set(&eht_series, "symbol", &JsValue::from_str("none"));
-        js_set(&eht_series, "yAxisIndex", &JsValue::from_f64(1.0));
-
+    // Already forward-filled by the backend query
+    let points: Vec<Value> = data
+        .iter()
+        .map(|p| {
+            json!([
+                p.bucket_start_ms as f64 / 1000.0,
+                p.hp_pct,
+                p.current_hp as f64,
+                p.max_hp as f64
+            ])
+        })
+        .collect();
+    let mut hp = filled(line("HP%", &hp_color, 2.0, 0, true, json!(points)), &hp_color);
+    hp["encode"] = json!({ "x": 0, "y": 1 });
+    hp["markArea"] = mark_area(effect_windows, 100.0);
+    let mut series = vec![hp];
+    if let Some(eht) = eht {
         let eht_color = css_var("--metric-healing");
-        js_set(&eht_series, "color", &JsValue::from_str(&eht_color));
-        let eht_line_style = js_sys::Object::new();
-        js_set(&eht_line_style, "color", &JsValue::from_str(&eht_color));
-        js_set(&eht_line_style, "width", &JsValue::from_f64(1.0));
-        js_set(&eht_series, "lineStyle", &eht_line_style);
-
-        let eht_area_style = js_sys::Object::new();
-        js_set(&eht_area_style, "color", &JsValue::from_str(&eht_color));
-        js_set(&eht_area_style, "opacity", &JsValue::from_f64(AREA_OPACITY));
-        js_set(&eht_series, "areaStyle", &eht_area_style);
-
-        let eht_arr = js_sys::Array::new();
-        for (x, y) in &eht_dense {
-            let pair = js_sys::Array::new();
-            pair.push(&JsValue::from_f64(*x));
-            pair.push(&JsValue::from_f64(*y));
-            eht_arr.push(&pair);
-        }
-        js_set(&eht_series, "data", &eht_arr);
-
-        series_arr.push(&eht_series);
+        let buckets = ((range.1 - range.0) / 1000 + 1) as usize;
+        series.push(filled(
+            line("EHT", &eht_color, 1.0, 1, false, json!(dense(eht, range.0, buckets))),
+            &eht_color,
+        ));
     }
+    let mut left = y_axis("HP%", "left", &hp_color);
+    left["min"] = json!(0);
+    left["max"] = json!(100);
+    let axes = json!([left, y_axis("EHT", "right", &css_var("--text-green"))]);
+    chart_option("HP%", range, axes, series)
+}
 
-    js_set(&obj, "series", &series_arr);
-    js_set(&obj, "animation", &JsValue::from_bool(animate));
-    if animate {
-        js_set(&obj, "animationDuration", &JsValue::from_f64(500.0));
-        js_set(&obj, "animationEasing", &JsValue::from_str("linear"));
-    }
-
-    no_hover_emphasis(&obj);
-    apply_brush_config(&obj);
-
-    obj.into()
+/// The JS option with its formatters and brush config
+fn chart_js(option: &Value, tooltip: &str) -> Option<JsValue> {
+    let js = json_to_js(option)?;
+    set_js_fn(&js, &["xAxis", "axisLabel", "formatter"], "v", MMSS);
+    set_js_fn(
+        &js,
+        &["tooltip", "formatter"],
+        "params",
+        &format!("{TOOLTIP_ROWS_JS}{tooltip}"),
+    );
+    apply_brush_config(js.unchecked_ref());
+    Some(js)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -815,138 +514,46 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
             dispose_chart("chart-hp");
         }
 
-        let is_live_update = encounter_idx_signal().is_none();
+        let mut charts: Vec<(&str, Value, &str)> = Vec::new();
+        if show_dps_val && !dps.is_empty() {
+            let option = build_time_series_option(&dps, None, "DPS", &css_var("--metric-damage"), &windows);
+            charts.push(("chart-dps", option, SERIES_TOOLTIP));
+        }
+        if show_hps_val && !hps.is_empty() {
+            let effective = css_var("--metric-effective-healing");
+            let secondary = (!ehps.is_empty()).then_some((ehps.as_slice(), effective.as_str()));
+            let option = build_time_series_option(&hps, secondary, "HPS", &css_var("--metric-healing"), &windows);
+            charts.push(("chart-hps", option, SERIES_TOOLTIP));
+        }
+        if show_dtps_val && !dtps.is_empty() {
+            let option = build_time_series_option(&dtps, None, "DTPS", &css_var("--metric-taken"), &windows);
+            charts.push(("chart-dtps", option, SERIES_TOOLTIP));
+        }
+        if show_hp_val && !hp.is_empty() {
+            let eht_ref = (!eht.is_empty()).then_some(eht.as_slice());
+            charts.push(("chart-hp", build_hp_chart_option(&hp, eht_ref, &windows), HP_TOOLTIP));
+        }
+        let draw = move |brushable: bool| {
+            for (id, option, tooltip) in &charts {
+                if let (Some(chart), Some(js)) = (init_chart(id), chart_js(option, tooltip)) {
+                    set_chart_option(&chart, &js);
+                    if brushable {
+                        register_brush_handler(&chart, brush_selection);
+                        activate_brush(&chart);
+                    }
+                }
+            }
+        };
 
-        if is_live_update {
+        if encounter_idx_signal().is_none() {
             // Live: in place; re-registering brush handlers would leak closures and flash the cursor
-            if show_dps_val
-                && !dps.is_empty()
-                && let Some(chart) = init_chart("chart-dps")
-            {
-                let option = build_time_series_option(
-                    &dps,
-                    None,
-                    "DPS",
-                    &css_var("--metric-damage"),
-                    None,
-                    &windows,
-                    "DPS",
-                    false,
-                );
-                set_chart_option(&chart, &option);
-            }
-            if show_hps_val
-                && !hps.is_empty()
-                && let Some(chart) = init_chart("chart-hps")
-            {
-                let ehps_ref = if !ehps.is_empty() { Some(ehps.as_slice()) } else { None };
-                let option = build_time_series_option(
-                    &hps,
-                    ehps_ref,
-                    "HPS",
-                    &css_var("--metric-healing"),
-                    Some(&css_var("--metric-effective-healing")),
-                    &windows,
-                    "HPS",
-                    false,
-                );
-                set_chart_option(&chart, &option);
-            }
-            if show_dtps_val
-                && !dtps.is_empty()
-                && let Some(chart) = init_chart("chart-dtps")
-            {
-                let option = build_time_series_option(
-                    &dtps,
-                    None,
-                    "DTPS",
-                    &css_var("--metric-taken"),
-                    None,
-                    &windows,
-                    "DTPS",
-                    false,
-                );
-                set_chart_option(&chart, &option);
-            }
-            if show_hp_val
-                && !hp.is_empty()
-                && let Some(chart) = init_chart("chart-hp")
-            {
-                let eht_ref = if !eht.is_empty() { Some(eht.as_slice()) } else { None };
-                let option = build_hp_chart_option(&hp, eht_ref, &windows, false);
-                set_chart_option(&chart, &option);
-            }
+            draw(false);
         } else {
             // Historical: two rAFs for layout/paint replace a fixed 150ms sleep
             spawn(async move {
                 next_animation_frame().await;
                 next_animation_frame().await;
-
-                if show_dps_val
-                    && !dps.is_empty()
-                    && let Some(chart) = init_chart("chart-dps")
-                {
-                    let option = build_time_series_option(
-                        &dps,
-                        None,
-                        "DPS",
-                        &css_var("--metric-damage"),
-                        None,
-                        &windows,
-                        "DPS",
-                        false,
-                    );
-                    set_chart_option(&chart, &option);
-                    register_brush_handler(&chart, brush_selection);
-                    activate_brush(&chart);
-                }
-                if show_hps_val
-                    && !hps.is_empty()
-                    && let Some(chart) = init_chart("chart-hps")
-                {
-                    let ehps_ref = if !ehps.is_empty() { Some(ehps.as_slice()) } else { None };
-                    let option = build_time_series_option(
-                        &hps,
-                        ehps_ref,
-                        "HPS",
-                        &css_var("--metric-healing"),
-                        Some(&css_var("--metric-effective-healing")),
-                        &windows,
-                        "HPS",
-                        false,
-                    );
-                    set_chart_option(&chart, &option);
-                    register_brush_handler(&chart, brush_selection);
-                    activate_brush(&chart);
-                }
-                if show_dtps_val
-                    && !dtps.is_empty()
-                    && let Some(chart) = init_chart("chart-dtps")
-                {
-                    let option = build_time_series_option(
-                        &dtps,
-                        None,
-                        "DTPS",
-                        &css_var("--metric-taken"),
-                        None,
-                        &windows,
-                        "DTPS",
-                        false,
-                    );
-                    set_chart_option(&chart, &option);
-                    register_brush_handler(&chart, brush_selection);
-                    activate_brush(&chart);
-                }
-                if show_hp_val
-                    && !hp.is_empty()
-                    && let Some(chart) = init_chart("chart-hp")
-                {
-                    let eht_ref = if !eht.is_empty() { Some(eht.as_slice()) } else { None };
-                    let option = build_hp_chart_option(&hp, eht_ref, &windows, false);
-                    set_chart_option(&chart, &option);
-                    register_brush_handler(&chart, brush_selection);
-                    activate_brush(&chart);
-                }
+                draw(true);
             });
         }
     });
