@@ -179,43 +179,14 @@ pub fn SettingsPanel(
         let new_settings = draft.current();
         async move {
             if let Some(mut config) = api::get_config().await {
-                // Preserve existing positions and enabled state
-                let existing_positions = config.overlay_settings.positions.clone();
-                let existing_enabled = config.overlay_settings.enabled.clone();
-
-                config.overlay_settings.appearances = new_settings.appearances.clone();
-                config.overlay_settings.frame_style = new_settings.frame_style;
-                config.overlay_settings.frame_overrides = new_settings.frame_overrides.clone();
-                config.overlay_settings.scales = new_settings.scales.clone();
-                config.overlay_settings.personal_overlay = new_settings.personal_overlay.clone();
-                config.overlay_settings.metric_show_empty_bars = new_settings.metric_show_empty_bars;
-                config.overlay_settings.metric_stack_from_bottom = new_settings.metric_stack_from_bottom;
-                config.overlay_settings.metric_bar_gap = new_settings.metric_bar_gap;
-                config.overlay_settings.metric_dynamic_background = new_settings.metric_dynamic_background;
-                config.overlay_settings.class_icon_mode = new_settings.class_icon_mode;
-                config.overlay_settings.class_colors = new_settings.class_colors.clone();
-                config.overlay_settings.raid_overlay = new_settings.raid_overlay.clone();
-                config.overlay_settings.boss_health = new_settings.boss_health.clone();
-                config.overlay_settings.timers_a_overlay = new_settings.timers_a_overlay.clone();
-                config.overlay_settings.timers_b_overlay = new_settings.timers_b_overlay.clone();
-                config.overlay_settings.effects_overlay = new_settings.effects_overlay.clone();
-                config.overlay_settings.challenge_overlay = new_settings.challenge_overlay.clone();
-                config.overlay_settings.alerts_overlay = new_settings.alerts_overlay.clone();
-                config.overlay_settings.effects_a = new_settings.effects_a.clone();
-                config.overlay_settings.effects_b = new_settings.effects_b.clone();
-                config.overlay_settings.effects_c = new_settings.effects_c.clone();
-                config.overlay_settings.cooldown_tracker = new_settings.cooldown_tracker.clone();
-                config.overlay_settings.cooldown_tracker_b = new_settings.cooldown_tracker_b.clone();
-                config.overlay_settings.dot_tracker = new_settings.dot_tracker.clone();
-                config.overlay_settings.notes_overlay = new_settings.notes_overlay.clone();
-                config.overlay_settings.combat_time = new_settings.combat_time.clone();
-                config.overlay_settings.boss_priority = new_settings.boss_priority.clone();
-                config.overlay_settings.operation_timer = new_settings.operation_timer.clone();
-                config.overlay_settings.enemy_frames = new_settings.enemy_frames.clone();
-                config.overlay_settings.pvp_scorecard = new_settings.pvp_scorecard.clone();
-                config.overlay_settings.ability_cast = new_settings.ability_cast.clone();
-                config.overlay_settings.positions = existing_positions;
-                config.overlay_settings.enabled = existing_enabled;
+                // The draft is the whole overlay settings; keep what saves on its own
+                // (window moves, overlay toggles, the instant Global checkboxes)
+                let old = std::mem::replace(&mut config.overlay_settings, new_settings);
+                let s = &mut config.overlay_settings;
+                s.positions = old.positions;
+                s.enabled = old.enabled;
+                s.animations = old.animations;
+                s.icon_wipe = old.icon_wipe;
 
                 if let Err(err) = api::update_config(&config).await {
                     draft.set_status(format!("Failed to save: {}", err));
