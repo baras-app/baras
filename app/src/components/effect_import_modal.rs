@@ -1,7 +1,12 @@
 use dioxus::prelude::*;
 
+use crate::components::encounter_editor::import_preview::{ChangeRow, ImportErrors};
 use crate::components::modal::Modal;
 use crate::types::{EffectImportDiff, EffectImportPreview};
+
+fn names(effects: &[EffectImportDiff]) -> Vec<String> {
+    effects.iter().map(|e| e.name.clone()).collect()
+}
 
 #[component]
 pub(crate) fn EffectImportPreviewModal(
@@ -10,73 +15,38 @@ pub(crate) fn EffectImportPreviewModal(
     on_cancel: EventHandler<()>,
 ) -> Element {
     let has_errors = !preview.errors.is_empty();
-    let replace_count = preview.effects_to_replace.len();
-    let add_count = preview.effects_to_add.len();
     let unchanged = preview.effects_unchanged;
-
-    let rows: Vec<(bool, &EffectImportDiff)> = preview
-        .effects_to_replace
-        .iter()
-        .map(|e| (true, e))
-        .chain(preview.effects_to_add.iter().map(|e| (false, e)))
-        .collect();
+    let nothing = preview.effects_to_replace.is_empty() && preview.effects_to_add.is_empty();
 
     rsx! {
         Modal {
             title: "Import Effect Definitions",
-            class: "effect-import",
+            class: "import-preview",
             on_close: move |_| on_cancel.call(()),
-            div { class: "modal-body",
-                for error in &preview.errors {
-                    div { class: "effect-import-error", "{error}" }
-                }
+            if has_errors {
+                ImportErrors { errors: preview.errors.clone() }
+            }
 
-                if !rows.is_empty() {
-                    table { class: "effect-import-table",
-                        thead {
-                            tr {
-                                th {}
-                                th { "Name" }
-                                th { "ID" }
-                                th { "Overlays" }
-                            }
-                        }
-                        tbody {
-                            for (replaces, effect) in &rows {
-                                tr {
-                                    td {
-                                        if *replaces {
-                                            span { class: "text-warning", title: "Replaces an existing effect", "~" }
-                                        } else {
-                                            span { class: "text-success", title: "New effect", "+" }
-                                        }
-                                    }
-                                    td { "{effect.name}" }
-                                    td { code { class: "text-xs", "{effect.id}" } }
-                                    td {
-                                        for t in &effect.display_targets {
-                                            span { class: "tag", "{t.label()}" }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+            div { class: "import-body",
+                section { class: "import-boss",
+                    if !preview.effects_to_replace.is_empty() {
+                        ChangeRow { kind: "replace", item_type: "effect", names: names(&preview.effects_to_replace) }
+                    }
+                    if !preview.effects_to_add.is_empty() {
+                        ChangeRow { kind: "add", item_type: "effect", names: names(&preview.effects_to_add) }
+                    }
+                    if nothing {
+                        div { class: "import-summary", "No new or changed effects" }
+                    }
+                    if unchanged > 0 {
+                        div { class: "import-summary", "{unchanged} unchanged" }
                     }
                 }
             }
 
             div { class: "modal-footer",
-                div { class: "text-muted text-sm effect-import-summary",
-                    "{replace_count} replace, {add_count} new"
-                    if unchanged > 0 { ", {unchanged} unchanged" }
-                }
                 button { class: "btn", onclick: move |_| on_cancel.call(()), "Cancel" }
-                button {
-                    class: "btn btn-success",
-                    disabled: has_errors,
-                    onclick: move |_| on_confirm.call(()),
-                    "Import"
-                }
+                button { class: "btn btn-success", disabled: has_errors || nothing, onclick: move |_| on_confirm.call(()), "Import" }
             }
         }
     }

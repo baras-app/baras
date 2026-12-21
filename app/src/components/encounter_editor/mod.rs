@@ -7,7 +7,7 @@ mod counter_form;
 mod counters;
 mod entities;
 mod entity_form;
-mod import_preview;
+pub(crate) mod import_preview;
 mod item_clipboard;
 mod log_limits;
 mod map_pages;
