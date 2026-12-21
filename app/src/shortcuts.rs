@@ -13,6 +13,7 @@ use dioxus::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
 use web_sys::{Document, HtmlElement, KeyboardEvent};
 
+use crate::state::UiSessionStateStoreExt;
 use crate::theme::{KeyStep, ThemeCtl};
 use crate::types::{MainTab, Ui};
 
@@ -108,10 +109,9 @@ pub fn use_app_shortcuts(ui_state: Ui, theme: ThemeCtl) {
                 _ if editing || modal_open => return,
                 key @ ("[" | "]") => {
                     let step = if key == "]" { 1 } else { TAB_ORDER.len() - 1 };
-                    let mut ui_state = ui_state;
-                    let mut state = ui_state.write();
-                    let idx = TAB_ORDER.iter().position(|t| *t == state.active_tab).unwrap_or(0);
-                    state.active_tab = TAB_ORDER[(idx + step) % TAB_ORDER.len()];
+                    let mut tab = ui_state.active_tab();
+                    let idx = TAB_ORDER.iter().position(|t| *t == *tab.peek()).unwrap_or(0);
+                    tab.set(TAB_ORDER[(idx + step) % TAB_ORDER.len()]);
                 }
                 key @ ("ArrowUp" | "ArrowDown") => {
                     let rows = visible_all(&doc, ENCOUNTERS);

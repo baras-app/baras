@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::toast::{ToastManager, ToastSeverity, use_toast};
+use crate::state::UiSessionStateStoreExt;
 use crate::types::{MainTab, Ui};
 
 #[derive(Clone, Copy)]
@@ -49,8 +50,7 @@ impl FileOpener {
     /// Opening one pull instead navigates once loaded, through the backend's `select-encounter`
     pub fn open_in_analysis(&self, path: String) {
         self.open(path, None);
-        let mut ui_state = self.ui_state;
-        ui_state.write().active_tab = MainTab::DataExplorer;
+        self.ui_state.active_tab().set(MainTab::DataExplorer);
     }
 
     pub fn restore_and_open(&self, filename: String, encounter: Option<u64>) {

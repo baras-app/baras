@@ -102,7 +102,7 @@ pub fn App() -> Element {
         log_files: files,
         ..
     } = sess;
-    let mut ui_state = use_store(UiSessionState::default);
+    let ui_state = use_store(UiSessionState::default);
     let opener = use_file_opener_provider(is_live_tailing, ui_state);
     use_backend_events(sess, config, overlay_status, ui_state, opener);
     let selected_boss_id = use_signal(|| None::<String>);
@@ -118,7 +118,7 @@ pub fn App() -> Element {
     let display = crate::display::use_display();
     crate::shortcuts::use_app_shortcuts(ui_state, theme);
     // Render reads only this, so explorer filter and sort writes to `ui_state` don't re-render App
-    let active_tab = use_memo(move || ui_state.read().active_tab);
+    let active_tab = use_memo(move || *ui_state.active_tab().read());
     let mut last_stats = use_signal(|| MainTab::BossStats);
     use_effect(move || {
         let tab = active_tab();
@@ -307,7 +307,7 @@ pub fn App() -> Element {
         if response.first_run {
             // A new install has no use for release notes: start it at Basic Setup
             api::mark_changelog_viewed().await;
-            ui_state.write().active_tab = MainTab::Overlays;
+            ui_state.active_tab().set(MainTab::Overlays);
         } else if response.should_show
             && let Some(html) = response.html
         {
@@ -423,14 +423,14 @@ pub fn App() -> Element {
                             button {
                                 class: if active_tab() == MainTab::DataExplorer { "tab-btn active" } else { "tab-btn" },
                                 title: "Pull breakdowns for currently selected file",
-                                onclick: move |_| ui_state.write().active_tab = MainTab::DataExplorer,
+                                onclick: move |_| ui_state.active_tab().set(MainTab::DataExplorer),
                                 i { class: "fa-solid fa-magnifying-glass-chart" }
                                 span { class: "tab-label", " Analysis" }
                             }
                             button {
                                 class: if active_tab() == MainTab::Overlays { "tab-btn active" } else { "tab-btn" },
                                 title: "Enable, arrange and customize overlays",
-                                onclick: move |_| ui_state.write().active_tab = MainTab::Overlays,
+                                onclick: move |_| ui_state.active_tab().set(MainTab::Overlays),
                                 i { class: "fa-solid fa-layer-group" }
                                 span { class: "tab-label", " Overlays" }
                             }
@@ -441,7 +441,7 @@ pub fn App() -> Element {
                                 button {
                                     class: if active_tab() == tab { "tab-btn active" } else { "tab-btn" },
                                     title: tip,
-                                    onclick: move |_| ui_state.write().active_tab = tab,
+                                    onclick: move |_| ui_state.active_tab().set(tab),
                                     i { class: icon }
                                     span { class: "tab-label", " {label}" }
                                 }
@@ -451,7 +451,7 @@ pub fn App() -> Element {
                             button {
                                 class: if STATS_TABS.contains(&active_tab()) { "tab-btn active" } else { "tab-btn" },
                                 title: "Boss statistics, raid summaries, PvP and dummy parses",
-                                onclick: move |_| ui_state.write().active_tab = last_stats(),
+                                onclick: move |_| ui_state.active_tab().set(last_stats()),
                                 i { class: "fa-solid fa-chart-column" }
                                 span { class: "tab-label", " Statistics" }
                             }
@@ -462,7 +462,7 @@ pub fn App() -> Element {
                                 button {
                                     class: if active_tab() == tab { "tab-btn active" } else { "tab-btn" },
                                     title: tip,
-                                    onclick: move |_| ui_state.write().active_tab = tab,
+                                    onclick: move |_| ui_state.active_tab().set(tab),
                                     i { class: icon }
                                     span { class: "tab-label", " {label}" }
                                 }
@@ -517,7 +517,7 @@ pub fn App() -> Element {
                             button {
                                 class: if active_tab() == MainTab::Settings { "header-files-btn active" } else { "header-files-btn" },
                                 title: "Settings: log directory, hotkeys, audio and application options",
-                                onclick: move |_| ui_state.write().active_tab = MainTab::Settings,
+                                onclick: move |_| ui_state.active_tab().set(MainTab::Settings),
                                 i { class: "fa-solid fa-gear" }
                             }
                             NavMenu {
@@ -717,7 +717,7 @@ pub fn App() -> Element {
                                     span { class: "text-muted", " and " }
                                     span {
                                         class: "settings-link",
-                                        onclick: move |_| ui_state.write().active_tab = MainTab::Settings,
+                                        onclick: move |_| ui_state.active_tab().set(MainTab::Settings),
                                         "log directory is set"
                                     }
                                 } else if watching {
@@ -1095,7 +1095,7 @@ pub fn App() -> Element {
                     move_mode,
                     section: settings_section,
                     on_settings_saved: move |_| {},
-                    on_return: move |_| ui_state.write().active_tab = MainTab::Overlays,
+                    on_return: move |_| ui_state.active_tab().set(MainTab::Overlays),
                     profile_guard,
                     ui_state,
                 }
@@ -1170,7 +1170,7 @@ pub fn App() -> Element {
                                     class: "settings-link",
                                     onclick: move |_| {
                                         file_browser_open.set(false);
-                                        ui_state.write().active_tab = MainTab::Settings;
+                                        ui_state.active_tab().set(MainTab::Settings);
                                     },
                                     "log directory is set"
                                 }
@@ -1444,7 +1444,7 @@ pub fn App() -> Element {
                 on_show_pinned: move |_| {
                     *crate::components::editor_common::ENCOUNTER_ORIGIN.write() =
                         Some(crate::components::editor_common::Origin::Modified);
-                    ui_state.write().active_tab = MainTab::EncounterBuilder;
+                    ui_state.active_tab().set(MainTab::EncounterBuilder);
                 },
             }
 

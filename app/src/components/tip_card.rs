@@ -5,6 +5,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api;
 use crate::components::{SettingsSection, ToastSeverity, use_toast};
+use crate::state::{DataExplorerStateStoreExt, UiSessionStateStoreExt};
 use crate::tips::{TIPS, Tip, TipCtl, neighbour};
 use crate::types::Ui;
 
@@ -78,7 +79,7 @@ pub fn TipCard(
                 }
                 // An Analysis view shows nothing until an encounter is picked
                 if let Some(target) = &t.target
-                    && (target.view.is_none() || ui_state.read().data_explorer.selected_encounter.is_some())
+                    && (target.view.is_none() || ui_state.data_explorer().selected_encounter().read().is_some())
                 {
                     button {
                         class: "btn btn-xs btn-primary",
@@ -86,7 +87,7 @@ pub fn TipCard(
                             if !review() {
                                 tip.set(None);
                             }
-                            ui_state.write().active_tab = target.tab;
+                            ui_state.active_tab().set(target.tab);
                             if let Some(section) = target.section {
                                 settings_section.set(section);
                             }

@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
+use crate::state::UiSessionStateStoreExt;
 use crate::types::{DisplayTarget, EffectListItem, MainTab, OverlayType, Ui};
 use baras_types::{TimerOverlayCounts, TimerTargetCount};
 
@@ -30,7 +31,7 @@ struct Contents {
 
 /// Fetched again on each return to the Overlays page: the links lead away to change what feeds them
 fn use_contents(ui_state: Ui) -> Resource<Option<Contents>> {
-    let on_page = use_memo(move || ui_state.read().active_tab == MainTab::Overlays);
+    let on_page = use_memo(move || *ui_state.active_tab().read() == MainTab::Overlays);
     use_resource(move || async move {
         if !on_page() {
             return None;
@@ -93,7 +94,7 @@ fn PageLink(ui_state: Ui, timers: bool, text: &'static str) -> Element {
         MainTab::Effects
     };
     rsx! {
-        span { class: "settings-link", onclick: move |_| ui_state.write().active_tab = tab, "{text}" }
+        span { class: "settings-link", onclick: move |_| ui_state.active_tab().set(tab), "{text}" }
     }
 }
 
