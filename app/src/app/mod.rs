@@ -24,7 +24,10 @@ mod recommended_setup;
 mod settings;
 
 use crate::overlay_catalog;
-use crate::state::{Config, Session, use_backend_events, use_config_provider, use_session_provider};
+use crate::state::{
+    Config, HistoryStateStoreExt, Session, UiSessionStateStoreExt, use_backend_events, use_config_provider,
+    use_session_provider,
+};
 use helpers::{is_macos, set_overlay_enabled};
 use recommended_setup::RecommendedSetup;
 use settings::SettingsPage;
@@ -222,9 +225,12 @@ pub fn App() -> Element {
                 });
             }
             display.load(config.display.clone());
-            ui_state.write().history.filter.flashpoints = config.raid_summaries_include_flashpoints;
-            ui_state.write().history.filter.min_pull_secs = config.history_min_pull_secs;
-            ui_state.write().history.filter.live_patch = config.history_live_patch;
+            // Through the lens: a whole-store write would rerun every mounted Data Explorer loader
+            let mut filter = ui_state.history().filter();
+            let mut filter = filter.write();
+            filter.flashpoints = config.raid_summaries_include_flashpoints;
+            filter.min_pull_secs = config.history_min_pull_secs;
+            filter.live_patch = config.history_live_patch;
         }
 
         app_version.set(api::get_app_version().await);
