@@ -468,10 +468,10 @@ impl CombatService {
         let _ = trigger_tx.try_send(MetricsTrigger::InitialLoad);
 
         // Set alacrity/latency from config for duration calculations
+        // The parsed part of the log emitted no DisciplineChanged
+        self.apply_alacrity_preset().await;
         {
             let session_guard = session.read().await;
-            // The parsed part of the log emitted no DisciplineChanged
-            self.apply_alacrity_preset(&session_guard).await;
             let config = self.shared.config.read().await;
             session_guard.set_effect_alacrity(config.alacrity_percent);
             session_guard.set_effect_latency(config.latency_ms);

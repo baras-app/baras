@@ -54,18 +54,12 @@ impl ServiceHandle {
 
     /// Send command to refresh the directory index
     pub async fn refresh_index(&self) -> Result<(), String> {
-        self.cmd_tx
-            .send(ServiceCommand::RefreshIndex)
-            .await
-            .map_err(|e| e.to_string())
+        self.send(ServiceCommand::RefreshIndex).await
     }
 
     /// Send command to restart the directory watcher
     pub async fn restart_watcher(&self) -> Result<(), String> {
-        self.cmd_tx
-            .send(ServiceCommand::DirectoryChanged)
-            .await
-            .map_err(|e| e.to_string())
+        self.send(ServiceCommand::DirectoryChanged).await
     }
 
     /// Get log file entries for the UI
@@ -374,82 +368,82 @@ impl ServiceHandle {
         self.shared.config.read().await.clone()
     }
 
-    /// Update the configuration
+    /// A settings save from the UI: the whole config, minus the fields the backend owns
     pub async fn update_config(&self, mut config: AppConfig) -> Result<(), String> {
-        let old_config = self.shared.config.read().await.clone();
-        let old_dir = old_config.log_directory.clone();
-        let new_dir = config.log_directory.clone();
+        self.set_config(|current| {
+            config.keep_backend_owned(current);
+            *current = config;
+        })
+        .await
+    }
 
-        // Check if grid size changed
-        let old_slots =
-            old_config.overlay_settings.raid_overlay.grid_columns * old_config.overlay_settings.raid_overlay.grid_rows;
-        let new_slots =
-            config.overlay_settings.raid_overlay.grid_columns * config.overlay_settings.raid_overlay.grid_rows;
-
-        let alacrity_changed = old_config.alacrity_percent != config.alacrity_percent;
-        let latency_changed = old_config.latency_ms != config.latency_ms;
-        let timer_display = (old_config.timer_display != config.timer_display).then(|| config.timer_display.clone());
-        let new_alacrity = config.alacrity_percent;
-        let new_latency = config.latency_ms;
-        super::apply_runtime_settings(&config);
-
-        {
-            // Against the config in the lock: a move may have changed the
-            // archive folder since `old_config` was read
+    /// The one way to change the config: edit the current one under the lock, save,
+    /// then apply what changed. A failed save keeps the edit in memory and returns
+    /// the error.
+    pub async fn edit_config<R>(&self, edit: impl FnOnce(&mut AppConfig) -> Result<R, String>) -> Result<R, String> {
+        let (old, new, out, saved) = {
             let mut current = self.shared.config.write().await;
-            config.keep_backend_owned(&current);
-            config.sync_active_profile();
-            *current = config.clone();
-        }
-        if let Err(e) = config.save() {
-            tracing::error!(error = %e, "Failed to save configuration");
-        }
+            let mut new = current.clone();
+            let out = edit(&mut new)?;
+            let saved = new.save();
+            let old = std::mem::replace(&mut *current, new.clone());
+            (old, new, out, saved)
+        };
+        self.apply_changes(&old, &new).await?;
+        saved.map_err(|e| format!("Failed to save settings: {e}"))?;
+        Ok(out)
+    }
 
-        // Update raid registry max slots if grid size changed
-        if new_slots != old_slots {
+    /// `edit_config` for an edit that cannot fail
+    pub async fn set_config(&self, edit: impl FnOnce(&mut AppConfig)) -> Result<(), String> {
+        self.edit_config(|config| {
+            edit(config);
+            Ok(())
+        })
+        .await
+    }
+
+    /// Side effects of a config change, run after the lock is released
+    async fn apply_changes(&self, old: &AppConfig, new: &AppConfig) -> Result<(), String> {
+        super::apply_runtime_settings(new);
+
+        let new_slots = new.overlay_settings.raid_overlay.total_slots();
+        if new_slots != old.overlay_settings.raid_overlay.total_slots() {
             self.shared.raid_registry.locked().set_max_slots(new_slots);
         }
 
-        // Update effect tracker alacrity/latency if changed
-        if (alacrity_changed || latency_changed)
+        let alacrity_changed = old.alacrity_percent != new.alacrity_percent;
+        let latency_changed = old.latency_ms != new.latency_ms;
+        let display_changed = old.timer_display != new.timer_display;
+        if (alacrity_changed || latency_changed || display_changed)
             && let Some(session) = self.shared.session.read().await.as_ref()
         {
             let session = session.read().await;
-            if let Some(tracker) = session.effect_tracker() {
-                let mut tracker = tracker.locked();
-                if alacrity_changed {
-                    tracker.set_alacrity(new_alacrity);
-                }
-                if latency_changed {
-                    tracker.set_latency(new_latency);
-                }
+            if alacrity_changed {
+                session.set_effect_alacrity(new.alacrity_percent);
+            }
+            if latency_changed {
+                session.set_effect_latency(new.latency_ms);
+            }
+            if display_changed {
+                session.set_timer_display(new.timer_display.clone());
             }
         }
 
-        if let Some(display) = timer_display {
-            if let Some(session) = self.shared.session.read().await.as_ref() {
-                session.read().await.set_timer_display(display.clone());
-            }
-            // turning dynamic timers on or off swaps the reworked bosses' definitions
-            let was = self
-                .shared
-                .dynamic_timers
-                .swap(display.dynamic_timers, Ordering::Relaxed);
-            if was != display.dynamic_timers {
-                self.cmd_tx
-                    .send(ServiceCommand::ReloadTimerDefinitions)
-                    .await
-                    .map_err(|e| e.to_string())?;
-            }
+        // Turning dynamic timers on or off swaps the reworked bosses' definitions
+        let dynamic = new.timer_display.dynamic_timers;
+        if display_changed && self.shared.dynamic_timers.swap(dynamic, Ordering::Relaxed) != dynamic {
+            self.send(ServiceCommand::ReloadTimerDefinitions).await?;
         }
 
-        if old_dir != new_dir {
-            self.cmd_tx
-                .send(ServiceCommand::DirectoryChanged)
-                .await
-                .map_err(|e| e.to_string())?;
+        if old.log_directory != new.log_directory {
+            self.send(ServiceCommand::DirectoryChanged).await?;
         }
         Ok(())
+    }
+
+    async fn send(&self, cmd: ServiceCommand) -> Result<(), String> {
+        self.cmd_tx.send(cmd).await.map_err(|e| e.to_string())
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -887,19 +881,20 @@ impl ServiceHandle {
         if renamed.is_empty() {
             return;
         }
-        let mut config = self.shared.config.write().await;
-        let mut changed = false;
-        for (old, new) in renamed {
-            changed |= config.rename_character(old, new);
-        }
-        if !changed {
-            return;
-        }
-        let saved = baras_core::paths::profiles_dir()
-            .map_err(|e| e.to_string())
-            .and_then(|dir| config.write_profiles(&dir).map_err(|e| e.to_string()))
-            .and_then(|()| config.clone().save().map_err(|e| e.to_string()));
-        if let Err(e) = saved {
+        let renamed = self
+            .edit_config(|config| {
+                let mut changed = false;
+                for (old, new) in renamed {
+                    changed |= config.rename_character(old, new);
+                }
+                if changed {
+                    let dir = baras_core::paths::profiles_dir().map_err(|e| e.to_string())?;
+                    config.write_profiles(&dir).map_err(|e| e.to_string())?;
+                }
+                Ok(())
+            })
+            .await;
+        if let Err(e) = renamed {
             tracing::warn!(error = %e, "Failed to save config after a character rename");
         }
     }
@@ -996,18 +991,12 @@ impl ServiceHandle {
 
     /// Reload timer/boss definitions from disk and update active session
     pub async fn reload_timer_definitions(&self) -> Result<(), String> {
-        self.cmd_tx
-            .send(ServiceCommand::ReloadTimerDefinitions)
-            .await
-            .map_err(|e| e.to_string())
+        self.send(ServiceCommand::ReloadTimerDefinitions).await
     }
 
     /// Reload effect definitions from disk and update active session
     pub async fn reload_effect_definitions(&self) -> Result<(), String> {
-        self.cmd_tx
-            .send(ServiceCommand::ReloadEffectDefinitions)
-            .await
-            .map_err(|e| e.to_string())
+        self.send(ServiceCommand::ReloadEffectDefinitions).await
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1045,10 +1034,7 @@ impl ServiceHandle {
 
     /// Resume live tailing (switch to newest file)
     pub async fn resume_live_tailing(&self) -> Result<(), String> {
-        self.cmd_tx
-            .send(ServiceCommand::ResumeLiveTailing)
-            .await
-            .map_err(|e| e.to_string())
+        self.send(ServiceCommand::ResumeLiveTailing).await
     }
 
     /// Check if in live tailing mode
@@ -1153,26 +1139,17 @@ impl ServiceHandle {
 
     /// Start the operation timer manually
     pub async fn start_operation_timer(&self) -> Result<(), String> {
-        self.cmd_tx
-            .send(super::ServiceCommand::StartOperationTimer)
-            .await
-            .map_err(|e| e.to_string())
+        self.send(super::ServiceCommand::StartOperationTimer).await
     }
 
     /// Stop the operation timer
     pub async fn stop_operation_timer(&self) -> Result<(), String> {
-        self.cmd_tx
-            .send(super::ServiceCommand::StopOperationTimer)
-            .await
-            .map_err(|e| e.to_string())
+        self.send(super::ServiceCommand::StopOperationTimer).await
     }
 
     /// Reset the operation timer
     pub async fn reset_operation_timer(&self) -> Result<(), String> {
-        self.cmd_tx
-            .send(super::ServiceCommand::ResetOperationTimer)
-            .await
-            .map_err(|e| e.to_string())
+        self.send(super::ServiceCommand::ResetOperationTimer).await
     }
 
     /// Check if the operation timer is currently running

@@ -83,7 +83,7 @@ pub async fn upload_to_parsely(
         form = form.text("notes", note.clone());
     }
 
-    let mut config = handle.config().await;
+    let config = handle.config().await;
     if !config.parsely.username.is_empty() && !config.parsely.password.is_empty() {
         form = form.text("username", config.parsely.username.clone());
         form = form.text("password", config.parsely.password.clone());
@@ -92,15 +92,7 @@ pub async fn upload_to_parsely(
             form = form.text("guild", g.to_string());
         }
 
-        // Persist last-selected guild if user picked one explicitly.
-        if let Some(picked) = guild.as_deref()
-            && !picked.is_empty()
-            && config.parsely.guilds.iter().any(|g| g == picked)
-            && config.parsely.selected_guild.as_deref() != Some(picked)
-        {
-            config.parsely.selected_guild = Some(picked.to_string());
-            handle.update_config(config).await.ok();
-        }
+        remember_guild(&handle, guild.as_deref()).await;
     }
 
     if guild_log && !no_guild {
@@ -126,6 +118,24 @@ pub async fn upload_to_parsely(
 
     // Parse XML response
     parse_parsely_response(&response_text)
+}
+
+/// Remember a guild the user picked explicitly for the next upload
+async fn remember_guild(handle: &ServiceHandle, picked: Option<&str>) {
+    let Some(picked) = picked.filter(|p| !p.is_empty()) else {
+        return;
+    };
+    let saved = handle
+        .set_config(|config| {
+            let parsely = &mut config.parsely;
+            if parsely.guilds.iter().any(|g| g == picked) {
+                parsely.selected_guild = Some(picked.to_string());
+            }
+        })
+        .await;
+    if let Err(e) = saved {
+        tracing::warn!(error = %e, "Failed to remember the Parsely guild");
+    }
 }
 
 /// Pick the guild to send to Parsely:
@@ -206,7 +216,7 @@ pub async fn upload_encounter_to_parsely(
         form = form.text("notes", note.clone());
     }
 
-    let mut config = handle.config().await;
+    let config = handle.config().await;
     if !config.parsely.username.is_empty() && !config.parsely.password.is_empty() {
         form = form.text("username", config.parsely.username.clone());
         form = form.text("password", config.parsely.password.clone());
@@ -215,14 +225,7 @@ pub async fn upload_encounter_to_parsely(
             form = form.text("guild", g.to_string());
         }
 
-        if let Some(picked) = guild.as_deref()
-            && !picked.is_empty()
-            && config.parsely.guilds.iter().any(|g| g == picked)
-            && config.parsely.selected_guild.as_deref() != Some(picked)
-        {
-            config.parsely.selected_guild = Some(picked.to_string());
-            handle.update_config(config).await.ok();
-        }
+        remember_guild(&handle, guild.as_deref()).await;
     }
 
     if guild_log && !no_guild {

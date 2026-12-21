@@ -66,12 +66,15 @@ pub fn spawn_handler(overlay_state: SharedOverlayState, service: ServiceHandle) 
             if patches.is_empty() {
                 continue;
             }
-            // Re-read so edits made elsewhere during the burst survive
-            let mut saved = service.config().await;
-            for patch in &patches {
-                patch.apply(&mut saved.overlay_settings);
-            }
-            if service.update_config(saved).await.is_err() {
+            let saved = service
+                .set_config(|config| {
+                    for patch in &patches {
+                        patch.apply(&mut config.overlay_settings);
+                    }
+                })
+                .await;
+            if let Err(e) = saved {
+                tracing::warn!(error = %e, "Failed to save overlay settings");
                 continue;
             }
             if let Some(tx) = raid_tx {

@@ -3,7 +3,7 @@
 //! Provides a clean interface for spawning, shutting down, and updating overlays.
 //! This consolidates the duplicated logic that was scattered across commands.
 
-use baras_core::context::{OverlayAppearanceConfig, OverlayPositionConfig, OverlaySettings};
+use baras_core::context::{AppConfig, OverlayAppearanceConfig, OverlayPositionConfig, OverlaySettings};
 use baras_overlay::{OverlayConfigUpdate, OverlayData, RaidGridLayout, platform};
 use std::borrow::Cow;
 use std::time::Duration;
@@ -131,17 +131,26 @@ impl OverlayManager {
         }
     }
 
-    /// Flush the positions of overlays the user dragged into config (for profile
-    /// and settings saves while move mode is on)
-    pub async fn flush_positions(state: &SharedOverlayState, config: &mut baras_core::context::AppConfig) {
+    /// Save the positions of overlays the user dragged (settings saves and leaving move mode)
+    pub async fn flush_positions(state: &SharedOverlayState, service: &ServiceHandle) -> Result<(), String> {
+        let moved = Self::dragged_positions(state).await;
+        if moved.is_empty() {
+            return Ok(());
+        }
+        service
+            .set_config(|config| Self::place_dragged(state, config, &moved))
+            .await
+    }
+
+    /// Write dragged positions into the config
+    pub fn place_dragged(state: &SharedOverlayState, config: &mut AppConfig, moved: &[PositionEvent]) {
         let skip_raid = Self::raid_grid_previewed(state, &config.overlay_settings);
-        for pos in Self::dragged_positions(state).await {
-            if skip_raid && matches!(pos.kind, OverlayType::Raid) {
-                continue;
+        for pos in moved {
+            if !(skip_raid && pos.kind == OverlayType::Raid) {
+                config
+                    .overlay_settings
+                    .set_position(pos.kind.config_key(), Self::position_to_config(pos));
             }
-            config
-                .overlay_settings
-                .set_position(pos.kind.config_key(), Self::position_to_config(&pos));
         }
     }
 
@@ -166,15 +175,22 @@ impl OverlayManager {
         // Give overlays a moment to be placed by compositor
         tokio::time::sleep(Duration::from_millis(100)).await;
 
-        let mut config = service.config().await;
+        let mut positions = Vec::new();
         for (key, tx) in pending {
             if let Some(pos) = Self::query_position(&tx).await {
-                config
-                    .overlay_settings
-                    .set_position(&key, Self::position_to_config(&pos));
+                positions.push((key, Self::position_to_config(&pos)));
             }
         }
-        let _ = service.update_config(config).await;
+        let saved = service
+            .set_config(|config| {
+                for (key, pos) in positions {
+                    config.overlay_settings.set_position(&key, pos);
+                }
+            })
+            .await;
+        if let Err(e) = saved {
+            tracing::warn!(error = %e, "Failed to save overlay positions");
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -286,9 +302,10 @@ impl OverlayManager {
     /// enabled in config but NOT spawned (it will appear when auto-hide clears).
     pub async fn show(kind: OverlayType, state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {
         // Update enabled state in config
-        let mut config = service.config().await;
-        config.overlay_settings.set_enabled(kind.config_key(), true);
-        service.update_config(config.clone()).await?;
+        service
+            .set_config(|config| config.overlay_settings.set_enabled(kind.config_key(), true))
+            .await?;
+        let config = service.config().await;
 
         // Only spawn if global visibility is enabled
         if !config.overlay_behavior.overlays_visible {
@@ -313,7 +330,7 @@ impl OverlayManager {
         kinds: Vec<OverlayType>,
         state: &SharedOverlayState,
         service: &ServiceHandle,
-        config: &baras_core::context::AppConfig,
+        config: &AppConfig,
     ) -> Result<Vec<Started>, String> {
         let settings = Self::spawn_settings(state, &config.overlay_settings);
         let started = Self::start_overlays(kinds, state, service, &settings)?;
@@ -340,7 +357,7 @@ impl OverlayManager {
         kinds: Vec<OverlayType>,
         state: &SharedOverlayState,
         service: &ServiceHandle,
-        config: &baras_core::context::AppConfig,
+        config: &AppConfig,
     ) -> Result<(), String> {
         let unsaved = Self::show_overlays(kinds, state, service, config)
             .await?
@@ -393,9 +410,12 @@ impl OverlayManager {
     pub async fn reset_position(key: &str, state: &SharedOverlayState, service: &ServiceHandle) -> Result<(), String> {
         let kind = OverlayType::from_config_key(key).ok_or_else(|| format!("Unknown overlay: {key}"))?;
 
-        let mut config = service.config().await;
-        config.overlay_settings.positions.remove(key);
-        service.update_config(config.clone()).await?;
+        service
+            .set_config(|config| {
+                config.overlay_settings.positions.remove(key);
+            })
+            .await?;
+        let config = service.config().await;
 
         let handle = {
             let mut s = state.lock().map_err(|e| e.to_string())?;
@@ -410,9 +430,9 @@ impl OverlayManager {
     /// Hide a single overlay (disable + shutdown if running).
     pub async fn hide(kind: OverlayType, state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {
         // Update enabled state in config
-        let mut config = service.config().await;
-        config.overlay_settings.set_enabled(kind.config_key(), false);
-        service.update_config(config).await?;
+        service
+            .set_config(|config| config.overlay_settings.set_enabled(kind.config_key(), false))
+            .await?;
 
         // Remove and shutdown if running
         let handle = {
@@ -442,9 +462,10 @@ impl OverlayManager {
     /// auto-hide clears via temporary_show_all().
     pub async fn show_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<Vec<MetricType>, String> {
         // Update visibility in config (always — this records user intent)
-        let mut config = service.config().await;
-        config.overlay_behavior.overlays_visible = true;
-        service.update_config(config.clone()).await?;
+        service
+            .set_config(|config| config.overlay_behavior.overlays_visible = true)
+            .await?;
+        let config = service.config().await;
 
         // If auto-hide is active, don't spawn — intent is recorded, overlays
         // will appear when auto-hide clears
@@ -467,9 +488,9 @@ impl OverlayManager {
     /// Hide all running overlays.
     pub async fn hide_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {
         // Update visibility in config
-        let mut config = service.config().await;
-        config.overlay_behavior.overlays_visible = false;
-        service.update_config(config).await?;
+        service
+            .set_config(|config| config.overlay_behavior.overlays_visible = false)
+            .await?;
 
         // Drain and shutdown all overlays
         let handles = {
@@ -567,26 +588,9 @@ impl OverlayManager {
             Self::record_placement(state, None).await;
         } else {
             // Persist only the overlays the user dragged
-            let positions = Self::dragged_positions(state).await;
+            let saved = Self::flush_positions(state, service).await;
             state.lock().unwrap_or_else(|p| p.into_inner()).placed.clear();
-
-            let mut config = service.config().await;
-            let skip_raid = Self::raid_grid_previewed(state, &config.overlay_settings);
-            let mut changed = false;
-            for pos in positions {
-                if skip_raid && matches!(pos.kind, OverlayType::Raid) {
-                    continue;
-                }
-                let key = pos.kind.config_key();
-                let new_pos = Self::position_to_config(&pos);
-                if config.overlay_settings.get_position(key) != new_pos {
-                    config.overlay_settings.set_position(key, new_pos);
-                    changed = true;
-                }
-            }
-            if changed {
-                service.update_config(config).await?;
-            }
+            saved?;
             // An auto-hide that came up while the overlays were being moved
             if service.shared.auto_hide.is_auto_hidden() {
                 Self::temporary_hide_all(state, service).await?;
@@ -599,12 +603,10 @@ impl OverlayManager {
         Ok(new_mode)
     }
 
-    /// Set the countdown overlays' locked redraw rate; `update_config` applies it
+    /// Set the countdown overlays' locked redraw rate; the config change applies it
     /// to every overlay thread (they read it each loop)
     pub async fn set_fps(service: &ServiceHandle, fps: u8) -> Result<(), String> {
-        let mut config = service.config().await;
-        config.overlay_fps = fps.clamp(5, 30);
-        service.update_config(config).await
+        service.set_config(|config| config.overlay_fps = fps.clamp(5, 30)).await
     }
 
     /// Toggle raid rearrange mode.
@@ -646,9 +648,7 @@ impl OverlayManager {
         // resetting any moves the user made since the last position-save event.
         // Skipped on profile load — new profile positions must not be overwritten.
         if flush {
-            let mut config = service.config().await;
-            Self::flush_positions(state, &mut config).await;
-            let _ = service.update_config(config).await;
+            Self::flush_positions(state, service).await?;
         }
         // Back to the saved settings: a save, discard or profile load ends the preview.
         // Cleared after the flush, which uses it to keep a previewed raid size out.

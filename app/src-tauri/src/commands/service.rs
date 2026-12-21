@@ -12,7 +12,6 @@ use baras_types::SoundCategory;
 use crate::audio::{AudioEvent, AudioSender, resolve_bundled_sounds_dir, resolve_sound_path};
 use crate::overlay::{OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::{LogFileInfo, ServiceHandle, SessionInfo};
-use crate::state::MutexExt;
 use baras_types::ChangelogResponse;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -457,26 +456,29 @@ pub async fn save_profile(
     handle: State<'_, ServiceHandle>,
     overlay_state: State<'_, SharedOverlayState>,
 ) -> Result<(), String> {
-    let mut config = handle.config().await;
-
+    let dir = profiles_dir()?;
     // Sync enabled state with actual running overlays before saving,
     // but only when overlays are actually visible and not auto-hidden.
     // When auto-hidden or globally hidden, overlays are temporarily shut down
     // so running state doesn't reflect the user's intent — the config's
     // enabled map is already authoritative from show()/hide() calls.
-    if config.overlay_behavior.overlays_visible && !handle.shared.auto_hide.is_auto_hidden() {
-        if let Ok(state) = overlay_state.lock() {
-            sync_enabled_with_running(&mut config, &state);
-        }
-        // Flush current overlay positions so the profile captures where
-        // overlays actually are on screen, not stale saved positions.
-        OverlayManager::flush_positions(&overlay_state, &mut config).await;
-    }
-
-    config.save_profile(name, &profiles_dir()?).map_err(|e| e.to_string())?;
-    *handle.shared.config.write().await = config.clone();
-    config.save().map_err(|e| e.to_string())?;
-    Ok(())
+    let on_screen =
+        handle.config().await.overlay_behavior.overlays_visible && !handle.shared.auto_hide.is_auto_hidden();
+    // Current overlay positions, so the profile captures where overlays
+    // actually are on screen, not stale saved positions
+    let moved = match on_screen {
+        true => OverlayManager::dragged_positions(&overlay_state).await,
+        false => Vec::new(),
+    };
+    handle
+        .edit_config(|config| {
+            if on_screen && let Ok(state) = overlay_state.lock() {
+                sync_enabled_with_running(config, &state);
+            }
+            OverlayManager::place_dragged(&overlay_state, config, &moved);
+            config.save_profile(name, &dir).map_err(|e| e.to_string())
+        })
+        .await
 }
 
 /// Shared logic for loading a profile — used by both the Tauri command and
@@ -486,20 +488,9 @@ pub async fn apply_profile(
     handle: &ServiceHandle,
     overlay_state: &SharedOverlayState,
 ) -> Result<(), String> {
-    let old_config = handle.config().await;
-    let old_slots = old_config.overlay_settings.raid_overlay.total_slots();
-
-    let mut config = old_config;
-    config.load_profile(name).map_err(|e| e.to_string())?;
-    let new_slots = config.overlay_settings.raid_overlay.total_slots();
-
-    *handle.shared.config.write().await = config.clone();
-    config.save().map_err(|e| e.to_string())?;
-
-    // Update raid registry max slots if grid size changed between profiles
-    if new_slots != old_slots {
-        handle.shared.raid_registry.locked().set_max_slots(new_slots);
-    }
+    handle
+        .edit_config(|config| config.load_profile(name).map_err(|e| e.to_string()))
+        .await?;
 
     // Reset move mode on profile switch
     if let Ok(mut state) = overlay_state.lock() {
@@ -530,14 +521,14 @@ pub async fn delete_profile(
     handle: State<'_, ServiceHandle>,
     overlay_state: State<'_, SharedOverlayState>,
 ) -> Result<(), String> {
-    let mut config = handle.config().await;
-    let was_active = config.active_profile_name.as_deref() == Some(name.as_str());
-    config
-        .delete_profile(&name, &profiles_dir()?)
-        .map_err(|e| e.to_string())?;
-    let next_active = config.active_profile_name.clone();
-    *handle.shared.config.write().await = config.clone();
-    config.save().map_err(|e| e.to_string())?;
+    let dir = profiles_dir()?;
+    let (was_active, next_active) = handle
+        .edit_config(|config| {
+            let was_active = config.active_profile_name.as_deref() == Some(name.as_str());
+            config.delete_profile(&name, &dir).map_err(|e| e.to_string())?;
+            Ok((was_active, config.active_profile_name.clone()))
+        })
+        .await?;
 
     // The open profile is gone: switch to the one that took its place, so the
     // live layout (which now saves itself) isn't written over that profile
@@ -553,13 +544,14 @@ pub async fn rename_profile(
     new_name: String,
     handle: State<'_, ServiceHandle>,
 ) -> Result<(), String> {
-    let mut config = handle.config().await;
-    config
-        .rename_profile(&old_name, new_name, &profiles_dir()?)
-        .map_err(|e| e.to_string())?;
-    *handle.shared.config.write().await = config.clone();
-    config.save().map_err(|e| e.to_string())?;
-    Ok(())
+    let dir = profiles_dir()?;
+    handle
+        .edit_config(|config| {
+            config
+                .rename_profile(&old_name, new_name, &dir)
+                .map_err(|e| e.to_string())
+        })
+        .await
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -574,18 +566,24 @@ pub async fn set_profile_match(
     handle: State<'_, ServiceHandle>,
 ) -> Result<(), String> {
     let dir = profiles_dir()?;
-    let mut config = handle.shared.config.write().await;
-    config.set_profile_match(&name, rule).map_err(|e| e.to_string())?;
-    config.write_profiles(&dir).map_err(|e| e.to_string())
+    handle
+        .edit_config(|config| {
+            config.set_profile_match(&name, rule).map_err(|e| e.to_string())?;
+            config.write_profiles(&dir).map_err(|e| e.to_string())
+        })
+        .await
 }
 
 /// Make a profile the one that loads when no conditions match
 #[tauri::command]
 pub async fn set_default_profile(name: String, handle: State<'_, ServiceHandle>) -> Result<(), String> {
     let dir = profiles_dir()?;
-    let mut config = handle.shared.config.write().await;
-    config.set_default_profile(&name).map_err(|e| e.to_string())?;
-    config.write_profiles(&dir).map_err(|e| e.to_string())
+    handle
+        .edit_config(|config| {
+            config.set_default_profile(&name).map_err(|e| e.to_string())?;
+            config.write_profiles(&dir).map_err(|e| e.to_string())
+        })
+        .await
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -645,11 +643,9 @@ pub async fn get_changelog(
 #[tauri::command]
 pub async fn mark_changelog_viewed(app: AppHandle, handle: State<'_, ServiceHandle>) -> Result<(), String> {
     let current_version = app.config().version.clone().unwrap_or_default();
-    let mut config = handle.config().await;
-    config.last_viewed_changelog_version = Some(current_version);
-    *handle.shared.config.write().await = config.clone();
-    config.save().map_err(|e| e.to_string())?;
-    Ok(())
+    handle
+        .set_config(|config| config.last_viewed_changelog_version = Some(current_version))
+        .await
 }
 
 /// Render each version as a collapsible `<details>` section titled by its `# ` header;

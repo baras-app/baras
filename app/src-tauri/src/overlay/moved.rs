@@ -33,7 +33,7 @@ impl OverlayManager {
 
     /// Positions of the overlays moved or resized since move mode started. Empty
     /// outside move mode: overlays can only be dragged while it is on.
-    pub(super) async fn dragged_positions(state: &SharedOverlayState) -> Vec<PositionEvent> {
+    pub(crate) async fn dragged_positions(state: &SharedOverlayState) -> Vec<PositionEvent> {
         let overlays: Vec<_> = {
             let s = state.lock().unwrap_or_else(|p| p.into_inner());
             s.all_overlays()

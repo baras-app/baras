@@ -109,12 +109,10 @@ pub async fn get_replay_maps(
         .find_map(|dir| area_entry(build_area_index(&dir).ok()?, area_id, area_name.as_deref()));
     let area_id = entry.as_ref().map_or(area_id, |e| e.area_id);
     let file = entry.map(|e| e.file_path);
-    let mut config = handle.config().await;
-    if allow && !config.replay_map_downloads {
-        config.replay_map_downloads = true;
-        handle.update_config(config.clone()).await?;
+    if allow {
+        handle.set_config(|config| config.replay_map_downloads = true).await?;
     }
-    let may_download = config.replay_map_downloads;
+    let may_download = handle.config().await.replay_map_downloads;
     let index_error = match may_download {
         true => map_store::refresh_index().await.err(),
         false => None,
