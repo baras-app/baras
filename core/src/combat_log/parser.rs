@@ -1,6 +1,7 @@
 use super::*;
 use crate::context::{empty_istr, intern};
 use crate::game_data::{defense_type, effect_id, effect_type_id};
+use baras_types::damage_type::{ELEMENTAL, ENERGY, INTERNAL, KINETIC};
 use chrono::{Days, NaiveDateTime, NaiveTime};
 use memchr::{memchr, memmem};
 use memchr::{memchr_iter, memchr2_iter};
@@ -528,10 +529,11 @@ impl LogParser {
                 .unwrap_or(0);
             let dmg_type = inner.get(type_start..bs).unwrap_or("").trim();
             let dmg_type_id = parse_i64!(inner.get(bs + 1..be).unwrap_or(""));
-            if dmg_type.contains('-') {
-                (intern(""), 0)
-            } else {
+            // The first brace is a defense or absorbed marker when the type is left blank
+            if matches!(dmg_type_id, KINETIC | ENERGY | ELEMENTAL | INTERNAL) {
                 (intern(dmg_type), dmg_type_id)
+            } else {
+                (intern(""), 0)
             }
         } else {
             (intern(""), 0)

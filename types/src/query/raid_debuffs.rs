@@ -1,10 +1,13 @@
 use serde::{Deserialize, Serialize};
 
 /// Damage type ids as logged
-const KINETIC: i64 = 836045448940873;
-const ENERGY: i64 = 836045448940874;
-const ELEMENTAL: i64 = 836045448940875;
-const INTERNAL: i64 = 836045448940876;
+pub mod damage_type {
+    pub const KINETIC: i64 = 836045448940873;
+    pub const ENERGY: i64 = 836045448940874;
+    pub const ELEMENTAL: i64 = 836045448940875;
+    pub const INTERNAL: i64 = 836045448940876;
+}
+use damage_type::*;
 
 /// A hit's attack type (as in `attack_types.csv`) and damage type id → whether
 /// a debuff raises it

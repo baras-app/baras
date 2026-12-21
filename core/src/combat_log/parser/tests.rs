@@ -204,6 +204,18 @@ fn test_parse_details_damage_with_absorbed() {
 }
 
 #[test]
+fn test_parse_details_absorbed_without_damage_type() {
+    let input = "(61782 ~46336  (15445 absorbed {836045448945511})) <61782.0>";
+    let details = LogParser::parse_details(input, effect_id::DAMAGE, effect_type_id::APPLYEFFECT).unwrap();
+
+    assert_eq!(resolve(details.dmg_type), "");
+    assert_eq!(details.dmg_type_id, 0);
+    assert_eq!(details.dmg_amount, 61782);
+    assert_eq!(details.dmg_effective, 46336);
+    assert_eq!(details.dmg_absorbed, 15445);
+}
+
+#[test]
 fn test_parse_details_damage_miss() {
     let input = " (0 -miss {836045448945502}) <15000.0>";
     let result = LogParser::parse_details(input, effect_id::DAMAGE, effect_type_id::APPLYEFFECT);
