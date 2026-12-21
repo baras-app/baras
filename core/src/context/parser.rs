@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use chrono::NaiveDateTime;
@@ -6,7 +6,7 @@ use tokio::sync::RwLock;
 use tracing;
 
 use crate::combat_log::{CombatEvent, Reader};
-use crate::context::{AppConfig, parse_log_filename};
+use crate::context::parse_log_filename;
 use crate::dsl::{AreaDefinitions, LoadedBoss};
 use crate::effects::{DefinitionSet, EffectTracker};
 use crate::encounter::mechanics::react_to_timer_events;
@@ -755,15 +755,6 @@ impl ParsingSession {
         // Context is now read directly from CombatEncounter.
         // Encounters get area/difficulty set when they start (see cache.rs start_encounter).
         // No manual sync needed.
-    }
-}
-
-/// Resolve a log file path, joining with log_directory if relative.
-pub fn resolve_log_path(config: &AppConfig, path: &Path) -> PathBuf {
-    if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        Path::new(&config.log_directory).join(path)
     }
 }
 

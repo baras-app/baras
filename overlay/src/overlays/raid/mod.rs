@@ -15,8 +15,8 @@ use std::time::Instant;
 use tiny_skia::Color;
 
 pub use data::{PlayerRole, RaidEffect, RaidFrame, RaidFrameData};
+pub use layout::RaidGridLayout;
 use layout::{BASE_HEIGHT, BASE_WIDTH, fit_to_monitor, grown_size, slot_radius};
-pub use layout::{RaidGridLayout, raid_slot_rects};
 pub use rearrange::SwapState;
 
 use super::{Overlay, OverlayConfigUpdate, OverlayData, RaidRegistryAction};

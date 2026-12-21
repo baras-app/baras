@@ -232,11 +232,6 @@ impl Default for BossEncounterDefinition {
 impl BossEncounterDefinition {
     // ─── Entity Roster Methods ───────────────────────────────────────────────
 
-    /// Get an entity by name (case-insensitive)
-    pub fn entity_by_name(&self, name: &str) -> Option<&EntityDefinition> {
-        self.entities.iter().find(|e| e.name.eq_ignore_ascii_case(name))
-    }
-
     /// Get the entity that contains a given NPC ID
     pub fn entity_for_id(&self, id: i64) -> Option<&EntityDefinition> {
         self.entities.iter().find(|e| e.ids.contains(&id))

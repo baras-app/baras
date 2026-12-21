@@ -85,31 +85,6 @@ pub(super) fn slot_radius(height: f32) -> f32 {
     (height * 0.1).clamp(2.0, 6.0)
 }
 
-/// The slot rectangles used by both the overlay and OCR harness.
-pub fn raid_slot_rects(
-    width: u32,
-    height: u32,
-    layout: RaidGridLayout,
-    frame_spacing: f32,
-) -> Vec<(u8, i32, i32, u32, u32)> {
-    let geometry = raid_slot_geometry(width, height, layout, frame_spacing);
-    let rows = layout.rows.max(1);
-    let capacity = layout.columns.max(1).saturating_mul(rows);
-
-    (0..capacity)
-        .map(|slot| {
-            let (x, y, w, h) = geometry.slot(slot, rows);
-            (
-                slot,
-                x.round() as i32,
-                y.round() as i32,
-                w.round().max(1.0) as u32,
-                h.round().max(1.0) as u32,
-            )
-        })
-        .collect()
-}
-
 impl RaidOverlay {
     pub(super) fn geometry(&self) -> RaidSlotGeometry {
         raid_slot_geometry(

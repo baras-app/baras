@@ -53,7 +53,6 @@ pub use raid::{
     RaidGridLayout,
     RaidOverlay,
     SwapState,
-    raid_slot_rects,
 };
 pub use timers::{TimerData, TimerEntry, TimerOverlay};
 

@@ -461,10 +461,6 @@ impl SessionCache {
         self.previous.iter().chain(std::iter::once(&self.current))
     }
 
-    pub fn encounters_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut CombatEncounter> {
-        self.previous.iter_mut().chain(std::iter::once(&mut self.current))
-    }
-
     pub fn last_combat_encounter(&self) -> Option<&CombatEncounter> {
         self.encounters()
             .rfind(|e| e.lifecycle.state != EncounterState::NotStarted)

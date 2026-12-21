@@ -119,7 +119,6 @@ pub use overlays::{
     TimerData,
     TimerEntry,
     TimerOverlay,
-    raid_slot_rects,
 };
 pub use platform::{
     MonitorInfo, NativeOverlay, OverlayConfig, OverlayPlatform, PlatformError, VirtualScreenBounds,

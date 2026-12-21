@@ -14,7 +14,6 @@ mod death_verdict;
 mod defensive_windows;
 mod effects;
 mod enemies;
-pub mod error;
 mod gcd;
 mod gcd_summary;
 mod off_gcd;
@@ -35,7 +34,6 @@ mod usage;
 mod windows;
 
 pub use death_verdict::RecapPull;
-pub use error::QueryError;
 
 use std::path::Path;
 use std::sync::Arc;

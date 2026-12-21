@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::counter::{ComparisonOp, CounterCondition};
+use super::counter::ComparisonOp;
 
 /// Default operator for TimerTimeRemaining (gte — "at least N seconds remaining").
 fn default_gte() -> ComparisonOp {
@@ -159,42 +159,3 @@ impl Condition {
 // ═══════════════════════════════════════════════════════════════════════════
 // Backward Compatibility: Merge Legacy Fields into Conditions
 // ═══════════════════════════════════════════════════════════════════════════
-
-/// Build a merged list of conditions from the new `conditions` field
-/// plus legacy `phases` and `counter_condition` fields.
-///
-/// This provides backward compatibility: old TOML configs with `phases = [...]`
-/// or `counter_condition = { ... }` are transparently converted to `Condition`
-/// entries and merged with any explicit `conditions`.
-pub fn merge_legacy_conditions(
-    conditions: &[Condition],
-    phases: &[String],
-    counter_condition: Option<&CounterCondition>,
-) -> Vec<Condition> {
-    let mut merged = conditions.to_vec();
-
-    if !phases.is_empty() {
-        merged.push(Condition::PhaseActive {
-            phase_ids: phases.to_vec(),
-        });
-    }
-
-    if let Some(cc) = counter_condition {
-        merged.push(Condition::CounterCompare {
-            counter_id: cc.counter_id.clone(),
-            operator: cc.operator,
-            value: cc.value,
-        });
-    }
-
-    merged
-}
-
-/// Check if the merged conditions list is empty (for skip_serializing_if).
-pub fn has_no_effective_conditions(
-    conditions: &[Condition],
-    phases: &[String],
-    counter_condition: &Option<CounterCondition>,
-) -> bool {
-    conditions.is_empty() && phases.is_empty() && counter_condition.is_none()
-}

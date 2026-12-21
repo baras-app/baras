@@ -3,25 +3,6 @@
 use std::path::PathBuf;
 use thiserror::Error;
 
-/// Errors during combat log line parsing
-#[derive(Debug, Error)]
-pub enum ParseError {
-    #[error("invalid line format at line {line_number}: expected bracket-delimited segments")]
-    InvalidLineFormat { line_number: u64 },
-
-    #[error("invalid timestamp at line {line_number}: {segment}")]
-    InvalidTimestamp { line_number: u64, segment: String },
-
-    #[error("invalid entity format at line {line_number}")]
-    InvalidEntity { line_number: u64 },
-
-    #[error("invalid effect format at line {line_number}")]
-    InvalidEffect { line_number: u64 },
-
-    #[error("invalid value format at line {line_number}: {detail}")]
-    InvalidValue { line_number: u64, detail: String },
-}
-
 /// Errors during log file reading operations
 #[derive(Debug, Error)]
 pub enum ReaderError {

@@ -18,7 +18,7 @@ pub mod profile_store;
 pub mod watcher;
 
 pub use cue::{Cue, CueState, FiredAlert};
-pub use error::{ConfigError, WatcherError};
+pub use error::ConfigError;
 pub use failed_scans::FailedScans;
 pub use game_clock::GameClock;
 pub use onedrive::{is_under_onedrive, onedrive_roots};
@@ -35,6 +35,6 @@ pub use config::{
 };
 pub use interner::{IStr, empty_istr, intern, resolve};
 pub use log_files::{DirectoryIndex, LogFileMetaData, extract_last_event_time, parse_log_filename};
-pub use parser::{DefinitionLoader, ParseResult, ParsingSession, parse_file, resolve_log_path};
+pub use parser::{DefinitionLoader, ParseResult, ParsingSession, parse_file};
 pub use profile_context::ProfileContextTracker;
 pub use profile_resolve::{instance_context, resolve_profile};

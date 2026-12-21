@@ -161,17 +161,6 @@ fn build_area_index_recursive(dir: &Path, index: &mut AreaIndex) -> Result<(), S
     Ok(())
 }
 
-/// Load all boss definitions from a directory (recursive)
-pub fn load_bosses_from_dir(dir: &Path) -> Result<Vec<BossEncounterDefinition>, String> {
-    if !dir.exists() {
-        return Ok(Vec::new());
-    }
-
-    let mut bosses = Vec::new();
-    load_bosses_recursive(dir, &mut bosses)?;
-    Ok(bosses)
-}
-
 /// Load all boss definitions with their file paths and categories
 /// This is used by the timer editor to know where to save changes back
 pub fn load_bosses_with_paths(dir: &Path) -> Result<Vec<BossWithPath>, String> {
@@ -214,32 +203,6 @@ fn load_bosses_with_paths_recursive(current_dir: &Path, results: &mut Vec<BossWi
                 }
                 Err(e) => {
                     tracing::warn!(error = %e, "Failed to load boss file with paths");
-                }
-            }
-        }
-    }
-
-    Ok(())
-}
-
-fn load_bosses_recursive(dir: &Path, bosses: &mut Vec<BossEncounterDefinition>) -> Result<(), String> {
-    let entries = fs::read_dir(dir).map_err(|e| format!("Failed to read directory {}: {}", dir.display(), e))?;
-
-    for entry in entries.flatten() {
-        let path = entry.path();
-
-        if path.is_dir() {
-            load_bosses_recursive(&path, bosses)?;
-        } else if path.extension().is_some_and(|ext| ext == "toml") {
-            match load_bosses_from_file(&path) {
-                Ok(file_bosses) => {
-                    for boss in &file_bosses {
-                        tracing::info!(boss = %boss.name, area = %boss.area_name, "Loaded boss definition");
-                    }
-                    bosses.extend(file_bosses);
-                }
-                Err(e) => {
-                    tracing::warn!(error = %e, "Failed to load boss file");
                 }
             }
         }
