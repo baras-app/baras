@@ -13,7 +13,8 @@ use baras_core::context::{ParsingSession, instance_context, resolve};
 use baras_core::encounter::PhaseType;
 use baras_core::game_data::{Difficulty, Discipline};
 use baras_core::{DisplayTarget, Reader};
-use baras_types::{InstanceKind, ProfileContext};
+use baras_overlay::OverlayData;
+use baras_types::{InstanceKind, OverlayType, ProfileContext};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -675,16 +676,18 @@ impl CombatService {
 
             loop {
                 // Check which overlays are active to determine sleep interval
-                let raid_active = shared.raid_overlay_active.load(Ordering::Relaxed);
-                let boss_active = shared.boss_health_overlay_active.load(Ordering::Relaxed);
-                let timer_active = shared.timer_overlay_active.load(Ordering::Relaxed);
-                let board_active = shared.boss_priority_overlay_active.load(Ordering::Relaxed);
-                let effects_a_active = shared.effects_a_overlay_active.load(Ordering::Relaxed);
-                let effects_b_active = shared.effects_b_overlay_active.load(Ordering::Relaxed);
-                let effects_c_active = shared.effects_c_overlay_active.load(Ordering::Relaxed);
-                let cooldowns_active = shared.cooldowns_overlay_active.load(Ordering::Relaxed);
-                let cooldowns_b_active = shared.cooldowns_b_overlay_active.load(Ordering::Relaxed);
-                let dot_tracker_active = shared.dot_tracker_overlay_active.load(Ordering::Relaxed);
+                let active = |kind| shared.is_overlay_active(kind);
+                let raid_active = active(OverlayType::Raid);
+                let boss_active = active(OverlayType::BossHealth);
+                // Both timer overlays are built together
+                let timer_active = active(OverlayType::TimersA) || active(OverlayType::TimersB);
+                let board_active = active(OverlayType::BossPriority);
+                let effects_a_active = active(OverlayType::EffectsA);
+                let effects_b_active = active(OverlayType::EffectsB);
+                let effects_c_active = active(OverlayType::EffectsC);
+                let cooldowns_active = active(OverlayType::Cooldowns);
+                let cooldowns_b_active = active(OverlayType::CooldownsB);
+                let dot_tracker_active = active(OverlayType::DotTracker);
                 let in_combat = shared.in_combat.load(Ordering::Relaxed);
                 let is_live = shared.is_live_tailing.load(Ordering::SeqCst);
 
@@ -735,7 +738,9 @@ impl CombatService {
                         let effect_count: usize = data.frames.iter().map(|f| f.effects.len()).sum();
                         // Always send in rearrange mode, otherwise only when effects exist/changed
                         if (rearranging || effect_count > 0 || last_raid_effect_count > 0)
-                            && overlay_tx.try_send(OverlayUpdate::EffectsUpdated(data)).is_err()
+                            && overlay_tx
+                                .try_send(OverlayUpdate::Data(OverlayData::Raid(data)))
+                                .is_err()
                         {
                             warn!("Overlay channel full, dropped raid effects update");
                         }
@@ -743,9 +748,9 @@ impl CombatService {
                     } else if rearranging {
                         // In rearrange mode, send empty data to keep overlay rendering
                         if overlay_tx
-                            .try_send(OverlayUpdate::EffectsUpdated(baras_overlay::RaidFrameData {
+                            .try_send(OverlayUpdate::Data(OverlayData::Raid(baras_overlay::RaidFrameData {
                                 frames: vec![],
-                            }))
+                            })))
                             .is_err()
                         {
                             warn!("Overlay channel full, dropped raid effects clear");
@@ -762,7 +767,7 @@ impl CombatService {
                         &mut last_effects_a_count,
                         data,
                         |d| d.effects.len(),
-                        OverlayUpdate::EffectsAUpdated,
+                        OverlayData::EffectsA,
                         "effects A",
                     );
                 }
@@ -774,7 +779,7 @@ impl CombatService {
                         &mut last_effects_b_count,
                         data,
                         |d| d.effects.len(),
-                        OverlayUpdate::EffectsBUpdated,
+                        OverlayData::EffectsB,
                         "effects B",
                     );
                 }
@@ -786,7 +791,7 @@ impl CombatService {
                         &mut last_effects_c_count,
                         data,
                         |d| d.effects.len(),
-                        OverlayUpdate::EffectsCUpdated,
+                        OverlayData::EffectsC,
                         "effects C",
                     );
                 }
@@ -798,7 +803,7 @@ impl CombatService {
                         &mut last_cooldowns_count,
                         data,
                         |d| d.entries.len(),
-                        OverlayUpdate::CooldownsUpdated,
+                        OverlayData::Cooldowns,
                         "cooldowns",
                     );
                 }
@@ -810,7 +815,7 @@ impl CombatService {
                         &mut last_cooldowns_b_count,
                         data,
                         |d| d.entries.len(),
-                        OverlayUpdate::CooldownsBUpdated,
+                        OverlayData::CooldownsB,
                         "cooldowns B",
                     );
                 }
@@ -822,7 +827,7 @@ impl CombatService {
                         &mut last_dot_tracker_count,
                         data,
                         |d| d.targets.len(),
-                        OverlayUpdate::DotTrackerUpdated,
+                        OverlayData::DotTracker,
                         "DOT tracker",
                     );
                 }
@@ -831,7 +836,9 @@ impl CombatService {
                 if boss_active
                     && in_combat
                     && let Some(data) = build_boss_health_data(&shared, icon_cache.as_ref()).await
-                    && overlay_tx.try_send(OverlayUpdate::BossHealthUpdated(data)).is_err()
+                    && overlay_tx
+                        .try_send(OverlayUpdate::Data(OverlayData::BossHealth(data)))
+                        .is_err()
                 {
                     warn!("Overlay channel full, dropped boss health update");
                 }
@@ -852,19 +859,21 @@ impl CombatService {
                     && let Some(bundle) = build_timer_data(&shared, icon_cache.as_ref(), board_active).await
                 {
                     if let Some(board) = bundle.boss_priority
-                        && overlay_tx.try_send(OverlayUpdate::BossPriorityUpdated(board)).is_err()
+                        && overlay_tx
+                            .try_send(OverlayUpdate::Data(OverlayData::BossPriority(board)))
+                            .is_err()
                     {
                         warn!("Overlay channel full, dropped boss priority update");
                     }
                     if timer_active {
                         if overlay_tx
-                            .try_send(OverlayUpdate::TimersAUpdated(bundle.timers_a))
+                            .try_send(OverlayUpdate::Data(OverlayData::TimersA(bundle.timers_a)))
                             .is_err()
                         {
                             warn!("Overlay channel full, dropped timers A update");
                         }
                         if overlay_tx
-                            .try_send(OverlayUpdate::TimersBUpdated(bundle.timers_b))
+                            .try_send(OverlayUpdate::Data(OverlayData::TimersB(bundle.timers_b)))
                             .is_err()
                         {
                             warn!("Overlay channel full, dropped timers B update");
@@ -887,12 +896,12 @@ fn send_if_shown<D: Default>(
     last_count: &mut usize,
     data: Option<D>,
     count: fn(&D) -> usize,
-    update: fn(D) -> OverlayUpdate,
+    wrap: fn(D) -> OverlayData,
     what: &str,
 ) {
     let data = data.unwrap_or_default();
     let shown = count(&data);
-    if (shown > 0 || *last_count > 0) && overlay_tx.try_send(update(data)).is_err() {
+    if (shown > 0 || *last_count > 0) && overlay_tx.try_send(OverlayUpdate::Data(wrap(data))).is_err() {
         warn!(overlay = what, "Overlay channel full, dropped update");
     }
     *last_count = shown;

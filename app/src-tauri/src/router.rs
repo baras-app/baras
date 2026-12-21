@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use crate::overlay::{MetricType, OverlayCommand, OverlayManager, OverlayType, SharedOverlayState, create_all_entries};
+use crate::overlay::{OverlayCommand, OverlayManager, OverlayType, SharedOverlayState, combat_payloads};
 use crate::service::{OverlayUpdate, ServiceHandle};
 use crate::state::SharedState;
 use baras_overlay::{OverlayData, RaidRegistryAction};
@@ -410,14 +410,42 @@ async fn detect_raid_names(
     let _ = result_tx.send(raid_detection_message(names_read, matched, pending, ambiguous_count));
 }
 
-/// Forward data to one overlay if it is running, with any running preview merged in
-async fn send_data(overlay_state: &SharedOverlayState, shared: &SharedState, kind: OverlayType, data: OverlayData) {
-    let tx = overlay_state.lock().ok().and_then(|state| state.get_tx(kind).cloned());
-    if let Some(tx) = tx {
+/// Forward data to the overlays that are running, with any running preview merged in
+async fn send_all(
+    overlay_state: &SharedOverlayState,
+    shared: &SharedState,
+    payloads: impl IntoIterator<Item = (OverlayType, OverlayData)>,
+) {
+    let sends: Vec<_> = {
+        let Ok(state) = overlay_state.lock() else { return };
+        payloads
+            .into_iter()
+            .filter_map(|(kind, data)| Some((state.get_tx(kind)?.clone(), data)))
+            .collect()
+    };
+    for (tx, data) in sends {
         let _ = tx
             .send(OverlayCommand::UpdateData(crate::preview::with_preview(shared, data)))
             .await;
     }
+}
+
+async fn send_data(overlay_state: &SharedOverlayState, shared: &SharedState, kind: OverlayType, data: OverlayData) {
+    send_all(overlay_state, shared, [(kind, data)]).await;
+}
+
+/// The listed overlays' cleared values
+fn cleared(kinds: impl IntoIterator<Item = OverlayType>) -> impl Iterator<Item = (OverlayType, OverlayData)> {
+    kinds
+        .into_iter()
+        .filter_map(|kind| Some((kind, OverlayData::empty(kind)?)))
+}
+
+fn running_overlays(overlay_state: &SharedOverlayState) -> Vec<OverlayType> {
+    overlay_state
+        .lock()
+        .map(|state| state.running_overlays())
+        .unwrap_or_default()
 }
 
 /// Process a single overlay update
@@ -429,330 +457,67 @@ async fn process_overlay_update(
     update: OverlayUpdate,
 ) {
     match update {
+        OverlayUpdate::Data(data) => {
+            if let Some(kind) = data.kind() {
+                send_data(overlay_state, shared, kind, data).await;
+            }
+        }
         OverlayUpdate::DataUpdated(data) => {
-            // Create entries for all metric overlay types
-            let mut all_entries = create_all_entries(&data.metrics, data.player_entity_id);
-            all_entries.insert(
-                MetricType::IncomingDamage,
-                crate::overlay::create_incoming_damage_entries(&data.incoming_damage, &data.metrics),
-            );
-
-            // Get running metric overlays and their channels
-            let (metric_txs, personal_tx): (Vec<_>, _) = {
-                let state = match overlay_state.lock() {
-                    Ok(s) => s,
-                    Err(_) => return,
-                };
-
-                let metric_txs = MetricType::all()
-                    .iter()
-                    .filter_map(|&overlay_type| {
-                        let kind = OverlayType::Metric(overlay_type);
-                        state.get_tx(kind).cloned().map(|tx| (overlay_type, tx))
-                    })
-                    .collect();
-
-                let personal_tx = state.get_tx(OverlayType::Personal).cloned();
-
-                (metric_txs, personal_tx)
-            };
-
-            // Send entries to each running metric overlay
-            for (overlay_type, tx) in metric_txs {
-                if let Some(entries) = all_entries.get(&overlay_type) {
-                    let _ = tx
-                        .send(OverlayCommand::UpdateData(OverlayData::Metrics(
-                            baras_overlay::MetricData {
-                                entries: entries.clone(),
-                                // Warzones hide cumulative totals, but Incoming Damage's
-                                // total is the round total — keep it
-                                hide_totals: data.is_warzone && overlay_type != MetricType::IncomingDamage,
-                            },
-                        )))
-                        .await;
-                }
-            }
-
-            // Send personal stats to personal overlay
-            if let Some(tx) = personal_tx
-                && let Some(stats) = data.to_personal_stats()
-            {
-                let _ = tx.send(OverlayCommand::UpdateData(OverlayData::Personal(stats))).await;
-            }
-
-            // PvP scorecard: None (last fight wasn't PvP) clears it
-            let scorecard_tx = overlay_state
-                .lock()
-                .ok()
-                .and_then(|s| s.get_tx(OverlayType::PvpScorecard).cloned());
-            if let Some(tx) = scorecard_tx {
-                let card = data.pvp_scorecard.clone();
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::PvpScorecard(card)))
-                    .await;
-            }
-
-            // Send challenges data to challenges overlay
-            let (challenges_tx, enemy_frames_tx) = {
-                let state = match overlay_state.lock() {
-                    Ok(s) => s,
-                    Err(_) => return,
-                };
-                (
-                    state.get_tx(OverlayType::Challenges).cloned(),
-                    state.get_tx(OverlayType::EnemyFrames).cloned(),
-                )
-            };
-
-            if let Some(tx) = challenges_tx {
-                let challenge_data = data.challenges.unwrap_or_default();
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::Challenges(challenge_data)))
-                    .await;
-            }
-
-            // Send enemy frames to the PvP enemy HP overlay
-            if let Some(tx) = enemy_frames_tx {
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::EnemyFrames(
-                        baras_overlay::EnemyFramesData {
-                            frames: data.enemy_frames,
-                        },
-                    )))
-                    .await;
-            }
-
-            // Send combat time to combat time overlay
-            let combat_time_tx = {
-                let state = match overlay_state.lock() {
-                    Ok(s) => s,
-                    Err(_) => return,
-                };
-                state.get_tx(OverlayType::CombatTime).cloned()
-            };
-
-            // Only send combat time while in combat; the CombatEnded handler
-            // clears the overlay separately and we must not overwrite that clear
-            // with the final DataUpdated that arrives after combat ends.
-            if let Some(tx) = combat_time_tx
-                && shared.in_combat.load(std::sync::atomic::Ordering::SeqCst)
-            {
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::CombatTime(
-                        baras_overlay::CombatTimeData {
-                            encounter_time_secs: data.encounter_time_secs,
-                        },
-                    )))
-                    .await;
-            }
-        }
-        OverlayUpdate::EffectsUpdated(raid_data) => {
-            send_data(overlay_state, shared, OverlayType::Raid, OverlayData::Raid(raid_data)).await;
-        }
-        OverlayUpdate::BossHealthUpdated(boss_data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::BossHealth,
-                OverlayData::BossHealth(boss_data),
-            )
-            .await;
-        }
-        OverlayUpdate::TimersAUpdated(timer_data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::TimersA,
-                OverlayData::TimersA(timer_data),
-            )
-            .await;
-        }
-        OverlayUpdate::TimersBUpdated(timer_data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::TimersB,
-                OverlayData::TimersB(timer_data),
-            )
-            .await;
+            let running = running_overlays(overlay_state);
+            // Combat time only while in combat: CombatEnded clears the overlay, and the
+            // final DataUpdated that arrives after combat ends must not overwrite that clear
+            let in_combat = shared.in_combat.load(std::sync::atomic::Ordering::SeqCst);
+            let payloads = combat_payloads(&data, |kind| {
+                running.contains(&kind) && (in_combat || kind != OverlayType::CombatTime)
+            });
+            send_all(overlay_state, shared, payloads).await;
         }
         OverlayUpdate::AlertsFired(fired_alerts) => {
-            // Convert FiredAlert to AlertEntry and send to alerts overlay
             use baras_overlay::AlertEntry;
             use std::time::Instant;
 
-            let alerts_tx = {
-                let state = match overlay_state.lock() {
-                    Ok(s) => s,
-                    Err(_) => return,
-                };
-                state.get_tx(OverlayType::Alerts).cloned()
-            };
+            let entries: Vec<AlertEntry> = fired_alerts
+                .into_iter()
+                .filter(|a| a.alert_text_enabled)
+                .map(|a| {
+                    let icon = a
+                        .icon_ability_id
+                        .and_then(|id| icon_cache.and_then(|cache| cache.get_icon(id)));
+                    AlertEntry {
+                        id: Some(a.id),
+                        text: a.text,
+                        color: a.color.unwrap_or([255, 255, 255, 255]),
+                        created_at: Instant::now(),
+                        duration_secs: 5.0, // Default duration, could come from config
+                        remaining_secs: a.remaining_secs,
+                        icon_ability_id: a.icon_ability_id,
+                        icon,
+                    }
+                })
+                .collect();
 
-            if let Some(tx) = alerts_tx {
-                let entries: Vec<AlertEntry> = fired_alerts
-                    .into_iter()
-                    .filter(|a| a.alert_text_enabled)
-                    .map(|a| {
-                        let icon = a
-                            .icon_ability_id
-                            .and_then(|id| icon_cache.and_then(|cache| cache.get_icon(id)));
-                        AlertEntry {
-                            id: Some(a.id),
-                            text: a.text,
-                            color: a.color.unwrap_or([255, 255, 255, 255]),
-                            created_at: Instant::now(),
-                            duration_secs: 5.0, // Default duration, could come from config
-                            remaining_secs: a.remaining_secs,
-                            icon_ability_id: a.icon_ability_id,
-                            icon,
-                        }
-                    })
-                    .collect();
-
-                if !entries.is_empty() {
-                    let _ = tx
-                        .send(OverlayCommand::UpdateData(OverlayData::Alerts(
-                            baras_overlay::AlertsData { entries },
-                        )))
-                        .await;
-                }
+            if !entries.is_empty() {
+                let data = OverlayData::Alerts(baras_overlay::AlertsData { entries });
+                send_data(overlay_state, shared, OverlayType::Alerts, data).await;
             }
         }
         OverlayUpdate::AbilityCast { ability_id, name } => {
-            let tx = {
-                let state = match overlay_state.lock() {
-                    Ok(s) => s,
-                    Err(_) => return,
-                };
-                state.get_tx(OverlayType::AbilityCast).cloned()
+            let entry = baras_overlay::AbilityCastEntry {
+                ability_id,
+                name,
+                cast_at: std::time::Instant::now(),
+                icon: icon_cache.and_then(|cache| cache.get_icon(ability_id)),
             };
-            if let Some(tx) = tx {
-                let icon = icon_cache.and_then(|cache| cache.get_icon(ability_id));
-                let entry = baras_overlay::AbilityCastEntry {
-                    ability_id,
-                    name,
-                    cast_at: std::time::Instant::now(),
-                    icon,
-                };
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::AbilityCast(
-                        baras_overlay::AbilityCastData { entries: vec![entry] },
-                    )))
-                    .await;
-            }
-        }
-        OverlayUpdate::AbilityCastCleared => {
-            let tx = {
-                let state = match overlay_state.lock() {
-                    Ok(s) => s,
-                    Err(_) => return,
-                };
-                state.get_tx(OverlayType::AbilityCast).cloned()
-            };
-            if let Some(tx) = tx {
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::AbilityCast(Default::default())))
-                    .await;
-            }
-        }
-        OverlayUpdate::EffectsAUpdated(effects_data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::EffectsA,
-                OverlayData::EffectsA(effects_data),
-            )
-            .await;
-        }
-        OverlayUpdate::EffectsBUpdated(effects_data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::EffectsB,
-                OverlayData::EffectsB(effects_data),
-            )
-            .await;
-        }
-        OverlayUpdate::EffectsCUpdated(effects_data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::EffectsC,
-                OverlayData::EffectsC(effects_data),
-            )
-            .await;
-        }
-        OverlayUpdate::CooldownsUpdated(cooldowns_data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::Cooldowns,
-                OverlayData::Cooldowns(cooldowns_data),
-            )
-            .await;
-        }
-        OverlayUpdate::CooldownsBUpdated(cooldowns_data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::CooldownsB,
-                OverlayData::CooldownsB(cooldowns_data),
-            )
-            .await;
-        }
-        OverlayUpdate::DotTrackerUpdated(dot_data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::DotTracker,
-                OverlayData::DotTracker(dot_data),
-            )
-            .await;
-        }
-        OverlayUpdate::BossPriorityUpdated(data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::BossPriority,
-                OverlayData::BossPriority(data),
-            )
-            .await;
-        }
-        OverlayUpdate::NotesUpdated(notes_data) => {
-            send_data(
-                overlay_state,
-                shared,
-                OverlayType::Notes,
-                OverlayData::Notes(notes_data),
-            )
-            .await;
+            let data = OverlayData::AbilityCast(baras_overlay::AbilityCastData { entries: vec![entry] });
+            send_data(overlay_state, shared, OverlayType::AbilityCast, data).await;
         }
         OverlayUpdate::OperationTimerUpdated(timer_data) => {
             // Personal overlay shows elapsed time as its "Op Time" row
-            let (timer_tx, personal_tx) = {
-                let state = match overlay_state.lock() {
-                    Ok(s) => s,
-                    Err(_) => return,
-                };
-                (
-                    state.get_tx(OverlayType::OperationTimer).cloned(),
-                    state.get_tx(OverlayType::Personal).cloned(),
-                )
-            };
-
-            if let Some(tx) = personal_tx {
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::OperationTimer(
-                        timer_data.clone(),
-                    )))
-                    .await;
-            }
-            if let Some(tx) = timer_tx {
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::OperationTimer(timer_data)))
-                    .await;
-            }
+            let payloads = [
+                (OverlayType::Personal, OverlayData::OperationTimer(timer_data.clone())),
+                (OverlayType::OperationTimer, OverlayData::OperationTimer(timer_data)),
+            ];
+            send_all(overlay_state, shared, payloads).await;
         }
         OverlayUpdate::CombatStarted => {
             // Safety fallback: combat starting lifts ALL auto-hide conditions immediately,
@@ -767,187 +532,24 @@ async fn process_overlay_update(
                 service_handle.emit_overlay_status_changed();
             }
         }
-        OverlayUpdate::DetectRaidNames => {
-            let raid_tx = {
-                let state = match overlay_state.lock() {
-                    Ok(state) => state,
-                    Err(_) => return,
-                };
-                state.get_tx(OverlayType::Raid).cloned()
-            };
-            if let Some(tx) = raid_tx {
-                let _ = tx.send(OverlayCommand::DetectRaidNames).await;
-            }
-        }
         OverlayUpdate::CombatEnded => {
-            // Clear boss health, timer, and challenges overlays when combat ends
-            let channels: Vec<_> = {
-                let state = match overlay_state.lock() {
-                    Ok(s) => s,
-                    Err(_) => return,
-                };
-
-                let mut channels = Vec::new();
-
-                // Boss health overlay
-                if let Some(tx) = state.get_tx(OverlayType::BossHealth) {
-                    channels.push((tx.clone(), OverlayData::BossHealth(Default::default())));
-                }
-
-                if let Some(tx) = state.get_tx(OverlayType::EnemyFrames) {
-                    channels.push((tx.clone(), OverlayData::EnemyFrames(Default::default())));
-                }
-
-                if let Some(tx) = state.get_tx(OverlayType::PvpScorecard) {
-                    channels.push((tx.clone(), OverlayData::PvpScorecard(None)));
-                }
-
-                // Timers A overlay
-                if let Some(tx) = state.get_tx(OverlayType::TimersA) {
-                    channels.push((tx.clone(), OverlayData::TimersA(Default::default())));
-                }
-
-                // Timers B overlay
-                if let Some(tx) = state.get_tx(OverlayType::TimersB) {
-                    channels.push((tx.clone(), OverlayData::TimersB(Default::default())));
-                }
-
-                // NOTE: Challenges overlay is NOT cleared on combat end — the finalized
-                // snapshot remains visible until the next encounter starts or data is cleared.
-
-                // Combat time overlay
-                if let Some(tx) = state.get_tx(OverlayType::CombatTime) {
-                    channels.push((tx.clone(), OverlayData::CombatTime(Default::default())));
-                }
-
-                // Boss priority overlay
-                if let Some(tx) = state.get_tx(OverlayType::BossPriority) {
-                    channels.push((tx.clone(), OverlayData::BossPriority(Default::default())));
-                }
-
-                channels
-            };
-
-            for (tx, data) in channels {
-                let _ = tx.send(OverlayCommand::UpdateData(data)).await;
-            }
+            // Challenges is left out on purpose: its final snapshot stays visible
+            // until the next encounter starts or the data is cleared
+            let kinds = [
+                OverlayType::BossHealth,
+                OverlayType::EnemyFrames,
+                OverlayType::PvpScorecard,
+                OverlayType::TimersA,
+                OverlayType::TimersB,
+                OverlayType::CombatTime,
+                OverlayType::BossPriority,
+            ];
+            send_all(overlay_state, shared, cleared(kinds)).await;
         }
         OverlayUpdate::ClearAllData => {
-            // Clear all overlay data when switching files
-            // Collect channels while holding lock, then release before awaiting
-            use baras_overlay::RaidFrameData;
-
-            let channels: Vec<_> = {
-                let state = match overlay_state.lock() {
-                    Ok(s) => s,
-                    Err(_) => return,
-                };
-
-                let mut channels = Vec::new();
-
-                // Collect metric overlay channels
-                for metric_type in MetricType::all() {
-                    if let Some(tx) = state.get_tx(OverlayType::Metric(*metric_type)) {
-                        channels.push((tx.clone(), OverlayData::Metrics(Default::default())));
-                    }
-                }
-
-                // Personal overlay
-                if let Some(tx) = state.get_tx(OverlayType::Personal) {
-                    channels.push((tx.clone(), OverlayData::Personal(Default::default())));
-                }
-
-                // Raid overlay
-                if let Some(tx) = state.get_tx(OverlayType::Raid) {
-                    channels.push((tx.clone(), OverlayData::Raid(RaidFrameData { frames: vec![] })));
-                }
-
-                // Boss health overlay
-                if let Some(tx) = state.get_tx(OverlayType::BossHealth) {
-                    channels.push((tx.clone(), OverlayData::BossHealth(Default::default())));
-                }
-
-                if let Some(tx) = state.get_tx(OverlayType::EnemyFrames) {
-                    channels.push((tx.clone(), OverlayData::EnemyFrames(Default::default())));
-                }
-
-                // Timers A overlay
-                if let Some(tx) = state.get_tx(OverlayType::TimersA) {
-                    channels.push((tx.clone(), OverlayData::TimersA(Default::default())));
-                }
-
-                // Timers B overlay
-                if let Some(tx) = state.get_tx(OverlayType::TimersB) {
-                    channels.push((tx.clone(), OverlayData::TimersB(Default::default())));
-                }
-
-                // Challenges overlay
-                if let Some(tx) = state.get_tx(OverlayType::Challenges) {
-                    channels.push((tx.clone(), OverlayData::Challenges(Default::default())));
-                }
-
-                // Effects A overlay
-                if let Some(tx) = state.get_tx(OverlayType::EffectsA) {
-                    channels.push((tx.clone(), OverlayData::EffectsA(Default::default())));
-                }
-
-                // Effects B overlay
-                if let Some(tx) = state.get_tx(OverlayType::EffectsB) {
-                    channels.push((tx.clone(), OverlayData::EffectsB(Default::default())));
-                }
-
-                // Effects C overlay
-                if let Some(tx) = state.get_tx(OverlayType::EffectsC) {
-                    channels.push((tx.clone(), OverlayData::EffectsC(Default::default())));
-                }
-
-                // Cooldowns overlay
-                if let Some(tx) = state.get_tx(OverlayType::Cooldowns) {
-                    channels.push((tx.clone(), OverlayData::Cooldowns(Default::default())));
-                }
-
-                // Cooldowns B overlay
-                if let Some(tx) = state.get_tx(OverlayType::CooldownsB) {
-                    channels.push((tx.clone(), OverlayData::CooldownsB(Default::default())));
-                }
-
-                // DOT tracker overlay
-                if let Some(tx) = state.get_tx(OverlayType::DotTracker) {
-                    channels.push((tx.clone(), OverlayData::DotTracker(Default::default())));
-                }
-
-                // Notes overlay
-                if let Some(tx) = state.get_tx(OverlayType::Notes) {
-                    channels.push((tx.clone(), OverlayData::Notes(Default::default())));
-                }
-
-                // Combat time overlay
-                if let Some(tx) = state.get_tx(OverlayType::CombatTime) {
-                    channels.push((tx.clone(), OverlayData::CombatTime(Default::default())));
-                }
-
-                // Boss priority overlay
-                if let Some(tx) = state.get_tx(OverlayType::BossPriority) {
-                    channels.push((tx.clone(), OverlayData::BossPriority(Default::default())));
-                }
-
-                // Ability cast overlay
-                if let Some(tx) = state.get_tx(OverlayType::AbilityCast) {
-                    channels.push((tx.clone(), OverlayData::AbilityCast(Default::default())));
-                }
-
-                // Operation timer overlay (clear display, timer state lives in service)
-                if let Some(tx) = state.get_tx(OverlayType::OperationTimer) {
-                    channels.push((tx.clone(), OverlayData::OperationTimer(Default::default())));
-                }
-
-                channels
-            }; // Lock released here
-
-            // Now send to all channels (outside lock scope)
-            for (tx, data) in channels {
-                let _ = tx.send(OverlayCommand::UpdateData(data)).await;
-            }
+            // Switching files; the operation timer's state lives in the service
+            let running = running_overlays(overlay_state);
+            send_all(overlay_state, shared, cleared(running)).await;
         }
         OverlayUpdate::ConversationStarted => {
             // Check if auto-hide during conversations is enabled
@@ -965,17 +567,6 @@ async fn process_overlay_update(
                 let _ = OverlayManager::temporary_hide_all(overlay_state, service_handle).await;
             }
             service_handle.emit_overlay_status_changed();
-        }
-        OverlayUpdate::EnemyFramesCleared => {
-            let tx = overlay_state
-                .lock()
-                .ok()
-                .and_then(|state| state.get_tx(OverlayType::EnemyFrames).cloned());
-            if let Some(tx) = tx {
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::EnemyFrames(Default::default())))
-                    .await;
-            }
         }
         OverlayUpdate::ConversationEnded => {
             // Only act if we were actually in conversation auto-hide

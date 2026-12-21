@@ -2,14 +2,16 @@
 //!
 //! Functions for converting player metrics into overlay entries.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use baras_core::PlayerMetrics;
 use baras_core::game_data::Role as GameRole;
-use baras_overlay::{Color, MetricEntry, Role as OverlayRole};
+use baras_overlay::{
+    Color, CombatTimeData, EnemyFramesData, MetricData, MetricEntry, OverlayData, Role as OverlayRole,
+};
+use baras_types::{MetricType, OverlayType};
 
-use baras_types::MetricType;
+use crate::service::CombatData;
 
 /// Blue color for shielding portion of split bars
 fn shield_blue() -> Color {
@@ -253,19 +255,62 @@ pub fn shared_metrics(metrics: &[PlayerMetrics]) -> Vec<Arc<PlayerMetrics>> {
     metrics.iter().cloned().map(Arc::new).collect()
 }
 
-/// Create entries for all overlay types from metrics
-pub fn create_all_entries(metrics: &[PlayerMetrics], local_player_id: i64) -> HashMap<MetricType, Vec<MetricEntry>> {
-    let metrics = &shared_metrics(metrics);
-    let mut result = HashMap::new();
-    for overlay_type in MetricType::all() {
-        // Incoming Damage is built from CombatData::incoming_damage by the router
-        if *overlay_type == MetricType::IncomingDamage {
-            continue;
+/// What each overlay `wanted` accepts shows of the combat data
+pub fn combat_payloads(data: &CombatData, wanted: impl Fn(OverlayType) -> bool) -> Vec<(OverlayType, OverlayData)> {
+    let mut payloads = Vec::new();
+
+    if !data.metrics.is_empty() {
+        let mut players = None;
+        for &metric in MetricType::all() {
+            let kind = OverlayType::Metric(metric);
+            if !wanted(kind) {
+                continue;
+            }
+            let entries = if metric == MetricType::IncomingDamage {
+                create_incoming_damage_entries(&data.incoming_damage, &data.metrics)
+            } else {
+                let players = players.get_or_insert_with(|| shared_metrics(&data.metrics));
+                create_entries_for_type(metric, players, data.player_entity_id)
+            };
+            payloads.push((
+                kind,
+                OverlayData::Metrics(MetricData {
+                    entries,
+                    // Warzones hide cumulative totals, but Incoming Damage's
+                    // total is the round total: keep it
+                    hide_totals: data.is_warzone && metric != MetricType::IncomingDamage,
+                }),
+            ));
         }
-        result.insert(
-            *overlay_type,
-            create_entries_for_type(*overlay_type, metrics, local_player_id),
-        );
     }
-    result
+
+    if wanted(OverlayType::Personal)
+        && let Some(stats) = data.to_personal_stats()
+    {
+        payloads.push((OverlayType::Personal, OverlayData::Personal(stats)));
+    }
+    if wanted(OverlayType::PvpScorecard) {
+        // None (the last fight wasn't PvP) clears it
+        let card = data.pvp_scorecard.clone();
+        payloads.push((OverlayType::PvpScorecard, OverlayData::PvpScorecard(card)));
+    }
+    if wanted(OverlayType::Challenges) {
+        let challenges = data.challenges.clone().unwrap_or_default();
+        payloads.push((OverlayType::Challenges, OverlayData::Challenges(challenges)));
+    }
+    if wanted(OverlayType::EnemyFrames) {
+        let frames = data.enemy_frames.clone();
+        payloads.push((
+            OverlayType::EnemyFrames,
+            OverlayData::EnemyFrames(EnemyFramesData { frames }),
+        ));
+    }
+    if wanted(OverlayType::CombatTime) {
+        let encounter_time_secs = data.encounter_time_secs;
+        payloads.push((
+            OverlayType::CombatTime,
+            OverlayData::CombatTime(CombatTimeData { encounter_time_secs }),
+        ));
+    }
+    payloads
 }

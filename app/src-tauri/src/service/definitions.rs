@@ -6,7 +6,7 @@ use baras_core::DefinitionSet;
 use baras_core::boss::LoadedBoss;
 use baras_core::context::{AppConfigExt, ParsingSession, resolve};
 use baras_core::effects::UserEffects;
-use baras_overlay::NotesData;
+use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -337,7 +337,9 @@ impl CombatService {
                     text: notes.clone(),
                     boss_name: boss.name.clone(),
                 };
-                let _ = self.overlay_tx.try_send(OverlayUpdate::NotesUpdated(notes_data));
+                let _ = self
+                    .overlay_tx
+                    .try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
                 return;
             }
         }
@@ -345,7 +347,7 @@ impl CombatService {
         // No notes found - send empty to clear the overlay
         let _ = self
             .overlay_tx
-            .try_send(OverlayUpdate::NotesUpdated(NotesData::default()));
+            .try_send(OverlayUpdate::Data(OverlayData::Notes(NotesData::default())));
     }
 }
 

@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::OverlayType;
+
 /// Overlay a previewed timer/effect entry is shown on
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PreviewTarget {
@@ -18,6 +20,41 @@ pub enum PreviewTarget {
 
 impl PreviewTarget {
     pub const COUNT: usize = 11;
+
+    pub const ALL: [PreviewTarget; Self::COUNT] = [
+        Self::TimersA,
+        Self::TimersB,
+        Self::EffectsA,
+        Self::EffectsB,
+        Self::EffectsC,
+        Self::Cooldowns,
+        Self::CooldownsB,
+        Self::DotTracker,
+        Self::RaidFrames,
+        Self::BossHealth,
+        Self::Alerts,
+    ];
+
+    /// The overlay this target previews on
+    pub fn kind(&self) -> OverlayType {
+        match self {
+            Self::TimersA => OverlayType::TimersA,
+            Self::TimersB => OverlayType::TimersB,
+            Self::EffectsA => OverlayType::EffectsA,
+            Self::EffectsB => OverlayType::EffectsB,
+            Self::EffectsC => OverlayType::EffectsC,
+            Self::Cooldowns => OverlayType::Cooldowns,
+            Self::CooldownsB => OverlayType::CooldownsB,
+            Self::DotTracker => OverlayType::DotTracker,
+            Self::RaidFrames => OverlayType::Raid,
+            Self::BossHealth => OverlayType::BossHealth,
+            Self::Alerts => OverlayType::Alerts,
+        }
+    }
+
+    pub fn from_kind(kind: OverlayType) -> Option<Self> {
+        Self::ALL.into_iter().find(|target| target.kind() == kind)
+    }
 
     pub fn label(&self) -> &'static str {
         match self {

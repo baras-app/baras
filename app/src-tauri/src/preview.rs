@@ -11,14 +11,14 @@ use baras_core::context::CueState;
 use baras_core::dsl::Placeholders;
 use baras_overlay::icons::IconCache;
 use baras_overlay::{
-    AlertEntry, AlertsData, BossEffectIcon, BossHealthData, CooldownData, CooldownEntry, DotEntry, DotTarget,
-    DotTrackerData, EffectEntry, EffectsData, OverlayData, RaidEffect, RaidFrame, RaidFrameData, TimerData, TimerEntry,
+    AlertEntry, AlertsData, BossEffectIcon, BossHealthData, CooldownEntry, DotEntry, DotTarget, EffectEntry,
+    OverlayData, RaidEffect, RaidFrame, RaidFrameData, TimerEntry,
 };
 use baras_types::preview::{OverlayPreviewRequest, PreviewAlertTiming, PreviewAudio, PreviewTarget};
 
 use crate::audio::{AudioEvent, AudioSender};
 
-use crate::overlay::{OverlayCommand, OverlayType, SharedOverlayState};
+use crate::overlay::{OverlayCommand, SharedOverlayState};
 use crate::state::MutexExt;
 use crate::state::SharedState;
 
@@ -219,43 +219,11 @@ impl ActivePreview {
     }
 }
 
-fn target_of(data: &OverlayData) -> Option<PreviewTarget> {
-    Some(match data {
-        OverlayData::TimersA(_) => PreviewTarget::TimersA,
-        OverlayData::TimersB(_) => PreviewTarget::TimersB,
-        OverlayData::EffectsA(_) => PreviewTarget::EffectsA,
-        OverlayData::EffectsB(_) => PreviewTarget::EffectsB,
-        OverlayData::EffectsC(_) => PreviewTarget::EffectsC,
-        OverlayData::Cooldowns(_) => PreviewTarget::Cooldowns,
-        OverlayData::CooldownsB(_) => PreviewTarget::CooldownsB,
-        OverlayData::DotTracker(_) => PreviewTarget::DotTracker,
-        OverlayData::Raid(_) => PreviewTarget::RaidFrames,
-        OverlayData::BossHealth(_) => PreviewTarget::BossHealth,
-        _ => return None,
-    })
-}
-
-fn overlay_type(target: PreviewTarget) -> OverlayType {
-    match target {
-        PreviewTarget::TimersA => OverlayType::TimersA,
-        PreviewTarget::TimersB => OverlayType::TimersB,
-        PreviewTarget::EffectsA => OverlayType::EffectsA,
-        PreviewTarget::EffectsB => OverlayType::EffectsB,
-        PreviewTarget::EffectsC => OverlayType::EffectsC,
-        PreviewTarget::Cooldowns => OverlayType::Cooldowns,
-        PreviewTarget::CooldownsB => OverlayType::CooldownsB,
-        PreviewTarget::DotTracker => OverlayType::DotTracker,
-        PreviewTarget::RaidFrames => OverlayType::Raid,
-        PreviewTarget::BossHealth => OverlayType::BossHealth,
-        PreviewTarget::Alerts => OverlayType::Alerts,
-    }
-}
-
 /// Merge the running preview into live overlay data on its way to an overlay thread
 pub fn with_preview(shared: &SharedState, mut data: OverlayData) -> OverlayData {
     let mut slot = shared.preview.locked();
     if let Some(preview) = slot.as_mut()
-        && let Some(target) = target_of(&data)
+        && let Some(target) = data.kind().and_then(PreviewTarget::from_kind)
         && preview.targets.contains(&target)
         && preview.is_running()
     {
@@ -265,32 +233,25 @@ pub fn with_preview(shared: &SharedState, mut data: OverlayData) -> OverlayData 
     data
 }
 
-/// Overlay data as it stands without the preview (what `run` builds on and restores to)
+/// Overlay data as it stands without the preview (what `run` builds on and restores to).
+/// `None` for Alerts, which `run` feeds separately.
 async fn base_data(
     target: PreviewTarget,
     shared: &Arc<SharedState>,
     icon_cache: Option<&Arc<IconCache>>,
     clearing: bool,
-) -> OverlayData {
+) -> Option<OverlayData> {
     match target {
-        PreviewTarget::TimersA => OverlayData::TimersA(TimerData::default()),
-        PreviewTarget::TimersB => OverlayData::TimersB(TimerData::default()),
-        PreviewTarget::EffectsA => OverlayData::EffectsA(EffectsData { effects: vec![] }),
-        PreviewTarget::EffectsB => OverlayData::EffectsB(EffectsData { effects: vec![] }),
-        PreviewTarget::EffectsC => OverlayData::EffectsC(EffectsData { effects: vec![] }),
-        PreviewTarget::Cooldowns => OverlayData::Cooldowns(CooldownData::default()),
-        PreviewTarget::CooldownsB => OverlayData::CooldownsB(CooldownData::default()),
-        PreviewTarget::DotTracker => OverlayData::DotTracker(DotTrackerData::default()),
-        PreviewTarget::RaidFrames => OverlayData::Raid(
+        PreviewTarget::RaidFrames => Some(OverlayData::Raid(
             crate::service::build_raid_frame_data(shared, true, icon_cache)
                 .await
                 .unwrap_or(RaidFrameData { frames: vec![] }),
-        ),
-        PreviewTarget::BossHealth => OverlayData::BossHealth(BossHealthData {
+        )),
+        PreviewTarget::BossHealth => Some(OverlayData::BossHealth(BossHealthData {
             force_clear: clearing,
             ..Default::default()
-        }),
-        PreviewTarget::Alerts => OverlayData::Alerts(AlertsData { entries: vec![] }),
+        })),
+        other => OverlayData::empty(other.kind()),
     }
 }
 
@@ -306,7 +267,7 @@ pub async fn start(
         let state = overlay_state.lock().map_err(|e| e.to_string())?;
         req.targets
             .iter()
-            .map(|&t| (t, state.get_tx(overlay_type(t)).cloned()))
+            .map(|&t| (t, state.get_tx(t.kind()).cloned()))
             .collect()
     };
     let missing: Vec<_> = txs
@@ -463,7 +424,9 @@ pub async fn start(
                 if current.as_ref().is_some_and(|p| p.is_live(*target)) {
                     continue;
                 }
-                let mut data = base_data(*target, &shared, icon_cache.as_ref(), current.is_none()).await;
+                let Some(mut data) = base_data(*target, &shared, icon_cache.as_ref(), current.is_none()).await else {
+                    continue;
+                };
                 if let Some(preview) = &current {
                     preview.inject(&mut data);
                 }

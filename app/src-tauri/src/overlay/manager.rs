@@ -8,11 +8,10 @@ use baras_overlay::{OverlayConfigUpdate, OverlayData, RaidGridLayout, platform};
 use std::borrow::Cow;
 use std::time::Duration;
 
-use super::metrics::create_entries_for_type;
 use super::spawn::{PendingOverlay, spawn_overlay};
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
 use super::{SharedOverlayState, get_appearance_for_type, resolved_appearance};
-use crate::service::{CombatData, ServiceHandle};
+use crate::service::ServiceHandle;
 use baras_types::{MetricType, OverlayType};
 
 /// A newly started overlay and its command channel
@@ -102,96 +101,6 @@ impl OverlayManager {
     // ─────────────────────────────────────────────────────────────────────────
     // Data Sending
     // ─────────────────────────────────────────────────────────────────────────
-
-    /// Send initial data to a newly spawned overlay if available.
-    pub async fn send_initial_data(
-        kind: OverlayType,
-        tx: &tokio::sync::mpsc::Sender<OverlayCommand>,
-        combat_data: Option<&CombatData>,
-    ) {
-        let Some(data) = combat_data else { return };
-
-        match kind {
-            OverlayType::Metric(metric_type) => {
-                if data.metrics.is_empty() {
-                    return;
-                }
-                let entries = if metric_type == MetricType::IncomingDamage {
-                    super::metrics::create_incoming_damage_entries(&data.incoming_damage, &data.metrics)
-                } else {
-                    create_entries_for_type(
-                        metric_type,
-                        &super::metrics::shared_metrics(&data.metrics),
-                        data.player_entity_id,
-                    )
-                };
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::Metrics(
-                        baras_overlay::MetricData {
-                            entries,
-                            // Warzones hide cumulative totals, but Incoming Damage's
-                            // total is the round total — keep it
-                            hide_totals: data.is_warzone && metric_type != MetricType::IncomingDamage,
-                        },
-                    )))
-                    .await;
-            }
-            OverlayType::Personal => {
-                if let Some(stats) = data.to_personal_stats() {
-                    let _ = tx.send(OverlayCommand::UpdateData(OverlayData::Personal(stats))).await;
-                }
-            }
-            OverlayType::PvpScorecard => {
-                let card = data.pvp_scorecard.clone();
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::PvpScorecard(card)))
-                    .await;
-            }
-            OverlayType::Challenges => {
-                if let Some(challenges) = &data.challenges {
-                    let _ = tx
-                        .send(OverlayCommand::UpdateData(OverlayData::Challenges(challenges.clone())))
-                        .await;
-                }
-            }
-            OverlayType::CombatTime => {
-                use baras_overlay::CombatTimeData;
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::CombatTime(CombatTimeData {
-                        encounter_time_secs: data.encounter_time_secs,
-                    })))
-                    .await;
-            }
-            OverlayType::OperationTimer => {
-                // Operation timer gets data via dedicated tick task, not initial combat data
-            }
-            OverlayType::EnemyFrames => {
-                let _ = tx
-                    .send(OverlayCommand::UpdateData(OverlayData::EnemyFrames(
-                        baras_overlay::EnemyFramesData {
-                            frames: data.enemy_frames.clone(),
-                        },
-                    )))
-                    .await;
-            }
-            OverlayType::Raid
-            | OverlayType::BossHealth
-            | OverlayType::TimersA
-            | OverlayType::TimersB
-            | OverlayType::Alerts
-            | OverlayType::EffectsA
-            | OverlayType::EffectsB
-            | OverlayType::EffectsC
-            | OverlayType::Cooldowns
-            | OverlayType::CooldownsB
-            | OverlayType::DotTracker
-            | OverlayType::Notes
-            | OverlayType::AbilityCast
-            | OverlayType::BossPriority => {
-                // These get data via separate update channels (bridge)
-            }
-        }
-    }
 
     /// Sync move mode state with overlay.
     pub async fn sync_move_mode(tx: &tokio::sync::mpsc::Sender<OverlayCommand>, move_mode: bool) {
@@ -452,10 +361,15 @@ impl OverlayManager {
         if started.is_empty() {
             return;
         }
-        let combat_data = service.current_combat_data().await;
+        if let Some(data) = service.current_combat_data().await {
+            let payloads = super::combat_payloads(&data, |kind| started.iter().any(|(k, _)| *k == kind));
+            for (kind, payload) in payloads {
+                if let Some((_, tx)) = started.iter().find(|(k, _)| *k == kind) {
+                    let _ = tx.send(OverlayCommand::UpdateData(payload)).await;
+                }
+            }
+        }
         for (kind, tx) in started {
-            Self::send_initial_data(*kind, tx, combat_data.as_ref()).await;
-
             if matches!(kind, OverlayType::Notes)
                 && let Some(notes_data) = service.get_current_notes().await
             {

@@ -10,7 +10,7 @@ pub use raid_registry::{RaidSlotRegistry, RegisteredPlayer};
 
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::sync::RwLock;
 
@@ -18,6 +18,7 @@ use baras_core::characters::CharacterStore;
 use baras_core::context::{AppConfig, DirectoryIndex, LogAreaCache, ParsingSession};
 use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::query::QueryContext;
+use baras_types::OverlayType;
 
 // ─── Centralized Auto-Hide State ─────────────────────────────────────────────
 
@@ -198,30 +199,10 @@ pub struct SharedState {
     pub profile_context: Mutex<Option<baras_types::ProfileContext>>,
 
     // ─── Overlay status flags (for skipping work when not needed) ───
-    /// Whether raid overlay is currently running
-    pub raid_overlay_active: AtomicBool,
-    /// Whether boss health overlay is currently running
-    pub boss_health_overlay_active: AtomicBool,
-    /// Whether timer overlay is currently running
-    pub timer_overlay_active: AtomicBool,
-    /// Whether the boss priority overlay is currently running
-    pub boss_priority_overlay_active: AtomicBool,
+    /// Running overlays, one bit per `OverlayType` (see `overlay_bit`)
+    active_overlays: AtomicU64,
     /// Whether the board NPCs' models are wanted: stays set while the overlay is only hidden
     pub boss_board_enabled: AtomicBool,
-    /// Whether effects A overlay is currently running
-    pub effects_a_overlay_active: AtomicBool,
-    /// Whether effects B overlay is currently running
-    pub effects_b_overlay_active: AtomicBool,
-    /// Whether effects C overlay is currently running
-    pub effects_c_overlay_active: AtomicBool,
-    /// Whether cooldowns overlay is currently running
-    pub cooldowns_overlay_active: AtomicBool,
-    /// Whether cooldowns B overlay is currently running
-    pub cooldowns_b_overlay_active: AtomicBool,
-    /// Whether DOT tracker overlay is currently running
-    pub dot_tracker_overlay_active: AtomicBool,
-    /// Whether ability cast overlay is currently running
-    pub ability_cast_overlay_active: AtomicBool,
     /// Whether raid frame rearrange mode is active (bypasses rendering gates)
     pub rearrange_mode: AtomicBool,
 
@@ -289,18 +270,8 @@ impl SharedState {
             last_player_role: std::sync::atomic::AtomicU8::new(0),
             profile_context: Mutex::new(profile_context),
             // Overlay status flags - updated by OverlayManager
-            raid_overlay_active: AtomicBool::new(false),
-            boss_health_overlay_active: AtomicBool::new(false),
-            timer_overlay_active: AtomicBool::new(false),
-            boss_priority_overlay_active: AtomicBool::new(false),
+            active_overlays: AtomicU64::new(0),
             boss_board_enabled: AtomicBool::new(false),
-            effects_a_overlay_active: AtomicBool::new(false),
-            effects_b_overlay_active: AtomicBool::new(false),
-            effects_c_overlay_active: AtomicBool::new(false),
-            cooldowns_overlay_active: AtomicBool::new(false),
-            cooldowns_b_overlay_active: AtomicBool::new(false),
-            dot_tracker_overlay_active: AtomicBool::new(false),
-            ability_cast_overlay_active: AtomicBool::new(false),
             rearrange_mode: AtomicBool::new(false),
             // Game process state — assume running until the process monitor says otherwise
             game_running: AtomicBool::new(true),
@@ -318,6 +289,16 @@ impl SharedState {
             operation_timer: Mutex::new(crate::service::OperationTimerState::default()),
             preview: Mutex::new(None),
         }
+    }
+
+    /// Whether an overlay is running, so the service computes only what is shown
+    pub fn is_overlay_active(&self, kind: OverlayType) -> bool {
+        self.active_overlays.load(Ordering::SeqCst) & overlay_bit(kind) != 0
+    }
+
+    pub fn set_active_overlays(&self, kinds: impl IntoIterator<Item = OverlayType>) {
+        let mask = kinds.into_iter().fold(0, |mask, kind| mask | overlay_bit(kind));
+        self.active_overlays.store(mask, Ordering::SeqCst);
     }
 
     /// Check if the current session is "not live" — i.e. historical, game closed,
@@ -371,6 +352,11 @@ impl SharedState {
             None
         }
     }
+}
+
+/// Bit of an overlay in `SharedState::active_overlays`: its position in `OverlayType::all()`
+fn overlay_bit(kind: OverlayType) -> u64 {
+    OverlayType::all().position(|k| k == kind).map_or(0, |i| 1 << i)
 }
 
 /// Lock a mutex whether or not a panicking thread poisoned it: the data is

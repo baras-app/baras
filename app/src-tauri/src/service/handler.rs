@@ -1763,30 +1763,10 @@ impl ServiceHandle {
     // Overlay Status Flags (for skipping work in effects loop)
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Point every data flag at whether its overlays are running, so the effects loop
-    /// computes only what is shown
+    /// Record which overlays are running, so the effects loop computes only what is shown
     pub fn sync_overlay_active(&self, running: impl Fn(OverlayType) -> bool) {
-        let s = &self.shared;
-        let flags = [
-            (&s.raid_overlay_active, running(OverlayType::Raid)),
-            (&s.boss_health_overlay_active, running(OverlayType::BossHealth)),
-            // The service loop computes both timer overlays from one flag
-            (
-                &s.timer_overlay_active,
-                running(OverlayType::TimersA) || running(OverlayType::TimersB),
-            ),
-            (&s.boss_priority_overlay_active, running(OverlayType::BossPriority)),
-            (&s.effects_a_overlay_active, running(OverlayType::EffectsA)),
-            (&s.effects_b_overlay_active, running(OverlayType::EffectsB)),
-            (&s.effects_c_overlay_active, running(OverlayType::EffectsC)),
-            (&s.cooldowns_overlay_active, running(OverlayType::Cooldowns)),
-            (&s.cooldowns_b_overlay_active, running(OverlayType::CooldownsB)),
-            (&s.dot_tracker_overlay_active, running(OverlayType::DotTracker)),
-            (&s.ability_cast_overlay_active, running(OverlayType::AbilityCast)),
-        ];
-        for (flag, active) in flags {
-            flag.store(active, Ordering::SeqCst);
-        }
+        self.shared
+            .set_active_overlays(OverlayType::all().filter(|&kind| running(kind)));
     }
 
     /// Load or drop the Boss Priority board NPCs' models: when the user shows the overlay

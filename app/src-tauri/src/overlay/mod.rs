@@ -41,7 +41,7 @@ pub use spawn::set_overlay_fps;
 pub use manager::OverlayManager;
 
 // Metrics helpers
-pub use metrics::{create_all_entries, create_entries_for_type, create_incoming_damage_entries};
+pub use metrics::combat_payloads;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Appearance Helper
