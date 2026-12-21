@@ -61,4 +61,4 @@ pub(crate) use shield_absorbs::get_shield_info;
 #[cfg(feature = "query")]
 pub(crate) use taunt_effects::TAUNT_EFFECTS;
 
-pub use patches::{game_version_at, server_name};
+pub use patches::{game_version_at, is_live_patch, server_name};

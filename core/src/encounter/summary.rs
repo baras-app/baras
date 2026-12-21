@@ -418,6 +418,12 @@ pub(crate) fn create_encounter_summary(
         .or_else(|| {
             (encounter_type == PhaseType::DummyParse && encounter.roster.training_dummies().next().is_some())
                 .then(|| DUMMY_RATING_PATH.to_string())
+        })
+        .filter(|_| {
+            encounter
+                .lifecycle
+                .enter_combat_time
+                .is_some_and(|t| crate::game_data::is_live_patch(&t.format("%Y-%m-%dT%H:%M").to_string()))
         });
 
     // Prefer the active definition, so non-boss trigger entities classify the encounter

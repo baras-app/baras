@@ -33,6 +33,11 @@ pub fn game_version_at(local: &str) -> &'static str {
         .map_or("", |(_, v)| v)
 }
 
+/// Parsely rates against current-patch tables only, so older pulls get no percentiles
+pub fn is_live_patch(local: &str) -> bool {
+    STARTS.last().is_some_and(|(start, _)| local >= start.as_str())
+}
+
 /// Server codes from the AreaEntered trailer. An unknown code is shown as-is
 /// until someone logs on it and reports it.
 const SERVERS: &[(&str, &str)] = &[

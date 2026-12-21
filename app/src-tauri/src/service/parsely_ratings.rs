@@ -420,7 +420,8 @@ impl ServiceHandle {
         let Some(table) = self.shared.parsely_ratings.get(DUMMY_RATING_PATH).await else {
             return;
         };
-        for row in rows {
+        let live = baras_types::history::PATCHES.last().map(|(_, v)| *v);
+        for row in rows.iter_mut().filter(|r| Some(r.game_version.as_str()) == live) {
             row.dps_pct = row
                 .discipline
                 .as_deref()

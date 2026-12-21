@@ -10,9 +10,14 @@ use baras_types::{ChallengeRating, ChallengeRatings};
 
 use super::{RatingTable, Thresholds, disc_slug, percentile, rating_key};
 
-/// Only finished kills are rated, like boss percentiles
+/// Only finished kills on the live patch are rated, like boss percentiles
 pub(super) fn is_rated(summary: &EncounterSummary) -> bool {
-    summary.success && !summary.partial
+    summary.success
+        && !summary.partial
+        && summary
+            .start_time
+            .as_deref()
+            .is_some_and(baras_core::game_data::is_live_patch)
 }
 
 pub(super) fn table_paths(c: &ChallengeSummary) -> Option<(String, Option<String>)> {
