@@ -111,9 +111,13 @@ impl MechanicsState {
         self.counters.get(counter_id).copied().unwrap_or(0)
     }
 
-    /// Set a counter to a specific value
-    pub fn set_counter(&mut self, counter_id: &str, value: u32) {
-        self.counters.insert(counter_id.to_string(), value);
+    /// Set a counter, returning the old value if it changed
+    pub fn replace_counter(&mut self, counter_id: &str, value: u32) -> Option<u32> {
+        let old_value = self.get_counter(counter_id);
+        (old_value != value).then(|| {
+            self.counters.insert(counter_id.to_string(), value);
+            old_value
+        })
     }
 
     /// Reset multiple counters to their initial values

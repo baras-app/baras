@@ -10,323 +10,148 @@
 //! All trigger matching delegates to the unified functions in `trigger_eval`
 //! to ensure consistent behavior across timers, phases, and counters.
 
-use std::collections::HashSet;
+use baras_types::{EffectStackConfig, StackAggregation};
+use chrono::NaiveDateTime;
 
-use baras_types::StackAggregation;
-
-use crate::combat_log::CombatEvent;
-use crate::dsl::CounterDefinition;
-use crate::dsl::EntityFilterMatching;
+use crate::combat_log::{CombatEvent, EntityType};
+use crate::dsl::{CounterDefinition, EntityFilterMatching, Trigger};
+use crate::encounter::CombatEncounter;
 use crate::state::SessionCache;
 
 use crate::signal_processor::GameSignal;
 use crate::signal_processor::trigger_eval::{self, FilterContext};
 
+/// What a fired counter trigger does
+#[derive(Clone, Copy)]
+enum CounterOp {
+    /// `increment_on`: +1, or −1 / `set_value` as the counter is configured
+    Increment,
+    /// `decrement_on`
+    Decrement,
+    /// `reset_on`: back to `initial_value`
+    Reset,
+}
+
+fn counter_changed(
+    counter: &CounterDefinition,
+    old_value: u32,
+    new_value: u32,
+    timestamp: NaiveDateTime,
+) -> GameSignal {
+    GameSignal::CounterChanged {
+        counter_id: counter.id.clone(),
+        old_value,
+        new_value,
+        timestamp,
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Trigger Counter Evaluation
+// ═══════════════════════════════════════════════════════════════════════════
+
 /// Check for counter increments/decrements based on the raw combat event AND accumulated signals.
 ///
 /// Called once per event at the start of the counter↔phase evaluation loop.
-/// This handles event-based triggers (AbilityCast, EffectApplied, etc.) as well as
-/// signal-based triggers against the full signal batch up to this point.
 pub fn check_counter_increments(
     event: &CombatEvent,
     cache: &mut SessionCache,
     current_signals: &[GameSignal],
 ) -> Vec<GameSignal> {
-    let (definitions, def_idx, boss_ids, local_player_id, current_target_id, entity_positions, pvp_factions) = {
-        let enc = cache.current_encounter();
-        let Some(idx) = enc.active_boss_idx() else {
-            return Vec::new();
-        };
-        let boss_ids = enc.roster.boss_entity_ids();
-        let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-        let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
-        (
-            enc.boss_definitions_arc(),
-            idx,
-            boss_ids,
-            local_player_id,
-            current_target_id,
-            enc.roster.entity_positions(),
-            enc.pvp_faction_share(),
-        )
-    };
-    let def = &definitions[def_idx];
-
-    let filter_ctx = FilterContext {
-        entities: &def.entities,
-        local_player_id,
-        current_target_id,
-        boss_entity_ids: boss_ids.as_ref(),
-        entity_positions,
-        pvp_factions,
-    };
-
-    let mut signals = Vec::new();
-
-    for counter in &def.counters {
-        if !counter.enabled {
-            continue;
-        }
-        // Skip effect stack counters — they are handled by check_effect_stack_counters()
-        if counter.track_effect_stacks.is_some() {
-            continue;
-        }
-        // Check increment_on trigger (event + signals)
-        if check_counter_trigger(&counter.increment_on, event, current_signals, &filter_ctx) {
-            let enc = cache.current_encounter_mut();
-            let (old_value, new_value) =
-                enc.mechanics
-                    .modify_counter(&counter.id, counter.decrement, counter.set_value);
-
-            signals.push(GameSignal::CounterChanged {
-                counter_id: counter.id.clone(),
-                old_value,
-                new_value,
-                timestamp: event.timestamp,
-            });
-        }
-
-        // Check decrement_on trigger (event + signals)
-        if let Some(ref decrement_trigger) = counter.decrement_on
-            && check_counter_trigger(decrement_trigger, event, current_signals, &filter_ctx)
-        {
-            let enc = cache.current_encounter_mut();
-            let (old_value, new_value) = enc.mechanics.modify_counter(&counter.id, true, None);
-
-            signals.push(GameSignal::CounterChanged {
-                counter_id: counter.id.clone(),
-                old_value,
-                new_value,
-                timestamp: event.timestamp,
-            });
-        }
-
-        // Check reset_on trigger (event + signals)
-        if check_counter_trigger(&counter.reset_on, event, current_signals, &filter_ctx) {
-            let enc = cache.current_encounter_mut();
-            let old_value = enc.mechanics.get_counter(&counter.id);
-            let new_value = counter.initial_value;
-
-            if old_value != new_value {
-                enc.mechanics.set_counter(&counter.id, new_value);
-                signals.push(GameSignal::CounterChanged {
-                    counter_id: counter.id.clone(),
-                    old_value,
-                    new_value,
-                    timestamp: event.timestamp,
-                });
-            }
-        }
-    }
-
-    signals
+    apply_fired_triggers(cache, event.timestamp, |trigger, ctx| {
+        trigger_eval::check_event_trigger(trigger, event, Some(ctx))
+            || trigger_eval::check_signal_trigger(trigger, current_signals, ctx)
+    })
 }
 
 /// Check for counter increments/decrements based on NEW signals only (no event matching).
 ///
 /// Called on each iteration of the counter↔phase fixed-point loop with only the
-/// signals produced since the last watermark. This ensures counters react to
-/// PhaseChanged, CounterChanged, and other signals without double-counting.
+/// signals produced since the last watermark, so nothing is counted twice.
 pub fn check_counter_signal_triggers(
     cache: &mut SessionCache,
     new_signals: &[GameSignal],
-    timestamp: chrono::NaiveDateTime,
+    timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
     if new_signals.is_empty() {
         return Vec::new();
     }
-
-    let (definitions, def_idx, boss_ids, local_player_id, current_target_id, entity_positions, pvp_factions) = {
-        let enc = cache.current_encounter();
-        let Some(idx) = enc.active_boss_idx() else {
-            return Vec::new();
-        };
-        let boss_ids = enc.roster.boss_entity_ids();
-        let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-        let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
-        (
-            enc.boss_definitions_arc(),
-            idx,
-            boss_ids,
-            local_player_id,
-            current_target_id,
-            enc.roster.entity_positions(),
-            enc.pvp_faction_share(),
-        )
-    };
-    let def = &definitions[def_idx];
-
-    let filter_ctx = FilterContext {
-        entities: &def.entities,
-        local_player_id,
-        current_target_id,
-        boss_entity_ids: boss_ids.as_ref(),
-        entity_positions,
-        pvp_factions,
-    };
-
-    let mut signals = Vec::new();
-
-    for counter in &def.counters {
-        if !counter.enabled {
-            continue;
-        }
-        // Skip effect stack counters — they are handled by check_effect_stack_counters()
-        if counter.track_effect_stacks.is_some() {
-            continue;
-        }
-        // Check increment_on trigger (signals only)
-        if trigger_eval::check_signal_trigger(&counter.increment_on, new_signals, &filter_ctx) {
-            let enc = cache.current_encounter_mut();
-            let (old_value, new_value) =
-                enc.mechanics
-                    .modify_counter(&counter.id, counter.decrement, counter.set_value);
-
-            signals.push(GameSignal::CounterChanged {
-                counter_id: counter.id.clone(),
-                old_value,
-                new_value,
-                timestamp,
-            });
-        }
-
-        // Check decrement_on trigger (signals only)
-        if let Some(ref decrement_trigger) = counter.decrement_on
-            && trigger_eval::check_signal_trigger(decrement_trigger, new_signals, &filter_ctx)
-        {
-            let enc = cache.current_encounter_mut();
-            let (old_value, new_value) = enc.mechanics.modify_counter(&counter.id, true, None);
-
-            signals.push(GameSignal::CounterChanged {
-                counter_id: counter.id.clone(),
-                old_value,
-                new_value,
-                timestamp,
-            });
-        }
-
-        // Check reset_on trigger (signals only)
-        if trigger_eval::check_signal_trigger(&counter.reset_on, new_signals, &filter_ctx) {
-            let enc = cache.current_encounter_mut();
-            let old_value = enc.mechanics.get_counter(&counter.id);
-            let new_value = counter.initial_value;
-
-            if old_value != new_value {
-                enc.mechanics.set_counter(&counter.id, new_value);
-                signals.push(GameSignal::CounterChanged {
-                    counter_id: counter.id.clone(),
-                    old_value,
-                    new_value,
-                    timestamp,
-                });
-            }
-        }
-    }
-
-    signals
+    apply_fired_triggers(cache, timestamp, |trigger, ctx| {
+        trigger_eval::check_signal_trigger(trigger, new_signals, ctx)
+    })
 }
 
-/// Check for counter changes triggered by timer events (expires/starts).
+/// Check for counter changes triggered by timer events (expires/starts/cancels).
 /// Called after TimerManager processes signals to handle timer→counter triggers.
 pub fn check_counter_timer_triggers(
     expired_timer_ids: &[String],
     started_timer_ids: &[String],
     canceled_timer_ids: &[String],
     cache: &mut SessionCache,
-    timestamp: chrono::NaiveDateTime,
+    timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
     if expired_timer_ids.is_empty() && started_timer_ids.is_empty() && canceled_timer_ids.is_empty() {
         return Vec::new();
     }
+    apply_fired_triggers(cache, timestamp, |trigger, _| {
+        trigger_eval::check_timer_trigger(trigger, expired_timer_ids, started_timer_ids, canceled_timer_ids)
+    })
+}
 
-    let (definitions, def_idx) = {
-        let enc = cache.current_encounter();
-        let Some(idx) = enc.active_boss_idx() else {
-            return Vec::new();
-        };
-        (enc.boss_definitions_arc(), idx)
+/// Evaluate the triggers of every trigger-driven counter, then apply the fired ones
+/// in order (increment, decrement, reset per counter). Triggers never read counter
+/// values, so evaluating them all before applying any gives the same result.
+fn apply_fired_triggers(
+    cache: &mut SessionCache,
+    timestamp: NaiveDateTime,
+    fires: impl Fn(&Trigger, &FilterContext) -> bool,
+) -> Vec<GameSignal> {
+    let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
+    let enc = cache.current_encounter();
+    let definitions = enc.boss_definitions_arc();
+    let Some(def) = enc.active_boss_idx().and_then(|idx| definitions.get(idx)) else {
+        return Vec::new();
     };
-    let def = &definitions[def_idx];
+    let ctx = FilterContext::of(enc, local_player_id);
 
-    let mut signals = Vec::new();
-
-    for counter in &def.counters {
-        if !counter.enabled {
-            continue;
-        }
-        // Skip effect stack counters — they are handled by check_effect_stack_counters()
-        if counter.track_effect_stacks.is_some() {
-            continue;
-        }
-        // Check increment_on for timer triggers
-        if trigger_eval::check_timer_trigger(
-            &counter.increment_on,
-            expired_timer_ids,
-            started_timer_ids,
-            canceled_timer_ids,
-        ) {
-            let enc = cache.current_encounter_mut();
-            let (old_value, new_value) =
-                enc.mechanics
-                    .modify_counter(&counter.id, counter.decrement, counter.set_value);
-            signals.push(GameSignal::CounterChanged {
-                counter_id: counter.id.clone(),
-                old_value,
-                new_value,
-                timestamp,
-            });
-        }
-
-        // Check decrement_on for timer triggers
-        if let Some(ref trigger) = counter.decrement_on
-            && trigger_eval::check_timer_trigger(trigger, expired_timer_ids, started_timer_ids, canceled_timer_ids)
-        {
-            let enc = cache.current_encounter_mut();
-            let (old_value, new_value) = enc.mechanics.modify_counter(&counter.id, true, None);
-            signals.push(GameSignal::CounterChanged {
-                counter_id: counter.id.clone(),
-                old_value,
-                new_value,
-                timestamp,
-            });
-        }
-
-        // Check reset_on for timer triggers
-        if trigger_eval::check_timer_trigger(
-            &counter.reset_on,
-            expired_timer_ids,
-            started_timer_ids,
-            canceled_timer_ids,
-        ) {
-            let enc = cache.current_encounter_mut();
-            let old_value = enc.mechanics.get_counter(&counter.id);
-            let new_value = counter.initial_value;
-            if old_value != new_value {
-                enc.mechanics.set_counter(&counter.id, new_value);
-                signals.push(GameSignal::CounterChanged {
-                    counter_id: counter.id.clone(),
-                    old_value,
-                    new_value,
-                    timestamp,
-                });
+    let mut fired = Vec::new();
+    for counter in def
+        .counters
+        .iter()
+        .filter(|c| c.enabled && c.track_effect_stacks.is_none())
+    {
+        let triggers = [
+            (Some(&counter.increment_on), CounterOp::Increment),
+            (counter.decrement_on.as_ref(), CounterOp::Decrement),
+            (Some(&counter.reset_on), CounterOp::Reset),
+        ];
+        for (trigger, op) in triggers {
+            if let Some(trigger) = trigger
+                && fires(trigger, &ctx)
+            {
+                fired.push((counter, op));
             }
         }
     }
-
-    signals
-}
-
-/// Check if a counter trigger is satisfied by the current event/signals.
-fn check_counter_trigger(
-    trigger: &crate::dsl::Trigger,
-    event: &CombatEvent,
-    current_signals: &[GameSignal],
-    filter_ctx: &FilterContext,
-) -> bool {
-    if trigger_eval::check_event_trigger(trigger, event, Some(filter_ctx)) {
-        return true;
+    if fired.is_empty() {
+        return Vec::new();
     }
-    trigger_eval::check_signal_trigger(trigger, current_signals, filter_ctx)
+
+    let mechanics = &mut cache.current_encounter_mut().mechanics;
+    fired
+        .into_iter()
+        .filter_map(|(counter, op)| {
+            let (old_value, new_value) = match op {
+                CounterOp::Increment => mechanics.modify_counter(&counter.id, counter.decrement, counter.set_value),
+                CounterOp::Decrement => mechanics.modify_counter(&counter.id, true, None),
+                CounterOp::Reset => (
+                    mechanics.replace_counter(&counter.id, counter.initial_value)?,
+                    counter.initial_value,
+                ),
+            };
+            Some(counter_changed(counter, old_value, new_value, timestamp))
+        })
+        .collect()
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -344,208 +169,124 @@ fn check_counter_trigger(
 pub fn check_effect_stack_counters(
     cache: &mut SessionCache,
     signals: &[GameSignal],
-    timestamp: chrono::NaiveDateTime,
+    timestamp: NaiveDateTime,
 ) -> Vec<GameSignal> {
-    let (definitions, def_idx, boss_ids, local_player_id, current_target_id) = {
-        let enc = cache.current_encounter();
-        let Some(idx) = enc.active_boss_idx() else {
-            return Vec::new();
-        };
-        let boss_ids = enc.roster.boss_entity_ids();
-        let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
-        let current_target_id = local_player_id.and_then(|pid| enc.roster.local_player_target_id(pid));
-        (
-            enc.boss_definitions_arc(),
-            idx,
-            boss_ids,
-            local_player_id,
-            current_target_id,
-        )
+    let local_player_id = Some(cache.player.id).filter(|&id| id != 0);
+    let definitions = cache.current_encounter().boss_definitions_arc();
+    let Some(def) = cache
+        .current_encounter()
+        .active_boss_idx()
+        .and_then(|idx| definitions.get(idx))
+    else {
+        return Vec::new();
     };
-    let def = &definitions[def_idx];
-
-    // Collect effect stack counters
-    let stack_counters: Vec<&CounterDefinition> = def
+    let stack_counters: Vec<(&CounterDefinition, &EffectStackConfig)> = def
         .counters
         .iter()
-        .filter(|c| c.enabled && c.track_effect_stacks.is_some())
+        .filter(|c| c.enabled)
+        .filter_map(|c| Some((c, c.track_effect_stacks.as_ref()?)))
         .collect();
-
     if stack_counters.is_empty() {
         return Vec::new();
     }
 
-    // First pass: update per-entity stack state from signals
+    // First pass: update per-entity stack state from signals (stacks None = removed)
+    let mechanics = &mut cache.current_encounter_mut().mechanics;
     let mut state_changed = false;
     for signal in signals {
-        match signal {
+        let (effect_id, effect_name, target_id, stacks) = match signal {
             GameSignal::EffectApplied {
                 effect_id,
                 effect_name,
                 target_id,
                 charges,
                 ..
-            } => {
-                let eff_name = crate::context::resolve(*effect_name);
-                for counter in &stack_counters {
-                    let config = counter.track_effect_stacks.as_ref().unwrap();
-                    if config
-                        .effects
-                        .iter()
-                        .any(|s| s.matches(*effect_id as u64, Some(eff_name)))
-                    {
-                        let stacks = charges.unwrap_or(1);
-                        let enc = cache.current_encounter_mut();
-                        enc.mechanics.update_effect_stacks(*effect_id, *target_id, stacks);
-                        state_changed = true;
-                    }
-                }
-            }
+            } => (*effect_id, *effect_name, *target_id, Some(charges.unwrap_or(1))),
             GameSignal::EffectChargesChanged {
                 effect_id,
                 effect_name,
                 target_id,
                 charges,
                 ..
-            } => {
-                let eff_name = crate::context::resolve(*effect_name);
-                for counter in &stack_counters {
-                    let config = counter.track_effect_stacks.as_ref().unwrap();
-                    if config
-                        .effects
-                        .iter()
-                        .any(|s| s.matches(*effect_id as u64, Some(eff_name)))
-                    {
-                        let enc = cache.current_encounter_mut();
-                        enc.mechanics.update_effect_stacks(*effect_id, *target_id, *charges);
-                        state_changed = true;
-                    }
-                }
-            }
+            } => (*effect_id, *effect_name, *target_id, Some(*charges)),
             GameSignal::EffectRemoved {
                 effect_id,
                 effect_name,
                 target_id,
                 ..
-            } => {
-                let eff_name = crate::context::resolve(*effect_name);
-                for counter in &stack_counters {
-                    let config = counter.track_effect_stacks.as_ref().unwrap();
-                    if config
-                        .effects
-                        .iter()
-                        .any(|s| s.matches(*effect_id as u64, Some(eff_name)))
-                    {
-                        let enc = cache.current_encounter_mut();
-                        enc.mechanics.remove_effect_stacks(*effect_id, *target_id);
-                        state_changed = true;
-                    }
-                }
-            }
-            _ => {}
+            } => (*effect_id, *effect_name, *target_id, None),
+            _ => continue,
+        };
+        let name = crate::context::resolve(effect_name);
+        let tracked = stack_counters
+            .iter()
+            .any(|(_, config)| config.effects.iter().any(|s| s.matches(effect_id as u64, Some(name))));
+        if !tracked {
+            continue;
         }
+        match stacks {
+            Some(stacks) => mechanics.update_effect_stacks(effect_id, target_id, stacks),
+            None => mechanics.remove_effect_stacks(effect_id, target_id),
+        }
+        state_changed = true;
     }
-
     if !state_changed {
         return Vec::new();
     }
 
-    // Second pass: aggregate and update counter values
-    let mut out = Vec::new();
-    for counter in &stack_counters {
-        let config = counter.track_effect_stacks.as_ref().unwrap();
-        let enc = cache.current_encounter();
+    // Second pass: aggregate, then update counter values
+    let enc = cache.current_encounter();
+    let ctx = FilterContext::of(enc, local_player_id);
+    let aggregated: Vec<(&CounterDefinition, u32)> = stack_counters
+        .iter()
+        .map(|&(counter, config)| (counter, aggregate_effect_stacks(enc, config, &ctx)))
+        .collect();
 
-        let aggregated = aggregate_effect_stacks(
-            enc,
-            config,
-            &def.entities,
-            local_player_id,
-            current_target_id,
-            boss_ids.as_ref(),
-        );
-
-        let old_value = enc.mechanics.get_counter(&counter.id);
-        if aggregated != old_value {
-            // Need mutable access to update
-            let enc = cache.current_encounter_mut();
-            enc.mechanics.set_counter(&counter.id, aggregated);
-            out.push(GameSignal::CounterChanged {
-                counter_id: counter.id.clone(),
-                old_value,
-                new_value: aggregated,
-                timestamp,
-            });
-        }
-    }
-
-    out
+    let mechanics = &mut cache.current_encounter_mut().mechanics;
+    aggregated
+        .into_iter()
+        .filter_map(|(counter, value)| {
+            let old_value = mechanics.replace_counter(&counter.id, value)?;
+            Some(counter_changed(counter, old_value, value, timestamp))
+        })
+        .collect()
 }
 
 /// Aggregate effect stacks across entities matching the target filter.
-fn aggregate_effect_stacks(
-    enc: &crate::encounter::CombatEncounter,
-    config: &baras_types::EffectStackConfig,
-    entities: &[crate::dsl::EntityDefinition],
-    local_player_id: Option<i64>,
-    current_target_id: Option<i64>,
-    boss_entity_ids: &HashSet<i64>,
-) -> u32 {
-    // Collect all matching effect IDs' stack maps
-    let mut matching_stacks: Vec<u8> = Vec::new();
-
-    for (effect_id, entity_stacks) in &enc.mechanics.effect_stacks {
-        // Check if this effect_id matches any selector in the config
-        // We don't have the effect name here, so match by ID only.
-        // Name-based matching was already handled during state updates.
-        let matches_effect = config.effects.iter().any(|s| s.matches(*effect_id as u64, None));
-
-        if !matches_effect {
-            continue;
-        }
-
-        for (&entity_id, &stacks) in entity_stacks {
-            // Apply target filter
-            let entity_type = if enc.roster.players.contains_key(&entity_id) {
-                crate::combat_log::EntityType::Player
+fn aggregate_effect_stacks(enc: &CombatEncounter, config: &EffectStackConfig, ctx: &FilterContext) -> u32 {
+    let roster = &enc.roster;
+    let stacks = enc
+        .mechanics
+        .effect_stacks
+        .iter()
+        // By ID only: the effect name is not stored with the stacks
+        .filter(|(effect_id, _)| config.effects.iter().any(|s| s.matches(**effect_id as u64, None)))
+        .flat_map(|(_, entity_stacks)| entity_stacks.iter())
+        .filter(|&(&entity_id, _)| {
+            let (entity_type, entity_name, npc_id) = if let Some(p) = roster.players.get(&entity_id) {
+                (EntityType::Player, p.name, 0)
+            } else if let Some(n) = roster.npcs.get(&entity_id) {
+                (EntityType::Npc, n.name, n.class_id)
             } else {
-                crate::combat_log::EntityType::Npc
+                (EntityType::Npc, Default::default(), 0)
             };
-            let npc_id = enc.roster.npcs.get(&entity_id).map(|n| n.class_id).unwrap_or(0);
-            // For entity name, we use an empty IStr since we don't have it stored.
-            // The filter matching for LocalPlayer/AnyPlayer/Boss uses entity_type and IDs,
-            // not names, so this is fine for the common cases.
-            let entity_name = enc
-                .roster
-                .npcs
-                .get(&entity_id)
-                .map(|n| n.name)
-                .or_else(|| enc.roster.players.get(&entity_id).map(|p| p.name))
-                .unwrap_or_default();
-
-            if config.target.matches(
-                entities,
+            config.target.matches(
+                ctx.entities,
                 entity_id,
                 entity_type,
                 entity_name,
                 npc_id,
-                local_player_id,
-                current_target_id,
-                boss_entity_ids,
-                enc.pvp_faction_context(),
-            ) {
-                matching_stacks.push(stacks);
-            }
-        }
-    }
-
-    if matching_stacks.is_empty() {
-        return 0;
-    }
+                ctx.local_player_id,
+                ctx.current_target_id,
+                ctx.boss_entity_ids,
+                ctx.pvp_factions.as_deref(),
+            )
+        })
+        .map(|(_, &stacks)| stacks as u32);
 
     match config.aggregation {
-        StackAggregation::Max => matching_stacks.iter().copied().max().unwrap_or(0) as u32,
-        StackAggregation::Sum => matching_stacks.iter().copied().map(|s| s as u32).sum(),
-        StackAggregation::Min => matching_stacks.iter().copied().min().unwrap_or(0) as u32,
+        StackAggregation::Max => stacks.max().unwrap_or(0),
+        StackAggregation::Sum => stacks.sum(),
+        StackAggregation::Min => stacks.min().unwrap_or(0),
     }
 }
