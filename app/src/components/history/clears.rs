@@ -179,12 +179,7 @@ pub(super) fn ClearsTable(
                             // Never an empty table: the last one stays on
                             if next.iter().any(|on| *on) {
                                 tiers.set(next);
-                                spawn(async move {
-                                    if let Some(mut cfg) = api::get_config().await {
-                                        cfg.clears_tiers = next;
-                                        let _ = api::update_config(&cfg).await;
-                                    }
-                                });
+                                crate::state::Config::save("settings", move |cfg| cfg.clears_tiers = next);
                             }
                         },
                         "{t}"

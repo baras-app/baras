@@ -51,12 +51,7 @@ pub(super) fn LogLimitsHelp() -> Element {
                 open.set(true);
                 if !seen {
                     *SEEN.write() = Some(true);
-                    spawn(async move {
-                        if let Some(mut cfg) = api::get_config().await {
-                            cfg.log_limits_seen = true;
-                            let _ = api::update_config(&cfg).await;
-                        }
-                    });
+                    crate::state::Config::save("settings", |cfg| cfg.log_limits_seen = true);
                 }
             },
             i { class: "fa-solid fa-circle-question" }

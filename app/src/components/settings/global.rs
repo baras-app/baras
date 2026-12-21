@@ -94,13 +94,8 @@ pub fn BehaviorTab() -> Element {
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
                         hide_when_not_live.set(enabled);
-                        spawn(async move {
-                            if let Some(mut cfg) = api::get_config().await {
-                                cfg.overlay_behavior.hide_when_not_live = enabled;
-                                if let Err(err) = api::update_config(&cfg).await {
-                                    toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
-                                }
-                            }
+                        crate::state::Config::save("settings", move |cfg| {
+                            cfg.overlay_behavior.hide_when_not_live = enabled;
                         });
                     },
                 }

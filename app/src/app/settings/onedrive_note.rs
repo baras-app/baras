@@ -1,11 +1,9 @@
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::components::{ToastSeverity, use_toast};
 
 #[component]
 pub(super) fn OneDriveNote(dir: String) -> Element {
-    let mut toast = use_toast();
     let mut dismissed = use_signal(|| true);
     let on_onedrive = use_resource(use_reactive!(|dir| async move { api::is_onedrive_path(&dir).await }));
     use_future(move || async move {
@@ -26,18 +24,7 @@ pub(super) fn OneDriveNote(dir: String) -> Element {
                 title: "Dismiss",
                 onclick: move |_| {
                     dismissed.set(true);
-                    spawn(async move {
-                        let saved = match api::get_config().await {
-                            Some(mut cfg) => {
-                                cfg.onedrive_note_dismissed = true;
-                                api::update_config(&cfg).await
-                            }
-                            None => Err("Settings unavailable".into()),
-                        };
-                        if let Err(err) = saved {
-                            toast.show(format!("Failed to save settings: {err}"), ToastSeverity::Normal);
-                        }
-                    });
+                    crate::state::Config::save("settings", |cfg| cfg.onedrive_note_dismissed = true);
                 },
                 i { class: "fa-solid fa-xmark" }
             }

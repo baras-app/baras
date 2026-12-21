@@ -957,12 +957,7 @@ pub fn CombatLog(props: CombatLogProps) -> Element {
                             onchange: move |e| {
                                 let checked = e.checked();
                                 show_ids.set(checked);
-                                spawn(async move {
-                                    if let Some(mut cfg) = api::get_config().await {
-                                        cfg.show_log_ids = checked;
-                                        let _ = api::update_config(&cfg).await;
-                                    }
-                                });
+                                crate::state::Config::save("settings", move |cfg| cfg.show_log_ids = checked);
                             },
                         }
                         "Show IDs"

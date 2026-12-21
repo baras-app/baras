@@ -10,9 +10,7 @@ use crate::components::{ToastSeverity, use_toast};
 const MB: f64 = 1_048_576.0;
 
 async fn save_rules(rules: LogCleanup) -> Result<(), String> {
-    let mut cfg = api::get_config().await.ok_or("Settings unavailable")?;
-    cfg.log_cleanup = rules;
-    api::update_config(&cfg).await
+    api::patch_config(|cfg| cfg.log_cleanup = rules).await
 }
 
 #[component]
