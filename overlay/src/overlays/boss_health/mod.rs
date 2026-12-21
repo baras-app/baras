@@ -67,8 +67,7 @@ impl BossHealthOverlay {
             entries.pop();
         };
         let content_height = layout.content_height(entries.len());
-        self.frame
-            .begin_content(self.config.dynamic_background, 0.0, content_height);
+        self.frame.begin_content(0.0, content_height);
 
         let mut y_cursor = layout.padding;
         for entry in &entries {

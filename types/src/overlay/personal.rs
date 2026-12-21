@@ -205,8 +205,8 @@ pub struct PersonalOverlayConfig {
     pub label_color: Option<Color>,
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
     #[serde(default = "default_true")]
     pub auto_color_values: bool,
     /// 0.7 - 1.5
@@ -237,7 +237,7 @@ impl Default for PersonalOverlayConfig {
             legacy_font_color: None,
             label_color: None,
             legacy_font_scale: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
             auto_color_values: true,
             line_spacing: 1.0,
             hide_empty_values: false,

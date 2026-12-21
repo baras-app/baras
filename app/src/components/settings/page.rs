@@ -124,7 +124,7 @@ pub(super) fn Page(
             Section { group: Group::Look,
                 StyleRow { draft, tab_key, row: FrameRow::Opacity }
                 if shared.metric {
-                    MetricOverrideRow { draft, tab_key, row: MetricRow::DynamicBackground }
+                    StyleRow { draft, tab_key, row: FrameRow::DynamicBackground }
                 }
                 {look}
                 details { class: "collapsible",

@@ -13,8 +13,8 @@ pub struct NotesOverlayConfig {
     pub legacy_font_size: Option<u8>,
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
 }
 
 /// Notes text at 100% Scale
@@ -32,8 +32,8 @@ pub struct CombatTimeOverlayConfig {
     pub legacy_font_scale: Option<f32>,
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
     #[serde(default = "default_true")]
     pub clear_after_combat: bool,
 }
@@ -44,7 +44,7 @@ impl Default for CombatTimeOverlayConfig {
             show_title: true,
             legacy_font_scale: None,
             legacy_font_color: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
             clear_after_combat: true,
         }
     }
@@ -64,8 +64,8 @@ pub struct AbilityCastOverlayConfig {
     pub legacy_font_scale: Option<f32>,
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
     /// Newest cast lowest
     #[serde(default)]
     pub stack_from_bottom: bool,
@@ -84,7 +84,7 @@ impl Default for AbilityCastOverlayConfig {
             legacy_icon_size: None,
             legacy_font_scale: None,
             legacy_font_color: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
             stack_from_bottom: false,
         }
     }
@@ -102,8 +102,8 @@ pub struct OperationTimerOverlayConfig {
     pub legacy_font_scale: Option<f32>,
     #[serde(default, skip_serializing, rename = "font_color")]
     pub legacy_font_color: Option<Color>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
 }
 
 impl Default for OperationTimerOverlayConfig {
@@ -112,7 +112,7 @@ impl Default for OperationTimerOverlayConfig {
             show_title: true,
             legacy_font_scale: None,
             legacy_font_color: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
         }
     }
 }

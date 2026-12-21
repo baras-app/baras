@@ -92,8 +92,7 @@ impl PersonalOverlay {
 
         let rows = self.build_rows();
         let rows = TextRows::fit(&mut self.frame, rows, style);
-        self.frame
-            .begin_content(self.config.dynamic_background, 0.0, rows.height);
+        self.frame.begin_content(0.0, rows.height);
         rows.draw(&mut self.frame);
         self.frame.end_frame();
     }

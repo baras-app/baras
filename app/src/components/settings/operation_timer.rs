@@ -1,8 +1,9 @@
 use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
+use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{Check, DynamicBackground};
+use super::widgets::Check;
 
 #[component]
 pub fn OperationTimerTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -18,7 +19,7 @@ pub fn OperationTimerTab(draft: SettingsDraft, tab: Signal<String>, on_open_glob
                 Check { label: "Show Title", checked: cfg.show_title, on_change: move |v| draft.edit(|s| s.operation_timer.show_title = v) }
             },
             look: rsx! {
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.operation_timer.dynamic_background = v) }
+                StyleRow { draft, tab_key: tab, row: FrameRow::DynamicBackground }
             },
         }
     }

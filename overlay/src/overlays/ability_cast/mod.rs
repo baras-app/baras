@@ -63,7 +63,7 @@ impl AbilityCastOverlay {
     }
 
     fn layout(&self) -> ListLayout<'static> {
-        ListLayout::untitled(self.config.stack_from_bottom, self.config.dynamic_background)
+        ListLayout::untitled(self.config.stack_from_bottom)
     }
 
     fn capacity(&self) -> usize {

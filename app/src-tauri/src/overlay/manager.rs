@@ -198,7 +198,6 @@ impl OverlayManager {
                     m.show_empty_bars,
                     m.stack_from_bottom,
                     m.class_icon_mode,
-                    m.dynamic_background,
                     eu,
                     settings.class_colors.clone(),
                 )

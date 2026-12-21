@@ -5,7 +5,7 @@ use crate::types::{EffectsConfig, EffectsLayout, OverlaySettings};
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{Check, DynamicBackground, OwnRow, SelectRow};
+use super::widgets::{Check, OwnRow, SelectRow};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum EffectsGroup {
@@ -76,7 +76,7 @@ pub fn EffectsTab(
                 Check { label: "Emphasize Effect Charges", checked: cfg.stack_priority, on_change: set(|c, v| c.stack_priority = v) }
             },
             look: rsx! {
-                DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
+                StyleRow { draft, tab_key: tab, row: FrameRow::DynamicBackground }
                 // Bars only: icons have no gradient or outline
                 if cfg.layout == EffectsLayout::Bar {
                     StyleRow { draft, tab_key: tab, row: FrameRow::Gradient }

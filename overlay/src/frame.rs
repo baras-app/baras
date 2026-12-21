@@ -238,16 +238,27 @@ impl OverlayFrame {
     // ─────────────────────────────────────────────────────────────────────────
 
     pub(crate) fn begin_frame(&mut self) {
-        self.begin_content(false, 0.0, 0.0);
+        self.fill_background(false, 0.0, 0.0);
     }
 
-    pub(crate) fn draw_empty(&mut self, dynamic: bool) {
-        self.begin_content(dynamic, 0.0, 0.0);
+    pub(crate) fn draw_empty(&mut self) {
+        self.begin_content(0.0, 0.0);
         self.end_frame();
     }
 
+    /// No background whatever the style; move mode still shows the bounds
+    pub(crate) fn draw_blank(&mut self) {
+        self.fill_background(true, 0.0, 0.0);
+        self.end_frame();
+    }
+
+    /// The style's Dynamic Background fits the background to the content
+    pub(crate) fn begin_content(&mut self, content_y: f32, content_height: f32) {
+        self.fill_background(self.style.dynamic_background, content_y, content_height);
+    }
+
     /// Background only behind the content when `dynamic`; move mode fills the window so the user sees what they drag
-    pub(crate) fn begin_content(&mut self, dynamic: bool, content_y: f32, content_height: f32) {
+    fn fill_background(&mut self, dynamic: bool, content_y: f32, content_height: f32) {
         let width = self.window.width() as f32;
         let height = self.window.height() as f32;
         let style = self.style;

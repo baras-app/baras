@@ -196,8 +196,8 @@ pub struct MetricOverrides {
     pub class_icon_mode: Option<ClassIconMode>,
     #[serde(skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub dynamic_background: Option<bool>,
+    #[serde(skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
     #[serde(skip_serializing, rename = "show_background_bar")]
     pub legacy_show_background_bar: Option<bool>,
     #[serde(skip_serializing, rename = "gradient_intensity")]
@@ -215,7 +215,6 @@ pub struct MetricOptions {
     pub show_empty_bars: bool,
     pub stack_from_bottom: bool,
     pub class_icon_mode: ClassIconMode,
-    pub dynamic_background: bool,
 }
 
 fn default_metric_template() -> String {

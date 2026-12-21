@@ -180,18 +180,6 @@ pub(super) fn SelectRow(
 // Rows every overlay repeats
 // ─────────────────────────────────────────────────────────────────────────
 
-#[component]
-pub(super) fn DynamicBackground(checked: bool, on_change: EventHandler<bool>) -> Element {
-    rsx! {
-        Check {
-            label: "Dynamic Background",
-            tooltip: "Background fits displayed content",
-            checked,
-            on_change,
-        }
-    }
-}
-
 pub(super) fn alpha_share(alpha: u8) -> f32 {
     f32::from(alpha) / 255.0
 }

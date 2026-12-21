@@ -16,8 +16,8 @@ pub struct TimerOverlayConfig {
     pub sort_by_remaining: bool,
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
     #[serde(default)]
     pub stack_from_bottom: bool,
     /// Pre-merge Bar Border: read once by `migrate_bar_border`
@@ -81,7 +81,7 @@ impl Default for TimerOverlayConfig {
             legacy_font_color: None,
             sort_by_remaining: true,
             legacy_font_scale: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
             stack_from_bottom: false,
             legacy_show_border: None,
             legacy_border_color: None,
@@ -108,8 +108,8 @@ pub struct AlertsOverlayConfig {
     pub fade_duration: f32,
     #[serde(default = "default_true")]
     pub show_icons: bool,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
     /// Off on new installs; configs saved before it keep their window
     #[serde(default = "default_true")]
     pub show_window: bool,
@@ -131,7 +131,7 @@ impl Default for AlertsOverlayConfig {
             default_duration: default_alerts_duration(),
             fade_duration: default_alerts_fade_duration(),
             show_icons: true,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
             show_window: false,
         }
     }

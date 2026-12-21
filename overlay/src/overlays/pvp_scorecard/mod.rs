@@ -74,7 +74,7 @@ impl PvpScorecardOverlay {
     pub fn render(&mut self) {
         // Nothing to show: no background either (move mode still shows the bounds)
         let Some(data) = &self.data else {
-            self.frame.draw_empty(true);
+            self.frame.draw_blank();
             return;
         };
 
@@ -91,8 +91,7 @@ impl PvpScorecardOverlay {
         let label_color = self.config.label_color.map_or(text_color, color_from_rgba);
         let rows = self.rows(data, text_color);
         let content_height = padding * 2.0 + title_height + line_height * rows.len() as f32;
-        self.frame
-            .begin_content(self.config.dynamic_background, 0.0, content_height);
+        self.frame.begin_content(0.0, content_height);
 
         let mut y_cursor = padding;
         if self.config.show_title {

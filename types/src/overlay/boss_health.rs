@@ -49,8 +49,8 @@ pub struct BossHealthConfig {
     pub icon_scale: f32,
     #[serde(default, skip_serializing, rename = "visible_bosses")]
     pub legacy_visible_bosses: Option<u32>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
     #[serde(default = "default_true")]
     pub clear_after_combat: bool,
     #[serde(default = "default_true")]
@@ -81,7 +81,7 @@ impl Default for BossHealthConfig {
             lower_bar_scale: 1.0,
             icon_scale: 1.0,
             legacy_visible_bosses: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
             clear_after_combat: true,
             show_border: true,
             border_color: default_overlay_border_color(),

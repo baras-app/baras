@@ -116,7 +116,7 @@ impl BossPriorityOverlay {
         // No boss, boss dead, or hidden during downtime
         let downtime = data.next_in.is_none();
         if data.rows.is_empty() || (downtime && config.hide_in_downtime) {
-            frame.draw_empty(config.dynamic_background);
+            frame.draw_empty();
             return;
         }
 
@@ -125,7 +125,7 @@ impl BossPriorityOverlay {
         if config.show_list {
             height += layout.cast_gap + layout.list_height(&data.rows);
         }
-        frame.begin_content(config.dynamic_background, 0.0, height + layout.padding * 2.0);
+        frame.begin_content(0.0, height + layout.padding * 2.0);
 
         let next = data.next_rows();
         let mut y_cursor = layout.padding;

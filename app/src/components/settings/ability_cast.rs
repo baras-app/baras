@@ -3,8 +3,9 @@ use dioxus::prelude::*;
 use crate::components::Slider;
 
 use super::draft::SettingsDraft;
+use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{Check, DynamicBackground, OwnRow};
+use super::widgets::{Check, OwnRow};
 
 #[component]
 pub fn AbilityCastTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -33,7 +34,7 @@ pub fn AbilityCastTab(draft: SettingsDraft, tab: Signal<String>, on_open_global:
                 }
             },
             look: rsx! {
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.ability_cast.dynamic_background = v) }
+                StyleRow { draft, tab_key: tab, row: FrameRow::DynamicBackground }
             },
         }
     }

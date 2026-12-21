@@ -6,7 +6,7 @@ use baras_types::{MAX_BAR_GAP, METRIC_STYLE_KEY};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
 use super::frame_style::{FrameRow, StyleRow, WINDOW_ROWS};
-use super::widgets::{Check, ColorRow, DynamicBackground, Group, Override, Section, SelectRow};
+use super::widgets::{Check, ColorRow, Group, Override, Section, SelectRow};
 
 const CLASS_COLORS: [(&str, fn(&mut ClassColorConfig) -> &mut Color); 8] = [
     ("Sorcerer / Sage", |c| &mut c.sorcerer_sage),
@@ -71,7 +71,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
                 }
             }
             Section { group: Group::Background,
-                DynamicBackground { checked: s.metric_dynamic_background, on_change: move |v| draft.edit(|s| s.metric_dynamic_background = v) }
+                StyleRow { draft, tab_key: layer, row: FrameRow::DynamicBackground }
                 details { class: "collapsible",
                     summary { class: "collapsible-summary", "Class Colors" }
                     p { class: "hint", "The same for every overlay; no per-overlay override." }
@@ -104,7 +104,6 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
 /// Each follows All Metrics until changed
 #[derive(Clone, Copy, PartialEq)]
 pub enum MetricRow {
-    DynamicBackground,
     Spacing,
     StackFromBottom,
     ShowEmptyBars,
@@ -115,7 +114,6 @@ impl MetricRow {
     pub fn is_set(self, a: &OverlayAppearanceConfig) -> bool {
         let o = &a.overrides;
         match self {
-            Self::DynamicBackground => o.dynamic_background.is_some(),
             Self::Spacing => a.bar_gap.is_some(),
             Self::StackFromBottom => o.stack_from_bottom.is_some(),
             Self::ShowEmptyBars => o.show_empty_bars.is_some(),
@@ -149,15 +147,6 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
     };
     let custom = row.is_set(&a);
     let (reset, control): (fn(&mut OverlayAppearanceConfig), Element) = match row {
-        MetricRow::DynamicBackground => (
-            |a| a.overrides.dynamic_background = None,
-            rsx! {
-                DynamicBackground {
-                    checked: m.dynamic_background,
-                    on_change: move |v| edit_appearance(draft, &tab_key(), |a| a.overrides.dynamic_background = Some(v)),
-                }
-            },
-        ),
         MetricRow::Spacing => (
             |a| a.bar_gap = None,
             px(

@@ -156,13 +156,12 @@ impl OverlayData {
 /// Where numbers are shown, the trailing `bool` is `european_number_format`
 #[derive(Debug, Clone)]
 pub enum OverlayConfigUpdate {
-    /// (+ show_empty, stack_bottom, icon_mode, dynamic_background, european, class_colors)
+    /// (+ show_empty, stack_bottom, icon_mode, european, class_colors)
     Metric(
         OverlayAppearanceConfig,
         bool,
         bool,
         ClassIconMode,
-        bool,
         bool,
         ClassColorConfig,
     ),

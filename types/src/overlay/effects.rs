@@ -26,8 +26,8 @@ pub struct EffectsConfig {
     pub show_header: bool,
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
     #[serde(default)]
     pub stack_from_bottom: bool,
     /// Bar layout only
@@ -78,7 +78,7 @@ impl Default for EffectsConfig {
             stack_priority: false,
             show_header: false,
             legacy_font_scale: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
             stack_from_bottom: false,
             legacy_show_border: None,
             legacy_border_color: None,
@@ -103,8 +103,8 @@ pub struct CooldownTrackerConfig {
     pub show_header: bool,
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
     #[serde(default)]
     pub layout_bar: bool,
     #[serde(default)]
@@ -127,7 +127,7 @@ impl Default for CooldownTrackerConfig {
             sort_by_remaining: true,
             show_header: false,
             legacy_font_scale: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
             layout_bar: false,
             stack_from_bottom: false,
             legacy_show_border: None,
@@ -158,8 +158,8 @@ pub struct DotTrackerConfig {
     pub show_countdown: bool,
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
     #[serde(default)]
     pub stack_from_bottom: bool,
     /// Icon layout only
@@ -187,7 +187,7 @@ impl Default for DotTrackerConfig {
             show_header: false,
             show_countdown: true,
             legacy_font_scale: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
             stack_from_bottom: false,
             right_align_icons: false,
             layout_bar: false,

@@ -6,7 +6,7 @@ use crate::types::{BossHealthConfig, IconPosition};
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, OwnRow, SelectRow};
+use super::widgets::{BorderRows, Check, ColorRow, OwnRow, SelectRow};
 
 #[component]
 pub fn BossHealthTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -87,7 +87,7 @@ pub fn BossHealthTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                 Check { label: "Clear After Combat", checked: cfg.clear_after_combat, on_change: set(|c, v| c.clear_after_combat = v) }
             },
             look: rsx! {
-                DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
+                StyleRow { draft, tab_key: tab, row: FrameRow::DynamicBackground }
                 OwnRow {
                     ColorRow { label: "Bar Color", value: cfg.bar_color, on_change: move |v| draft.edit(|s| s.boss_health.bar_color = v) }
                 }

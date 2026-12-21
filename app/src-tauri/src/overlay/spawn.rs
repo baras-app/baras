@@ -453,7 +453,7 @@ pub fn spawn_overlay(kind: OverlayType, settings: &OverlaySettings) -> PendingOv
     };
 
     match OverlayManager::create_config_update(kind, settings, false) {
-        C::Metric(appearance, show_empty_bars, stack_from_bottom, class_icon_mode, dynamic_background, _, _) => {
+        C::Metric(appearance, show_empty_bars, stack_from_bottom, class_icon_mode, _, _) => {
             start(kind, None, move || {
                 MetricOverlay::new(
                     window,
@@ -462,7 +462,6 @@ pub fn spawn_overlay(kind: OverlayType, settings: &OverlaySettings) -> PendingOv
                     show_empty_bars,
                     stack_from_bottom,
                     class_icon_mode,
-                    dynamic_background,
                 )
             })
         }

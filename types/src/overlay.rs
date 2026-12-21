@@ -10,6 +10,7 @@ mod boss_priority;
 mod challenge;
 mod challenge_layout;
 mod contents;
+mod dynamic_background_migration;
 mod effects;
 mod font_scale_migration;
 mod icon_size_migration;

@@ -161,8 +161,7 @@ impl ChallengeOverlay {
             }
         }
 
-        self.frame
-            .begin_content(self.options.dynamic_background, content_y, content_height);
+        self.frame.begin_content(content_y, content_height);
         let mut y_cursor = content_y + padding;
         for challenge in challenges {
             self.draw_card(challenge, x_cursor, y_cursor, card_width, &sizes);

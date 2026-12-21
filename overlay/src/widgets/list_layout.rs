@@ -13,13 +13,12 @@ pub(crate) struct ListLayout<'a> {
     /// Stacked from the bottom, cut off the first row instead of the last when
     /// the window is too short
     pub keep_last_row: bool,
-    pub dynamic_background: bool,
 }
 
 impl ListLayout<'_> {
     /// A list that never has a title. Stacked from the bottom, its last row is
     /// the most important one, so rows that don't fit run off the top
-    pub(crate) fn untitled(stack_from_bottom: bool, dynamic_background: bool) -> Self {
+    pub(crate) fn untitled(stack_from_bottom: bool) -> Self {
         Self {
             title: None,
             title_font_size: 0.0,
@@ -27,7 +26,6 @@ impl ListLayout<'_> {
             title_row: None,
             stack_from_bottom,
             keep_last_row: true,
-            dynamic_background,
         }
     }
 
@@ -69,7 +67,7 @@ impl ListLayout<'_> {
         };
         let title_y = rows_y - title_height;
 
-        frame.begin_content(self.dynamic_background, title_y - padding, content_height);
+        frame.begin_content(title_y - padding, content_height);
         if let Some(title) = self.title {
             let width = frame.content_width();
             let header = Header::new(title).with_color(frame.text_color());

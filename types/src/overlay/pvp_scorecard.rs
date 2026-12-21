@@ -13,8 +13,8 @@ pub struct PvpScorecardOverlayConfig {
     /// `None` follows the overlay's text color
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_color: Option<Color>,
-    #[serde(default)]
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
 }
 
 impl Default for PvpScorecardOverlayConfig {
@@ -24,7 +24,7 @@ impl Default for PvpScorecardOverlayConfig {
             legacy_font_scale: None,
             legacy_font_color: None,
             label_color: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
         }
     }
 }

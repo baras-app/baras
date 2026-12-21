@@ -6,7 +6,7 @@ use crate::types::PersonalStat;
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{Check, ColorRow, DynamicBackground, Override, OwnRow};
+use super::widgets::{Check, ColorRow, Override, OwnRow};
 
 #[component]
 pub fn PersonalTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -107,7 +107,7 @@ pub fn PersonalTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: Ev
                 Check { label: "Hide Empty Values", checked: cfg.hide_empty_values, on_change: move |v| draft.edit(|s| s.personal_overlay.hide_empty_values = v) }
             },
             look: rsx! {
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.personal_overlay.dynamic_background = v) }
+                StyleRow { draft, tab_key: tab, row: FrameRow::DynamicBackground }
                 StyleRow { draft, tab_key: tab, row: FrameRow::TextColor, label: "Value Font Color" }
                 Override {
                     custom: cfg.label_color.is_some(),

@@ -64,6 +64,8 @@ pub struct FrameStyle {
     pub text_color: Color,
     /// 0.3 - 3.0, for overlays in `OverlayType::has_font_scale`
     pub font_scale: f32,
+    /// Background only behind the content
+    pub dynamic_background: bool,
 }
 
 impl Default for FrameStyle {
@@ -90,6 +92,7 @@ impl Default for FrameStyle {
             text_outline: false,
             text_color: crate::appearance::overlay_colors::WHITE,
             font_scale: 1.0,
+            dynamic_background: false,
         }
     }
 }
@@ -132,6 +135,8 @@ pub struct FrameStyleOverride {
     pub text_color: Option<Color>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_scale: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dynamic_background: Option<bool>,
 }
 
 impl FrameStyleOverride {
@@ -162,6 +167,7 @@ impl FrameStyle {
             font_family: _,
             text_color,
             font_scale,
+            dynamic_background,
         } = o;
         Self {
             background_color: background_color.unwrap_or(self.background_color),
@@ -180,6 +186,7 @@ impl FrameStyle {
             bar_track: bar_track.unwrap_or(self.bar_track),
             text_color: text_color.unwrap_or(self.text_color),
             font_scale: font_scale.unwrap_or(self.font_scale),
+            dynamic_background: dynamic_background.unwrap_or(self.dynamic_background),
             ..self
         }
     }

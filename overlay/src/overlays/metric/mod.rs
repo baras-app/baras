@@ -28,7 +28,6 @@ pub struct MetricOverlay {
     show_empty_bars: bool,
     stack_from_bottom: bool,
     icon_mode: ClassIconMode,
-    dynamic_background: bool,
     european_number_format: bool,
     use_class_color: bool,
     class_colors: ClassColorConfig,
@@ -45,7 +44,6 @@ impl MetricOverlay {
         show_empty_bars: bool,
         stack_from_bottom: bool,
         icon_mode: ClassIconMode,
-        dynamic_background: bool,
     ) -> Result<Self, PlatformError> {
         let mut frame = OverlayFrame::new(config)?;
         frame.set_label(title);
@@ -59,7 +57,6 @@ impl MetricOverlay {
             show_empty_bars,
             stack_from_bottom,
             icon_mode,
-            dynamic_background,
             european_number_format: false,
             use_class_color: false,
             class_colors: ClassColorConfig::default(),
@@ -83,10 +80,6 @@ impl MetricOverlay {
 
     pub(crate) fn set_icon_mode(&mut self, mode: ClassIconMode) {
         self.icon_mode = mode;
-    }
-
-    pub(crate) fn set_dynamic_background(&mut self, dynamic: bool) {
-        self.dynamic_background = dynamic;
     }
 
     pub fn set_entries(&mut self, entries: Vec<MetricEntry>) {
@@ -178,7 +171,6 @@ impl MetricOverlay {
             title_row: Some(bar_height),
             stack_from_bottom: self.stack_from_bottom,
             keep_last_row: false,
-            dynamic_background: self.dynamic_background,
         };
         // From the bottom the footer's place is kept, so bars don't shift when it appears
         let below_bars = if show_footer || (self.stack_from_bottom && count > 0) {
@@ -328,22 +320,14 @@ impl Overlay for MetricOverlay {
     }
 
     fn update_config(&mut self, config: OverlayConfigUpdate) {
-        if let OverlayConfigUpdate::Metric(
-            appearance,
-            show_empty,
-            stack_bottom,
-            show_icons,
-            dynamic_bg,
-            european,
-            class_colors,
-        ) = config
+        if let OverlayConfigUpdate::Metric(appearance, show_empty, stack_bottom, show_icons, european, class_colors) =
+            config
         {
             self.use_class_color = appearance.use_class_color;
             self.set_appearance(appearance);
             self.set_show_empty_bars(show_empty);
             self.set_stack_from_bottom(stack_bottom);
             self.set_icon_mode(show_icons);
-            self.set_dynamic_background(dynamic_bg);
             self.european_number_format = european;
             self.class_colors = class_colors;
         }

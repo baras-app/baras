@@ -77,7 +77,7 @@ impl AlertsOverlay {
     }
 
     fn layout(&self) -> ListLayout<'static> {
-        ListLayout::untitled(false, self.config.dynamic_background)
+        ListLayout::untitled(false)
     }
 
     fn capacity(&self) -> usize {

@@ -222,6 +222,7 @@ impl StylePreset {
             text_color: l.text,
             // Presets restyle; text size stays the user's (Details sets its own below)
             font_scale: s.frame_style.font_scale,
+            dynamic_background: s.frame_style.dynamic_background,
         };
         // The metric layer's bar values would hide the preset's on the meters
         let layer = s.frame_overrides.entry(METRIC_STYLE_KEY.to_string()).or_default();

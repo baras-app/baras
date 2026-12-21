@@ -1,8 +1,9 @@
 use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
+use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{Check, DynamicBackground};
+use super::widgets::Check;
 
 #[component]
 pub fn CombatTimeTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -19,7 +20,7 @@ pub fn CombatTimeTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                 Check { label: "Clear After Combat", checked: cfg.clear_after_combat, on_change: move |v| draft.edit(|s| s.combat_time.clear_after_combat = v) }
             },
             look: rsx! {
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.combat_time.dynamic_background = v) }
+                StyleRow { draft, tab_key: tab, row: FrameRow::DynamicBackground }
             },
         }
     }

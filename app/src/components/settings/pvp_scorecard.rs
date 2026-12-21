@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{Check, ColorRow, DynamicBackground, Override};
+use super::widgets::{Check, ColorRow, Override};
 
 #[component]
 pub fn PvpScorecardTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -19,7 +19,7 @@ pub fn PvpScorecardTab(draft: SettingsDraft, tab: Signal<String>, on_open_global
                 Check { label: "Show Title", checked: cfg.show_title, on_change: move |v| draft.edit(|s| s.pvp_scorecard.show_title = v) }
             },
             look: rsx! {
-                DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.pvp_scorecard.dynamic_background = v) }
+                StyleRow { draft, tab_key: tab, row: FrameRow::DynamicBackground }
                 StyleRow { draft, tab_key: tab, row: FrameRow::TextColor, label: "Value Font Color" }
                 Override {
                     custom: cfg.label_color.is_some(),

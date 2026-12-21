@@ -58,7 +58,7 @@ impl OperationTimerOverlay {
         };
 
         let height = clock.height(&self.frame);
-        self.frame.begin_content(self.config.dynamic_background, 0.0, height);
+        self.frame.begin_content(0.0, height);
         clock.render(&mut self.frame);
         self.frame.end_frame();
     }

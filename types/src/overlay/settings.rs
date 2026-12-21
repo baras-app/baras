@@ -85,8 +85,8 @@ pub struct OverlaySettings {
     pub legacy_metric_font_scale: Option<f32>,
     #[serde(default, skip_serializing, rename = "metric_gradient_intensity")]
     pub legacy_metric_gradient_intensity: Option<f32>,
-    #[serde(default)]
-    pub metric_dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "metric_dynamic_background")]
+    pub legacy_metric_dynamic_background: Option<bool>,
     #[serde(default, skip_serializing, rename = "metric_show_background_bar")]
     pub legacy_metric_show_background_bar: Option<bool>,
     #[serde(default, skip_serializing, rename = "metric_content_opacity")]
@@ -212,7 +212,7 @@ impl Default for OverlaySettings {
             legacy_metric_bar_radius: None,
             legacy_metric_font_scale: None,
             legacy_metric_gradient_intensity: None,
-            metric_dynamic_background: false,
+            legacy_metric_dynamic_background: None,
             legacy_metric_show_background_bar: None,
             legacy_metric_content_opacity: None,
             class_icon_mode: ClassIconMode::Class,
@@ -439,10 +439,9 @@ impl OverlaySettings {
         if legacy.font_color.is_none() && legacy.bar_gap.is_none() {
             return;
         }
-        let differs = |v: Option<bool>, global: bool| v.filter(|&v| v != global);
         let overrides = MetricOverrides {
             legacy_font_scale: legacy.font_scale,
-            dynamic_background: differs(legacy.dynamic_background, self.metric_dynamic_background),
+            legacy_dynamic_background: legacy.dynamic_background,
             legacy_show_background_bar: legacy.show_background_bar,
             ..Default::default()
         };
@@ -485,6 +484,7 @@ impl OverlaySettings {
             }
         }
         self.migrate_bar_border();
+        self.migrate_dynamic_background();
         for effects in [&mut self.effects_a, &mut self.effects_b, &mut self.effects_c] {
             effects.migrate_layout();
         }
@@ -511,7 +511,6 @@ impl OverlaySettings {
             show_empty_bars: o.show_empty_bars.unwrap_or(self.metric_show_empty_bars),
             stack_from_bottom: o.stack_from_bottom.unwrap_or(self.metric_stack_from_bottom),
             class_icon_mode: o.class_icon_mode.unwrap_or(self.class_icon_mode),
-            dynamic_background: o.dynamic_background.unwrap_or(self.metric_dynamic_background),
         }
     }
 
@@ -605,7 +604,11 @@ stack_from_end = true
         assert_eq!(a.bar_gap, Some(6.0));
         // Only values that differ from the global metric options become overrides
         assert_eq!(s.frame_style_for("challenges").bar_track, BarTrack::Dark);
-        assert_eq!(a.overrides.dynamic_background, None);
+        assert!(
+            s.frame_overrides
+                .get("challenges")
+                .is_none_or(|o| o.dynamic_background.is_none())
+        );
         assert_eq!(s.frame_style_for("challenges").font_scale, 1.0);
 
         let saved = toml::to_string(&s).unwrap();

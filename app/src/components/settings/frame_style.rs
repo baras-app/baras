@@ -42,6 +42,7 @@ pub enum FrameRow {
     BarTrack,
     Gradient,
     Shine,
+    DynamicBackground,
 }
 
 pub const WINDOW_ROWS: [FrameRow; 6] = [
@@ -63,6 +64,7 @@ enum Control {
     Color,
     Track,
     Font,
+    Toggle,
 }
 
 #[derive(Clone, PartialEq)]
@@ -72,6 +74,7 @@ enum Value {
     Color(Color),
     Track(BarTrack),
     Font(String),
+    Bool(bool),
 }
 
 enum Slot<'a> {
@@ -80,6 +83,7 @@ enum Slot<'a> {
     Color(&'a mut Option<Color>),
     Track(&'a mut Option<BarTrack>),
     Font(&'a mut Option<String>),
+    Bool(&'a mut Option<bool>),
 }
 
 impl Slot<'_> {
@@ -90,6 +94,7 @@ impl Slot<'_> {
             Self::Color(v) => v.is_some(),
             Self::Track(v) => v.is_some(),
             Self::Font(v) => v.is_some(),
+            Self::Bool(v) => v.is_some(),
         }
     }
 
@@ -100,6 +105,7 @@ impl Slot<'_> {
             Self::Color(v) => *v = None,
             Self::Track(v) => *v = None,
             Self::Font(v) => *v = None,
+            Self::Bool(v) => *v = None,
         }
     }
 
@@ -110,6 +116,7 @@ impl Slot<'_> {
             (Self::Color(v), Value::Color(x)) => *v = Some(x),
             (Self::Track(v), Value::Track(x)) => *v = Some(x),
             (Self::Font(v), Value::Font(x)) => *v = Some(x),
+            (Self::Bool(v), Value::Bool(x)) => *v = Some(x),
             _ => {}
         }
     }
@@ -156,6 +163,7 @@ impl FrameRow {
                 "",
             ),
             Self::Shine => ("Bar Shine", Percent(0.0, 100.0, 5.0), ""),
+            Self::DynamicBackground => ("Dynamic Background", Toggle, "Background fits displayed content"),
         }
     }
 
@@ -189,6 +197,7 @@ impl FrameRow {
             Self::BarTrack => Value::Track(st.bar_track),
             Self::Gradient => Value::F32(st.bar_gradient),
             Self::Shine => Value::F32(st.bar_shine),
+            Self::DynamicBackground => Value::Bool(st.dynamic_background),
         }
     }
 
@@ -211,6 +220,7 @@ impl FrameRow {
             Self::BarTrack => Slot::Track(&mut o.bar_track),
             Self::Gradient => Slot::F32(&mut o.bar_gradient),
             Self::Shine => Slot::F32(&mut o.bar_shine),
+            Self::DynamicBackground => Slot::Bool(&mut o.dynamic_background),
         }
     }
 
@@ -311,6 +321,9 @@ pub fn StyleRow(
         (Control::Font, Value::Font(value)) => rsx! {
             Row { label, FontSelect { value, on_change: move |v| set(Value::Font(v)) } }
         },
+        (Control::Toggle, Value::Bool(checked)) => rsx! {
+            Check { label, checked, tooltip, on_change: move |v| set(Value::Bool(v)) }
+        },
         _ => rsx! {},
     };
 
@@ -368,7 +381,7 @@ pub fn FrameStyleSection(draft: SettingsDraft) -> Element {
                     }
                 }
             }
-            for r in [FrameRow::Font, FrameRow::Opacity, FrameRow::ContentOpacity, FrameRow::BackgroundColor, FrameRow::TextColor, FrameRow::FontScale] {
+            for r in [FrameRow::Font, FrameRow::Opacity, FrameRow::DynamicBackground, FrameRow::ContentOpacity, FrameRow::BackgroundColor, FrameRow::TextColor, FrameRow::FontScale] {
                 {row(r)}
             }
             details { class: "collapsible",

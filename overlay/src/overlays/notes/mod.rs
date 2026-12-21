@@ -93,8 +93,7 @@ impl NotesOverlay {
         let title_height = Header::space(show_title, title_font_size, title_spacing, self.frame.scale_factor());
         let lines_height: f32 = lines.iter().map(|line| self.line_height(line)).sum();
         let content_height = title_height + lines_height + PADDING * 2.0;
-        self.frame
-            .begin_content(self.config.dynamic_background, 0.0, content_height);
+        self.frame.begin_content(0.0, content_height);
 
         let mut y_cursor = PADDING;
         if show_title {

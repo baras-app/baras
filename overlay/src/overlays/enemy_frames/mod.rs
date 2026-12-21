@@ -64,7 +64,7 @@ impl EnemyFramesOverlay {
         let samples = sampling.then(placeholder_frames);
         let enemies = samples.as_ref().unwrap_or(&self.data.frames);
         if enemies.is_empty() {
-            self.frame.draw_empty(true);
+            self.frame.draw_blank();
             return;
         }
 

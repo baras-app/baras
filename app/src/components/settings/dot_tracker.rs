@@ -5,7 +5,7 @@ use crate::types::DotTrackerConfig;
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{Check, DynamicBackground, OwnRow, SelectRow};
+use super::widgets::{Check, OwnRow, SelectRow};
 
 #[component]
 pub fn DotTrackerTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: EventHandler<()>) -> Element {
@@ -40,7 +40,7 @@ pub fn DotTrackerTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
                 Check { label: "Show Countdown", checked: cfg.show_countdown, on_change: set(|c, v| c.show_countdown = v) }
             },
             look: rsx! {
-                DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
+                StyleRow { draft, tab_key: tab, row: FrameRow::DynamicBackground }
                 // Bars only: icons have no gradient or outline
                 if cfg.layout_bar {
                     StyleRow { draft, tab_key: tab, row: FrameRow::Gradient }

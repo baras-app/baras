@@ -49,7 +49,7 @@ impl CombatTimeOverlay {
     pub fn render(&mut self) {
         // Cleared when combat ends
         if self.data.encounter_time_secs == 0 {
-            self.frame.draw_empty(self.config.dynamic_background);
+            self.frame.draw_empty();
             return;
         }
 
@@ -61,7 +61,7 @@ impl CombatTimeOverlay {
         };
 
         let height = clock.height(&self.frame);
-        self.frame.begin_content(self.config.dynamic_background, 0.0, height);
+        self.frame.begin_content(0.0, height);
         clock.render(&mut self.frame);
         self.frame.end_frame();
     }

@@ -22,7 +22,8 @@ pub struct BossPriorityOverlayConfig {
     pub legacy_bar_gradient: Option<bool>,
     #[serde(default, skip_serializing, rename = "font_scale")]
     pub legacy_font_scale: Option<f32>,
-    pub dynamic_background: bool,
+    #[serde(default, skip_serializing, rename = "dynamic_background")]
+    pub legacy_dynamic_background: Option<bool>,
 }
 
 impl Default for BossPriorityOverlayConfig {
@@ -37,7 +38,7 @@ impl Default for BossPriorityOverlayConfig {
             border_color: [150, 150, 150, 160],
             legacy_bar_gradient: None,
             legacy_font_scale: None,
-            dynamic_background: false,
+            legacy_dynamic_background: None,
         }
     }
 }
