@@ -8,8 +8,8 @@ use baras_core::context::{ProfileContextTracker, resolve};
 use baras_core::encounter::CombatEncounter;
 use baras_core::game_data::Discipline;
 use baras_core::{GameSignal, SignalHandler};
-use baras_overlay::{BossHealthData, NotesData};
-use baras_types::{InstanceKind, ProfileContext};
+use baras_overlay::{BossHealthData, NotesData, OverlayData};
+use baras_types::{InstanceKind, OverlayType, ProfileContext};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tokio::sync::mpsc;
@@ -207,10 +207,10 @@ impl SignalHandler for CombatSignalHandler {
                 // it must not linger into the next fight (e.g. trash after a boss).
                 let _ = self
                     .overlay_tx
-                    .try_send(OverlayUpdate::BossHealthUpdated(BossHealthData {
+                    .try_send(OverlayUpdate::Data(OverlayData::BossHealth(BossHealthData {
                         force_clear: true,
                         ..Default::default()
-                    }));
+                    })));
                 // If overlays were auto-hidden for not-live, restore them — combat means live
                 if self.shared.auto_hide.is_not_live_active() {
                     let _ = self
@@ -270,7 +270,9 @@ impl SignalHandler for CombatSignalHandler {
                     self.local_player_id = Some(*entity_id);
                     self.shared.last_player_id.store(*entity_id, Ordering::SeqCst);
                     // A different character's casts must not linger
-                    let _ = self.overlay_tx.try_send(OverlayUpdate::AbilityCastCleared);
+                    let _ = self
+                        .overlay_tx
+                        .try_send(OverlayUpdate::Data(OverlayData::AbilityCast(Default::default())));
                 }
 
                 let _ = self.session_event_tx.send(SessionEvent::PlayerInitialized);
@@ -379,7 +381,9 @@ impl SignalHandler for CombatSignalHandler {
                         && baras_core::game_data::is_pvp_area(current)
                         && !baras_core::game_data::is_pvp_area(*area_id)
                     {
-                        let _ = self.overlay_tx.try_send(OverlayUpdate::EnemyFramesCleared);
+                        let _ = self
+                            .overlay_tx
+                            .try_send(OverlayUpdate::Data(OverlayData::EnemyFrames(Default::default())));
                     }
                     self.shared
                         .current_area_id
@@ -417,7 +421,7 @@ impl SignalHandler for CombatSignalHandler {
                                     text: notes.clone(),
                                     boss_name: boss_name.clone(),
                                 };
-                                let _ = self.overlay_tx.try_send(OverlayUpdate::NotesUpdated(notes_data));
+                                let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
                             }
 
                 // First boss pull: fallback start for operations without a
@@ -455,7 +459,7 @@ impl SignalHandler for CombatSignalHandler {
                 ability_name,
                 source_id,
                 ..
-            } if self.shared.ability_cast_overlay_active.load(Ordering::SeqCst)
+            } if self.shared.is_overlay_active(OverlayType::AbilityCast)
                 && self.local_player_id == Some(*source_id) =>
             {
                 let _ = self.overlay_tx.try_send(OverlayUpdate::AbilityCast {

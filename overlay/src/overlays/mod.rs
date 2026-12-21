@@ -91,7 +91,7 @@ use baras_core::context::{
 use baras_types::{
     AbilityCastOverlayConfig, ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig,
     DotTrackerConfig, EffectsConfig, EnemyFramesConfig, MetricOptions, NotesOverlayConfig, OperationTimerOverlayConfig,
-    RaidOverlaySettings,
+    OverlayType, RaidOverlaySettings,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -143,6 +143,62 @@ pub enum OverlayData {
     AbilityCast(AbilityCastData),
     /// The boss's next major cast and its ability cooldowns, from its model
     BossPriority(BossPriorityData),
+}
+
+impl OverlayData {
+    /// The overlay this data is for. `None` for `Metrics`: one shape serves every metric overlay.
+    pub fn kind(&self) -> Option<OverlayType> {
+        Some(match self {
+            Self::Metrics(_) => return None,
+            Self::Personal(_) => OverlayType::Personal,
+            Self::Raid(_) => OverlayType::Raid,
+            Self::BossHealth(_) => OverlayType::BossHealth,
+            Self::TimersA(_) => OverlayType::TimersA,
+            Self::TimersB(_) => OverlayType::TimersB,
+            Self::Challenges(_) => OverlayType::Challenges,
+            Self::Alerts(_) => OverlayType::Alerts,
+            Self::EffectsA(_) => OverlayType::EffectsA,
+            Self::EffectsB(_) => OverlayType::EffectsB,
+            Self::EffectsC(_) => OverlayType::EffectsC,
+            Self::Cooldowns(_) => OverlayType::Cooldowns,
+            Self::CooldownsB(_) => OverlayType::CooldownsB,
+            Self::DotTracker(_) => OverlayType::DotTracker,
+            Self::Notes(_) => OverlayType::Notes,
+            Self::CombatTime(_) => OverlayType::CombatTime,
+            Self::OperationTimer(_) => OverlayType::OperationTimer,
+            Self::EnemyFrames(_) => OverlayType::EnemyFrames,
+            Self::PvpScorecard(_) => OverlayType::PvpScorecard,
+            Self::AbilityCast(_) => OverlayType::AbilityCast,
+            Self::BossPriority(_) => OverlayType::BossPriority,
+        })
+    }
+
+    /// What clears an overlay's display. `None` for Alerts: alerts only add entries and expire.
+    pub fn empty(kind: OverlayType) -> Option<Self> {
+        Some(match kind {
+            OverlayType::Metric(_) => Self::Metrics(MetricData::default()),
+            OverlayType::Personal => Self::Personal(PersonalStats::default()),
+            OverlayType::Raid => Self::Raid(RaidFrameData { frames: Vec::new() }),
+            OverlayType::BossHealth => Self::BossHealth(BossHealthData::default()),
+            OverlayType::TimersA => Self::TimersA(TimerData::default()),
+            OverlayType::TimersB => Self::TimersB(TimerData::default()),
+            OverlayType::Challenges => Self::Challenges(ChallengeData::default()),
+            OverlayType::Alerts => return None,
+            OverlayType::EffectsA => Self::EffectsA(EffectsData::default()),
+            OverlayType::EffectsB => Self::EffectsB(EffectsData::default()),
+            OverlayType::EffectsC => Self::EffectsC(EffectsData::default()),
+            OverlayType::Cooldowns => Self::Cooldowns(CooldownData::default()),
+            OverlayType::CooldownsB => Self::CooldownsB(CooldownData::default()),
+            OverlayType::DotTracker => Self::DotTracker(DotTrackerData::default()),
+            OverlayType::Notes => Self::Notes(NotesData::default()),
+            OverlayType::CombatTime => Self::CombatTime(CombatTimeData::default()),
+            OverlayType::OperationTimer => Self::OperationTimer(OperationTimerData::default()),
+            OverlayType::EnemyFrames => Self::EnemyFrames(EnemyFramesData::default()),
+            OverlayType::PvpScorecard => Self::PvpScorecard(None),
+            OverlayType::AbilityCast => Self::AbilityCast(AbilityCastData::default()),
+            OverlayType::BossPriority => Self::BossPriority(BossPriorityData::default()),
+        })
+    }
 }
 
 /// Configuration updates that can be sent to overlays

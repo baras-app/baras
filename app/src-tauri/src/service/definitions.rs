@@ -6,7 +6,7 @@ use baras_core::DefinitionSet;
 use baras_core::boss::LoadedBoss;
 use baras_core::context::{AppConfigExt, ParsingSession, resolve};
 use baras_core::effects::UserEffects;
-use baras_overlay::NotesData;
+use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -322,7 +322,7 @@ impl CombatService {
         }
 
         let notes = first_boss_notes(bosses).unwrap_or_default();
-        let _ = self.overlay_tx.try_send(OverlayUpdate::NotesUpdated(notes));
+        let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(notes)));
     }
 }
 

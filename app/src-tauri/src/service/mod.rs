@@ -54,7 +54,7 @@ use baras_core::DefinitionSet;
 pub use baras_core::IncomingDamageRow;
 use baras_core::context::{AppConfig, AppConfigExt, DirectoryIndex};
 use baras_core::timers::FiredAlert;
-use baras_overlay::{BossHealthData, CooldownData, DotTrackerData, EffectsData, NotesData, RaidFrameData, TimerData};
+use baras_overlay::{NotesData, OverlayData};
 
 use crate::audio::{AudioEvent, AudioSender, AudioService};
 use crate::state::MutexExt;
@@ -114,48 +114,21 @@ pub enum ServiceCommand {
 pub enum OverlayUpdate {
     CombatStarted,
     CombatEnded,
-    DetectRaidNames,
+    /// Data for the overlay it belongs to (`OverlayData::kind`)
+    Data(OverlayData),
     /// Combat metrics for metric and personal overlays
     DataUpdated(CombatData),
-    /// Effect data for raid frame overlay (HoTs, debuffs, etc.)
-    EffectsUpdated(RaidFrameData),
-    /// Boss health data for boss health overlay
-    BossHealthUpdated(BossHealthData),
-    /// Timer A data for Timers A overlay
-    TimersAUpdated(TimerData),
-    /// Timer B data for Timers B overlay
-    TimersBUpdated(TimerData),
     /// Alert text for alerts overlay
     AlertsFired(Vec<FiredAlert>),
-    /// Effects A overlay data
-    EffectsAUpdated(EffectsData),
-    /// Effects B overlay data
-    EffectsBUpdated(EffectsData),
-    /// Effects C overlay data
-    EffectsCUpdated(EffectsData),
-    /// Ability cooldowns
-    CooldownsUpdated(CooldownData),
-    /// Ability cooldowns (second tracker)
-    CooldownsBUpdated(CooldownData),
-    /// DOTs on enemy targets
-    DotTrackerUpdated(DotTrackerData),
-    /// Encounter notes (sent when entering an area with boss definitions)
-    NotesUpdated(NotesData),
     /// Operation timer update (persistent across encounters)
     OperationTimerUpdated(baras_overlay::OperationTimerData),
-    /// The boss priority board as of this tick
-    BossPriorityUpdated(baras_overlay::BossPriorityData),
     /// Local player activated an ability (ability cast overlay)
     AbilityCast {
         ability_id: u64,
         name: String,
     },
-    /// Drop the ability cast list (player identity changed)
-    AbilityCastCleared,
     /// Clear all overlay data (sent when switching files)
     ClearAllData,
-    /// Left a PvP area: the last match's enemies are gone
-    EnemyFramesCleared,
     /// Local player entered conversation - temporarily hide overlays
     ConversationStarted,
     /// Local player exited conversation - restore overlays if we hid them
@@ -388,11 +361,11 @@ impl CombatService {
                                 .unwrap_or_else(|| baras_overlay::RaidFrameData { frames: vec![] });
                             let _ = self
                                 .overlay_tx
-                                .try_send(OverlayUpdate::EffectsUpdated(data));
+                                .try_send(OverlayUpdate::Data(OverlayData::Raid(data)));
                         }
                         ServiceCommand::SendNotesToOverlay(notes_data) => {
                             // Send specific boss notes to the overlay
-                            let _ = self.overlay_tx.try_send(OverlayUpdate::NotesUpdated(notes_data));
+                            let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(notes_data)));
                         }
                         ServiceCommand::StartProcessMonitor => {
                             self.start_process_monitor();
@@ -401,7 +374,7 @@ impl CombatService {
                             // Reload definitions for the new area and update notes overlay
                             if area_id == 0 {
                                 // Left raid area (fleet, etc.) - clear notes
-                                let _ = self.overlay_tx.try_send(OverlayUpdate::NotesUpdated(NotesData::default()));
+                                let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(NotesData::default())));
                             } else if let Some(bosses) = self.load_area_definitions(area_id) {
                                 // Send notes from new area's boss definitions
                                 self.send_notes_from_bosses(&bosses);
@@ -431,7 +404,7 @@ impl CombatService {
                                 }
                             } else {
                                 // No definitions for this area - clear notes
-                                let _ = self.overlay_tx.try_send(OverlayUpdate::NotesUpdated(NotesData::default()));
+                                let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(NotesData::default())));
                             }
                         }
                         ServiceCommand::StartOperationTimer => {
