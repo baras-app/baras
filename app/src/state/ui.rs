@@ -147,6 +147,7 @@ pub struct DataExplorerState {
     pub usage_sort_column: UsageSortColumn,
     pub usage_sort_direction: SortDirection,
     pub enemy_views: EnemyViewsState,
+    pub feed: super::Feed,
 }
 
 /// Picks are enemy names: one missing from the shown encounter is ignored, and holds again where it exists
@@ -192,6 +193,7 @@ impl Default for DataExplorerState {
             usage_sort_column: UsageSortColumn::default(),
             usage_sort_direction: SortDirection::default(),
             enemy_views: EnemyViewsState::default(),
+            feed: super::Feed::default(),
         }
     }
 }

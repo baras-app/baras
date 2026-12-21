@@ -6,6 +6,7 @@ use super::detail_loaders::{
     apply_detail, fetch_detail, use_ability_reload, use_detailed_loader, use_dt_summary, use_live_loader,
 };
 use crate::api::{self, TimeRange};
+use crate::state::Feed;
 use crate::types::ViewMode;
 
 /// They react to selection changes whatever view is shown; the call order is the effects' registration order
@@ -14,13 +15,13 @@ pub(super) fn use_loaders(ctx: ExplorerCtx) {
     use_recap_reset(ctx);
     use_replay_maps(ctx);
     use_encounter_list(ctx);
-    use_session_events(ctx);
     use_parsely_refresh(ctx);
     use_ttk_ratings(ctx);
-    use_live_tick(ctx);
+    let live_poll_tick = use_signal(|| 0u32);
+    use_live_tick(ctx, live_poll_tick);
     use_timeline_loader(ctx);
     use_overview_loader(ctx);
-    use_live_loader(ctx);
+    use_live_loader(ctx, live_poll_tick);
     use_detailed_loader(ctx);
     use_ability_reload(ctx);
     use_dt_summary(ctx);
@@ -95,87 +96,34 @@ fn use_replay_maps(ctx: ExplorerCtx) {
     });
 }
 
+// Refetched on every session change. Following picks the latest pull; a live fight has none yet
 fn use_encounter_list(ctx: ExplorerCtx) {
     let ExplorerCtx {
         mut encounters,
         mut selected_encounter,
-        auto_follow,
+        mut feed,
         ..
     } = ctx;
+    let revision = crate::state::use_session().revision;
     use_effect(move || {
+        revision();
         spawn(async move {
-            if let Some(list) = api::get_encounter_history().await {
-                let latest_id = list.last().map(|e| e.encounter_id as u32);
-                let _ = encounters.try_write().map(|mut w| *w = list);
-                if *auto_follow.peek()
-                    && selected_encounter.peek().is_none()
-                    && let Some(id) = latest_id
-                {
-                    let _ = selected_encounter.try_write().map(|mut w| *w = Some(id));
-                }
+            let Some(list) = api::get_encounter_history().await else {
+                return;
+            };
+            let latest_id = list.last().map(|e| e.encounter_id as u32);
+            encounters.set(list);
+            let now = *feed.peek();
+            if matches!(now, Feed::Following | Feed::Settling)
+                && let Some(id) = latest_id
+                && *selected_encounter.peek() != Some(id)
+            {
+                selected_encounter.set(Some(id));
+            } else if now == Feed::Settling {
+                // Same pull as before: the timeline loader won't run to end the settling
+                feed.set(Feed::Following);
             }
         });
-    });
-}
-
-fn use_session_events(ctx: ExplorerCtx) {
-    let ExplorerCtx {
-        mut encounters,
-        mut selected_encounter,
-        auto_live,
-        mut auto_follow,
-        mut live_query_active,
-        mut transitioning_from_live,
-        mut live_poll_tick,
-        mut selected_source,
-        ..
-    } = ctx;
-    api::use_tauri_event("session-updated", move |event: JsValue| {
-        if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
-            && let Some(event_type) = payload.as_string()
-        {
-            if event_type.contains("CombatStarted") {
-                if *auto_follow.peek() {
-                    let _ = live_query_active.try_write().map(|mut w| *w = true);
-                    let _ = selected_encounter.try_write().map(|mut w| *w = None);
-                    let _ = live_poll_tick.try_write().map(|mut w| *w = 0);
-                }
-                return;
-            }
-
-            if event_type.contains("CombatEnded") || event_type.contains("FileLoaded") {
-                if event_type.contains("CombatEnded") && *live_query_active.peek() {
-                    let _ = transitioning_from_live.try_write().map(|mut w| *w = true);
-                }
-
-                let _ = live_query_active.try_write().map(|mut w| *w = false);
-
-                // A new file invalidates old encounter indices
-                if event_type.contains("FileLoaded") {
-                    let _ = selected_encounter.try_write().map(|mut w| *w = None);
-                    let _ = selected_source.try_write().map(|mut w| *w = None);
-                    let should_auto_follow = *auto_live.peek();
-                    let _ = auto_follow.try_write().map(|mut w| *w = should_auto_follow);
-                }
-                // JS callback: outside the Dioxus runtime, so not scoped `spawn`.
-                // The task can outlive the component, hence try_* accessors only.
-                wasm_bindgen_futures::spawn_local(async move {
-                    if let Some(list) = api::get_encounter_history().await {
-                        let latest_id = list.last().map(|e| e.encounter_id as u32);
-                        let _ = encounters.try_write().map(|mut w| *w = list);
-                        if auto_follow.try_peek().is_ok_and(|v| *v)
-                            && let Some(id) = latest_id
-                        {
-                            let _ = selected_encounter.try_write().map(|mut w| *w = Some(id));
-                        }
-                    }
-                    // Clears the transition flag in case the timeline effect didn't fire (encounter unchanged)
-                    if transitioning_from_live.try_peek().is_ok_and(|v| *v) {
-                        let _ = transitioning_from_live.try_write().map(|mut w| *w = false);
-                    }
-                });
-            }
-        }
     });
 }
 
@@ -208,10 +156,9 @@ fn use_parsely_refresh(ctx: ExplorerCtx) {
     });
 }
 
-fn use_live_tick(ctx: ExplorerCtx) {
+fn use_live_tick(ctx: ExplorerCtx, mut live_poll_tick: Signal<u32>) {
     let ExplorerCtx {
-        live_query_active,
-        mut live_poll_tick,
+        is_live,
         view_mode,
         mut shown_mode,
         selected_encounter,
@@ -222,7 +169,7 @@ fn use_live_tick(ctx: ExplorerCtx) {
     use_future(move || async move {
         loop {
             gloo_timers::future::TimeoutFuture::new(1_000).await;
-            if *live_query_active.peek() {
+            if *is_live.peek() {
                 let tick = *live_poll_tick.peek();
                 live_poll_tick.set(tick.wrapping_add(1));
             }
@@ -232,7 +179,7 @@ fn use_live_tick(ctx: ExplorerCtx) {
     // Live data streams in continuously, so the painted view follows the tab at once.
     use_effect(move || {
         let mode = *view_mode.read();
-        if *live_query_active.read() {
+        if is_live() {
             shown_mode.set(Some(mode));
             shown_encounter.set(*selected_encounter.read());
         }
@@ -242,8 +189,8 @@ fn use_live_tick(ctx: ExplorerCtx) {
 fn use_timeline_loader(ctx: ExplorerCtx) {
     let ExplorerCtx {
         selected_encounter,
-        live_query_active,
-        mut transitioning_from_live,
+        is_live,
+        mut feed,
         mut time_range,
         mut prev_encounter,
         mut timeline_state,
@@ -265,15 +212,13 @@ fn use_timeline_loader(ctx: ExplorerCtx) {
             prev_encounter.set(idx);
         }
 
-        let is_live = *live_query_active.read();
-
-        if is_live {
+        if is_live() {
             return;
         }
 
-        let is_transition = *transitioning_from_live.peek();
+        let is_transition = *feed.peek() == Feed::Settling;
         if is_transition {
-            transitioning_from_live.set(false);
+            feed.set(Feed::Following);
         }
 
         // The previous encounter's data stays painted until the new encounter's
@@ -475,8 +420,8 @@ fn apply_overview(ctx: ExplorerCtx, idx: Option<u32>, tr: TimeRange, is_overview
 fn use_overview_loader(ctx: ExplorerCtx) {
     let ExplorerCtx {
         selected_encounter,
-        live_query_active,
-        transitioning_from_live,
+        is_live,
+        live_or_settling,
         view_mode,
         time_range,
         mut shown_mode,
@@ -488,7 +433,7 @@ fn use_overview_loader(ctx: ExplorerCtx) {
     use_effect(move || {
         let mode = *view_mode.read();
         if matches!(mode, ViewMode::RaidDebuffs | ViewMode::Aggro | ViewMode::Replay)
-            && !*live_query_active.read()
+            && !is_live()
             && ctx.timeline_ready(*selected_encounter.read())
         {
             shown_mode.set(Some(mode));
@@ -501,7 +446,7 @@ fn use_overview_loader(ctx: ExplorerCtx) {
         let tr = time_range();
 
         // Live polling owns the data during live query and the live→historical transition
-        if *live_query_active.read() || *transitioning_from_live.read() {
+        if live_or_settling() {
             return;
         }
 

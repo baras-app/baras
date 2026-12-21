@@ -90,6 +90,8 @@ async fn handle(
             if kind == SessionEvent::FileLoaded {
                 opener.loaded(&session.active_file.peek());
             }
+            let auto_live = config.value.peek().data_explorer_auto_live;
+            super::feed::on_session(&mut ui_state.write().data_explorer, kind, auto_live);
             *session.revision.write() += 1;
             session.refresh().await;
         }
@@ -104,6 +106,7 @@ async fn handle(
         BackendEvent::SelectEncounter(id) => {
             let mut state = ui_state.write();
             state.data_explorer.selected_encounter = Some(id);
+            state.data_explorer.feed = super::Feed::Pinned;
             state.active_tab = MainTab::DataExplorer;
         }
         BackendEvent::LogFilesChanged => session.reload_log_files().await,

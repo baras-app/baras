@@ -51,10 +51,9 @@ pub(super) fn everyone_filter(has_source: bool, players_only: bool) -> Option<&'
     }
 }
 
-pub(super) fn use_live_loader(ctx: ExplorerCtx) {
+pub(super) fn use_live_loader(ctx: ExplorerCtx, live_poll_tick: Signal<u32>) {
     let ExplorerCtx {
-        live_query_active,
-        live_poll_tick,
+        is_live,
         view_mode,
         mut selected_source,
         selected_source_id,
@@ -75,14 +74,12 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
     } = ctx;
     use_effect(move || {
         let _tick = *live_poll_tick.read();
-        let is_active = *live_query_active.read();
-
-        if !is_active {
+        if !is_live() {
             return;
         }
 
         spawn(async move {
-            if !*live_query_active.peek() {
+            if !*is_live.peek() {
                 return;
             }
 
@@ -122,7 +119,7 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx) {
                 _ => None,
             };
             if let Some(tab) = tab {
-                if !*live_query_active.peek() {
+                if !*is_live.peek() {
                     return;
                 }
 
@@ -352,8 +349,7 @@ pub(super) fn apply_detail(ctx: ExplorerCtx, mode: ViewMode, data: DetailData) {
 pub(super) fn use_detailed_loader(ctx: ExplorerCtx) {
     let ExplorerCtx {
         selected_encounter,
-        live_query_active,
-        transitioning_from_live,
+        live_or_settling,
         view_mode,
         time_range,
         timeline,
@@ -366,7 +362,7 @@ pub(super) fn use_detailed_loader(ctx: ExplorerCtx) {
         let tr = time_range();
 
         // Live polling owns the data during live query and the live→historical transition (racing it makes values waffle)
-        if *live_query_active.read() || *transitioning_from_live.read() {
+        if live_or_settling() {
             return;
         }
 
@@ -399,8 +395,7 @@ pub(super) fn use_detailed_loader(ctx: ExplorerCtx) {
 pub(super) fn use_ability_reload(ctx: ExplorerCtx) {
     let ExplorerCtx {
         selected_encounter,
-        live_query_active,
-        transitioning_from_live,
+        live_or_settling,
         selected_source,
         selected_source_id,
         breakdown_mode,
@@ -425,7 +420,7 @@ pub(super) fn use_ability_reload(ctx: ExplorerCtx) {
         let src_id = *selected_source_id.read();
         let tr = time_range();
 
-        if *live_query_active.read() || *transitioning_from_live.read() {
+        if live_or_settling() {
             return;
         }
 
@@ -466,8 +461,7 @@ pub(super) fn use_ability_reload(ctx: ExplorerCtx) {
 pub(super) fn use_dt_summary(ctx: ExplorerCtx) {
     let ExplorerCtx {
         selected_encounter,
-        live_query_active,
-        transitioning_from_live,
+        live_or_settling,
         selected_source,
         selected_source_id,
         everyone_selected,
@@ -484,7 +478,7 @@ pub(super) fn use_dt_summary(ctx: ExplorerCtx) {
         let src_id = *selected_source_id.read();
         let tr = time_range();
 
-        if *live_query_active.read() || *transitioning_from_live.read() {
+        if live_or_settling() {
             return;
         }
 

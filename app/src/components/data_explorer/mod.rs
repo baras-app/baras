@@ -60,7 +60,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
     let ExplorerCtx {
         selected_encounter,
         shown_encounter,
-        live_query_active,
+        is_live,
         mut view_mode,
         mut time_range,
         combat_log_state,
@@ -100,7 +100,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
             {encounter_sidebar(ctx)}
 
             div { class: if *overview_fullscreen.read() { "data-panel fullscreen" } else { "data-panel" },
-                if selected_encounter.read().is_none() && !*live_query_active.read() {
+                if selected_encounter.read().is_none() && !is_live() {
                     div { class: "panel-placeholder",
                         i { class: "fa-solid fa-chart-bar" }
                         p { "Select an encounter" }
@@ -198,7 +198,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                         }
                     } else if matches!(shown, ViewMode::Detailed(_) | ViewMode::Rotation | ViewMode::Usage | ViewMode::Charts | ViewMode::Uptime) {
                         {detailed_view(ctx, shown, eu, on_source_click)}
-                    } else if matches!(shown, ViewMode::RaidDebuffs | ViewMode::Aggro | ViewMode::Replay) && (ctx.live_query_active)() {
+                    } else if matches!(shown, ViewMode::RaidDebuffs | ViewMode::Aggro | ViewMode::Replay) && is_live() {
                         // All read the whole fight: a live one has no end yet
                         {live_notice()}
                     } else if matches!(shown, ViewMode::RaidDebuffs) {

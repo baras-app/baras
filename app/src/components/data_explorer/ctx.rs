@@ -10,7 +10,7 @@ use crate::api::{
 };
 use crate::components::encounter_types::EncounterSummary;
 use crate::components::{ItemRatings, provide_item_ratings};
-use crate::state::{DataExplorerStateStoreExt, UiSessionStateStoreExt};
+use crate::state::{DataExplorerStateStoreExt, Feed, UiSessionStateStoreExt};
 use crate::types::{CombatLogSessionState, EnemyViewsState, SortColumn, SortDirection, Ui, UsageSortColumn, ViewMode};
 use baras_types::{OverviewColumn, OverviewLayouts, ReplayMapStatus};
 
@@ -45,10 +45,10 @@ pub(super) struct ExplorerCtx {
     /// Follows `selected_encounter` once that encounter's timeline and page have loaded, in the same update
     pub shown_encounter: Signal<Option<u32>>,
     pub auto_live: Memo<bool>,
-    pub auto_follow: Signal<bool>,
-    pub live_query_active: Signal<bool>,
-    pub transitioning_from_live: Signal<bool>,
-    pub live_poll_tick: Signal<u32>,
+    pub feed: WriteSignal<Feed>,
+    pub is_live: Memo<bool>,
+    /// Live polling owns the data: during the fight and until it lands as a pull
+    pub live_or_settling: Memo<bool>,
     pub view_mode: WriteSignal<ViewMode>,
     pub selected_source: WriteSignal<Option<String>>,
     pub selected_source_id: WriteSignal<Option<i64>>,
@@ -127,18 +127,15 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
 
     let selected_encounter = de.selected_encounter().boxed_mut();
     let shown_encounter = use_signal(|| *selected_encounter.peek());
-    // CombatStarted switches to live while true; clicking a historical encounter clears it
-    let mut auto_follow = use_signal(|| *auto_live.peek() && selected_encounter.peek().is_none());
-    // The config can arrive after mount
-    use_effect(move || match auto_live() {
-        true if selected_encounter.peek().is_none() => auto_follow.set(true),
-        true => {}
-        false => auto_follow.set(false),
+    let mut feed = de.feed().boxed_mut();
+    let is_live = use_memo(move || feed().is_live());
+    let live_or_settling = use_memo(move || matches!(feed(), Feed::Live | Feed::Settling));
+    // Covers the config arriving after mount; turning it off is the toggle's job
+    use_effect(move || {
+        if auto_live() && *feed.peek() == Feed::Pinned && selected_encounter.peek().is_none() {
+            feed.set(Feed::Following);
+        }
     });
-    let live_query_active = use_signal(|| false);
-    // Live → historical transition: the timeline effect skips destructive clearing to avoid a flash
-    let transitioning_from_live = use_signal(|| false);
-    let live_poll_tick = use_signal(|| 0u32);
     let view_mode = de.view_mode().boxed_mut();
     let selected_source = de.selected_source().boxed_mut();
     // None for players and name-keyed selections
@@ -295,10 +292,9 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
         selected_encounter,
         shown_encounter,
         auto_live,
-        auto_follow,
-        live_query_active,
-        transitioning_from_live,
-        live_poll_tick,
+        feed,
+        is_live,
+        live_or_settling,
         view_mode,
         selected_source,
         selected_source_id,

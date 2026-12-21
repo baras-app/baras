@@ -24,7 +24,7 @@ pub(super) fn encounter_strip(ctx: ExplorerCtx) -> Element {
     let ExplorerCtx {
         encounters,
         selected_encounter,
-        live_query_active,
+        is_live,
         sidebar_collapsed,
         overview_fullscreen,
         ttk_ratings,
@@ -33,7 +33,7 @@ pub(super) fn encounter_strip(ctx: ExplorerCtx) -> Element {
 
     rsx! {
         if *sidebar_collapsed.read() || *overview_fullscreen.read() {
-            if *live_query_active.read() {
+            if is_live() {
                 div { class: "selected-entity-indicator live-query-indicator",
                     span { class: "status-dot watching" }
                     span { " Live Encounter" }

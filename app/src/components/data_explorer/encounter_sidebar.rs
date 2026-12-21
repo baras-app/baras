@@ -5,6 +5,7 @@ use crate::api;
 use crate::components::overview_table::pct_tier;
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{ToastSeverity, use_parsely_upload, use_toast};
+use crate::state::Feed;
 use baras_types::formatting;
 
 pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
@@ -13,9 +14,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
         mut encounters,
         mut selected_encounter,
         auto_live,
-        mut auto_follow,
-        mut live_query_active,
-        mut live_poll_tick,
+        mut feed,
+        is_live,
         show_only_bosses,
         mut collapsed_sections,
         mut sidebar_collapsed,
@@ -81,23 +81,19 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
             if !*sidebar_collapsed.read() {
                 div { class: "sidebar-live-button",
                     div {
-                        class: if *auto_follow.read() { "sidebar-encounter-item selected live-query-item" } else { "sidebar-encounter-item live-query-item" },
+                        class: if feed().is_following() { "sidebar-encounter-item selected live-query-item" } else { "sidebar-encounter-item live-query-item" },
                         onclick: move |_| {
-                            auto_follow.set(true);
+                            feed.set(Feed::Following);
                             spawn(async move {
                                 if let Some(info) = api::get_session_info().await {
                                     if info.in_combat {
-                                        live_query_active.set(true);
+                                        feed.set(Feed::Live);
                                         selected_encounter.set(None);
-                                        live_poll_tick.set(0);
-                                    } else {
-                                        live_query_active.set(false);
-                                        if let Some(list) = api::get_encounter_history().await {
-                                            let latest_id = list.last().map(|e| e.encounter_id as u32);
-                                            encounters.set(list);
-                                            if let Some(id) = latest_id {
-                                                selected_encounter.set(Some(id));
-                                            }
+                                    } else if let Some(list) = api::get_encounter_history().await {
+                                        let latest_id = list.last().map(|e| e.encounter_id as u32);
+                                        encounters.set(list);
+                                        if let Some(id) = latest_id {
+                                            selected_encounter.set(Some(id));
                                         }
                                     }
                                 }
@@ -105,7 +101,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                         },
                         i { class: "fa-solid fa-play live-play-icon" }
                         span { class: "encounter-name",
-                            if *live_query_active.read() { " Live Encounter" } else { " Live" }
+                            if is_live() { " Live Encounter" } else { " Live" }
                         }
                         ToggleSwitch {
                             label: "auto",
@@ -114,9 +110,10 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                             stop_propagation: true,
                             checked: *auto_live.read(),
                             on_change: move |checked: bool| {
-                                auto_follow.set(checked);
                                 if !checked {
-                                    live_query_active.set(false);
+                                    feed.set(Feed::Pinned);
+                                } else if *feed.peek() == Feed::Pinned {
+                                    feed.set(Feed::Following);
                                 }
                                 crate::state::Config::save("settings", move |cfg| cfg.data_explorer_auto_live = checked);
                             },
@@ -254,8 +251,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                         class: if is_selected { "selected" },
                                                         class: if alt { "alt-boss" },
                                                         onclick: move |_| {
-                                                            auto_follow.set(false);
-                                                            live_query_active.set(false);
+                                                            feed.set(Feed::Pinned);
                                                             selected_encounter.set(Some(enc_idx));
                                                         },
                                                         div { class: "encounter-main",
