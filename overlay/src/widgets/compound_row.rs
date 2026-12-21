@@ -19,7 +19,7 @@ const COLUMN_GAP: f32 = 0.5;
 
 /// A value with an optional prefix drawn directly before it (e.g. "*" before "32.5%")
 #[derive(Debug, Clone)]
-pub struct CompoundValue {
+pub(crate) struct CompoundValue {
     pub prefix: Option<&'static str>,
     /// Prefix font size relative to the value font size
     pub prefix_scale: f32,
@@ -35,12 +35,12 @@ impl CompoundValue {
         }
     }
 
-    pub fn with_prefix(mut self, prefix: &'static str) -> Self {
+    pub(crate) fn with_prefix(mut self, prefix: &'static str) -> Self {
         self.prefix = Some(prefix);
         self
     }
 
-    pub fn with_prefix_scale(mut self, scale: f32) -> Self {
+    pub(crate) fn with_prefix_scale(mut self, scale: f32) -> Self {
         self.prefix_scale = scale;
         self
     }
@@ -58,7 +58,7 @@ impl CompoundValue {
 
 /// Shared column widths and row scale for a set of compound rows
 #[derive(Debug, Clone, Default)]
-pub struct CompoundLayout {
+pub(crate) struct CompoundLayout {
     /// Column widths measured at the unscaled font size
     col_widths: Vec<f32>,
     font_size: f32,
@@ -102,7 +102,7 @@ impl CompoundLayout {
     }
 
     /// Font size of the rows using this layout, shrunk to fit
-    pub fn fitted_font_size(&self) -> f32 {
+    pub(crate) fn fitted_font_size(&self) -> f32 {
         self.font_size * self.scale
     }
 
@@ -114,7 +114,7 @@ impl CompoundLayout {
 
 /// A row displaying a label and multiple right-aligned value columns
 #[derive(Debug, Clone)]
-pub struct CompoundRow {
+pub(crate) struct CompoundRow {
     pub label: String,
     pub values: Vec<CompoundValue>,
     pub label_color: Color,
@@ -131,12 +131,12 @@ impl CompoundRow {
         }
     }
 
-    pub fn with_label_color(mut self, color: Color) -> Self {
+    pub(crate) fn with_label_color(mut self, color: Color) -> Self {
         self.label_color = color;
         self
     }
 
-    pub fn with_value_color(mut self, color: Color) -> Self {
+    pub(crate) fn with_value_color(mut self, color: Color) -> Self {
         self.value_color = color;
         self
     }

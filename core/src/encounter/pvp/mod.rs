@@ -5,9 +5,9 @@ pub mod faction;
 mod outcome;
 pub mod score;
 
-pub use events::{record_pvp_death, track_pvp_medals};
+pub(crate) use events::{record_pvp_death, track_pvp_medals};
 pub use faction::{PvpFaction, PvpFactionMap, PvpFactionTracker, PvpOutcome};
-pub use outcome::check_arena_round_outcome;
+pub(crate) use outcome::check_arena_round_outcome;
 pub use score::PvpScore;
 
 #[derive(Debug, Clone, Default)]

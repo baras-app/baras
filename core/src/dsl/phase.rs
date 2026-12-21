@@ -9,7 +9,7 @@ pub use baras_types::PhaseDefinition;
 // Re-export Trigger as PhaseTrigger for backward compatibility during migration
 pub use super::triggers::Trigger as PhaseTrigger;
 
-pub trait PhaseDefinitionExt {
+pub(crate) trait PhaseDefinitionExt {
     /// Whether this phase should be evaluated at all for the given encounter
     /// difficulty: folds the `enabled` flag and the `difficulties` gate.
     fn is_active_for(&self, difficulty: Option<Difficulty>) -> bool;

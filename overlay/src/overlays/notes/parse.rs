@@ -37,11 +37,11 @@ impl NotesLine {
         }
     }
 
-    pub fn is_table_row(&self) -> bool {
+    pub(crate) fn is_table_row(&self) -> bool {
         !self.cells.is_empty()
     }
 
-    pub fn is_blank(&self) -> bool {
+    pub(crate) fn is_blank(&self) -> bool {
         self.cells.is_empty() && self.spans.iter().all(|s| s.text.is_empty())
     }
 }

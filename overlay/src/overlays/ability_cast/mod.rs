@@ -50,7 +50,7 @@ impl AbilityCastOverlay {
         })
     }
 
-    pub fn set_config(&mut self, config: AbilityCastOverlayConfig) {
+    pub(crate) fn set_config(&mut self, config: AbilityCastOverlayConfig) {
         self.config = config;
         self.truncate();
     }

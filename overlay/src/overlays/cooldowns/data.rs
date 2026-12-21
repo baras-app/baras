@@ -70,12 +70,12 @@ impl CooldownEntry {
     }
 
     /// Progress as 0.0 (just started) to 1.0 (ready)
-    pub fn progress(&self) -> f32 {
+    pub(crate) fn progress(&self) -> f32 {
         share_of(self.total_secs - self.remaining_secs, self.total_secs).unwrap_or(1.0)
     }
 
     /// Format remaining time
-    pub fn format_time(&self, european: bool) -> String {
+    pub(crate) fn format_time(&self, european: bool) -> String {
         baras_types::formatting::format_countdown(self.remaining_secs, "s", "Ready", european)
     }
 }

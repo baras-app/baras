@@ -18,7 +18,7 @@ const BORDER_WIDTH: f32 = 0.8;
 
 /// What the rows of one list share
 #[derive(Debug, Clone, Copy)]
-pub struct IconBarRow {
+pub(crate) struct IconBarRow {
     /// Left edge of the icon column
     pub x: f32,
     /// Total width of icon + bar
@@ -48,7 +48,7 @@ impl IconBarRow {
     }
 
     /// Height of a row that wraps an icon of `icon_size`
-    pub fn height_around(icon_size: f32, scale: f32) -> f32 {
+    pub(crate) fn height_around(icon_size: f32, scale: f32) -> f32 {
         icon_size.round() + 4.0 * scale
     }
 

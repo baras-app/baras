@@ -164,7 +164,7 @@ impl DirectoryIndex {
 
     /// Quick-index only the newest file in the directory (by filename sort order).
     /// Returns the index and the path of the newest file, if any.
-    pub fn build_index_newest(dir: &Path) -> Result<(Self, Option<PathBuf>)> {
+    pub(crate) fn build_index_newest(dir: &Path) -> Result<(Self, Option<PathBuf>)> {
         let mut index = Self::new();
 
         if !dir.exists() {
@@ -422,7 +422,7 @@ const CHECK_N_LINES: usize = 25;
 /// Read only the first 32KB - enough for 25+ lines (lines are ~200-500 bytes)
 const READ_LIMIT: usize = 32 * 1024;
 
-pub fn extract_character_name(path: &Path, session_date: NaiveDateTime) -> Result<Option<String>> {
+pub(crate) fn extract_character_name(path: &Path, session_date: NaiveDateTime) -> Result<Option<String>> {
     use std::io::Read;
 
     // Only read the first 32KB instead of the entire file

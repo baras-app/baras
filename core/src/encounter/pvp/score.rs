@@ -8,7 +8,7 @@ use hashbrown::HashMap;
 use serde::{Deserialize, Serialize};
 
 /// Hitting an enemy within this long before they die earns a participation kill
-pub const PARTICIPATION_WINDOW_MS: i64 = 15_000;
+pub(crate) const PARTICIPATION_WINDOW_MS: i64 = 15_000;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PvpScore {
@@ -25,7 +25,7 @@ pub struct PvpScore {
 impl PvpScore {
     /// The scoreboard counters alone, for summaries and history: the hit
     /// tracking only matters while the fight runs and is never saved
-    pub fn counters(&self) -> Self {
+    pub(crate) fn counters(&self) -> Self {
         Self {
             killing_blows: self.killing_blows,
             participation_kills: self.participation_kills,
@@ -35,11 +35,11 @@ impl PvpScore {
         }
     }
 
-    pub fn record_hit(&mut self, target_id: i64, at: NaiveDateTime) {
+    pub(crate) fn record_hit(&mut self, target_id: i64, at: NaiveDateTime) {
         self.last_hit.insert(target_id, at);
     }
 
-    pub fn record_enemy_death(&mut self, target_id: i64, killer_id: i64, local_id: i64, at: NaiveDateTime) {
+    pub(crate) fn record_enemy_death(&mut self, target_id: i64, killer_id: i64, local_id: i64, at: NaiveDateTime) {
         if killer_id == local_id {
             self.killing_blows += 1;
         }
@@ -50,7 +50,7 @@ impl PvpScore {
         }
     }
 
-    pub fn record_local_death(&mut self) {
+    pub(crate) fn record_local_death(&mut self) {
         self.deaths += 1;
     }
 }

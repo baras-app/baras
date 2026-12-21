@@ -10,7 +10,7 @@ const LEVEL85_MIN_RATING: u16 = 342;
 const FALLBACK_RATING: u16 = 370;
 
 #[derive(Debug, Clone, Copy)]
-pub struct ShieldInfo {
+pub(crate) struct ShieldInfo {
     pub std_health_pct: f32,
     pub healing_coeff: f32,
     pub std_rating_pct: f32,
@@ -19,7 +19,7 @@ pub struct ShieldInfo {
 
 impl ShieldInfo {
     /// Estimated absorb pool from the caster's item rating; `None` for unlimited shields
-    pub fn capacity(&self, item_rating: Option<u16>) -> Option<i64> {
+    pub(crate) fn capacity(&self, item_rating: Option<u16>) -> Option<i64> {
         let std_rating = standard_rating(item_rating);
         let pool = self.std_health_pct * STD_HEALTH
             + self.healing_coeff * std_rating * HEALING_POWER_PER_STD_RATING
@@ -32,7 +32,7 @@ impl ShieldInfo {
 include!(concat!(env!("OUT_DIR"), "/shields.rs"));
 
 /// The game's standard rating (`cbtStandardRatingInfo` healing map) for an item rating
-pub fn standard_rating(item_rating: Option<u16>) -> f32 {
+pub(crate) fn standard_rating(item_rating: Option<u16>) -> f32 {
     let rating = item_rating
         .filter(|&r| r >= LEVEL85_MIN_RATING)
         .unwrap_or(FALLBACK_RATING);
@@ -46,7 +46,7 @@ fn lookup(table: &[(u16, f32)], rating: u16) -> f32 {
 }
 
 /// Shield info for a logged effect ID, falling back to its base ability ID
-pub fn get_shield_info(effect_id: i64) -> Option<&'static ShieldInfo> {
+pub(crate) fn get_shield_info(effect_id: i64) -> Option<&'static ShieldInfo> {
     SHIELDS.get(&effect_id).or_else(|| {
         (!SHIELD_ABILITY_NAMED_EFFECTS.contains(&effect_id))
             .then(|| SHIELD_BASES.get(&super::base_ability_id(effect_id)))

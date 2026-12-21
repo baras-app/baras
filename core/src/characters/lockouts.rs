@@ -13,12 +13,12 @@ use baras_types::history::PullRow;
 
 use crate::history::{AreaCatalog, difficulty_parts};
 
-pub fn now_utc_ms() -> i64 {
+pub(crate) fn now_utc_ms() -> i64 {
     Utc::now().timestamp_millis()
 }
 
 /// Local-time millis (as the index stores them) → true UTC millis
-pub fn to_utc_ms(local_ms: i64) -> i64 {
+pub(crate) fn to_utc_ms(local_ms: i64) -> i64 {
     local_ms - i64::from(chrono::Local::now().offset().local_minus_utc()) * 1000
 }
 
@@ -29,7 +29,7 @@ fn is_weekly(tier: &str) -> bool {
 
 /// First reset strictly after `after_ms` (true UTC): Tuesday at `hour` UTC
 /// for weekly lockouts, `hour` UTC every day otherwise.
-pub fn next_reset(after_ms: i64, weekly: bool, hour: u8) -> i64 {
+pub(crate) fn next_reset(after_ms: i64, weekly: bool, hour: u8) -> i64 {
     let after = DateTime::<Utc>::from_timestamp_millis(after_ms).unwrap_or_default();
     let mut at = after
         .date_naive()
@@ -107,7 +107,7 @@ fn tier_of(name: &str) -> &'static str {
 
 /// Current lockouts from one character's pulls and manual marks. Only
 /// operation kills count; an expired window contributes nothing.
-pub fn lockouts(
+pub(crate) fn lockouts(
     rows: &[&PullRow],
     manual: &[ManualLock],
     catalog: &AreaCatalog,

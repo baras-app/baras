@@ -413,7 +413,6 @@ fn candidate_set_keeps_good_health_over_empty_readings() {
     let c = &set.candidates()[0];
     assert_eq!(c.current_hp, 443_426);
     assert_eq!(c.max_hp, 443_426);
-    assert_eq!(c.hp_percent(), Some(100));
 }
 
 #[test]

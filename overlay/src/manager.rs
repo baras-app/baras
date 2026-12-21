@@ -45,17 +45,17 @@ impl OverlayWindow {
     }
 
     /// Get the current X position
-    pub fn x(&self) -> i32 {
+    pub(crate) fn x(&self) -> i32 {
         self.platform.x()
     }
 
     /// Get the current Y position
-    pub fn y(&self) -> i32 {
+    pub(crate) fn y(&self) -> i32 {
         self.platform.y()
     }
 
     /// Check if position has changed since last check (clears the dirty flag)
-    pub fn take_position_dirty(&mut self) -> bool {
+    pub(crate) fn take_position_dirty(&mut self) -> bool {
         self.platform.take_position_dirty()
     }
 
@@ -70,32 +70,32 @@ impl OverlayWindow {
     }
 
     /// Enable or disable click-through mode
-    pub fn set_click_through(&mut self, enabled: bool) {
+    pub(crate) fn set_click_through(&mut self, enabled: bool) {
         self.platform.set_click_through(enabled);
     }
 
     /// Keep one sub-rectangle clickable while the rest stays click-through
-    pub fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
+    pub(crate) fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
         self.platform.set_interactive_region(region);
     }
 
     /// Enable or disable window dragging when interactive
-    pub fn set_drag_enabled(&mut self, enabled: bool) {
+    pub(crate) fn set_drag_enabled(&mut self, enabled: bool) {
         self.platform.set_drag_enabled(enabled);
     }
 
     /// Check if dragging is enabled
-    pub fn is_drag_enabled(&self) -> bool {
+    pub(crate) fn is_drag_enabled(&self) -> bool {
         self.platform.is_drag_enabled()
     }
 
     /// Take a pending click position (if any)
-    pub fn take_pending_click(&mut self) -> Option<(f32, f32)> {
+    pub(crate) fn take_pending_click(&mut self) -> Option<(f32, f32)> {
         self.platform.take_pending_click()
     }
 
     /// Whether a press in the interactive region is still held down
-    pub fn is_region_press_held(&self) -> bool {
+    pub(crate) fn is_region_press_held(&self) -> bool {
         self.platform.is_region_press_held()
     }
 
@@ -114,7 +114,7 @@ impl OverlayWindow {
     }
 
     /// Draw a filled rectangle
-    pub fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Color) {
+    pub(crate) fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Color) {
         let width = self.platform.width();
         let height = self.platform.height();
         if let Some(buffer) = self.platform.pixel_buffer() {
@@ -123,7 +123,7 @@ impl OverlayWindow {
     }
 
     /// Draw a filled diamond centered at (cx, cy)
-    pub fn fill_diamond(&mut self, cx: f32, cy: f32, radius: f32, color: Color) {
+    pub(crate) fn fill_diamond(&mut self, cx: f32, cy: f32, radius: f32, color: Color) {
         let width = self.platform.width();
         let height = self.platform.height();
         if let Some(buffer) = self.platform.pixel_buffer() {
@@ -132,7 +132,7 @@ impl OverlayWindow {
     }
 
     /// Draw a filled rounded rectangle
-    pub fn fill_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
+    pub(crate) fn fill_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
         let width = self.platform.width();
         let height = self.platform.height();
         if let Some(buffer) = self.platform.pixel_buffer() {
@@ -142,7 +142,15 @@ impl OverlayWindow {
     }
 
     /// Draw a filled rectangle with independent top/bottom corner radii
-    pub fn fill_corner_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radii: CornerRadii, color: Color) {
+    pub(crate) fn fill_corner_rounded_rect(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        radii: CornerRadii,
+        color: Color,
+    ) {
         let width = self.platform.width();
         let height = self.platform.height();
         if let Some(buffer) = self.platform.pixel_buffer() {
@@ -153,7 +161,7 @@ impl OverlayWindow {
 
     /// Draw a filled rounded rectangle with a linear gradient running from
     /// `grad_from` to `grad_to`, independently of the rect.
-    pub fn fill_rounded_rect_gradient(
+    pub(crate) fn fill_rounded_rect_gradient(
         &mut self,
         x: f32,
         y: f32,
@@ -186,7 +194,7 @@ impl OverlayWindow {
     }
 
     /// Draw a rounded rectangle outline
-    pub fn stroke_rounded_rect(
+    pub(crate) fn stroke_rounded_rect(
         &mut self,
         x: f32,
         y: f32,
@@ -205,7 +213,7 @@ impl OverlayWindow {
     }
 
     /// Stroke a rectangle outline with per-corner radii
-    pub fn stroke_corner_rounded_rect(
+    pub(crate) fn stroke_corner_rounded_rect(
         &mut self,
         x: f32,
         y: f32,
@@ -224,7 +232,7 @@ impl OverlayWindow {
     }
 
     /// Draw a dashed rounded rectangle outline
-    pub fn stroke_rounded_rect_dashed(
+    pub(crate) fn stroke_rounded_rect_dashed(
         &mut self,
         x: f32,
         y: f32,
@@ -257,7 +265,7 @@ impl OverlayWindow {
     }
 
     /// Draw text at the specified position with bold/italic styling
-    pub fn draw_text_styled(
+    pub(crate) fn draw_text_styled(
         &mut self,
         text: &str,
         x: f32,
@@ -276,7 +284,7 @@ impl OverlayWindow {
     }
 
     /// Draw text over its dark outline
-    pub fn draw_text_outlined(
+    pub(crate) fn draw_text_outlined(
         &mut self,
         text: &str,
         x: f32,
@@ -307,7 +315,7 @@ impl OverlayWindow {
     }
 
     /// Draw an RGBA image at the specified position with scaling, its alpha scaled by `opacity`
-    pub fn draw_image(
+    pub(crate) fn draw_image(
         &mut self,
         image_data: &[u8],
         image_width: u32,
@@ -338,7 +346,7 @@ impl OverlayWindow {
     }
 
     /// Draw premultiplied square pixels as they are, faded by `opacity`
-    pub fn draw_sprite(&mut self, sprite: &[u8], x: i32, y: i32, opacity: u8) {
+    pub(crate) fn draw_sprite(&mut self, sprite: &[u8], x: i32, y: i32, opacity: u8) {
         let size = (self.platform.width(), self.platform.height());
         if let Some(buffer) = self.platform.pixel_buffer() {
             self.renderer.draw_sprite(buffer, size, sprite, x, y, opacity);
@@ -346,13 +354,13 @@ impl OverlayWindow {
     }
 
     /// Commit the current frame to the screen
-    pub fn commit(&mut self) {
+    pub(crate) fn commit(&mut self) {
         self.platform.commit();
     }
 
     /// Copy a rectangle of the pixels drawn so far (premultiplied RGBA), clipped to the window.
     /// Returns the clipped rectangle with its pixels.
-    pub fn copy_region(&mut self, x: f32, y: f32, w: f32, h: f32) -> Option<((u32, u32, u32, u32), Vec<u8>)> {
+    pub(crate) fn copy_region(&mut self, x: f32, y: f32, w: f32, h: f32) -> Option<((u32, u32, u32, u32), Vec<u8>)> {
         let (width, height) = (self.platform.width(), self.platform.height());
         let left = (x.floor().max(0.0) as u32).min(width);
         let top = (y.floor().max(0.0) as u32).min(height);
@@ -373,7 +381,7 @@ impl OverlayWindow {
     }
 
     /// Put back pixels taken with `copy_region`
-    pub fn write_region(&mut self, (left, top, w, h): (u32, u32, u32, u32), pixels: &[u8]) {
+    pub(crate) fn write_region(&mut self, (left, top, w, h): (u32, u32, u32, u32), pixels: &[u8]) {
         let stride = self.platform.width() as usize * 4;
         let row_bytes = w as usize * 4;
         let Some(buffer) = self.platform.pixel_buffer() else {
@@ -394,7 +402,7 @@ impl OverlayWindow {
 
     /// Poll for events (non-blocking)
     /// Returns false if the window should close
-    pub fn poll_events(&mut self) -> bool {
+    pub(crate) fn poll_events(&mut self) -> bool {
         let running = self.platform.poll_events();
         let rect = (self.x(), self.y(), self.width(), self.height());
         if self.published != Some(rect) {
@@ -405,12 +413,12 @@ impl OverlayWindow {
     }
 
     /// Check if pointer is in the resize corner
-    pub fn in_resize_corner(&self) -> bool {
+    pub(crate) fn in_resize_corner(&self) -> bool {
         self.platform.in_resize_corner()
     }
 
     /// Check if currently resizing
-    pub fn is_resizing(&self) -> bool {
+    pub(crate) fn is_resizing(&self) -> bool {
         self.platform.is_resizing()
     }
 
@@ -420,7 +428,7 @@ impl OverlayWindow {
     }
 
     /// Check if overlay is in interactive mode (not click-through)
-    pub fn is_interactive(&self) -> bool {
+    pub(crate) fn is_interactive(&self) -> bool {
         self.platform.is_interactive()
     }
 

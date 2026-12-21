@@ -110,7 +110,7 @@ impl Default for NpcInfo {
 
 impl NpcInfo {
     #[inline]
-    pub fn hp_percent(&self) -> f32 {
+    pub(crate) fn hp_percent(&self) -> f32 {
         if self.max_hp > 0 {
             (self.current_hp as f32 / self.max_hp as f32) * 100.0
         } else {

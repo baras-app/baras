@@ -20,7 +20,7 @@ struct ActiveAlacrityBuff {
 }
 
 #[derive(Debug, Default)]
-pub struct AlacrityBuffTracker {
+pub(crate) struct AlacrityBuffTracker {
     active: HashMap<i64, ActiveAlacrityBuff>,
 }
 
@@ -55,7 +55,7 @@ impl AlacrityBuffTracker {
         }
     }
 
-    pub fn on_removed(&mut self, effect_id: i64) {
+    pub(crate) fn on_removed(&mut self, effect_id: i64) {
         self.active.remove(&effect_id);
     }
 
@@ -64,13 +64,13 @@ impl AlacrityBuffTracker {
     }
 
     /// Drop buffs that outlived their base duration (missed remove event).
-    pub fn prune_expired(&mut self, now: NaiveDateTime) {
+    pub(crate) fn prune_expired(&mut self, now: NaiveDateTime) {
         self.active.retain(|_, e| !Self::is_expired(e, now));
     }
 
     /// Total bonus alacrity in percent (e.g. 20.0 for +20%) from active buffs at `now`.
     /// Expired entries are skipped but not removed — `prune_expired` handles cleanup.
-    pub fn bonus_percent(&self, now: NaiveDateTime) -> f32 {
+    pub(crate) fn bonus_percent(&self, now: NaiveDateTime) -> f32 {
         self.active
             .values()
             .filter(|e| !Self::is_expired(e, now))

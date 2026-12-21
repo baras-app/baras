@@ -7,7 +7,7 @@ use super::{DEFAULT_LOCKOUT, IMPOSSIBLE, NpcModel, Prediction, Step, allowed, ho
 
 /// One ability on the priority board, in model seconds
 #[derive(Debug, Clone, PartialEq)]
-pub struct BoardRow {
+pub(crate) struct BoardRow {
     pub id: i64,
     /// The ability raiders know it as: itself, or for a nameless cast the scripted one a rule readies
     /// after it (XR-53's immobilize shows as Hungering Bite)
@@ -26,7 +26,7 @@ pub struct BoardRow {
 
 /// The boss's current turn (id, start, end of its hold) and its priority board
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct Board {
+pub(crate) struct Board {
     pub turn: Option<(i64, f64, f64)>,
     pub rows: Vec<BoardRow>,
     /// The current turn's cast failed (canceled, interrupted): no cooldown started, it comes back on retry
@@ -407,7 +407,7 @@ impl NpcModel {
             .unwrap_or(id)
     }
 
-    pub fn board(&mut self, now: f64, hp: f64) -> Board {
+    pub(crate) fn board(&mut self, now: f64, hp: f64) -> Board {
         let Some(mut fwd) = self.forward.take() else {
             return Board::default();
         };

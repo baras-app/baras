@@ -6,7 +6,7 @@ use crate::widgets::{Align, Header, TextLine, TextLook, Underline};
 const BASE_FONT_SIZE: f32 = 16.0;
 const BASE_PADDING: f32 = 6.0;
 
-pub struct Clock<'a> {
+pub(crate) struct Clock<'a> {
     pub title: Option<&'a str>,
     /// Title size relative to the time at font scale 1
     pub title_ratio: f32,

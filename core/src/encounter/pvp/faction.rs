@@ -64,7 +64,7 @@ impl PvpFactionTracker {
     /// Core inference: damage ⇒ opposite factions, heal ⇒ same faction.
     /// When exactly one endpoint is known, the other is classified.
     /// Also used by the query layer to replay stored events.
-    pub fn observe_pair(&mut self, src_id: i64, tgt_id: i64, is_damage: bool, local_player_id: i64) {
+    pub(crate) fn observe_pair(&mut self, src_id: i64, tgt_id: i64, is_damage: bool, local_player_id: i64) {
         let src = self.faction_of(src_id, local_player_id);
         let tgt = self.faction_of(tgt_id, local_player_id);
 

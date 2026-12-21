@@ -66,7 +66,7 @@ impl IncomingDamageTracker {
     }
 
     /// Encounter-total effective damage per source entity
-    pub fn totals(&self) -> &hashbrown::HashMap<i64, i64> {
+    pub(crate) fn totals(&self) -> &hashbrown::HashMap<i64, i64> {
         &self.totals
     }
 }

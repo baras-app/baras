@@ -33,22 +33,22 @@ impl LabeledValue {
         }
     }
 
-    pub fn with_label_color(mut self, color: Color) -> Self {
+    pub(crate) fn with_label_color(mut self, color: Color) -> Self {
         self.label_color = color;
         self
     }
 
-    pub fn with_value_color(mut self, color: Color) -> Self {
+    pub(crate) fn with_value_color(mut self, color: Color) -> Self {
         self.value_color = color;
         self
     }
 
-    pub fn with_label_scale(mut self, scale: f32) -> Self {
+    pub(crate) fn with_label_scale(mut self, scale: f32) -> Self {
         self.label_scale = scale;
         self
     }
 
-    pub fn with_label_bold(mut self, bold: bool) -> Self {
+    pub(crate) fn with_label_bold(mut self, bold: bool) -> Self {
         self.label_bold = bold;
         self
     }

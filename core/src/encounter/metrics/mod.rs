@@ -14,7 +14,7 @@ use crate::encounter::ShieldCredit;
 pub use accumulator::MetricAccumulator;
 pub use calculate::calculate_entity_metrics;
 pub use entity_metrics::EntityMetrics;
-pub use events::accumulate_data;
+pub(crate) use events::accumulate_data;
 pub use incoming_damage::{INCOMING_DAMAGE_WINDOW_SECS, IncomingDamageRow, IncomingDamageTracker};
 pub use player_metrics::PlayerMetrics;
 
@@ -44,7 +44,7 @@ impl MetricsState {
     /// Track an event's line number for per-encounter Parsely uploads.
     /// Sets first_event_line if not yet set, always updates last_event_line.
     #[inline]
-    pub fn track_event_line(&mut self, line_number: u64) {
+    pub(crate) fn track_event_line(&mut self, line_number: u64) {
         if self.first_event_line.is_none() {
             self.first_event_line = Some(line_number);
         }

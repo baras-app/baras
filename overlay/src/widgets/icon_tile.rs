@@ -9,7 +9,7 @@ use crate::widgets::{Align, TextLine, TextLook, colors, draw_icon_wipe};
 
 /// One square ability icon. The picture is scaled once and cached; the rest is
 /// drawn over it each time
-pub struct IconTile<'a> {
+pub(crate) struct IconTile<'a> {
     /// Ability id and its picture; without one the tile is a `color` square
     pub icon: Option<(u64, &'a IconData)>,
     /// Draw the picture in gray
@@ -24,7 +24,7 @@ pub struct IconTile<'a> {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub enum IconBorder {
+pub(crate) enum IconBorder {
     /// Nothing around the icon
     None,
     /// Only the dark outline
@@ -37,14 +37,14 @@ pub enum IconBorder {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct IconText<'a> {
+pub(crate) struct IconText<'a> {
     pub text: &'a str,
     pub font_size: f32,
     pub color: Color,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IconCorner {
+pub(crate) enum IconCorner {
     TopLeft,
     TopRight,
     BottomRight,
@@ -56,7 +56,7 @@ pub fn tile_icon(ability_id: u64, icon: &Option<IconData>, show: bool) -> Option
 }
 
 impl<'a> IconTile<'a> {
-    pub const RADIUS: f32 = 3.0;
+    pub(crate) const RADIUS: f32 = 3.0;
 
     /// Only the picture, or a neutral square without one
     pub fn plain(icon: Option<(u64, &'a IconData)>) -> Self {

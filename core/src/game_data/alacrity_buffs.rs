@@ -1,6 +1,6 @@
 /// An alacrity-increasing buff effect, generated from `assets/game-data/alacrity_abilities.csv`.
 #[derive(Debug)]
-pub struct AlacrityBuff {
+pub(crate) struct AlacrityBuff {
     /// Alacrity increase as a decimal (0.1 = 10%).
     /// Multiplied by stack count when `is_stack` is true.
     pub amount: f32,

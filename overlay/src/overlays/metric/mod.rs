@@ -89,22 +89,22 @@ impl MetricOverlay {
     }
 
     /// Update show empty bars setting
-    pub fn set_show_empty_bars(&mut self, show: bool) {
+    pub(crate) fn set_show_empty_bars(&mut self, show: bool) {
         self.show_empty_bars = show;
     }
 
     /// Update stack from bottom setting
-    pub fn set_stack_from_bottom(&mut self, stack: bool) {
+    pub(crate) fn set_stack_from_bottom(&mut self, stack: bool) {
         self.stack_from_bottom = stack;
     }
 
     /// Update icon display mode
-    pub fn set_icon_mode(&mut self, mode: ClassIconMode) {
+    pub(crate) fn set_icon_mode(&mut self, mode: ClassIconMode) {
         self.icon_mode = mode;
     }
 
     /// Update dynamic background setting
-    pub fn set_dynamic_background(&mut self, dynamic: bool) {
+    pub(crate) fn set_dynamic_background(&mut self, dynamic: bool) {
         self.dynamic_background = dynamic;
     }
 

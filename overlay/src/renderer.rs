@@ -308,7 +308,7 @@ impl Renderer {
 
     /// Draw a filled diamond (square rotated 45°) centered at (cx, cy) with
     /// the given point-to-center radius.
-    pub fn fill_diamond(
+    pub(crate) fn fill_diamond(
         &self,
         buffer: &mut [u8],
         width: u32,
@@ -342,7 +342,7 @@ impl Renderer {
     }
 
     /// Draw a rounded rectangle (filled)
-    pub fn fill_rounded_rect(
+    pub(crate) fn fill_rounded_rect(
         &self,
         buffer: &mut [u8],
         width: u32,
@@ -361,7 +361,7 @@ impl Renderer {
     /// Used for depleting fills inside rounded containers: square top edge
     /// while partial, so the fill hugs the container's bottom rounding
     /// without poking past it.
-    pub fn fill_corner_rounded_rect(
+    pub(crate) fn fill_corner_rounded_rect(
         &self,
         buffer: &mut [u8],
         width: u32,
@@ -378,7 +378,7 @@ impl Renderer {
 
     /// Fill a rounded rectangle fading between two points, straight across or
     /// straight down. They are independent of the rectangle, so a segment can show its own fade under another one
-    pub fn fill_rounded_rect_gradient(
+    pub(crate) fn fill_rounded_rect_gradient(
         &self,
         buffer: &mut [u8],
         width: u32,
@@ -403,7 +403,7 @@ impl Renderer {
     }
 
     /// Draw a rounded rectangle outline
-    pub fn stroke_rounded_rect(
+    pub(crate) fn stroke_rounded_rect(
         &self,
         buffer: &mut [u8],
         width: u32,
@@ -420,7 +420,7 @@ impl Renderer {
     }
 
     /// Stroke a rectangle outline with per-corner radii (see [`CornerRadii`])
-    pub fn stroke_corner_rounded_rect(
+    pub(crate) fn stroke_corner_rounded_rect(
         &self,
         buffer: &mut [u8],
         width: u32,
@@ -437,7 +437,7 @@ impl Renderer {
     }
 
     /// Draw a dashed rounded rectangle outline (useful for alignment guides)
-    pub fn stroke_rounded_rect_dashed(
+    pub(crate) fn stroke_rounded_rect_dashed(
         &self,
         buffer: &mut [u8],
         width: u32,
@@ -479,7 +479,7 @@ impl Renderer {
     }
 
     /// Draw text at the specified position with bold/italic styling
-    pub fn draw_text_styled(
+    pub(crate) fn draw_text_styled(
         &mut self,
         buffer: &mut [u8],
         buf_width: u32,
@@ -523,7 +523,7 @@ impl Renderer {
 
     /// Draw text over its dark outline, which fades with the text. The finished
     /// pixels are cached: drawing the outline takes 8 copies of the text per ring
-    pub fn draw_text_outlined(
+    pub(crate) fn draw_text_outlined(
         &mut self,
         buffer: &mut [u8],
         buf_width: u32,
@@ -575,7 +575,7 @@ impl Renderer {
     /// Draw an RGBA image at the specified position with scaling
     ///
     /// The image is alpha-blended onto the buffer, its alpha scaled by `opacity`.
-    pub fn draw_image(
+    pub(crate) fn draw_image(
         &self,
         buffer: &mut [u8],
         buf_width: u32,
@@ -595,7 +595,15 @@ impl Renderer {
     }
 
     /// Draw premultiplied square pixels as they are, faded by `opacity`
-    pub fn draw_sprite(&self, buffer: &mut [u8], window: (u32, u32), sprite: &[u8], x: i32, y: i32, opacity: u8) {
+    pub(crate) fn draw_sprite(
+        &self,
+        buffer: &mut [u8],
+        window: (u32, u32),
+        sprite: &[u8],
+        x: i32,
+        y: i32,
+        opacity: u8,
+    ) {
         let sprite = sprite.as_chunks::<4>().0;
         let width = sprite.len().isqrt();
         let area = (x, y, width as u32, width as u32);
@@ -623,7 +631,7 @@ fn create_rounded_rect_path(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<ti
 
 /// Corner radii clockwise from the top-left: top-left, top-right, bottom-right,
 /// bottom-left. 0 is a square corner.
-pub type CornerRadii = [f32; 4];
+pub(crate) type CornerRadii = [f32; 4];
 
 /// Rounded rect path with independent corner radii
 fn create_corner_rounded_rect_path(x: f32, y: f32, w: f32, h: f32, radii: CornerRadii) -> Option<tiny_skia::Path> {
@@ -668,7 +676,7 @@ pub(crate) fn mul_255(a: u8, b: u8) -> u8 {
 }
 
 /// Blend a color onto a premultiplied pixel
-pub(crate) fn blend(pixel: &mut [u8; 4], [r, g, b]: [u8; 3], alpha: u8) {
+pub fn blend(pixel: &mut [u8; 4], [r, g, b]: [u8; 3], alpha: u8) {
     if alpha == 0 {
         return;
     }

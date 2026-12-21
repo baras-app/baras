@@ -126,7 +126,7 @@ impl ChallengeOverlay {
         sizes.shrunk(shrink, font_shrink)
     }
 
-    pub fn render_overlay(&mut self) {
+    pub(crate) fn render_overlay(&mut self) {
         // Move mode shows the full cards the window is meant to hold
         let samples = self
             .frame

@@ -11,7 +11,7 @@ pub fn set_recording(on: bool) {
     RECORDING.store(on, Ordering::Relaxed);
 }
 
-pub fn is_recording() -> bool {
+pub(crate) fn is_recording() -> bool {
     RECORDING.load(Ordering::Relaxed)
 }
 
@@ -25,7 +25,7 @@ pub struct NameAlias {
 }
 
 impl NameAlias {
-    pub fn label(&self) -> String {
+    pub(crate) fn label(&self) -> String {
         let role = match self.role {
             Some(Role::Tank) => "Tank",
             Some(Role::Healer) => "Healer",

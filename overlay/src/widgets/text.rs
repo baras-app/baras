@@ -60,7 +60,7 @@ impl<'a> TextLine<'a> {
         Self::new(text, font_size, color, TextLook::Glow).with_bold(true)
     }
 
-    pub fn with_bold(mut self, bold: bool) -> Self {
+    pub(crate) fn with_bold(mut self, bold: bool) -> Self {
         self.bold = bold;
         self
     }
@@ -71,7 +71,7 @@ impl<'a> TextLine<'a> {
     }
 
     /// Cut the text with "…" beyond this width
-    pub fn with_max_width(mut self, max_width: f32) -> Self {
+    pub(crate) fn with_max_width(mut self, max_width: f32) -> Self {
         self.max_width = Some(max_width.max(0.0));
         self
     }

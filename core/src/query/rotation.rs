@@ -25,7 +25,7 @@ struct ValueEvent {
 
 impl EncounterQuery<'_> {
     /// Get distinct abilities used by a player (for anchor ability dropdown).
-    pub async fn query_player_abilities(
+    pub(crate) async fn query_player_abilities(
         &self,
         source_name: &str,
         time_range: Option<&TimeRange>,

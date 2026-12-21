@@ -22,15 +22,15 @@ pub enum ContentType {
 /// Game difficulty IDs (language-independent)
 #[allow(unused)]
 pub mod difficulty_id {
-    pub const STORY_8: i64 = 836045448953651;
-    pub const VETERAN_8: i64 = 836045448953652;
-    pub const STORY_16: i64 = 836045448953653;
-    pub const VETERAN_16: i64 = 836045448953654;
-    pub const MASTER_8: i64 = 836045448953655;
-    pub const MASTER_16: i64 = 836045448953656;
-    pub const STORY_4: i64 = 836045448953658;
-    pub const VETERAN_4: i64 = 836045448953657;
-    pub const MASTER_4: i64 = 836045448953659;
+    pub(crate) const STORY_8: i64 = 836045448953651;
+    pub(crate) const VETERAN_8: i64 = 836045448953652;
+    pub(crate) const STORY_16: i64 = 836045448953653;
+    pub(crate) const VETERAN_16: i64 = 836045448953654;
+    pub(crate) const MASTER_8: i64 = 836045448953655;
+    pub(crate) const MASTER_16: i64 = 836045448953656;
+    pub(crate) const STORY_4: i64 = 836045448953658;
+    pub(crate) const VETERAN_4: i64 = 836045448953657;
+    pub(crate) const MASTER_4: i64 = 836045448953659;
 }
 
 /// Difficulty mode
@@ -52,7 +52,7 @@ pub enum Difficulty {
 
 impl Difficulty {
     /// Returns the group size (4, 8, or 16)
-    pub fn group_size(&self) -> u8 {
+    pub(crate) fn group_size(&self) -> u8 {
         match self {
             Difficulty::Story4 | Difficulty::Veteran4 | Difficulty::Master4 => 4,
             Difficulty::Story8 | Difficulty::Veteran8 | Difficulty::Master8 => 8,
@@ -102,7 +102,7 @@ impl Difficulty {
     }
 
     /// Config key for TOML serialization (e.g., "veteran", "master", "story")
-    pub fn config_key(&self) -> &'static str {
+    pub(crate) fn config_key(&self) -> &'static str {
         match self {
             Difficulty::Story4 | Difficulty::Story8 | Difficulty::Story16 => "story",
             Difficulty::Veteran4 | Difficulty::Veteran8 | Difficulty::Veteran16 => "veteran",
@@ -117,7 +117,7 @@ impl Difficulty {
     /// - `"veteran_8"` → matches only Veteran8
     /// - `"veteran_16"` → matches only Veteran16
     /// - `"story_16"` → matches only Story16
-    pub fn matches_config_key(&self, key: &str) -> bool {
+    pub(crate) fn matches_config_key(&self, key: &str) -> bool {
         let key_lower = key.to_ascii_lowercase();
 
         // Try compound key first (e.g., "veteran_16", "story_8")
@@ -134,7 +134,7 @@ impl Difficulty {
 
     /// Whether this is the highest tier among a boss's `difficulties`
     /// (empty = every tier, so master)
-    pub fn is_top_tier_of(&self, tiers: &[String]) -> bool {
+    pub(crate) fn is_top_tier_of(&self, tiers: &[String]) -> bool {
         const ORDER: [&str; 3] = ["story", "veteran", "master"];
         let rank = |t: &str| ORDER.iter().position(|o| t.eq_ignore_ascii_case(o));
         let top = tiers

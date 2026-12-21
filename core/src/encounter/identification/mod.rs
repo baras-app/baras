@@ -11,8 +11,8 @@ use hashbrown::HashSet;
 use crate::dsl::LoadedBoss;
 use crate::game_data::{Difficulty, PvpAreaKind, pvp_area_kind};
 
-pub use detect::detect_boss;
-pub use pull::{demote_to_trash, detect_boss_pull, detect_boss_reset, detect_pull_during_trash};
+pub(crate) use detect::detect_boss;
+pub(crate) use pull::{demote_to_trash, detect_boss_pull, detect_boss_reset, detect_pull_during_trash};
 
 #[derive(Debug, Clone, Default)]
 pub struct Identification {
@@ -49,7 +49,7 @@ impl Identification {
     }
 
     /// Set the encounter difficulty with full info (ID, name, parsed enum)
-    pub fn set_difficulty_info(
+    pub(crate) fn set_difficulty_info(
         &mut self,
         difficulty: Option<Difficulty>,
         difficulty_id: Option<i64>,
@@ -108,7 +108,7 @@ impl Identification {
     }
 
     /// Set the active boss by definition index
-    pub fn set_active_boss_idx(&mut self, idx: Option<usize>) {
+    pub(crate) fn set_active_boss_idx(&mut self, idx: Option<usize>) {
         self.active_boss_idx = idx;
     }
 
@@ -121,7 +121,7 @@ impl Identification {
     /// fires (`hold_combat_until_victory`) on the current difficulty. False when
     /// `victory_trigger_difficulties` is set and doesn't match (e.g. Trandoshan
     /// Squad only on Master).
-    pub fn holds_until_victory(&self) -> bool {
+    pub(crate) fn holds_until_victory(&self) -> bool {
         let Some(boss) = self.active_boss_definition() else {
             return false;
         };
@@ -142,7 +142,7 @@ impl Identification {
     }
 
     /// The active boss opts into `wipe_revokes_victory` (see the definition field).
-    pub fn wipe_revokes_victory(&self) -> bool {
+    pub(crate) fn wipe_revokes_victory(&self) -> bool {
         self.active_boss_idx()
             .is_some_and(|idx| self.boss_definitions()[idx].wipe_revokes_victory)
     }

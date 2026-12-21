@@ -3,7 +3,7 @@
 
 mod events;
 
-pub use events::track_shields;
+pub(crate) use events::track_shields;
 
 use chrono::NaiveDateTime;
 use hashbrown::HashMap;
@@ -64,7 +64,7 @@ pub struct ShieldTracker {
 
 impl ShieldTracker {
     /// `charges`: the apply line's charge count (0 when it has none)
-    pub fn apply(
+    pub(crate) fn apply(
         &mut self,
         target_id: i64,
         effect_id: i64,
@@ -97,14 +97,14 @@ impl ShieldTracker {
 
     /// A shield cast with no ApplyEffect following it refreshes the caster's most
     /// recently applied instance (see [`Self::resolve_recast`])
-    pub fn recast(&mut self, source_id: i64, ability_id: i64, at: NaiveDateTime) {
+    pub(crate) fn recast(&mut self, source_id: i64, ability_id: i64, at: NaiveDateTime) {
         if get_shield_info(ability_id).is_some() {
             self.pending_recast = Some((source_id, ability_id, at));
         }
     }
 
     /// Refresh for a pending recast whose ApplyEffect window has passed
-    pub fn resolve_recast(&mut self, at: NaiveDateTime) {
+    pub(crate) fn resolve_recast(&mut self, at: NaiveDateTime) {
         let Some((source_id, ability_id, cast_at)) = self.pending_recast else {
             return;
         };
@@ -216,7 +216,7 @@ impl ShieldTracker {
         &self.credits
     }
 
-    pub fn clear_credits(&mut self) {
+    pub(crate) fn clear_credits(&mut self) {
         self.credits.clear();
     }
 

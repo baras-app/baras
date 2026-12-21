@@ -121,7 +121,7 @@ pub struct ActiveTimer {
 
     // ─── State ──────────────────────────────────────────────────────────────
     /// What a model-driven bar shows ("Smooth model-driven bars" on); `None` shows `expires_at` as is
-    pub(crate) shown: Option<ShownBar>,
+    pub shown: Option<ShownBar>,
     /// A fixed timer's authored window before its zero (zero without one; cosmetic only)
     pub(crate) fixed_window: chrono::Duration,
     /// A model-driven bar not yet moved to the model's answer (started on a signal after the forecast)
@@ -219,7 +219,7 @@ impl ActiveTimer {
     }
 
     /// Refresh the timer (restart from event timestamp)
-    pub fn refresh(&mut self, event_timestamp: NaiveDateTime) {
+    pub(crate) fn refresh(&mut self, event_timestamp: NaiveDateTime) {
         self.started_at = event_timestamp;
         self.duration = self.base_duration;
         self.expires_at = event_timestamp + chrono::Duration::milliseconds(self.duration.as_millis() as i64);
@@ -239,7 +239,7 @@ impl ActiveTimer {
 
     /// Repeat the timer (increment count, restart)
     /// Returns false if max repeats reached
-    pub fn repeat(&mut self, event_timestamp: NaiveDateTime) -> bool {
+    pub(crate) fn repeat(&mut self, event_timestamp: NaiveDateTime) -> bool {
         if self.repeat_count >= self.max_repeats {
             return false;
         }
@@ -251,24 +251,11 @@ impl ActiveTimer {
 
     /// Check if the timer has expired. A shown bar ends when its hold runs out or its cast comes;
     /// a dropped one leaves after its X, never through expiry
-    pub fn has_expired(&self, current_game_time: NaiveDateTime) -> bool {
+    pub(crate) fn has_expired(&self, current_game_time: NaiveDateTime) -> bool {
         match &self.shown {
             _ if self.dropped_at.is_some() => false,
             Some(_) => self.over,
             None => current_game_time >= self.expires_at,
-        }
-    }
-
-    /// Get fill percentage for countdown display (1.0 = full, 0.0 = expired)
-    pub fn fill_percent(&self, current_game_time: NaiveDateTime) -> f32 {
-        let remaining = self.expires_at.signed_duration_since(current_game_time);
-        let remaining_ms = remaining.num_milliseconds().max(0) as f32;
-        let duration_ms = self.duration.as_millis() as f32;
-
-        if duration_ms > 0.0 {
-            (remaining_ms / duration_ms).clamp(0.0, 1.0)
-        } else {
-            0.0
         }
     }
 
@@ -289,7 +276,7 @@ impl ActiveTimer {
     }
 
     /// Check if this timer can repeat
-    pub fn can_repeat(&self) -> bool {
+    pub(crate) fn can_repeat(&self) -> bool {
         self.max_repeats > 0 && self.repeat_count < self.max_repeats
     }
 }
@@ -314,9 +301,5 @@ impl TimerKey {
             definition_id: definition_id.to_string(),
             instance_id,
         }
-    }
-
-    pub fn global(definition_id: &str) -> Self {
-        Self::new(definition_id, None)
     }
 }

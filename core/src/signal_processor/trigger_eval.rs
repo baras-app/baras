@@ -552,7 +552,7 @@ fn check_event_filters(trigger: &Trigger, event: &CombatEvent, filter_ctx: Optio
 
 /// Check if a trigger matches any expired, started, or canceled timer IDs.
 /// Handles TimerExpires, TimerStarted, TimerCanceled, and AnyOf composition.
-pub fn check_timer_trigger(
+pub(crate) fn check_timer_trigger(
     trigger: &Trigger,
     expired_timer_ids: &[String],
     started_timer_ids: &[String],

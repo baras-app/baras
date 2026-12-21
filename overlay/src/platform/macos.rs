@@ -90,7 +90,7 @@ fn monitors_on_main(mtm: MainThreadMarker) -> Vec<MonitorInfo> {
 /// Instance variables for BarasOverlayView.
 /// Uses Cell<T> for interior mutability since objc2 methods take &self.
 #[derive(Default)]
-pub struct BarasOverlayViewIvars {
+pub(crate) struct BarasOverlayViewIvars {
     pixel_data: Cell<*mut c_void>,
     buffer_width: Cell<u32>,
     buffer_height: Cell<u32>,
@@ -123,7 +123,7 @@ define_class!(
     #[thread_kind = MainThreadOnly]
     #[name = "BarasOverlayView"]
     #[ivars = BarasOverlayViewIvars]
-    pub struct BarasOverlayView;
+    pub(crate) struct BarasOverlayView;
 
     impl BarasOverlayView {
         /// Draw the overlay content from the pixel buffer.
@@ -322,7 +322,7 @@ impl BarasOverlayView {
 // macOS Overlay Implementation
 // ─────────────────────────────────────────────────────────────────────────────
 
-pub struct MacOSOverlay {
+pub(crate) struct MacOSOverlay {
     window: Retained<NSWindow>,
     view: Retained<BarasOverlayView>,
     width: u32,

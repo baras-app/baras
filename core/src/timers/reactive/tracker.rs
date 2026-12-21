@@ -11,7 +11,7 @@ use crate::signal_processor::GameSignal;
 
 /// What the model says about the next cast of a timer's ability
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Forecast {
+pub(crate) enum Forecast {
     /// No live NPC with a model for it, or the prediction is contested: keep the static duration
     Unknown,
     /// The NPC cannot cast it now (wrong stage, locked)
@@ -23,7 +23,7 @@ pub enum Forecast {
     Shared(NaiveDateTime, u8),
 }
 
-pub struct ReactiveTracker {
+pub(crate) struct ReactiveTracker {
     models: AreaModels,
     /// Live NPC entity → its model
     instances: HashMap<i64, NpcModel>,
@@ -64,11 +64,11 @@ impl ReactiveTracker {
     }
 
     /// The model knows this NPC (some difficulty's id can be missing from it)
-    pub fn tracks(&self, npc_id: i64) -> bool {
+    pub(crate) fn tracks(&self, npc_id: i64) -> bool {
         self.models.contains_key(&npc_id)
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.instances.clear();
         self.hp.clear();
         self.combat_start = None;
@@ -236,7 +236,7 @@ impl ReactiveTracker {
     }
 
     /// One of `abilities` was cast by a tracked NPC in the signal last observed
-    pub fn was_just_cast(&self, abilities: &[u64]) -> bool {
+    pub(crate) fn was_just_cast(&self, abilities: &[u64]) -> bool {
         self.just_cast
             .is_some_and(|cast| abilities.iter().any(|&a| a as i64 == cast))
     }
@@ -247,7 +247,7 @@ impl ReactiveTracker {
     }
 
     /// The priority board of the first live NPC with one (its times in seconds since combat start)
-    pub fn board(&mut self, now: NaiveDateTime) -> Option<(NaiveDateTime, Board)> {
+    pub(crate) fn board(&mut self, now: NaiveDateTime) -> Option<(NaiveDateTime, Board)> {
         let start = self.combat_start?;
         let t = now.signed_duration_since(start).num_milliseconds() as f64 / 1000.0;
         let mut entities: Vec<i64> = self.instances.keys().copied().collect();
@@ -261,7 +261,7 @@ impl ReactiveTracker {
     }
 
     /// The earliest uncontested prediction for any of `abilities` over the live NPCs
-    pub fn forecast(&mut self, abilities: &[u64], now: NaiveDateTime) -> Forecast {
+    pub(crate) fn forecast(&mut self, abilities: &[u64], now: NaiveDateTime) -> Forecast {
         let Some(start) = self.combat_start else {
             return Forecast::Unknown;
         };

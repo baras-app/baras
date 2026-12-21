@@ -10,11 +10,11 @@ use crate::game_data::Difficulty;
 use crate::timers::TimerError;
 
 /// NPC class id → its model
-pub type AreaModels = HashMap<i64, Arc<NpcData>>;
+pub(crate) type AreaModels = HashMap<i64, Arc<NpcData>>;
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
-pub struct NpcData {
+pub(crate) struct NpcData {
     pub abilities: Vec<AbilityData>,
     pub rules: Vec<Rule>,
     pub tag_effects: Vec<TagEffect>,
@@ -41,7 +41,7 @@ pub struct NpcData {
 /// `"forward"` in the model file: `true`, `false` or `"master"` (master mode only)
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(from = "ForwardSetting")]
-pub enum ForwardPlay {
+pub(crate) enum ForwardPlay {
     #[default]
     Off,
     Always,
@@ -49,7 +49,7 @@ pub enum ForwardPlay {
 }
 
 impl ForwardPlay {
-    pub fn applies(self, master: bool) -> bool {
+    pub(crate) fn applies(self, master: bool) -> bool {
         self == Self::Always || (self == Self::MasterOnly && master)
     }
 }
@@ -79,7 +79,7 @@ impl From<ForwardSetting> for ForwardPlay {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
-pub struct AbilityData {
+pub(crate) struct AbilityData {
     pub id: i64,
     pub prio: Option<i32>,
     pub cd: f64,
@@ -134,7 +134,7 @@ pub struct AbilityData {
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
-pub struct CdTiers {
+pub(crate) struct CdTiers {
     pub story_8: Option<f64>,
     pub story_16: Option<f64>,
     pub veteran_8: Option<f64>,
@@ -218,20 +218,20 @@ impl Default for AbilityData {
 
 /// Usable only while another ability's effect is up
 #[derive(Debug, Clone, Deserialize)]
-pub struct Requires {
+pub(crate) struct Requires {
     pub ability: i64,
     pub window: f64,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
-pub struct TagGates {
+pub(crate) struct TagGates {
     pub requires: Vec<TagGate>,
     pub blocked: Vec<TagGate>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct TagGate {
+pub(crate) struct TagGate {
     pub tag: String,
     pub on: String,
     #[serde(default = "one")]
@@ -275,7 +275,7 @@ fn first_timer<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Option<String>
 /// (+ `offset`), by a logged cast (`cast` + `offset`) or by a logged effect ending (`after` + `offset`).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
-pub struct TagEffect {
+pub(crate) struct TagEffect {
     pub effect: i64,
     pub tags: Vec<String>,
     pub duration: f64,
@@ -303,20 +303,20 @@ pub struct TagEffect {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct CdMod {
+pub(crate) struct CdMod {
     pub ability: i64,
     pub secs: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct Rule {
+pub(crate) struct Rule {
     pub on: RuleOn,
     #[serde(default)]
     pub steps: Vec<Step>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct RuleOn {
+pub(crate) struct RuleOn {
     pub kind: RuleKind,
     #[serde(default)]
     pub ability: Option<i64>,
@@ -334,7 +334,7 @@ pub struct RuleOn {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum RuleKind {
+pub(crate) enum RuleKind {
     Spawn,
     CombatStart,
     Cast,
@@ -342,14 +342,14 @@ pub enum RuleKind {
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
-pub struct HpTest {
+pub(crate) struct HpTest {
     pub op: HpOp,
     pub value: f64,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum HpOp {
+pub(crate) enum HpOp {
     Gt,
     Gte,
     Lt,
@@ -357,7 +357,7 @@ pub enum HpOp {
 }
 
 impl HpTest {
-    pub fn passes(&self, hp: f64) -> bool {
+    pub(crate) fn passes(&self, hp: f64) -> bool {
         match self.op {
             HpOp::Gt => hp > self.value,
             HpOp::Gte => hp >= self.value,
@@ -369,7 +369,7 @@ impl HpTest {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
-pub enum Step {
+pub(crate) enum Step {
     Wait {
         wait: f64,
     },
@@ -405,11 +405,11 @@ struct ModelFile {
 }
 
 /// `<stem>.model.json` beside an encounter TOML
-pub fn model_path_for(definition: &Path) -> PathBuf {
+pub(crate) fn model_path_for(definition: &Path) -> PathBuf {
     definition.with_extension("model.json")
 }
 
-pub fn load_area_models(path: &Path) -> Result<AreaModels, TimerError> {
+pub(crate) fn load_area_models(path: &Path) -> Result<AreaModels, TimerError> {
     let text = std::fs::read_to_string(path).map_err(|source| TimerError::ReadModel {
         path: path.to_path_buf(),
         source,

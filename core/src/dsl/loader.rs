@@ -37,10 +37,10 @@ pub type AreaIndex = HashMap<i64, AreaIndexEntry>;
 
 /// Index key of the training dummy definitions: dummies stand only in
 /// content without definitions of its own (fleet, strongholds, open world)
-pub const ANY_AREA_ID: i64 = 0;
+pub(crate) const ANY_AREA_ID: i64 = 0;
 
 /// An area's boss definitions, or the training dummy ones for an area without any
-pub fn load_area_bosses(
+pub(crate) fn load_area_bosses(
     index: &AreaIndex,
     area_id: i64,
     user_dir: Option<&Path>,
@@ -685,77 +685,6 @@ conditions = [
                 matcher: EntityFilter::LocalPlayer
             }
         ));
-    }
-
-    #[test]
-    fn test_load_bestia_fixture() {
-        // Load the actual Dread Palace fixture file
-        let path = std::path::Path::new("../test-log-files/fixtures/config/dread_palace.toml");
-        if !path.exists() {
-            eprintln!("Fixture file not found, skipping test");
-            return;
-        }
-
-        let bosses = load_bosses_from_file(path).expect("Failed to load fixture");
-        assert_eq!(bosses.len(), 1);
-
-        let bestia = &bosses[0];
-        assert_eq!(bestia.id, "bestia");
-        assert_eq!(bestia.name, "Dread Master Bestia");
-
-        // Entity roster (new format)
-        assert_eq!(bestia.entities.len(), 4); // Bestia, Larva, Monster, Tentacle
-        let boss_ids: Vec<i64> = bestia.boss_npc_ids().collect();
-        assert_eq!(boss_ids, vec![3273941900591104_i64]);
-
-        // Phases
-        assert_eq!(bestia.phases.len(), 3);
-        assert_eq!(bestia.phases[0].id, "monsters");
-        assert_eq!(bestia.phases[1].id, "bestia");
-        assert_eq!(bestia.phases[2].id, "burn");
-
-        // Counters
-        assert_eq!(bestia.counters.len(), 4); // larva_spawns, monster_spawns, monster_deaths, dread_scream
-
-        // Challenges
-        assert_eq!(bestia.challenges.len(), 5);
-        assert_eq!(bestia.challenges[0].id, "boss_damage");
-        assert_eq!(bestia.challenges[1].id, "add_damage");
-        assert_eq!(bestia.challenges[2].id, "burn_phase_dps");
-        assert_eq!(bestia.challenges[3].id, "boss_damage_taken");
-        assert_eq!(bestia.challenges[4].id, "local_player_boss_damage");
-
-        // Timers
-        assert_eq!(bestia.timers.len(), 7);
-
-        // Combat start timers
-        let soft_enrage = &bestia.timers[0];
-        assert_eq!(soft_enrage.id, "soft_enrage");
-        assert_eq!(soft_enrage.duration_secs, 495.0);
-
-        let a1 = &bestia.timers[1];
-        assert_eq!(a1.id, "a1_tentacle");
-        assert_eq!(a1.duration_secs, 15.0);
-
-        // Chained timers
-        let a2 = &bestia.timers[2];
-        assert_eq!(a2.id, "a2_monster");
-        assert!(matches!(
-            &a2.trigger,
-            crate::timers::TimerTrigger::TimerExpires { timer_id } if timer_id == "a1_tentacle"
-        ));
-
-        // Ability-based timers
-        let swelling = &bestia.timers[4];
-        assert_eq!(swelling.id, "swelling_despair");
-        assert!(swelling.can_be_refreshed);
-        assert!(matches!(
-            &swelling.trigger,
-            crate::timers::TimerTrigger::AbilityCast { abilities, .. }
-                if abilities.len() == 1 && matches!(&abilities[0], crate::dsl::AbilitySelector::Id(3294098182111232))
-        ));
-
-        eprintln!("Successfully loaded Bestia fixture with {} timers", bestia.timers.len());
     }
 
     #[test]

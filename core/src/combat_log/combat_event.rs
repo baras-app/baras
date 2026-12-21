@@ -18,7 +18,7 @@ impl Default for Action {
 
 // World position from the entity segment: `(x,y,z,facing)`.
 // Defined in baras-types so the WASM frontend and trigger DSL share it.
-pub use baras_types::Position;
+pub(crate) use baras_types::Position;
 
 #[derive(Debug, Clone, PartialEq, Default, Copy)]
 pub enum EntityType {
@@ -119,7 +119,7 @@ pub struct Details {
 impl Details {
     /// Hit result as triggers see it: the log writes no defense type for a hit
     /// a shield or barrier swallowed whole, so that one reads as `Absorbed`
-    pub fn trigger_defense_type(&self) -> i64 {
+    pub(crate) fn trigger_defense_type(&self) -> i64 {
         if self.defense_type_id == 0 && self.dmg_effective == 0 && self.dmg_absorbed > 0 {
             crate::game_data::defense_type::ABSORBED
         } else {

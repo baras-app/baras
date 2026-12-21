@@ -8,7 +8,7 @@ use crate::icons::IconData;
 pub(crate) use baras_types::rows_that_fit;
 
 /// (name, share of top value, class, discipline, role)
-pub(crate) const SAMPLE_PLAYERS: [(&str, f32, &str, &str, Role); 8] = [
+pub const SAMPLE_PLAYERS: [(&str, f32, &str, &str, Role); 8] = [
     ("Zas'kel", 1.00, "marauder", "annihilation", Role::Damage),
     ("Vharowyn", 0.92, "sniper", "virulence", Role::Damage),
     ("Ondorru", 0.84, "mercenary", "arsenal", Role::Damage),
@@ -26,7 +26,7 @@ pub(crate) const SAMPLE_COLOR: [u8; 4] = [90, 140, 200, 255];
 pub(crate) const SAMPLE_ICON_ID: u64 = u64::MAX;
 
 /// Shared solid-color icon for sample entries, built once
-pub(crate) fn sample_icon() -> IconData {
+pub fn sample_icon() -> IconData {
     static ICON: OnceLock<IconData> = OnceLock::new();
     ICON.get_or_init(|| {
         const SIZE: u32 = 16;

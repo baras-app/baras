@@ -7,7 +7,7 @@
 //! check that lets a backfill skip a file without spawning a worker.
 
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::UNIX_EPOCH;
 
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
@@ -171,7 +171,7 @@ pub fn history_file_for(log_filename: &str) -> std::io::Result<PathBuf> {
 /// Pre-versioning layout: pulls stored as full `EncounterSummary` values.
 /// Loaded once to migrate; never written.
 #[derive(Deserialize)]
-pub struct LegacyLogHistory {
+pub(crate) struct LegacyLogHistory {
     pub filename: String,
     #[serde(default)]
     pub path: Option<PathBuf>,
@@ -272,11 +272,11 @@ impl LogHistory {
 
     /// Where the log should be: the stored path, or `log_dir/filename` for
     /// files recorded before paths were stored.
-    pub fn log_path(&self, log_dir: &Path) -> PathBuf {
+    pub(crate) fn log_path(&self, log_dir: &Path) -> PathBuf {
         self.path.clone().unwrap_or_else(|| log_dir.join(&self.filename))
     }
 
-    pub fn file(&self) -> std::io::Result<PathBuf> {
+    pub(crate) fn file(&self) -> std::io::Result<PathBuf> {
         history_file_for(&self.filename)
     }
 
@@ -290,10 +290,6 @@ impl LogHistory {
     fn save_to(&self, path: &Path) -> std::io::Result<()> {
         let bytes = serde_json::to_vec(self).map_err(std::io::Error::other)?;
         crate::atomic_write::write_atomic(path, &bytes)
-    }
-
-    pub fn modified(history_file: &Path) -> std::io::Result<SystemTime> {
-        std::fs::metadata(history_file)?.modified()
     }
 }
 

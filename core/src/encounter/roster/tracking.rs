@@ -22,26 +22,26 @@ impl Roster {
 
     /// Set the log_ids of NPCs that were dead at the end of the prior encounter.
     /// These NPCs will be excluded from registration in this encounter.
-    pub fn set_prior_dead_npcs(&mut self, ids: HashSet<i64>) {
+    pub(crate) fn set_prior_dead_npcs(&mut self, ids: HashSet<i64>) {
         self.prior_dead_npc_log_ids = ids;
     }
 
     /// Check if an NPC already has a recorded HP value (max_hp > 0).
     /// Used to decide whether to accept source-entity HP snapshots:
     /// only accept them for first-sighting fallback when no prior HP exists.
-    pub fn npc_has_hp(&self, log_id: i64) -> bool {
+    pub(crate) fn npc_has_hp(&self, log_id: i64) -> bool {
         self.npcs.get(&log_id).is_some_and(|n| n.max_hp > 0)
     }
 
     /// Cheap refcount clone of the cached boss entity IDs.
     /// Used for `EntityFilter::Boss` / `NpcExceptBoss` matching in source/target
     /// filters. The cache is refreshed once per event via [`Self::refresh_eval_caches`].
-    pub fn boss_entity_ids(&self) -> Arc<std::collections::HashSet<i64>> {
+    pub(crate) fn boss_entity_ids(&self) -> Arc<std::collections::HashSet<i64>> {
         Arc::clone(&self.boss_ids_cache)
     }
 
     /// The cached boss entity IDs, borrowed
-    pub fn boss_ids(&self) -> &std::collections::HashSet<i64> {
+    pub(crate) fn boss_ids(&self) -> &std::collections::HashSet<i64> {
         &self.boss_ids_cache
     }
 
@@ -71,12 +71,12 @@ impl Roster {
     }
 
     /// Last-known world position of an entity, if any event has carried one.
-    pub fn entity_position(&self, entity_id: i64) -> Option<Position> {
+    pub(crate) fn entity_position(&self, entity_id: i64) -> Option<Position> {
         self.entity_positions.get(&entity_id).copied()
     }
 
     /// Cheap refcount clone of the last-known position map (for FilterContext).
-    pub fn entity_positions(&self) -> Arc<HashMap<i64, Position>> {
+    pub(crate) fn entity_positions(&self) -> Arc<HashMap<i64, Position>> {
         Arc::clone(&self.entity_positions)
     }
 
@@ -97,7 +97,7 @@ impl Roster {
 
     /// Get the local player's current target entity ID.
     /// Returns `None` if the player isn't tracked or has no target.
-    pub fn local_player_target_id(&self, local_player_id: i64) -> Option<i64> {
+    pub(crate) fn local_player_target_id(&self, local_player_id: i64) -> Option<i64> {
         self.players
             .get(&local_player_id)
             .map(|p| p.current_target_id)
@@ -105,7 +105,7 @@ impl Roster {
     }
 
     /// Set an entity's current target (works for both players and NPCs)
-    pub fn set_entity_target(&mut self, entity_id: i64, target_id: i64) {
+    pub(crate) fn set_entity_target(&mut self, entity_id: i64, target_id: i64) {
         if let Some(player) = self.players.get_mut(&entity_id) {
             player.current_target_id = target_id;
         } else if let Some(npc) = self.npcs.get_mut(&entity_id) {
@@ -117,7 +117,7 @@ impl Roster {
     }
 
     /// Clear an entity's current target (works for both players and NPCs)
-    pub fn clear_entity_target(&mut self, entity_id: i64) {
+    pub(crate) fn clear_entity_target(&mut self, entity_id: i64) {
         if let Some(player) = self.players.get_mut(&entity_id) {
             player.current_target_id = 0;
         } else if let Some(npc) = self.npcs.get_mut(&entity_id) {
@@ -126,7 +126,7 @@ impl Roster {
     }
 
     /// Get an entity's current target (works for both players and NPCs)
-    pub fn get_current_target(&self, entity_id: i64) -> Option<i64> {
+    pub(crate) fn get_current_target(&self, entity_id: i64) -> Option<i64> {
         if let Some(player) = self.players.get(&entity_id) {
             if player.current_target_id != 0 {
                 return Some(player.current_target_id);

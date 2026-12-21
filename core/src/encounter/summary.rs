@@ -231,7 +231,7 @@ impl EncounterHistory {
     /// Restore the generation counter without resetting pull counts.
     /// Used when importing encounter history from subprocess - the pull counts
     /// are already reflected in the imported encounter names.
-    pub fn restore_generation(&mut self, generation: u64) {
+    pub(crate) fn restore_generation(&mut self, generation: u64) {
         self.current_generation = Some(generation);
     }
 
@@ -241,7 +241,7 @@ impl EncounterHistory {
     ///
     /// Only counts encounters from the CURRENT phase (after the last is_phase_start).
     /// When you enter a new area, pull counts reset, so we shouldn't carry over counts from previous areas.
-    pub fn rebuild_pull_counts(&mut self) {
+    pub(crate) fn rebuild_pull_counts(&mut self) {
         self.trash_pull_count = 0;
         self.boss_pull_counts.clear();
 
@@ -282,7 +282,7 @@ impl EncounterHistory {
     }
 
     /// Generate a human-readable name for an encounter based on its type and boss
-    pub fn generate_name(
+    pub(crate) fn generate_name(
         &mut self,
         encounter_type: PhaseType,
         boss_name: Option<&str>,
@@ -388,7 +388,7 @@ pub fn classify_encounter(
 pub const DUMMY_RATING_PATH: &str = "operations-dummy";
 
 /// Create an EncounterSummary from a completed CombatEncounter
-pub fn create_encounter_summary(
+pub(crate) fn create_encounter_summary(
     encounter: &CombatEncounter,
     area: &AreaInfo,
     history: &mut EncounterHistory,

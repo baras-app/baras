@@ -144,7 +144,7 @@ impl SessionCache {
     // --- Encounter Management ---
 
     /// Finalize the current encounter and add it to history (if it had combat)
-    pub fn finalize_current_encounter(&mut self) {
+    pub(crate) fn finalize_current_encounter(&mut self) {
         let encounter = &self.current;
         if encounter.lifecycle.state == EncounterState::NotStarted {
             return;
@@ -256,7 +256,7 @@ impl SessionCache {
     /// Fold an NPC id into the current visit. An id from another server
     /// process than the instance being played settles the visit on the spot,
     /// without waiting for its first encounter to end.
-    pub fn observe_npc(&mut self, log_id: i64) {
+    pub(crate) fn observe_npc(&mut self, log_id: i64) {
         let area = &self.current_area;
         if area.difficulty_id == 0 {
             if let Some(roaming) = self.roaming.as_mut().filter(|r| r.area_id == area.area_id) {
@@ -284,7 +284,7 @@ impl SessionCache {
 
     /// A reset judged since the last call, with the run clock start already
     /// recorded in the new instance (None: its clock has not started).
-    pub fn take_instance_reset(&mut self) -> Option<Option<NaiveDateTime>> {
+    pub(crate) fn take_instance_reset(&mut self) -> Option<Option<NaiveDateTime>> {
         if !std::mem::take(&mut self.instance_reset) {
             return None;
         }
@@ -340,7 +340,7 @@ impl SessionCache {
     /// Evict ability-inferred disciplines (deferred from area change): players
     /// can respec between PvP matches and enemies never emit a correcting
     /// DisciplineChanged, so the next area re-detects from scratch.
-    pub fn evict_inferred_disciplines(&mut self) {
+    pub(crate) fn evict_inferred_disciplines(&mut self) {
         self.inferred_discipline_eviction_pending = false;
         for player in self.player_disciplines.values_mut() {
             if player.discipline_inferred {
@@ -468,7 +468,7 @@ impl SessionCache {
 
     /// Returns true if the current encounter is in the PostCombat grace window state.
     /// Used to skip accumulation/time updates for events during the grace window.
-    pub fn is_in_grace_window(&self) -> bool {
+    pub(crate) fn is_in_grace_window(&self) -> bool {
         matches!(self.current.lifecycle.state, EncounterState::PostCombat { .. })
     }
 
@@ -528,7 +528,7 @@ impl SessionCache {
     /// After a worker restore: the start already fired when the worker
     /// recorded a crossing in the instance being played, so a restart does
     /// not re-arm it.
-    pub fn restore_timer_start_fired(&mut self) {
+    pub(crate) fn restore_timer_start_fired(&mut self) {
         let fired = self.instance_timer_starts().next().is_some();
         self.timer_start_fired = fired;
     }
@@ -577,14 +577,14 @@ impl SessionCache {
             .map(|(_, t)| t)
     }
 
-    pub fn mark_timer_start_fired(&mut self, at: chrono::NaiveDateTime) {
+    pub(crate) fn mark_timer_start_fired(&mut self, at: chrono::NaiveDateTime) {
         self.timer_start_fired = true;
         self.record_timer_start(at);
     }
 
     /// Record a run clock start for the current area without touching the
     /// region trigger (flashpoints start on entry).
-    pub fn record_timer_start(&mut self, at: chrono::NaiveDateTime) {
+    pub(crate) fn record_timer_start(&mut self, at: chrono::NaiveDateTime) {
         self.timer_starts.push(TimerStart {
             area_id: self.current_area.area_id,
             difficulty_id: self.current_area.difficulty_id,
@@ -594,7 +594,7 @@ impl SessionCache {
 
     /// Record the area just entered: an instanced one (the entry line
     /// carrying its difficulty) opens a visit, anything else is roaming.
-    pub fn enter_area(&mut self, at: chrono::NaiveDateTime, instanced: bool) {
+    pub(crate) fn enter_area(&mut self, at: chrono::NaiveDateTime, instanced: bool) {
         let at_iso = at.format("%Y-%m-%dT%H:%M:%S").to_string();
         // Any area entry ends the instance stay before it
         if let Some(prev) = self.visits.last_mut()

@@ -9,6 +9,5 @@ mod lockouts;
 mod roster;
 mod store;
 
-pub use lockouts::{lockouts, next_reset, now_utc_ms};
 pub use roster::roster;
 pub use store::CharacterStore;

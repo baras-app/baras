@@ -142,13 +142,13 @@ impl TimerManager {
     }
 
     /// Start every timer visible, whatever the local player's role
-    pub fn without_role_filtering(mut self) -> Self {
+    pub(crate) fn without_role_filtering(mut self) -> Self {
         self.filter_roles = false;
         self
     }
 
     /// Keep the ids of timers the boss model removes, for the replay to tell them from cancels
-    pub fn with_model_removals(mut self) -> Self {
+    pub(crate) fn with_model_removals(mut self) -> Self {
         self.model_removals = Some(Vec::new());
         self
     }
@@ -159,14 +159,14 @@ impl TimerManager {
     }
 
     /// Takes effect on the next definitions load, which loads the board NPCs' models
-    pub fn set_board_enabled(&mut self, enabled: bool) {
+    pub(crate) fn set_board_enabled(&mut self, enabled: bool) {
         self.board_enabled = enabled;
         if !enabled {
             self.board = None;
         }
     }
 
-    pub fn take_model_removals(&mut self) -> Vec<String> {
+    pub(crate) fn take_model_removals(&mut self) -> Vec<String> {
         self.model_removals.as_mut().map(std::mem::take).unwrap_or_default()
     }
 
@@ -555,7 +555,7 @@ impl TimerManager {
     ///
     /// Uses interpolated game time for accurate remaining values that account for
     /// processing delay without comparing SWTOR's clock to the system clock.
-    pub fn timer_remaining_snapshot(&self) -> hashbrown::HashMap<String, f32> {
+    pub(crate) fn timer_remaining_snapshot(&self) -> hashbrown::HashMap<String, f32> {
         self.interpolated_game_time()
             .map(|now| self.timer_remaining_snapshot_at(now))
             .unwrap_or_default()
@@ -1246,7 +1246,7 @@ impl TimerManager {
         self.blocks = blocks;
     }
 
-    pub fn start_timers_on_cancel(
+    pub(crate) fn start_timers_on_cancel(
         &mut self,
         canceled_timer_id: &str,
         current_time: NaiveDateTime,

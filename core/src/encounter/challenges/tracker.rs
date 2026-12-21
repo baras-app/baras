@@ -133,7 +133,7 @@ impl ChallengeTracker {
     /// Challenges whose `difficulties` list doesn't match `current_difficulty`
     /// are excluded entirely — they will not accumulate events and won't appear
     /// in the overlay or history for this encounter.
-    pub fn start(
+    pub(crate) fn start(
         &mut self,
         challenges: Vec<ChallengeDefinition>,
         entities: Vec<EntityDefinition>,
@@ -201,20 +201,6 @@ impl ChallengeTracker {
         self.close_all_occurrences(timestamp);
         self.active = false;
         self.values.values().cloned().collect()
-    }
-
-    /// Reset tracker (on combat end)
-    pub fn reset(&mut self) {
-        self.definitions.clear();
-        self.values.clear();
-        self.boss_npc_ids = Arc::default();
-        self.phase_durations.clear();
-        self.current_phase_start = None;
-        self.total_duration_secs = 0.0;
-        self.finalized_at = None;
-        self.boss_death_logged = false;
-        self.pending_stacks.clear();
-        self.active = false;
     }
 
     /// Set the current phase (called on PhaseChanged signal)
@@ -286,11 +272,11 @@ impl ChallengeTracker {
         self.finalized_at = Some((timestamp, phase));
     }
 
-    pub fn is_boss_death_logged(&self) -> bool {
+    pub(crate) fn is_boss_death_logged(&self) -> bool {
         self.boss_death_logged
     }
 
-    pub fn set_boss_death_logged(&mut self) {
+    pub(crate) fn set_boss_death_logged(&mut self) {
         self.boss_death_logged = true;
     }
 
@@ -514,12 +500,12 @@ impl ChallengeTracker {
     }
 
     /// Get the boss NPC IDs for context building
-    pub fn boss_npc_ids(&self) -> Arc<[i64]> {
+    pub(crate) fn boss_npc_ids(&self) -> Arc<[i64]> {
         Arc::clone(&self.boss_npc_ids)
     }
 
     /// Process a damage event
-    pub fn process_damage(
+    pub(crate) fn process_damage(
         &mut self,
         ctx: &ChallengeContext,
         source: &EntityInfo,
@@ -567,7 +553,7 @@ impl ChallengeTracker {
     }
 
     /// Process a healing event
-    pub fn process_healing(
+    pub(crate) fn process_healing(
         &mut self,
         ctx: &ChallengeContext,
         source: &EntityInfo,
@@ -614,7 +600,7 @@ impl ChallengeTracker {
     }
 
     /// Process an ability interrupt event
-    pub fn process_interrupt(
+    pub(crate) fn process_interrupt(
         &mut self,
         ctx: &ChallengeContext,
         source: &EntityInfo,
@@ -648,7 +634,7 @@ impl ChallengeTracker {
     }
 
     /// Process an ability activation (for count metrics)
-    pub fn process_ability(
+    pub(crate) fn process_ability(
         &mut self,
         ctx: &ChallengeContext,
         source: &EntityInfo,
@@ -691,7 +677,7 @@ impl ChallengeTracker {
     }
 
     /// Process an effect application or charge modification (for count and stacks metrics)
-    pub fn process_effect_applied(
+    pub(crate) fn process_effect_applied(
         &mut self,
         ctx: &ChallengeContext,
         source: &EntityInfo,
@@ -773,7 +759,7 @@ impl ChallengeTracker {
     }
 
     /// Process an effect removal — flushes pending EffectStacks windows
-    pub fn process_effect_removed(
+    pub(crate) fn process_effect_removed(
         &mut self,
         ctx: &ChallengeContext,
         source: &EntityInfo,

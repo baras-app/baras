@@ -17,7 +17,7 @@ pub struct ClassIcon {
 }
 
 /// RGBA pixels of an icon
-pub struct DecodedIcon {
+pub(crate) struct DecodedIcon {
     pub rgba: Vec<u8>,
     pub width: u32,
     pub height: u32,
@@ -27,7 +27,7 @@ pub struct DecodedIcon {
 type SpriteKey = (usize, Option<[u8; 3]>, u32);
 
 impl ClassIcon {
-    pub fn decode(&self) -> Option<DecodedIcon> {
+    pub(crate) fn decode(&self) -> Option<DecodedIcon> {
         let mut icon = decode_png(self.png)?;
         if let Some(tint) = self.tint {
             recolor(&mut icon.rgba, tint);
@@ -89,7 +89,7 @@ pub enum Role {
 }
 
 impl Role {
-    pub fn tint_color(&self) -> [u8; 3] {
+    pub(crate) fn tint_color(&self) -> [u8; 3] {
         match self {
             Role::Tank => [100, 149, 237], // Cornflower blue
             Role::Healer => [50, 205, 50], // Lime green

@@ -27,7 +27,7 @@ impl LoadedBoss {
         }
     }
 
-    pub fn with_model_path(mut self, model_path: Option<PathBuf>) -> Self {
+    pub(crate) fn with_model_path(mut self, model_path: Option<PathBuf>) -> Self {
         self.model_path = model_path;
         self
     }
@@ -42,7 +42,7 @@ impl LoadedBoss {
     }
 
     /// Check if any entity in this encounter has the given NPC class ID
-    pub fn matches_npc_id(&self, npc_id: i64) -> bool {
+    pub(crate) fn matches_npc_id(&self, npc_id: i64) -> bool {
         self.all_npc_ids.contains(&npc_id)
     }
 }

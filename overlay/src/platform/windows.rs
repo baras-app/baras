@@ -279,7 +279,7 @@ pub fn get_all_monitors() -> Vec<MonitorInfo> {
 }
 
 /// Windows overlay implementation
-pub struct WindowsOverlay {
+pub(crate) struct WindowsOverlay {
     hwnd: HWND,
     hdc_mem: HDC,
     /// Owned by us: `DeleteDC` does not free the bitmap selected into it

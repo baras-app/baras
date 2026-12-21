@@ -18,7 +18,7 @@ pub const TIMER_HISTORY_FILE: &str = "timer_history.json";
 
 /// FNV-1a 64 over the value's JSON text. Never `DefaultHasher`: shipped indexes must hash the same
 /// in every build
-pub fn stable_hash(value: &Value) -> u64 {
+pub(crate) fn stable_hash(value: &Value) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in value.to_string().bytes() {
         hash ^= u64::from(byte);
@@ -124,7 +124,7 @@ impl TimerHistory {
     }
 
     /// `value` (as in [`preference_values`]) is a value some shipped version had for `field`
-    pub fn is_shipped_value(&self, boss_id: &str, timer_id: &str, field: &str, value: &Value) -> bool {
+    pub(crate) fn is_shipped_value(&self, boss_id: &str, timer_id: &str, field: &str, value: &Value) -> bool {
         self.timers
             .get(&key(boss_id, timer_id))
             .and_then(|v| v.cosmetic.get(field))

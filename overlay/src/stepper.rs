@@ -38,7 +38,7 @@ pub struct Stepper {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Rect {
+pub struct Rect {
     pub x: f32,
     pub y: f32,
     pub w: f32,
@@ -52,7 +52,7 @@ impl Rect {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct StepperRow {
+pub struct StepperRow {
     pub minus: Rect,
     pub plus: Rect,
     pub label_x: f32,
@@ -60,7 +60,7 @@ pub(crate) struct StepperRow {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct StepperLayout {
+pub struct StepperLayout {
     pub rows: Vec<StepperRow>,
     pub bounds: Rect,
     /// Measured label widths, kept so a window resize re-anchors without re-measuring text
@@ -118,7 +118,7 @@ impl StepperLayout {
     }
 
     /// Whether the panel clears the top and left edges and the right edge `right`
-    pub fn fits(&self, right: f32) -> bool {
+    pub(crate) fn fits(&self, right: f32) -> bool {
         self.bounds.y >= 0.0 && self.bounds.x >= 0.0 && self.bounds.x + self.bounds.w <= right
     }
 
@@ -152,7 +152,7 @@ impl OverlayFrame {
     }
 
     /// `held` lights the button being pressed
-    pub(crate) fn draw_steppers(&mut self, steppers: &[Stepper], layout: &StepperLayout, held: Option<StepRequest>) {
+    pub fn draw_steppers(&mut self, steppers: &[Stepper], layout: &StepperLayout, held: Option<StepRequest>) {
         // A darker, near-opaque shade of the overlay's own background, so the panel
         // reads as part of the window over the header and rows beneath
         let [r, g, b, _] = self.background_color();

@@ -104,16 +104,16 @@ impl EntryLayout {
     }
 
     /// Bar and gutter, which read as one shape
-    pub fn unit_height(&self) -> f32 {
+    pub(crate) fn unit_height(&self) -> f32 {
         self.bar_height + self.gutter_height
     }
 
-    pub fn entry_height(&self) -> f32 {
+    pub(crate) fn entry_height(&self) -> f32 {
         self.unit_height() + self.icon_row_height
     }
 
     /// Window height `count` entries take, padding included; 0 for none
-    pub fn content_height(&self, count: usize) -> f32 {
+    pub(crate) fn content_height(&self, count: usize) -> f32 {
         match stacked_height(count, self.entry_height(), self.spacing) {
             0.0 => 0.0,
             height => height + self.padding * 2.0,
@@ -121,7 +121,7 @@ impl EntryLayout {
     }
 
     /// Top of the bar in an entry starting at `y`
-    pub fn bar_y(&self, y: f32) -> f32 {
+    pub(crate) fn bar_y(&self, y: f32) -> f32 {
         match self.icon_position {
             IconPosition::Top => y + self.icon_row_height,
             _ => y,
@@ -130,7 +130,7 @@ impl EntryLayout {
 
     /// Icons beside the bar are centered on it, shrink to its height, and hug
     /// it growing outward, so empty slots never open a gap
-    pub fn icon_strip(&self, y: f32) -> IconStrip {
+    pub(crate) fn icon_strip(&self, y: f32) -> IconStrip {
         let bar_y = self.bar_y(y);
         if is_icon_row(self.icon_position) {
             let row_y = match self.icon_position {

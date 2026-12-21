@@ -180,16 +180,16 @@ impl EffectTracker {
         self.local_player_id = Some(player_id);
         self.local_player_discipline = Discipline::from_guid(discipline_id);
     }
-    pub fn set_alacrity(&mut self, alacrity_percent: f32) {
+    pub(crate) fn set_alacrity(&mut self, alacrity_percent: f32) {
         self.alacrity_percent = alacrity_percent;
     }
     /// Set the duration bias adjustment (ms, may be negative) for duration calculations
-    pub fn set_latency(&mut self, latency_ms: i16) {
+    pub(crate) fn set_latency(&mut self, latency_ms: i16) {
         self.latency_ms = latency_ms;
     }
     /// A log opened from disk: the game time now is its last line plus the time
     /// since it was written (`age`). Lines read from before it are in the past.
-    pub fn set_opened_at(&mut self, last_line: NaiveDateTime, age: chrono::Duration) {
+    pub(crate) fn set_opened_at(&mut self, last_line: NaiveDateTime, age: chrono::Duration) {
         let now = last_line + age;
         self.clock.advance(now);
         self.opened_at = Some(now);
@@ -258,7 +258,7 @@ impl EffectTracker {
             .map(|(_, e)| e)
     }
     /// Handle signals with explicit local player ID from session cache
-    pub fn handle_signals_with_player(
+    pub(crate) fn handle_signals_with_player(
         &mut self,
         signals: &[GameSignal],
         encounter: &crate::encounter::CombatEncounter,

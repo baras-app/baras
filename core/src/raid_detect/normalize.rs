@@ -101,7 +101,7 @@ fn strip_log_decoration(name: &str) -> &str {
 /// OCR's marker for a glyph it detected but could not identify. Kept by
 /// [`normalize_ocr`] as a wildcard for the matcher; SWTOR names cannot contain
 /// it, so [`normalize`]d log names never do.
-pub const WILDCARD: u8 = b'?';
+pub(crate) const WILDCARD: u8 = b'?';
 
 /// Normalize a name for comparison.
 ///

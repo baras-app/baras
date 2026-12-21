@@ -10,7 +10,7 @@ const BACKUP_NAME: &str = "config.toml.pre-profiles.bak";
 const DEFAULT_PROFILE: &str = "Default";
 
 /// The visibility flags from their old home in `overlay_settings`; `None` once `overlay_behavior` exists.
-pub fn legacy_behavior(raw: &toml::Table) -> Option<OverlayBehavior> {
+pub(crate) fn legacy_behavior(raw: &toml::Table) -> Option<OverlayBehavior> {
     if raw.contains_key("overlay_behavior") {
         return None;
     }
@@ -26,7 +26,7 @@ pub fn legacy_behavior(raw: &toml::Table) -> Option<OverlayBehavior> {
 
 /// Animations and the icon wipe were saved per profile: the open profile's values become the
 /// app-wide ones, once (`overlay_behavior` holds them from the next save on)
-pub fn legacy_overlay_effects(config: &mut AppConfig, raw: &toml::Table) {
+pub(crate) fn legacy_overlay_effects(config: &mut AppConfig, raw: &toml::Table) {
     let saved = |key: &str| {
         raw.get("overlay_behavior")
             .and_then(toml::Value::as_table)
@@ -51,7 +51,7 @@ pub fn legacy_overlay_effects(config: &mut AppConfig, raw: &toml::Table) {
 /// still holds them. Leaves at least one profile, exactly one default, and the live overlay settings
 /// taken from the active profile. When the migration fails the profiles from `config.toml` stay in
 /// memory and `profiles_pending_migration` keeps them in `config.toml` on every save this session.
-pub fn load_profiles(
+pub(crate) fn load_profiles(
     config: &mut AppConfig,
     raw: &toml::Table,
     dir: &Path,

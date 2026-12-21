@@ -5,6 +5,6 @@ use super::base_ability_id;
 
 include!(concat!(env!("OUT_DIR"), "/long_cooldown_abilities.rs"));
 
-pub fn is_long_cooldown(ability_id: i64) -> bool {
+pub(crate) fn is_long_cooldown(ability_id: i64) -> bool {
     LONG_COOLDOWN_ABILITIES.contains(&ability_id) || LONG_COOLDOWN_ABILITIES.contains(&base_ability_id(ability_id))
 }

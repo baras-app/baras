@@ -28,7 +28,7 @@ impl Roster {
     }
 }
 
-pub fn set_entity_death(
+pub(crate) fn set_entity_death(
     enc: &mut CombatEncounter,
     entity_id: i64,
     entity_type: &EntityType,

@@ -1,5 +1,4 @@
 mod area_index;
-mod background_tasks;
 mod config;
 mod config_migrate;
 mod cue;
@@ -20,13 +19,12 @@ pub mod watcher;
 pub use cue::{Cue, CueState, FiredAlert};
 pub use error::ConfigError;
 pub use failed_scans::FailedScans;
-pub use game_clock::GameClock;
+pub(crate) use game_clock::GameClock;
 pub use onedrive::{is_under_onedrive, onedrive_roots};
 
 pub use area_index::{
     FileAreaEntry, FileAreaIndex, LogAreaCache, SCAN_VERSION, default_cache_path, extract_areas_from_file,
 };
-pub use background_tasks::BackgroundTasks;
 pub use config::{
     AlertsOverlayConfig, AppConfig, AppConfigExt, BossHealthConfig, ChallengeColumns, ChallengeLayout,
     ChallengeOverlayConfig, Color, HotkeySettings, IconPosition, MAX_PROFILES, OverlayAppearanceConfig,

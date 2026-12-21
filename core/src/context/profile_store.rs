@@ -41,7 +41,7 @@ fn read_profile(path: &Path) -> Result<OverlayProfile, String> {
 /// Every readable profile in `dir`, by `order`. A file that doesn't parse is skipped and left alone.
 /// Each profile ends up in the file its name maps to: a copied file gets a free name (" (2)"), a file
 /// renamed by hand moves back to its profile's name.
-pub fn load_all(dir: &Path) -> Vec<OverlayProfile> {
+pub(crate) fn load_all(dir: &Path) -> Vec<OverlayProfile> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
@@ -103,7 +103,7 @@ pub fn load_all(dir: &Path) -> Vec<OverlayProfile> {
 
 /// Write a profile to its file, unless the file already holds exactly these bytes. Refuses to
 /// replace a file that holds another profile or doesn't parse (`AlreadyExists`).
-pub fn write(dir: &Path, profile: &OverlayProfile) -> io::Result<()> {
+pub(crate) fn write(dir: &Path, profile: &OverlayProfile) -> io::Result<()> {
     write_over(dir, profile, Some(&profile.name))
 }
 

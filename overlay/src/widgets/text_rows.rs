@@ -15,7 +15,7 @@ const MIN_HEADING_SCALE: f32 = 0.55;
 /// Minimum line height relative to the font size before rows would overlap
 const MIN_LINE_RATIO: f32 = 1.1;
 
-pub enum TextRow {
+pub(crate) enum TextRow {
     Separator,
     /// Bold text without a label
     Heading {
@@ -32,7 +32,7 @@ pub enum TextRow {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct TextRowsStyle {
+pub(crate) struct TextRowsStyle {
     pub padding: f32,
     /// Row font size before shrinking to fit
     pub font_size: f32,
@@ -40,7 +40,7 @@ pub struct TextRowsStyle {
     pub line_height: f32,
 }
 
-pub struct TextRows {
+pub(crate) struct TextRows {
     /// Each row with its text baseline, or its top edge for separators
     rows: Vec<(TextRow, f32)>,
     grid: CompoundLayout,

@@ -17,7 +17,7 @@ include!(concat!(env!("OUT_DIR"), "/discipline_abilities.rs"));
 /// Evidence that contradicts the candidates replaces them only when it is an
 /// activation: damage can carry someone else's ability (a reflect buff's hits
 /// are logged with the protected player as source).
-pub fn narrow_disciplines(candidates: u64, ability_id: i64, is_activation: bool) -> u64 {
+pub(crate) fn narrow_disciplines(candidates: u64, ability_id: i64, is_activation: bool) -> u64 {
     let Some(&mask) = ABILITY_DISCIPLINES
         .get(&ability_id)
         .or_else(|| ABILITY_DISCIPLINES.get(&base_ability_id(ability_id)))
@@ -32,6 +32,6 @@ pub fn narrow_disciplines(candidates: u64, ability_id: i64, is_activation: bool)
 }
 
 /// The discipline GUID once the candidates are down to one.
-pub fn resolved_discipline(candidates: u64) -> Option<i64> {
+pub(crate) fn resolved_discipline(candidates: u64) -> Option<i64> {
     (candidates.count_ones() == 1).then(|| DISCIPLINE_GUIDS[candidates.trailing_zeros() as usize])
 }

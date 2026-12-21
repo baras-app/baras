@@ -9,13 +9,13 @@ const PULSE: Duration = Duration::from_millis(600);
 
 /// Pulses in flight, keyed by entry id. Only a handful run at once, so a Vec
 #[derive(Default)]
-pub struct ReadyPulses {
+pub(crate) struct ReadyPulses {
     started: Vec<(u64, Instant)>,
 }
 
 impl ReadyPulses {
     /// Start a pulse for each id that just became ready
-    pub fn start(&mut self, ids: impl IntoIterator<Item = u64>) {
+    pub(crate) fn start(&mut self, ids: impl IntoIterator<Item = u64>) {
         let now = Instant::now();
         for id in ids {
             self.started.retain(|(other, _)| *other != id);
@@ -25,7 +25,7 @@ impl ReadyPulses {
 
     /// Drop finished pulses at the start of a render. True when one ended, so
     /// the overlay repaints once more to clear the pulse's last frame
-    pub fn prune(&mut self) -> bool {
+    pub(crate) fn prune(&mut self) -> bool {
         let before = self.started.len();
         self.started.retain(|(_, t)| t.elapsed() < PULSE);
         self.started.len() != before
@@ -33,12 +33,12 @@ impl ReadyPulses {
 
     /// Whether the overlay must keep redrawing: a pulse is playing, or one has
     /// ended and its last frame is still on screen until `prune`
-    pub fn is_animating(&self) -> bool {
+    pub(crate) fn is_animating(&self) -> bool {
         !self.started.is_empty()
     }
 
     /// Whether this id's pulse is still playing
-    pub fn is_playing(&self, id: u64) -> bool {
+    pub(crate) fn is_playing(&self, id: u64) -> bool {
         self.started
             .iter()
             .any(|(other, t)| *other == id && t.elapsed() < PULSE)
@@ -54,7 +54,7 @@ impl ReadyPulses {
     }
 
     /// Flash strength for bar layouts: 1 as the pulse starts, fading to 0
-    pub fn flash(&self, id: u64) -> f32 {
+    pub(crate) fn flash(&self, id: u64) -> f32 {
         self.phase(id).map_or(0.0, |t| 1.0 - t)
     }
 

@@ -49,7 +49,7 @@ impl AlertEntry {
     /// Returns 1.0 during duration, then fades to 0.0 over fade_duration.
     /// Countdown-bound entries (`remaining_secs.is_some()`) skip the fade —
     /// they're either fully visible or suppressed.
-    pub fn opacity(&self, fade_duration: f32) -> f32 {
+    pub(crate) fn opacity(&self, fade_duration: f32) -> f32 {
         let elapsed = self.created_at.elapsed().as_secs_f32();
         if let Some(remaining) = self.remaining_secs {
             return if elapsed >= remaining { 0.0 } else { 1.0 };
@@ -65,7 +65,7 @@ impl AlertEntry {
     /// Check if this alert has fully expired (past duration + fade).
     /// For countdown-bound entries, expired the moment `remaining_secs`
     /// elapses since `created_at`.
-    pub fn is_expired(&self, fade_duration: f32) -> bool {
+    pub(crate) fn is_expired(&self, fade_duration: f32) -> bool {
         let elapsed = self.created_at.elapsed().as_secs_f32();
         if let Some(remaining) = self.remaining_secs {
             return elapsed >= remaining;

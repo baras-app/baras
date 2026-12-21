@@ -3,16 +3,16 @@
 //! This module defines the trait that all platform backends must implement,
 //! allowing the overlay rendering code to be platform-agnostic.
 /// Size constraints for overlays
-pub const MIN_OVERLAY_SIZE: u32 = 50;
-pub const MAX_OVERLAY_WIDTH: u32 = 2560;
-pub const MAX_OVERLAY_HEIGHT: u32 = 2048;
-pub const RESIZE_CORNER_SIZE: i32 = 20;
+pub(crate) const MIN_OVERLAY_SIZE: u32 = 50;
+pub(crate) const MAX_OVERLAY_WIDTH: u32 = 2560;
+pub(crate) const MAX_OVERLAY_HEIGHT: u32 = 2048;
+pub(crate) const RESIZE_CORNER_SIZE: i32 = 20;
 /// Width of the band along the right and bottom edges that resizes one axis
-pub const RESIZE_EDGE_SIZE: i32 = 8;
-pub const SNAP_GRID_SIZE: i32 = 10;
+pub(crate) const RESIZE_EDGE_SIZE: i32 = 8;
+pub(crate) const SNAP_GRID_SIZE: i32 = 10;
 
 /// Whether a window-local point (top-left origin) lies in the half-open interactive region
-pub fn region_contains(region: Option<(i32, i32, u32, u32)>, x: f64, y: f64) -> bool {
+pub(crate) fn region_contains(region: Option<(i32, i32, u32, u32)>, x: f64, y: f64) -> bool {
     region.is_some_and(|(rx, ry, rw, rh)| {
         x >= rx as f64 && x < rx as f64 + rw as f64 && y >= ry as f64 && y < ry as f64 + rh as f64
     })
@@ -22,7 +22,7 @@ pub fn region_contains(region: Option<(i32, i32, u32, u32)>, x: f64, y: f64) -> 
 /// band along the right or bottom edge grabs that axis alone. Only these two
 /// edges resize, so the window's top-left never moves mid-resize.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
-pub struct ResizeEdges {
+pub(crate) struct ResizeEdges {
     pub right: bool,
     pub bottom: bool,
 }
@@ -45,12 +45,12 @@ impl ResizeEdges {
         }
     }
 
-    pub fn any(self) -> bool {
+    pub(crate) fn any(self) -> bool {
         self.right || self.bottom
     }
 
     /// The cursor shown over these edges; plain outside move mode
-    pub fn cursor(self, drag_enabled: bool) -> ResizeCursor {
+    pub(crate) fn cursor(self, drag_enabled: bool) -> ResizeCursor {
         match (drag_enabled, self.right, self.bottom) {
             (false, ..) | (true, false, false) => ResizeCursor::Default,
             (true, true, false) => ResizeCursor::Horizontal,
@@ -60,7 +60,7 @@ impl ResizeEdges {
     }
 
     /// A pointer delta with the ungrabbed axis zeroed
-    pub fn mask<T: Default>(self, dx: T, dy: T) -> (T, T) {
+    pub(crate) fn mask<T: Default>(self, dx: T, dy: T) -> (T, T) {
         (
             if self.right { dx } else { T::default() },
             if self.bottom { dy } else { T::default() },
@@ -70,7 +70,7 @@ impl ResizeEdges {
 
 /// Pointer shape over an overlay; each backend maps it to its native cursor
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
-pub enum ResizeCursor {
+pub(crate) enum ResizeCursor {
     #[default]
     Default,
     Horizontal,
@@ -128,7 +128,7 @@ impl MonitorInfo {
     }
 
     /// Convert relative monitor coordinates to absolute screen coordinates
-    pub fn to_absolute(&self, rel_x: i32, rel_y: i32) -> (i32, i32) {
+    pub(crate) fn to_absolute(&self, rel_x: i32, rel_y: i32) -> (i32, i32) {
         (rel_x + self.x, rel_y + self.y)
     }
 }

@@ -17,7 +17,7 @@ impl ActiveTimer {
 
     /// The boss model moved this bar's forecast. A bar started this instant shows it as is; any other
     /// goes through its `ShownBar`
-    pub fn move_end(&mut self, end: NaiveDateTime, now: NaiveDateTime) {
+    pub(crate) fn move_end(&mut self, end: NaiveDateTime, now: NaiveDateTime) {
         self.expires_at = end;
         self.duration = (end - self.started_at).to_std().unwrap_or_default();
         if self.started_at == now
@@ -30,7 +30,7 @@ impl ActiveTimer {
     }
 
     /// Let the shown bar follow the forecast at `now` (every forecast move and every tick)
-    pub fn follow_forecast(&mut self, now: NaiveDateTime) {
+    pub(crate) fn follow_forecast(&mut self, now: NaiveDateTime) {
         let cued = self.has_cued();
         let Some(shown) = &mut self.shown else { return };
         // once its audio has played the bar is locked, both ways, until its hold at zero runs out.
@@ -72,7 +72,7 @@ impl ActiveTimer {
     }
 
     /// The awaited cast came: the bar ends now
-    pub fn end_at_cast(&mut self, now: NaiveDateTime) {
+    pub(crate) fn end_at_cast(&mut self, now: NaiveDateTime) {
         self.expires_at = now;
         if let Some(shown) = &mut self.shown {
             shown.reset(self.started_at, now);
@@ -81,7 +81,7 @@ impl ActiveTimer {
     }
 
     /// The boss model dropped the ability: show the X
-    pub fn drop_at(&mut self, now: NaiveDateTime) {
+    pub(crate) fn drop_at(&mut self, now: NaiveDateTime) {
         self.dropped_at = Some(now);
     }
 
@@ -90,13 +90,13 @@ impl ActiveTimer {
     }
 
     /// The X has been shown for its GCD
-    pub fn drop_done(&self, now: NaiveDateTime) -> bool {
+    pub(crate) fn drop_done(&self, now: NaiveDateTime) -> bool {
         self.dropped_at
             .is_some_and(|at| now >= at + chrono::Duration::milliseconds(DROP_LINGER_MS))
     }
 
     /// The zero the player sees
-    pub fn shown_end(&self) -> NaiveDateTime {
+    pub(crate) fn shown_end(&self) -> NaiveDateTime {
         self.shown.as_ref().map_or(self.expires_at, ShownBar::zero)
     }
 
@@ -125,7 +125,7 @@ impl ActiveTimer {
     }
 
     /// Where the shaded zone starts (the shown zero without one)
-    pub fn window_start(&self) -> NaiveDateTime {
+    pub(crate) fn window_start(&self) -> NaiveDateTime {
         match &self.shown {
             Some(shown) => shown.window_start(),
             // a fixed timer's authored window, never before the bar started

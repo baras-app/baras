@@ -27,7 +27,7 @@ mod manager_tests;
 pub use crate::context::{Cue, FiredAlert};
 pub use active::{ActiveTimer, BarChange, ShownBar, TimerKey, TriggerContext};
 pub use definition::{TimerDefinition, TimerDisplayTarget, TimerTrigger};
-pub use error::TimerError;
+pub(crate) use error::TimerError;
 pub use manager::TimerManager;
 pub use preferences::history;
 pub use preferences::{

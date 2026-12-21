@@ -47,7 +47,7 @@ fn is_count(metric: &str) -> bool {
 impl ChallengeLine {
     /// The owner's value, or `None` when they have no entry or the challenge
     /// is kept out of the bests
-    pub fn for_owner(&self, owner: i64) -> Option<PullChallenge> {
+    pub(crate) fn for_owner(&self, owner: i64) -> Option<PullChallenge> {
         if !self.personal_best {
             return None;
         }

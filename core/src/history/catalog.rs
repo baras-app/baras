@@ -9,7 +9,7 @@ use hashbrown::HashMap;
 use crate::dsl::{AreaType, build_area_index, load_area_config, load_bosses_with_custom};
 
 #[derive(Debug, Clone)]
-pub struct CatalogBoss {
+pub(crate) struct CatalogBoss {
     pub name: String,
     pub is_final: bool,
     /// Secret / bonus boss: never part of a clear or a boss total
@@ -20,7 +20,7 @@ pub struct CatalogBoss {
 
 impl CatalogBoss {
     /// `tier` is a config key like "master"; `size` the group size.
-    pub fn exists_at(&self, tier: &str, size: u8) -> bool {
+    pub(crate) fn exists_at(&self, tier: &str, size: u8) -> bool {
         self.difficulties.is_empty() || self.difficulties.iter().any(|k| key_matches(k, tier, size))
     }
 }
@@ -30,7 +30,7 @@ impl CatalogBoss {
 /// them, else at the operation's highest difficulty. Where the clock starts is
 /// that region, or the first pull when none was logged.
 #[derive(Debug, Clone)]
-pub struct TimerRule {
+pub(crate) struct TimerRule {
     /// Config keys ("master", "veteran_8")
     tiers: Vec<String>,
     pub limit_secs: Option<u32>,
@@ -38,7 +38,7 @@ pub struct TimerRule {
 }
 
 impl TimerRule {
-    pub fn applies_to(&self, tier: &str, size: u8) -> bool {
+    pub(crate) fn applies_to(&self, tier: &str, size: u8) -> bool {
         self.tiers.iter().any(|k| key_matches(k, tier, size))
     }
 }
@@ -59,7 +59,7 @@ fn highest_tier(bosses: &[CatalogBoss]) -> String {
 }
 
 #[derive(Debug, Clone)]
-pub struct AreaDef {
+pub(crate) struct AreaDef {
     pub name: String,
     pub area_type: AreaType,
     /// Definition order is operation order
@@ -69,25 +69,25 @@ pub struct AreaDef {
 
 impl AreaDef {
     /// Bosses that make up a clear at this difficulty (optional ones excluded)
-    pub fn bosses_at<'a>(&'a self, tier: &'a str, size: u8) -> impl Iterator<Item = &'a CatalogBoss> + 'a {
+    pub(crate) fn bosses_at<'a>(&'a self, tier: &'a str, size: u8) -> impl Iterator<Item = &'a CatalogBoss> + 'a {
         self.bosses
             .iter()
             .filter(move |b| !b.optional && b.exists_at(tier, size))
     }
 
-    pub fn is_final(&self, boss_name: &str) -> bool {
+    pub(crate) fn is_final(&self, boss_name: &str) -> bool {
         self.bosses.iter().any(|b| b.is_final && b.name == boss_name)
     }
 
     /// Bonus boss or trash gauntlet (R4's Hallway): killing it is not a boss kill
-    pub fn is_optional(&self, boss_name: &str) -> bool {
+    pub(crate) fn is_optional(&self, boss_name: &str) -> bool {
         self.bosses.iter().any(|b| b.optional && b.name == boss_name)
     }
 
     /// Modes the operation exists at ("story" | "veteran" | "master"): those
     /// some required boss names. Bosses that name none exist at every mode,
     /// so an area whose bosses name none at all is taken to have all three.
-    pub fn tiers(&self) -> Vec<&'static str> {
+    pub(crate) fn tiers(&self) -> Vec<&'static str> {
         let required = || self.bosses.iter().filter(|b| !b.optional);
         let explicit = required().any(|b| !b.difficulties.is_empty());
         ["story", "veteran", "master"]
@@ -98,7 +98,7 @@ impl AreaDef {
             .collect()
     }
 
-    pub fn timer_at(&self, tier: &str, size: u8) -> Option<&TimerRule> {
+    pub(crate) fn timer_at(&self, tier: &str, size: u8) -> Option<&TimerRule> {
         self.timer.as_ref().filter(|t| t.applies_to(tier, size))
     }
 }
@@ -194,12 +194,12 @@ impl AreaCatalog {
         Self { areas }
     }
 
-    pub fn area(&self, area_id: i64) -> Option<&AreaDef> {
+    pub(crate) fn area(&self, area_id: i64) -> Option<&AreaDef> {
         self.areas.get(&area_id)
     }
 
     /// Areas with a timed run: `(area_id, definition)`
-    pub fn timed_areas(&self) -> impl Iterator<Item = (i64, &AreaDef)> {
+    pub(crate) fn timed_areas(&self) -> impl Iterator<Item = (i64, &AreaDef)> {
         self.areas
             .iter()
             .filter(|(_, a)| a.timer.is_some())

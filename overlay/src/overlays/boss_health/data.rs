@@ -22,11 +22,11 @@ pub struct BossEffectIcon {
 }
 
 impl BossEffectIcon {
-    pub fn progress(&self) -> f32 {
+    pub(crate) fn progress(&self) -> f32 {
         share_of(self.remaining_secs, self.total_secs).unwrap_or(1.0)
     }
 
-    pub fn format_time(&self, european: bool) -> String {
+    pub(crate) fn format_time(&self, european: bool) -> String {
         formatting::format_countdown_compact(self.remaining_secs, "0", european)
     }
 }

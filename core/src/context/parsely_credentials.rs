@@ -22,7 +22,7 @@ fn path(config_path: &Path) -> PathBuf {
 }
 
 /// Whether `config.toml` as written still holds the credentials
-pub fn in_config(raw: &toml::Table) -> bool {
+pub(crate) fn in_config(raw: &toml::Table) -> bool {
     raw.get("parsely")
         .and_then(toml::Value::as_table)
         .is_some_and(|t| KEYS.iter().any(|k| t.contains_key(*k)))
@@ -45,7 +45,7 @@ pub fn load(parsely: &mut ParselySettings, raw: &toml::Table, config_path: &Path
 }
 
 /// Drop the credentials from the `config.toml` table
-pub fn strip(table: &mut toml::Table) {
+pub(crate) fn strip(table: &mut toml::Table) {
     if let Some(t) = table.get_mut("parsely").and_then(toml::Value::as_table_mut) {
         KEYS.iter().for_each(|k| {
             t.remove(*k);

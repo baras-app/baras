@@ -213,7 +213,7 @@ impl ActiveEffect {
     /// Ensure modifier ICD vec is sized to match definition's modifier count.
     /// Called lazily on first modifier evaluation to avoid allocation for effects
     /// that have no modifiers.
-    pub fn ensure_modifier_icd(&mut self, modifier_count: usize) {
+    pub(crate) fn ensure_modifier_icd(&mut self, modifier_count: usize) {
         if self.modifier_last_proc.len() != modifier_count {
             self.modifier_last_proc.resize(modifier_count, None);
         }
@@ -223,7 +223,7 @@ impl ActiveEffect {
     ///
     /// With `from_application`, the initial application counts as a proc so the
     /// modifier is gated until `icd` seconds after `applied_at`.
-    pub fn modifier_icd_ready(
+    pub(crate) fn modifier_icd_ready(
         &self,
         mod_idx: usize,
         icd: Option<f32>,
@@ -239,7 +239,7 @@ impl ActiveEffect {
     }
 
     /// Refresh the effect (reapplication extends duration)
-    pub fn refresh(&mut self, event_timestamp: NaiveDateTime, duration: Option<Duration>) {
+    pub(crate) fn refresh(&mut self, event_timestamp: NaiveDateTime, duration: Option<Duration>) {
         self.last_refreshed_at = event_timestamp;
 
         if let Some(d) = duration {
@@ -260,7 +260,7 @@ impl ActiveEffect {
     /// Used by ModifyCharges with is_refreshed_on_modify. Unlike `refresh()`,
     /// this does NOT update `last_refreshed_at`, so the stale-removal window
     /// (which guards against DOT reapplication) isn't affected.
-    pub fn refresh_duration(&mut self, event_timestamp: NaiveDateTime, duration: Duration) {
+    pub(crate) fn refresh_duration(&mut self, event_timestamp: NaiveDateTime, duration: Duration) {
         self.expires_at = Some(event_timestamp + chrono::Duration::milliseconds(duration.as_millis() as i64));
         self.duration = Some(duration);
 
@@ -271,7 +271,7 @@ impl ActiveEffect {
     }
 
     /// Update stack count
-    pub fn set_stacks(&mut self, stacks: u8) {
+    pub(crate) fn set_stacks(&mut self, stacks: u8) {
         if self.stacks != stacks
             && let Some(template) = &self.display_template
         {
@@ -286,7 +286,7 @@ impl ActiveEffect {
     }
 
     /// Replace the display text template (definition reload) and re-resolve placeholders
-    pub fn set_display_template(&mut self, template: &str) {
+    pub(crate) fn set_display_template(&mut self, template: &str) {
         self.display_text = self.log_names().format(template, self.stacks);
         self.display_template = template.contains("{stack}").then(|| template.to_string());
     }
@@ -302,21 +302,21 @@ impl ActiveEffect {
     }
 
     /// Mark the effect as removed; the next tick drops it
-    pub fn mark_removed(&mut self) {
+    pub(crate) fn mark_removed(&mut self) {
         if !self.is_removed() {
             self.lifecycle = Lifecycle::Removed;
         }
     }
 
     /// Hide an effect whose duration estimate ran out (revivable by refresh)
-    pub fn mark_timer_expired(&mut self) {
+    pub(crate) fn mark_timer_expired(&mut self) {
         if self.lifecycle == Lifecycle::Live {
             self.lifecycle = Lifecycle::TimerExpired;
         }
     }
 
     /// Un-hide a timer-expired effect the log proved still active
-    pub fn revive(&mut self) {
+    pub(crate) fn revive(&mut self) {
         if self.lifecycle == Lifecycle::TimerExpired {
             self.lifecycle = Lifecycle::Live;
         }
@@ -325,7 +325,7 @@ impl ActiveEffect {
     /// Remove for tracker housekeeping (combat end, zone change, death):
     /// the effect didn't end in the game's terms, so no end alert or sound
     /// fires. No-op on an effect that is already removed.
-    pub fn discard(&mut self) {
+    pub(crate) fn discard(&mut self) {
         if self.is_removed() {
             return;
         }
@@ -340,7 +340,7 @@ impl ActiveEffect {
     /// Authoritative removal (game `RemoveEffect`). Re-arms the end alert
     /// and sound of an effect discarded earlier in the same batch, e.g. a
     /// death handled just before the game's removal line.
-    pub fn confirm_removed(&mut self) {
+    pub(crate) fn confirm_removed(&mut self) {
         if let Lifecycle::Discarded {
             alert_fired,
             audio_played,
@@ -375,7 +375,7 @@ impl ActiveEffect {
 
     /// Check if the effect has expired based on duration
     /// Returns true if we have a duration and current game time is past expiry
-    pub fn has_duration_expired(&self, current_game_time: NaiveDateTime) -> bool {
+    pub(crate) fn has_duration_expired(&self, current_game_time: NaiveDateTime) -> bool {
         self.expires_at
             .map(|expires| current_game_time >= expires)
             .unwrap_or(false)
@@ -392,33 +392,12 @@ impl ActiveEffect {
     /// cooldown has effectively expired and a new trigger is a fresh activation
     /// rather than a refresh. For effects without `cooldown_ready_secs` this is
     /// equivalent to `is_active`.
-    pub fn is_in_base_duration(&self, current_game_time: NaiveDateTime) -> bool {
+    pub(crate) fn is_in_base_duration(&self, current_game_time: NaiveDateTime) -> bool {
         if !self.is_active(current_game_time) {
             return false;
         }
         let remaining_total = self.remaining_secs(current_game_time).unwrap_or(0.0);
         !self.has_base_duration_ended(remaining_total)
-    }
-
-    /// Get fill percentage for countdown display (1.0 = full, 0.0 = expired)
-    ///
-    /// Pass the current game time (latest log timestamp) for accurate calculation.
-    pub fn fill_percent(&self, current_game_time: NaiveDateTime) -> f32 {
-        match (self.expires_at, self.duration) {
-            (Some(expires), Some(duration)) => {
-                let remaining = expires.signed_duration_since(current_game_time);
-                let remaining_ms = remaining.num_milliseconds().max(0) as f32;
-                let duration_ms = duration.as_millis() as f32;
-
-                if duration_ms > 0.0 {
-                    (remaining_ms / duration_ms).clamp(0.0, 1.0)
-                } else {
-                    1.0
-                }
-            }
-            // No duration = indefinite, show full
-            _ => 1.0,
-        }
     }
 
     /// Get remaining time in seconds (None if indefinite)
@@ -448,7 +427,7 @@ impl ActiveEffect {
     /// Returns true when remaining <= cooldown_ready_secs (or <= 0 if no ready state)
     ///
     /// `remaining_total` is the total remaining seconds from interpolated game time.
-    pub fn has_base_duration_ended(&self, remaining_total: f32) -> bool {
+    pub(crate) fn has_base_duration_ended(&self, remaining_total: f32) -> bool {
         self.remaining_base_secs(remaining_total) <= 0.0
     }
 
@@ -502,7 +481,7 @@ impl EffectKey {
     /// Construct a key for a definition, dropping one axis when scope is
     /// `Source` or `Target`. This is the canonical constructor for both
     /// storage and lookup so they always agree.
-    pub fn for_scope(def: DefId, scope: RefreshScope, source_entity_id: i64, target_entity_id: i64) -> Self {
+    pub(crate) fn for_scope(def: DefId, scope: RefreshScope, source_entity_id: i64, target_entity_id: i64) -> Self {
         let (s, t) = match scope {
             RefreshScope::Both => (Some(source_entity_id), Some(target_entity_id)),
             RefreshScope::Source => (Some(source_entity_id), None),

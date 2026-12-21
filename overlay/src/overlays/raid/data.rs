@@ -114,13 +114,13 @@ impl RaidEffect {
     }
 
     /// Check if the effect has expired
-    pub fn is_expired(&self) -> bool {
+    pub(crate) fn is_expired(&self) -> bool {
         self.expires_at.is_some_and(|exp| exp <= Instant::now())
     }
 
     /// Calculate the fill percentage (0.0 = expired, 1.0 = full duration remaining)
     /// Returns 1.0 if no duration/expiry is set (permanent effect)
-    pub fn fill_percent(&self) -> f32 {
+    pub(crate) fn fill_percent(&self) -> f32 {
         match (self.expires_at, self.duration) {
             (Some(expires), Some(duration)) => {
                 let now = Instant::now();
@@ -194,7 +194,7 @@ impl RaidFrame {
     }
 
     /// Remove all expired effects
-    pub fn prune_expired_effects(&mut self) {
+    pub(crate) fn prune_expired_effects(&mut self) {
         self.effects.retain(|e| !e.is_expired());
     }
 }

@@ -108,7 +108,7 @@ impl BossPriorityOverlay {
         })
     }
 
-    pub fn set_config(&mut self, config: BossPriorityOverlayConfig) {
+    pub(crate) fn set_config(&mut self, config: BossPriorityOverlayConfig) {
         self.config = config;
     }
 

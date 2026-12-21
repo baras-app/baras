@@ -5,7 +5,7 @@ mod events;
 
 use chrono::NaiveDateTime;
 
-pub use events::{is_medcenter_revive, local_player_revived, record_medcenter_revive, track_battle_rez};
+pub(crate) use events::{is_medcenter_revive, local_player_revived, record_medcenter_revive, track_battle_rez};
 
 #[derive(Debug, Clone, Default)]
 pub struct ReviveTracker {

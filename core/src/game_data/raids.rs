@@ -24,6 +24,6 @@ static RELEASE_ORDER: &[i64] = &[
 ];
 
 /// Release order of an operation or lair (its index in `RELEASE_ORDER`)
-pub fn release_rank(area_id: i64) -> Option<usize> {
+pub(crate) fn release_rank(area_id: i64) -> Option<usize> {
     RELEASE_ORDER.iter().position(|id| *id == area_id)
 }

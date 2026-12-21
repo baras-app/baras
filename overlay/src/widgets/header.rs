@@ -61,7 +61,7 @@ impl Header {
         self
     }
 
-    pub fn with_centered(mut self, centered: bool) -> Self {
+    pub(crate) fn with_centered(mut self, centered: bool) -> Self {
         self.centered = centered;
         self
     }
@@ -163,7 +163,7 @@ impl Header {
     }
 
     /// `height` when the header is shown, 0 otherwise
-    pub fn space(show: bool, font_size: f32, spacing: f32, scale: f32) -> f32 {
+    pub(crate) fn space(show: bool, font_size: f32, spacing: f32, scale: f32) -> f32 {
         if show {
             Self::height(font_size, spacing, scale)
         } else {
@@ -195,7 +195,7 @@ impl Footer {
     }
 
     /// Set secondary value (displayed in center, e.g., total sum)
-    pub fn with_secondary(mut self, value: impl Into<String>) -> Self {
+    pub(crate) fn with_secondary(mut self, value: impl Into<String>) -> Self {
         self.secondary_value = Some(value.into());
         self
     }

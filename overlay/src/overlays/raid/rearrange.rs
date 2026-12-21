@@ -19,7 +19,7 @@ pub struct SwapState {
 impl SwapState {
     /// Handle a click on a slot
     /// Returns Some((a, b)) if a swap should occur between slots a and b
-    pub fn on_click(&mut self, slot: u8) -> Option<(u8, u8)> {
+    pub(crate) fn on_click(&mut self, slot: u8) -> Option<(u8, u8)> {
         match self.selected_slot {
             None => {
                 // First click: select this slot
@@ -40,7 +40,7 @@ impl SwapState {
     }
 
     /// Cancel selection (e.g., on Escape or background click)
-    pub fn cancel(&mut self) {
+    pub(crate) fn cancel(&mut self) {
         self.selected_slot = None;
     }
 }

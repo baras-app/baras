@@ -9,7 +9,7 @@ use datafusion::arrow::record_batch::RecordBatch;
 // Generic Column Extractors (handles Arrow type variations automatically)
 // ─────────────────────────────────────────────────────────────────────────────
 
-pub fn col_strings(batch: &RecordBatch, idx: usize) -> Result<Vec<String>, String> {
+pub(crate) fn col_strings(batch: &RecordBatch, idx: usize) -> Result<Vec<String>, String> {
     let col = batch.column(idx);
     if let Some(a) = col.as_any().downcast_ref::<StringViewArray>() {
         return Ok((0..a.len()).map(|i| a.value(i).to_string()).collect());
@@ -23,7 +23,7 @@ pub fn col_strings(batch: &RecordBatch, idx: usize) -> Result<Vec<String>, Strin
     Err(format!("col {idx}: expected string, got {:?}", col.data_type()))
 }
 
-pub fn col_i64(batch: &RecordBatch, idx: usize) -> Result<Vec<i64>, String> {
+pub(crate) fn col_i64(batch: &RecordBatch, idx: usize) -> Result<Vec<i64>, String> {
     let col = batch.column(idx);
     if let Some(a) = col.as_any().downcast_ref::<Int64Array>() {
         return Ok((0..a.len()).map(|i| a.value(i)).collect());
@@ -37,7 +37,7 @@ pub fn col_i64(batch: &RecordBatch, idx: usize) -> Result<Vec<i64>, String> {
     Err(format!("col {idx}: expected int, got {:?}", col.data_type()))
 }
 
-pub fn col_f64(batch: &RecordBatch, idx: usize) -> Result<Vec<f64>, String> {
+pub(crate) fn col_f64(batch: &RecordBatch, idx: usize) -> Result<Vec<f64>, String> {
     let col = batch.column(idx);
     if let Some(a) = col.as_any().downcast_ref::<Float64Array>() {
         return Ok((0..a.len()).map(|i| a.value(i)).collect());
@@ -54,7 +54,7 @@ pub fn col_f64(batch: &RecordBatch, idx: usize) -> Result<Vec<f64>, String> {
     Err(format!("col {idx}: expected float, got {:?}", col.data_type()))
 }
 
-pub fn col_f32(batch: &RecordBatch, idx: usize) -> Result<Vec<f32>, String> {
+pub(crate) fn col_f32(batch: &RecordBatch, idx: usize) -> Result<Vec<f32>, String> {
     let col = batch.column(idx);
     if let Some(a) = col.as_any().downcast_ref::<Float32Array>() {
         return Ok((0..a.len()).map(|i| a.value(i)).collect());
@@ -65,7 +65,7 @@ pub fn col_f32(batch: &RecordBatch, idx: usize) -> Result<Vec<f32>, String> {
     Err(format!("col {idx}: expected float, got {:?}", col.data_type()))
 }
 
-pub fn col_opt_f32(batch: &RecordBatch, idx: usize) -> Result<Vec<Option<f32>>, String> {
+pub(crate) fn col_opt_f32(batch: &RecordBatch, idx: usize) -> Result<Vec<Option<f32>>, String> {
     let col = batch.column(idx);
     if let Some(a) = col.as_any().downcast_ref::<Float32Array>() {
         return Ok((0..a.len())
@@ -80,7 +80,7 @@ pub fn col_opt_f32(batch: &RecordBatch, idx: usize) -> Result<Vec<Option<f32>>, 
     Err(format!("col {idx}: expected float, got {:?}", col.data_type()))
 }
 
-pub fn scalar_f32(batches: &[RecordBatch]) -> f32 {
+pub(crate) fn scalar_f32(batches: &[RecordBatch]) -> f32 {
     batches
         .first()
         .and_then(|b| {
@@ -92,7 +92,7 @@ pub fn scalar_f32(batches: &[RecordBatch]) -> f32 {
         .unwrap_or(0.0)
 }
 
-pub fn col_i32(batch: &RecordBatch, idx: usize) -> Result<Vec<i32>, String> {
+pub(crate) fn col_i32(batch: &RecordBatch, idx: usize) -> Result<Vec<i32>, String> {
     let col = batch.column(idx);
     if let Some(a) = col.as_any().downcast_ref::<Int32Array>() {
         return Ok((0..a.len()).map(|i| a.value(i)).collect());
@@ -103,7 +103,7 @@ pub fn col_i32(batch: &RecordBatch, idx: usize) -> Result<Vec<i32>, String> {
     Err(format!("col {idx}: expected i32, got {:?}", col.data_type()))
 }
 
-pub fn col_bool(batch: &RecordBatch, idx: usize) -> Result<Vec<bool>, String> {
+pub(crate) fn col_bool(batch: &RecordBatch, idx: usize) -> Result<Vec<bool>, String> {
     let col = batch.column(idx);
     if let Some(a) = col.as_any().downcast_ref::<arrow::array::BooleanArray>() {
         return Ok((0..a.len()).map(|i| a.value(i)).collect());
@@ -111,7 +111,7 @@ pub fn col_bool(batch: &RecordBatch, idx: usize) -> Result<Vec<bool>, String> {
     Err(format!("col {idx}: expected bool, got {:?}", col.data_type()))
 }
 
-pub fn col_timestamp_ms(batch: &RecordBatch, idx: usize) -> Result<Vec<i64>, String> {
+pub(crate) fn col_timestamp_ms(batch: &RecordBatch, idx: usize) -> Result<Vec<i64>, String> {
     let col = batch.column(idx);
     if let Some(a) = col.as_any().downcast_ref::<TimestampMillisecondArray>() {
         return Ok((0..a.len()).map(|i| a.value(i)).collect());

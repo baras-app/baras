@@ -155,7 +155,7 @@ impl ProgressBar {
     }
 
     /// Draw the frame style's gradient on this bar
-    pub fn with_gradient(mut self, gradient: bool) -> Self {
+    pub(crate) fn with_gradient(mut self, gradient: bool) -> Self {
         self.gradient = gradient;
         self
     }
@@ -171,35 +171,35 @@ impl ProgressBar {
     }
 
     /// Set offset for label text (to make room for icon)
-    pub fn with_label_offset(mut self, offset: f32) -> Self {
+    pub(crate) fn with_label_offset(mut self, offset: f32) -> Self {
         self.label_offset = offset;
         self
     }
 
     /// Enable bold text rendering
-    pub fn with_bold_text(mut self) -> Self {
+    pub(crate) fn with_bold_text(mut self) -> Self {
         self.bold_text = true;
         self
     }
 
-    pub fn with_fill_color(mut self, color: Color) -> Self {
+    pub(crate) fn with_fill_color(mut self, color: Color) -> Self {
         self.fill_color = color;
         self
     }
 
-    pub fn with_text_color(mut self, color: Color) -> Self {
+    pub(crate) fn with_text_color(mut self, color: Color) -> Self {
         self.text_color = color;
         self
     }
 
     /// Outline the bar from its left edge to `fraction` (a timer's "could land now" zone)
-    pub fn with_window(mut self, fraction: f32, cell_fraction: f32, color: Color) -> Self {
+    pub(crate) fn with_window(mut self, fraction: f32, cell_fraction: f32, color: Color) -> Self {
         self.window = Some((fraction.clamp(0.0, 1.0), cell_fraction.max(0.0), color));
         self
     }
 
     /// Draw an X where the right text goes (a timer whose ability is no longer coming)
-    pub fn with_cross(mut self, color: Color) -> Self {
+    pub(crate) fn with_cross(mut self, color: Color) -> Self {
         self.cross = Some(color);
         self
     }
@@ -211,7 +211,7 @@ impl ProgressBar {
     }
 
     /// Color the right text differently from the label (e.g. a countdown)
-    pub fn with_right_text_color(mut self, color: Color) -> Self {
+    pub(crate) fn with_right_text_color(mut self, color: Color) -> Self {
         self.right_text_color = Some(color);
         self
     }

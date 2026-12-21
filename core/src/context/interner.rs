@@ -13,7 +13,7 @@ static INTERNER: OnceLock<ThreadedRodeo> = OnceLock::new();
 static EMPTY_ISTR: OnceLock<Spur> = OnceLock::new();
 
 /// Get the global interner (initializes on first call).
-pub fn interner() -> &'static ThreadedRodeo {
+pub(crate) fn interner() -> &'static ThreadedRodeo {
     INTERNER.get_or_init(ThreadedRodeo::default)
 }
 

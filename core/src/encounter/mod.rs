@@ -20,7 +20,7 @@ use crate::game_data::PvpAreaKind;
 pub use challenges::{ChallengeOccurrence, ChallengeTracker, ChallengeValue};
 pub use identification::Identification;
 pub use lifecycle::{EncounterState, Lifecycle};
-pub use mechanics::MechanicsState;
+pub(crate) use mechanics::MechanicsState;
 pub use metrics::MetricsState;
 pub use pvp::{PvpFaction, PvpFactionMap, PvpFactionTracker, PvpOutcome, PvpScore, PvpState};
 pub use revives::ReviveTracker;

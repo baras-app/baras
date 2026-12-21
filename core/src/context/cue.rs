@@ -66,12 +66,12 @@ impl CueState {
     }
 
     /// Stay quiet for the rest of this countdown
-    pub fn skip_countdown(&mut self) {
+    pub(crate) fn skip_countdown(&mut self) {
         self.announced = [true; 10];
     }
 
     /// A countdown number has been said (or skipped)
-    pub fn has_counted(&self) -> bool {
+    pub(crate) fn has_counted(&self) -> bool {
         self.announced.contains(&true)
     }
 

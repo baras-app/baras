@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 /// Points every BARAS file (config, history, definitions, caches, logs) at
 /// another directory, so a development build leaves the installed one alone.
-pub const CONFIG_DIR_ENV: &str = "BARAS_CONFIG_DIR";
+pub(crate) const CONFIG_DIR_ENV: &str = "BARAS_CONFIG_DIR";
 
 fn override_dir() -> Option<PathBuf> {
     std::env::var_os(CONFIG_DIR_ENV)
@@ -25,7 +25,7 @@ pub fn config_dir() -> Option<PathBuf> {
 
 /// `config.toml`. Without the override this is wherever confy has always kept
 /// it, which on Windows and macOS is not directly under `config_dir()`.
-pub fn config_file() -> Result<PathBuf, confy::ConfyError> {
+pub(crate) fn config_file() -> Result<PathBuf, confy::ConfyError> {
     match override_dir() {
         Some(dir) => Ok(dir.join("config.toml")),
         None => confy::get_configuration_file_path("baras", "config"),

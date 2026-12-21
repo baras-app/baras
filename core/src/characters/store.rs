@@ -13,7 +13,7 @@ use baras_types::characters::{
 use crate::game_data::Class;
 use crate::history::Rename;
 
-pub const CHARACTERS_VERSION: u32 = 1;
+pub(crate) const CHARACTERS_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CharacterStore {
@@ -46,7 +46,7 @@ impl Default for CharacterStore {
 }
 
 /// `~/.config/baras/characters.json`
-pub fn store_path() -> PathBuf {
+pub(crate) fn store_path() -> PathBuf {
     crate::paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("characters.json")

@@ -10,7 +10,7 @@ pub(crate) const SURROUNDING: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1
 
 /// Black copies of the text around it, at 1..=`rings` pixels
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Outline {
+pub(crate) struct Outline {
     pub rings: u8,
     pub alpha: u8,
 }
@@ -81,7 +81,7 @@ impl OutlinedText {
     }
 
     /// Draw with the text's left end and baseline at `(x, y)`
-    pub fn draw(&self, buffer: &mut [u8], window: (u32, u32), (x, y): (i32, i32), color: Color) {
+    pub(crate) fn draw(&self, buffer: &mut [u8], window: (u32, u32), (x, y): (i32, i32), color: Color) {
         let color = color.to_color_u8();
         let rgb = [color.red(), color.green(), color.blue()];
         let width = self.width.max(1) as usize;

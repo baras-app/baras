@@ -209,7 +209,7 @@ impl TimerDefinition {
     }
 
     /// Check if this timer is active for a given encounter context
-    pub fn is_active_for_context(
+    pub(crate) fn is_active_for_context(
         &self,
         area_id: Option<i64>,
         encounter: Option<&str>,

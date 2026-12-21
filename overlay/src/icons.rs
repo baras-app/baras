@@ -69,10 +69,6 @@ impl IconCache {
         let mut zip_file = archive.by_name(&filename).ok()?;
         read_and_decode(&mut zip_file)
     }
-
-    pub fn has_icon(&self, ability_id: u64) -> bool {
-        self.ability_to_icon.contains_key(&ability_id)
-    }
 }
 
 fn read_and_decode<R: Read>(zip_file: &mut zip::read::ZipFile<'_, R>) -> Option<IconData> {

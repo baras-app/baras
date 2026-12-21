@@ -52,7 +52,7 @@ impl CombatTimeOverlay {
     }
 
     /// Update the overlay configuration
-    pub fn set_config(&mut self, config: CombatTimeOverlayConfig) {
+    pub(crate) fn set_config(&mut self, config: CombatTimeOverlayConfig) {
         self.config = config;
     }
 

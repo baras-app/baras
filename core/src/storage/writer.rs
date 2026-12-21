@@ -193,7 +193,7 @@ pub struct EventMetadata {
 
 impl EventMetadata {
     /// Build metadata from session cache state at the time of an event.
-    pub fn from_cache(
+    pub(crate) fn from_cache(
         cache: &crate::state::SessionCache,
         encounter_idx: u32,
         event_timestamp: chrono::NaiveDateTime,
@@ -246,14 +246,14 @@ impl EncounterWriter {
         Self::with_capacity(10_000)
     }
 
-    pub fn with_capacity(capacity: usize) -> Self {
+    pub(crate) fn with_capacity(capacity: usize) -> Self {
         Self {
             rows: Vec::with_capacity(capacity),
             buffer_id: next_buffer_id(),
         }
     }
 
-    pub fn buffer_id(&self) -> u64 {
+    pub(crate) fn buffer_id(&self) -> u64 {
         self.buffer_id
     }
 
@@ -286,13 +286,13 @@ impl EncounterWriter {
     /// Rows are append-only between clears, so a caller that keeps the batches
     /// it already has only pays for what arrived since. Returns None when
     /// there is nothing new.
-    pub fn batch_from(&self, start: usize) -> Option<RecordBatch> {
+    pub(crate) fn batch_from(&self, start: usize) -> Option<RecordBatch> {
         let rows = self.rows.get(start..).filter(|rows| !rows.is_empty())?;
         Self::build_record_batch(rows, &Self::schema()).ok()
     }
 
     /// Get the schema for encounter event data.
-    pub fn schema() -> Arc<Schema> {
+    pub(crate) fn schema() -> Arc<Schema> {
         Arc::new(Schema::new(vec![
             // ─── Core Event Identity ─────────────────────────────────────────
             Field::new("timestamp", DataType::Timestamp(TimeUnit::Millisecond, None), false),
@@ -370,7 +370,7 @@ impl EncounterWriter {
     }
 
     /// Write buffered rows to a parquet file.
-    pub fn write_to_file(&self, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    pub(crate) fn write_to_file(&self, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
         if self.rows.is_empty() {
             return Ok(());
         }

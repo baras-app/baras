@@ -10,7 +10,7 @@ use crate::widgets::{ProgressBar, draw_icon_placeholder};
 
 /// Look shared by every player's bar in a list
 #[derive(Debug, Clone, Copy)]
-pub struct PlayerBars {
+pub(crate) struct PlayerBars {
     pub x: f32,
     /// Icon and bar together
     pub width: f32,
@@ -24,7 +24,7 @@ pub struct PlayerBars {
 }
 
 #[derive(Debug, Clone)]
-pub struct PlayerBar<'a> {
+pub(crate) struct PlayerBar<'a> {
     pub name: &'a str,
     /// Drawn before the name ("1. ")
     pub rank: Option<usize>,

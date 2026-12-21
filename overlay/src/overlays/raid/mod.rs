@@ -143,7 +143,7 @@ impl RaidOverlay {
     // ─────────────────────────────────────────────────────────────────────────
 
     /// Swap two frames by slot index
-    pub fn swap_frames(&mut self, a: u8, b: u8) {
+    pub(crate) fn swap_frames(&mut self, a: u8, b: u8) {
         let a_idx = a as usize;
         let b_idx = b as usize;
 
@@ -157,7 +157,7 @@ impl RaidOverlay {
     }
 
     /// Clear all frames (except self)
-    pub fn clear_all_frames(&mut self) {
+    pub(crate) fn clear_all_frames(&mut self) {
         for frame in &mut self.frames {
             if !frame.is_self {
                 frame.clear();

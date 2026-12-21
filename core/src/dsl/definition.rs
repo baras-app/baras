@@ -120,7 +120,7 @@ pub struct BossConfig {
 // Core-side behavior of the shared definition types
 // ═══════════════════════════════════════════════════════════════════════════
 
-pub trait ShieldDefinitionExt {
+pub(crate) trait ShieldDefinitionExt {
     /// Resolve the effective shield HP for the given encounter difficulty.
     ///
     /// Checks `hp` entries in order (first match wins) before falling back
@@ -149,7 +149,7 @@ impl ShieldDefinitionExt for ShieldDefinition {
     }
 }
 
-pub trait BossTimerDefinitionExt {
+pub(crate) trait BossTimerDefinitionExt {
     /// Convert to a full TimerDefinition with boss context.
     ///
     /// Fills in the `area_ids` and `boss` fields from the parent encounter.
@@ -261,7 +261,7 @@ fn infer_group_size_from_difficulties(difficulties: &[String]) -> Option<u8> {
     found
 }
 
-pub trait BossEncounterDefinitionExt {
+pub(crate) trait BossEncounterDefinitionExt {
     /// Get the initial phase (triggered by CombatStart) for the given difficulty.
     /// Disabled phases and phases scoped to other difficulties are skipped.
     fn initial_phase(&self, difficulty: Option<Difficulty>) -> Option<&PhaseDefinition>;

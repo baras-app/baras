@@ -85,22 +85,22 @@ impl ShownBar {
     }
 
     /// The forecast is past the shown zero by more than the deadband
-    pub fn is_later(&self, forecast: NaiveDateTime) -> bool {
+    pub(crate) fn is_later(&self, forecast: NaiveDateTime) -> bool {
         (forecast - self.zero).num_milliseconds() >= DEADBAND_MS
     }
 
     /// The awaited cast came or the timer restarted: show `zero` as is
-    pub fn reset(&mut self, started_at: NaiveDateTime, zero: NaiveDateTime) {
+    pub(crate) fn reset(&mut self, started_at: NaiveDateTime, zero: NaiveDateTime) {
         self.started_at = started_at;
         self.zero = zero;
     }
 
-    pub fn zero(&self) -> NaiveDateTime {
+    pub(crate) fn zero(&self) -> NaiveDateTime {
         self.zero
     }
 
     /// Where the shaded zone starts, never before the bar did
-    pub fn window_start(&self) -> NaiveDateTime {
+    pub(crate) fn window_start(&self) -> NaiveDateTime {
         (self.zero - self.window).max(self.started_at)
     }
 
@@ -109,7 +109,7 @@ impl ShownBar {
     }
 
     /// The hold at zero has run out: the bar follows the forecast again
-    pub fn hold_over(&self, now: NaiveDateTime) -> bool {
+    pub(crate) fn hold_over(&self, now: NaiveDateTime) -> bool {
         now >= self.zero + Duration::milliseconds(HOLD_LIMIT_MS)
     }
 

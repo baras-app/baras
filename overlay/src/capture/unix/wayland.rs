@@ -37,7 +37,7 @@ use super::{CaptureError, CapturedImage, device_region};
 /// stopped answering. Without it the overlay thread would hang for good.
 const TIMEOUT: Duration = Duration::from_secs(5);
 
-pub fn supported() -> bool {
+pub(crate) fn supported() -> bool {
     let Ok(conn) = Connection::connect_to_env() else {
         return false;
     };

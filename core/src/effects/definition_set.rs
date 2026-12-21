@@ -155,7 +155,7 @@ impl DefinitionSet {
     }
 
     /// `DefId` for a definition ID string
-    pub fn id_of(&self, id: &str) -> Option<DefId> {
+    pub(crate) fn id_of(&self, id: &str) -> Option<DefId> {
         self.ids.get(id).copied()
     }
 
@@ -178,7 +178,7 @@ impl DefinitionSet {
     }
 
     /// Definitions triggered by an ability (AbilityCast/DamageTaken/HealingTaken)
-    pub fn find_ability_cast_matching(
+    pub(crate) fn find_ability_cast_matching(
         &self,
         ability_id: u64,
         ability_name: Option<&str>,
@@ -193,12 +193,12 @@ impl DefinitionSet {
 
     /// Whether any enabled definition has duration modifiers (else the
     /// per-batch modifier pass is skipped)
-    pub fn has_modifiers(&self) -> bool {
+    pub(crate) fn has_modifiers(&self) -> bool {
         self.has_modifiers
     }
 
     /// Check if an ability uses AoE damage correlation for refresh detection
-    pub fn is_aoe_refresh(&self, ability_id: u64, ability_name: &str) -> bool {
+    pub(crate) fn is_aoe_refresh(&self, ability_id: u64, ability_name: &str) -> bool {
         self.aoe_refresh_ability_ids.contains(&ability_id)
             || (!self.aoe_refresh_ability_names.is_empty()
                 && self.aoe_refresh_ability_names.contains(&ability_name.to_lowercase()))

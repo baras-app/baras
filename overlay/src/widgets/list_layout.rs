@@ -4,7 +4,7 @@ use crate::frame::OverlayFrame;
 use crate::widgets::Header;
 
 #[derive(Debug, Clone, Copy)]
-pub struct ListLayout<'a> {
+pub(crate) struct ListLayout<'a> {
     pub title: Option<&'a str>,
     pub title_font_size: f32,
     /// Space above and below the title's line
@@ -23,7 +23,7 @@ pub struct ListLayout<'a> {
 impl ListLayout<'_> {
     /// A list that never has a title. Stacked from the bottom, its last row is
     /// the most important one, so rows that don't fit run off the top
-    pub fn untitled(stack_from_bottom: bool, dynamic_background: bool) -> Self {
+    pub(crate) fn untitled(stack_from_bottom: bool, dynamic_background: bool) -> Self {
         Self {
             title: None,
             title_font_size: 0.0,
@@ -92,6 +92,6 @@ impl ListLayout<'_> {
 }
 
 /// Height of `count` rows with `gap` between them
-pub fn stacked_height(count: usize, row: f32, gap: f32) -> f32 {
+pub(crate) fn stacked_height(count: usize, row: f32, gap: f32) -> f32 {
     count as f32 * row + count.saturating_sub(1) as f32 * gap
 }

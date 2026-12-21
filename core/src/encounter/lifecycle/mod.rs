@@ -14,9 +14,9 @@ use crate::encounter::{CombatEncounter, identification, metrics, roster};
 use crate::signal_processor::GameSignal;
 use crate::state::SessionCache;
 
-pub use outcome::{determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_reached, victory_trigger_armed};
-pub use pve::advance_combat_state;
-pub use tick::tick_combat_state;
+pub(crate) use outcome::{determine_success, is_likely_wipe, revoke_victory_on_wipe, victory_trigger_armed};
+pub(crate) use pve::advance_combat_state;
+pub(crate) use tick::tick_combat_state;
 
 /// Timeout in seconds before combat ends due to inactivity.
 const COMBAT_TIMEOUT_SECONDS: i64 = 60;
@@ -80,7 +80,7 @@ impl Lifecycle {
     }
 
     /// The way the pull ended makes it a wipe, whatever the roster says
-    pub fn ended_as_wipe(&self) -> bool {
+    pub(crate) fn ended_as_wipe(&self) -> bool {
         match self.ended {
             Some(EndReason::ReviveTimeout | EndReason::Repull) => true,
             // Leaving mid-fight is a wipe unless the victory trigger already fired
@@ -124,7 +124,7 @@ impl Lifecycle {
     }
 
     /// Update combat time and return (old_time, new_time) for threshold checking
-    pub fn update_combat_time(&mut self, current_timestamp: NaiveDateTime) -> (f32, f32) {
+    pub(crate) fn update_combat_time(&mut self, current_timestamp: NaiveDateTime) -> (f32, f32) {
         let old_time = self.combat_time_secs;
         if let Some(start) = self.enter_combat_time {
             let duration = current_timestamp - start;
@@ -139,7 +139,7 @@ impl Lifecycle {
     /// For victory-trigger encounters, this is when the victory trigger fired.
     /// Otherwise, it's the exit_combat_time, extended on dummy parses to the
     /// local player's last grace-window damage.
-    pub fn effective_end_time(&self) -> Option<NaiveDateTime> {
+    pub(crate) fn effective_end_time(&self) -> Option<NaiveDateTime> {
         // Victory trigger time takes precedence (that's when the boss actually died)
         self.victory_triggered_at.or_else(|| {
             self.exit_combat_time
@@ -153,7 +153,7 @@ impl Lifecycle {
     /// For in-progress encounters, uses the provided `current_time`
     /// (interpolated game time) instead of the system clock to avoid
     /// clock skew between SWTOR's timestamps and the OS clock.
-    pub fn duration_ms(&self, current_time: Option<chrono::NaiveDateTime>) -> Option<i64> {
+    pub(crate) fn duration_ms(&self, current_time: Option<chrono::NaiveDateTime>) -> Option<i64> {
         use chrono::TimeDelta;
 
         let enter = self.enter_combat_time?;

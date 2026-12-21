@@ -56,7 +56,7 @@ impl DotTrackerOverlay {
     }
 
     /// Update the config
-    pub fn set_config(&mut self, config: DotTrackerConfig) {
+    pub(crate) fn set_config(&mut self, config: DotTrackerConfig) {
         self.config = config;
         // Force re-render — a layout/config change invalidates the dirty-check state
         self.last_rendered.clear();

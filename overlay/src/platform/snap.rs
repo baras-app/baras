@@ -40,7 +40,7 @@ pub fn remove(id: &str) {
 }
 
 /// Edge snapping for one overlay window
-pub struct Snap {
+pub(crate) struct Snap {
     /// The overlay's namespace; excludes its own rect from the targets
     id: String,
     /// Off for overlays that line up with game UI instead of other overlays

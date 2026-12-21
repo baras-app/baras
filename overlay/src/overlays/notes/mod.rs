@@ -53,7 +53,7 @@ impl NotesOverlay {
     }
 
     /// Update the config
-    pub fn set_config(&mut self, config: NotesOverlayConfig) {
+    pub(crate) fn set_config(&mut self, config: NotesOverlayConfig) {
         self.config = config;
     }
 

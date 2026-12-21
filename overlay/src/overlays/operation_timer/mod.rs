@@ -52,7 +52,7 @@ impl OperationTimerOverlay {
     }
 
     /// Update the overlay configuration
-    pub fn set_config(&mut self, config: OperationTimerOverlayConfig) {
+    pub(crate) fn set_config(&mut self, config: OperationTimerOverlayConfig) {
         self.config = config;
     }
 

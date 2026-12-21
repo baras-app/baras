@@ -14,7 +14,7 @@ use super::data::{AbilityData, NpcData, RuleKind, Step};
 #[path = "forward.rs"]
 mod forward;
 
-pub use forward::{Board, BoardRow};
+pub(crate) use forward::{Board, BoardRow};
 #[path = "modes.rs"]
 mod modes;
 
@@ -36,7 +36,7 @@ const INSTANT_HOLD: f64 = 0.5;
 const HORIZON: f64 = 600.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Prediction {
+pub(crate) struct Prediction {
     /// None = not possible now (stage, or a pending step overrides it first)
     pub time: Option<f64>,
     pub contested: bool,
@@ -97,7 +97,7 @@ impl TagFx {
     }
 }
 
-pub struct NpcModel {
+pub(crate) struct NpcModel {
     data: Arc<NpcData>,
     abilities: Vec<Ability>,
     by_id: HashMap<i64, usize>,
@@ -175,7 +175,7 @@ fn insert_sorted(queue: &mut Vec<(f64, u64, Pending)>, item: (f64, u64, Pending)
 
 impl NpcModel {
     /// Shown on the boss priority board
-    pub fn on_board(&self) -> bool {
+    pub(crate) fn on_board(&self) -> bool {
         self.data.board
     }
 
@@ -382,7 +382,8 @@ impl NpcModel {
         model
     }
 
-    pub fn stage(&self) -> u8 {
+    #[cfg(test)]
+    pub(crate) fn stage(&self) -> u8 {
         self.stage
     }
 
@@ -501,7 +502,7 @@ impl NpcModel {
     }
 
     /// Combat start at `t`
-    pub fn start(&mut self, t: f64) {
+    pub(crate) fn start(&mut self, t: f64) {
         for i in 0..self.data.rules.len() {
             if self.data.rules[i].on.kind == RuleKind::Spawn {
                 self.expand(f64::NEG_INFINITY, i);
@@ -540,7 +541,7 @@ impl NpcModel {
     }
 
     /// A logged cast by this NPC, modelled or not
-    pub fn on_cast(&mut self, t: f64, ability_id: i64, hp: f64) {
+    pub(crate) fn on_cast(&mut self, t: f64, ability_id: i64, hp: f64) {
         self.advance(t, hp);
         let index = self.by_id.get(&ability_id).copied();
         let mut lockout = DEFAULT_LOCKOUT;
@@ -727,7 +728,7 @@ impl NpcModel {
     }
 
     /// Another NPC died: an add's death can fire a rule (Bonethrasher's Gamorrean ends the chase)
-    pub fn on_npc_death(&mut self, t: f64, npc_id: i64, hp: f64) {
+    pub(crate) fn on_npc_death(&mut self, t: f64, npc_id: i64, hp: f64) {
         self.advance(t, hp);
         self.on_starter_death(t, npc_id);
         let data = Arc::clone(&self.data);
@@ -741,7 +742,7 @@ impl NpcModel {
 
     /// The death of a `start_after` NPC; the last one starts the opening delays (tag effects on at
     /// combat start) over from `t`. Returns whether it was one of them.
-    pub fn on_starter_death(&mut self, t: f64, npc_id: i64) -> bool {
+    pub(crate) fn on_starter_death(&mut self, t: f64, npc_id: i64) -> bool {
         let Some(at) = self.start_after.iter().position(|&n| n == npc_id) else {
             return false;
         };
@@ -759,7 +760,7 @@ impl NpcModel {
 
     /// A logged ApplyEffect / RemoveEffect on this NPC. Returns whether the model used it: only the
     /// NPC's own modes and channels count, never what players put on it.
-    pub fn on_effect(&mut self, t: f64, applied: bool, effect_id: i64, hp: f64) -> bool {
+    pub(crate) fn on_effect(&mut self, t: f64, applied: bool, effect_id: i64, hp: f64) -> bool {
         self.advance(t, hp);
         let mut used = false;
         let data = Arc::clone(&self.data);
@@ -831,7 +832,7 @@ impl NpcModel {
     /// The log says the cast or channel of `ability_id` ended early (failed, interrupted, canceled): no
     /// cooldown starts and it is ready `retry` seconds after its start. The hold its cast set stays: the
     /// GlobalCooldown is set when the cast starts
-    pub fn on_failed(&mut self, t: f64, ability_id: i64) -> bool {
+    pub(crate) fn on_failed(&mut self, t: f64, ability_id: i64) -> bool {
         self.by_id
             .get(&ability_id)
             .copied()
@@ -840,7 +841,7 @@ impl NpcModel {
 
     /// The player the NPC targeted when it last cast died: a cast whose cooldown comes from an effect
     /// on its target fails with it. The shot's own kill is logged a moment after the channel ends
-    pub fn on_target_death(&mut self, t: f64) -> bool {
+    pub(crate) fn on_target_death(&mut self, t: f64) -> bool {
         let mut failed = false;
         for i in 0..self.abilities.len() {
             failed |= self.src(i).fails_on_target_death && self.fail(t, i, TARGET_DEATH_SLACK);
@@ -1051,7 +1052,7 @@ impl NpcModel {
     }
 
     /// When the ability comes next, as known at `now`. None = not an ability this model predicts.
-    pub fn predict(&mut self, ability_id: i64, now: f64, hp: f64) -> Option<Prediction> {
+    pub(crate) fn predict(&mut self, ability_id: i64, now: f64, hp: f64) -> Option<Prediction> {
         let index = *self.by_id.get(&ability_id)?;
         if !self.abilities[index].candidate {
             return None;

@@ -49,7 +49,7 @@ impl PvpScorecardOverlay {
         })
     }
 
-    pub fn set_config(&mut self, config: PvpScorecardOverlayConfig) {
+    pub(crate) fn set_config(&mut self, config: PvpScorecardOverlayConfig) {
         self.config = config;
     }
 

@@ -66,17 +66,17 @@ impl EffectEntry {
     }
 
     /// Progress as 0.0 (expired) to 1.0 (full)
-    pub fn progress(&self) -> f32 {
+    pub(crate) fn progress(&self) -> f32 {
         share_of(self.remaining_secs, self.total_secs).unwrap_or(1.0)
     }
 
     /// Format remaining time
-    pub fn format_time(&self, european: bool) -> String {
+    pub(crate) fn format_time(&self, european: bool) -> String {
         baras_types::formatting::format_countdown_compact(self.remaining_secs, "0", european)
     }
 
     /// Format max budget text like "12/30" (elapsed / max) if max_total_secs is set
-    pub fn format_budget(&self) -> Option<String> {
+    pub(crate) fn format_budget(&self) -> Option<String> {
         let max = self.max_total_secs?;
         let max_remaining = self.max_remaining_secs?;
         let elapsed = (max - max_remaining).max(0.0);

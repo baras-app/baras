@@ -38,7 +38,7 @@ pub struct ChallengeContext<'a> {
 
 /// Information about an entity for source/target matching
 #[derive(Debug, Clone, Default)]
-pub struct EntityInfo {
+pub(crate) struct EntityInfo {
     /// Entity's runtime ID (for per-player tracking)
     pub entity_id: i64,
 
@@ -58,9 +58,9 @@ pub struct EntityInfo {
     pub npc_id: Option<i64>,
 }
 
+#[cfg(test)]
 impl EntityInfo {
-    /// Create info for a player
-    pub fn player(entity_id: i64, name: impl Into<String>, is_local: bool) -> Self {
+    pub(crate) fn player(entity_id: i64, name: impl Into<String>, is_local: bool) -> Self {
         Self {
             entity_id,
             name: name.into(),
@@ -71,8 +71,7 @@ impl EntityInfo {
         }
     }
 
-    /// Create info for an NPC
-    pub fn npc(entity_id: i64, name: impl Into<String>, npc_id: i64) -> Self {
+    pub(crate) fn npc(entity_id: i64, name: impl Into<String>, npc_id: i64) -> Self {
         Self {
             entity_id,
             name: name.into(),
@@ -88,7 +87,7 @@ impl EntityInfo {
 // Condition Matching
 // ═══════════════════════════════════════════════════════════════════════════
 
-pub trait ChallengeConditionExt {
+pub(crate) trait ChallengeConditionExt {
     /// Check if this condition is met given the context and event data
     fn matches(
         &self,
@@ -167,7 +166,7 @@ impl ChallengeConditionExt for ChallengeCondition {
     }
 }
 
-pub trait ChallengeDefinitionExt {
+pub(crate) trait ChallengeDefinitionExt {
     /// Check if all conditions are met for this challenge
     fn matches(
         &self,

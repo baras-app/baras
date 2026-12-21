@@ -7,7 +7,7 @@ impl EffectTracker {
     ///
     /// Uses interpolated game time for accurate remaining time calculations
     /// without comparing SWTOR's clock to the system clock.
-    pub fn tick(&mut self) {
+    pub(crate) fn tick(&mut self) {
         if let Some(now) = self.interpolated_game_time() {
             self.tick_at(now);
         }

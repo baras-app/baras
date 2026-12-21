@@ -44,7 +44,7 @@ fn token_path() -> Option<PathBuf> {
     baras_core::paths::config_dir().map(|path| path.join("screen-capture-token"))
 }
 
-pub fn has_restore_token() -> bool {
+pub(crate) fn has_restore_token() -> bool {
     token_path().is_some_and(|path| path.is_file())
 }
 

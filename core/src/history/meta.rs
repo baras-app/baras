@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use baras_types::history::{ContentTag, LOG_NOTE_MAX, LogMeta, ParselyUpload, PullMeta, RunMeta};
 
-pub const META_VERSION: u32 = 1;
+pub(crate) const META_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct LibraryMeta {
@@ -69,15 +69,15 @@ impl LibraryMeta {
         self.logs.get(filename)
     }
 
-    pub fn log_mut(&mut self, filename: &str) -> &mut LogMeta {
+    pub(crate) fn log_mut(&mut self, filename: &str) -> &mut LogMeta {
         self.logs.entry(filename.to_string()).or_default()
     }
 
-    pub fn pull(&self, filename: &str, start_ms: i64) -> Option<&PullMeta> {
+    pub(crate) fn pull(&self, filename: &str, start_ms: i64) -> Option<&PullMeta> {
         self.pulls.get(&pull_key(filename, start_ms))
     }
 
-    pub fn pull_mut(&mut self, filename: &str, start_ms: i64) -> &mut PullMeta {
+    pub(crate) fn pull_mut(&mut self, filename: &str, start_ms: i64) -> &mut PullMeta {
         self.pulls.entry(pull_key(filename, start_ms)).or_default()
     }
 
@@ -138,7 +138,7 @@ impl LibraryMeta {
         log.note = note.trim().chars().take(LOG_NOTE_MAX).collect();
     }
 
-    pub fn is_favorite(&self, filename: &str) -> bool {
+    pub(crate) fn is_favorite(&self, filename: &str) -> bool {
         self.logs.get(filename).is_some_and(|m| m.favorite)
     }
 
@@ -147,7 +147,7 @@ impl LibraryMeta {
     }
 
     /// `(start_ms, meta)` for every pull of one log
-    pub fn pulls_of(&self, filename: &str) -> impl Iterator<Item = (i64, &PullMeta)> {
+    pub(crate) fn pulls_of(&self, filename: &str) -> impl Iterator<Item = (i64, &PullMeta)> {
         let prefix = format!("{filename}#");
         self.pulls
             .range(prefix.clone()..)
@@ -216,7 +216,7 @@ impl LibraryMeta {
 
     /// Forget everything about a deleted log (favorites excepted: a favorite is
     /// never deleted, so this is only reached for non-favorites).
-    pub fn remove_log(&mut self, filename: &str) {
+    pub(crate) fn remove_log(&mut self, filename: &str) {
         self.logs.remove(filename);
         let prefix = format!("{filename}#");
         self.pulls.retain(|k, _| !k.starts_with(&prefix));

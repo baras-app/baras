@@ -11,7 +11,6 @@ use tiny_skia::Color;
 use crate::icons::IconData;
 
 // Re-export formatting functions from baras-types for convenience
-pub use baras_types::formatting;
 
 /// Convert [u8; 4] RGBA array to tiny_skia Color
 #[inline]
@@ -20,7 +19,7 @@ pub fn color_from_rgba(rgba: [u8; 4]) -> Color {
 }
 
 /// `part` of `total` as 0.0 to 1.0, None without a total
-pub fn share_of(part: f32, total: f32) -> Option<f32> {
+pub(crate) fn share_of(part: f32, total: f32) -> Option<f32> {
     (total > 0.0).then(|| (part / total).clamp(0.0, 1.0))
 }
 
@@ -29,7 +28,7 @@ pub fn share_of(part: f32, total: f32) -> Option<f32> {
 ///
 /// The steps move it by half a pixel at most, and fit the moments the text changes.
 /// Half a second at most, so whatever a check leaves out is soon redrawn too
-pub fn visible_time(remaining: f32, total: f32, pixels: f32) -> u32 {
+pub(crate) fn visible_time(remaining: f32, total: f32, pixels: f32) -> u32 {
     let half_pixel = if total > 0.0 { total / (pixels * 2.0) } else { f32::MAX };
     let limit = if remaining < 10.0 {
         half_pixel.min(0.05)
@@ -43,7 +42,7 @@ pub fn visible_time(remaining: f32, total: f32, pixels: f32) -> u32 {
 }
 
 /// The range of every font scale setting
-pub fn clamp_font_scale(font_scale: f32) -> f32 {
+pub(crate) fn clamp_font_scale(font_scale: f32) -> f32 {
     font_scale.clamp(0.3, 3.0)
 }
 

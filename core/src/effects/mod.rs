@@ -47,7 +47,7 @@ mod tracker_tests;
 mod bundled_tests;
 
 pub use active::{ActiveEffect, EffectKey};
-pub use def_id::DefId;
+pub(crate) use def_id::DefId;
 pub use definition::{
     AbilitySelector, AlertTrigger, DefinitionConfig, DisplayTarget, EFFECTS_DSL_VERSION, EffectDefinition,
     EffectSelector, EntityFilter, RefreshAbility, RefreshScope, RefreshTrigger,

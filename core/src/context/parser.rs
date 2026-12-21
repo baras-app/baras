@@ -116,7 +116,7 @@ impl Default for ParsingSession {
 
 impl ParsingSession {
     /// Create a Live mode session with effect and timer tracking.
-    pub fn live() -> Self {
+    pub(crate) fn live() -> Self {
         Self {
             current_byte: None,
             current_line: None,
@@ -140,7 +140,7 @@ impl ParsingSession {
 
     /// Create a Historical mode session without effect/timer tracking.
     /// Historical mode doesn't need definition loading (no timers).
-    pub fn historical() -> Self {
+    pub(crate) fn historical() -> Self {
         Self {
             current_byte: None,
             current_line: None,
@@ -172,7 +172,7 @@ impl ParsingSession {
     }
 
     /// Tick the timers at an explicit game time, between two events of a replay
-    pub fn tick_timers_at(&mut self, game_time: NaiveDateTime) {
+    pub(crate) fn tick_timers_at(&mut self, game_time: NaiveDateTime) {
         if let Some(cache) = &mut self.session_cache {
             let lifecycle = &mut cache.current_encounter_mut().lifecycle;
             if lifecycle.enter_combat_time.is_some() && lifecycle.state == crate::encounter::EncounterState::InCombat {
@@ -252,7 +252,7 @@ impl ParsingSession {
     }
 
     /// Load and install `area_id`'s definitions; `false` when it has none
-    pub fn reload_area_definitions(&mut self, area_id: i64, force: bool) -> bool {
+    pub(crate) fn reload_area_definitions(&mut self, area_id: i64, force: bool) -> bool {
         let Some(defs) = self.load_area_definitions(area_id) else {
             return false;
         };
@@ -583,7 +583,7 @@ impl ParsingSession {
     /// - Duration-expired effects and timers are updated
     ///
     /// No-op in Historical mode for effects/timers.
-    pub fn tick(&mut self) {
+    pub(crate) fn tick(&mut self) {
         // Tick combat state for timeout detection (grace windows, combat timeout).
         // Uses interpolated game time to avoid clock skew issues.
         let tick_now = self

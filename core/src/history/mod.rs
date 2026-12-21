@@ -34,7 +34,7 @@ pub use baras_types::history::difficulty_parts;
 pub use catalog::AreaCatalog;
 pub use identity::Rename;
 pub use index::{FoundRun, LogFacts, LogRef, PullIndex, RefreshReport};
-pub use lineage::InstanceLineage;
+pub(crate) use lineage::InstanceLineage;
 pub use meta::{LibraryMeta, meta_path, now_iso, pull_key};
 pub use recap::{run_detail, run_trash};
 pub use record::{ChallengeLine, PullRecord, RosterLine, start_ms_of};

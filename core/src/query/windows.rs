@@ -21,7 +21,7 @@ impl<K: Hash + Eq + Copy> WindowBuilder<K> {
         }
     }
 
-    pub fn apply(&mut self, key: K, t: f32) {
+    pub(crate) fn apply(&mut self, key: K, t: f32) {
         self.open.entry(key).or_insert(t);
         self.seen.insert(key);
     }
@@ -38,7 +38,7 @@ impl<K: Hash + Eq + Copy> WindowBuilder<K> {
     }
 
     /// Windows still open, run to `end`
-    pub fn finish(self, end: f32) -> impl Iterator<Item = (K, (f32, f32))> {
+    pub(crate) fn finish(self, end: f32) -> impl Iterator<Item = (K, (f32, f32))> {
         self.open.into_iter().map(move |(k, from)| (k, (from, end)))
     }
 }

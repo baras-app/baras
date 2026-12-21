@@ -33,22 +33,22 @@ pub struct TimerEntry {
 
 impl TimerEntry {
     /// Progress as 0.0 (expired) to 1.0 (full)
-    pub fn progress(&self) -> f32 {
+    pub(crate) fn progress(&self) -> f32 {
         self.share(self.remaining_secs)
     }
 
     /// A bar with a window counts to an approximate time: its countdown reads "~"
-    pub fn is_approximate(&self) -> bool {
+    pub(crate) fn is_approximate(&self) -> bool {
         self.window_secs > 0.0
     }
 
     /// The shaded zone as a share of the bar
-    pub fn window_fraction(&self) -> f32 {
+    pub(crate) fn window_fraction(&self) -> f32 {
         self.share(self.window_secs)
     }
 
     /// One boss GCD as a share of the bar (a window cell)
-    pub fn gcd_fraction(&self) -> f32 {
+    pub(crate) fn gcd_fraction(&self) -> f32 {
         self.share(baras_types::BOSS_GCD_SECS)
     }
 
@@ -57,7 +57,7 @@ impl TimerEntry {
     }
 
     /// Format remaining time as MM:SS or S.s
-    pub fn format_time(&self, european: bool) -> String {
+    pub(crate) fn format_time(&self, european: bool) -> String {
         if self.dropped {
             return String::new();
         }

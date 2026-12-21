@@ -294,33 +294,33 @@ impl EffectDefinition {
     }
 
     /// Check if this is an EffectApplied trigger
-    pub fn is_effect_applied_trigger(&self) -> bool {
+    pub(crate) fn is_effect_applied_trigger(&self) -> bool {
         matches!(self.trigger, Trigger::EffectApplied { .. })
     }
 
     /// Check if this is an EffectRemoved trigger
-    pub fn is_effect_removed_trigger(&self) -> bool {
+    pub(crate) fn is_effect_removed_trigger(&self) -> bool {
         matches!(self.trigger, Trigger::EffectRemoved { .. })
     }
 
     /// Check if this is an AbilityCast trigger
-    pub fn is_ability_cast_trigger(&self) -> bool {
+    pub(crate) fn is_ability_cast_trigger(&self) -> bool {
         matches!(self.trigger, Trigger::AbilityCast { .. })
     }
 
     /// Check if this is a DamageTaken trigger
-    pub fn is_damage_taken_trigger(&self) -> bool {
+    pub(crate) fn is_damage_taken_trigger(&self) -> bool {
         matches!(self.trigger, Trigger::DamageTaken { .. })
     }
 
     /// Check if this is a HealingTaken trigger
-    pub fn is_healing_taken_trigger(&self) -> bool {
+    pub(crate) fn is_healing_taken_trigger(&self) -> bool {
         matches!(self.trigger, Trigger::HealingTaken { .. })
     }
 
     /// Find the RefreshAbility entry that matches the given ability.
     /// Returns None if no match found.
-    pub fn find_refresh_ability(&self, ability_id: u64, ability_name: Option<&str>) -> Option<&RefreshAbility> {
+    pub(crate) fn find_refresh_ability(&self, ability_id: u64, ability_name: Option<&str>) -> Option<&RefreshAbility> {
         self.refresh_abilities
             .iter()
             .find(|r| r.matches(ability_id, ability_name))
@@ -340,7 +340,7 @@ impl EffectDefinition {
 
     /// Icon ability ID for uptime placeholders: explicit icon_ability_id,
     /// falling back to the first ID selector in the trigger.
-    pub fn uptime_icon_id(&self) -> u64 {
+    pub(crate) fn uptime_icon_id(&self) -> u64 {
         if let Some(id) = self.icon_ability_id {
             return id;
         }

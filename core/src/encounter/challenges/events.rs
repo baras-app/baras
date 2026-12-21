@@ -163,7 +163,7 @@ pub fn process_challenge_events(event: &CombatEvent, cache: &mut SessionCache) {
 }
 
 /// Convert a combat log Entity to EntityInfo for challenge matching.
-pub fn entity_to_info(entity: &Entity, local_player_id: i64, current_target_id: Option<i64>) -> EntityInfo {
+pub(crate) fn entity_to_info(entity: &Entity, local_player_id: i64, current_target_id: Option<i64>) -> EntityInfo {
     let is_current_target = current_target_id == Some(entity.log_id);
     match entity.entity_type {
         EntityType::Player => EntityInfo {

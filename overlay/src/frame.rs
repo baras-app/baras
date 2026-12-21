@@ -105,12 +105,12 @@ impl OverlayFrame {
 
     /// Force the background alpha (0-255), ignoring the style's opacity.
     /// Forcing 0 also drops the style's border and glow: the window is meant to be invisible
-    pub fn set_background_alpha(&mut self, alpha: u8) {
+    pub(crate) fn set_background_alpha(&mut self, alpha: u8) {
         self.alpha_override = Some(alpha);
     }
 
     /// Back to the style's own background opacity
-    pub fn clear_background_alpha(&mut self) {
+    pub(crate) fn clear_background_alpha(&mut self) {
         self.alpha_override = None;
     }
 
@@ -130,7 +130,7 @@ impl OverlayFrame {
 
     /// Draw shapes and images at `opacity` (0-1) on top of the content opacity.
     /// Text keeps its own color's alpha
-    pub fn with_opacity(&mut self, opacity: f32, draw: impl FnOnce(&mut Self)) {
+    pub(crate) fn with_opacity(&mut self, opacity: f32, draw: impl FnOnce(&mut Self)) {
         let content_opacity = self.style.content_opacity;
         self.style.content_opacity = (f32::from(content_opacity) * opacity).round() as u8;
         draw(self);
@@ -138,7 +138,7 @@ impl OverlayFrame {
     }
 
     /// Set the overlay label (shown in move mode)
-    pub fn set_label(&mut self, label: impl Into<String>) {
+    pub(crate) fn set_label(&mut self, label: impl Into<String>) {
         self.label = Some(label.into());
     }
 
@@ -163,44 +163,44 @@ impl OverlayFrame {
     }
 
     /// The resolved style this frame draws with
-    pub fn style(&self) -> &FrameStyle {
+    pub(crate) fn style(&self) -> &FrameStyle {
         &self.style
     }
 
     /// Color of plain overlay text
-    pub fn text_color(&self) -> Color {
+    pub(crate) fn text_color(&self) -> Color {
         color_from_rgba(self.style.text_color)
     }
 
     /// Fill color that replaces every bar's own, if set
-    pub fn bar_color(&self) -> Option<Color> {
+    pub(crate) fn bar_color(&self) -> Option<Color> {
         self.style.bar_color.map(color_from_rgba)
     }
 
     /// Width and color of the outline drawn around bars, if any
-    pub fn bar_outline(&self) -> Option<(f32, Color)> {
+    pub(crate) fn bar_outline(&self) -> Option<(f32, Color)> {
         let width = self.style.bar_outline.clamp(0.0, MAX_BORDER_WIDTH);
         let color = self.style.bar_outline_color.unwrap_or(self.style.border_color);
         (width > 0.0).then(|| (width, color_from_rgba(color)))
     }
 
     /// Corner radius of bars inside the overlay, at base size (unscaled)
-    pub fn element_radius(&self) -> f32 {
+    pub(crate) fn element_radius(&self) -> f32 {
         self.style.element_radius.clamp(0.0, MAX_CORNER_RADIUS)
     }
 
     /// Corner radius of bars in lists, scaled
-    pub fn bar_radius(&self) -> f32 {
+    pub(crate) fn bar_radius(&self) -> f32 {
         self.element_radius() * self.scale_factor()
     }
 
     /// Unscaled gap between the window edge and list content, clear of the border
-    pub fn edge_margin(&self) -> f32 {
+    pub(crate) fn edge_margin(&self) -> f32 {
         EDGE_MARGIN + self.style.border_width.clamp(0.0, MAX_BORDER_WIDTH)
     }
 
     /// Width between the edge margins
-    pub fn content_width(&self) -> f32 {
+    pub(crate) fn content_width(&self) -> f32 {
         self.width() as f32 - self.edge_margin() * 2.0
     }
 
@@ -214,7 +214,7 @@ impl OverlayFrame {
     }
 
     /// Put the steppers at the bottom center, keeping the corners free
-    pub fn set_steppers_centered(&mut self, centered: bool) {
+    pub(crate) fn set_steppers_centered(&mut self, centered: bool) {
         self.steppers_centered = centered;
         self.stepper_layout = None;
     }
@@ -237,7 +237,7 @@ impl OverlayFrame {
 
     /// The fixed scale, or the geometric mean of the
     /// window's width and height ratios vs the base size
-    pub fn scale_factor(&self) -> f32 {
+    pub(crate) fn scale_factor(&self) -> f32 {
         match self.scale {
             FrameScale::Fixed(scale) => scale,
             FrameScale::Window {
@@ -253,17 +253,17 @@ impl OverlayFrame {
 
     /// Scale a base value by the current scale factor
     #[inline]
-    pub fn scaled(&self, base_value: f32) -> f32 {
+    pub(crate) fn scaled(&self, base_value: f32) -> f32 {
         base_value * self.scale_factor()
     }
 
     /// The style's font scale, clamped to what overlays lay out for
-    pub fn font_scale(&self) -> f32 {
+    pub(crate) fn font_scale(&self) -> f32 {
         clamp_font_scale(self.style.font_scale)
     }
 
     /// Scaled font size with the user's font scale setting applied
-    pub fn font_size(&self, base: f32) -> f32 {
+    pub(crate) fn font_size(&self, base: f32) -> f32 {
         self.scaled(base * self.font_scale())
     }
 
@@ -284,12 +284,12 @@ impl OverlayFrame {
     ///
     /// Call this or `begin_content` at the start of render(), then draw your
     /// content, then call `end_frame()`.
-    pub fn begin_frame(&mut self) {
+    pub(crate) fn begin_frame(&mut self) {
         self.begin_content(false, 0.0, 0.0);
     }
 
     /// A whole frame with nothing to show: no background when `dynamic`
-    pub fn draw_empty(&mut self, dynamic: bool) {
+    pub(crate) fn draw_empty(&mut self, dynamic: bool) {
         self.begin_content(dynamic, 0.0, 0.0);
         self.end_frame();
     }
@@ -298,7 +298,7 @@ impl OverlayFrame {
     /// `dynamic`, over the full window otherwise. The window keeps its size.
     ///
     /// Move mode always fills the window, so the user sees what they drag.
-    pub fn begin_content(&mut self, dynamic: bool, content_y: f32, content_height: f32) {
+    pub(crate) fn begin_content(&mut self, dynamic: bool, content_y: f32, content_height: f32) {
         let width = self.window.width() as f32;
         let height = self.window.height() as f32;
         let style = self.style;
@@ -412,7 +412,7 @@ impl OverlayFrame {
     /// End the frame: draw resize indicator and commit
     ///
     /// Call this after drawing your content.
-    pub fn end_frame(&mut self) {
+    pub(crate) fn end_frame(&mut self) {
         self.draw_move_mode_steppers();
         self.draw_resize_indicator();
         self.window.commit();
@@ -493,7 +493,7 @@ impl OverlayFrame {
     // ─────────────────────────────────────────────────────────────────────────
 
     /// Draw text with bold/italic styling
-    pub fn draw_text_styled(
+    pub(crate) fn draw_text_styled(
         &mut self,
         text: &str,
         x: f32,
@@ -507,7 +507,7 @@ impl OverlayFrame {
     }
 
     /// Text with a soft dark outline, for text on bars and backgrounds
-    pub fn draw_text_with_glow(
+    pub(crate) fn draw_text_with_glow(
         &mut self,
         text: &str,
         x: f32,
@@ -585,7 +585,7 @@ impl OverlayFrame {
     /// Dark ring just outside an icon so it stands out on bright game scenes,
     /// matching the heavy text outline. Leaves room for the icon's own inner
     /// border. `radius` is the icon's corner radius
-    pub fn stroke_icon_outline(&mut self, x: f32, y: f32, size: f32, radius: f32) {
+    pub(crate) fn stroke_icon_outline(&mut self, x: f32, y: f32, size: f32, radius: f32) {
         let ring = (size / 16.0).max(1.0);
         let color = colors::text_outline_heavy();
         let half = ring / 2.0;
@@ -654,7 +654,7 @@ impl OverlayFrame {
 
     /// `truncate_to_width`, cutting the text before its last `tail_len` bytes
     /// so that tail stays readable ("Dread Master… - 12")
-    pub fn truncate_keeping_tail(
+    pub(crate) fn truncate_keeping_tail(
         &mut self,
         text: &str,
         tail_len: usize,
@@ -671,7 +671,7 @@ impl OverlayFrame {
     }
 
     /// Draw an RGBA image at the specified position with scaling
-    pub fn draw_image(
+    pub(crate) fn draw_image(
         &mut self,
         image_data: &[u8],
         image_width: u32,
@@ -703,22 +703,30 @@ impl OverlayFrame {
     }
 
     /// Draw a filled rectangle
-    pub fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Color) {
+    pub(crate) fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Color) {
         self.window.fill_rect(x, y, w, h, self.fade(color));
     }
 
     /// Draw a filled diamond centered at (cx, cy)
-    pub fn fill_diamond(&mut self, cx: f32, cy: f32, radius: f32, color: Color) {
+    pub(crate) fn fill_diamond(&mut self, cx: f32, cy: f32, radius: f32, color: Color) {
         self.window.fill_diamond(cx, cy, radius, self.fade(color));
     }
 
     /// Draw a filled rounded rectangle
-    pub fn fill_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
+    pub(crate) fn fill_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
         self.window.fill_rounded_rect(x, y, w, h, radius, self.fade(color));
     }
 
     /// Draw a filled rectangle with per-corner radii
-    pub fn fill_corner_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radii: CornerRadii, color: Color) {
+    pub(crate) fn fill_corner_rounded_rect(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        radii: CornerRadii,
+        color: Color,
+    ) {
         self.window
             .fill_corner_rounded_rect(x, y, w, h, radii, self.fade(color));
     }
@@ -726,7 +734,7 @@ impl OverlayFrame {
     /// Draw a filled rounded rectangle with a linear gradient fading
     /// `start_color` to `end_color` from `grad_from` to `grad_to`, which are
     /// independent of the rect bounds.
-    pub fn fill_rounded_rect_gradient(
+    pub(crate) fn fill_rounded_rect_gradient(
         &mut self,
         x: f32,
         y: f32,
@@ -744,7 +752,7 @@ impl OverlayFrame {
     }
 
     /// Draw a rounded rectangle outline
-    pub fn stroke_rounded_rect(
+    pub(crate) fn stroke_rounded_rect(
         &mut self,
         x: f32,
         y: f32,
@@ -759,7 +767,7 @@ impl OverlayFrame {
     }
 
     /// Stroke a rectangle outline with per-corner radii
-    pub fn stroke_corner_rounded_rect(
+    pub(crate) fn stroke_corner_rounded_rect(
         &mut self,
         x: f32,
         y: f32,
@@ -774,7 +782,7 @@ impl OverlayFrame {
     }
 
     /// Draw a dashed rounded rectangle outline (useful for alignment guides)
-    pub fn stroke_rounded_rect_dashed(
+    pub(crate) fn stroke_rounded_rect_dashed(
         &mut self,
         x: f32,
         y: f32,
@@ -815,17 +823,17 @@ impl OverlayFrame {
     }
 
     /// Get the current X position
-    pub fn x(&self) -> i32 {
+    pub(crate) fn x(&self) -> i32 {
         self.window.x()
     }
 
     /// Get the current Y position
-    pub fn y(&self) -> i32 {
+    pub(crate) fn y(&self) -> i32 {
         self.window.y()
     }
 
     /// Poll for events (non-blocking), returns false if should close
-    pub fn poll_events(&mut self) -> bool {
+    pub(crate) fn poll_events(&mut self) -> bool {
         let open = self.window.poll_events();
         let now = Instant::now();
         if self.is_in_move_mode()
@@ -851,33 +859,33 @@ impl OverlayFrame {
     }
 
     /// Check if position/size changed since last check
-    pub fn take_position_dirty(&mut self) -> bool {
+    pub(crate) fn take_position_dirty(&mut self) -> bool {
         self.window.take_position_dirty()
     }
 
     /// Check if currently in interactive mode (move mode)
-    pub fn is_interactive(&self) -> bool {
+    pub(crate) fn is_interactive(&self) -> bool {
         self.window.is_interactive()
     }
 
     /// Check if in move mode (interactive AND drag enabled)
     /// This is the state where overlays show preview content and can be repositioned
-    pub fn is_in_move_mode(&self) -> bool {
+    pub(crate) fn is_in_move_mode(&self) -> bool {
         self.window.is_interactive() && self.window.is_drag_enabled()
     }
 
     /// Check if pointer is in the resize corner
-    pub fn in_resize_corner(&self) -> bool {
+    pub(crate) fn in_resize_corner(&self) -> bool {
         self.window.in_resize_corner()
     }
 
     /// Check if currently resizing
-    pub fn is_resizing(&self) -> bool {
+    pub(crate) fn is_resizing(&self) -> bool {
         self.window.is_resizing()
     }
 
     /// Enable or disable click-through mode
-    pub fn set_click_through(&mut self, enabled: bool) {
+    pub(crate) fn set_click_through(&mut self, enabled: bool) {
         // Don't wait for the next draw: a region left on a click-through window swallows game clicks
         if enabled {
             self.clear_stepper_region();
@@ -886,22 +894,17 @@ impl OverlayFrame {
     }
 
     /// Keep one sub-rectangle clickable while the rest stays click-through
-    pub fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
+    pub(crate) fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
         self.window.set_interactive_region(region);
     }
 
     /// Enable or disable window dragging when interactive
-    pub fn set_drag_enabled(&mut self, enabled: bool) {
+    pub(crate) fn set_drag_enabled(&mut self, enabled: bool) {
         self.window.set_drag_enabled(enabled);
     }
 
-    /// Check if dragging is enabled
-    pub fn is_drag_enabled(&self) -> bool {
-        self.window.is_drag_enabled()
-    }
-
     /// Take a pending click position (if any)
-    pub fn take_pending_click(&mut self) -> Option<(f32, f32)> {
+    pub(crate) fn take_pending_click(&mut self) -> Option<(f32, f32)> {
         self.window.take_pending_click()
     }
 

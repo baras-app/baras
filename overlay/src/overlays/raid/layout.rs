@@ -24,7 +24,7 @@ impl RaidGridLayout {
     }
 
     /// Total number of slots
-    pub fn capacity(&self) -> u8 {
+    pub(crate) fn capacity(&self) -> u8 {
         self.columns * self.rows
     }
 }
