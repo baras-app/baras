@@ -15,6 +15,7 @@
 //! To handle this, overlays are created INSIDE the spawned thread via a factory
 //! function, not passed as pre-created objects.
 
+use std::ops::ControlFlow;
 use std::thread;
 use tokio::sync::mpsc;
 
@@ -108,6 +109,83 @@ impl PendingOverlay {
     }
 }
 
+/// Apply one command on the overlay's thread. Breaks on shutdown, otherwise
+/// continues with whether a render is needed.
+fn apply_command<O: Overlay>(overlay: &mut O, kind: OverlayType, cmd: OverlayCommand) -> ControlFlow<(), bool> {
+    let render = match cmd {
+        OverlayCommand::SetMoveMode(enabled) => {
+            overlay.set_move_mode(enabled);
+            true
+        }
+        OverlayCommand::SetRearrangeMode(enabled) => {
+            overlay.set_rearrange_mode(enabled);
+            true
+        }
+        OverlayCommand::UpdateData(data) => overlay.update_data(data),
+        OverlayCommand::UpdateConfig(config) => {
+            overlay.update_config(config);
+            true
+        }
+        OverlayCommand::SetFontFamily(family) => {
+            overlay.frame_mut().set_font_family(&family);
+            overlay.invalidate();
+            true
+        }
+        OverlayCommand::SetFrameStyle(style) => {
+            overlay.frame_mut().set_style(style);
+            overlay.invalidate();
+            true
+        }
+        OverlayCommand::SetScale(scale) => {
+            overlay.frame_mut().set_fixed_scale(scale);
+            overlay.invalidate();
+            true
+        }
+        OverlayCommand::SetPosition(x, y) => {
+            overlay.frame_mut().window_mut().set_position(x, y);
+            true
+        }
+        OverlayCommand::SetSize(w, h) => {
+            overlay.frame_mut().window_mut().set_size(w, h);
+            overlay.invalidate();
+            true
+        }
+        OverlayCommand::GetPosition(response_tx) => {
+            let pos = overlay.position();
+            let (monitor_id, monitor_x, monitor_y) = overlay
+                .frame()
+                .window()
+                .current_monitor()
+                .map(|m| (Some(m.id), m.x, m.y))
+                .unwrap_or((None, 0, 0));
+            let _ = response_tx.send(PositionEvent {
+                kind,
+                x: pos.x,
+                y: pos.y,
+                width: pos.width,
+                height: pos.height,
+                monitor_id,
+                monitor_x,
+                monitor_y,
+            });
+            false
+        }
+        OverlayCommand::CaptureFrame => {
+            crate::stream_overlay::capture_overlay(kind, overlay);
+            false
+        }
+        OverlayCommand::DetectRaidNames => {
+            overlay.request_raid_detection();
+            true
+        }
+        OverlayCommand::Shutdown => {
+            crate::stream_overlay::remove_frame(kind);
+            return ControlFlow::Break(());
+        }
+    };
+    ControlFlow::Continue(render)
+}
+
 /// Spawn an overlay using a factory function that creates it inside the thread.
 ///
 /// This is critical for Windows where HWND must be created and used on the same thread.
@@ -160,75 +238,9 @@ where
         loop {
             // Process all pending commands
             while let Some(cmd) = first_cmd.take().or_else(|| rx.try_recv().ok()) {
-                match cmd {
-                    OverlayCommand::SetMoveMode(enabled) => {
-                        overlay.set_move_mode(enabled);
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetRearrangeMode(enabled) => {
-                        overlay.set_rearrange_mode(enabled);
-                        needs_render = true;
-                    }
-                    OverlayCommand::UpdateData(data) => {
-                        if overlay.update_data(data) {
-                            needs_render = true;
-                        }
-                    }
-                    OverlayCommand::UpdateConfig(config) => {
-                        overlay.update_config(config);
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetFontFamily(family) => {
-                        overlay.frame_mut().set_font_family(&family);
-                        overlay.invalidate();
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetFrameStyle(style) => {
-                        overlay.frame_mut().set_style(style);
-                        overlay.invalidate();
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetScale(scale) => {
-                        overlay.frame_mut().set_fixed_scale(scale);
-                        overlay.invalidate();
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetPosition(x, y) => {
-                        overlay.frame_mut().window_mut().set_position(x, y);
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetSize(w, h) => {
-                        overlay.frame_mut().window_mut().set_size(w, h);
-                        overlay.invalidate();
-                        needs_render = true;
-                    }
-                    OverlayCommand::GetPosition(response_tx) => {
-                        let pos = overlay.position();
-                        let current_monitor = overlay.frame().window().current_monitor();
-                        let (monitor_id, monitor_x, monitor_y) =
-                            current_monitor.map(|m| (Some(m.id), m.x, m.y)).unwrap_or((None, 0, 0));
-                        let _ = response_tx.send(PositionEvent {
-                            kind,
-                            x: pos.x,
-                            y: pos.y,
-                            width: pos.width,
-                            height: pos.height,
-                            monitor_id,
-                            monitor_x,
-                            monitor_y,
-                        });
-                    }
-                    OverlayCommand::CaptureFrame => {
-                        crate::stream_overlay::capture_overlay(kind, &mut overlay);
-                    }
-                    OverlayCommand::DetectRaidNames => {
-                        overlay.request_raid_detection();
-                        needs_render = true;
-                    }
-                    OverlayCommand::Shutdown => {
-                        crate::stream_overlay::remove_frame(kind);
-                        return;
-                    }
+                match apply_command(&mut overlay, kind, cmd) {
+                    ControlFlow::Continue(render) => needs_render |= render,
+                    ControlFlow::Break(()) => return,
                 }
             }
 
@@ -350,112 +362,14 @@ where
         loop {
             // Process all pending commands - dispatch each to main thread
             while let Some(cmd) = first_cmd.take().or_else(|| rx.try_recv().ok()) {
-                match cmd {
-                    OverlayCommand::SetMoveMode(enabled) => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            // SAFETY: overlay_ptr is valid and we're on main thread
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            overlay.set_move_mode(enabled);
-                        });
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetRearrangeMode(enabled) => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            overlay.set_rearrange_mode(enabled);
-                        });
-                        needs_render = true;
-                    }
-                    OverlayCommand::UpdateData(data) => {
-                        let updated = dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            overlay.update_data(data)
-                        });
-                        if updated {
-                            needs_render = true;
-                        }
-                    }
-                    OverlayCommand::UpdateConfig(config) => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            overlay.update_config(config);
-                        });
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetFontFamily(family) => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            overlay.frame_mut().set_font_family(&family);
-                            overlay.invalidate();
-                        });
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetFrameStyle(style) => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            overlay.frame_mut().set_style(style);
-                            overlay.invalidate();
-                        });
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetScale(scale) => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            overlay.frame_mut().set_fixed_scale(scale);
-                            overlay.invalidate();
-                        });
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetPosition(x, y) => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            overlay.frame_mut().window_mut().set_position(x, y);
-                        });
-                        needs_render = true;
-                    }
-                    OverlayCommand::SetSize(w, h) => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            overlay.frame_mut().window_mut().set_size(w, h);
-                            overlay.invalidate();
-                        });
-                        needs_render = true;
-                    }
-                    OverlayCommand::GetPosition(response_tx) => {
-                        let event = dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &*overlay_ptr.get() };
-                            let pos = overlay.position();
-                            let current_monitor = overlay.frame().window().current_monitor();
-                            let (monitor_id, monitor_x, monitor_y) =
-                                current_monitor.map(|m| (Some(m.id), m.x, m.y)).unwrap_or((None, 0, 0));
-                            PositionEvent {
-                                kind,
-                                x: pos.x,
-                                y: pos.y,
-                                width: pos.width,
-                                height: pos.height,
-                                monitor_id,
-                                monitor_x,
-                                monitor_y,
-                            }
-                        });
-                        let _ = response_tx.send(event);
-                    }
-                    OverlayCommand::CaptureFrame => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            crate::stream_overlay::capture_overlay(kind, overlay);
-                        });
-                    }
-                    OverlayCommand::DetectRaidNames => {
-                        dispatch::Queue::main().exec_sync(move || {
-                            let overlay = unsafe { &mut *overlay_ptr.get() };
-                            overlay.request_raid_detection();
-                        });
-                        needs_render = true;
-                    }
-                    OverlayCommand::Shutdown => {
-                        crate::stream_overlay::remove_frame(kind);
+                let flow = dispatch::Queue::main().exec_sync(move || {
+                    // SAFETY: overlay_ptr is valid and we're on main thread
+                    let overlay = unsafe { &mut *overlay_ptr.get() };
+                    apply_command(overlay, kind, cmd)
+                });
+                match flow {
+                    ControlFlow::Continue(render) => needs_render |= render,
+                    ControlFlow::Break(()) => {
                         // Clean up overlay on main thread before returning
                         dispatch::Queue::main().exec_sync(move || {
                             let _ = unsafe { Box::from_raw(overlay_ptr.get()) };
