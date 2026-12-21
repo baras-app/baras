@@ -42,7 +42,7 @@ use combat_data::calculate_combat_data;
 pub(crate) use definitions::load_bundled_effects;
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};
-use operation_timer::OP_EXIT_TIMEOUT_SECS;
+use operation_timer::Now;
 pub use operation_timer::OperationTimerState;
 pub(crate) use raid_frames::build_raid_frame_data;
 use std::path::PathBuf;
@@ -323,10 +323,7 @@ impl CombatService {
                                 .try_send(OverlayUpdate::NotLiveStateChanged { is_live: false });
                             // Requirement 4: zero out the operation timer when a historical
                             // file is opened — it represents a different session entirely.
-                            {
-                                let mut timer = self.shared.operation_timer.locked();
-                                timer.reset();
-                            }
+                            self.shared.operation_timer.locked().reset();
                             self.emit_operation_timer_tick();
                             // Parse is awaited inline, so "FileLoaded" has fired by now
                             self.start_tailing(path.clone()).await;
@@ -402,35 +399,27 @@ impl CombatService {
                         ServiceCommand::StartOperationTimer => {
                             // Only allow in live mode - not during historical replay
                             if self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                                let mut timer = self.shared.operation_timer.locked();
-                                timer.manually_started = true;
-                                timer.manually_stopped = false;
-                                timer.start();
-                                drop(timer);
+                                self.shared.operation_timer.locked().manual_start(Now::current());
                                 self.emit_operation_timer_tick();
                             }
                         }
                         ServiceCommand::StopOperationTimer => {
                             // Only allow in live mode - not during historical replay
                             if self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                                let mut timer = self.shared.operation_timer.locked();
-                                timer.stop();
-                                drop(timer);
+                                self.shared.operation_timer.locked().manual_stop(Now::current());
                                 self.emit_operation_timer_tick();
                                 // Also send final state to overlay
-                                let data = self.shared.operation_timer.locked().to_overlay_data();
+                                let data = self.shared.operation_timer.locked().to_overlay_data(Now::current());
                                 let _ = self.overlay_tx.try_send(OverlayUpdate::OperationTimerUpdated(data));
                             }
                         }
                         ServiceCommand::ResetOperationTimer => {
                             // Only allow in live mode - not during historical replay
                             if self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                                let mut timer = self.shared.operation_timer.locked();
-                                timer.reset();
-                                drop(timer);
+                                self.shared.operation_timer.locked().reset();
                                 self.emit_operation_timer_tick();
                                 // Send cleared state to overlay
-                                let data = self.shared.operation_timer.locked().to_overlay_data();
+                                let data = self.shared.operation_timer.locked().to_overlay_data(Now::current());
                                 let _ = self.overlay_tx.try_send(OverlayUpdate::OperationTimerUpdated(data));
                             }
                         }
@@ -495,13 +484,10 @@ impl CombatService {
                 // Operation timer tick: emit current time every second while running
                 // Only emit in live mode - historical replays should not drive the timer
                 _ = op_timer_interval.tick() => {
-                    if self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                        let (is_running, timed_out) = self.shared.operation_timer.lock()
-                            .map(|mut t| (t.is_running(), t.check_exit_timeout(OP_EXIT_TIMEOUT_SECS)))
-                            .unwrap_or((false, false));
-                        if is_running || timed_out {
-                            self.emit_operation_timer_tick();
-                        }
+                    if self.shared.is_live_tailing.load(Ordering::SeqCst)
+                        && self.shared.operation_timer.locked().tick(Now::current())
+                    {
+                        self.emit_operation_timer_tick();
                     }
                 }
             }

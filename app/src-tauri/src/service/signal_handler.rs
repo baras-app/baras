@@ -1,6 +1,6 @@
 //! Signal handler bridging parser signals to the service
 
-use super::operation_timer::secs_since;
+use super::operation_timer::{Now, OperationTimerState};
 use super::{MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, raid_detection};
 use crate::state::MutexExt;
 use crate::state::SharedState;
@@ -106,71 +106,9 @@ impl CombatSignalHandler {
         self.tracker().instance().unwrap_or(InstanceKind::OpenWorld)
     }
 
-    /// Drive the operation timer on entering or leaving an instance. Flashpoints and PvP time
-    /// the whole visit; operations only name and track their instance here, the clock starts on
-    /// the start region or first boss pull and stops on the final kill or the exit timeout.
-    fn on_area_kind_changed(
-        &mut self,
-        prev: InstanceKind,
-        new: InstanceKind,
-        area_id: i64,
-        difficulty_id: i64,
-        name: String,
-    ) {
-        let timed_visit = |k| matches!(k, InstanceKind::Flashpoint | InstanceKind::Pvp);
-        let mut timer = self.shared.operation_timer.locked();
-        let mut tick = false;
-        if new != InstanceKind::OpenWorld {
-            if new == InstanceKind::Operation {
-                // Joining a different instance (other operation and/or difficulty) ends the run
-                let instance = (area_id, difficulty_id);
-                if timer.is_running() && timer.op_instance.is_some_and(|i| i != instance) {
-                    timer.stop_auto();
-                    tick = true;
-                }
-                timer.op_instance = Some(instance);
-                timer.clear_exited();
-            }
-            // Out in the open world the name stays: the overlay still shows whose run it was
-            timer.operation_name = Some(name);
-            if timed_visit(new) {
-                timer.reset();
-            }
-        }
-        if prev == InstanceKind::Operation && new != InstanceKind::Operation {
-            timer.mark_exited();
-        }
-        if timed_visit(prev) && !timed_visit(new) {
-            if timer.is_running() {
-                timer.stop_auto();
-            }
-            tick = true;
-        }
-        if timed_visit(new) && !timer.is_running() && !timer.manually_stopped {
-            timer.start();
-            tick = true;
-        }
-        drop(timer);
-        if tick {
-            let _ = self.cmd_tx.try_send(ServiceCommand::EmitOperationTimerTick);
-        }
-    }
-
-    /// Auto-start the operation timer from 0 if it isn't running and the user
-    /// hasn't stopped it. Starts directly (not via command channel) to avoid the
-    /// 1-second tick delay. Live mode only — historical replays must not drive it.
-    ///
-    /// reset() before start() zeroes time preserved from a previous op's
-    /// final-boss auto-stop (area entry no longer resets operation timers).
-    fn try_auto_start_operation_timer(&self) {
-        if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
-            return;
-        }
-        let mut timer = self.shared.operation_timer.locked();
-        if !timer.is_running() && !timer.manually_stopped {
-            timer.reset();
-            timer.start();
-            drop(timer);
+    /// Run one operation timer transition with the current time; a changed clock ticks
+    fn drive_timer(&self, transition: impl FnOnce(&mut OperationTimerState, Now) -> bool) {
+        if transition(&mut self.shared.operation_timer.locked(), Now::current()) {
             let _ = self.cmd_tx.try_send(ServiceCommand::EmitOperationTimerTick);
         }
     }
@@ -239,17 +177,8 @@ impl SignalHandler for CombatSignalHandler {
                     && self.current_boss_is_final
                     && *success
                 {
-                    let area_kind = self.current_area_kind();
-                    if matches!(area_kind, InstanceKind::Operation | InstanceKind::Flashpoint) {
-                        let mut timer = self.shared.operation_timer.locked();
-                        if timer.is_running() {
-                            // Use the game-log timestamp to subtract the grace-period lag
-                            // (CombatEnded is dispatched ~3s after the actual kill event).
-                            timer.stop_auto_at(*timestamp);
-                        }
-                        drop(timer);
-                        let _ = self.cmd_tx.try_send(ServiceCommand::EmitOperationTimerTick);
-                    }
+                    let kind = self.current_area_kind();
+                    self.drive_timer(|t, now| t.on_final_kill(kind, *timestamp, now));
                 }
                 // Only reset the final-boss flag on a successful kill. On a wipe the
                 // group will retry the same boss, so we must keep the flag set so the
@@ -397,7 +326,9 @@ impl SignalHandler for CombatSignalHandler {
                 // so a zone-in reads as leaving to the open world and entering: both undo cleanly
                 if is_live && prev_kind != new_kind {
                     let name = area_display_name(encounter, *area_id, area_name);
-                    self.on_area_kind_changed(prev_kind, new_kind, *area_id, *difficulty_id, name);
+                    self.drive_timer(|t, now| {
+                        t.on_area_kind_changed(prev_kind, new_kind, *area_id, *difficulty_id, name, now)
+                    });
                 }
             }
             GameSignal::BossEncounterDetected {
@@ -426,33 +357,23 @@ impl SignalHandler for CombatSignalHandler {
 
                 // First boss pull: fallback start for operations without a
                 // region-based `timer_start` (or if that region was never logged).
-                if matches!(self.current_area_kind(), InstanceKind::Operation) {
-                    self.try_auto_start_operation_timer();
+                if matches!(self.current_area_kind(), InstanceKind::Operation)
+                    && self.shared.is_live_tailing.load(Ordering::SeqCst)
+                {
+                    self.drive_timer(OperationTimerState::auto_start);
                 }
             }
             GameSignal::OperationTimerStart { entity_id, .. } => {
                 // A player crossed the area's achievement start line.
                 // A `[area.timer_start]` region is explicit opt-in, so no area-kind gate.
                 info!(entity_id, "Operation timer start region crossed");
-                self.try_auto_start_operation_timer();
+                if self.shared.is_live_tailing.load(Ordering::SeqCst) {
+                    self.drive_timer(OperationTimerState::auto_start);
+                }
             }
-            GameSignal::InstanceReset { run_started, .. }
-                // The group reset the operation: the running clock belongs to
-                // the abandoned instance. Restart it from the new instance's
-                // start line, or zero it until that (or the first boss pull).
-                if self.shared.is_live_tailing.load(Ordering::SeqCst)
-                    && matches!(self.current_area_kind(), InstanceKind::Operation)
-                => {
-                    let mut timer = self.shared.operation_timer.locked();
-                    if timer.is_running() && !timer.manually_started {
-                        timer.reset();
-                        if let Some(at) = run_started {
-                            timer.start_with_offset(secs_since(*at));
-                        }
-                        drop(timer);
-                        info!(?run_started, "Operation timer restarted for a reset instance");
-                        let _ = self.cmd_tx.try_send(ServiceCommand::EmitOperationTimerTick);
-                    }
+            GameSignal::InstanceReset { run_started, .. } if self.shared.is_live_tailing.load(Ordering::SeqCst) => {
+                    let kind = self.current_area_kind();
+                    self.drive_timer(|t, now| t.on_instance_reset(kind, *run_started, now));
                 }
             GameSignal::AbilityActivated {
                 ability_id,

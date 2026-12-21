@@ -1,7 +1,9 @@
+use baras_types::InstanceKind;
 use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
+use crate::context::instance_context;
 use crate::dsl::{AreaDefinitions, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::lifecycle::determine_success;
 use crate::encounter::roster::PlayerInfo;
@@ -518,20 +520,55 @@ impl SessionCache {
         self.combat_end = defs.combat_end.map(|c| (area_id, c));
     }
 
-    /// After a worker restore: the start already fired when the worker
-    /// recorded a crossing in the instance being played (the operation
-    /// timer backfill's filter), so a restart does not re-arm it.
-    pub fn restore_timer_start_fired(&mut self) {
-        let area_id = self.current_area.area_id;
-        let entered = self
-            .encounter_history
+    /// When the instance being played was entered (ISO 8601): the last
+    /// encounter's instance entry
+    fn instance_entered(&self) -> Option<String> {
+        self.encounter_history
             .summaries()
             .last()
-            .and_then(|s| s.instance_entered.as_deref());
-        self.timer_start_fired = self
-            .timer_starts
+            .and_then(|s| s.instance_entered.clone())
+    }
+
+    /// Start-region crossings recorded in the instance being played
+    fn instance_timer_starts(&self) -> impl Iterator<Item = &TimerStart> {
+        let area_id = self.current_area.area_id;
+        let entered = self.instance_entered();
+        self.timer_starts
             .iter()
-            .any(|t| t.area_id == area_id && entered.is_some_and(|e| t.time.as_str() >= e));
+            .filter(move |t| t.area_id == area_id && entered.as_deref().is_some_and(|e| t.time.as_str() >= e))
+    }
+
+    /// After a worker restore: the start already fired when the worker
+    /// recorded a crossing in the instance being played, so a restart does
+    /// not re-arm it.
+    pub fn restore_timer_start_fired(&mut self) {
+        let fired = self.instance_timer_starts().next().is_some();
+        self.timer_start_fired = fired;
+    }
+
+    /// The run clock start of the instance being played, as this log
+    /// recorded it: a flashpoint or warzone runs from its entry, an operation
+    /// from its start-region crossing, else its first boss pull.
+    pub fn recorded_run_start(&self) -> Option<NaiveDateTime> {
+        let area = &self.current_area;
+        match instance_context(area.area_id, area.difficulty_id).0 {
+            InstanceKind::Flashpoint | InstanceKind::Pvp => area.entered_at,
+            InstanceKind::Operation => {
+                let entered = self.instance_entered();
+                let pulls = self
+                    .encounter_history
+                    .summaries()
+                    .iter()
+                    .filter(|s| s.encounter_type == PhaseType::Raid && s.instance_entered == entered)
+                    .filter_map(|s| s.start_time.as_deref());
+                self.instance_timer_starts()
+                    .map(|t| t.time.as_str())
+                    .chain(pulls)
+                    .filter_map(|t| NaiveDateTime::parse_from_str(t, "%Y-%m-%dT%H:%M:%S").ok())
+                    .min()
+            }
+            InstanceKind::OpenWorld => None,
+        }
     }
 
     pub fn combat_end(&self) -> Option<&TrashCombatEnd> {

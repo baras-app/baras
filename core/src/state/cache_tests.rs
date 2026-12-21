@@ -1,9 +1,10 @@
 //! Area definitions install in one step, and a restore keeps a start the worker already recorded
 
-use baras_types::history::TimerStart;
+use baras_types::history::{InstanceVisit, TimerStart};
 
 use super::SessionCache;
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, OperationTimerStart, TrashCombatEnd};
+use crate::encounter::PhaseType;
 use crate::encounter::summary::EncounterSummary;
 
 const AREA: i64 = 833571547775792;
@@ -91,4 +92,153 @@ fn restore_marks_fired_only_for_a_crossing_in_this_instance() {
         "crossing in another area"
     );
     assert!(restored(Vec::new()), "no crossing");
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Run clock start after a restore
+// ═══════════════════════════════════════════════════════════════════════════
+
+const HM: i64 = crate::game_data::difficulty_id::VETERAN_8;
+const FP_VETERAN: i64 = crate::game_data::difficulty_id::VETERAN_4;
+
+fn time(iso: &str) -> chrono::NaiveDateTime {
+    chrono::NaiveDateTime::parse_from_str(iso, "%Y-%m-%dT%H:%M:%S").unwrap()
+}
+
+fn visit(area_id: i64, entered: &str) -> InstanceVisit {
+    InstanceVisit {
+        area_id,
+        difficulty_id: HM,
+        entered: entered.to_string(),
+        ..Default::default()
+    }
+}
+
+/// A boss pull in `area_id` of the instance entered at `instance_entered`
+fn pull(area_id: i64, instance_entered: &str, start: &str) -> EncounterSummary {
+    EncounterSummary {
+        encounter_type: PhaseType::Raid,
+        area_id,
+        instance_entered: Some(instance_entered.to_string()),
+        start_time: Some(start.to_string()),
+        ..Default::default()
+    }
+}
+
+/// A cache as a worker restore leaves it, in an operation entered at `entered`
+fn restored_op(
+    entered: &str,
+    visits: Vec<InstanceVisit>,
+    pulls: Vec<EncounterSummary>,
+    starts: Vec<TimerStart>,
+) -> SessionCache {
+    let mut cache = cache_in(AREA);
+    cache.current_area.difficulty_id = HM;
+    cache.current_area.entered_at = Some(time(entered));
+    cache.visits = visits;
+    for summary in pulls {
+        cache.encounter_history.add(summary);
+    }
+    cache.timer_starts = starts;
+    cache.restore_lineage();
+    cache.install_area_definitions(AREA, defs(), false);
+    cache.restore_timer_start_fired();
+    cache
+}
+
+#[test]
+fn flashpoint_runs_from_its_entry() {
+    let mut cache = cache_in(AREA);
+    cache.current_area.difficulty_id = FP_VETERAN;
+    cache.current_area.entered_at = Some(time("2026-12-18T20:00:00"));
+    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:00:00")));
+}
+
+#[test]
+fn open_world_has_no_run() {
+    let mut cache = cache_in(OTHER_AREA);
+    cache.current_area.entered_at = Some(time("2026-12-18T20:00:00"));
+    assert_eq!(cache.recorded_run_start(), None);
+}
+
+#[test]
+fn operation_runs_from_its_crossing_in_this_instance() {
+    let cache = restored_op(
+        "2026-12-18T20:00:00",
+        vec![visit(AREA, "2026-12-18T19:00:00"), visit(AREA, "2026-12-18T20:00:00")],
+        vec![
+            pull(AREA, "2026-12-18T19:00:00", "2026-12-18T19:10:00"),
+            pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00"),
+        ],
+        vec![start(AREA, "2026-12-18T19:01:00"), start(AREA, "2026-12-18T20:02:00")],
+    );
+    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:02:00")));
+    assert!(cache.pending_timer_start().is_none());
+}
+
+#[test]
+fn operation_without_a_crossing_runs_from_its_first_pull() {
+    let cache = restored_op(
+        "2026-12-18T20:00:00",
+        vec![visit(AREA, "2026-12-18T20:00:00")],
+        vec![
+            pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00"),
+            pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:30:00"),
+        ],
+        Vec::new(),
+    );
+    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:10:00")));
+    assert!(cache.pending_timer_start().is_some());
+}
+
+#[test]
+fn operation_return_after_zoning_out_keeps_the_first_crossing() {
+    // A fight after the return judged the visit: same instance
+    let cache = restored_op(
+        "2026-12-18T20:30:00",
+        vec![visit(AREA, "2026-12-18T20:00:00"), visit(AREA, "2026-12-18T20:30:00")],
+        vec![
+            pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00"),
+            pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:40:00"),
+        ],
+        vec![start(AREA, "2026-12-18T20:01:00")],
+    );
+    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:01:00")));
+    assert!(cache.pending_timer_start().is_none());
+}
+
+#[test]
+fn operation_crossed_and_restarted_before_any_fight() {
+    let cache = restored_op(
+        "2026-12-18T21:00:00",
+        vec![visit(AREA, "2026-12-18T21:00:00")],
+        Vec::new(),
+        vec![start(AREA, "2026-12-18T21:02:00")],
+    );
+    assert_eq!(cache.recorded_run_start(), None);
+    assert!(cache.pending_timer_start().is_some());
+}
+
+#[test]
+fn operation_reset_crossed_and_restarted_before_any_fight() {
+    let cache = restored_op(
+        "2026-12-18T21:00:00",
+        vec![visit(AREA, "2026-12-18T20:00:00"), visit(AREA, "2026-12-18T21:00:00")],
+        vec![pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00")],
+        vec![start(AREA, "2026-12-18T20:01:00"), start(AREA, "2026-12-18T21:02:00")],
+    );
+    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:01:00")));
+    assert!(cache.pending_timer_start().is_none());
+}
+
+#[test]
+fn operation_return_before_any_fight_since() {
+    let cache = restored_op(
+        "2026-12-18T20:30:00",
+        vec![visit(AREA, "2026-12-18T20:00:00"), visit(AREA, "2026-12-18T20:30:00")],
+        vec![pull(AREA, "2026-12-18T20:00:00", "2026-12-18T20:10:00")],
+        vec![start(AREA, "2026-12-18T20:01:00")],
+    );
+    assert_eq!(cache.recorded_run_start(), Some(time("2026-12-18T20:01:00")));
+    assert!(cache.pending_timer_start().is_none());
 }

@@ -4,17 +4,16 @@ use super::boss_health::build_boss_health_data;
 use super::combat_data::calculate_combat_data;
 use super::cues::{dispatch, take_cues};
 use super::effect_data::{build_cooldowns_data, build_dot_tracker_data, build_effects_data};
-use super::operation_timer::secs_since;
+use super::operation_timer::Now;
 use super::raid_frames::{build_raid_frame_data, promote_provisional_slots};
 use super::signal_handler::CombatSignalHandler;
 use super::timer_data::build_timer_data;
 use super::{CombatService, MetricsTrigger, OverlayUpdate, ServiceCommand, SessionEvent, history};
 use baras_core::context::{ParsingSession, instance_context, resolve};
-use baras_core::encounter::PhaseType;
 use baras_core::game_data::{Difficulty, Discipline};
 use baras_core::{DisplayTarget, Reader};
 use baras_overlay::OverlayData;
-use baras_types::{InstanceKind, OverlayType, ProfileContext};
+use baras_types::{OverlayType, ProfileContext};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -387,6 +386,10 @@ impl CombatService {
                     false
                 };
 
+                let run_start = session_guard
+                    .session_cache
+                    .as_ref()
+                    .and_then(|c| c.recorded_run_start());
                 drop(session_guard);
 
                 info!(
@@ -396,80 +399,14 @@ impl CombatService {
                     "Subprocess parse completed"
                 );
 
-                // Requirement 5: Backfill the operation timer when resuming live
-                // mode mid-area so the timer immediately reflects how long the
-                // player has been in the instance.
-                //
-                // - Flashpoints / PvP: timer starts from area entry time.
-                // - Operations: timer starts from the first boss pull time
-                //   (using the earliest encounter start in parse_result.encounters).
-                //
-                // Only fires when in live tailing mode and the timer isn't already
-                // running (handles the app restart / reconnect case).
-                if self.shared.is_live_tailing.load(Ordering::SeqCst) {
-                    let area_id = parse_result.area.area_id;
-                    let area_kind = instance_context(area_id, parse_result.area.difficulty_id).0;
-                    let timer_already_running = self.shared.operation_timer.locked().is_running();
-
-                    if !timer_already_running {
-                        match area_kind {
-                            InstanceKind::Flashpoint | InstanceKind::Pvp => {
-                                // Use area entry timestamp for backfill
-                                if let Some(entered_at) = parse_result.area.entered_at {
-                                    let capped = secs_since(entered_at);
-                                    let mut timer = self.shared.operation_timer.locked();
-                                    if !timer.manually_stopped {
-                                        info!(
-                                            area_kind = ?area_kind,
-                                            elapsed_secs = capped,
-                                            "Backfilling operation timer from area entry"
-                                        );
-                                        timer.start_with_offset(capped);
-                                        drop(timer);
-                                        self.emit_operation_timer_tick();
-                                    }
-                                }
-                            }
-                            InstanceKind::Operation => {
-                                // The clock of the instance being played (a
-                                // reset earlier in the log starts another): its
-                                // start line crossing, else its first boss pull
-                                let entered = parse_result
-                                    .encounters
-                                    .last()
-                                    .and_then(|s| s.instance_entered.as_deref());
-                                let earliest_start = parse_result
-                                    .timer_starts
-                                    .iter()
-                                    .filter(|t| t.area_id == area_id && entered.is_some_and(|e| t.time.as_str() >= e))
-                                    .map(|t| &t.time)
-                                    .chain(
-                                        parse_result
-                                            .encounters
-                                            .iter()
-                                            .filter(|s| {
-                                                s.encounter_type == PhaseType::Raid
-                                                    && s.instance_entered.as_deref() == entered
-                                            })
-                                            .filter_map(|s| s.start_time.as_ref()),
-                                    )
-                                    .filter_map(|t| chrono::NaiveDateTime::parse_from_str(t, "%Y-%m-%dT%H:%M:%S").ok())
-                                    .min();
-
-                                if let Some(first_pull) = earliest_start {
-                                    let capped = secs_since(first_pull);
-                                    let mut timer = self.shared.operation_timer.locked();
-                                    if !timer.manually_stopped {
-                                        info!(elapsed_secs = capped, "Backfilling operation timer from the run start");
-                                        timer.start_with_offset(capped);
-                                        drop(timer);
-                                        self.emit_operation_timer_tick();
-                                    }
-                                }
-                            }
-                            InstanceKind::OpenWorld => {}
-                        }
-                    }
+                // Resuming live mid-instance (app restart, reconnect): the clock picks up
+                // the run so far. Historical opens never drive it.
+                if self.shared.is_live_tailing.load(Ordering::SeqCst)
+                    && let Some(at) = run_start
+                    && self.shared.operation_timer.locked().backfill(at, Now::current())
+                {
+                    info!(run_started = %at, "Backfilled the operation timer");
+                    self.emit_operation_timer_tick();
                 }
 
                 // If we detected mid-combat startup, set in_combat BEFORE emitting event

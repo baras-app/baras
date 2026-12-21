@@ -1175,21 +1175,6 @@ impl ServiceHandle {
             .map_err(|e| e.to_string())
     }
 
-    /// Get the current operation timer state
-    pub fn operation_timer_state(&self) -> super::OperationTimerState {
-        // Return a snapshot copy - can't return the actual state due to mutex
-        let timer = self.shared.operation_timer.locked();
-        super::OperationTimerState {
-            started_at: timer.started_at,
-            accumulated_secs: timer.accumulated_secs,
-            manually_started: timer.manually_started,
-            manually_stopped: timer.manually_stopped,
-            operation_name: timer.operation_name.clone(),
-            op_instance: timer.op_instance,
-            exited_at: timer.exited_at,
-        }
-    }
-
     /// Check if the operation timer is currently running
     pub fn is_operation_timer_running(&self) -> bool {
         self.shared
