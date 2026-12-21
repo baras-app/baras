@@ -32,6 +32,7 @@ pub mod encounter_types;
 pub mod enemy_views;
 pub mod entity_picker;
 pub mod file_open;
+pub mod alert_sound_card;
 pub mod form_fields;
 pub mod history;
 pub mod hotkey_input;

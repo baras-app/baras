@@ -1,12 +1,12 @@
 use dioxus::prelude::*;
 
-use crate::components::SoundPicker;
 use crate::components::ability_icon::use_icon_url;
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{
-    CheckField, Deprecated, Field, NoteField, NumberField, PickField, SubSection, TextField, TogglePill,
+    CheckField, Deprecated, Field, NoteField, NumberField, PickField, TextField, TogglePill,
 };
-use crate::types::{AlertTrigger, BossTimerDefinition, TimerDisplayTarget, timer_alert_label};
+use crate::components::alert_sound_card::{self, AlertSound};
+use crate::types::{BossTimerDefinition, TimerDisplayTarget};
 use crate::utils::parse_hex_color;
 
 const DISPLAY_TEXT_HELP: &str = "Text shown on the overlay timer bar. Defaults to timer name. Templates: {source}, {target}, {n}. Templating does not appear in previews.";
@@ -207,96 +207,30 @@ pub(super) fn DisplayCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFie
 
 #[component]
 pub(super) fn AlertSoundCard(mut draft: Signal<BossTimerDefinition>, prefs: PrefFields) -> Element {
-    let d = draft.read().clone();
+    let value = {
+        let d = draft.read();
+        AlertSound {
+            is_alert: d.is_alert,
+            alert_text: d.alert_text.clone(),
+            alert_on: d.alert_on,
+            alert_countdown_secs: d.alert_countdown_secs,
+            audio: d.audio.clone(),
+        }
+    };
     rsx! {
-        FormCard { icon: "fa-bell", title: "Alert & Sound",
-            TextField {
-                label: "Alert Text",
-                help: ALERT_TEXT_HELP,
-                value: d.alert_text.clone().unwrap_or_default(),
-                placeholder: "(timer name)",
-                mark: prefs.mark(&["alert_text"]),
-                on_input: move |v: String| draft.write().alert_text = (!v.is_empty()).then_some(v),
-            }
-            if d.is_alert {
-                Field { label: "Alert On", help: "Instant alerts always fire when triggered",
-                    span { class: "field-unit", "On Trigger (Instant)" }
-                }
-            } else {
-                Field { label: "Alert On", help: "When to show the alert text: on timer start, on timer end, or never", mark: prefs.mark(&["alert_on"]),
-                    select {
-                        value: "{timer_alert_label(&d.alert_on)}",
-                        onchange: move |e| {
-                            let mut d = draft.write();
-                            d.alert_on = match e.value().as_str() {
-                                "Timer Start" => AlertTrigger::OnApply,
-                                "Timer End" => AlertTrigger::OnExpire,
-                                "Countdown" => AlertTrigger::Countdown,
-                                _ => AlertTrigger::None,
-                            };
-                            if d.alert_on == AlertTrigger::Countdown && d.alert_countdown_secs.is_none() {
-                                d.alert_countdown_secs = Some(3.0);
-                            }
-                        },
-                        for trigger in AlertTrigger::all() {
-                            option {
-                                value: "{timer_alert_label(trigger)}",
-                                selected: *trigger == d.alert_on,
-                                "{timer_alert_label(trigger)}"
-                            }
-                        }
-                    }
-                }
-                if d.alert_on == AlertTrigger::Countdown {
-                    NumberField {
-                        label: "Countdown Window",
-                        mark: prefs.mark(&["alert_countdown_secs"]),
-                        help: "Show a live-updating alert during the last N seconds of the timer (0-10). Alert text shows remaining time to one decimal.",
-                        value: d.alert_countdown_secs.unwrap_or(3.0).to_string(),
-                        unit: "sec",
-                        min: "0",
-                        max: "10",
-                        step: "0.5",
-                        on_input: move |v: String| if let Ok(v) = v.parse::<f32>() {
-                            draft.write().alert_countdown_secs = Some(v.clamp(0.0, 10.0));
-                        },
-                    }
-                }
-            }
-
-            SubSection { title: "Sound",
-                CheckField { label: "Play a Sound", checked: d.audio.enabled, on_change: move |v| draft.write().audio.enabled = v }
-                if d.audio.enabled {
-                    SoundPicker { value: d.audio.file.clone(), on_change: move |v| draft.write().audio.file = v, mark: prefs.mark(&["audio_file"]) }
-                    if !d.is_alert {
-                        Field { label: "Audio Offset", help: "When to play the sound relative to timer expiration", mark: prefs.mark(&["audio_offset"]),
-                            select {
-                                value: "{d.audio.offset}",
-                                onchange: move |e| if let Ok(v) = e.value().parse::<u8>() { draft.write().audio.offset = v },
-                                option { value: "0", "On Expiration" }
-                                for s in 1..=10u8 { option { value: "{s}", "{s}s before" } }
-                            }
-                        }
-                        Field { label: "Countdown", help: "Voice countdown starting at the specified seconds remaining", mark: prefs.mark(&["countdown_start", "countdown_voice"]),
-                            select {
-                                class: "field-short",
-                                value: "{d.audio.countdown_start}",
-                                onchange: move |e| if let Ok(v) = e.value().parse::<u8>() { draft.write().audio.countdown_start = v },
-                                option { value: "0", "Off" }
-                                for s in 1..=10u8 { option { value: "{s}", "{s}s" } }
-                            }
-                            select {
-                                value: "{d.audio.countdown_voice.clone().unwrap_or_else(|| \"Amy\".to_string())}",
-                                onchange: move |e| {
-                                    let v = e.value();
-                                    draft.write().audio.countdown_voice = (v != "Amy").then_some(v);
-                                },
-                                for voice in ["Amy", "Jim", "Yolo", "Nerevar"] { option { value: voice, "{voice}" } }
-                            }
-                        }
-                    }
-                }
-            }
+        alert_sound_card::AlertSoundCard {
+            value,
+            noun: "Timer",
+            text_help: ALERT_TEXT_HELP,
+            text_placeholder: "(timer name)",
+            marks: Callback::new(move |fields| prefs.mark(fields)),
+            on_change: move |a: AlertSound| {
+        let mut d = draft.write();
+        d.alert_text = a.alert_text;
+        d.alert_on = a.alert_on;
+        d.alert_countdown_secs = a.alert_countdown_secs;
+        d.audio = a.audio;
+            },
         }
     }
 }

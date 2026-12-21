@@ -49,24 +49,6 @@ pub struct UpdateInfo {
 
 pub use baras_types::AlertTrigger;
 
-pub fn effect_alert_label(trigger: &AlertTrigger) -> &'static str {
-    match trigger {
-        AlertTrigger::None => "None",
-        AlertTrigger::OnApply => "Effect Start",
-        AlertTrigger::OnExpire => "Effect End",
-        AlertTrigger::Countdown => "Countdown",
-    }
-}
-
-pub fn timer_alert_label(trigger: &AlertTrigger) -> &'static str {
-    match trigger {
-        AlertTrigger::None => "None",
-        AlertTrigger::OnApply => "Timer Start",
-        AlertTrigger::OnExpire => "Timer End",
-        AlertTrigger::Countdown => "Countdown",
-    }
-}
-
 /// Matches the backend's EffectListItem
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EffectListItem {
