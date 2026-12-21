@@ -27,15 +27,18 @@ pub async fn query_breakdown(
     breakdown_mode: Option<BreakdownMode>,
     duration_secs: Option<f32>,
 ) -> Result<Vec<AbilityBreakdown>, String> {
+    let types: Option<Vec<&str>> = entity_types.as_ref().map(|v| v.iter().map(String::as_str).collect());
     handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
         .query_breakdown(
             tab,
-            encounter_idx,
-            entity_name,
+            entity_name.as_deref(),
             entity_id,
-            time_range,
-            entity_types,
-            breakdown_mode,
+            time_range.as_ref(),
+            types.as_deref(),
+            breakdown_mode.as_ref(),
             duration_secs,
         )
         .await
@@ -49,7 +52,12 @@ pub async fn query_entity_breakdown(
     encounter_idx: Option<u32>,
     time_range: Option<TimeRange>,
 ) -> Result<Vec<EntityBreakdown>, String> {
-    handle.query_entity_breakdown(tab, encounter_idx, time_range).await
+    handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .breakdown_by_entity(tab, time_range.as_ref())
+        .await
 }
 
 /// Query raid overview - aggregated stats per player.
@@ -75,7 +83,10 @@ pub async fn query_dps_over_time(
     time_range: Option<TimeRange>,
 ) -> Result<Vec<TimeSeriesPoint>, String> {
     handle
-        .query_dps_over_time(encounter_idx, bucket_ms, source_name, time_range)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .dps_over_time(bucket_ms, source_name.as_deref(), time_range.as_ref())
         .await
 }
 
@@ -89,7 +100,10 @@ pub async fn query_group_over_time(
     time_range: Option<TimeRange>,
 ) -> Result<GroupTimeSeries, String> {
     handle
-        .query_group_over_time(encounter_idx, bucket_ms, metric, time_range)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .group_over_time(bucket_ms, metric, time_range.as_ref(), None)
         .await
 }
 
@@ -103,7 +117,10 @@ pub async fn query_effect_uptime_by_target(
     duration_secs: f32,
 ) -> Result<Vec<EffectUptimeCell>, String> {
     handle
-        .query_effect_uptime_by_target(encounter_idx, source, time_range, duration_secs)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .effect_uptime_by_target(&source, time_range.as_ref(), duration_secs)
         .await
 }
 
@@ -117,7 +134,10 @@ pub async fn query_defensive_windows(
     duration_secs: f32,
 ) -> Result<baras_types::DefensiveReport, String> {
     handle
-        .query_defensive_windows(encounter_idx, player, time_range, duration_secs)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .defensive_windows(&player, time_range.as_ref(), duration_secs)
         .await
 }
 
@@ -134,7 +154,12 @@ pub async fn query_raid_debuffs(
     encounter_idx: Option<u32>,
     time_range: Option<TimeRange>,
 ) -> Result<RaidDebuffReport, String> {
-    handle.query_raid_debuffs(encounter_idx, time_range).await
+    handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .raid_debuffs(time_range.as_ref())
+        .await
 }
 
 /// Enemy and player targets over the whole fight, taunts and threat drops.
@@ -145,7 +170,12 @@ pub async fn query_threat_report(
     handle: State<'_, ServiceHandle>,
     encounter_idx: Option<u32>,
 ) -> Result<ThreatReport, String> {
-    handle.query_threat_report(encounter_idx).await
+    handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .threat_report()
+        .await
 }
 
 /// Get encounter timeline with phase segments.
@@ -154,7 +184,12 @@ pub async fn query_encounter_timeline(
     handle: State<'_, ServiceHandle>,
     encounter_idx: Option<u32>,
 ) -> Result<EncounterTimeline, String> {
-    handle.query_encounter_timeline(encounter_idx).await
+    handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .encounter_timeline()
+        .await
 }
 
 /// Query HPS over time with specified bucket size.
@@ -167,7 +202,10 @@ pub async fn query_hps_over_time(
     time_range: Option<TimeRange>,
 ) -> Result<Vec<TimeSeriesPoint>, String> {
     handle
-        .query_hps_over_time(encounter_idx, bucket_ms, source_name, time_range)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .hps_over_time(bucket_ms, source_name.as_deref(), time_range.as_ref())
         .await
 }
 
@@ -181,7 +219,10 @@ pub async fn query_ehps_over_time(
     time_range: Option<TimeRange>,
 ) -> Result<Vec<TimeSeriesPoint>, String> {
     handle
-        .query_ehps_over_time(encounter_idx, bucket_ms, source_name, time_range)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .ehps_over_time(bucket_ms, source_name.as_deref(), time_range.as_ref())
         .await
 }
 
@@ -195,7 +236,10 @@ pub async fn query_eht_over_time(
     time_range: Option<TimeRange>,
 ) -> Result<Vec<TimeSeriesPoint>, String> {
     handle
-        .query_eht_over_time(encounter_idx, bucket_ms, target_name, time_range)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .eht_over_time(bucket_ms, target_name.as_deref(), time_range.as_ref())
         .await
 }
 
@@ -209,7 +253,10 @@ pub async fn query_hp_over_time(
     time_range: Option<TimeRange>,
 ) -> Result<Vec<HpPoint>, String> {
     handle
-        .query_hp_over_time(encounter_idx, bucket_ms, target_name, time_range)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .hp_over_time(bucket_ms, target_name.as_deref(), time_range.as_ref())
         .await
 }
 
@@ -223,7 +270,10 @@ pub async fn query_dtps_over_time(
     time_range: Option<TimeRange>,
 ) -> Result<Vec<TimeSeriesPoint>, String> {
     handle
-        .query_dtps_over_time(encounter_idx, bucket_ms, target_name, time_range)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .dtps_over_time(bucket_ms, target_name.as_deref(), time_range.as_ref())
         .await
 }
 
@@ -238,7 +288,15 @@ pub async fn query_effect_uptime(
     source_filter: Option<String>,
 ) -> Result<Vec<EffectChartData>, String> {
     handle
-        .query_effect_uptime(encounter_idx, target_name, time_range, duration_secs, source_filter)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .query_effect_uptime(
+            target_name.as_deref(),
+            time_range.as_ref(),
+            duration_secs,
+            source_filter.as_deref(),
+        )
         .await
 }
 
@@ -254,13 +312,15 @@ pub async fn query_effect_windows(
     source_filter: Option<String>,
 ) -> Result<Vec<EffectWindow>, String> {
     handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
         .query_effect_windows(
-            encounter_idx,
             effect_id,
-            target_name,
-            time_range,
+            target_name.as_deref(),
+            time_range.as_ref(),
             duration_secs,
-            source_filter,
+            source_filter.as_deref(),
         )
         .await
 }
@@ -281,15 +341,17 @@ pub async fn query_combat_log(
     sort_direction: Option<SortDirection>,
 ) -> Result<Vec<CombatLogRow>, String> {
     handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
         .query_combat_log(
-            encounter_idx,
             offset,
             limit,
-            source_filter,
-            target_filter,
-            search_filter,
-            time_range,
-            event_filters,
+            source_filter.as_deref(),
+            target_filter.as_deref(),
+            search_filter.as_deref(),
+            time_range.as_ref(),
+            event_filters.as_ref(),
             sort_column.unwrap_or_default(),
             sort_direction.unwrap_or_default(),
         )
@@ -308,13 +370,15 @@ pub async fn query_combat_log_count(
     event_filters: Option<CombatLogFilters>,
 ) -> Result<u64, String> {
     handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
         .query_combat_log_count(
-            encounter_idx,
-            source_filter,
-            target_filter,
-            search_filter,
-            time_range,
-            event_filters,
+            source_filter.as_deref(),
+            target_filter.as_deref(),
+            search_filter.as_deref(),
+            time_range.as_ref(),
+            event_filters.as_ref(),
         )
         .await
 }
@@ -333,19 +397,25 @@ pub async fn query_combat_log_find(
     sort_column: Option<CombatLogSortColumn>,
     sort_direction: Option<SortDirection>,
 ) -> Result<Vec<CombatLogFindMatch>, String> {
-    handle
+    let result = handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
         .query_combat_log_find(
-            encounter_idx,
-            find_text,
-            source_filter,
-            target_filter,
-            search_filter,
-            time_range,
-            event_filters,
+            &find_text,
+            source_filter.as_deref(),
+            target_filter.as_deref(),
+            search_filter.as_deref(),
+            time_range.as_ref(),
+            event_filters.as_ref(),
             sort_column.unwrap_or_default(),
             sort_direction.unwrap_or_default(),
         )
-        .await
+        .await;
+    if let Err(ref e) = result {
+        tracing::error!("query_combat_log_find failed: {}", e);
+    }
+    result
 }
 
 /// Get distinct source names for combat log filter dropdown, grouped by entity type.
@@ -354,7 +424,12 @@ pub async fn query_source_names(
     handle: State<'_, ServiceHandle>,
     encounter_idx: Option<u32>,
 ) -> Result<baras_types::GroupedEntityNames, String> {
-    handle.query_source_names(encounter_idx).await
+    handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .query_source_names()
+        .await
 }
 
 /// Get distinct target names for combat log filter dropdown, grouped by entity type.
@@ -363,7 +438,12 @@ pub async fn query_target_names(
     handle: State<'_, ServiceHandle>,
     encounter_idx: Option<u32>,
 ) -> Result<baras_types::GroupedEntityNames, String> {
-    handle.query_target_names(encounter_idx).await
+    handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .query_target_names()
+        .await
 }
 
 /// Query player deaths in an encounter.
@@ -395,7 +475,12 @@ pub async fn query_npc_health(
     encounter_idx: Option<u32>,
     time_range: Option<TimeRange>,
 ) -> Result<Vec<NpcHealthRow>, String> {
-    handle.query_npc_health(encounter_idx, time_range).await
+    handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .query_npc_health(time_range.as_ref())
+        .await
 }
 
 /// Query damage taken summary (damage type breakdown + mitigation stats).
@@ -409,14 +494,19 @@ pub async fn query_damage_taken_summary(
     time_range: Option<TimeRange>,
     entity_types: Option<Vec<String>>,
 ) -> Result<DamageTakenSummary, String> {
+    let types: Option<Vec<&str>> = entity_types.as_ref().map(|v| v.iter().map(String::as_str).collect());
+    let target_types = target_types.unwrap_or_default();
+    let target_types: Vec<&str> = target_types.iter().map(String::as_str).collect();
     handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
         .query_damage_taken_summary(
-            encounter_idx,
-            entity_name,
+            entity_name.as_deref(),
             entity_id,
-            target_types.unwrap_or_default(),
-            time_range,
-            entity_types,
+            &target_types,
+            time_range.as_ref(),
+            types.as_deref(),
         )
         .await
 }
@@ -431,7 +521,10 @@ pub async fn query_rotation(
     time_range: Option<TimeRange>,
 ) -> Result<RotationAnalysis, String> {
     handle
-        .query_rotation(encounter_idx, source_name, anchor_ability_id, time_range)
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .query_rotation(&source_name, anchor_ability_id, time_range.as_ref())
         .await
 }
 
@@ -443,7 +536,12 @@ pub async fn query_ability_usage(
     encounter_idx: Option<u32>,
     time_range: Option<TimeRange>,
 ) -> Result<Vec<AbilityUsageRow>, String> {
-    handle.query_ability_usage(source_name, encounter_idx, time_range).await
+    handle
+        .register_encounter(encounter_idx)
+        .await?
+        .query()
+        .query_ability_usage(&source_name, time_range.as_ref())
+        .await
 }
 
 /// The pull to compare (an encounter of the open log, or a History row by

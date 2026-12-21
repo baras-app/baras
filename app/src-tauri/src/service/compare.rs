@@ -22,8 +22,9 @@ use baras_types::{
 use tracing::warn;
 
 use super::ServiceHandle;
-use super::handler::{apply_replay_icons, discipline_map, enrich_overview};
 use super::history;
+use super::player_icons::{enrich_overview, icons_by_name};
+use super::query::apply_replay_icons;
 use crate::state::{MutexExt, SharedState};
 
 /// The log behind one side: a whole parse, or the pulls linked from it while it was open
@@ -226,14 +227,18 @@ fn find_pull(encounters: &[EncounterSummary], start_ms: i64) -> Option<&Encounte
 impl ServiceHandle {
     /// The open log's path, its file name and the pull key of one of its encounters
     async fn open_pull_key(&self, encounter_idx: u32) -> Option<(String, String, i64)> {
-        let session_guard = self.shared.session.read().await;
-        let session = session_guard.as_ref()?.read().await;
-        let path = session.active_file.as_ref()?;
-        let filename = path.file_name()?.to_str()?.to_string();
-        let summaries = session.session_cache.as_ref()?.encounter_history.summaries();
-        let summary = summaries.iter().find(|s| s.encounter_id == encounter_idx as u64)?;
-        let start_ms = summary.start_time.as_deref().and_then(start_ms_of)?;
-        Some((path.to_string_lossy().into_owned(), filename, start_ms))
+        self.shared
+            .read_session(|session| {
+                let path = session.active_file.as_ref()?;
+                let filename = path.file_name()?.to_str()?.to_string();
+                let start_ms = session
+                    .summary(encounter_idx)?
+                    .start_time
+                    .as_deref()
+                    .and_then(start_ms_of)?;
+                Some((path.to_string_lossy().into_owned(), filename, start_ms))
+            })
+            .await?
     }
 
     /// The pull behind `encounter_idx` of the open log (or `filename` +
@@ -602,7 +607,7 @@ async fn side_data(
         .collect();
     let pull = RecapPull {
         end: Some(timeline.duration_secs),
-        ..super::handler::recap_pull(summary)
+        ..super::query::recap_pull(summary)
     };
     let blows = q.query_killing_blows(&asked, pull).await.unwrap_or_default();
     for (d, (kb, stuck)) in deaths.iter_mut().filter(|d| inside(d)).zip(blows) {
@@ -612,7 +617,7 @@ async fn side_data(
     }
     let secs = Some(w.end - w.start);
     let mut players = q.query_raid_overview(Some(&w), secs, false).await?;
-    enrich_overview(&mut players, &discipline_map(summary));
+    enrich_overview(&mut players, &icons_by_name(summary));
     let lines = running_lines(&q, &w, None).await?;
     let taken_by_ability = q
         .query_breakdown(

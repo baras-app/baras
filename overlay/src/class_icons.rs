@@ -98,6 +98,17 @@ impl Role {
     }
 }
 
+impl From<baras_core::game_data::Role> for Role {
+    fn from(role: baras_core::game_data::Role) -> Self {
+        use baras_core::game_data::Role as GameRole;
+        match role {
+            GameRole::Tank => Role::Tank,
+            GameRole::Healer => Role::Healer,
+            GameRole::Dps => Role::Damage,
+        }
+    }
+}
+
 // Embed all class icons at compile time
 static ICON_DATA: &[(&str, &[u8])] = &[
     ("assassin", include_bytes!("../assets/class/assassin.png")),
