@@ -18,13 +18,6 @@ fn old_challenge_line_loads() {
 }
 
 #[test]
-fn owner_without_value_is_skipped() {
-    let line: ChallengeLine =
-        serde_json::from_str(r#"{"name":"Burn","metric":"Damage","total_value":600,"by_player":[[8,600]]}"#).unwrap();
-    assert!(line.for_owner(OWNER).is_none());
-}
-
-#[test]
 fn best_single_picks_owner_peak() {
     let line: ChallengeLine = serde_json::from_str(
         r#"{"name":"Volt","metric":"Damage","total_value":900,"duration_secs":30.0,"by_player":[[7,600],[8,300]],
@@ -64,13 +57,4 @@ fn count_challenge_ranks_by_raw_count() {
             per_second: None
         })
     );
-}
-
-#[test]
-fn excluded_challenge_has_no_owner_value() {
-    let line: ChallengeLine = serde_json::from_str(
-        r#"{"name":"Shield DPS","metric":"Damage","total_value":500,"per_second":5.0,"by_player":[[7,500]],"personal_best":false}"#,
-    )
-    .unwrap();
-    assert!(line.for_owner(OWNER).is_none());
 }

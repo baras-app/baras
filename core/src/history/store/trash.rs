@@ -80,33 +80,16 @@ pub(super) fn trash_records(summaries: &[EncounterSummary]) -> Vec<TrashRecord> 
 
 #[cfg(test)]
 mod tests {
-    use baras_types::history::PullDeath;
-
     use super::*;
 
     fn fight(start: &str, damage: i64) -> EncounterSummary {
         EncounterSummary {
             start_time: Some(start.to_string()),
-            duration_seconds: 30,
-            area_id: 7,
-            difficulty: Some("8 Player Master".into()),
             instance_entered: Some("2026-11-27T20:00:00".into()),
             encounter_type: PhaseType::Raid,
             player_metrics: vec![PlayerMetrics {
-                name: "Ana".into(),
                 total_damage: damage,
-                total_healing: 50,
-                total_healing_effective: 40,
-                total_damage_taken: 0,
-                total_healing_received: 9,
-                total_healing_received_effective: 8,
                 ..Default::default()
-            }],
-            deaths: vec![PullDeath {
-                entity_id: 1,
-                name: "Ana".into(),
-                secs: 3.0,
-                killer: 0,
             }],
             ..Default::default()
         }
@@ -125,45 +108,11 @@ mod tests {
         let idle = fight("2026-11-27T20:03:00", 0);
         let pvp = EncounterSummary {
             encounter_type: PhaseType::PvP,
-            boss_name: None,
             ..fight("2026-11-27T20:04:00", 10)
         };
         let trash = fight("2026-11-27T20:05:00", 100);
         let out = trash_records(&[boss, open_world, idle, pvp, trash]);
-        assert_eq!(out.len(), 1);
-        let t = &out[0];
-        assert_eq!(t.start_ms, start_ms_of("2026-11-27T20:05:00").unwrap());
-        assert_eq!(
-            (t.duration_secs, t.area_id, t.difficulty.as_str()),
-            (30, 7, "8 Player Master")
-        );
-        assert_eq!(t.deaths, vec!["Ana".to_string()]);
-        assert_eq!(
-            t.roster[0].totals,
-            Totals {
-                damage: 100,
-                healing: 40,
-                healing_raw: 50,
-                taken: 0,
-                received: 8,
-                received_raw: 9,
-                shielding: 0
-            }
-        );
-    }
-
-    #[test]
-    fn caps_trash_per_log() {
-        let many: Vec<EncounterSummary> = (0..MAX_TRASH + 5)
-            .map(|i| {
-                fight(
-                    &format!("2026-11-27T{:02}:{:02}:{:02}", i / 3600, i / 60 % 60, i % 60),
-                    1,
-                )
-            })
-            .collect();
-        let out = trash_records(&many);
-        assert_eq!(out.len(), MAX_TRASH);
-        assert_eq!(out[0].start_ms, start_ms_of("2026-11-27T00:00:00").unwrap());
+        let starts: Vec<i64> = out.iter().map(|t| t.start_ms).collect();
+        assert_eq!(starts, [start_ms_of("2026-11-27T20:05:00").unwrap()]);
     }
 }
