@@ -59,7 +59,7 @@ use profiles::ProfilesSection;
 use pvp_scorecard::PvpScorecardTab;
 use raid::RaidTab;
 use timers::{TimerGroup, TimersTab};
-use widgets::{ResetRow, StyleNav, TabButton};
+use widgets::{StyleNav, TabButton};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum SettingsSection {
@@ -73,7 +73,23 @@ pub const ALL_OVERLAYS_KEY: &str = "global";
 pub(super) const ALL_METRICS_KEY: &str = baras_types::METRIC_STYLE_KEY;
 
 fn overlay_label(key: &str) -> &'static str {
-    OverlayType::from_config_key(key).map_or("Overlay", |kind| kind.label())
+    match key {
+        ALL_OVERLAYS_KEY => "All Overlays",
+        ALL_METRICS_KEY => "All Metrics",
+        _ => OverlayType::from_config_key(key).map_or("Overlay", |kind| kind.label()),
+    }
+}
+
+const ALL_OVERLAYS_LAYER: (&str, &str, &str) = (ALL_OVERLAYS_KEY, "fa-solid fa-globe", "All Overlays");
+const ALL_METRICS_LAYER: (&str, &str, &str) = (ALL_METRICS_KEY, "fa-solid fa-chart-simple", "All Metrics");
+
+/// Shared layers above a page, outermost first
+fn layer_parents(key: &str) -> &'static [(&'static str, &'static str, &'static str)] {
+    match OverlayType::from_config_key(key) {
+        Some(OverlayType::Metric(_)) => &[ALL_OVERLAYS_LAYER, ALL_METRICS_LAYER],
+        _ if key == ALL_OVERLAYS_KEY => &[],
+        _ => &[ALL_OVERLAYS_LAYER],
+    }
 }
 
 #[component]
@@ -83,7 +99,7 @@ pub fn SettingsPanel(
     active_profile: Signal<Option<String>>,
     overlays_enabled: Signal<std::collections::HashSet<String>>,
     move_mode: Signal<bool>,
-    /// Lifted so a control-panel gear can switch to Overlays
+    /// Lifted so picking a row in the overlay list can switch to Overlays
     mut section: Signal<SettingsSection>,
     on_settings_saved: EventHandler<()>,
     /// Another tab is open: stay mounted but hidden
@@ -176,11 +192,14 @@ pub fn SettingsPanel(
         }
     };
 
-    let pinned_reset = one_overlay.then(|| {
+    let footer_resets = one_overlay.then(|| {
         rsx! {
-            ResetRow {
-                on_reset: move |_| draft.edit(|s| reset::reset_style(s, &style_key)),
-                actions: reset_position,
+            span { class: "settings-footer-resets",
+                button { class: "btn btn-reset", onclick: move |_| draft.edit(|s| reset::reset_style(s, &style_key)),
+                    i { class: "fa-solid fa-rotate-left" }
+                    span { " Reset Style" }
+                }
+                {reset_position}
             }
         }
     });
@@ -272,16 +291,21 @@ pub fn SettingsPanel(
                             }
                         }
                     }
-                    for (key, icon, title) in [
-                        (ALL_OVERLAYS_KEY, "fa-solid fa-globe", "All Overlays"),
-                        (ALL_METRICS_KEY, "fa-solid fa-chart-simple", "All Metrics"),
-                    ] {
-                        button {
-                            class: if tab == key { "btn btn-ghost btn-sm active" } else { "btn btn-ghost btn-sm" },
-                            title,
-                            onclick: move |_| selected_tab.set(key.to_string()),
-                            i { class: icon }
+                }
+                // The layers the page's settings come from; each parent opens its page
+                if tab != ALL_OVERLAYS_KEY {
+                    nav { class: "overlay-layer-path",
+                        for (key, icon, label) in layer_parents(&tab) {
+                            button {
+                                class: "link-btn",
+                                title: "Open {label}",
+                                onclick: move |_| selected_tab.set(key.to_string()),
+                                i { class: icon }
+                                " {label}"
+                            }
+                            i { class: "fa-solid fa-chevron-right overlay-layer-sep" }
                         }
+                        span { class: "overlay-layer-current", {overlay_label(&tab)} }
                     }
                 }
                 if one_overlay && !overlays_enabled.read().contains(&tab) {
@@ -301,7 +325,6 @@ pub fn SettingsPanel(
                 if one_overlay {
                     ContentsLine { tab_key: tab.clone(), ui_state }
                 }
-                {pinned_reset}
                 {tab_content}
             }
 
@@ -332,6 +355,7 @@ pub fn SettingsPanel(
                 if !draft.status().is_empty() {
                     span { class: "save-status", "{draft.status()}" }
                 }
+                {footer_resets}
             }
         }
 

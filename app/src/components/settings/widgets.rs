@@ -315,15 +315,3 @@ pub(super) fn BorderRows(
     }
 }
 
-#[component]
-pub(super) fn ResetRow(on_reset: EventHandler<()>, actions: Element) -> Element {
-    rsx! {
-        div { class: "setting-row reset-row",
-            button { class: "btn btn-reset", onclick: move |_| on_reset.call(()),
-                i { class: "fa-solid fa-rotate-left" }
-                span { " Reset Style" }
-            }
-            {actions}
-        }
-    }
-}

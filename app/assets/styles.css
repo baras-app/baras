@@ -2004,6 +2004,29 @@ button:active:not(:disabled),
   color: var(--swtor-blue);
   border-color: var(--swtor-blue-dim);
 }
+/* All Overlays › All Metrics › this overlay: where the page's settings come from */
+.overlay-layer-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  margin-bottom: 0.5em;
+  font-size: 0.9em;
+  flex-shrink: 0;
+}
+.overlay-layer-path .link-btn {
+  text-decoration: none;
+}
+.overlay-layer-path .link-btn:hover {
+  text-decoration: underline;
+}
+.overlay-layer-sep {
+  font-size: 0.7em;
+  color: var(--text-muted);
+}
+.overlay-layer-current {
+  color: var(--text-secondary);
+}
 .overlay-options-title {
   margin: 0.75em 0 0.5em;
   font-size: 0.95em;
@@ -2473,16 +2496,6 @@ details[open] .collapsible-summary::before {
 }
 
 /* Reset Style and Reset Position: stay in view over the scrolling options */
-.settings-panel .reset-row {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  justify-content: flex-end;
-  gap: 0.5em;
-  margin: 0;
-  padding: var(--space-sm) 0;
-  background: var(--bg-drawer);
-}
 
 .btn-reset {
   background: rgba(100, 100, 100, 0.3);
@@ -2684,6 +2697,7 @@ details[open] .collapsible-summary::before {
 /* Settings footer - fixed at bottom */
 .settings-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1em;
   margin-top: 1em;
@@ -2694,11 +2708,16 @@ details[open] .collapsible-summary::before {
 
 /* Unsaved style edits: the footer turns into a notice bar */
 .settings-footer.unsaved {
-  flex-wrap: wrap;
   padding: 0.75em 1em;
   border: 1px solid rgba(240, 173, 78, 0.45);
   border-radius: var(--radius-md);
   background: rgba(240, 173, 78, 0.08);
+}
+
+.settings-footer-resets {
+  display: flex;
+  gap: 0.5em;
+  margin-left: auto;
 }
 
 .settings-footer-note {
