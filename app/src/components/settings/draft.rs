@@ -89,7 +89,7 @@ impl SettingsDraft {
         });
     }
 
-    /// Change the draft in place: `draft.edit(|s| s.animations = v)`
+    /// Change the draft in place: `draft.edit(|s| s.metric_stack_from_bottom = v)`
     pub fn edit(&self, f: impl FnOnce(&mut OverlaySettings)) {
         let mut s = self.current();
         f(&mut s);
@@ -129,15 +129,14 @@ pub fn appearance_for(settings: &OverlaySettings, key: &str) -> OverlayAppearanc
         .appearances
         .get(key)
         .cloned()
-        .or_else(|| settings.default_appearances.get(key).cloned())
-        .unwrap_or_default()
+        .unwrap_or_else(|| OverlayAppearanceConfig::default_for_type(key))
 }
 
 /// Edit an overlay's appearance, seeding it from its default on first change
 pub fn edit_appearance(draft: SettingsDraft, key: &str, f: impl FnOnce(&mut OverlayAppearanceConfig)) {
     draft.edit(|s| {
-        let default = s.default_appearances.get(key).cloned().unwrap_or_default();
-        f(s.appearances.entry(key.to_string()).or_insert(default));
+        let a = s.appearances.entry(key.to_string());
+        f(a.or_insert_with(|| OverlayAppearanceConfig::default_for_type(key)));
     });
 }
 
@@ -167,6 +166,11 @@ impl ProfileSwitchGuard {
         } else {
             switch.call(());
         }
+    }
+
+    /// The draft has unsaved edits
+    pub fn is_dirty(&self) -> bool {
+        *self.dirty.peek()
     }
 
     pub fn is_pending(&self) -> bool {

@@ -1,5 +1,6 @@
 //! Overlay profiles and combined overlay settings
 
+use super::opacity_migration::LegacyOpacities;
 use crate::appearance::{MAX_BAR_GAP, default_bar_gap, unmigrated_bar_gap};
 use crate::serde_defaults::default_true;
 use crate::{
@@ -109,8 +110,6 @@ pub struct OverlaySettings {
     #[serde(default)]
     pub class_icon_mode: ClassIconMode,
     #[serde(default)]
-    pub default_appearances: HashMap<String, OverlayAppearanceConfig>,
-    #[serde(default)]
     pub raid_overlay: RaidOverlaySettings,
     #[serde(default)]
     pub boss_health: BossHealthConfig,
@@ -118,8 +117,6 @@ pub struct OverlaySettings {
     pub timers_a_overlay: TimerOverlayConfig,
     #[serde(default)]
     pub timers_b_overlay: TimerOverlayConfig,
-    #[serde(default)]
-    pub effects_overlay: TimerOverlayConfig,
     #[serde(default)]
     pub challenge_overlay: ChallengeOverlayConfig,
     #[serde(default)]
@@ -150,55 +147,15 @@ pub struct OverlaySettings {
     pub ability_cast: AbilityCastOverlayConfig,
     #[serde(default)]
     pub pvp_scorecard: PvpScorecardOverlayConfig,
-    // Pre-`frame_overrides` per-overlay opacities; read once by `migrate_legacy`
-    #[serde(default, skip_serializing)]
-    metric_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    personal_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    raid_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    boss_health_opacity: Option<u8>,
-    #[serde(default, skip_serializing, alias = "timer_opacity")]
-    timers_a_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    timers_b_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    effects_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    challenge_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    alerts_opacity: Option<u8>,
-    #[serde(default, skip_serializing, alias = "personal_buffs_opacity")]
-    effects_a_opacity: Option<u8>,
-    #[serde(default, skip_serializing, alias = "personal_debuffs_opacity")]
-    effects_b_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    effects_c_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    cooldown_tracker_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    cooldown_tracker_b_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    dot_tracker_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    notes_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    combat_time_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    operation_timer_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    enemy_frames_opacity: Option<u8>,
-    #[serde(default, skip_serializing)]
-    ability_cast_opacity: Option<u8>,
-    /// One-shot overlay animations: the cooldown ready pulse and the timer
-    /// emphasis flash. Off unless the user opts in
-    #[serde(default)]
-    pub animations: bool,
-    /// Countdown dimming over icons with a duration (effects, cooldowns, DoT
-    /// tracker, boss health, raid frames)
-    #[serde(default = "default_true")]
-    pub icon_wipe: bool,
+    /// Pre-`frame_overrides` per-overlay opacities; read once by `migrate_opacities`
+    #[serde(flatten, skip_serializing)]
+    pub(super) legacy_opacities: LegacyOpacities,
+    /// Pre-`OverlayBehavior::animations` per-profile value; read once when loading the config
+    #[serde(default, skip_serializing, rename = "animations")]
+    pub legacy_animations: Option<bool>,
+    /// Pre-`OverlayBehavior::icon_wipe` per-profile value; read once when loading the config
+    #[serde(default, skip_serializing, rename = "icon_wipe")]
+    pub legacy_icon_wipe: Option<bool>,
     /// Per-archetype bar colors used when `use_class_color` is enabled on a metric overlay.
     #[serde(default)]
     pub class_colors: ClassColorConfig,
@@ -275,13 +232,11 @@ impl Default for OverlaySettings {
             legacy_metric_show_background_bar: None,
             legacy_metric_content_opacity: None,
             class_icon_mode: ClassIconMode::Class,
-            default_appearances: HashMap::new(),
             class_colors: ClassColorConfig::default(),
             raid_overlay: RaidOverlaySettings::default(),
             boss_health: BossHealthConfig::default(),
             timers_a_overlay: TimerOverlayConfig::default(),
             timers_b_overlay: TimerOverlayConfig::default(),
-            effects_overlay: TimerOverlayConfig::default(),
             challenge_overlay: ChallengeOverlayConfig::default(),
             alerts_overlay: AlertsOverlayConfig::default(),
             effects_a: EffectsConfig::default(),
@@ -297,28 +252,9 @@ impl Default for OverlaySettings {
             operation_timer: OperationTimerOverlayConfig::default(),
             enemy_frames: EnemyFramesConfig::default(),
             ability_cast: AbilityCastOverlayConfig::default(),
-            metric_opacity: None,
-            personal_opacity: None,
-            raid_opacity: None,
-            boss_health_opacity: None,
-            timers_a_opacity: None,
-            timers_b_opacity: None,
-            effects_opacity: None,
-            challenge_opacity: None,
-            alerts_opacity: None,
-            effects_a_opacity: None,
-            effects_b_opacity: None,
-            effects_c_opacity: None,
-            cooldown_tracker_opacity: None,
-            cooldown_tracker_b_opacity: None,
-            dot_tracker_opacity: None,
-            notes_opacity: None,
-            combat_time_opacity: None,
-            operation_timer_opacity: None,
-            enemy_frames_opacity: None,
-            ability_cast_opacity: None,
-            animations: false,
-            icon_wipe: true,
+            legacy_opacities: LegacyOpacities::default(),
+            legacy_animations: None,
+            legacy_icon_wipe: None,
         }
     }
 }
@@ -348,81 +284,65 @@ fn legacy_base_size(kind: OverlayType) -> Option<(f32, f32)> {
     })
 }
 
-/// Where an overlay first opens when it has no saved position, so a new set of
-/// overlays doesn't open stacked in one corner
-fn default_origin(overlay_type: &str) -> (i32, i32) {
-    match overlay_type {
-        "dps" | "edps" | "bossdps" => (50, 50),
-        "hps" | "ehps" => (50, 310),
-        "tps" => (50, 570),
-        "incoming_damage" => (50, 830),
-        "dtps" => (350, 50),
-        "abs" => (350, 310),
-        "apm" => (350, 570),
-        "interrupts" => (350, 830),
-        "personal" => (1250, 470),
-        "raid" => (650, 50),
-        "boss_health" => (650, 280),
-        "timers_a" => (650, 510),
-        "timers_b" => (650, 740),
-        "challenges" => (950, 50),
-        "alerts" => (950, 400),
-        "effects_a" => (350, 200),
-        "effects_b" => (350, 280),
-        "effects_c" => (350, 360),
-        "cooldowns" => (50, 500),
-        "cooldowns_b" => (250, 500),
-        "dot_tracker" => (50, 650),
-        "notes" => (950, 550),
-        "combat_time" => (400, 100),
-        "operation_timer" => (400, 200),
-        "enemy_frames" => (900, 200),
-        "ability_cast" => (50, 800),
-        "pvp_scorecard" => (350, 620),
-        "boss_priority" => (950, 160),
-        _ => (50, 50),
+/// Where an overlay first opens, and at what size, when it has no saved position:
+/// spread out so a new set of overlays doesn't open stacked in one corner
+fn default_position(kind: OverlayType) -> OverlayPositionConfig {
+    use MetricType as M;
+    use OverlayType as O;
+    let (origin, size) = match kind {
+        // Eight players and the total at 100%
+        O::Metric(m) => (
+            match m {
+                M::Dps | M::EDps | M::BossDps => (50, 50),
+                M::Hps | M::EHps => (50, 310),
+                M::Tps => (50, 570),
+                M::IncomingDamage => (50, 830),
+                M::Dtps => (350, 50),
+                M::Htps => (350, 310),
+                M::Apm => (350, 570),
+                M::Interrupts => (350, 830),
+            },
+            Some((280, 240)),
+        ),
+        // The default stat rows at 100%
+        O::Personal => ((1250, 470), Some((200, 175))),
+        O::Raid => ((650, 50), None),
+        O::BossHealth => ((650, 280), None),
+        O::TimersA => ((650, 510), None),
+        O::TimersB => ((650, 740), None),
+        O::Challenges => ((950, 50), None),
+        O::Alerts => ((950, 400), None),
+        O::EffectsA => ((350, 200), None),
+        O::EffectsB => ((350, 280), None),
+        O::EffectsC => ((350, 360), None),
+        O::Cooldowns => ((50, 500), None),
+        O::CooldownsB => ((250, 500), None),
+        O::DotTracker => ((50, 650), None),
+        O::Notes => ((950, 550), None),
+        // Readouts fill their window
+        O::CombatTime => ((400, 100), Some((160, 80))),
+        O::OperationTimer => ((400, 200), Some((180, 80))),
+        O::EnemyFrames => ((900, 200), None),
+        O::AbilityCast => ((50, 800), None),
+        O::PvpScorecard => ((350, 620), None),
+        // Its base size: a short bar over seven rows
+        O::BossPriority => ((950, 160), Some((240, 210))),
+    };
+    let default = OverlayPositionConfig::default();
+    let (width, height) = size.unwrap_or((default.width, default.height));
+    OverlayPositionConfig {
+        x: origin.0,
+        y: origin.1,
+        width,
+        height,
+        ..default
     }
 }
 
 impl OverlaySettings {
     pub fn get_position(&self, overlay_type: &str) -> OverlayPositionConfig {
         self.positions.get(overlay_type).cloned().unwrap_or_else(|| {
-            let (x, y) = default_origin(overlay_type);
-            let default = OverlayPositionConfig {
-                x,
-                y,
-                ..OverlayPositionConfig::default()
-            };
-            if MetricType::from_config_key(overlay_type).is_some() {
-                // Eight players and the total at 100%
-                return OverlayPositionConfig { height: 240, ..default };
-            }
-            match overlay_type {
-                // The default stat rows at 100%
-                "personal" => OverlayPositionConfig {
-                    width: 200,
-                    height: 175,
-                    ..default
-                },
-                // Readouts fill their window
-                "combat_time" => OverlayPositionConfig {
-                    width: 160,
-                    height: 80,
-                    ..default
-                },
-                "operation_timer" => OverlayPositionConfig {
-                    width: 180,
-                    height: 80,
-                    ..default
-                },
-                // its base size: a short bar over seven rows
-                "boss_priority" => OverlayPositionConfig {
-                    width: 240,
-                    height: 210,
-                    ..default
-                },
-                _ => default,
-            }
+            OverlayType::from_config_key(overlay_type).map_or_else(OverlayPositionConfig::default, default_position)
         })
     }
 
@@ -443,7 +363,7 @@ impl OverlaySettings {
     /// window size produced under the old window-driven model.
     pub fn list_scale(&self, overlay_type: &str) -> Option<f32> {
         let kind = OverlayType::from_config_key(overlay_type)?;
-        let pos = self.legacy_position(overlay_type);
+        let pos = self.legacy_position(kind);
         let legacy = match kind {
             // Its text followed the window width alone: 100% at 200px
             OverlayType::Personal => pos.width as f32 / 200.0,
@@ -457,13 +377,13 @@ impl OverlaySettings {
 
     /// The saved window, or the default one from before scales were stored:
     /// what an overlay was drawn in when its size still came from the window
-    fn legacy_position(&self, overlay_type: &str) -> OverlayPositionConfig {
-        self.positions.get(overlay_type).cloned().unwrap_or(match overlay_type {
-            "personal" => OverlayPositionConfig {
+    fn legacy_position(&self, kind: OverlayType) -> OverlayPositionConfig {
+        self.positions.get(kind.config_key()).cloned().unwrap_or(match kind {
+            OverlayType::Personal => OverlayPositionConfig {
                 height: 240,
                 ..Default::default()
             },
-            "boss_priority" => OverlayPositionConfig {
+            OverlayType::BossPriority => OverlayPositionConfig {
                 width: 240,
                 height: 210,
                 ..Default::default()
@@ -604,11 +524,7 @@ impl OverlaySettings {
         }
         // After the layout: icon layouts sized their text by the icon
         self.migrate_icon_size();
-        for a in self
-            .appearances
-            .values_mut()
-            .chain(self.default_appearances.values_mut())
-        {
+        for a in self.appearances.values_mut() {
             let (per_second, total) = (a.legacy_show_per_second.take(), a.legacy_show_total.take());
             if per_second.is_some() || total.is_some() {
                 a.template = match (per_second.unwrap_or(true), total.unwrap_or(false)) {
@@ -621,39 +537,7 @@ impl OverlaySettings {
             }
         }
 
-        // The raid and legacy effects overlays never drew this background
-        self.raid_opacity = None;
-        self.effects_opacity = None;
-
-        let global = self.frame_style.opacity;
-        let metric = self.metric_opacity.take();
-        let single = [
-            ("personal", self.personal_opacity.take()),
-            ("boss_health", self.boss_health_opacity.take()),
-            ("timers_a", self.timers_a_opacity.take()),
-            ("timers_b", self.timers_b_opacity.take()),
-            ("challenges", self.challenge_opacity.take()),
-            ("alerts", self.alerts_opacity.take()),
-            ("effects_a", self.effects_a_opacity.take()),
-            ("effects_b", self.effects_b_opacity.take()),
-            ("effects_c", self.effects_c_opacity.take()),
-            ("cooldowns", self.cooldown_tracker_opacity.take()),
-            ("cooldowns_b", self.cooldown_tracker_b_opacity.take()),
-            ("dot_tracker", self.dot_tracker_opacity.take()),
-            ("notes", self.notes_opacity.take()),
-            ("combat_time", self.combat_time_opacity.take()),
-            ("operation_timer", self.operation_timer_opacity.take()),
-            ("enemy_frames", self.enemy_frames_opacity.take()),
-            ("ability_cast", self.ability_cast_opacity.take()),
-        ];
-        let legacy = MetricType::keys().map(|k| (k, metric)).chain(single);
-        for (key, opacity) in legacy {
-            if let Some(opacity) = opacity
-                && opacity != global
-            {
-                self.frame_overrides.entry(key.to_string()).or_default().opacity = Some(opacity);
-            }
-        }
+        self.migrate_opacities();
     }
 
     /// The global metric options with one overlay's overrides applied

@@ -232,10 +232,7 @@ impl CombatService {
         let (cmd_tx, cmd_rx) = mpsc::channel(32);
 
         let config = AppConfig::load();
-        baras_overlay::colors::set_color_vision(&config.display.color_vision);
-        baras_overlay::animation::set_enabled(config.overlay_settings.animations);
-        baras_overlay::animation::set_icon_wipe(config.overlay_settings.icon_wipe);
-        crate::overlay::set_overlay_fps(config.overlay_fps);
+        apply_runtime_settings(&config);
         // Archives live where the user chose; set before anything lists them
         baras_core::library::set_archive_dir(config.archive_directory.as_deref().map(PathBuf::from));
         // Start with an empty index — start_watcher() will quick-load the newest file
@@ -547,4 +544,12 @@ impl CombatService {
             }
         }
     }
+}
+
+/// App-wide settings every overlay thread reads from a global rather than its config
+pub(crate) fn apply_runtime_settings(config: &AppConfig) {
+    baras_overlay::colors::set_color_vision(&config.display.color_vision);
+    baras_overlay::animation::set_enabled(config.overlay_behavior.animations);
+    baras_overlay::animation::set_icon_wipe(config.overlay_behavior.icon_wipe);
+    crate::overlay::set_overlay_fps(config.overlay_fps);
 }

@@ -302,7 +302,6 @@ pub fn run() {
             commands::list_system_fonts,
             commands::set_ui_zoom,
             commands::review_tips,
-            commands::set_overlay_font_family,
             commands::set_overlay_fps,
             commands::get_overlay_status,
             commands::refresh_overlay_settings,

@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
-use super::frame_style::{FrameOverrideRow, FrameRow};
+use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
 use super::widgets::{BorderRows, Check, ColorRow, DynamicBackground, OwnRow, SelectRow};
 
@@ -44,7 +44,7 @@ pub fn BossPriorityTab(draft: SettingsDraft, tab: Signal<String>, on_open_global
             },
             look: rsx! {
                 DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.boss_priority.dynamic_background = v) }
-                FrameOverrideRow { draft, tab_key: tab, row: FrameRow::Gradient }
+                StyleRow { draft, tab_key: tab, row: FrameRow::Gradient }
                 OwnRow {
                     ColorRow { label: "Countdown Bar Color", value: cfg.countdown_color, on_change: move |v| draft.edit(|s| s.boss_priority.countdown_color = v) }
                 }

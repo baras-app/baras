@@ -17,10 +17,6 @@ impl OverlaySettings {
             .legacy_metric_gradient_intensity
             .take()
             .unwrap_or(DEFAULT_BAR_GRADIENT);
-        for a in self.default_appearances.values_mut() {
-            a.legacy_bar_gradient = None;
-            a.overrides.legacy_gradient_intensity = None;
-        }
         // Metric bars had the gradient on unless turned off
         let meters: Vec<(&str, f32)> = MetricType::keys()
             .chain(["challenges"])
@@ -48,7 +44,6 @@ impl OverlaySettings {
             ("boss_health", self.boss_health.legacy_bar_gradient.take()),
             ("boss_priority", self.boss_priority.legacy_bar_gradient.take()),
         ];
-        self.effects_overlay.legacy_bar_gradient = None;
         if self.frame_style.bar_gradient >= 0.0 {
             return;
         }

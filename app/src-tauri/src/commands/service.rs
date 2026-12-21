@@ -6,11 +6,11 @@ use std::path::PathBuf;
 use tauri::{AppHandle, State};
 
 use baras_core::EncounterSummary;
-use baras_core::context::{AppConfig, AppConfigExt, OverlayAppearanceConfig};
+use baras_core::context::{AppConfig, AppConfigExt};
 use baras_types::SoundCategory;
 
 use crate::audio::{AudioEvent, AudioSender, resolve_bundled_sounds_dir, resolve_sound_path};
-use crate::overlay::{MetricType, OverlayManager, OverlayType, SharedOverlayState};
+use crate::overlay::{OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::{LogFileInfo, ServiceHandle, SessionInfo};
 use crate::state::MutexExt;
 use baras_types::ChangelogResponse;
@@ -212,18 +212,7 @@ pub async fn pick_log_directory(app: tauri::AppHandle) -> Result<Option<String>,
 
 #[tauri::command]
 pub async fn get_config(handle: State<'_, ServiceHandle>) -> Result<AppConfig, String> {
-    let mut config = handle.config().await;
-
-    // Populate default appearances for each overlay type
-    for metric_type in MetricType::all() {
-        let key = metric_type.config_key();
-        config
-            .overlay_settings
-            .default_appearances
-            .insert(key.to_string(), OverlayAppearanceConfig::default_for_type(key));
-    }
-
-    Ok(config)
+    Ok(handle.config().await)
 }
 
 #[tauri::command]

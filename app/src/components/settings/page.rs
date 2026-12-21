@@ -10,7 +10,7 @@ use crate::types::OverlaySettings;
 
 use super::ALL_METRICS_KEY;
 use super::draft::{SettingsDraft, appearance_for};
-use super::frame_style::{FontOverrideRow, FrameOverrideRow, FrameRow, ScaleRow, TextColorRow, WINDOW_ROWS};
+use super::frame_style::{FrameRow, ScaleRow, StyleRow, WINDOW_ROWS};
 use super::metrics_global::{MetricOverrideRow, MetricRow};
 use super::widgets::{Group, Section, StyleNav};
 
@@ -32,54 +32,60 @@ impl Shared {
         use OverlayType::*;
         let kind = OverlayType::from_config_key(key);
         let list_rows = matches!(kind, Some(Metric(_)));
+        let font_color = kind.is_some_and(|kind| match kind {
+            Metric(_) | Challenges | TimersA | TimersB | DotTracker | AbilityCast | BossPriority | CombatTime
+            | OperationTimer | Notes => true,
+            Personal | PvpScorecard | Raid | BossHealth | Alerts | EffectsA | EffectsB | EffectsC | Cooldowns
+            | CooldownsB | EnemyFrames => false,
+        });
         Self {
             font_scale: kind.is_some_and(|kind| kind.has_font_scale()),
             metric: list_rows || kind == Some(Challenges),
             list_rows,
-            font_color: matches!(
-                kind,
-                Some(
-                    Metric(_)
-                        | Challenges
-                        | TimersA
-                        | TimersB
-                        | DotTracker
-                        | AbilityCast
-                        | BossPriority
-                        | CombatTime
-                        | OperationTimer
-                        | Notes
-                )
-            ),
+            font_color,
         }
     }
 }
 
-/// How many of the rows inside the fold this overlay has changed from All Overlays
-fn fold_changed(s: &OverlaySettings, key: &str, shared: Shared) -> usize {
-    let o = s.frame_overrides.get(key).cloned().unwrap_or_default();
-    let a = appearance_for(s, key);
-    [
-        shared.font_color && o.text_color.is_some(),
-        o.content_opacity.is_some(),
-        o.element_radius.is_some(),
-        o.bar_outline.is_some(),
-        o.bar_outline_color.is_some(),
-        o.bar_shine.is_some(),
-        o.background_color.is_some(),
-        o.corner_radius.is_some(),
-        o.border_width.is_some(),
-        o.border_color.is_some(),
-        o.border_glow.is_some(),
-        o.background_gradient.is_some(),
-        o.font_family.is_some(),
-        shared.metric && a.bar_gap.is_some(),
-        shared.metric && o.bar_track.is_some(),
-        shared.list_rows && a.overrides.show_empty_bars.is_some(),
-    ]
-    .into_iter()
-    .filter(|changed| *changed)
-    .count()
+/// A row inside the "More Style" fold
+#[derive(Clone, Copy, PartialEq)]
+enum FoldRow {
+    Frame(FrameRow),
+    Metric(MetricRow),
+}
+
+/// The fold's rows in order: what it shows and what its "changed" count covers
+fn fold_rows(shared: Shared) -> Vec<FoldRow> {
+    use FoldRow::{Frame, Metric};
+    let mut rows = Vec::new();
+    if shared.font_color {
+        rows.push(Frame(FrameRow::TextColor));
+    }
+    rows.extend([Frame(FrameRow::ContentOpacity), Frame(FrameRow::BarRadius)]);
+    if shared.metric {
+        rows.extend([Metric(MetricRow::Spacing), Frame(FrameRow::BarTrack)]);
+    }
+    if shared.list_rows {
+        rows.push(Metric(MetricRow::ShowEmptyBars));
+    }
+    rows.extend([
+        Frame(FrameRow::Shine),
+        Frame(FrameRow::BarOutline),
+        Frame(FrameRow::BarOutlineColor),
+    ]);
+    rows.extend(WINDOW_ROWS.map(Frame));
+    rows.push(Frame(FrameRow::Font));
+    rows
+}
+
+impl FoldRow {
+    /// The overlay sets its own value instead of following All Overlays or All Metrics
+    fn is_changed(self, s: &OverlaySettings, key: &str) -> bool {
+        match self {
+            Self::Frame(row) => s.frame_overrides.get(key).is_some_and(|o| row.is_set(o)),
+            Self::Metric(row) => row.is_set(&appearance_for(s, key)),
+        }
+    }
 }
 
 /// `top`, `show` and `look` are the tab's own rows for the three groups. In `look`
@@ -97,7 +103,8 @@ pub(super) fn Page(
     let key = tab_key();
     let shared = Shared::of(&key);
     let has_top = top.is_some() || shared.font_scale || shared.list_rows || s.list_scale(&key).is_some();
-    let changed = fold_changed(&s, &key, shared);
+    let fold = fold_rows(shared);
+    let changed = fold.iter().filter(|row| row.is_changed(&s, &key)).count();
     let nav = use_context::<StyleNav>();
 
     rsx! {
@@ -106,7 +113,7 @@ pub(super) fn Page(
                 div { class: "settings-group",
                     ScaleRow { draft, tab_key }
                     if shared.font_scale {
-                        FrameOverrideRow { draft, tab_key, row: FrameRow::FontScale }
+                        StyleRow { draft, tab_key, row: FrameRow::FontScale }
                     }
                     {top}
                     if shared.list_rows {
@@ -123,7 +130,7 @@ pub(super) fn Page(
                 }
             }
             Section { group: Group::Look,
-                FrameOverrideRow { draft, tab_key, row: FrameRow::Opacity }
+                StyleRow { draft, tab_key, row: FrameRow::Opacity }
                 if shared.metric {
                     MetricOverrideRow { draft, tab_key, row: MetricRow::DynamicBackground }
                 }
@@ -135,25 +142,12 @@ pub(super) fn Page(
                             span { class: "settings-check-note", "{changed} changed" }
                         }
                     }
-                    if shared.font_color {
-                        TextColorRow { draft, overlay: key.clone() }
-                    }
-                    FrameOverrideRow { draft, tab_key, row: FrameRow::ContentOpacity }
-                    FrameOverrideRow { draft, tab_key, row: FrameRow::BarRadius }
-                    if shared.metric {
-                        MetricOverrideRow { draft, tab_key, row: MetricRow::Spacing }
-                        FrameOverrideRow { draft, tab_key, row: FrameRow::BarTrack }
-                        if shared.list_rows {
-                            MetricOverrideRow { draft, tab_key, row: MetricRow::ShowEmptyBars }
+                    for row in fold {
+                        match row {
+                            FoldRow::Frame(row) => rsx! { StyleRow { draft, tab_key, row } },
+                            FoldRow::Metric(row) => rsx! { MetricOverrideRow { draft, tab_key, row } },
                         }
                     }
-                    FrameOverrideRow { draft, tab_key, row: FrameRow::Shine }
-                    FrameOverrideRow { draft, tab_key, row: FrameRow::BarOutline }
-                    FrameOverrideRow { draft, tab_key, row: FrameRow::BarOutlineColor }
-                    for row in WINDOW_ROWS {
-                        FrameOverrideRow { draft, tab_key, row }
-                    }
-                    FontOverrideRow { draft, tab_key }
                 }
                 p { class: "hint",
                     button { class: "link-btn", onclick: move |_| on_open_global.call(()),

@@ -312,12 +312,6 @@ pub async fn set_overlay_fps(fps: u8) -> Result<(), String> {
     Ok(())
 }
 
-/// Set the global overlay font family (persists + applies to all overlays)
-pub async fn set_overlay_font_family(family: String) -> Result<(), String> {
-    try_invoke("set_overlay_font_family", build_args("family", &family)).await?;
-    Ok(())
-}
-
 /// Show an overlay (enable + spawn if visible)
 pub async fn show_overlay(kind: OverlayType) -> bool {
     let result = invoke("show_overlay", build_args("kind", &kind)).await;

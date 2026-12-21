@@ -2,6 +2,7 @@ mod api;
 mod app;
 mod components;
 mod display;
+mod overlay_catalog;
 mod shortcuts;
 mod theme;
 mod tips;

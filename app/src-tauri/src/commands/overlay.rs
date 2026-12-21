@@ -131,16 +131,6 @@ pub async fn list_system_fonts() -> Result<Vec<String>, String> {
     Ok(baras_overlay::available_font_families())
 }
 
-/// Set the global overlay font family: persists it and applies to all overlays.
-#[tauri::command]
-pub async fn set_overlay_font_family(
-    family: String,
-    state: State<'_, SharedOverlayState>,
-    service: State<'_, ServiceHandle>,
-) -> Result<(), String> {
-    OverlayManager::set_font_family(&state, &service, family).await
-}
-
 /// Set the countdown overlays' redraw rate (5–30 FPS): persists and applies it.
 #[tauri::command]
 pub async fn set_overlay_fps(fps: u8, service: State<'_, ServiceHandle>) -> Result<(), String> {

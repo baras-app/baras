@@ -3,11 +3,11 @@
 
 use dioxus::prelude::*;
 
-use crate::types::OverlayAppearanceConfig;
+use crate::types::{MetricType, OverlayAppearanceConfig};
 use baras_types::metric_template::{MetricVar, PRESETS};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
-use super::frame_style::{FrameOverrideRow, FrameRow};
+use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
 use super::widgets::{Check, ColorRow, OwnRow, Row, SelectRow};
 
@@ -16,12 +16,13 @@ const CUSTOM: &str = "custom";
 
 /// The placeholder group for this overlay's own metric, listed after "This Overlay"
 fn own_placeholder_group(tab_key: &str) -> &'static str {
-    match tab_key {
-        "dps" | "edps" | "bossdps" => "Damage",
-        "hps" | "ehps" => "Healing",
-        "dtps" | "incoming_damage" => "Damage Taken",
-        "abs" => "Healing Received",
-        _ => "Other",
+    use MetricType as M;
+    match MetricType::from_config_key(tab_key) {
+        Some(M::Dps | M::EDps | M::BossDps) => "Damage",
+        Some(M::Hps | M::EHps) => "Healing",
+        Some(M::Dtps | M::IncomingDamage) => "Damage Taken",
+        Some(M::Htps) => "Healing Received",
+        Some(M::Tps | M::Apm | M::Interrupts) | None => "Other",
     }
 }
 
@@ -147,7 +148,7 @@ pub fn MetricTab(
                 if draft.current().frame_style.bar_color.is_some() {
                     p { class: "hint", "One Bar Color is on in All Overlays, so this color and class colors are not used." }
                 }
-                FrameOverrideRow { draft, tab_key: tab, row: FrameRow::Gradient }
+                StyleRow { draft, tab_key: tab, row: FrameRow::Gradient }
             },
         }
     }

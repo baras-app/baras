@@ -29,7 +29,6 @@ impl OverlaySettings {
             ("operation_timer", self.operation_timer.legacy_font_color.take()),
             ("ability_cast", self.ability_cast.legacy_font_color.take()),
         ]);
-        self.effects_overlay.legacy_font_color = None;
         if legacy.iter().all(|(_, c)| c.is_none()) {
             return;
         }

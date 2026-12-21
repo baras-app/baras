@@ -2,11 +2,10 @@
 
 use dioxus::prelude::*;
 
-use super::super::helpers::OVERLAY_CATEGORIES;
 use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::api;
 use crate::components::{ToastSeverity, use_toast};
-use crate::types::{AppConfig, MetricType, OverlayType, WEB_OVERLAY_URL};
+use crate::types::{AppConfig, OverlayType, WEB_OVERLAY_URL};
 
 /// Query options the browser source page reads (`stream_overlay.rs`)
 const URL_OPTIONS: [(&str, &str); 4] = [
@@ -21,16 +20,9 @@ const URL_OPTIONS: [(&str, &str); 4] = [
 
 /// Every overlay, in the Overlays tab's order
 fn overlays() -> impl Iterator<Item = OverlayType> {
-    MetricType::all()
-        .iter()
-        .copied()
-        .map(OverlayType::Metric)
-        .chain(
-            OVERLAY_CATEGORIES
-                .iter()
-                .flat_map(|(_, defs)| defs.iter().map(|d| d.kind)),
-        )
-        .chain([OverlayType::EnemyFrames, OverlayType::PvpScorecard])
+    crate::overlay_catalog::categories()
+        .into_iter()
+        .flat_map(|(_, defs)| defs.into_iter().map(|d| d.kind))
 }
 
 #[component]

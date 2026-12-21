@@ -17,6 +17,7 @@ mod icon_size_migration;
 mod kind;
 mod metric_layout;
 mod misc;
+mod opacity_migration;
 mod personal;
 mod profile_match;
 mod pvp_scorecard;

@@ -11,20 +11,22 @@ use crate::components::history::scroll::use_paged;
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{
     AlacrityPill, BossNotesMenu, CharactersPanel, ContributorsModal, DataExplorerPanel, EffectEditorPanel,
-    EncounterEditorPanel, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayToggle, ParselyUploadModal,
-    SessionStatusChip, SettingsPanel, SettingsSection, TipCard, ToastFrame, ToastSeverity, use_file_opener_provider,
-    use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard, use_toast, use_toast_provider,
+    EncounterEditorPanel, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayStatusSignals, OverlayToggle,
+    ParselyUploadModal, ProfileSync, SessionStatusChip, SettingsPanel, SettingsSection, TipCard, ToastFrame,
+    ToastSeverity, use_file_opener_provider, use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard,
+    use_toast, use_toast_provider,
 };
 use crate::types::{
-    AreaVisitInfo, LogFileInfo, MainTab, MetricType, OverlaySettings, OverlayStepPatch, OverlayType, SessionInfo,
-    UiSessionState, UpdateInfo,
+    AreaVisitInfo, LogFileInfo, MainTab, OverlaySettings, OverlayStepPatch, OverlayType, SessionInfo, UiSessionState,
+    UpdateInfo,
 };
 
 mod helpers;
 mod recommended_setup;
 mod settings;
 
-use helpers::{OVERLAY_CATEGORIES, apply_status, is_macos, metric_icon, metric_tooltip, set_overlay_enabled};
+use crate::overlay_catalog;
+use helpers::{is_macos, set_overlay_enabled};
 use recommended_setup::RecommendedSetup;
 use settings::SettingsPage;
 
@@ -85,6 +87,14 @@ pub fn App() -> Element {
     let mut auto_hidden = use_signal(|| false);
     // Config keys of overlays found off screen when shown
     let mut offscreen = use_signal(Vec::<String>::new);
+    let overlay_status = OverlayStatusSignals {
+        enabled: overlays_enabled,
+        visible: overlays_visible,
+        move_mode,
+        rearrange_mode,
+        auto_hidden,
+        offscreen,
+    };
     // Holds a profile switch while the settings panel has unsaved edits
     let profile_guard = use_profile_switch_guard();
 
@@ -196,6 +206,12 @@ pub fn App() -> Element {
     // Profile state
     let mut profile_names = use_signal(Vec::<String>::new);
     let mut active_profile = use_signal(|| None::<String>);
+    let profile_sync = use_context_provider(|| ProfileSync {
+        settings: overlay_settings,
+        profile_names,
+        active_profile,
+        status: overlay_status,
+    });
 
     // Parsely settings
     let mut parsely_guilds = use_signal(Vec::<String>::new);
@@ -263,17 +279,7 @@ pub fn App() -> Element {
             active_file.set(file);
         }
 
-        if let Some(status) = api::get_overlay_status().await {
-            apply_status(
-                status,
-                &mut overlays_enabled,
-                &mut overlays_visible,
-                &mut move_mode,
-                &mut rearrange_mode,
-                &mut auto_hidden,
-                &mut offscreen,
-            );
-        }
+        overlay_status.refresh().await;
 
         session_info.set(api::get_session_info().await);
     });
@@ -350,31 +356,17 @@ pub fn App() -> Element {
         closure.forget();
     });
 
-    // Listen for profile auto-switch events (profile match conditions)
+    // Listen for profile auto-switch events (profile match conditions). The backend has
+    // already switched and reloaded the overlays, so unsaved style edits can't be kept
+    let mut profile_switch_toast = use_toast();
     api::use_tauri_event("profile-auto-switched", move |_event: JsValue| {
-        spawn_local(async move {
-            // Refresh profile state from backend
-            let names = api::get_profile_names().await;
-            let active = api::get_active_profile().await;
-            let _ = profile_names.try_write().map(|mut w| *w = names);
-            let _ = active_profile.try_write().map(|mut w| *w = active);
-            // Refresh overlay settings to match the newly loaded profile
-            if let Some(cfg) = api::get_config().await {
-                let _ = overlay_settings.try_write().map(|mut w| *w = cfg.overlay_settings);
-            }
-            api::refresh_overlay_settings().await;
-            if let Some(status) = api::get_overlay_status().await {
-                apply_status(
-                    status,
-                    &mut overlays_enabled,
-                    &mut overlays_visible,
-                    &mut move_mode,
-                    &mut rearrange_mode,
-                    &mut auto_hidden,
-                    &mut offscreen,
-                );
-            }
-        });
+        if profile_guard.is_dirty() {
+            profile_switch_toast.show(
+                "Profile switched automatically; unsaved style changes were dropped",
+                ToastSeverity::Info,
+            );
+        }
+        spawn_local(profile_sync.reload());
     });
 
     // Periodic refresh for live session duration (every 60 seconds)
@@ -572,7 +564,6 @@ pub fn App() -> Element {
     let enabled_set = overlays_enabled();
     let is_on = |key: &str| enabled_set.contains(key);
     let raid_on = is_on("raid");
-    let pvp_metrics = MetricType::pvp();
     let any_enabled = OverlayType::all().any(|kind| is_on(kind.config_key()));
     let is_visible = overlays_visible();
     let is_move_mode = move_mode();
@@ -612,19 +603,6 @@ pub fn App() -> Element {
             }
         })
     });
-
-    // Enabled counts for the category card headers on the Overlays page
-    let metrics_on = MetricType::all()
-        .iter()
-        .filter(|m| !pvp_metrics.contains(m) && is_on(m.config_key()))
-        .count();
-    let metrics_total = MetricType::all().len() - pvp_metrics.len();
-    let enemy_frames_on = is_on("enemy_frames");
-    let pvp_scorecard_on = is_on("pvp_scorecard");
-    let pvp_on = usize::from(enemy_frames_on)
-        + usize::from(pvp_scorecard_on)
-        + pvp_metrics.iter().filter(|m| is_on(m.config_key())).count();
-    let pvp_total = 2 + pvp_metrics.len();
 
     // Session status chip actions (shared by every session bar variant)
     let restart_watcher = move |_| {
@@ -965,12 +943,7 @@ pub fn App() -> Element {
                                                 active_profile.set(previous);
                                                 toast.show(format!("Failed to load profile: {}", err), ToastSeverity::Normal);
                                             } else {
-                                                if let Some(cfg) = api::get_config().await {
-                                                    overlay_settings.set(cfg.overlay_settings);
-                                                }
-                                                if let Some(status) = api::get_overlay_status().await {
-                                                    apply_status(status, &mut overlays_enabled, &mut overlays_visible, &mut move_mode, &mut rearrange_mode, &mut auto_hidden, &mut offscreen);
-                                                }
+                                                profile_sync.reload().await;
                                             }
                                         });
                                         });
@@ -1276,7 +1249,7 @@ pub fn App() -> Element {
 
                         // Overlay categories in columns
                         div { class: "overlay-categories",
-                            for (category, defs) in OVERLAY_CATEGORIES {
+                            for (category, defs) in overlay_catalog::categories() {
                                 div { class: "overlay-category",
                                     div { class: "category-header",
                                         h4 { class: "category-title", "{category}" }
@@ -1300,102 +1273,12 @@ pub fn App() -> Element {
                                                         on_toggle: move |_| { spawn(async move {
                                                             if api::toggle_overlay(kind, on).await {
                                                                 set_overlay_enabled(&mut overlays_enabled, key, !on);
-                                                                if on && key == "raid" { rearrange_mode.set(false); }
+                                                                if on && kind == OverlayType::Raid { rearrange_mode.set(false); }
                                                             }
                                                         }); },
                                                         on_settings: open_overlay_settings,
                                                         drawer_overlay: drawer_overlay.clone(),
                                                     }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            div { class: "overlay-category",
-                                div { class: "category-header",
-                                    h4 { class: "category-title", "Metrics" }
-                                    span { class: "category-count", "{metrics_on} of {metrics_total}" }
-                                }
-                                div { class: "category-buttons",
-                                    for mt in MetricType::all().iter().filter(|mt| !MetricType::pvp().contains(mt)) {
-                                        {
-                                            let ot = *mt;
-                                            let on = is_on(ot.config_key());
-                                            rsx! {
-                                                OverlayToggle {
-                                                    key: "{ot.config_key()}",
-                                                    label: ot.label(),
-                                                    icon: metric_icon(ot),
-                                                    title: metric_tooltip(ot),
-                                                    active: on,
-                                                    tab_key: ot.config_key(),
-                                                    on_toggle: move |_| { spawn(async move {
-                                                        if api::toggle_overlay(OverlayType::Metric(ot), on).await {
-                                                            set_overlay_enabled(&mut overlays_enabled, ot.config_key(), !on);
-                                                        }
-                                                    }); },
-                                                    on_settings: open_overlay_settings,
-                                                    drawer_overlay: drawer_overlay.clone(),
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            div { class: "overlay-category",
-                                div { class: "category-header",
-                                    h4 { class: "category-title", "PvP" }
-                                    span { class: "category-count", "{pvp_on} of {pvp_total}" }
-                                }
-                                div { class: "category-buttons",
-                                    OverlayToggle {
-                                        label: OverlayType::EnemyFrames.label(),
-                                        icon: "fa-solid fa-heart-pulse",
-                                        title: "Enemy team HP frames with disciplines and targets",
-                                        active: enemy_frames_on,
-                                        tab_key: "enemy_frames",
-                                        on_toggle: move |_| { spawn(async move {
-                                            if api::toggle_overlay(OverlayType::EnemyFrames, enemy_frames_on).await {
-                                                set_overlay_enabled(&mut overlays_enabled, "enemy_frames", !enemy_frames_on);
-                                            }
-                                        }); },
-                                        on_settings: open_overlay_settings,
-                                        drawer_overlay: drawer_overlay.clone(),
-                                    }
-                                    OverlayToggle {
-                                        label: OverlayType::PvpScorecard.label(),
-                                        icon: "fa-solid fa-medal",
-                                        title: "Your own scoreboard stats for the current or last match",
-                                        active: pvp_scorecard_on,
-                                        tab_key: "pvp_scorecard",
-                                        on_toggle: move |_| { spawn(async move {
-                                            if api::toggle_overlay(OverlayType::PvpScorecard, pvp_scorecard_on).await {
-                                                set_overlay_enabled(&mut overlays_enabled, "pvp_scorecard", !pvp_scorecard_on);
-                                            }
-                                        }); },
-                                        on_settings: open_overlay_settings,
-                                        drawer_overlay: drawer_overlay.clone(),
-                                    }
-                                    for mt in MetricType::pvp() {
-                                        {
-                                            let ot = *mt;
-                                            let on = is_on(ot.config_key());
-                                            rsx! {
-                                                OverlayToggle {
-                                                    key: "{ot.config_key()}",
-                                                    label: ot.label(),
-                                                    icon: metric_icon(ot),
-                                                    title: "DTPS by source over the past 20 seconds, with an optional total for the whole fight",
-                                                    active: on,
-                                                    tab_key: ot.config_key(),
-                                                    on_toggle: move |_| { spawn(async move {
-                                                        if api::toggle_overlay(OverlayType::Metric(ot), on).await {
-                                                            set_overlay_enabled(&mut overlays_enabled, ot.config_key(), !on);
-                                                        }
-                                                    }); },
-                                                    on_settings: open_overlay_settings,
-                                                    drawer_overlay: drawer_overlay.clone(),
                                                 }
                                             }
                                         }
@@ -1501,10 +1384,8 @@ pub fn App() -> Element {
                     parked: active_tab() != MainTab::Overlays,
                     settings: overlay_settings,
                     selected_tab: selected_overlay_tab,
-                    profile_names: profile_names,
                     active_profile: active_profile,
                     overlays_enabled,
-                    overlays_visible: overlays_visible,
                     move_mode,
                     section: settings_section,
                     on_settings_saved: move |_| {},

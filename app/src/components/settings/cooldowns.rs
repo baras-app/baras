@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use crate::types::{CooldownTrackerConfig, OverlaySettings};
 
 use super::draft::SettingsDraft;
-use super::frame_style::{FrameOverrideRow, FrameRow};
+use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
 use super::widgets::{BorderRows, Check, DynamicBackground, OwnRow, SelectRow};
 
@@ -68,7 +68,7 @@ pub fn CooldownsTab(
                 DynamicBackground { checked: cfg.dynamic_background, on_change: set(|c, v| c.dynamic_background = v) }
                 // Bars only: icons have no gradient or outline
                 if cfg.layout_bar {
-                    FrameOverrideRow { draft, tab_key: tab, row: FrameRow::Gradient }
+                    StyleRow { draft, tab_key: tab, row: FrameRow::Gradient }
                     BorderRows {
                         show: cfg.show_border,
                         color: cfg.border_color,

@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
-use super::frame_style::TextColorRow;
+use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
 use super::widgets::{Check, ColorRow, DynamicBackground, Override};
 
@@ -22,7 +22,7 @@ pub fn PvpScorecardTab(draft: SettingsDraft, tab: Signal<String>, on_open_global
             },
             look: rsx! {
                 DynamicBackground { checked: cfg.dynamic_background, on_change: move |v| draft.edit(|s| s.pvp_scorecard.dynamic_background = v) }
-                TextColorRow { draft, overlay: "pvp_scorecard", label: "Value Font Color" }
+                StyleRow { draft, tab_key: tab, row: FrameRow::TextColor, label: "Value Font Color" }
                 Override {
                     custom: cfg.label_color.is_some(),
                     on_reset: move |_| draft.edit(|s| s.pvp_scorecard.label_color = None),

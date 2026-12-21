@@ -162,23 +162,44 @@ impl FrameStyleOverride {
 
 impl FrameStyle {
     pub fn with_override(self, o: &FrameStyleOverride) -> Self {
+        // Destructured so a new override field fails to compile until it is applied here
+        let FrameStyleOverride {
+            background_color,
+            opacity,
+            content_opacity,
+            border_color,
+            border_width,
+            corner_radius,
+            element_radius,
+            background_gradient,
+            border_glow,
+            bar_outline,
+            bar_outline_color,
+            bar_gradient,
+            bar_shine,
+            bar_track,
+            // Not part of the drawn style: `OverlaySettings::font_family_for` resolves it
+            font_family: _,
+            text_color,
+            font_scale,
+        } = o;
         Self {
-            background_color: o.background_color.unwrap_or(self.background_color),
-            opacity: o.opacity.unwrap_or(self.opacity),
-            content_opacity: o.content_opacity.unwrap_or(self.content_opacity),
-            border_color: o.border_color.unwrap_or(self.border_color),
-            border_width: o.border_width.unwrap_or(self.border_width),
-            corner_radius: o.corner_radius.unwrap_or(self.corner_radius),
-            element_radius: o.element_radius.unwrap_or(self.element_radius),
-            background_gradient: o.background_gradient.unwrap_or(self.background_gradient),
-            border_glow: o.border_glow.unwrap_or(self.border_glow),
-            bar_outline: o.bar_outline.unwrap_or(self.bar_outline),
-            bar_outline_color: o.bar_outline_color.or(self.bar_outline_color),
-            bar_gradient: o.bar_gradient.unwrap_or(self.bar_gradient),
-            bar_shine: o.bar_shine.unwrap_or(self.bar_shine),
-            bar_track: o.bar_track.unwrap_or(self.bar_track),
-            text_color: o.text_color.unwrap_or(self.text_color),
-            font_scale: o.font_scale.unwrap_or(self.font_scale),
+            background_color: background_color.unwrap_or(self.background_color),
+            opacity: opacity.unwrap_or(self.opacity),
+            content_opacity: content_opacity.unwrap_or(self.content_opacity),
+            border_color: border_color.unwrap_or(self.border_color),
+            border_width: border_width.unwrap_or(self.border_width),
+            corner_radius: corner_radius.unwrap_or(self.corner_radius),
+            element_radius: element_radius.unwrap_or(self.element_radius),
+            background_gradient: background_gradient.unwrap_or(self.background_gradient),
+            border_glow: border_glow.unwrap_or(self.border_glow),
+            bar_outline: bar_outline.unwrap_or(self.bar_outline),
+            bar_outline_color: bar_outline_color.or(self.bar_outline_color),
+            bar_gradient: bar_gradient.unwrap_or(self.bar_gradient),
+            bar_shine: bar_shine.unwrap_or(self.bar_shine),
+            bar_track: bar_track.unwrap_or(self.bar_track),
+            text_color: text_color.unwrap_or(self.text_color),
+            font_scale: font_scale.unwrap_or(self.font_scale),
             ..self
         }
     }

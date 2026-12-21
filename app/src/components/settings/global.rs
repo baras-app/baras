@@ -48,14 +48,14 @@ pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType
 
 /// Switches that act on every overlay and save as they are changed
 #[component]
-pub fn BehaviorTab(draft: SettingsDraft) -> Element {
-    let current_settings = draft.current();
-
-    // Behavior flags persist on toggle, independent of the draft and its Save
+pub fn BehaviorTab() -> Element {
+    // App-wide, not per profile: they persist on toggle, independent of the draft and its Save
     let mut hide_when_not_live = use_signal(|| false);
     let mut hide_during_conversations = use_signal(|| false);
     let mut overlay_fps = use_signal(|| 30u8);
     let mut show_cancelled = use_signal(|| true);
+    let mut animations = use_signal(|| false);
+    let mut icon_wipe = use_signal(|| true);
     use_hook(move || {
         spawn(async move {
             if let Some(cfg) = api::get_config().await {
@@ -63,11 +63,11 @@ pub fn BehaviorTab(draft: SettingsDraft) -> Element {
                 hide_during_conversations.set(cfg.overlay_behavior.hide_during_conversations);
                 overlay_fps.set(cfg.overlay_fps);
                 show_cancelled.set(cfg.timer_display.show_cancelled);
+                animations.set(cfg.overlay_behavior.animations);
+                icon_wipe.set(cfg.overlay_behavior.icon_wipe);
             }
         });
     });
-    let mut animations = use_signal(|| current_settings.animations);
-    let mut icon_wipe = use_signal(|| current_settings.icon_wipe);
     let mut toast = use_toast();
 
     rsx! {
@@ -145,7 +145,7 @@ pub fn BehaviorTab(draft: SettingsDraft) -> Element {
                         animations.set(enabled);
                         spawn(async move {
                             if let Err(err) = api::patch_config(|cfg| {
-                                cfg.overlay_settings.animations = enabled;
+                                cfg.overlay_behavior.animations = enabled;
                             }).await {
                                 toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
                             }
@@ -164,7 +164,7 @@ pub fn BehaviorTab(draft: SettingsDraft) -> Element {
                         icon_wipe.set(enabled);
                         spawn(async move {
                             if let Err(err) = api::patch_config(|cfg| {
-                                cfg.overlay_settings.icon_wipe = enabled;
+                                cfg.overlay_behavior.icon_wipe = enabled;
                             }).await {
                                 toast.show(format!("Failed to save settings: {}", err), ToastSeverity::Normal);
                             }
