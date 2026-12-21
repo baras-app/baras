@@ -218,8 +218,7 @@ impl EffectListItem {
 // Helper Functions
 // ─────────────────────────────────────────────────────────────────────────────
 
-const NO_TRIGGER_ERR: &str = "Effect must have at least one effect ID, ability, or refresh ability to match against. \
-    Without these, the effect will never trigger.";
+const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
 
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
 fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
