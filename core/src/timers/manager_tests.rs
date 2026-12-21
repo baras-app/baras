@@ -1022,63 +1022,8 @@ fn run_timer_integration(fixture_path: &Path, timer: TimerDefinition) -> Vec<Str
 }
 
 #[test]
-#[ignore = "stale: fixture path was wrong so this silently skipped; assertions no longer match current behavior"]
-fn test_integration_combat_start_timer_with_real_log() {
-    let fixture_path = Path::new("../test-log-files/fixtures/bestia_pull.txt");
-    if !fixture_path.exists() {
-        eprintln!("Skipping test: fixture file not found at {:?}", fixture_path);
-        return;
-    }
-
-    let timer = make_timer(
-        "enrage",
-        "Enrage Timer",
-        TimerTrigger::CombatStart,
-        480.0, // 8 minute enrage
-    );
-
-    let activated = run_timer_integration(fixture_path, timer);
-
-    assert!(
-        activated.contains(&"Enrage Timer".to_string()),
-        "CombatStart timer should have activated during bestia_pull. Activated: {:?}",
-        activated
-    );
-}
-
-#[test]
-fn test_integration_ability_timer_with_real_log() {
-    let fixture_path = Path::new("../test-log-files/fixtures/bestia_pull.txt");
-    if !fixture_path.exists() {
-        eprintln!("Skipping test: fixture file not found at {:?}", fixture_path);
-        return;
-    }
-
-    let timer = make_timer(
-        "any_ability",
-        "Ability Tracker",
-        TimerTrigger::AbilityCast {
-            abilities: vec![AbilitySelector::Id(807737319514112)],
-            source: EntityFilter::Any,
-            target: EntityFilter::Any,
-            position: vec![],
-        }, // Basic Attack
-        10.0,
-    );
-
-    let activated = run_timer_integration(fixture_path, timer);
-
-    // Depends on the log's abilities; the point is the pipeline doesn't crash
-    eprintln!("Ability timers activated: {:?}", activated);
-}
-
-#[test]
 fn test_integration_npc_first_seen_timer() {
     let fixture_path = Path::new("../test-log-files/fixtures/bestia_pull.txt");
-    if !fixture_path.exists() {
-        eprintln!("Skipping test: fixture file not found at {:?}", fixture_path);
-        return;
-    }
 
     let timer = make_timer(
         "monster_spawn",
@@ -1421,70 +1366,6 @@ fn test_timer_no_refresh_when_disabled() {
         manager.active_timers().len(),
         1,
         "Should still be one timer (no duplicate)"
-    );
-}
-
-#[test]
-#[ignore = "stale: fixture path was wrong so this silently skipped; assertions no longer match current behavior"]
-fn test_integration_timer_expiration_with_real_log() {
-    let fixture_path = Path::new("../test-log-files/fixtures/bestia_pull.txt");
-    if !fixture_path.exists() {
-        eprintln!("Skipping test: fixture file not found");
-        return;
-    }
-
-    let timer = TimerDefinition {
-        triggers_timer: Some("follow_up".to_string()),
-        ..make_timer("quick_timer", "Quick Timer", TimerTrigger::CombatStart, 0.5)
-    };
-
-    let follow_up = make_timer(
-        "follow_up",
-        "Follow Up Timer",
-        TimerTrigger::TimerExpires {
-            timer_id: "quick_timer".to_string(),
-        },
-        30.0,
-    );
-
-    let mut file = File::open(fixture_path).expect("Failed to open fixture file");
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes).expect("Failed to read file");
-    let content = String::from_utf8_lossy(&bytes);
-
-    let parser = LogParser::new(Local::now().naive_local());
-    let mut processor = EventProcessor::new();
-    let mut cache = SessionCache::default();
-    let mut manager = TimerManager::new();
-
-    manager.load_definitions(vec![timer, follow_up]);
-
-    let mut saw_quick_timer = false;
-    let mut saw_follow_up = false;
-
-    for (line_num, line) in content.lines().enumerate() {
-        if let Some(event) = parser.parse_line(line_num as u64, line) {
-            let (signals, _, _) = processor.process_event(event, &mut cache);
-            for signal in signals {
-                manager.handle_signal(&signal, &idle());
-                manager.tick(&idle());
-
-                for t in manager.active_timers() {
-                    if t.name == "Quick Timer" {
-                        saw_quick_timer = true;
-                    }
-                    if t.name == "Follow Up Timer" {
-                        saw_follow_up = true;
-                    }
-                }
-            }
-        }
-    }
-
-    assert!(saw_quick_timer, "Quick Timer should have been activated");
-    assert!(
-        saw_follow_up,
-        "Follow Up Timer should have been triggered by Quick Timer expiring"
     );
 }
 

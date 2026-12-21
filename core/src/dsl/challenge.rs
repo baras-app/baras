@@ -454,14 +454,7 @@ mod tests {
         use std::fs;
 
         let fixture_path = "../test-log-files/fixtures/bestia_pull.txt";
-        let bytes = match fs::read(fixture_path) {
-            Ok(b) => b,
-            Err(e) => {
-                eprintln!("Fixture file error: {} (cwd: {:?})", e, std::env::current_dir());
-                eprintln!("Skipping test - fixture not found at: {}", fixture_path);
-                return;
-            }
-        };
+        let bytes = fs::read(fixture_path).expect("read fixture");
         let content = String::from_utf8_lossy(&bytes);
 
         let session_date = chrono::NaiveDate::from_ymd_opt(2025, 12, 10)
@@ -618,13 +611,7 @@ mod tests {
         use std::fs;
 
         let fixture_path = "../test-log-files/fixtures/bestia_phase_transition.txt";
-        let bytes = match fs::read(fixture_path) {
-            Ok(b) => b,
-            Err(e) => {
-                eprintln!("Fixture file error: {} - skipping test", e);
-                return;
-            }
-        };
+        let bytes = fs::read(fixture_path).expect("read fixture");
         let content = String::from_utf8_lossy(&bytes);
 
         let session_date = chrono::NaiveDate::from_ymd_opt(2025, 12, 10)

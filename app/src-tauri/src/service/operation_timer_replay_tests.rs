@@ -93,14 +93,12 @@ fn check(log: &str, expected_secs: u64) {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-log-files")
         .join(log);
-    let Some(secs) = replay_clock(&path) else {
-        eprintln!("Skipping: {log} not found");
-        return;
-    };
+    let secs = replay_clock(&path).expect("log in test-log-files/");
     assert_eq!(secs, expected_secs, "{log}");
 }
 
 #[test]
+#[ignore = "needs local logs in test-log-files/"]
 fn start_region_to_final_kill_with_a_zone_out() {
     // R-4 veteran: start region 00:09:57, out and back in at 00:37, Lady Dominique dies
     // 00:46:35. Timed run 36:38.
@@ -108,6 +106,7 @@ fn start_region_to_final_kill_with_a_zone_out() {
 }
 
 #[test]
+#[ignore = "needs local logs in test-log-files/"]
 fn next_operation_starts_a_new_run() {
     // Dread Fortress then Dread Palace story: the Palace run from Bestia 12:43:08 to the
     // Dread Council kill 13:15:50. Timed run 32:42; the clock starts 0.9 s into the second.
@@ -115,6 +114,7 @@ fn next_operation_starts_a_new_run() {
 }
 
 #[test]
+#[ignore = "needs local logs in test-log-files/"]
 fn first_pull_to_final_kill() {
     // Ravagers veteran, no start region: Sparky pulled 23:02:26, Coratanni dies 23:57:18.
     // Timed run 54:52; the boss is detected a fraction of a second into the pull.
@@ -122,6 +122,7 @@ fn first_pull_to_final_kill() {
 }
 
 #[test]
+#[ignore = "needs local logs in test-log-files/"]
 fn other_difficulty_starts_a_new_run() {
     // Terror From Beyond, 8 then 16 player story: the 16 player run from the Writhing Horror
     // pull 20:45:01 to the final kill 21:11:12. Timed run 26:11.
@@ -129,6 +130,7 @@ fn other_difficulty_starts_a_new_run() {
 }
 
 #[test]
+#[ignore = "needs local logs in test-log-files/"]
 fn instance_reset_restarts_the_run() {
     // Terror From Beyond master: a wipe, a reset (judged 21:31:59, zeroes the clock), then
     // the new instance's pull starts it (boss detected 21:33:39, 2 s into the pull). The kill

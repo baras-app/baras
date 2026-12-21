@@ -165,10 +165,6 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
 #[test]
 fn test_bestia_pull_emits_expected_signals() {
     let fixture_path = Path::new("../test-log-files/fixtures/bestia_pull.txt");
-    if !fixture_path.exists() {
-        eprintln!("Skipping test: fixture file not found at {:?}", fixture_path);
-        return;
-    }
 
     let signals = collect_signals_from_fixture(fixture_path);
 
@@ -214,10 +210,6 @@ fn test_bestia_pull_emits_expected_signals() {
 #[test]
 fn test_effect_applied_has_source_info() {
     let fixture_path = Path::new("../test-log-files/fixtures/bestia_pull.txt");
-    if !fixture_path.exists() {
-        eprintln!("Skipping test: fixture file not found at {:?}", fixture_path);
-        return;
-    }
 
     let signals = collect_signals_from_fixture(fixture_path);
 
@@ -252,10 +244,6 @@ fn test_effect_applied_has_source_info() {
 #[test]
 fn test_target_changed_signals() {
     let fixture_path = Path::new("../test-log-files/fixtures/bestia_pull.txt");
-    if !fixture_path.exists() {
-        eprintln!("Skipping test: fixture file not found");
-        return;
-    }
 
     let signals = collect_signals_from_fixture(fixture_path);
 
@@ -291,10 +279,6 @@ fn test_target_changed_signals() {
 #[test]
 fn test_npc_first_seen_for_all_npcs() {
     let fixture_path = Path::new("../test-log-files/fixtures/bestia_pull.txt");
-    if !fixture_path.exists() {
-        eprintln!("Skipping test: fixture file not found");
-        return;
-    }
 
     let signals = collect_signals_from_fixture(fixture_path);
 
@@ -339,10 +323,6 @@ fn test_npc_first_seen_for_all_npcs() {
 #[test]
 fn test_entity_death_target_cleared_and_revive() {
     let fixture_path = Path::new("../test-log-files/fixtures/death_and_revive.txt");
-    if !fixture_path.exists() {
-        eprintln!("Skipping test: fixture not found");
-        return;
-    }
 
     let signals = collect_signals_from_fixture(fixture_path);
 
@@ -396,10 +376,6 @@ fn test_entity_death_target_cleared_and_revive() {
 #[test]
 fn test_boss_signals_with_definitions() {
     let fixture_path = Path::new("../test-log-files/fixtures/bestia_pull.txt");
-    if !fixture_path.exists() {
-        eprintln!("Skipping test: fixture file not found");
-        return;
-    }
 
     let signals = collect_signals_with_boss_defs(fixture_path, bundled_operation("the_dread_palace.toml"));
 
