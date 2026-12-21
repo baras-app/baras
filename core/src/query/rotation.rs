@@ -32,14 +32,9 @@ impl EncounterQuery<'_> {
         time_filter: &str,
         pre_combat: bool,
     ) -> Result<Vec<(f32, i64, String)>, String> {
-        let table = if pre_combat {
-            format!("{LOG_CTE} SELECT")
-        } else {
-            "SELECT".to_string()
-        };
-        let from = if pre_combat { "log" } else { "events" };
+        let (cte, from) = if pre_combat { (LOG_CTE, "log") } else { ("", "events") };
         let sql = format!(
-            "{table} combat_time_secs, ability_id, ability_name \
+            "{cte} SELECT combat_time_secs, ability_id, ability_name \
              FROM {from} WHERE effect_id = {} AND source_name = '{}' AND {time_filter} \
              ORDER BY combat_time_secs ASC, line_number ASC",
             effect_id::ABILITYACTIVATE,
