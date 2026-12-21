@@ -7,6 +7,7 @@
 
 use baras_types::{
     BOSS_ENTRY_SPACING, BOSS_PADDING, BossHealthConfig, BossRows, ICON_ROW_GAP, IconPosition, is_icon_row,
+    lower_bar_scale,
 };
 
 use crate::widgets::stacked_height;
@@ -95,7 +96,7 @@ impl EntryLayout {
             gutter_height: rows.gutter,
             radius_scale: scale * factor,
             font_size: font_size.min(rows.bar * 0.42),
-            gutter_font_size: (font_size * 0.60).min(rows.gutter * 0.9),
+            gutter_font_size: (font_size * 0.60 * lower_bar_scale(config)).min(rows.gutter * 0.9),
             icon_position: config.icon_position,
             icon_size: rows.icon_size,
             icon_row_height: rows.icon_row,
