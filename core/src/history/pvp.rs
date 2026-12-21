@@ -4,7 +4,7 @@
 use baras_types::PvpFaction;
 use baras_types::history::{PvpMatchRow, PvpPlayer, PvpRound, PvpStats};
 
-use super::record::PullRecord;
+use super::record::{PullRecord, RosterLine};
 use super::store::LogHistory;
 use crate::encounter::{PhaseType, PvpOutcome};
 use crate::game_data::{PvpAreaKind, game_version_at, pvp_area_kind, server_name};
@@ -58,7 +58,7 @@ fn decided(group: &[&PullRecord]) -> bool {
 
 fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
     let first = group[0];
-    let character = log.character_name.clone().unwrap_or_else(|| "Unknown".into());
+    let character = log.character();
     // My discipline from the latest round that has me
     let me = group
         .iter()
@@ -137,6 +137,7 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
     };
 
     let stats = stats_of(group, &character);
+    let spec = me.map(RosterLine::spec_labels).unwrap_or_default();
     PvpMatchRow {
         filename: log.filename.clone(),
         path: None,
@@ -152,10 +153,10 @@ fn match_from(log: &LogHistory, group: &[&PullRecord]) -> PvpMatchRow {
         won,
         duration_seconds: rounds.iter().map(|r| r.duration_seconds).sum(),
         rounds,
-        discipline: me.and_then(|m| m.discipline_name.clone()),
-        role: me.and_then(|m| m.discipline.map(|d| format!("{:?}", d.role()))),
-        role_icon: me.and_then(|m| m.discipline.map(|d| d.role().icon_name().to_string())),
-        discipline_icon: me.and_then(|m| m.discipline.map(|d| d.icon_name().to_string())),
+        discipline: spec.discipline,
+        role: spec.role,
+        role_icon: spec.role_icon,
+        discipline_icon: spec.discipline_icon,
         players,
         stats,
         hidden: false,

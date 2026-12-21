@@ -223,7 +223,3 @@ impl LibraryMeta {
         self.runs.retain(|k, _| !k.starts_with(&prefix));
     }
 }
-
-pub fn now_iso() -> String {
-    chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string()
-}

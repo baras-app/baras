@@ -19,9 +19,7 @@ use baras_types::history::{InstanceVisit, NPC_COUNTER_SPAN};
 
 use super::history_dir;
 use super::store::{LogHistory, history_file_name};
-
-/// The first history version that recorded leaving an instance (roaming)
-const ROAMING_SINCE: u32 = 8;
+use super::time::ISO;
 use crate::combat_log::{CombatEvent, Effect, Entity, EntityType};
 use crate::context::intern;
 use crate::game_data::effect_type_id;
@@ -29,7 +27,8 @@ use crate::state::ipc::WorkerPlayerDiscipline;
 
 /// Reconnecting takes minutes; past this the prefix may belong to another instance.
 const MAX_RESUME_GAP_SECS: i64 = 2 * 3600;
-const ISO: &str = "%Y-%m-%dT%H:%M:%S";
+/// The first history version that recorded leaving an instance (roaming)
+const ROAMING_SINCE: u32 = 8;
 
 pub struct AreaResume {
     /// Filename of the log being resumed

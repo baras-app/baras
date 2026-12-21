@@ -8,6 +8,7 @@
 
 mod catalog;
 mod dummy;
+mod filter;
 mod identity;
 mod index;
 mod lineage;
@@ -23,6 +24,7 @@ mod runs;
 #[cfg(test)]
 mod runs_tests;
 mod store;
+mod time;
 mod trash;
 
 use std::path::PathBuf;
@@ -35,10 +37,12 @@ pub use catalog::AreaCatalog;
 pub use identity::Rename;
 pub use index::{LogFacts, LogRef, PullIndex, RefreshReport};
 pub(crate) use lineage::InstanceLineage;
-pub use meta::{LibraryMeta, now_iso};
-pub use record::{PullRecord, start_ms_of};
+pub use meta::LibraryMeta;
+pub use record::PullRecord;
 pub use resume::AreaResume;
 pub use store::{HISTORY_VERSION, HistoryHeader, LogHistory, history_file_for, history_file_name, mtime_secs};
+pub(crate) use time::iso_of;
+pub use time::{now_iso, start_ms_of};
 pub use trash::TrashRecord;
 
 /// Tree group for training dummy parses (they have no boss or operation)

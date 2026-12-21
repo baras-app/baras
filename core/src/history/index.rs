@@ -14,18 +14,20 @@ use hashbrown::{HashMap, HashSet};
 
 use baras_types::history::{
     AreaSeen, BossNode, DummyRow, HistoryStatus, InstanceVisit, LogContinuity, LogLink, PullFilter,
-    PullHistoryOverview, PullRow, PvpMatchRow, RunDetail, RunLink, RunSummary, TIERS, TimerStart, keeps,
+    PullHistoryOverview, PullRow, PvpMatchRow, RunDetail, RunLink, RunSummary, TIERS, TimerStart,
 };
 
 use super::catalog::AreaCatalog;
 use super::dummy::dummy_rows;
+use super::filter::{pull_matches, run_matches};
 use super::identity::{Logged, Rename, resolve};
 use super::meta::LibraryMeta;
 use super::pvp::pvp_rows;
 use super::recap::run_detail;
-use super::record::PullRecord;
-use super::runs::{BuiltRun, RunSource, apply_meta, build_runs, run_matches};
-use super::store::{HISTORY_VERSION, HistoryHeader, LogHistory, history_file_name};
+use super::record::{PullRecord, RosterLine};
+use super::runs::{BuiltRun, RunSource, apply_meta, build_runs};
+use super::store::{LogHistory, history_file_name};
+use super::time::iso_of_naive;
 use super::trash::TrashRecord;
 use super::{DUMMY_GROUP, difficulty_parts, history_dir};
 use crate::dsl::AreaType;
@@ -144,7 +146,7 @@ impl PullIndex {
                         .find(|s| !s.is_empty())
                         .unwrap_or_default();
                     let started_ms = history.started_at.map(|t| t.and_utc().timestamp_millis()).unwrap_or(0);
-                    let character = history.character_name.clone().unwrap_or_else(|| "Unknown".into());
+                    let character = history.character();
                     self.logs.insert(
                         name,
                         IndexedLog {
@@ -359,11 +361,11 @@ impl PullIndex {
         let mut out = Vec::new();
         let pull_tags = self.pull_tags(catalog, meta);
         for log in self.logs.values() {
-            let mut exists = None;
+            let mut location = None;
             for r in log
                 .rows
                 .iter()
-                .filter(|r| r.operation == operation && r.boss == boss && matches(r, filter))
+                .filter(|r| r.operation == operation && r.boss == boss && pull_matches(r, filter))
             {
                 let hidden = meta.is_pull_hidden(&r.filename, r.start_ms);
                 if hidden && !filter.show_hidden {
@@ -373,14 +375,9 @@ impl PullIndex {
                 if !filter.tags.is_empty() && !filter.tags.iter().any(|t| tags.contains(t)) {
                     continue;
                 }
-                // One stat per log: on disk, else in the archive
-                let (exists, archived) = *exists.get_or_insert_with(|| {
-                    let on_disk = log.log_path.is_file();
-                    (on_disk, !on_disk && crate::library::archived_log(&r.filename).is_some())
-                });
+                // One stat per log
                 let mut row = r.clone();
-                row.path = exists.then(|| log.log_path.to_string_lossy().into_owned());
-                row.archived = archived;
+                (row.path, row.archived) = location.get_or_insert_with(|| log.location()).clone();
                 row.tags = tags.to_vec();
                 row.hidden = hidden;
                 out.push(row);
@@ -541,7 +538,7 @@ impl PullIndex {
             for r in log
                 .rows
                 .iter()
-                .filter(|r| r.operation != DUMMY_GROUP && matches(r, filter))
+                .filter(|r| r.operation != DUMMY_GROUP && pull_matches(r, filter))
             {
                 // Hidden pulls stay out of the boss counts too
                 if !filter.show_hidden && meta.is_pull_hidden(&r.filename, r.start_ms) {
@@ -581,7 +578,6 @@ impl PullIndex {
         })
     }
 
-    /// Boss pulls across logs; dummy parses have their own view
     /// `filter` with an unpicked patch narrowed to the live one, where it asks for that
     fn resolved<'a>(&self, filter: &'a PullFilter) -> Cow<'a, PullFilter> {
         if !filter.live_patch || !filter.game_versions.is_empty() {
@@ -593,6 +589,7 @@ impl PullIndex {
         })
     }
 
+    /// Boss pulls across logs; dummy parses have their own view
     fn rows(&self) -> impl Iterator<Item = &PullRow> {
         self.logs
             .values()
@@ -603,36 +600,30 @@ impl PullIndex {
     /// Every training dummy kill, newest first, with `path` set when the
     /// log exists.
     pub fn dummy_parses(&self) -> Vec<DummyRow> {
-        let mut out = Vec::new();
-        for log in self.logs.values().filter(|l| !l.dummy.is_empty()) {
-            let path = log
-                .log_path
-                .is_file()
-                .then(|| log.log_path.to_string_lossy().into_owned());
-            out.extend(log.dummy.iter().cloned().map(|mut d| {
-                d.path = path.clone();
-                d
-            }));
-        }
-        out.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
-        out
+        self.with_paths(|l| &l.dummy)
     }
 
     /// Every PvP match and arena round, newest first, with `path` set when
     /// the log exists.
     pub fn pvp_matches(&self) -> Vec<PvpMatchRow> {
+        self.with_paths(|l| &l.pvp)
+    }
+
+    /// One row type across every log, newest first
+    fn with_paths<T: LogRow>(&self, rows: impl Fn(&IndexedLog) -> &[T]) -> Vec<T> {
         let mut out = Vec::new();
-        for log in self.logs.values().filter(|l| !l.pvp.is_empty()) {
-            let path = log
-                .log_path
-                .is_file()
-                .then(|| log.log_path.to_string_lossy().into_owned());
-            out.extend(log.pvp.iter().cloned().map(|mut m| {
-                m.path = path.clone();
-                m
+        for log in self.logs.values() {
+            let rows = rows(log);
+            if rows.is_empty() {
+                continue;
+            }
+            let path = log.existing_path();
+            out.extend(rows.iter().cloned().map(|mut r| {
+                r.set_path(path.clone());
+                r
             }));
         }
-        out.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+        out.sort_by(|a, b| b.timestamp().cmp(a.timestamp()));
         out
     }
 
@@ -660,16 +651,45 @@ pub struct LogRef<'a> {
 impl IndexedLog {
     /// `(path, archived)`: the log on disk, else whether the archive has it
     fn location(&self) -> (Option<String>, bool) {
-        let path = self
-            .log_path
-            .is_file()
-            .then(|| self.log_path.to_string_lossy().into_owned());
+        let path = self.existing_path();
         let archived = path.is_none()
             && self
-                .rows
-                .first()
-                .is_some_and(|r| crate::library::archived_log(&r.filename).is_some());
+                .log_path
+                .file_name()
+                .and_then(|f| f.to_str())
+                .is_some_and(|f| crate::library::archived_log(f).is_some());
         (path, archived)
+    }
+
+    /// The log's path when it is on disk
+    fn existing_path(&self) -> Option<String> {
+        self.log_path
+            .is_file()
+            .then(|| self.log_path.to_string_lossy().into_owned())
+    }
+}
+
+/// A per-log row the index hands out with the log's path filled in
+trait LogRow: Clone {
+    fn set_path(&mut self, path: Option<String>);
+    fn timestamp(&self) -> &str;
+}
+
+impl LogRow for DummyRow {
+    fn set_path(&mut self, path: Option<String>) {
+        self.path = path;
+    }
+    fn timestamp(&self) -> &str {
+        &self.timestamp
+    }
+}
+
+impl LogRow for PvpMatchRow {
+    fn set_path(&mut self, path: Option<String>) {
+        self.path = path;
+    }
+    fn timestamp(&self) -> &str {
+        &self.timestamp
     }
 }
 
@@ -679,48 +699,21 @@ fn tags_of<'a>(pull_tags: &'a HashMap<(&'a str, i64), Vec<String>>, r: &'a PullR
         .map_or(&[], Vec::as_slice)
 }
 
-/// Old store version, or the log (in the directory or the archive) no longer
-/// matches the header. A log that is gone from both is not stale: there is
-/// nothing to re-scan from.
 /// The log filename an index key (`<log stem>.json`) stands for.
 fn log_file_name(history_name: &str) -> String {
     format!("{}.txt", history_name.strip_suffix(".json").unwrap_or(history_name))
 }
 
+/// Old store version, or the log (in the directory or the archive) no longer
+/// matches the header. A log that is gone from both is not stale: there is
+/// nothing to re-scan from, so a deleted log's old-version history must not
+/// count toward "need a scan".
 fn is_stale(history: &LogHistory, log_path: &Path) -> bool {
-    let header = HistoryHeader {
-        character_name: None,
-        version: history.version,
-        source_len: history.source_len,
-        source_mtime: history.source_mtime,
-    };
-    // Gone from both comes first: a deleted log's old-version history must
-    // not count toward "need a scan"
+    let header = history.header();
     match std::fs::metadata(log_path) {
-        Ok(meta) => history.version < HISTORY_VERSION || !header.is_current(&meta),
-        Err(_) => crate::library::archived_log(&history.filename)
-            .is_some_and(|a| history.version < HISTORY_VERSION || !a.history_current(&header)),
+        Ok(meta) => !header.is_current(&meta),
+        Err(_) => crate::library::archived_log(&history.filename).is_some_and(|a| !a.history_current(&header)),
     }
-}
-
-fn matches(r: &PullRow, f: &PullFilter) -> bool {
-    let (tier, size) = difficulty_parts(&r.difficulty);
-    keeps(&f.characters, &r.character)
-        && (f.role.is_empty() || r.role.as_deref() == Some(f.role.as_str()))
-        && (f.disciplines.is_empty() || r.discipline.as_ref().is_some_and(|d| f.disciplines.contains(d)))
-        && (f.tier.is_empty() || tier == f.tier)
-        && (f.group_size.is_empty() || r.is_flashpoint || size.to_string() == f.group_size)
-        && (!f.kills_only || r.success)
-        && r.duration_seconds >= i64::from(f.min_pull_secs)
-        && keeps(&f.servers, &r.server)
-        && keeps(&f.game_versions, &r.game_version)
-        && in_date_range(&r.timestamp, f)
-}
-
-/// ISO timestamps compare lexicographically, so day bounds need no parsing
-fn in_date_range(timestamp: &str, f: &PullFilter) -> bool {
-    let day = timestamp.get(..10).unwrap_or(timestamp);
-    (f.date_from.is_empty() || day >= f.date_from.as_str()) && (f.date_to.is_empty() || day <= f.date_to.as_str())
 }
 
 fn distinct<'a>(it: impl Iterator<Item = &'a str>) -> Vec<String> {
@@ -730,8 +723,9 @@ fn distinct<'a>(it: impl Iterator<Item = &'a str>) -> Vec<String> {
 }
 
 fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
-    let character = log.character_name.clone().unwrap_or_else(|| "Unknown".into());
+    let character = log.character();
     let me = p.roster.iter().find(|m| m.name == character);
+    let spec = me.map(RosterLine::spec_labels).unwrap_or_default();
     let (operation, boss) = if p.kind == PhaseType::DummyParse {
         (DUMMY_GROUP.to_string(), DUMMY_GROUP.to_string())
     } else {
@@ -748,9 +742,7 @@ fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
         encounter_id: p.encounter_id,
         start_ms: p.start_ms,
         timestamp: if p.start_time.is_empty() {
-            log.started_at
-                .map(|t| t.format("%Y-%m-%dT%H:%M:%S").to_string())
-                .unwrap_or_default()
+            log.started_at.map(iso_of_naive).unwrap_or_default()
         } else {
             p.start_time.clone()
         },
@@ -766,11 +758,11 @@ fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
         duration_seconds: p.duration_secs,
         is_operation: p.kind == PhaseType::Raid,
         is_flashpoint: p.kind == PhaseType::Flashpoint,
-        discipline: me.and_then(|m| m.discipline_name.clone()),
+        discipline: spec.discipline,
         item_rating: me.and_then(|m| m.item_rating),
-        role: me.and_then(|m| m.discipline.map(|d| format!("{:?}", d.role()))),
-        role_icon: me.and_then(|m| m.discipline.map(|d| d.role().icon_name().to_string())),
-        discipline_icon: me.and_then(|m| m.discipline.map(|d| d.icon_name().to_string())),
+        role: spec.role,
+        role_icon: spec.role_icon,
+        discipline_icon: spec.discipline_icon,
         dps: me.map(|m| m.dps),
         hps: me.map(|m| m.hps),
         ehps: me.map(|m| m.ehps),

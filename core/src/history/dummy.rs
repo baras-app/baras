@@ -15,12 +15,13 @@ pub(super) fn dummy_rows(log: &LogHistory) -> Vec<DummyRow> {
     if log.version < MIN_VERSION {
         return Vec::new();
     }
-    let character = log.character_name.clone().unwrap_or_else(|| "Unknown".into());
+    let character = log.character();
     log.pulls
         .iter()
         .filter(|p| p.kind == PhaseType::DummyParse && p.success && !p.partial)
         .filter_map(|p| {
             let me = p.roster.iter().find(|m| m.name == character)?;
+            let spec = me.spec_labels();
             Some(DummyRow {
                 filename: log.filename.clone(),
                 path: None,
@@ -32,10 +33,10 @@ pub(super) fn dummy_rows(log: &LogHistory) -> Vec<DummyRow> {
                 game_version: game_version_at(&p.start_time).to_string(),
                 dummy_hp: p.dummy_hp.unwrap_or(0),
                 duration_seconds: p.duration_secs,
-                discipline: me.discipline_name.clone(),
-                role: me.discipline.map(|d| format!("{:?}", d.role())),
-                role_icon: me.discipline.map(|d| d.role().icon_name().to_string()),
-                discipline_icon: me.discipline.map(|d| d.icon_name().to_string()),
+                discipline: spec.discipline,
+                role: spec.role,
+                role_icon: spec.role_icon,
+                discipline_icon: spec.discipline_icon,
                 item_rating: me.item_rating,
                 dps: me.dps,
                 apm: me.apm,

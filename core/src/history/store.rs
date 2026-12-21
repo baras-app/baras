@@ -136,6 +136,21 @@ pub fn history_file_name(log_filename: &str) -> String {
 }
 
 impl LogHistory {
+    /// The logging character, "Unknown" when the log never named one
+    pub(super) fn character(&self) -> String {
+        self.character_name.clone().unwrap_or_else(|| "Unknown".into())
+    }
+
+    /// What the file header says, for the staleness check
+    pub(super) fn header(&self) -> HistoryHeader {
+        HistoryHeader {
+            version: self.version,
+            character_name: None,
+            source_len: self.source_len,
+            source_mtime: self.source_mtime,
+        }
+    }
+
     /// Put the logging player's lines under the name the character goes by
     /// now (in memory only: the file keeps the name as logged)
     pub fn relabel_player(&mut self, name: &str) {

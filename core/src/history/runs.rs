@@ -4,19 +4,11 @@
 
 use hashbrown::HashMap;
 
-use baras_types::history::{
-    InstanceVisit, PullFilter, PullRow, RunMeta, RunSummary, RunTimer, TimerStart, difficulty_parts, keeps,
-};
+use baras_types::history::{InstanceVisit, PullRow, RunMeta, RunSummary, RunTimer, TimerStart, difficulty_parts};
 
 use super::catalog::AreaCatalog;
 use super::lineage::InstanceLineage;
-use super::record::start_ms_of;
-
-pub(super) fn iso_of(ms: i64) -> String {
-    chrono::DateTime::from_timestamp_millis(ms)
-        .map(|t| t.naive_utc().format("%Y-%m-%dT%H:%M:%S").to_string())
-        .unwrap_or_default()
-}
+use super::time::{iso_of, start_ms_of};
 
 pub(super) fn end_ms(r: &PullRow) -> i64 {
     r.start_ms + r.duration_seconds * 1000
@@ -378,27 +370,6 @@ fn summarize(
         note: String::new(),
         hidden: false,
     }
-}
-
-/// Toolbar filter applied to a run: role and discipline are the ones the
-/// logging character played; "kills only" means cleared runs; group size
-/// is an operations thing.
-pub(super) fn run_matches(run: &RunSummary, f: &PullFilter) -> bool {
-    let day = run.started.get(..10).unwrap_or(&run.started);
-    keeps(&f.characters, &run.character)
-        && (f.role.is_empty() || run.role.as_deref() == Some(f.role.as_str()))
-        && (f.disciplines.is_empty() || run.discipline.as_ref().is_some_and(|d| f.disciplines.contains(d)))
-        && (f.flashpoints || !run.is_flashpoint)
-        && (f.tier.is_empty() || run.tier == f.tier)
-        && (f.group_size.is_empty() || run.is_flashpoint || run.group_size.to_string() == f.group_size)
-        && (!f.kills_only || run.cleared)
-        && (!f.timed_only || run.timer.achieved == Some(true))
-        && (f.show_hidden || !run.hidden)
-        && (f.tags.is_empty() || f.tags.iter().any(|t| run.tags.contains(t)))
-        && keeps(&f.servers, &run.server)
-        && keeps(&f.game_versions, &run.game_version)
-        && (f.date_from.is_empty() || day >= f.date_from.as_str())
-        && (f.date_to.is_empty() || day <= f.date_to.as_str())
 }
 
 pub(super) fn apply_meta(run: &mut RunSummary, meta: Option<RunMeta>) {

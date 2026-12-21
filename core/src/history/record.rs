@@ -11,6 +11,7 @@ use baras_types::PvpFaction;
 use baras_types::history::{PullDeath, PullEnd, PullProgress, Totals};
 
 use super::occurrence_line::OccurrenceLine;
+use super::time::start_ms_of;
 use crate::encounter::summary::{ChallengeSummary, EncounterSummary};
 use crate::encounter::{PhaseType, PvpOutcome};
 use crate::game_data::Discipline;
@@ -68,6 +69,27 @@ pub struct PullRecord {
     pub dummy_hp: Option<i64>,
 }
 
+/// A player's discipline as the row types show it
+#[derive(Default)]
+pub(super) struct SpecLabels {
+    pub discipline: Option<String>,
+    pub role: Option<String>,
+    pub role_icon: Option<String>,
+    pub discipline_icon: Option<String>,
+}
+
+impl RosterLine {
+    pub(super) fn spec_labels(&self) -> SpecLabels {
+        let d = self.discipline;
+        SpecLabels {
+            discipline: self.discipline_name.clone(),
+            role: d.map(|d| format!("{:?}", d.role())),
+            role_icon: d.map(|d| d.role().icon_name().to_string()),
+            discipline_icon: d.map(|d| d.icon_name().to_string()),
+        }
+    }
+}
+
 /// One player's numbers on the pull.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct RosterLine {
@@ -122,13 +144,6 @@ pub struct ChallengeLine {
         skip_serializing_if = "crate::serde_defaults::is_true"
     )]
     pub personal_best: bool,
-}
-
-/// Summary timestamps are `%Y-%m-%dT%H:%M:%S`; parsed as naive local time.
-pub fn start_ms_of(iso: &str) -> Option<i64> {
-    chrono::NaiveDateTime::parse_from_str(iso, "%Y-%m-%dT%H:%M:%S")
-        .ok()
-        .map(|t| t.and_utc().timestamp_millis())
 }
 
 impl From<&EncounterSummary> for PullRecord {

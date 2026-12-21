@@ -78,10 +78,11 @@ fn disciplines_of(class: Class) -> Vec<IconLabel> {
 }
 
 fn iso_local(ms: i64) -> String {
-    chrono::DateTime::from_timestamp_millis(ms)
-        .filter(|_| ms > 0)
-        .map(|t| t.naive_utc().format("%Y-%m-%dT%H:%M:%S").to_string())
-        .unwrap_or_default()
+    if ms > 0 {
+        crate::history::iso_of(ms)
+    } else {
+        String::new()
+    }
 }
 
 /// Timed runs the logs prove: character key → area id → count. Runs hidden

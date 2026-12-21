@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use baras_types::history::Totals;
 
 use super::is_recordable;
-use super::record::start_ms_of;
+use super::time::start_ms_of;
 use crate::encounter::summary::EncounterSummary;
 use crate::encounter::{PhaseType, metrics::PlayerMetrics};
 

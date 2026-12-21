@@ -9,7 +9,8 @@ use baras_types::history::{
 
 use super::catalog::AreaCatalog;
 use super::record::PullRecord;
-use super::runs::{end_ms, iso_of};
+use super::runs::end_ms;
+use super::time::iso_of;
 use super::trash::TrashRecord;
 use crate::game_data::Discipline;
 

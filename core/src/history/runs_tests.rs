@@ -4,8 +4,9 @@ use baras_types::history::{InstanceVisit, PullDeath, PullRow, Totals};
 
 use super::catalog::AreaCatalog;
 use super::recap::run_detail;
-use super::record::{PullRecord, RosterLine, start_ms_of};
-use super::runs::{BuiltRun, RunSource, build_runs, iso_of};
+use super::record::{PullRecord, RosterLine};
+use super::runs::{BuiltRun, RunSource, build_runs};
+use super::time::{iso_of, start_ms_of};
 use super::trash::{TrashLine, TrashRecord};
 
 const AREA: i64 = 7;
