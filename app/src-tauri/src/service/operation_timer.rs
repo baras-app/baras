@@ -62,16 +62,14 @@ pub struct OperationTimerState {
     started_at: Option<Instant>,
     /// Accumulated seconds from previous start/stop cycles
     accumulated_secs: u64,
-    /// Whether the user manually started (suppresses the instance-reset restart)
-    manually_started: bool,
-    /// Whether the user manually stopped (suppresses auto-start until reset)
+    /// Whether the user manually stopped: blocks automatic starts until a start, a reset or
+    /// another instance
     manually_stopped: bool,
     /// Current operation name (from AreaEntered signal)
     operation_name: Option<String>,
-    /// Identity of the operation instance this timer belongs to:
-    /// (area_id, difficulty_id). A different tuple on AreaEntered means the
-    /// player joined another instance and the timer auto-stops.
-    op_instance: Option<(i64, i64)>,
+    /// The operation or flashpoint instance last entered: (area_id, difficulty_id). Entering
+    /// another one ends a running operation clock and clears a manual pause.
+    instance: Option<(i64, i64)>,
     /// Set when the player leaves the operation area while the timer runs:
     /// (exit moment, elapsed seconds at exit). If the same instance isn't
     /// re-entered within the timeout, the timer stops retroactively at the
@@ -132,7 +130,6 @@ impl OperationTimerState {
 
     /// Start button or hotkey
     pub(super) fn manual_start(&mut self, now: Now) -> bool {
-        self.manually_started = true;
         self.manually_stopped = false;
         self.start(now);
         true
@@ -150,7 +147,6 @@ impl OperationTimerState {
     pub(super) fn reset(&mut self) -> bool {
         self.started_at = None;
         self.accumulated_secs = 0;
-        self.manually_started = false;
         self.manually_stopped = false;
         self.exited_at = None;
         true
@@ -171,19 +167,26 @@ impl OperationTimerState {
         let timed_visit = |k| matches!(k, InstanceKind::Flashpoint | InstanceKind::Pvp);
         let mut tick = false;
         if new != InstanceKind::OpenWorld {
+            let instance = (area_id, difficulty_id);
             if new == InstanceKind::Operation {
                 // Joining a different instance (other operation and/or difficulty) ends the run
-                let instance = (area_id, difficulty_id);
-                if self.is_running() && self.op_instance.is_some_and(|i| i != instance) {
+                if self.is_running() && self.instance.is_some_and(|i| i != instance) {
                     self.stop_auto(now);
                     tick = true;
                 }
-                self.op_instance = Some(instance);
                 self.exited_at = None;
+            }
+            if matches!(new, InstanceKind::Operation | InstanceKind::Flashpoint) {
+                // A manual pause holds within its instance
+                if self.instance != Some(instance) {
+                    self.manually_stopped = false;
+                }
+                self.instance = Some(instance);
             }
             // Out in the open world the name stays: the overlay still shows whose run it was
             self.operation_name = Some(name);
-            if timed_visit(new) {
+            // A flashpoint paused by hand stays paused on re-entry; other visits run from zero
+            if new == InstanceKind::Pvp || (new == InstanceKind::Flashpoint && !self.manually_stopped) {
                 self.reset();
             }
         }
@@ -234,7 +237,7 @@ impl OperationTimerState {
         run_started: Option<NaiveDateTime>,
         now: Now,
     ) -> bool {
-        if kind != InstanceKind::Operation || !self.is_running() || self.manually_started {
+        if kind != InstanceKind::Operation || !self.is_running() {
             return false;
         }
         self.reset();

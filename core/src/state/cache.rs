@@ -520,13 +520,23 @@ impl SessionCache {
         self.combat_end = defs.combat_end.map(|c| (area_id, c));
     }
 
-    /// When the instance being played was entered (ISO 8601): the last
-    /// encounter's instance entry
+    /// When the instance being played was entered (ISO 8601), as the engine
+    /// knows it: the lineage's first entry once it has judged the current
+    /// visit (a return after zoning out keeps the instance's entry), else the
+    /// current area's entry.
     fn instance_entered(&self) -> Option<String> {
-        self.encounter_history
-            .summaries()
-            .last()
-            .and_then(|s| s.instance_entered.clone())
+        let area = &self.current_area;
+        let current_visit = self
+            .visits
+            .len()
+            .checked_sub(1)
+            .filter(|&i| area.difficulty_id != 0 && self.visits[i].area_id == area.area_id);
+        if let Some(live) = &self.lineage
+            && current_visit == Some(live.judged)
+        {
+            return Some(live.entered.clone());
+        }
+        area.entered_at.map(|t| t.format("%Y-%m-%dT%H:%M:%S").to_string())
     }
 
     /// Start-region crossings recorded in the instance being played
@@ -554,13 +564,14 @@ impl SessionCache {
         match instance_context(area.area_id, area.difficulty_id).0 {
             InstanceKind::Flashpoint | InstanceKind::Pvp => area.entered_at,
             InstanceKind::Operation => {
-                let entered = self.instance_entered();
+                let entered = self.instance_entered()?;
                 let pulls = self
                     .encounter_history
                     .summaries()
                     .iter()
-                    .filter(|s| s.encounter_type == PhaseType::Raid && s.instance_entered == entered)
-                    .filter_map(|s| s.start_time.as_deref());
+                    .filter(|s| s.encounter_type == PhaseType::Raid && s.area_id == area.area_id)
+                    .filter_map(|s| s.start_time.as_deref())
+                    .filter(|t| *t >= entered.as_str());
                 self.instance_timer_starts()
                     .map(|t| t.time.as_str())
                     .chain(pulls)

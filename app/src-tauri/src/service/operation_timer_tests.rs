@@ -249,7 +249,7 @@ fn manual_pause_in_a_different_operation() {
     t.manual_stop(c.at(100));
     leave(&mut t, Operation, c.at(200));
     enter(&mut t, Operation, (OTHER_OP, HM), c.at(300));
-    assert!(!t.auto_start(c.at(400)), "the pause still blocks the start");
+    assert!(t.auto_start(c.at(400)), "another instance clears the pause");
 }
 
 #[test]
@@ -271,8 +271,8 @@ fn manual_pause_reentering_the_same_flashpoint() {
     t.manual_stop(c.at(100));
     leave(&mut t, Flashpoint, c.at(200));
     enter(&mut t, Flashpoint, (FP, VETERAN), c.at(300));
-    assert!(t.is_running(), "flashpoint entry zeroes and starts");
-    assert_eq!(t.elapsed_secs(c.at(310)), 10);
+    assert!(!t.is_running(), "the pause holds in the same instance");
+    assert_eq!(t.elapsed_secs(c.at(310)), 100);
 }
 
 #[test]
@@ -306,12 +306,8 @@ fn manual_start_and_instance_reset() {
     let mut t = OperationTimerState::default();
     enter(&mut t, Operation, (OP, HM), c.at(0));
     t.manual_start(c.at(0));
-    assert!(!t.on_instance_reset(Operation, Some(c.wall(900)), c.at(960)));
-    assert_eq!(
-        t.elapsed_secs(c.at(1000)),
-        1000,
-        "the manually started clock keeps going"
-    );
+    assert!(t.on_instance_reset(Operation, Some(c.wall(900)), c.at(960)));
+    assert_eq!(t.elapsed_secs(c.at(1000)), 100, "restarted like an automatic start");
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
