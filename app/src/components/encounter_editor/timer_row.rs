@@ -49,6 +49,7 @@ pub(super) fn TimerRow(
     is_builtin: bool,
     is_modified: bool,
     has_prefs: bool,
+    #[props(default)] is_draft: bool,
     boss_with_path: BossWithPath,
     encounter_data: EncounterData,
     expanded: bool,
@@ -56,6 +57,8 @@ pub(super) fn TimerRow(
     on_change: EventHandler<Vec<BossTimerDefinition>>,
     on_refetch: EventHandler<()>,
     on_collapse: EventHandler<()>,
+    on_duplicate: EventHandler<BossTimerDefinition>,
+    #[props(default)] on_create: EventHandler<BossTimerDefinition>,
 ) -> Element {
     let mut toast = use_toast();
     let mut is_dirty = use_signal(|| false);
@@ -113,53 +116,59 @@ pub(super) fn TimerRow(
                     }
                 }
 
-                OriginBadge { origin: Origin::of(is_builtin, is_modified).with_prefs(has_prefs), kind: "timer" }
+                OriginBadge {
+                    origin: if is_draft { Origin::New } else { Origin::of(is_builtin, is_modified).with_prefs(has_prefs) },
+                    kind: "timer",
+                }
 
+                // A draft has nothing saved to toggle (the cell stays for the grid)
                 div { class: "def-row-toggles",
-                    span {
-                        class: "row-toggle",
-                        title: if shown { "Hide for all roles" } else { "Show for all roles" },
-                        onclick: move |e| {
-                            e.stop_propagation();
-                            let mut updated = for_shown.clone();
-                            updated.roles = if shown { vec![] } else { ROLES.iter().map(|r| r.1.to_string()).collect() };
-                            save(updated);
-                        },
-                        i { class: if shown { "fa-solid fa-eye text-success" } else { "fa-solid fa-eye-slash text-muted" } }
-                    }
-                    span {
-                        class: "row-toggle",
-                        class: if !timer.audio.enabled { "row-toggle-quiet" },
-                        title: if timer.audio.enabled { "Disable audio" } else { "Enable audio" },
-                        onclick: move |e| {
-                            e.stop_propagation();
-                            let mut updated = for_audio.clone();
-                            updated.audio.enabled = !updated.audio.enabled;
-                            save(updated);
-                        },
-                        i { class: if timer.audio.enabled { "fa-solid fa-volume-high text-primary" } else { "fa-solid fa-volume-xmark text-muted" } }
-                    }
-                    div { class: "flex items-center role-toggle-group",
-                        for (letter, role, who, on_class) in ROLES {
-                            {
-                                let active = timer.roles.iter().any(|r| r == role);
-                                let for_role = timer.clone();
-                                rsx! {
-                                    span {
-                                        class: "role-toggle",
-                                        class: if active { "{on_class} active" },
-                                        title: if active { "Hide for {who}" } else { "Show for {who}" },
-                                        onclick: move |e| {
-                                            e.stop_propagation();
-                                            let mut updated = for_role.clone();
-                                            if active {
-                                                updated.roles.retain(|r| r != role);
-                                            } else {
-                                                updated.roles.push(role.to_string());
-                                            }
-                                            save(updated);
-                                        },
-                                        "{letter}"
+                    if !is_draft {
+                        span {
+                            class: "row-toggle",
+                            title: if shown { "Hide for all roles" } else { "Show for all roles" },
+                            onclick: move |e| {
+                                e.stop_propagation();
+                                let mut updated = for_shown.clone();
+                                updated.roles = if shown { vec![] } else { ROLES.iter().map(|r| r.1.to_string()).collect() };
+                                save(updated);
+                            },
+                            i { class: if shown { "fa-solid fa-eye text-success" } else { "fa-solid fa-eye-slash text-muted" } }
+                        }
+                        span {
+                            class: "row-toggle",
+                            class: if !timer.audio.enabled { "row-toggle-quiet" },
+                            title: if timer.audio.enabled { "Disable audio" } else { "Enable audio" },
+                            onclick: move |e| {
+                                e.stop_propagation();
+                                let mut updated = for_audio.clone();
+                                updated.audio.enabled = !updated.audio.enabled;
+                                save(updated);
+                            },
+                            i { class: if timer.audio.enabled { "fa-solid fa-volume-high text-primary" } else { "fa-solid fa-volume-xmark text-muted" } }
+                        }
+                        div { class: "flex items-center role-toggle-group",
+                            for (letter, role, who, on_class) in ROLES {
+                                {
+                                    let active = timer.roles.iter().any(|r| r == role);
+                                    let for_role = timer.clone();
+                                    rsx! {
+                                        span {
+                                            class: "role-toggle",
+                                            class: if active { "{on_class} active" },
+                                            title: if active { "Hide for {who}" } else { "Show for {who}" },
+                                            onclick: move |e| {
+                                                e.stop_propagation();
+                                                let mut updated = for_role.clone();
+                                                if active {
+                                                    updated.roles.retain(|r| r != role);
+                                                } else {
+                                                    updated.roles.push(role.to_string());
+                                                }
+                                                save(updated);
+                                            },
+                                            "{letter}"
+                                        }
                                     }
                                 }
                             }
@@ -174,11 +183,14 @@ pub(super) fn TimerRow(
                     all_timers,
                     is_builtin,
                     is_modified,
+                    is_draft,
                     boss_with_path,
                     encounter_data,
                     on_change,
                     on_refetch,
                     on_collapse,
+                    on_duplicate,
+                    on_create,
                     on_dirty: move |dirty: bool| is_dirty.set(dirty),
                 }
             }

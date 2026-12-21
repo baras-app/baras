@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use crate::components::ability_icon::use_icon_url;
 use crate::components::alert_sound_card::{self, AlertSound};
 use crate::components::editor_common::FormCard;
+use crate::components::effect_editor::slug_id;
 use crate::components::form_fields::{
     CheckField, Deprecated, Field, NoteField, NumberField, PickField, TextField, TogglePill,
 };
@@ -23,8 +24,14 @@ fn timer_targets() -> impl Iterator<Item = TimerDisplayTarget> {
 // Basics: what it is and when it applies
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// `timer_id` is the saved ID; a draft (None) types its own
 #[component]
-pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: String, prefs: PrefFields) -> Element {
+pub(super) fn BasicsCard(
+    mut draft: Signal<BossTimerDefinition>,
+    timer_id: Option<String>,
+    boss_id: String,
+    prefs: PrefFields,
+) -> Element {
     let d = draft.read().clone();
     rsx! {
         FormCard { icon: "fa-tag", title: "Basics",
@@ -38,8 +45,19 @@ pub(super) fn BasicsCard(mut draft: Signal<BossTimerDefinition>, timer_id: Strin
                 }
             }
             TextField { label: "Name", value: d.name.clone(), on_input: move |v| draft.write().name = v }
-            Field { label: "Timer ID",
-                code { class: "id-display", "{timer_id}" }
+            if let Some(timer_id) = timer_id {
+                Field { label: "Timer ID",
+                    code { class: "id-display", "{timer_id}" }
+                }
+            } else {
+                Field { label: "Timer ID", help: "Unique ID, lowercase snake_case. Leave blank to make one from the name.",
+                    input {
+                        r#type: "text",
+                        placeholder: "{boss_id}_{slug_id(&d.name)}",
+                        value: "{d.id}",
+                        oninput: move |e| draft.write().id = e.value(),
+                    }
+                }
             }
             Field { label: "Difficulties",
                 for diff in ["story", "veteran", "master"] {

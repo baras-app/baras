@@ -362,7 +362,6 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::take_timer_prefs_notice,
         commands::set_all_timer_roles,
         commands::delete_encounter_item,
-        commands::duplicate_encounter_timer,
         commands::update_boss_notes,
         commands::update_boss_maps,
         commands::update_boss_enabled,

@@ -4,6 +4,7 @@ use crate::api;
 use crate::components::def_list::{ColSort, HideDisabled, ListCount, ListHead, name_sort, sort_by_column};
 use crate::components::editor_common::{ENCOUNTER_ORIGIN, Origin, OriginFilter, origin_counts};
 use crate::components::editor_drawer::use_drawer_guard;
+use crate::components::effect_editor::slug_id;
 use crate::components::toast::{ToastSeverity, use_toast};
 use crate::types::{
     AlertTrigger, AudioConfig, BossTimerDefinition, BossWithPath, EncounterItem, TimerDisplayTarget, Trigger,
@@ -59,6 +60,8 @@ fn default_timer(name: String) -> BossTimerDefinition {
     }
 }
 
+const DRAFT_TIMER_ID: &str = "__new_draft__";
+
 static TIMER_SORT: GlobalSignal<ColSort> = Signal::global(|| name_sort(&timer_row::COLUMNS));
 
 #[component]
@@ -72,6 +75,7 @@ pub fn TimersTab(
 ) -> Element {
     let mut toast = use_toast();
     let guard = use_drawer_guard();
+    let mut draft_timer = use_signal(|| None::<BossTimerDefinition>);
 
     let timers = boss_with_path.boss.timers.clone();
     let builtin_timer_ids = boss_with_path.builtin_timer_ids.clone();
@@ -105,6 +109,40 @@ pub fn TimersTab(
     let (bwp_bulk, timers_for_bulk) = (boss_with_path.clone(), timers.clone());
     let (bwp_create, timers_for_create) = (boss_with_path.clone(), timers.clone());
     let timers_for_paste = timers.clone();
+    let (bwp_draft, timers_for_draft) = (boss_with_path.clone(), timers.clone());
+
+    // A copy opens as an unsaved draft, so its ID can be set before it is created
+    let on_duplicate = move |timer: BossTimerDefinition| {
+        guard.confirm(move |_| {
+            draft_timer.set(Some(BossTimerDefinition {
+                id: String::new(),
+                name: format!("{} (Copy)", timer.name),
+                ..timer.clone()
+            }));
+            expanded_timer.set(Some(DRAFT_TIMER_ID.to_string()));
+        });
+    };
+
+    let on_create_draft = move |mut timer: BossTimerDefinition| {
+        // Blank = the backend makes one from the boss and name
+        timer.id = slug_id(&timer.id);
+        let (boss_id, file_path) = (bwp_draft.boss.id.clone(), bwp_draft.file_path.clone());
+        let mut current = timers_for_draft.clone();
+        spawn(async move {
+            match api::create_encounter_item(&boss_id, &file_path, &EncounterItem::Timer(timer)).await {
+                Ok(EncounterItem::Timer(created)) => {
+                    let created_id = created.id.clone();
+                    current.push(created);
+                    on_change.call(current);
+                    draft_timer.set(None);
+                    expanded_timer.set(Some(created_id));
+                    toast.show("Created", ToastSeverity::Success);
+                }
+                Ok(_) => toast.show("Unexpected response type", ToastSeverity::Normal),
+                Err(e) => toast.show(e, ToastSeverity::Normal),
+            }
+        });
+    };
 
     rsx! {
         div { class: "def-tab",
@@ -182,7 +220,7 @@ pub fn TimersTab(
                 }
             }
 
-            if visible_timers.is_empty() {
+            if visible_timers.is_empty() && draft_timer().is_none() {
                 div { class: "empty-state text-sm",
                     if timers.is_empty() { "No timers defined" } else { "No timers match the filters" }
                 }
@@ -190,6 +228,36 @@ pub fn TimersTab(
                 div { class: "def-table",
                     ListHead { cols: "timer-cols", columns: &timer_row::COLUMNS, sort: TIMER_SORT.signal() }
                     div { class: "def-list",
+                        if let Some(draft) = draft_timer() {
+                            {
+                                let is_draft_expanded = expanded_timer().as_deref() == Some(DRAFT_TIMER_ID);
+                                rsx! {
+                                    TimerRow {
+                                        key: "{DRAFT_TIMER_ID}",
+                                        is_builtin: false,
+                                        is_modified: false,
+                                        has_prefs: false,
+                                        is_draft: true,
+                                        timer: draft,
+                                        all_timers: timers.clone(),
+                                        boss_with_path: boss_with_path.clone(),
+                                        encounter_data: encounter_data.clone(),
+                                        expanded: is_draft_expanded,
+                                        on_toggle: move |_| {
+                                            guard.switch(expanded_timer, (!is_draft_expanded).then(|| DRAFT_TIMER_ID.to_string()));
+                                        },
+                                        on_change,
+                                        on_refetch,
+                                        on_collapse: move |_| {
+                                            draft_timer.set(None);
+                                            expanded_timer.set(None);
+                                        },
+                                        on_duplicate,
+                                        on_create: on_create_draft.clone(),
+                                    }
+                                }
+                            }
+                        }
                         for timer in visible_timers {
                             {
                                 let timer_key = timer.id.clone();
@@ -211,6 +279,7 @@ pub fn TimersTab(
                                         on_change,
                                         on_refetch,
                                         on_collapse: move |_| expanded_timer.set(None),
+                                        on_duplicate,
                                     }
                                 }
                             }

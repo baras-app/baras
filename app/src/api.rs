@@ -883,22 +883,7 @@ pub async fn delete_encounter_item(
 // Encounter Editor Commands
 // ─────────────────────────────────────────────────────────────────────────────
 
-use crate::types::{AreaListItem, BossTimerDefinition};
-
-/// The backend generates the new ID
-pub async fn duplicate_encounter_timer(
-    timer_id: &str,
-    boss_id: &str,
-    file_path: &str,
-) -> Result<BossTimerDefinition, String> {
-    let obj = js_sys::Object::new();
-    js_set(&obj, "timerId", &JsValue::from_str(timer_id));
-    js_set(&obj, "bossId", &JsValue::from_str(boss_id));
-    js_set(&obj, "filePath", &JsValue::from_str(file_path));
-
-    let result = try_invoke("duplicate_encounter_timer", obj.into()).await?;
-    from_js(result).ok_or_else(|| "Failed to parse timer response".to_string())
-}
+use crate::types::AreaListItem;
 
 pub async fn get_area_index() -> Option<Vec<AreaListItem>> {
     let result = invoke("get_area_index", JsValue::NULL).await;

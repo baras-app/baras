@@ -19,17 +19,22 @@ pub(super) fn TimerEditForm(
     all_timers: Vec<BossTimerDefinition>,
     #[props(default)] is_builtin: bool,
     #[props(default)] is_modified: bool,
+    /// Unsaved copy: Save creates it through `on_create`, Cancel drops it
+    #[props(default)]
+    is_draft: bool,
     boss_with_path: BossWithPath,
     encounter_data: EncounterData,
     on_change: EventHandler<Vec<BossTimerDefinition>>,
     on_refetch: EventHandler<()>,
     on_collapse: EventHandler<()>,
+    on_duplicate: EventHandler<BossTimerDefinition>,
+    #[props(default)] on_create: EventHandler<BossTimerDefinition>,
     #[props(default)] on_dirty: EventHandler<bool>,
 ) -> Element {
     let mut toast = use_toast();
-    let timer_display = timer.clone();
     let timer_for_delete = timer.clone();
-    let (mut draft, has_changes) = use_item_draft(timer.clone());
+    let (mut draft, edited) = use_item_draft(timer.clone());
+    let has_changes = use_memo(move || is_draft || edited());
 
     // The row's role and audio toggles save straight to the stored timer: follow
     // them, or the next Save here would write the draft's stale values back
@@ -62,6 +67,10 @@ pub(super) fn TimerEditForm(
                 toast.show(reason.to_string(), ToastSeverity::Normal);
                 return;
             }
+            if is_draft {
+                on_create.call(updated);
+                return;
+            }
             let mut current = timers.clone();
             let boss_id = bwp.boss.id.clone();
             let file_path = bwp.file_path.clone();
@@ -92,6 +101,10 @@ pub(super) fn TimerEditForm(
         let bwp = boss_with_path.clone();
         let is_reset = is_builtin || is_modified;
         move |_: ()| {
+            if is_draft {
+                on_collapse.call(());
+                return;
+            }
             let t = timer_del.clone();
             let timers_clone = timers.clone();
             let boss_id = bwp.boss.id.clone();
@@ -146,31 +159,6 @@ pub(super) fn TimerEditForm(
         },
     };
 
-    let handle_duplicate = {
-        let timer_dup = timer_display.clone();
-        let timers = all_timers.clone();
-        let bwp = boss_with_path.clone();
-        move |_: ()| {
-            let t = timer_dup.clone();
-            let ts = timers.clone();
-            let boss_id = bwp.boss.id.clone();
-            let file_path = bwp.file_path.clone();
-            spawn(async move {
-                match api::duplicate_encounter_timer(&t.id, &boss_id, &file_path).await {
-                    Ok(new_timer) => {
-                        let mut current = ts;
-                        current.push(new_timer);
-                        on_change.call(current);
-                        toast.show("Duplicated", ToastSeverity::Success);
-                    }
-                    Err(e) => {
-                        toast.show(e, ToastSeverity::Normal);
-                    }
-                }
-            });
-        }
-    };
-
     let d = draft.read().clone();
     let body = rsx! {
         div { class: "list-item-body",
@@ -188,7 +176,7 @@ pub(super) fn TimerEditForm(
             }
             div { class: "edit-grid form-grid-2",
                 div { class: "edit-grid-left",
-                    BasicsCard { draft, timer_id: timer.id.clone(), prefs: prefs.clone() }
+                    BasicsCard { draft, timer_id: (!is_draft).then(|| timer.id.clone()), boss_id: boss_with_path.boss.id.clone(), prefs: prefs.clone() }
                     DisplayCard { draft, prefs: prefs.clone() }
                     AlertSoundCard { draft, prefs: prefs.clone() }
                 }
@@ -211,7 +199,7 @@ pub(super) fn TimerEditForm(
             actions: rsx! {
                 ItemActions {
                     has_changes: has_changes(),
-                    origin: Origin::of(is_builtin, is_modified),
+                    origin: if is_draft { Origin::New } else { Origin::of(is_builtin, is_modified) },
                     reset_text: (
                         "Reset to the Default Timer Values",
                         "Reset to the Default Timer Values?",
@@ -219,8 +207,11 @@ pub(super) fn TimerEditForm(
                     ),
                     on_save: handle_save,
                     on_delete: handle_delete,
-                    on_duplicate: handle_duplicate,
-                    menu: rsx! { CopyItemEntry { item: EncounterItem::Timer(timer.clone()) } },
+                    on_duplicate: (!is_draft).then(|| {
+                        let t = timer.clone();
+                        EventHandler::new(move |_| on_duplicate.call(t.clone()))
+                    }),
+                    menu: (!is_draft).then(|| rsx! { CopyItemEntry { item: EncounterItem::Timer(timer.clone()) } }),
                     PreviewButton {
                         request: preview_request(&draft()),
                     }
