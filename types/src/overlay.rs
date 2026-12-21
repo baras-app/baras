@@ -29,7 +29,9 @@ mod timers;
 
 pub use behavior::OverlayBehavior;
 pub use boss_health::*;
-pub use boss_health_layout::{BOSS_ENTRY_SPACING, BOSS_PADDING, BossRows, ICON_ROW_GAP, bosses_that_fit, is_icon_row};
+pub use boss_health_layout::{
+    BOSS_ENTRY_SPACING, BOSS_PADDING, BossRows, ICON_ROW_GAP, bosses_that_fit, is_icon_row, lower_bar_scale,
+};
 pub use boss_priority::BossPriorityOverlayConfig;
 pub use challenge::*;
 pub use challenge_layout::{CARD_MAX_PLAYERS, CARD_SPACING, CHALLENGE_NATURAL_WIDTH, CardSizes};

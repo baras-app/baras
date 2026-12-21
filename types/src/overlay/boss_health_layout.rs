@@ -31,9 +31,11 @@ impl BossRows {
         let font_size = BASE_FONT_SIZE * scale * font_step(factor);
         let text_padding = 1.5 * scale * factor;
         let readout = BASE_READOUT_HEIGHT * scale * factor;
-        let icon_size = readout * 0.72;
+        let icon_size = readout * 0.72 * config.icon_scale.clamp(0.5, 2.0);
         let gutter = if config.show_target || config.show_hp_markers || config.show_shield {
-            font_size * 0.60 + text_padding * 2.0
+            // Half rate, so the strip grows gently as its text scales up
+            let growth = 1.0 + (lower_bar_scale(config) - 1.0) * 0.5;
+            (font_size * 0.60 + text_padding * 2.0) * growth
         } else {
             0.0
         };
@@ -61,6 +63,11 @@ pub fn bosses_that_fit(config: &BossHealthConfig, scale: f32, height: f32) -> us
     let usable = height - BOSS_PADDING * scale * 2.0;
     let entry = BossRows::new(config, scale, 1.0).height();
     rows_that_fit(usable, entry, BOSS_ENTRY_SPACING * scale, usize::MAX)
+}
+
+/// The user's gutter text scale
+pub fn lower_bar_scale(config: &BossHealthConfig) -> f32 {
+    config.lower_bar_scale.clamp(0.5, 2.0)
 }
 
 /// Icons in a row above or below the bar, rather than beside it

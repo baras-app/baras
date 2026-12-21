@@ -155,8 +155,9 @@ pub struct AppConfig {
     #[serde(default)]
     pub overlay_behavior: crate::OverlayBehavior,
     /// Redraw rate (5–30 FPS) of the countdown overlays (timers, effects,
-    /// raid frames, alerts, cooldowns, DoTs) while locked
-    #[serde(default = "default_overlay_fps")]
+    /// raid frames, alerts, cooldowns, DoTs) while locked. Stored as `countdown_fps` so the
+    /// old `overlay_fps` values are dropped once and everyone starts at 30.
+    #[serde(rename = "countdown_fps", default = "default_overlay_fps")]
     pub overlay_fps: u8,
     #[serde(default)]
     pub hotkeys: HotkeySettings,
@@ -292,7 +293,7 @@ pub struct AppConfig {
 }
 
 fn default_overlay_fps() -> u8 {
-    10
+    30
 }
 
 fn default_ocr_debug_max_dumps() -> u32 {
