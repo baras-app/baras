@@ -1309,10 +1309,10 @@ button:active:not(:disabled),
 }
 
 /* ═══ Futuristic Control Panel Buttons ═══ */
-/* One overlay per row: accent bar + name on the left, state dot and gear on the right */
+/* One overlay per row: accent bar + name pick it for the settings panel, the switch turns it on */
 .overlay-toggle {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   border-radius: var(--radius-sm);
   transition: background var(--transition-normal);
 }
@@ -1320,17 +1320,17 @@ button:active:not(:disabled),
   border-top: 1px solid var(--border-subtle);
 }
 .overlay-toggle:hover {
-  background: rgba(74, 158, 255, 0.06);
+  background: var(--blue-alpha-5);
 }
 /* The overlay the settings panel is showing */
 .overlay-toggle.editing,
 .overlay-toggle.editing:hover {
-  background: rgba(74, 158, 255, 0.26);
-  box-shadow: inset 0 0 0 1px rgba(74, 158, 255, 0.45);
+  background: var(--blue-alpha-10);
 }
 
 .overlay-toggle .btn-overlay {
   flex: 1 1 auto;
+  align-self: stretch;
   min-width: 0;
   justify-content: flex-start;
   gap: 0.7em;
@@ -1348,22 +1348,10 @@ button:active:not(:disabled),
   color: var(--text-tertiary);
   transition: color var(--transition-normal), box-shadow var(--transition-normal);
 }
-/* A long name wraps inside its own box, so the state dot is never pushed out */
 .overlay-btn-label {
   flex: 0 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-/* State dot */
-.overlay-toggle .btn-overlay::after {
-  content: "";
-  flex-shrink: 0;
-  margin-left: auto;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--border-medium);
-  transition: background var(--transition-normal), box-shadow var(--transition-normal);
 }
 .overlay-toggle .btn-overlay:hover:not(:disabled) {
   color: var(--text-secondary);
@@ -1374,10 +1362,6 @@ button:active:not(:disabled),
   color: var(--swtor-blue);
   background: none;
   box-shadow: inset 3px 0 0 var(--swtor-blue);
-}
-.overlay-toggle .btn-overlay.btn-active::after {
-  background: var(--swtor-blue);
-  box-shadow: 0 0 6px var(--swtor-blue-glow);
 }
 
 .overlay-btn-icon {
@@ -1391,41 +1375,12 @@ button:active:not(:disabled),
   opacity: 1;
 }
 
-.overlay-toggle .btn-overlay-gear,
-.overlay-toggle .btn-overlay-gear-spacer {
+.overlay-toggle-switch {
   flex: 0 0 auto;
-  width: 2.6em;
+  padding: 0 0.7em 0 0.4em;
 }
-.overlay-toggle .btn-overlay-gear {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  margin: 0;
-  min-width: unset;
-  font-size: 1em;
-  background: none;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  color: rgba(var(--fg-rgb), 0.28);
-  transition: color var(--transition-normal);
-}
-.overlay-toggle .btn-overlay-gear.btn-active {
-  color: rgba(var(--fg-rgb), 0.4);
-}
-.overlay-toggle .btn-overlay-gear:hover:not(:disabled),
-.overlay-toggle .btn-overlay-gear.open {
-  color: var(--swtor-blue);
-  background: none;
-  box-shadow: none;
-}
-.overlay-toggle .btn-overlay-gear i {
-  transition: transform var(--transition-normal);
-}
-.overlay-toggle .btn-overlay-gear:hover:not(:disabled) i,
-.overlay-toggle .btn-overlay-gear.open i {
-  transform: rotate(30deg);
+.overlay-toggle-switch .toggle-text {
+  display: none;
 }
 
 .btn-control {
