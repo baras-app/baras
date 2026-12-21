@@ -381,7 +381,8 @@ pub fn replay_timers(
     let mut recorder = Recorder::default();
     let mut session = ParsingSession::timer_replay(manager);
     session.add_signal_handler(Box::new(recorder.state.clone()));
-    session.load_boss_definitions(bosses, false);
+    // Bosses only: a replayed pull has no area rules to apply
+    session.install_area_definitions(0, bosses.into(), false);
 
     let parser = LogParser::for_file(lines.path, lines.session_date);
     let mut clock: Option<NaiveDateTime> = None;

@@ -478,6 +478,7 @@ impl ServiceHandle {
                         .and_then(|name| {
                             session
                                 .load_area_definitions(la.summary.area_id)?
+                                .bosses
                                 .into_iter()
                                 .find(|b| &b.name == name)
                         })

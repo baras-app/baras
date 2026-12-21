@@ -81,7 +81,7 @@ pub fn run(log: &Path, definitions_root: Option<&Path>, index: &Path) -> Result<
         area_index.get(&area_id).and_then(|entry| {
             load_bosses_from_file(&entry.file_path)
                 .ok()
-                .map(|b| LoadedBoss::for_file(b, &entry.file_path))
+                .map(|b| LoadedBoss::for_file(b, &entry.file_path).into())
         })
     });
     session.set_definition_loader(Arc::new(loader));

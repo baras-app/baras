@@ -2,7 +2,7 @@ use baras_types::history::{AreaSeen, InstanceVisit, LogContinuity, TimerStart};
 use chrono::NaiveDateTime;
 
 use crate::combat_log::EntityType;
-use crate::dsl::{LoadedBoss, OperationTimerStart, TrashCombatEnd};
+use crate::dsl::{AreaDefinitions, LoadedBoss, OperationTimerStart, TrashCombatEnd};
 use crate::encounter::lifecycle::determine_success;
 use crate::encounter::roster::PlayerInfo;
 use crate::encounter::summary::{EncounterHistory, create_encounter_summary};
@@ -38,11 +38,11 @@ pub struct SessionCache {
 
     /// Region-based operation timer start for `current_area` (`None` for
     /// areas without one). `area_id` guards against stale definitions
-    /// between an area change and its definition reload.
+    /// when an area without definitions is entered.
     timer_start: Option<(i64, OperationTimerStart)>,
     /// `[area.combat_end]` rule, guarded by `area_id` like `timer_start`.
     combat_end: Option<(i64, TrashCombatEnd)>,
-    /// Set once the start signal fires; cleared when a new area is loaded.
+    /// Set once the start signal fires; cleared on each area entry.
     timer_start_fired: bool,
     /// Every timer start of this session, persisted with the pull history
     pub timer_starts: Vec<TimerStart>,
@@ -506,8 +506,32 @@ impl SessionCache {
         self.combat_end = None;
     }
 
-    pub fn set_combat_end(&mut self, area_id: i64, combat_end: Option<TrashCombatEnd>) {
-        self.combat_end = combat_end.map(|c| (area_id, c));
+    /// Install an area's bosses and rules in one step. `force` is a user edit
+    /// reload: it replaces the running encounter's definitions and keeps a
+    /// start that already fired in the same area.
+    pub fn install_area_definitions(&mut self, area_id: i64, defs: AreaDefinitions, force: bool) {
+        let keep_fired =
+            force && self.timer_start_fired && self.timer_start.as_ref().is_some_and(|(id, _)| *id == area_id);
+        self.load_boss_definitions(defs.bosses, force);
+        self.timer_start = defs.timer_start.map(|t| (area_id, t));
+        self.timer_start_fired = keep_fired;
+        self.combat_end = defs.combat_end.map(|c| (area_id, c));
+    }
+
+    /// After a worker restore: the start already fired when the worker
+    /// recorded a crossing in the instance being played (the operation
+    /// timer backfill's filter), so a restart does not re-arm it.
+    pub fn restore_timer_start_fired(&mut self) {
+        let area_id = self.current_area.area_id;
+        let entered = self
+            .encounter_history
+            .summaries()
+            .last()
+            .and_then(|s| s.instance_entered.as_deref());
+        self.timer_start_fired = self
+            .timer_starts
+            .iter()
+            .any(|t| t.area_id == area_id && entered.is_some_and(|e| t.time.as_str() >= e));
     }
 
     pub fn combat_end(&self) -> Option<&TrashCombatEnd> {
@@ -515,13 +539,6 @@ impl SessionCache {
             .as_ref()
             .filter(|(area_id, _)| *area_id == self.current_area.area_id)
             .map(|(_, c)| c)
-    }
-
-    /// Install the area's region-based timer start (called alongside
-    /// `load_boss_definitions` on area entry).
-    pub fn set_timer_start(&mut self, area_id: i64, timer_start: Option<OperationTimerStart>) {
-        self.timer_start = timer_start.map(|t| (area_id, t));
-        self.timer_start_fired = false;
     }
 
     /// Pending timer start for the current area, if it hasn't fired yet.
@@ -747,3 +764,7 @@ impl SessionCache {
         generation_count
     }
 }
+
+#[cfg(test)]
+#[path = "cache_tests.rs"]
+mod tests;

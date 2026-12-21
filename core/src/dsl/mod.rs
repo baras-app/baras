@@ -15,6 +15,7 @@
 //! Note: Runtime state (phases, counters, HP) is tracked in `CombatEncounter`
 //! which consolidates all encounter-scoped state.
 
+mod area_definitions;
 mod audio;
 mod challenge;
 pub mod condition;
@@ -31,6 +32,7 @@ mod placeholders;
 mod timer_prefs_migration;
 pub mod triggers;
 
+pub use area_definitions::{AreaDefinitions, load_area_definitions};
 pub use audio::*;
 pub use challenge::*;
 pub use condition::*;

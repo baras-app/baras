@@ -7,7 +7,7 @@ use tracing;
 
 use crate::combat_log::{CombatEvent, Reader};
 use crate::context::{AppConfig, parse_log_filename};
-use crate::dsl::{LoadedBoss, OperationTimerStart, TrashCombatEnd};
+use crate::dsl::{AreaDefinitions, LoadedBoss};
 use crate::effects::{DefinitionSet, EffectTracker};
 use crate::encounter::mechanics::react_to_timer_events;
 use crate::game_data::effect_type_id;
@@ -16,9 +16,8 @@ use crate::state::SessionCache;
 use crate::storage::{EncounterWriter, EventMetadata, encounter_filename};
 use crate::timers::{TimerDefinition, TimerManager};
 
-/// Callback type for loading boss definitions when entering a new area.
-/// Takes area_id, returns definitions if found.
-pub type DefinitionLoader = Box<dyn Fn(i64) -> Option<Vec<LoadedBoss>> + Send + Sync>;
+/// Loads an area's definitions on entry; `None` when it has none.
+pub type DefinitionLoader = Box<dyn Fn(i64) -> Option<AreaDefinitions> + Send + Sync>;
 
 /// A parsing session that processes combat events and tracks game state.
 ///
@@ -57,8 +56,8 @@ pub struct ParsingSession {
     /// Callback for loading boss definitions when entering a new area.
     /// Set by the app layer to enable sync loading of definitions.
     definition_loader: Option<Arc<DefinitionLoader>>,
-    /// Last loaded area ID (to avoid reloading on duplicate events)
-    loaded_area_id: i64,
+    /// Area whose definitions are installed (0: none)
+    definitions_area_id: i64,
     /// One-shot recovery for a log that starts without `AreaEntered`:
     /// `None` until the first event decides whether one is needed
     area_resume: Option<Option<crate::history::AreaResume>>,
@@ -132,7 +131,7 @@ impl ParsingSession {
             encounter_idx: 0,
             encounter_writer: None,
             definition_loader: None,
-            loaded_area_id: 0,
+            definitions_area_id: 0,
             area_resume: None,
             last_event_time: None,
             last_event_instant: None,
@@ -156,7 +155,7 @@ impl ParsingSession {
             encounter_idx: 0,
             encounter_writer: None,
             definition_loader: None,
-            loaded_area_id: 0,
+            definitions_area_id: 0,
             area_resume: None,
             last_event_time: None,
             last_event_instant: None,
@@ -213,7 +212,7 @@ impl ParsingSession {
             encounter_idx: 0,
             encounter_writer: None,
             definition_loader: None,
-            loaded_area_id: 0,
+            definitions_area_id: 0,
             area_resume: None,
             last_event_time: None,
             last_event_instant: None,
@@ -226,10 +225,53 @@ impl ParsingSession {
         self.definition_loader = Some(loader);
     }
 
-    /// An area's boss definitions as `AreaEntered` loads them, for an encounter
+    /// An area's definitions as `AreaEntered` loads them, for an encounter
     /// of an area other than the current one
-    pub fn load_area_definitions(&self, area_id: i64) -> Option<Vec<LoadedBoss>> {
+    pub fn load_area_definitions(&self, area_id: i64) -> Option<AreaDefinitions> {
         self.definition_loader.as_ref().and_then(|loader| loader(area_id))
+    }
+
+    /// The installed boss definitions, if they are `area_id`'s
+    pub fn area_bosses(&self, area_id: i64) -> Option<&[LoadedBoss]> {
+        let cache = self.session_cache.as_ref()?;
+        (area_id != 0 && self.definitions_area_id == area_id).then(|| cache.boss_definitions())
+    }
+
+    /// Install an area's bosses and rules into the cache and timer manager
+    /// (see `SessionCache::install_area_definitions`)
+    pub fn install_area_definitions(&mut self, area_id: i64, defs: AreaDefinitions, force: bool) {
+        if let Some(timer_mgr) = &self.timer_manager
+            && let Ok(mut timer_mgr) = timer_mgr.lock()
+        {
+            timer_mgr.load_boss_definitions(defs.bosses.clone());
+        }
+        if let Some(cache) = &mut self.session_cache {
+            cache.install_area_definitions(area_id, defs, force);
+        }
+        self.definitions_area_id = area_id;
+    }
+
+    /// Load and install `area_id`'s definitions; `false` when it has none
+    pub fn reload_area_definitions(&mut self, area_id: i64, force: bool) -> bool {
+        let Some(defs) = self.load_area_definitions(area_id) else {
+            return false;
+        };
+        self.install_area_definitions(area_id, defs, force);
+        true
+    }
+
+    /// The current area's definitions after a worker restore, with a start
+    /// the worker already recorded in this instance kept fired
+    pub fn restore_area_definitions(&mut self) {
+        let Some(area_id) = self.session_cache.as_ref().map(|c| c.current_area.area_id) else {
+            return;
+        };
+        if area_id != 0
+            && self.reload_area_definitions(area_id, false)
+            && let Some(cache) = &mut self.session_cache
+        {
+            cache.restore_timer_start_fired();
+        }
     }
 
     /// Register a signal handler to receive game signals
@@ -304,19 +346,18 @@ impl ParsingSession {
             }
         }
 
-        // Sync load definitions on AreaEntered BEFORE processing
-        // This ensures boss definitions are available when combat events arrive
+        // Install the new area's definitions BEFORE processing its entry, so
+        // bosses and area rules apply from the next line on
         if event.effect.type_id == effect_type_id::AREAENTERED {
             let area_id = event.effect.effect_id;
             if area_id != 0
-                && area_id != self.loaded_area_id
-                && let Some(loader) = &self.definition_loader
+                && self
+                    .session_cache
+                    .as_ref()
+                    .is_some_and(|c| c.current_area.area_id != area_id)
+                && self.reload_area_definitions(area_id, false)
             {
-                if let Some(bosses) = loader(area_id) {
-                    self.load_boss_definitions(bosses, false);
-                    tracing::info!(area_id, "Sync loaded boss definitions for area");
-                }
-                self.loaded_area_id = area_id;
+                tracing::info!(area_id, "Sync loaded area definitions");
             }
         }
 
@@ -679,40 +720,6 @@ impl ParsingSession {
             && let Ok(mut timer_mgr) = timer_mgr.lock()
         {
             timer_mgr.load_boss_definitions(bosses);
-        }
-    }
-
-    /// Load boss definitions into both SessionCache and TimerManager.
-    /// Requires mutable access - use this when entering a new area.
-    ///
-    /// When `force` is true, the current encounter's definitions are always replaced
-    /// (used during hot-reload). When false, only updates if the encounter has no
-    /// definitions yet (normal area-entry path).
-    pub fn load_boss_definitions(&mut self, bosses: Vec<LoadedBoss>, force: bool) {
-        // Update SessionCache (for boss encounter detection and state tracking)
-        if let Some(cache) = &mut self.session_cache {
-            cache.load_boss_definitions(bosses.clone(), force);
-        }
-
-        // Update TimerManager (for timer activation) - Live mode only
-        if let Some(timer_mgr) = &self.timer_manager
-            && let Ok(mut timer_mgr) = timer_mgr.lock()
-        {
-            timer_mgr.load_boss_definitions(bosses);
-        }
-    }
-
-    /// Install the area's region-based operation timer start (see `[area.timer_start]`).
-    pub fn set_timer_start(&mut self, area_id: i64, timer_start: Option<OperationTimerStart>) {
-        if let Some(cache) = &mut self.session_cache {
-            cache.set_timer_start(area_id, timer_start);
-        }
-    }
-
-    /// Install the area's trash combat end rule (see `[area.combat_end]`).
-    pub fn set_combat_end(&mut self, area_id: i64, combat_end: Option<TrashCombatEnd>) {
-        if let Some(cache) = &mut self.session_cache {
-            cache.set_combat_end(area_id, combat_end);
         }
     }
 

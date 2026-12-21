@@ -130,18 +130,10 @@ impl CombatService {
         session.set_timer_display(self.shared.config.read().await.timer_display.clone());
         session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
 
-        // Set up sync definition loader for AreaEntered events (fixes race condition)
-        let area_index = self.area_index.clone();
-        let user_encounters_dir = baras_core::paths::user_encounters_dir();
-        let shared = self.shared.clone();
-        let loader: baras_core::context::DefinitionLoader = Box::new(move |area_id: i64| {
-            let legacy = !shared.dynamic_timers.load(Ordering::Relaxed);
-            baras_core::boss::load_area_bosses(&area_index, area_id, user_encounters_dir.as_deref(), legacy)
-        });
-        session.set_definition_loader(std::sync::Arc::new(loader));
+        // Area definitions install synchronously on AreaEntered
+        session.set_definition_loader(self.definition_loader());
 
         // Reset area tracking for new session
-        self.loaded_area_id = 0;
         self.shared.current_area_id.store(0, Ordering::SeqCst);
 
         // Add signal handler that triggers metrics on combat state changes
@@ -333,17 +325,10 @@ impl CombatService {
                 // Enable live parquet writing (continues from where subprocess left off)
                 session_guard.enable_live_parquet(encounters_dir.clone(), parse_result.encounter_count as u32);
 
-                // Load boss definitions for initial area (before releasing lock)
-                if parse_result.area.area_id != 0
-                    && let Some(bosses) = self.load_area_definitions(parse_result.area.area_id)
-                {
-                    // Send notes to overlay
-                    self.send_notes_from_bosses(&bosses);
-                    session_guard.load_boss_definitions(bosses, false);
-                    // Not timer_start: installing it would re-arm a start the worker already recorded
-                    let area_id = parse_result.area.area_id;
-                    let combat_end = self.load_area_rules(area_id).and_then(|area| area.combat_end);
-                    session_guard.set_combat_end(area_id, combat_end);
+                // Install the current area's definitions (before releasing lock)
+                session_guard.restore_area_definitions();
+                if let Some(bosses) = session_guard.area_bosses(parse_result.area.area_id) {
+                    self.send_notes_from_bosses(bosses);
                 }
 
                 session_guard.finalize_session();

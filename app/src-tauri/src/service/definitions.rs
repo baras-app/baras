@@ -4,7 +4,7 @@ use super::{CombatService, OverlayUpdate};
 use crate::state::{MutexExt, SharedState};
 use baras_core::DefinitionSet;
 use baras_core::boss::LoadedBoss;
-use baras_core::context::{AppConfigExt, ParsingSession, resolve};
+use baras_core::context::{AppConfigExt, DefinitionLoader, ParsingSession, resolve};
 use baras_core::effects::UserEffects;
 use baras_overlay::{NotesData, OverlayData};
 use std::path::PathBuf;
@@ -119,11 +119,15 @@ impl CombatService {
         });
     }
 
-    /// Load boss definitions for a specific area, merging with custom overlays
-    pub(super) fn load_area_definitions(&self, area_id: i64) -> Option<Vec<LoadedBoss>> {
+    /// The session's area loader: bundled definitions merged with the user's, over the current area index
+    pub(super) fn definition_loader(&self) -> Arc<DefinitionLoader> {
+        let area_index = Arc::clone(&self.area_index);
         let user_dir = baras_core::paths::user_encounters_dir();
-        let legacy = !self.shared.dynamic_timers.load(Ordering::Relaxed);
-        baras_core::boss::load_area_bosses(&self.area_index, area_id, user_dir.as_deref(), legacy)
+        let shared = Arc::clone(&self.shared);
+        Arc::new(Box::new(move |area_id| {
+            let legacy = !shared.dynamic_timers.load(Ordering::Relaxed);
+            baras_core::boss::load_area_definitions(&area_index, area_id, user_dir.as_deref(), legacy)
+        }))
     }
 
     /// Switch to the alacrity saved for the local player's discipline. Live
@@ -153,12 +157,6 @@ impl CombatService {
         session.set_effect_alacrity(value);
         info!(value, discipline = %cache.player.discipline_name, "Applied saved alacrity");
         let _ = self.app_handle.emit("alacrity-auto-set", value);
-    }
-
-    /// The area's `[area]` header rules, if the definition file declares any.
-    pub(super) fn load_area_rules(&self, area_id: i64) -> Option<baras_core::dsl::AreaConfig> {
-        let entry = self.area_index.get(&area_id)?;
-        baras_core::boss::load_area_config(&entry.file_path).ok().flatten()
     }
 
     /// Run the one-time timer preference migration; a history that cannot be read skips it whole.
@@ -285,24 +283,25 @@ impl CombatService {
     pub(super) async fn reload_timer_definitions(&mut self) {
         self.area_index = Arc::new(Self::build_area_index(&self.app_handle));
 
-        let current_area = self.shared.current_area_id.load(Ordering::SeqCst);
-        if current_area == 0 {
-            return;
-        }
-
-        let Some(bosses) = self.load_area_definitions(current_area) else {
-            return;
-        };
-
-        // Send notes from boss definitions to overlay (first boss with notes)
-        self.send_notes_from_bosses(&bosses);
-
         let session_guard = self.shared.session.read().await;
         let Some(session) = session_guard.as_ref() else {
             return;
         };
-
         let mut session = session.write().await;
+        // The new index, so a file created in the editor loads on its area's next entry
+        session.set_definition_loader(self.definition_loader());
+
+        let current_area = self.shared.current_area_id.load(Ordering::SeqCst);
+        if current_area == 0 {
+            return;
+        }
+        let Some(defs) = session.load_area_definitions(current_area) else {
+            return;
+        };
+
+        // Send notes from boss definitions to overlay (first boss with notes)
+        self.send_notes_from_bosses(&defs.bosses);
+
         session.set_boss_board(self.shared.boss_board_enabled.load(Ordering::Relaxed));
         // Invalidate timer cache to ensure definitions actually reload
         // (bypasses fingerprint optimization for user-triggered reloads)
@@ -311,7 +310,7 @@ impl CombatService {
         {
             mgr.invalidate_definitions_cache();
         }
-        session.load_boss_definitions(bosses, true);
+        session.install_area_definitions(current_area, defs, true);
     }
 
     /// Send notes from boss definitions to the notes overlay (only in live mode)

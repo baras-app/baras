@@ -24,7 +24,7 @@ use arrow::datatypes::{DataType, Field, Fields, Schema, TimeUnit};
 use arrow::record_batch::RecordBatch;
 use baras_core::combat_log::{CombatEvent, EntityType, LogParser};
 use baras_core::context::{parse_log_filename, resolve};
-use baras_core::dsl::{build_area_index, load_area_bosses, load_area_config};
+use baras_core::dsl::{build_area_index, load_area_definitions};
 use baras_core::encounter::mechanics::react_to_timer_events;
 use baras_core::signal_processor::{EventProcessor, GameSignal, SignalHandler};
 use baras_core::state::{ParseWorkerOutput, SessionCache};
@@ -823,8 +823,9 @@ fn process_and_write_encounters(
             tracing::info!(area_id, "Detected AreaEntered event");
 
             if let Some(ref index) = area_index {
-                match load_area_bosses(index, area_id, user_dir.as_deref(), false) {
-                    Some(bosses) => {
+                match load_area_definitions(index, area_id, user_dir.as_deref(), false) {
+                    Some(defs) => {
+                        let bosses = &defs.bosses;
                         tracing::info!(area_id, count = bosses.len(), "Loaded boss definitions for area");
                         needs_timer_snapshot = bosses.iter().any(|b| b.needs_timer_snapshot());
 
@@ -856,14 +857,8 @@ fn process_and_write_encounters(
                             .collect();
                         timer_manager.load_boss_definitions(filtered_bosses);
 
-                        cache.load_boss_definitions(bosses, false);
-                        // Region-based timer start, so timed runs are recorded in the history store
-                        let area = index
-                            .get(&area_id)
-                            .and_then(|entry| load_area_config(&entry.file_path).ok().flatten())
-                            .unwrap_or_default();
-                        cache.set_timer_start(area_id, area.timer_start);
-                        cache.set_combat_end(area_id, area.combat_end);
+                        // Region-based timer start included, so timed runs are recorded in the history store
+                        cache.install_area_definitions(area_id, defs, false);
                     }
                     None => tracing::info!(area_id, "No definitions for area"),
                 }

@@ -347,7 +347,7 @@ impl SignalHandler for CombatSignalHandler {
                 let prev_kind = self.current_area_kind();
                 self.tracker().set_area(*area_id, *difficulty_id);
                 let new_kind = self.current_area_kind();
-                // Note: Boss definitions are loaded synchronously in process_event via definition_loader
+                // Note: area definitions are installed synchronously in process_event via definition_loader
                 let current = self.shared.current_area_id.load(Ordering::SeqCst);
                 let is_live = self.shared.is_live_tailing.load(Ordering::SeqCst);
                 if raid_detection::should_reset_on_area_entry(current, *area_id, is_live) {
@@ -389,8 +389,8 @@ impl SignalHandler for CombatSignalHandler {
                         .current_area_id
                         .store(*area_id, Ordering::SeqCst);
                     let _ = self.session_event_tx.send(SessionEvent::AreaChanged);
-                    // Trigger area definition reload (will send notes or clear them)
-                    let _ = self.cmd_tx.try_send(ServiceCommand::ReloadAreaDefinitions(*area_id));
+                    // Definitions are already installed; notes and ratings follow async
+                    let _ = self.cmd_tx.try_send(ServiceCommand::AreaChanged(*area_id));
 
                 }
                 // The game logs an instance entry twice, without and then with its difficulty,

@@ -91,8 +91,8 @@ pub enum ServiceCommand {
     RefreshRaidFrames,
     /// Send specific boss notes to the overlay
     SendNotesToOverlay(NotesData),
-    /// Reload area definitions for a new area (triggers notes update)
-    ReloadAreaDefinitions(i64),
+    /// The area changed (definitions already installed): update notes, fetch Parsely ratings
+    AreaChanged(i64),
     /// Start monitoring the game process continuously (triggered on first live event)
     StartProcessMonitor,
     /// Manually start the operation timer
@@ -182,8 +182,6 @@ pub struct CombatService {
     definitions: DefinitionSet,
     /// Area index for lazy loading encounter definitions (area_id -> file path)
     area_index: Arc<baras_core::boss::AreaIndex>,
-    /// Currently loaded area ID (0 = none)
-    loaded_area_id: i64,
     /// Icon cache for ability icons (shared with SharedState for overlay data building)
     icon_cache: Option<Arc<baras_overlay::icons::IconCache>>,
     /// Pending file to switch to when it gets content (deferred rotation for empty files)
@@ -246,7 +244,6 @@ impl CombatService {
             effects_handle: None,
             definitions,
             area_index,
-            loaded_area_id: 0,
             icon_cache,
             pending_file: None,
             pending_file_interval: None,
@@ -372,40 +369,33 @@ impl CombatService {
                         ServiceCommand::StartProcessMonitor => {
                             self.start_process_monitor();
                         }
-                        ServiceCommand::ReloadAreaDefinitions(area_id) => {
-                            // Reload definitions for the new area and update notes overlay
-                            if area_id == 0 {
-                                // Left raid area (fleet, etc.) - clear notes
-                                let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(NotesData::default())));
-                            } else if let Some(bosses) = self.load_area_definitions(area_id) {
-                                // Send notes from new area's boss definitions
-                                self.send_notes_from_bosses(&bosses);
-                                // Also load definitions into the session
-                                let area_rules = self.load_area_rules(area_id).unwrap_or_default();
-                                let session_guard = self.shared.session.read().await;
-                                if let Some(session) = session_guard.as_ref() {
-                                    let mut session = session.write().await;
-                                    // Live only: a replayed log enters areas nobody may look at
-                                    if self.shared.is_live_tailing.load(Ordering::SeqCst)
-                                        && self.shared.config.read().await.parsely_percentiles
-                                        && let Some(difficulty) = session.session_cache.as_ref().and_then(|c| {
-                                            baras_core::game_data::Difficulty::from_difficulty_id(c.current_area.difficulty_id)
-                                        })
-                                    {
-                                        let paths = bosses
-                                            .iter()
-                                            .filter_map(|b| b.parsely_slug.as_deref())
-                                            .map(|slug| difficulty.parsely_rating_path(slug))
-                                            .collect();
-                                        let shared = Arc::clone(&self.shared);
-                                        tokio::spawn(async move { shared.parsely_ratings.load_set(paths).await });
-                                    }
-                                    session.load_boss_definitions(bosses, false);
-                                    session.set_timer_start(area_id, area_rules.timer_start);
-                                    session.set_combat_end(area_id, area_rules.combat_end);
+                        ServiceCommand::AreaChanged(area_id) => {
+                            let session_guard = self.shared.session.read().await;
+                            let session = match session_guard.as_ref() {
+                                Some(session) => Some(session.read().await),
+                                None => None,
+                            };
+                            if let Some(session) = &session
+                                && let Some(bosses) = session.area_bosses(area_id)
+                            {
+                                self.send_notes_from_bosses(bosses);
+                                // Live only: a replayed log enters areas nobody may look at
+                                if self.shared.is_live_tailing.load(Ordering::SeqCst)
+                                    && self.shared.config.read().await.parsely_percentiles
+                                    && let Some(difficulty) = session.session_cache.as_ref().and_then(|c| {
+                                        baras_core::game_data::Difficulty::from_difficulty_id(c.current_area.difficulty_id)
+                                    })
+                                {
+                                    let paths = bosses
+                                        .iter()
+                                        .filter_map(|b| b.parsely_slug.as_deref())
+                                        .map(|slug| difficulty.parsely_rating_path(slug))
+                                        .collect();
+                                    let shared = Arc::clone(&self.shared);
+                                    tokio::spawn(async move { shared.parsely_ratings.load_set(paths).await });
                                 }
                             } else {
-                                // No definitions for this area - clear notes
+                                // An area without definitions (or no session): clear notes
                                 let _ = self.overlay_tx.try_send(OverlayUpdate::Data(OverlayData::Notes(NotesData::default())));
                             }
                         }
